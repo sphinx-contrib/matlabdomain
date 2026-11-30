@@ -31,8 +31,6 @@ Planned file types: ``docs/developer-guide/roadmap.rst``.
 ``mat_types`` at import time; handlers import them when they parse.
 """
 
-from __future__ import annotations
-
 import os
 
 from . import mat_classify

@@ -13,8 +13,6 @@ the ``.m`` file. ``unknown`` is a path whose extension is neither
 word, so ``functions = 1;`` is a script, as MATLAB runs it.
 """
 
-from __future__ import annotations
-
 import codecs
 import os
 import re

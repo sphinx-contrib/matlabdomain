@@ -20,8 +20,6 @@ Pure functions of path references: the same names on every OS.
   name. Names that differ only by case follow the rule above.
 """
 
-from __future__ import annotations
-
 import string
 
 from ..mat_naming import ROOT_REFERENCE

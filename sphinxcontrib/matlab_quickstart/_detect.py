@@ -6,8 +6,6 @@ matlabdomain itself is installed, and, from the index, the inventory, the
 help headings and the copyright blocks that run into help.
 """
 
-from __future__ import annotations
-
 import collections
 import configparser
 import importlib.util

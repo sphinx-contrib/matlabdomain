@@ -4,8 +4,6 @@
 copies them into a project's skill folder.
 """
 
-from __future__ import annotations
-
 import argparse
 import shutil
 import sys

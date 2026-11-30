@@ -11,8 +11,6 @@ failures tallied instead of stopping the sweep. Writes cProfile stats to
 time; inspect with ``uvx snakeviz test_slow/profiling/parse.prof``.
 """
 
-from __future__ import annotations
-
 import cProfile
 import pstats
 import sys

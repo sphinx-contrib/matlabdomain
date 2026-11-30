@@ -9,8 +9,6 @@ sorted, into one ``_static/glossary-tips.js``, next to
 give the same bytes. The tips need no network: the script is our own.
 """
 
-from __future__ import annotations
-
 import json
 from collections import defaultdict
 from pathlib import Path

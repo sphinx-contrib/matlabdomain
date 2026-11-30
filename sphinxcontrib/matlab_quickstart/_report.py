@@ -4,8 +4,6 @@ It shows the project facts, the inventory of the index, the help headings,
 the copyright blocks that run into help, and the next steps.
 """
 
-from __future__ import annotations
-
 import textwrap
 
 from ..matlab_apidoc._cli import _count as _apidoc_count

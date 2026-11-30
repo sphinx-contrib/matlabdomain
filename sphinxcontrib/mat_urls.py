@@ -35,8 +35,6 @@ is missing. ``STATE`` is removed before any page or chooser page is written,
 so a build that fails leaves none and the next build renders them all.
 """
 
-from __future__ import annotations
-
 import hashlib
 import html
 import json

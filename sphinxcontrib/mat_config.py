@@ -7,8 +7,6 @@ checks the values of a run: a run stops for a bad value it uses and warns
 once for a bad value that only another run uses.
 """
 
-from __future__ import annotations
-
 import copy
 import os
 import re

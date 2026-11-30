@@ -33,8 +33,6 @@ The pages come from a ``SourceIndex`` alone: no file is parsed.
   doc.
 """
 
-from __future__ import annotations
-
 import os
 import posixpath
 from dataclasses import dataclass, field

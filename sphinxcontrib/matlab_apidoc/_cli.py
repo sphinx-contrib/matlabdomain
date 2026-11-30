@@ -4,8 +4,6 @@ The settings come from ``conf.py`` in ``-c DIR`` (default: the working
 folder) only; the flags are run-time options.
 """
 
-from __future__ import annotations
-
 import argparse
 import contextlib
 import logging

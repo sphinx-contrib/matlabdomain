@@ -26,8 +26,6 @@ intersphinx):
   so distinct references never share an anchor.
 """
 
-from __future__ import annotations
-
 import os
 import re
 import string

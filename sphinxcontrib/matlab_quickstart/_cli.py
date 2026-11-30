@@ -4,8 +4,6 @@ It runs the prompts with detected defaults, the answers file, the dry run,
 the writes and the report.
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import os

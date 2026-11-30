@@ -5,8 +5,6 @@ the module of the frame that ``stacklevel`` selects, so these tests simulate
 frames with ``warn_explicit`` and with functions whose globals name a module.
 """
 
-from __future__ import annotations
-
 import warnings
 
 import pytest

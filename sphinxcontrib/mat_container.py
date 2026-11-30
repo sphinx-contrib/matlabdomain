@@ -7,8 +7,6 @@ read and the nesting of its XML. XML with a DTD or an entity declaration is
 refused.
 """
 
-from __future__ import annotations
-
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
@@ -31,7 +29,7 @@ class Node:
 
     tag: str
     text: str = ""
-    children: list[Node] = field(default_factory=list)
+    children: list["Node"] = field(default_factory=list)
 
     def child_text(self, tag: str) -> str:
         """Return the text of the first child called ``tag``, or ``""``."""

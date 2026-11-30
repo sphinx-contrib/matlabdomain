@@ -6,8 +6,6 @@ lines in ``.gitignore`` and ``.gitattributes``. It never touches ``uv.lock``,
 the project's MATLAB code or CI, and never commits.
 """
 
-from __future__ import annotations
-
 import json
 import os
 import shutil
