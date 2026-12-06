@@ -4,14 +4,29 @@ Developing sphinxcontrib-matlabdomain
 Code style
 ----------
 
-The project uses `pre-commit <https://pre-commit.com/>`_ for setting up git pre-commit hooks.
+The project uses `pre-commit <https://pre-commit.com/>`_ as its one runner
+for lint, format, spelling and type checks; ``.pre-commit-config.yaml`` holds
+the version of every tool. The ``pre-commit`` job of the pull request
+workflow runs the same hooks on every pull request.
 Development is best done in a Python virtual environment.
+The development tools are in the ``dev`` dependency group of
+``pyproject.toml``; with `uv <https://docs.astral.sh/uv/>`_:
 
-Start by running:
+.. code-block:: bash
+
+    uv sync
+    uv run pre-commit install
+
+    # run every check on the whole repository
+    uv run pre-commit run --all-files
+
+or with pip 25.1 or later:
+
+.. code-block:: bash
 
     python -m venv .venv
     .venv\Scripts\activate
-    pip install -e '.[dev]'
+    pip install -e . --group dev
     pre-commit install
 
 
@@ -22,18 +37,14 @@ Test can be run directly with pytest:
 
 .. code-block:: bash
 
-    python -m venv .venv
-    .venv\Scripts\activate
-    pip install -e '.[dev]'
-    pytest tests
+    uv run pytest
 
-Or via tox:
+Or via tox, configured in ``pyproject.toml``. tox creates its environments
+with uv (``tox-uv``):
 
 .. code-block:: bash
 
-    python -m venv .venv
-    .venv\Scripts\activate
-    pip install tox
+    uv tool install 'tox>=4.60' --with=tox-uv
 
     # will run tests with all available python and a range of sphinx versions
     tox
@@ -43,6 +54,13 @@ Or via tox:
 
     # and pass extra pytest options (here for --last-failed and --exitfirst)
     tox run -e py313-sphinxlatest -- --lf -x
+
+    # the oldest dependencies: uv resolves each direct dependency to the
+    # lowest version that pyproject.toml allows
+    tox run -e py310-sphinxmin
+
+    # the pre-commit checks
+    tox run -e lint
 
 Writing tests
 """""""""""""

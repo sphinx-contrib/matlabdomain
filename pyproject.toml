@@ -2,6 +2,28 @@
 build-backend = "setuptools.build_meta"
 requires = ["setuptools>=40.8.0", "setuptools_scm"]
 
+[dependency-groups]
+dev = [
+    { include-group = "test" },
+    # pre-commit pins the versions of the lint and format tools it runs
+    # (.pre-commit-config.yaml); do not list those tools here too.
+    "pre-commit",
+    "tox>=4.60",
+    "tox-uv"
+]
+# The oldest-dependency tox environment resolves each direct dependency to
+# its lowest allowed version (uv's lowest-direct), so every entry needs a
+# lower bound that works.
+test = [
+    # The package allows Sphinx 7.0, but the tests' fixtures pass pathlib
+    # paths to sphinx.testing, which needs 7.2.
+    "Sphinx>=7.2",
+    "pytest>=8",
+    "pytest-cov>=5",
+    "pytest-randomly>=3.15",
+    "defusedxml>=0.7.1"
+]
+
 [project]
 authors = [
     { name = "Jørgen Cederberg", email = "jorgen@cederberg.be" }
@@ -31,13 +53,6 @@ readme = "README.rst"
 requires-python = ">=3.10.0"
 
 [project.optional-dependencies]
-dev = [
-    "pytest",
-    "pytest-cov",
-    "pre-commit",
-    "tox>4.8",
-    "defusedxml>=0.7.1"
-]
 rtd = [
     "sphinx-rtd-theme",
     "sphinxcontrib-napoleon"
@@ -157,3 +172,43 @@ include-package-data = true
 include = ["sphinxcontrib*"]
 
 [tool.setuptools_scm]
+
+[tool.tox]
+env_list = [
+    { product = [["py310", "py311", "py312", "py313", "py314", "py315"], ["sphinxmin", "sphinxlatest"]] },
+    "py314-sphinxdev"
+]
+requires = ["tox>=4.60", "tox-uv"]
+
+[tool.tox.env.lint]
+commands = [
+    ["pre-commit", "run", "--all-files", "--show-diff-on-failure", { replace = "posargs", extend = true }]
+]
+dependency_groups = []
+deps = ["pre-commit"]
+description = "Run every lint, format, spelling and type check through pre-commit"
+skip_install = true
+
+[tool.tox.env_run_base]
+commands = [
+    ["pytest", "--cov=sphinxcontrib.matlab", "--cov=sphinxcontrib.mat_directives", "--cov=sphinxcontrib.mat_documenters", "--cov=sphinxcontrib.mat_lexer", "--cov=sphinxcontrib.mat_tree_sitter_parser", "--cov=sphinxcontrib.mat_types", "--cov-report=term", "--cov-report=html", { replace = "posargs", extend = true }],
+    ["sphinx-build", "-b", "html", "-d", "{env_tmp_dir}/doctrees", "tests/test_docs", "{env_tmp_dir}/html"]
+]
+dependency_groups = ["test"]
+deps = [
+    { replace = "if", condition = "factor.sphinxlatest", then = ["Sphinx"], else = [], extend = true },
+    { replace = "if", condition = "factor.sphinxdev", then = ["https://github.com/sphinx-doc/sphinx/archive/refs/heads/master.zip"], else = [], extend = true }
+]
+pass_env = [
+    "USERNAME",
+    # Pass user color preferences through
+    "PY_COLORS",
+    "FORCE_COLOR",
+    "NO_COLOR",
+    "CLICOLOR",
+    "CLICOLOR_FORCE"
+]
+# sphinxmin: the lowest version every direct dependency allows (Sphinx,
+# tree-sitter, tree-sitter-matlab and the test group), instead of a second,
+# hand-maintained list of minimum pins.
+uv_resolution = { replace = "if", condition = "factor.sphinxmin", then = "lowest-direct", else = "highest" }
