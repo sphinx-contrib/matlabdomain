@@ -20,15 +20,11 @@ repos:
         args: [--autofix, --indent, '4']
 
 -   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.10
+    rev: v0.17.3
     hooks:
-    # Run the linter.
     -   id: ruff-check
-        # args: [--statistics]
-        args: [--fix, --show-fixes, --unsafe-fixes]
-    # Run the formatter.
+        args: [--fix, --show-fixes]
     -   id: ruff-format
-        # args: [--diff]
 
     # Checks for spelling errors
 -   repo: https://github.com/codespell-project/codespell

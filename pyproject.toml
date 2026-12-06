@@ -107,11 +107,6 @@ testpaths = ["tests"]
 xfail_strict = true
 
 [tool.ruff]
-include = [
-    "tests/**/*.py",
-    "sphinxcontrib/**/*.py",
-    "doc/**/*.py"
-]
 indent-width = 4
 line-length = 88
 
@@ -124,21 +119,20 @@ quote-style = "double"
 skip-magic-trailing-comma = false
 
 [tool.ruff.lint]
-fixable = ["ALL"]
 ignore = [
-    "D100",
-    "D101",
-    "D102",
-    "D103",
-    "D105",
+    # Constructor arguments are documented in the class docstring (the numpydoc
+    # and Google convention), so __init__ needs no docstring of its own.
     "D107",
+    # D203 and D211 exclude each other; the code follows D211 (no blank line
+    # before a class docstring).
     "D203",
+    # The house style wraps the first sentence of a docstring over several
+    # lines, so no blank line follows the first line. Sphinx autosummary and
+    # napoleon take the first sentence, not the first line.
     "D205",
-    "PLR2004",
-    "RUF001",
-    "RUF012",
-    "SIM102",
-    "PTH"
+    # D212 and D213 exclude each other; the code follows D212 (the summary
+    # starts on the first line).
+    "D213"
 ]
 # List of all the ruff rules (includes why the rule matters)
 # https://docs.astral.sh/ruff/rules/
@@ -156,32 +150,58 @@ select = [
     "FURB",
     "I",
     "PERF",
-    "PTH",
     "PLR",
     "RUF",
     "SIM",
     "UP",
     "W"
 ]
-unfixable = []
 
 [tool.ruff.lint.mccabe]
-max-complexity = 51
+max-complexity = 15
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*" = ["ARG001", "ARG002", "D104", "E203"]
-"tests/test_autodoc.py" = ["E501"]
+# TEMPORARY entries: findings in master's code, suppressed until the 1.0.0
+# work replaces this code. Remove an entry once it no longer matches. Each
+# comment counts the findings of the entry. (The TOML formatter sorts the
+# keys, so the entries cannot stay together.)
+# TEMPORARY: D100 1
+"docs/conf.py" = ["D100"]
+# TEMPORARY: D102 1
+"sphinxcontrib/mat_directives.py" = ["D102"]
+# TEMPORARY: C901 3, D101 3, D102 51, PLR0912 2, PLR0915 2, PLR2004 1, RUF001 9,
+# RUF012 2, SIM102 4
+"sphinxcontrib/mat_documenters.py" = ["C901", "D101", "D102", "PLR0912", "PLR0915", "PLR2004", "RUF001", "RUF012", "SIM102"]
+# TEMPORARY: RUF012 4, RUF100 1
+"sphinxcontrib/mat_lexer.py" = ["RUF012", "RUF100"]
+# TEMPORARY: C901 2, D100 1, D101 3, PLR0912 2, PLR0915 2, PLR2004 2
+"sphinxcontrib/mat_tree_sitter_parser.py" = ["C901", "D100", "D101", "PLR0912", "PLR0915", "PLR2004"]
+# TEMPORARY: D101 6, D102 5, D105 23, PLR0911 2, PLR2004 1, RUF012 1, SIM102 1
+"sphinxcontrib/mat_types.py" = ["D101", "D102", "D105", "PLR0911", "PLR2004", "RUF012", "SIM102"]
+# TEMPORARY: C901 3, D101 1, D102 24, D103 3, PLR0911 1, PLR0912 3, RUF012 9
+"sphinxcontrib/matlab.py" = ["C901", "D101", "D102", "D103", "PLR0911", "PLR0912", "RUF012"]
+# Pytest passes fixtures by parameter name, used in the body or not (ARG001),
+# and test doubles keep the signature of the method they replace (ARG002).
+# Test names say what they test (D1). Tests compare with literal expected
+# values (PLR2004).
+"tests/**/*" = ["ARG001", "ARG002", "D1", "PLR2004"]
+# Expected output is compared as whole lines, longer than the line length
+# (E501). TEMPORARY: RUF001 9
+"tests/test_autodoc.py" = ["E501", "RUF001"]
+# TEMPORARY: RUF001 6
+"tests/test_autodoc_short_links.py" = ["RUF001"]
+# Expected output is compared as whole lines (E501).
 "tests/test_mat_types.py" = ["E501"]
 
 [tool.ruff.lint.pylint]
 # https://docs.astral.sh/ruff/settings/#lint_pylint_max-args
 max-args = 7
 # https://docs.astral.sh/ruff/settings/#lint_pylint_max-branches
-max-branches = 30
+max-branches = 15
 # https://docs.astral.sh/ruff/settings/#lint_pylint_max-returns
-max-returns = 20
+max-returns = 8
 # https://docs.astral.sh/ruff/settings/#lint_pylint_max-statements
-max-statements = 100
+max-statements = 60
 
 [tool.setuptools]
 include-package-data = true
