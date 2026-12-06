@@ -15,9 +15,6 @@ dev = [
 # its lowest allowed version (uv's lowest-direct), so every entry needs a
 # lower bound that works.
 test = [
-    # The package allows Sphinx 7.0, but the tests' fixtures pass pathlib
-    # paths to sphinx.testing, which needs 7.2.
-    "Sphinx>=7.2",
     "pytest>=8",
     "pytest-cov>=5",
     "pytest-randomly>=3.15",
@@ -41,7 +38,9 @@ classifiers = [
     "Framework :: Sphinx :: Domain"
 ]
 dependencies = [
-    "Sphinx>=7.0.0",
+    # 7.2 is the lowest version the tests run on: they pass pathlib paths to
+    # sphinx.testing, which accepts them from 7.2 on.
+    "Sphinx>=7.2.0",
     "tree-sitter-matlab>=1.0.2,<1.0.5",
     "tree-sitter>=0.21.3,<0.23.0"
 ]
