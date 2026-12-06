@@ -201,7 +201,7 @@ include = ["sphinxcontrib*"]
 [tool.tox]
 env_list = [
     { product = [["py310", "py311", "py312", "py313", "py314", "py315"], ["sphinxmin", "sphinxlatest"]] },
-    "py314-sphinxdev"
+    "py315-sphinxdev"
 ]
 requires = ["tox>=4.60", "tox-uv"]
 

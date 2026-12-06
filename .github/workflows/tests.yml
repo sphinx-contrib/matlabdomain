@@ -1,5 +1,5 @@
-# The test matrix. pr-master.yml calls it; the monthly run catches new
-# Python, Sphinx and dependency releases.
+# The test matrix and the combined coverage report. pr-master.yml calls it;
+# the monthly run catches new Python, Sphinx and dependency releases.
 name: Tests
 
 on:
@@ -26,25 +26,31 @@ jobs:
     name: ${{ matrix.os }}, Python ${{ matrix.python-version }}, Sphinx ${{ matrix.sphinx-version }}
     timeout-minutes: 15
     runs-on: ${{ matrix.os }}
-    # Sphinx master may break at any time; it must not block.
-    continue-on-error: ${{ matrix.sphinx-version == 'dev' }}
+    # Sphinx master may break at any time, and so may a Python prerelease;
+    # neither may block.
+    continue-on-error: ${{ matrix.experimental == true }}
+    env:
+      COVERAGE_FILE: .coverage.${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}
+      TOX_ENV: ${{ matrix.python-version }}-sphinx${{ matrix.sphinx-version }}
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
         # test all python versions but the oldest one supported
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         sphinx-version: ["latest"]
         include:
         -   description: oldest supported dependencies on oldest supported python
+            # uv's lowest-direct resolution (tox.env_run_base in pyproject.toml)
             os: ubuntu-latest
             python-version: "3.10"
             sphinx-version: min
         -   description: sphinx dev with latest python
             # dev does not work with python <= 3.11 so only test with latest python
             os: ubuntu-latest
-            python-version: "3.14"
+            python-version: "3.15"
             sphinx-version: dev
+            experimental: true
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -54,12 +60,49 @@ jobs:
         python-version: ${{ matrix.python-version }}
     - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
     - name: Install tox
-      run: uv tool install tox --with=tox-uv
+      run: uv tool install 'tox>=4.60' --with=tox-uv
     - name: Run with tox
-      run: tox -e "${{ matrix.python-version }}-sphinx${{ matrix.sphinx-version }}"
+      run: tox -e "$TOX_ENV"
     - name: Upload html coverage
       if: success() || failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ matrix.os }}_${{ matrix.python-version }}_${{ matrix.sphinx-version }}_htmlcov
+        path: htmlcov
+    - name: Upload coverage data
+      # A row that may fail does not feed the combined report.
+      if: (success() || failure()) && matrix.experimental != true
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: coverage-data-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}
+        path: .coverage.*
+        include-hidden-files: true
+        if-no-files-found: ignore
+
+  coverage:
+    # One report of every job together: a line that only one system or
+    # version runs counts as covered. The report has no threshold.
+    name: Combined coverage
+    needs: test
+    if: success() || failure()
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: coverage-data-*
+        merge-multiple: true
+    - name: Combine coverage
+      run: |
+        uvx coverage combine
+        uvx coverage html
+        uvx coverage report --show-missing
+    - name: Upload combined html coverage
+      if: success() || failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: combined_htmlcov
         path: htmlcov
