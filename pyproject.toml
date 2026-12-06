@@ -67,10 +67,33 @@ builtin = "clear,rare"
 ignore-words = ".github/codespell_ignore_words.txt"
 skip = "./.git"
 
+[tool.coverage.paths]
+# tox measures the installed package; map it back to the checkout.
+source = [
+    "sphinxcontrib/",
+    "*/site-packages/sphinxcontrib/"
+]
+
 [tool.coverage.run]
 branch = true
 omit = [
-    '*/_build/*'
+    '*/_build/*',
+    # Sphinx projects that the tests build, not test code.
+    "tests/roots/*",
+    "tests/test_docs/*"
+]
+relative_files = true
+# The test files are measured too, so a test that never runs shows up as
+# missed lines.
+source = ["tests"]
+# Not "sphinxcontrib": other distributions share that namespace package.
+source_pkgs = [
+    "sphinxcontrib.mat_directives",
+    "sphinxcontrib.mat_documenters",
+    "sphinxcontrib.mat_lexer",
+    "sphinxcontrib.mat_tree_sitter_parser",
+    "sphinxcontrib.mat_types",
+    "sphinxcontrib.matlab"
 ]
 
 [tool.pytest.ini_options]
@@ -78,7 +101,9 @@ addopts = "-ra --strict-config --strict-markers --show-capture=all --showlocals 
 doctest_optionflags = "NORMALIZE_WHITESPACE ELLIPSIS"
 junit_family = "xunit2"
 log_cli_level = "INFO"
-minversion = "6.0"
+log_level = "INFO"
+minversion = "8.0"
+testpaths = ["tests"]
 xfail_strict = true
 
 [tool.ruff]
@@ -191,7 +216,7 @@ skip_install = true
 
 [tool.tox.env_run_base]
 commands = [
-    ["pytest", "--cov=sphinxcontrib.matlab", "--cov=sphinxcontrib.mat_directives", "--cov=sphinxcontrib.mat_documenters", "--cov=sphinxcontrib.mat_lexer", "--cov=sphinxcontrib.mat_tree_sitter_parser", "--cov=sphinxcontrib.mat_types", "--cov-report=term", "--cov-report=html", { replace = "posargs", extend = true }],
+    ["pytest", "--cov", "--cov-report=term", "--cov-report=html", { replace = "posargs", extend = true }],
     ["sphinx-build", "-b", "html", "-d", "{env_tmp_dir}/doctrees", "tests/test_docs", "{env_tmp_dir}/html"]
 ]
 dependency_groups = ["test"]
@@ -206,7 +231,8 @@ pass_env = [
     "FORCE_COLOR",
     "NO_COLOR",
     "CLICOLOR",
-    "CLICOLOR_FORCE"
+    "CLICOLOR_FORCE",
+    "COVERAGE_FILE"
 ]
 # sphinxmin: the lowest version every direct dependency allows (Sphinx,
 # tree-sitter, tree-sitter-matlab and the test group), instead of a second,
