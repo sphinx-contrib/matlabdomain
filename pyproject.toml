@@ -96,6 +96,87 @@ source_pkgs = [
     "sphinxcontrib.matlab"
 ]
 
+[tool.doc8]
+allow-long-titles = true
+max-line-length = 88
+
+[tool.pyright]
+exclude = [
+    "**/__pycache__",
+    "**/_build",
+    "**/.venv",
+    "**/.tox",
+    "**/build",
+    "tests/roots",
+    "tests/test_data",
+    "tests/test_docs"
+]
+include = ["sphinxcontrib", "tests", "docs"]
+pythonVersion = "3.10"
+typeCheckingMode = "basic"
+
+# TEMPORARY: findings in master's code, suppressed until the 1.0.0 work
+# replaces this code. Remove an entry once it no longer matches. Each entry
+# turns off, in one file only, the rules that report findings there; the
+# count of findings is in each comment. A file root is also the root of its
+# imports, so extraPaths puts the checkout back on the import path.
+[[tool.pyright.executionEnvironments]]
+# reportArgumentType 8, reportAttributeAccessIssue 14, reportGeneralTypeIssues 1, reportOperatorIssue 1, reportOptionalIterable 1, reportOptionalMemberAccess 8, reportOptionalSubscript 2, reportPrivateImportUsage 1
+extraPaths = ["."]
+reportArgumentType = "none"
+reportAttributeAccessIssue = "none"
+reportGeneralTypeIssues = "none"
+reportOperatorIssue = "none"
+reportOptionalIterable = "none"
+reportOptionalMemberAccess = "none"
+reportOptionalSubscript = "none"
+reportPrivateImportUsage = "none"
+root = "sphinxcontrib/mat_documenters.py"
+
+[[tool.pyright.executionEnvironments]]
+# reportArgumentType 4, reportAttributeAccessIssue 33, reportCallIssue 1, reportGeneralTypeIssues 13, reportIndexIssue 1, reportOptionalIterable 4, reportOptionalMemberAccess 19, reportOptionalSubscript 1
+extraPaths = ["."]
+reportArgumentType = "none"
+reportAttributeAccessIssue = "none"
+reportCallIssue = "none"
+reportGeneralTypeIssues = "none"
+reportIndexIssue = "none"
+reportOptionalIterable = "none"
+reportOptionalMemberAccess = "none"
+reportOptionalSubscript = "none"
+root = "sphinxcontrib/mat_tree_sitter_parser.py"
+
+[[tool.pyright.executionEnvironments]]
+# reportArgumentType 3, reportAttributeAccessIssue 11, reportCallIssue 2, reportOptionalMemberAccess 5
+extraPaths = ["."]
+reportArgumentType = "none"
+reportAttributeAccessIssue = "none"
+reportCallIssue = "none"
+reportOptionalMemberAccess = "none"
+root = "sphinxcontrib/mat_types.py"
+
+[[tool.pyright.executionEnvironments]]
+# reportArgumentType 2, reportAttributeAccessIssue 2, reportOptionalMemberAccess 2
+extraPaths = ["."]
+reportArgumentType = "none"
+reportAttributeAccessIssue = "none"
+reportOptionalMemberAccess = "none"
+root = "sphinxcontrib/matlab.py"
+
+[[tool.pyright.executionEnvironments]]
+# reportAttributeAccessIssue 1
+extraPaths = ["."]
+reportAttributeAccessIssue = "none"
+root = "tests/test_duplicated_link.py"
+
+[[tool.pyright.executionEnvironments]]
+# reportAttributeAccessIssue 296, reportOperatorIssue 2, reportOptionalMemberAccess 6
+extraPaths = ["."]
+reportAttributeAccessIssue = "none"
+reportOperatorIssue = "none"
+reportOptionalMemberAccess = "none"
+root = "tests/test_mat_types.py"
+
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers --show-capture=all --showlocals -s -vv"
 doctest_optionflags = "NORMALIZE_WHITESPACE ELLIPSIS"
