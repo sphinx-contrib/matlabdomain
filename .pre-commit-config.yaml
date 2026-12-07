@@ -16,7 +16,7 @@ repos:
 
     # Format TOML files
 -   repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-    rev: v2.15.0
+    rev: v2.16.0
     hooks:
     -   id: pretty-format-toml
         args: [--autofix, --indent, '4']
@@ -48,7 +48,7 @@ repos:
 
     # Checks the GitHub Actions workflows
 -   repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.30.1
+    rev: v1.33.1
     hooks:
     -   id: zizmor
 
@@ -62,12 +62,12 @@ repos:
         # pyright resolves the imports the way an installation does.
         additional_dependencies:
         -   Sphinx
-        -   tree-sitter>=0.21.3,<0.23.0
-        -   tree-sitter-matlab>=1.0.2,<1.0.5
+        -   tree-sitter>=0.27.0,<0.28.0
+        -   tree-sitter-matlab>=1.3.4,<1.3.5
         -   pytest
 
 -   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.3
+    rev: v0.17.6
     hooks:
     -   id: ruff-check
         args: [--fix, --show-fixes]
@@ -75,7 +75,7 @@ repos:
 
     # Checks for spelling errors
 -   repo: https://github.com/codespell-project/codespell
-    rev: v2.4.1
+    rev: v2.4.3
     hooks:
     -   id: codespell
         args: [--toml, pyproject.toml]
