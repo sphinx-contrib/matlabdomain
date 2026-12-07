@@ -19,6 +19,9 @@ env:
 
 jobs:
 
+  # pre-commit runs here: the same hooks and versions as a local
+  # `pre-commit run --all-files`, and no commits pushed to a contributor's
+  # branch.
   pre-commit:
     name: pre-commit
     runs-on: ubuntu-latest
@@ -35,7 +38,7 @@ jobs:
 
   tests:
     name: Tests
-    uses: ./.github/workflows/tests.yml
+    uses: $/.github/workflows/tests.yml
 
   pr-checks:
     name: PR checks

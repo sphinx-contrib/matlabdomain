@@ -1,3 +1,7 @@
+# pre-commit is the one runner for lint, format, spelling and type checks:
+# the versions of the tools are set here only. Locally: `pre-commit run
+# --all-files` or `tox run -e lint`; on a pull request, the pre-commit job of
+# .github/workflows/pr-master.yml.
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -8,8 +12,6 @@ repos:
     -   id: check-toml
     -   id: check-yaml
     -   id: end-of-file-fixer
-    -   id: mixed-line-ending
-        args: [--fix=lf]
     -   id: trailing-whitespace
 
     # Format TOML files
@@ -19,16 +21,57 @@ repos:
     -   id: pretty-format-toml
         args: [--autofix, --indent, '4']
 
--   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.10
+    # Checks for .rst files
+-   repo: https://github.com/pre-commit/pygrep-hooks
+    rev: v1.10.0
     hooks:
-    # Run the linter.
+    -   id: rst-backticks
+        # TEMPORARY: findings in master's code, suppressed until the 1.0.0
+        # work replaces this code. Remove an entry once it no longer matches.
+        # docs/CHANGES.rst 6, docs/index.rst 1, tests/test_docs/index.rst 3
+        exclude: ^(docs/CHANGES|docs/index|tests/test_docs/index)\.rst$
+    -   id: rst-directive-colons
+    -   id: rst-inline-touching-normal
+
+-   repo: https://github.com/PyCQA/doc8
+    rev: v2.0.0
+    hooks:
+    -   id: doc8
+        args: [--config=pyproject.toml]
+        # TEMPORARY: findings in master's code, suppressed until the 1.0.0
+        # work replaces this code. Remove an entry once it no longer matches.
+        # A whole-file exclude: doc8's ignore-path-errors matches absolute
+        # paths only, and pre-commit passes relative ones.
+        # docs/CHANGES.rst D001 1; tests/roots/test_numad/index_first.rst and
+        # index_second.rst D003 3 each
+        exclude: ^(docs/CHANGES|tests/roots/test_numad/index_(first|second))\.rst$
+
+    # Checks the GitHub Actions workflows
+-   repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.30.1
+    hooks:
+    -   id: zizmor
+
+-   repo: https://github.com/RobertCraigie/pyright-python
+    rev: v1.1.414
+    hooks:
+    -   id: pyright
+        # The include and exclude lists of [tool.pyright] pick the files.
+        pass_filenames: false
+        # The runtime dependencies at the versions pyproject.toml allows, so
+        # pyright resolves the imports the way an installation does.
+        additional_dependencies:
+        -   Sphinx
+        -   tree-sitter>=0.21.3,<0.23.0
+        -   tree-sitter-matlab>=1.0.2,<1.0.5
+        -   pytest
+
+-   repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.3
+    hooks:
     -   id: ruff-check
-        # args: [--statistics]
-        args: [--fix, --show-fixes, --unsafe-fixes]
-    # Run the formatter.
+        args: [--fix, --show-fixes]
     -   id: ruff-format
-        # args: [--diff]
 
     # Checks for spelling errors
 -   repo: https://github.com/codespell-project/codespell
@@ -37,3 +80,12 @@ repos:
     -   id: codespell
         args: [--toml, pyproject.toml]
         additional_dependencies: [tomli]
+
+# Last, so it also fixes the CRLF that pretty-format-toml writes on Windows.
+# Batch files keep CRLF (.gitattributes).
+-   repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+    -   id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: \.(bat|cmd)$

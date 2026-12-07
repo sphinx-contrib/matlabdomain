@@ -39,7 +39,7 @@ The Python package must be installed with::
    pip install sphinxcontrib-matlabdomain
 
 In general, the usage is the same as for documenting Python code.
-The package is tested with Python >= 3.10 and Sphinx >= 7.0.0.
+The package is tested with Python >= 3.10 and Sphinx >= 7.2.0.
 
 
 Configuration

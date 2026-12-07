@@ -46,15 +46,21 @@ jobs:
         name: dist
         path: dist
 
-  publish:
-    name: Publish to PyPI and GitHub
+  # Two jobs, so that only the PyPI upload can request the OIDC token of
+  # trusted publishing, and only the GitHub release can write to the
+  # repository.
+  pypi:
+    name: Publish to PyPI
     needs: build
     if: startsWith(github.ref, 'refs/tags/') && github.repository == 'sphinx-contrib/matlabdomain'
     runs-on: ubuntu-latest
-    # Protection rules of the environment decide who and which tags may publish.
-    environment: pypi
+    # Protection rules of the environment decide who and which tags may
+    # publish; PyPI trusts this repository, workflow and environment.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/sphinxcontrib-matlabdomain/
     permissions:
-      contents: write  # the GitHub release
+      id-token: write  # trusted publishing, no API token
     steps:
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
@@ -62,10 +68,23 @@ jobs:
         path: dist
     - name: Publish to PyPI
       uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  github-release:
+    name: Release to GitHub
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # the GitHub release
+    steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        user: __token__
-        password: ${{ secrets.PYPI_API_TOKEN }}
+        name: dist
+        path: dist
     - name: Release to GitHub
-      uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-      with:
-        files: dist/*
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: >-
+        gh release create "$GITHUB_REF_NAME" dist/*
+        --repo "$GITHUB_REPOSITORY"
+        --title "$GITHUB_REF_NAME"
+        --verify-tag

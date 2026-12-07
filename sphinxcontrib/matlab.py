@@ -8,6 +8,7 @@ The MATLAB domain.
 """
 
 import re
+from importlib.metadata import PackageNotFoundError, version
 
 from docutils import nodes
 from docutils.parsers.rst import Directive, directives
@@ -22,6 +23,14 @@ from sphinx.util.nodes import make_refnode
 
 from . import mat_directives, mat_types
 from . import mat_documenters as doc
+
+# The version is set once, by setuptools-scm from the git tag, and read
+# back from the installed distribution's metadata:
+# https://packaging.python.org/en/latest/discussions/single-source-version/
+try:
+    __version__ = version("sphinxcontrib-matlabdomain")
+except PackageNotFoundError:  # not installed, e.g. a checkout put on sys.path
+    __version__ = "unknown"
 
 logger = getLogger("matlab-domain")
 
