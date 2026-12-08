@@ -1,0 +1,15 @@
+# matlabdomain
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as local markdown files under `.scratch/<feature>/`, committed with the repo. See `.agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage roles (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line in each issue file. See `.agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` at the repo root and ADRs in `.agents/adr/`, both created as needed. Keep agent files out of `docs/` (it is the Sphinx source): write ADRs to `.agents/adr/` wherever a skill says `docs/adr/`. See `.agents/domain.md`.
