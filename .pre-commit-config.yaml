@@ -62,12 +62,12 @@ repos:
         # pyright resolves the imports the way an installation does.
         additional_dependencies:
         -   Sphinx
-        -   tree-sitter>=0.27.0,<0.28.0
-        -   tree-sitter-matlab>=1.3.4,<1.3.5
+        -   tree-sitter>=0.21.3,<0.23.0
+        -   tree-sitter-matlab>=1.0.2,<1.0.5
         -   pytest
 
 -   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.7
     hooks:
     -   id: ruff-check
         args: [--fix, --show-fixes]
