@@ -101,7 +101,7 @@ def _prefixed(case, files):
     "folders, private, keyword and odd-named folders, a script and an app: what "
     "scmd apidoc prints, the pages it writes, and a Sphinx build of them (its "
     "warnings, the root page and the nmpkg page)",
-    note="apidoc/ is the scmd apidoc run, build/ the sphinx build after it",
+    note="apidoc/ is the scmd apidoc run, sphinx-build/ the sphinx build after it",
 )
 def test_ch_apidoc_01_namespace_pages(tmp_path, snapshot):
     """The basics fixture with ``matlab_apidoc_output_dir = "api"`` and an
@@ -117,7 +117,7 @@ def test_ch_apidoc_01_namespace_pages(tmp_path, snapshot):
     assert result.exception is None
     files.update(
         _prefixed(
-            "build",
+            "sphinx-build",
             {
                 **result.pages(["api/index", "api/nmpkg"]),
                 "warnings.txt": result.warnings(),
@@ -397,7 +397,7 @@ def test_ch_apidoc_08_same_name_two_types(tmp_path, snapshot):
     assert result.exception is None
     files.update(
         _prefixed(
-            "build",
+            "sphinx-build",
             {**result.pages(["api/global"]), "warnings.txt": result.warnings()},
         )
     )
