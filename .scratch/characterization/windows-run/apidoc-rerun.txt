@@ -1,0 +1,25 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\A\sphinx_workspace\matlabdomain
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.5, cov-7.1.0
+collected 12 items
+
+tests\characterization\test_ch_apidoc.py ........s.                      [ 83%]
+tests\characterization\test_ch_index.py ..                               [100%]
+
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_01_namespace_pages
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_02_folder_and_separate
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_03_dry_run_and_check
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_04_rerun
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_05_page_settings
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_06_templatedir
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_07_config_errors
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_08_same_name_two_types
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_10_case_only_rename
+PASSED tests/characterization/test_ch_index.py::test_index_lists_every_scenario
+PASSED tests/characterization/test_ch_index.py::test_every_snapshot_has_a_scenario
+SKIPPED [1] tests\characterization\charsnap.py:819: POSIX only: a file without read permission (chmod 000)
+======================= 11 passed, 1 skipped in 10.38s ========================

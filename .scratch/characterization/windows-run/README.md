@@ -27,14 +27,15 @@ The full suite also recorded one expected failure (`xfailed`).
 | --- | --- | --- |
 | CH-APICHECK-03 | `files-from/stdout.txt` | Windows adds an `ESC[2K` clear-line sequence to the Sphinx read-progress line and omits the following blank line. |
 | CH-APICHECK-05 | `clean/stdout.txt`, `errors-w/stdout.txt`, `errors/stdout.txt`, `warnings-w/stdout.txt`, `warnings/stdout.txt` | Same read-progress difference in all five cases. |
-| CH-APIDOC-01 | `build/pages/api/index.txt`, `build/pages/api/nmpkg.txt`, `build/warnings.txt` | The run produces three build artifacts absent from the snapshot. |
-| CH-APIDOC-08 | `build/pages/api/global.txt`, `build/warnings.txt` | The run produces two build artifacts absent from the snapshot. |
+| CH-APIDOC-01 | `build/pages/api/index.txt`, `build/pages/api/nmpkg.txt`, `build/warnings.txt` | The run produces three build artifacts absent from the snapshot (missing snapshot, see the rerun). |
+| CH-APIDOC-08 | `build/pages/api/global.txt`, `build/warnings.txt` | The run produces two build artifacts absent from the snapshot (missing snapshot, see the rerun). |
 | CH-CONFIG-01 | `override/stdout.txt` | `ESC[2K` prefixes read/write progress, replacing the following blank lines; the `_static/language_data.js` message moves after the other two evaluated templates. |
 | CH-CONFIG-07 | `missing-root/stderr.txt` | The error contains an absolute, backslash-separated Windows temp path instead of `<src>/nowhere`. |
 | CH-REFS-10 | `stderr.txt`, `stdout.txt` | The traceback's "Last Messages" loses a build line and gains a blank line; stdout gains an `ESC[2K` prefix. |
 
 The separate index check, `test_index_lists_every_scenario`, reports that
-the generated characterization `README.md` adds the CH-APIDOC-01 build case.
+the generated characterization `README.md` adds the CH-APIDOC-01 build case
+(missing snapshot, see the rerun).
 
 ### First lines from the diffs
 
@@ -146,3 +147,14 @@ The CH-CONFIG-07 diff includes the `C:` drive, the Windows user profile,
 and a pytest run directory under `AppData\Local\Temp\pytest-of-<user>`.
 Tracebacks also include the `D:` checkout path. The username was replaced
 with `<user>` throughout the logs. No DOS short paths were found.
+
+## Rerun after c25d05f
+
+[Apidoc and index rerun](apidoc-rerun.txt) on commit
+`7533410cb2dd51b263e34b85adbcb7a69a76c761`: 11 passed, 0 failed,
+1 skipped, 0 errors in 10.38 s. The skip was
+`test_ch_apidoc_09_unreadable_file` (POSIX-only file permissions).
+
+CH-APIDOC-01, CH-APIDOC-08, and `test_index_lists_every_scenario` all passed.
+Their first-run failures were caused by missing snapshots, not Windows
+differences. The other five first-run failures were outside this rerun.
