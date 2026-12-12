@@ -1,0 +1,16 @@
+# An explicit matlab_src_encoding decodes a UTF-8 file silently as mojibake
+
+Status: needs-triage
+Scenarios: CH-CONFIG-11
+
+A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
+
+## What happens
+
+With `matlab_src_encoding = "latin-1"` a valid UTF-8 file shows "CafÃ©" and nothing warns.
+
+## Why it may be wrong
+
+Probably by design (the codec decodes without error); recorded for a decision.
+
+## Comments

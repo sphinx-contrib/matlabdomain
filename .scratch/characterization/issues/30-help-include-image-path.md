@@ -1,0 +1,17 @@
+# An image in an included help file is written into the page with a source-relative path
+
+Status: needs-triage
+Scenarios: CH-HELP-10
+Related: E2E-F4 (matlabdomain-ai-files/open-items.md)
+
+A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
+
+## What happens
+
+The image path is made relative to the source folder (`api/img/pic.png`) and then written into the `src` of the page in `api/`, so the HTML would point to `api/api/img/pic.png`.
+
+## Why it may be wrong
+
+Wrong even if the file existed where E2E-F4 looks for it.
+
+## Comments
