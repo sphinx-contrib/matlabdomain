@@ -1,7 +1,7 @@
 # Prompt: run the characterization suite on Windows
 
-Paste everything below the line into a Claude Code session on a Windows machine, started in a
-clone of `matlabdomain` (any folder). The suite was built and passes on Linux; this run finds
+Paste everything below the line into an AI coding agent on a Windows machine (GitHub Copilot
+agent mode in VS Code, or Claude Code), opened on a clone of `matlabdomain` (any folder). The suite was built and passes on Linux; this run finds
 out whether the same snapshots pass on Windows. It records results only; it changes no test,
 snapshot or package code.
 
@@ -12,6 +12,18 @@ snapshot or package code.
 Run the characterization suite of the `big-update-characterize` branch on Windows and commit
 the results to that branch, so the session that built the suite can fix what differs. Do not
 fix anything yourself.
+
+## Shell
+
+Run every command in PowerShell (VS Code's default terminal on Windows). First set, in that
+terminal, so Python writes its output as UTF-8 (the diffs contain non-ASCII text):
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+```
+
+Write output files only with `cmd /c "... > file 2>&1"` as given below: PowerShell 5.1's own
+`>` writes UTF-16. Don't rely on reading long output in the terminal; read the files.
 
 ## Setup
 
@@ -25,7 +37,7 @@ fix anything yourself.
    (it does not need changing; `* text=auto eol=lf` wins). If any path is too long for the
    checkout, run `git config core.longpaths true`, check out again, and note it.
 3. `uv sync --all-extras`. Use `uv` for everything; never `pip`.
-4. Record: `git rev-parse HEAD`, Windows version (`ver`), `uv run python -VV`,
+4. Record: `git rev-parse HEAD`, Windows version (`cmd /c ver`), `uv run python -VV`,
    `uv run python -c "import sphinx, docutils; print(sphinx.__version__, docutils.__version__)"`,
    the file system of the checkout's drive (NTFS or other), and whether the session runs as
    administrator.
@@ -36,12 +48,15 @@ Run from the repository root. Never set `SNAPSHOT_UPDATE`: it would overwrite th
 snapshots with Windows output.
 
 1. The characterization suite, fixed order, full failure text:
-   `uv run pytest -o addopts= -p no:randomly -rA --tb=short tests/characterization > .scratch/characterization/windows-run/characterization.txt 2>&1`
+   `cmd /c "uv run pytest -o addopts= -p no:randomly -rA --tb=short tests/characterization > .scratch\characterization\windows-run\characterization.txt 2>&1"`
 2. The same in random order once, summary only:
-   `uv run pytest -q -o addopts= tests/characterization > .scratch/characterization/windows-run/characterization-random.txt 2>&1`
+   `cmd /c "uv run pytest -q -o addopts= tests/characterization > .scratch\characterization\windows-run\characterization-random.txt 2>&1"`
 3. The whole test suite, to check that the new fixture folders under `tests/` do not disturb the
    existing tests on Windows:
-   `uv run pytest -q -o addopts= -rfEs > .scratch/characterization/windows-run/full-suite.txt 2>&1`
+   `cmd /c "uv run pytest -q -o addopts= -rfEs > .scratch\characterization\windows-run\full-suite.txt 2>&1"`
+
+Each run takes a few minutes (the full suite about two); wait for it to finish. Check that each
+file is UTF-8 text and ends with pytest's summary line (`passed`, `failed` ...).
 
 Create the folder `.scratch/characterization/windows-run/` first. If a run hangs for more than
 15 minutes, stop it and record which test it was on.
@@ -71,7 +86,7 @@ file.
 
 Commit only `.scratch/characterization/windows-run/` on `big-update-characterize`:
 `test: Windows run of the characterization suite` with a body giving the counts, using
-Conventional Commits and no Claude attribution or co-author lines. Make sure pre-commit's
+Conventional Commits and no AI attribution or co-author lines (no Copilot or Claude trailer). Make sure pre-commit's
 whitespace hooks did not change the raw output in a way that hides a difference (they may trim
 trailing spaces in the `.txt` files; that is fine). Push to `jason-non-fork`
 (`git push jason-non-fork big-update-characterize`). Do not open a pull request.
