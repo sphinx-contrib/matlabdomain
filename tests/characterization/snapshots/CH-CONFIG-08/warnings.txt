@@ -1,0 +1,5 @@
+<src>/index.rst:12: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for 'greet' (use a path reference, a MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]
+<src>/index.rst:14: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for './' (use a path reference, a MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]
+<src>/index.rst:17: WARNING: mat:func reference target not found: greet [ref.func]
+<src>/index.rst:17: WARNING: mat:func reference target not found: tools/greet.m [ref.func]
+<src>/index.rst:17: WARNING: mat:folder reference target not found: tools/ [ref.folder]

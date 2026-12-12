@@ -1,0 +1,64 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="shadowed-files" names="shadowed\ files">
+        <title>
+            Shadowed files
+        <index entries="('single',\ 'helper()\ (function\ in\ a/)',\ 'mat-a/helper.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="helper" ids="mat-a/helper.m" module="a/" names="a/helper.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    helper
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    HELPER The 
+                    <reference internal="1" refid="mat-a/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
+                     in a/.
+        <index entries="('single',\ 'helper()\ (function\ in\ b/)',\ 'mat-b/helper.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="helper" ids="mat-b/helper.m" module="b/" names="b/helper.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    helper
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    HELPER The 
+                    <reference internal="1" refid="mat-b/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
+                     in b/.
+        <index entries="('single',\ 'user()\ (function\ in\ c/)',\ 'mat-c/user.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="user" ids="mat-c/user.m" module="c/" names="c/user.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    user
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    USER Calls helper.
+                <paragraph>
+                    See also 
+                    <literal>
+                        helper
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    role: 
+                    <literal classes="xref mat mat-func">
+                        helper()
+            <list_item>
+                <paragraph>
+                    any: 
+                    <literal classes="xref any">
+                        helper
+            <list_item>
+                <paragraph>
+                    path references: 
+                    <reference internal="1" refid="mat-a/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            a/helper.m()
+                    , 
+                    <reference internal="1" refid="mat-b/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            b/helper.m()

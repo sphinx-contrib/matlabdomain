@@ -1,0 +1,181 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="namespace-names" names="namespace\ names">
+        <title>
+            Namespace names
+        <index entries="('single',\ 'nmpkg.sub.sub_fn()\ (function\ in\ +nmpkg/+sub/)',\ 'mat-+nmpkg/+sub/sub_fn.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nmpkg.sub.sub_fn" ids="mat-+nmpkg/+sub/sub_fn.m" module="+nmpkg/+sub/" names="+nmpkg/+sub/sub_fn.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    nmpkg.sub.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    sub_fn
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        a
+                    <desc_parameter xml:space="preserve">
+                        b
+            <desc_content>
+                <paragraph>
+                    SUB_FN A function of the inner namespace nmpkg.sub.
+        <index entries="('single',\ 'nmpkg.top_fn()\ (function\ in\ +nmpkg/)',\ 'mat-+nmpkg/top_fn.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nmpkg.top_fn" ids="mat-+nmpkg/top_fn.m" module="+nmpkg/" names="+nmpkg/top_fn.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    nmpkg.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    top_fn
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    TOP_FN A function of the namespace nmpkg.
+        <index entries="('single',\ 'nmpkg.sub.SubCls\ (class\ in\ +nmpkg/+sub/)',\ 'mat-+nmpkg/+sub/SubCls.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="SubCls" _toc_parts="('nmpkg', 'sub', 'SubCls')" class="" classes="sig sig-object mat" first="0" fullname="nmpkg.sub.SubCls" ids="mat-+nmpkg/+sub/SubCls.m" module="+nmpkg/+sub/" names="+nmpkg/+sub/SubCls.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    nmpkg.sub.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    SubCls
+            <desc_content>
+                <paragraph>
+                    SUBCLS A class of the inner namespace nmpkg.sub.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'SubCls()\ (nmpkg.sub.SubCls\ method)',\ 'mat-+nmpkg/+sub/SubCls.m.SubCls',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="nmpkg.sub.SubCls" classes="sig sig-object mat" first="0" fullname="nmpkg.sub.SubCls.SubCls" ids="mat-+nmpkg/+sub/SubCls.m.SubCls" module="+nmpkg/+sub/" names="+nmpkg/+sub/SubCls.m.SubCls">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            SubCls
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            SUBCLS Make one.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Size\ (nmpkg.sub.SubCls\ attribute)',\ 'mat-+nmpkg/+sub/SubCls.m.Size',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="nmpkg.sub.SubCls" classes="sig sig-object mat" first="0" fullname="nmpkg.sub.SubCls.Size" ids="mat-+nmpkg/+sub/SubCls.m.Size" module="+nmpkg/+sub/" names="+nmpkg/+sub/SubCls.m.Size">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Size
+                                        <desc_annotation xml:space="preserve">
+                                             = 2
+                                    <desc_content>
+                                        <paragraph>
+                                            The size.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'make()\ (nmpkg.sub.SubCls\ static\ method)',\ 'mat-+nmpkg/+sub/SubCls.m.make',\ '',\ None)">
+                                <desc classes="mat staticmethod" desctype="staticmethod" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="staticmethod">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="nmpkg.sub.SubCls" classes="sig sig-object mat" first="0" fullname="nmpkg.sub.SubCls.make" ids="mat-+nmpkg/+sub/SubCls.m.make" module="+nmpkg/+sub/" names="+nmpkg/+sub/SubCls.m.make">
+                                        <desc_annotation xml:space="preserve">
+                                            static 
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            make
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                n
+                                    <desc_content>
+                                        <paragraph>
+                                            MAKE A static method.
+                                <index entries="('single',\ 'run()\ (nmpkg.sub.SubCls\ method)',\ 'mat-+nmpkg/+sub/SubCls.m.run',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="nmpkg.sub.SubCls" classes="sig sig-object mat" first="0" fullname="nmpkg.sub.SubCls.run" ids="mat-+nmpkg/+sub/SubCls.m.run" module="+nmpkg/+sub/" names="+nmpkg/+sub/SubCls.m.run">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            run
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                n
+                                    <desc_content>
+                                        <paragraph>
+                                            RUN Run n times.
+        <index entries="('single',\ 'nmpkg.sub\ (namespace)',\ 'mat-+nmpkg/+sub/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nmpkg.sub" ids="mat-+nmpkg/+sub/" module="+nmpkg/+sub/" names="+nmpkg/+sub/">
+                <desc_annotation xml:space="preserve">
+                    namespace 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nmpkg.sub
+            <desc_content>
+        <index entries="('single',\ 'nmpkg\ (namespace)',\ 'mat-+nmpkg',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nmpkg" ids="mat-+nmpkg" module="+nmpkg" names="+nmpkg">
+                <desc_annotation xml:space="preserve">
+                    namespace 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nmpkg
+            <desc_content>
+        <index entries="('single',\ 'nmpkg.sub.written()\ (function\ in\ ./)',\ 'mat-nmpkg.sub.written',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nmpkg.sub.written" ids="mat-nmpkg.sub.written" module="./" names="nmpkg.sub.written">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    nmpkg.sub.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    written
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    A function written by hand with a dotted name.
+        <section ids="links" names="links">
+            <title>
+                Links
+            <paragraph>
+                <reference internal="1" refid="mat-+nmpkg/+sub/sub_fn.m" reftitle="nmpkg.sub.sub_fn">
+                    <literal classes="xref mat mat-func">
+                        nmpkg.sub.sub_fn()
+                , 
+                <reference internal="1" refid="mat-+nmpkg/+sub/sub_fn.m" reftitle="nmpkg.sub.sub_fn">
+                    <literal classes="xref mat mat-func">
+                        sub_fn()
+                ,
+                <reference internal="1" refid="mat-+nmpkg/+sub/sub_fn.m" reftitle="nmpkg.sub.sub_fn">
+                    <literal classes="xref mat mat-func">
+                        +nmpkg/+sub/sub_fn.m()
+                , 
+                <reference internal="1" refid="mat-+nmpkg/+sub/SubCls.m" reftitle="nmpkg.sub.SubCls">
+                    <literal classes="xref mat mat-class">
+                        nmpkg.sub.SubCls
+                ,
+                <reference internal="1" refid="mat-+nmpkg/+sub/SubCls.m.run" reftitle="nmpkg.sub.SubCls.run">
+                    <literal classes="xref mat mat-meth">
+                        nmpkg.sub.SubCls.run()
+                , 
+                <reference internal="1" refid="mat-+nmpkg/+sub/SubCls.m.make" reftitle="nmpkg.sub.SubCls.make">
+                    <literal classes="xref mat mat-meth">
+                        nmpkg.sub.SubCls.make()
+                ,
+                <reference internal="1" refid="mat-+nmpkg/+sub/SubCls.m.Size" reftitle="nmpkg.sub.SubCls.Size">
+                    <literal classes="xref mat mat-attr">
+                        nmpkg.sub.SubCls.Size
+                , 
+                <reference internal="1" refid="mat-+nmpkg/+sub/" reftitle="nmpkg.sub">
+                    <literal classes="xref mat mat-folder">
+                        +nmpkg/+sub/
+                ,
+                <reference internal="1" refid="mat-+nmpkg/+sub/" reftitle="nmpkg.sub">
+                    <literal classes="xref mat mat-folder">
+                        nmpkg.sub
+                , 
+                <reference internal="1" refid="mat-+nmpkg" reftitle="nmpkg">
+                    <literal classes="xref mat mat-namespace">
+                        nmpkg
+                , 
+                <reference internal="1" refid="mat-+nmpkg/+sub/sub_fn.m" reftitle="nmpkg.sub.sub_fn">
+                    <literal classes="xref mat mat-func">
+                        sub_fn()
+                .

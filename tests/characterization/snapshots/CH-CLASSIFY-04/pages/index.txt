@@ -1,0 +1,41 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="disagreement" names="disagreement">
+        <title>
+            Disagreement
+        <index entries="('single',\ './\ (folder)',\ 'mat-./',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="./" ids="mat-./" module="./" names="./">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ./
+            <desc_content>
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="cd_bad" ids="mat-cd_bad.m" module="./" names="cd_bad.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cd_bad
+            <desc_content>
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="cd_broken" ids="mat-cd_broken.m" module="./" names="cd_broken.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cd_broken
+            <desc_content>
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="cd_classvar" ids="mat-cd_classvar.m" module="./" names="cd_classvar.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cd_classvar
+            <desc_content>
+        <index entries="('single',\ 'cdpkg.cd_dotted()\ (function\ in\ +cdpkg/)',\ 'mat-+cdpkg/cd_dotted.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="cdpkg.cd_dotted" ids="mat-+cdpkg/cd_dotted.m" module="+cdpkg/" names="+cdpkg/cd_dotted.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    cdpkg.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cd_dotted
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    CD_DOTTED A file comment before the code.

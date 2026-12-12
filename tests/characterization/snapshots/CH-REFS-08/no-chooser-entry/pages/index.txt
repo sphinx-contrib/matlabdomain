@@ -1,0 +1,24 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="chooser" names="chooser">
+        <title>
+            chooser
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    external: 
+                    <literal classes="xref mat mat-func">
+                        helper()
+                    , 
+                    <literal classes="xref mat mat-func">
+                        helper()
+            <list_item>
+                <paragraph>
+                    plain role: 
+                    <literal classes="xref mat mat-func">
+                        helper()
+            <list_item>
+                <paragraph>
+                    by path: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/index.html#mat-toolbox/helper.m">
+                        <literal>
+                            helper

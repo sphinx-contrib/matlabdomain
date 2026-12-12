@@ -1,0 +1,17 @@
+mat:class @Bad/Other.m 1 mat/ref/%40Bad/Other.m.html -
+mat:class @Bad/bad_fn.m 1 mat/ref/%40Bad/bad_fn.m.html Bad.bad_fn
+mat:folder données/ 0 mat/ref/donn~C3~A9es/index.html -
+mat:folder my folder/ 0 mat/ref/my~20folder/index.html -
+mat:function +for/nm_kw.m 1 mat/ref/%2Bfor/nm_kw.m.html -
+mat:function @NmBox/sub/nm_legacy.m 1 mat/ref/%40NmBox/sub/nm_legacy.m.html -
+mat:function @OldStyle/OldStyle.m 1 mat/ref/%40OldStyle/OldStyle.m.html OldStyle
+mat:function @OldStyle/display.m 1 mat/ref/%40OldStyle/display.m.html OldStyle.display
+mat:function bad-name.m 1 mat/ref/bad-name.m.html -
+mat:function données/donnees_fn.m 1 mat/ref/donn~C3~A9es/donnees_fn.m.html donnees_fn
+mat:function my folder/nm_spaced.m 1 mat/ref/my~20folder/nm_spaced.m.html nm_spaced
+std:doc index -1 index.html Odd names
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

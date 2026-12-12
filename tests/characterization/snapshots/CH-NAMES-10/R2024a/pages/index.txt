@@ -1,0 +1,62 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="release-dependent-names" names="release-dependent\ names">
+        <title>
+            Release-dependent names
+        <index entries="('single',\ 'name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx()\ (function\ in\ ./)',\ 'mat-name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" ids="mat-name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m" module="./" names="name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    A function name of 63 characters.
+        <index entries="('single',\ 'name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m()\ (function\ in\ ./)',\ 'mat-name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m" ids="mat-name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m" module="./" names="name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    m
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    A function name of 64 characters.
+        <index entries="('single',\ '+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m()\ (function\ in\ +ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/)',\ 'mat-+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m" ids="mat-+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m" module="+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/" names="+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    +ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ns_fn.m
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    A function in a namespace folder of 64 characters.
+        <index entries="('single',\ 'rel_legacy()\ (function\ in\ @RelBox/sub/)',\ 'mat-@RelBox/sub/rel_legacy.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="rel_legacy" ids="mat-@RelBox/sub/rel_legacy.m" module="@RelBox/sub/" names="@RelBox/sub/rel_legacy.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    rel_legacy
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    A function in a subfolder of a class folder.
+        <section ids="by-matlab-name" names="by\ matlab\ name">
+            <title>
+                By MATLAB name
+            <paragraph>
+                <reference internal="1" refid="mat-name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m" reftitle="name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+                    <literal classes="xref mat mat-func">
+                        name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx()
+                ,
+                <literal classes="xref mat mat-func">
+                    name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx()
+                ,
+                <literal classes="xref mat mat-func">
+                    ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.ns_fn()
+                ,
+                <reference internal="1" refid="mat-@RelBox/sub/rel_legacy.m" reftitle="rel_legacy">
+                    <literal classes="xref mat mat-func">
+                        rel_legacy()
+                .

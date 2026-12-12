@@ -6,7 +6,9 @@ Every scenario is one test function, decorated with :func:`scenario`, whose
 name starts with its ID (``CH-NAMES-03`` is ``test_ch_names_03_...``). Its
 snapshot is the folder ``snapshots/<ID>/``: one plain text file per thing
 snapshotted (``pages/<docname>.txt``, ``objects.inv.txt``, ``warnings.txt``,
-``files/<path>``, ``stdout.txt``, ``exit.txt``, ...). With
+``files/<path>``, ``stdout.txt``, ``exit.txt``, ...). A scenario of several
+runs keeps each run's files in a case folder: ``<case>/warnings.txt``,
+``<case>/pages/index.txt``. With
 ``SNAPSHOT_UPDATE=1`` in the environment, the tests write the snapshots and
 ``README.md`` instead of comparing them.
 
@@ -29,6 +31,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import zlib
 from collections.abc import Callable, Iterable, Mapping
 from html.parser import HTMLParser
@@ -249,6 +252,10 @@ def normalize(text, places=(), patterns=()):
             text,
         )
     text = text.replace(_version(), "<version>")
+    # The fallback decoding of a file that is not UTF-8 is the system's.
+    text = re.sub(
+        r"decoded as (ISO-8859-1|Windows ANSI)", "decoded as <fallback>", text
+    )
     # Sphinx's crash report file, in the system's temporary folder
     text = re.sub(r"\S*sphinx-err-[\w-]+\.log", "<systemtmp>/sphinx-err-<id>.log", text)
     text = re.sub(r"Sphinx v\d+\.\d+\.\d+\S*", "Sphinx v<sphinx-version>", text)
@@ -325,11 +332,12 @@ class Build:
         ``pattern``, one per line, ``/`` as separator.
         """
         found = []
-        for path in sorted(self.outdir.glob(pattern)):
+        for path in self.outdir.glob(pattern):
             relative = path.relative_to(self.outdir)
             if path.is_file() and not set(relative.parts) & set(skip):
                 found.append(relative.as_posix())
-        return "".join(f"{item}\n" for item in found)
+        # As strings: Path objects compare without case on Windows.
+        return "".join(f"{item}\n" for item in sorted(found))
 
 
 def format_warnings(text, sort=False):
@@ -486,12 +494,59 @@ def run_cli(argv, cwd, places=(), patterns=()):
 def sphinx_build(argv, cwd, places=(), patterns=()):
     """Run ``sphinx-build <argv>`` in process in the folder ``cwd`` and return
     a :class:`Run`: for errors and crash reports, which :func:`build` turns
-    into an exception. ``--no-color`` is added.
+    into an exception. ``--no-color`` is added. Sphinx's crash report file is
+    written below ``cwd``, and the report in ``stderr`` is cut down by
+    :func:`crash_report`.
     """
-    with patch_docutils(cwd), docutils_namespace():
-        return _run(
-            lambda args: build_main(["--no-color", *args]), argv, cwd, places, patterns
-        )
+    saved = tempfile.tempdir
+    tempfile.tempdir = str(cwd)
+    try:
+        with patch_docutils(cwd), docutils_namespace():
+            run = _run(
+                lambda args: build_main(["--no-color", *args]),
+                argv,
+                cwd,
+                places,
+                patterns,
+            )
+    finally:
+        tempfile.tempdir = saved
+    run.stderr = crash_report(run.stderr)
+    return run
+
+
+_SECTION = re.compile(r"\n(?=[A-Z][\w ]+\n=+\n)")
+_ERROR_LINE = re.compile(r"\s*([\w.]+(Error|Exception|Interrupt|Exit))\b.*")
+
+
+def crash_report(text):
+    """Return ``text`` with Sphinx's crash report (if any) cut to what does
+    not depend on the machine or on how the code is organized: the bodies of
+    "Versions" and "Loaded Extensions" become ``<omitted>``, the "Traceback"
+    keeps only its last exception line (no frames), and "Writing evaluated
+    template result" lines (in file system order) go.
+    """
+    if "\nTraceback\n=========" not in text:
+        return text
+    text = re.sub(r"(?m)^ *Writing evaluated template result to [^\n]*\n", "", text)
+    kept = []
+    for section in _SECTION.split(text):
+        title, _, body = section.partition("\n")
+        underline = "=" * len(title)
+        if title in ("Versions", "Loaded Extensions"):
+            kept.append(f"{title}\n{underline}\n\n<omitted>\n")
+        elif title == "Traceback":
+            lines = body.split("\n")
+            errors = [i for i, line in enumerate(lines) if _ERROR_LINE.fullmatch(line)]
+            if not errors:
+                kept.append(section)
+                continue
+            last = errors[-1]
+            rest = "\n".join(lines[last + 1 :])
+            kept.append(f"{title}\n{underline}\n\n{lines[last].strip()}\n{rest}")
+        else:
+            kept.append(section)
+    return "\n".join(kept)
 
 
 # --- output files ----------------------------------------------------------
@@ -578,12 +633,12 @@ def tree_files(folder, prefix="files/", skip=("_build",)):
     """
     found = {}
     folder = Path(folder)
-    for path in sorted(folder.rglob("*")):
+    for path in folder.rglob("*"):
         relative = path.relative_to(folder)
         if path.is_file() and not set(relative.parts) & set(skip):
             text = path.read_bytes().decode("utf-8")
             found[prefix + relative.as_posix()] = text.replace("\r\n", "\n")
-    return found
+    return dict(sorted(found.items()))
 
 
 # --- snapshots -------------------------------------------------------------
@@ -651,21 +706,55 @@ def all_scenarios():
     return dict(REGISTRY)
 
 
+#: The kinds of snapshot file: folders and file names (see the module docstring).
+_KIND_FOLDERS = ("pages", "files", "html")
+_KIND_FILES = (
+    "objects.inv.txt",
+    "warnings.txt",
+    "exception.txt",
+    "exit.txt",
+    "stdout.txt",
+    "stderr.txt",
+    "read.txt",
+    "output.txt",
+)
+
+
+def _kind(name):
+    """Return ``(case, kind)`` of the snapshot file ``name``: a scenario of
+    several runs keeps each run's files below a case folder
+    (``<case>/warnings.txt``, ``<case>/pages/index.txt``).
+    """
+    parts = name.split("/")
+    for index, part in enumerate(parts):
+        rest = parts[index + 1 :]
+        if (part in _KIND_FOLDERS and rest) or (not rest and part in _KIND_FILES):
+            return (parts[0] if index else ""), part.removesuffix(".txt")
+    return (parts[0] if len(parts) > 1 else ""), parts[-1].removesuffix(".txt")
+
+
 def _snapshotted(scenario_id):
     folder = SNAPSHOTS / scenario_id
     if not folder.is_dir():
         return "(none)"
-    files = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*"))
-    groups: dict[str, int] = {}
-    for name in files:
-        if not (folder / name).is_file():
-            continue
-        head = name.split("/")[0] if "/" in name else name.removesuffix(".txt")
-        groups[head] = groups.get(head, 0) + 1
-    return ", ".join(
-        head if count == 1 and head not in ("pages", "files") else f"{head} ({count})"
-        for head, count in groups.items()
+    files = sorted(
+        path.relative_to(folder).as_posix()
+        for path in folder.rglob("*")
+        if path.is_file()
     )
+    cases: list[str] = []
+    kinds: dict[str, int] = {}
+    for name in files:
+        case, kind = _kind(name)
+        if case and case not in cases:
+            cases.append(case)
+        kinds[kind] = kinds.get(kind, 0) + 1
+    text = ", ".join(
+        kind if count == 1 else f"{kind} ({count})" for kind, count in kinds.items()
+    )
+    if cases:
+        text = f"{len(cases)} cases ({', '.join(cases)}): {text}"
+    return text
 
 
 def _cell(text):

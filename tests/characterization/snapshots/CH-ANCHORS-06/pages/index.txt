@@ -1,0 +1,121 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="private-files-with-one-name" names="private\ files\ with\ one\ name">
+        <title>
+            Private files with one name
+        <paragraph>
+            Two private 
+            <literal>
+                h.m
+             in two folders:
+        <index entries="('single',\ 'h()\ (function\ in\ a/private/)',\ 'mat-a/private/h.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="h" ids="mat-a/private/h.m" module="a/private/" names="a/private/h.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    h
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    H The private helper of a/.
+        <index entries="('single',\ 'h()\ (function\ in\ b/private/)',\ 'mat-b/private/h.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="h" ids="mat-b/private/h.m" module="b/private/" names="b/private/h.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    h
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    H The private helper of b/.
+        <index entries="('single',\ 'user_a()\ (function\ in\ a/)',\ 'mat-a/user_a.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="user_a" ids="mat-a/user_a.m" module="a/" names="a/user_a.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    user_a
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    USER_A Calls its private helper.
+                <paragraph>
+                    See also 
+                    <reference internal="1" refid="mat-a/private/h.m" reftitle="h">
+                        <literal classes="xref mat mat-func">
+                            h()
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    role: 
+                    <literal classes="xref mat mat-func">
+                        h()
+            <list_item>
+                <paragraph>
+                    path references: 
+                    <reference internal="1" refid="mat-a/private/h.m" reftitle="h">
+                        <literal classes="xref mat mat-func">
+                            a/private/h.m()
+                    , 
+                    <reference internal="1" refid="mat-b/private/h.m" reftitle="h">
+                        <literal classes="xref mat mat-func">
+                            b/private/h.m()
+        <paragraph>
+            A public and a private 
+            <literal>
+                g.m
+             in one folder:
+        <index entries="('single',\ 'g()\ (function\ in\ c/)',\ 'mat-c/g.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="g" ids="mat-c/g.m" module="c/" names="c/g.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    g
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    G The public 
+                    <literal classes="xref mat mat-obj">
+                        g
+                     of c/.
+        <index entries="('single',\ 'g()\ (function\ in\ c/private/)',\ 'mat-c/private/g.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="g" ids="mat-c/private/g.m" module="c/private/" names="c/private/g.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    g
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    G The private 
+                    <reference internal="1" refid="mat-c/g.m" reftitle="g">
+                        <literal classes="xref mat mat-func">
+                            g()
+                     of c/.
+        <index entries="('single',\ 'user_c()\ (function\ in\ c/)',\ 'mat-c/user_c.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="user_c" ids="mat-c/user_c.m" module="c/" names="c/user_c.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    user_c
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    USER_C Calls 
+                    <literal classes="xref mat mat-obj">
+                        g
+                    , which c/g.m and c/private/g.m both define.
+                <paragraph>
+                    See also 
+                    <literal classes="xref mat mat-obj">
+                        g
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    role in 
+                    <literal>
+                        c/
+                    : 
+                    <literal classes="xref mat mat-func">
+                        g()
+            <list_item>
+                <paragraph>
+                    any in 
+                    <literal>
+                        c/
+                    : 
+                    <reference internal="1" refid="mat-c/g.m" reftitle="g">
+                        <literal classes="xref any mat mat-func">
+                            g

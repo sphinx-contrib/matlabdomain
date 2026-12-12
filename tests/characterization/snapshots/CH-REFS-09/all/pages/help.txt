@@ -1,0 +1,161 @@
+<document source="<src>/help.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="help-text" names="help\ text">
+        <title>
+            Help text
+        <index entries="('single',\ 'tool()\ (function\ in\ ./)',\ 'mat-tool.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="tool" ids="mat-tool.m" module="./" names="tool.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    tool
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    <reference internal="1" refid="mat-tool.m" reftitle="tool">
+                        <literal classes="xref mat mat-func">
+                            tool()
+                     Run the 
+                    <reference internal="1" refid="mat-tool.m" reftitle="tool">
+                        <literal classes="xref mat mat-func">
+                            tool()
+                    .
+                    It draws a 
+                    <reference internal="1" refid="mat-Shape.m" reftitle="Shape">
+                        <literal classes="xref mat mat-class">
+                            Shape
+                    , calls 
+                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()
+                     and 
+                    <reference internal="1" reftitle="pkg.pump" refuri="targets.html#mat-+pkg/pump.m">
+                        <literal classes="xref mat mat-func">
+                            pkg.pump()
+                    , opens Application and
+                    runs demo. 
+                    <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                        <literal classes="xref mat mat-meth">
+                            Shape.area()
+                     and area() are named too.
+                <paragraph>
+                    See also 
+                    <reference internal="1" refid="mat-Shape.m" reftitle="Shape">
+                        <literal classes="xref mat mat-class">
+                            Shape
+                    , 
+                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()
+                    , 
+                    <reference internal="1" reftitle="pkg.pump" refuri="targets.html#mat-+pkg/pump.m">
+                        <literal classes="xref mat mat-func">
+                            pkg.pump()
+                    , 
+                    <literal>
+                        demo
+                    , 
+                    <literal>
+                        Application
+                    , 
+                    <literal>
+                        sin
+                    , 
+                    <literal>
+                        nowhere
+        <index entries="('single',\ 'Shape\ (class\ in\ ./)',\ 'mat-Shape.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Shape" _toc_parts="('Shape',)" class="" classes="sig sig-object mat" first="0" fullname="Shape" ids="mat-Shape.m" module="./" names="Shape.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Shape
+            <desc_content>
+                <paragraph>
+                    <reference internal="1" refid="mat-Shape.m" reftitle="Shape">
+                        <literal classes="xref mat mat-class">
+                            Shape
+                     A shape.
+                    Its area is computed by 
+                    <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                        <literal classes="xref mat mat-meth">
+                            area()
+                    ; 
+                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()
+                     changes it.
+                <definition_list>
+                    <definition_list_item>
+                        <term>
+                            Shape Properties:
+                        <definition>
+                            <bullet_list bullet="*">
+                                <list_item>
+                                    <paragraph>
+                                        <reference internal="1" refid="mat-Shape.m.Width" reftitle="Shape.Width">
+                                            <literal classes="xref mat mat-attr">
+                                                Width
+                                         - The width.
+                    <definition_list_item>
+                        <term>
+                            Shape Methods:
+                        <definition>
+                            <bullet_list bullet="*">
+                                <list_item>
+                                    <paragraph>
+                                        <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                                            <literal classes="xref mat mat-meth">
+                                                area()
+                                         - The area.
+                <paragraph>
+                    See also 
+                    <reference internal="1" refid="mat-tool.m" reftitle="tool">
+                        <literal classes="xref mat mat-func">
+                            tool()
+                    , 
+                    <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                        <literal classes="xref mat mat-meth">
+                            area()
+                    , 
+                    <reference internal="1" refid="mat-Shape.m.Width" reftitle="Shape.Width">
+                        <literal classes="xref mat mat-attr">
+                            Width
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Width\ (Shape\ attribute)',\ 'mat-Shape.m.Width',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Shape" classes="sig sig-object mat" first="0" fullname="Shape.Width" ids="mat-Shape.m.Width" module="./" names="Shape.m.Width">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Width
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            The width.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'area()\ (Shape\ method)',\ 'mat-Shape.m.area',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Shape" classes="sig sig-object mat" first="0" fullname="Shape.area" ids="mat-Shape.m.area" module="./" names="Shape.m.area">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            area
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                                                <literal classes="xref mat mat-meth">
+                                                    area()
+                                             The 
+                                            <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                                                <literal classes="xref mat mat-meth">
+                                                    area()
+                                            .

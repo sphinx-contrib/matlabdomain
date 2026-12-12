@@ -1,0 +1,4 @@
+WARNING: [sphinxcontrib-matlabdomain] cd_bad.m: its first line of code makes it a function, but tree-sitter parsed a script; the file may be invalid MATLAB. [mat.invalid_matlab]
+WARNING: [sphinxcontrib-matlabdomain] cd_broken.m: its first line of code makes it a class, but tree-sitter parsed a script; the file may be invalid MATLAB. [mat.invalid_matlab]
+WARNING: [sphinxcontrib-matlabdomain] cd_classvar.m: its first line of code makes it a class, but tree-sitter parsed a script; the file may be invalid MATLAB. [mat.invalid_matlab]
+<src>/+cdpkg/cd_dotted.m:3: WARNING: [sphinxcontrib-matlabdomain] +cdpkg/cd_dotted.m declares the dotted function name cdpkg.cd_dotted; MATLAB allows dotted names only in a classdef file. It is documented under its file name. [mat.invalid_matlab]

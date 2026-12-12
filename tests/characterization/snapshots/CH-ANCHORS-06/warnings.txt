@@ -1,0 +1,1 @@
+<src>/index.rst:12: WARNING: mat:func reference target not found: h [ref.func]

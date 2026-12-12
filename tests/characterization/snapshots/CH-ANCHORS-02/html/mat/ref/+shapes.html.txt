@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<!-- sphinxcontrib-matlabdomain stable address -->
+<html><head><meta charset="utf-8">
+<title>shapes</title>
+<meta http-equiv="refresh" content="0; url=../../index.html#mat-+shapes">
+<script>location.replace("../../index.html#mat-+shapes")</script>
+</head><body><p><a href="../../index.html#mat-+shapes">shapes</a></p></body></html>

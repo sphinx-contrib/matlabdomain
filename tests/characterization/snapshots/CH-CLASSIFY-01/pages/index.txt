@@ -1,0 +1,215 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="classify-cases" names="classify\ cases">
+        <title>
+            Classify cases
+        <index entries="('single',\ './\ (folder)',\ 'mat-./',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="./" ids="mat-./" module="./" names="./">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ./
+            <desc_content>
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="blankFile" ids="mat-blankFile.m" module="./" names="blankFile.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    blankFile
+            <desc_content>
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="blockCommentComplete" ids="mat-blockCommentComplete.m" module="./" names="blockCommentComplete.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    blockCommentComplete
+            <desc_content>
+                <paragraph>
+                    {
+                    This is a complete block comment.
+                    }
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="blockCommentIncomplete" ids="mat-blockCommentIncomplete.m" module="./" names="blockCommentIncomplete.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    blockCommentIncomplete
+            <desc_content>
+                <paragraph>
+                    {
+                    This block comment never closes.
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="commentFile" ids="mat-commentFile.m" module="./" names="commentFile.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    commentFile
+            <desc_content>
+                <paragraph>
+                    this file has only a comment
+        <index entries="('single',\ 'standardClass\ (class\ in\ ./)',\ 'mat-standardClass.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="standardClass" _toc_parts="('standardClass',)" class="" classes="sig sig-object mat" first="0" fullname="standardClass" ids="mat-standardClass.m" module="./" names="standardClass.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardClass
+            <desc_content>
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'standardClass()\ (standardClass\ method)',\ 'mat-standardClass.m.standardClass',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="standardClass" classes="sig sig-object mat" first="0" fullname="standardClass.standardClass" ids="mat-standardClass.m.standardClass" module="./" names="standardClass.m.standardClass">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            standardClass
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                value
+                                    <desc_content>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Value\ (standardClass\ attribute)',\ 'mat-standardClass.m.Value',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="standardClass" classes="sig sig-object mat" first="0" fullname="standardClass.Value" ids="mat-standardClass.m.Value" module="./" names="standardClass.m.Value">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Value
+                                    <desc_content>
+        <index entries="('single',\ 'standardClassWithBOM\ (class\ in\ ./)',\ 'mat-standardClassWithBOM.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="standardClassWithBOM" _toc_parts="('standardClassWithBOM',)" class="" classes="sig sig-object mat" first="0" fullname="standardClassWithBOM" ids="mat-standardClassWithBOM.m" module="./" names="standardClassWithBOM.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardClassWithBOM
+            <desc_content>
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Value\ (standardClassWithBOM\ attribute)',\ 'mat-standardClassWithBOM.m.Value',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="standardClassWithBOM" classes="sig sig-object mat" first="0" fullname="standardClassWithBOM.Value" ids="mat-standardClassWithBOM.m.Value" module="./" names="standardClassWithBOM.m.Value">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Value
+                                    <desc_content>
+        <index entries="('single',\ 'standardClassWithBlockComment\ (class\ in\ ./)',\ 'mat-standardClassWithBlockComment.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="standardClassWithBlockComment" _toc_parts="('standardClassWithBlockComment',)" class="" classes="sig sig-object mat" first="0" fullname="standardClassWithBlockComment" ids="mat-standardClassWithBlockComment.m" module="./" names="standardClassWithBlockComment.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardClassWithBlockComment
+            <desc_content>
+                <paragraph>
+                    {
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Value\ (standardClassWithBlockComment\ attribute)',\ 'mat-standardClassWithBlockComment.m.Value',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="standardClassWithBlockComment" classes="sig sig-object mat" first="0" fullname="standardClassWithBlockComment.Value" ids="mat-standardClassWithBlockComment.m.Value" module="./" names="standardClassWithBlockComment.m.Value">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Value
+                                    <desc_content>
+        <index entries="('single',\ 'standardClassWithBlockCommentBlankLine\ (class\ in\ ./)',\ 'mat-standardClassWithBlockCommentBlankLine.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="standardClassWithBlockCommentBlankLine" _toc_parts="('standardClassWithBlockCommentBlankLine',)" class="" classes="sig sig-object mat" first="0" fullname="standardClassWithBlockCommentBlankLine" ids="mat-standardClassWithBlockCommentBlankLine.m" module="./" names="standardClassWithBlockCommentBlankLine.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardClassWithBlockCommentBlankLine
+            <desc_content>
+                <paragraph>
+                    {
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Value\ (standardClassWithBlockCommentBlankLine\ attribute)',\ 'mat-standardClassWithBlockCommentBlankLine.m.Value',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="standardClassWithBlockCommentBlankLine" classes="sig sig-object mat" first="0" fullname="standardClassWithBlockCommentBlankLine.Value" ids="mat-standardClassWithBlockCommentBlankLine.m.Value" module="./" names="standardClassWithBlockCommentBlankLine.m.Value">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Value
+                                    <desc_content>
+        <index entries="('single',\ 'standardClassWithCommentBlankLine\ (class\ in\ ./)',\ 'mat-standardClassWithCommentBlankLine.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="standardClassWithCommentBlankLine" _toc_parts="('standardClassWithCommentBlankLine',)" class="" classes="sig sig-object mat" first="0" fullname="standardClassWithCommentBlankLine" ids="mat-standardClassWithCommentBlankLine.m" module="./" names="standardClassWithCommentBlankLine.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardClassWithCommentBlankLine
+            <desc_content>
+                <paragraph>
+                    leading comment
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Value\ (standardClassWithCommentBlankLine\ attribute)',\ 'mat-standardClassWithCommentBlankLine.m.Value',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="standardClassWithCommentBlankLine" classes="sig sig-object mat" first="0" fullname="standardClassWithCommentBlankLine.Value" ids="mat-standardClassWithCommentBlankLine.m.Value" module="./" names="standardClassWithCommentBlankLine.m.Value">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Value
+                                    <desc_content>
+        <index entries="('single',\ 'standardClassWithTabSpace\ (class\ in\ ./)',\ 'mat-standardClassWithTabSpace.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="standardClassWithTabSpace" _toc_parts="('standardClassWithTabSpace',)" class="" classes="sig sig-object mat" first="0" fullname="standardClassWithTabSpace" ids="mat-standardClassWithTabSpace.m" module="./" names="standardClassWithTabSpace.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardClassWithTabSpace
+            <desc_content>
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Value\ (standardClassWithTabSpace\ attribute)',\ 'mat-standardClassWithTabSpace.m.Value',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="standardClassWithTabSpace" classes="sig sig-object mat" first="0" fullname="standardClassWithTabSpace.Value" ids="mat-standardClassWithTabSpace.m.Value" module="./" names="standardClassWithTabSpace.m.Value">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Value
+                                    <desc_content>
+        <index entries="('single',\ 'standardFunction()\ (function\ in\ ./)',\ 'mat-standardFunction.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="standardFunction" ids="mat-standardFunction.m" module="./" names="standardFunction.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardFunction
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+        <index entries="('single',\ 'standardFunctionWithBOM()\ (function\ in\ ./)',\ 'mat-standardFunctionWithBOM.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="standardFunctionWithBOM" ids="mat-standardFunctionWithBOM.m" module="./" names="standardFunctionWithBOM.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardFunctionWithBOM
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="standardScript" ids="mat-standardScript.m" module="./" names="standardScript.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    standardScript
+            <desc_content>

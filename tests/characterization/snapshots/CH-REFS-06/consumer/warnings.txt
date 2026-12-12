@@ -1,0 +1,4 @@
+<src>/index.rst:8: WARNING: mat:folder reference target not found: util [ref.folder]
+<src>/index.rst:11: WARNING: mat:func reference target not found: geom.Circle [ref.func]
+<src>/index.rst:12: WARNING: [sphinxcontrib-matlabdomain] 'helper' matches several objects: examples/helper.m, toolbox/helper.m; use a path reference [mat.ambiguous]
+<src>/index.rst:13: WARNING: mat:func reference target not found: nowhere [ref.func]

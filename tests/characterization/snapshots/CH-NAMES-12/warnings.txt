@@ -1,0 +1,5 @@
+<src>/filelike.rst:7: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for 'x.m/inner_x.m' (use a path reference, a MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]
+<src>/filelike.rst:9: WARNING: mat:folder reference target not found: x.m/ [ref.folder]
+<src>/filelike.rst:9: WARNING: mat:func reference target not found: inner_x [ref.func]
+<src>/filelike.rst:9: WARNING: mat:func reference target not found: y.rst/inner_y.m [ref.func]
+<src>/filelike.rst:9: WARNING: mat:func reference target not found: inner_md [ref.func]

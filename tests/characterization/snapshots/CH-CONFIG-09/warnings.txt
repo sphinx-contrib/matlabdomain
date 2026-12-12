@@ -1,0 +1,3 @@
+<src>/index.rst:10: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for 'tests/' (use a path reference, a MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]
+<src>/index.rst:13: WARNING: mat:func reference target not found: scratch/draft.m [ref.func]
+<src>/index.rst:13: WARNING: mat:func reference target not found: tests/testGreet.m [ref.func]

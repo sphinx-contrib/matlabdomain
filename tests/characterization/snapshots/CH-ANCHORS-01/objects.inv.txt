@@ -1,0 +1,25 @@
+mat:application tools/Application.mlapp 1 mat/ref/tools/Application.mlapp.html Application
+mat:attribute +shapes/Circle.m.radius 1 mat/ref/%2Bshapes/Circle.m.radius.html shapes.Circle.radius
+mat:attribute +shapes/Color.m.blue 1 mat/ref/%2Bshapes/Color.m.blue.html shapes.Color.blue
+mat:attribute +shapes/Color.m.red 1 mat/ref/%2Bshapes/Color.m.red.html shapes.Color.red
+mat:class +shapes/Circle.m 1 mat/ref/%2Bshapes/Circle.m.html shapes.Circle
+mat:class +shapes/Color.m 1 mat/ref/%2Bshapes/Color.m.html shapes.Color
+mat:class @Box/Box.m 1 mat/ref/%40Box/Box.m.html Box
+mat:event +shapes/Circle.m.Changed 1 mat/ref/%2Bshapes/Circle.m.Changed.html shapes.Circle.Changed
+mat:folder tools/ 0 mat/ref/tools/index.html -
+mat:function données/fonction.m 1 mat/ref/donn~C3~A9es/fonction.m.html fonction
+mat:function my folder/spaced.m 1 mat/ref/my~20folder/spaced.m.html spaced
+mat:function tools/scale.m 1 mat/ref/tools/scale.m.html scale
+mat:method +shapes/Circle.m.Circle 1 mat/ref/%2Bshapes/Circle.m.Circle.html shapes.Circle.Circle
+mat:method +shapes/Circle.m.area 1 mat/ref/%2Bshapes/Circle.m.area.html shapes.Circle.area
+mat:method @Box/Box.m.Box 1 mat/ref/%40Box/Box.m.Box.html Box.Box
+mat:method @Box/Box.m.open 1 mat/ref/%40Box/Box.m.open.html Box.open
+mat:namespace +shapes 0 mat/ref/%2Bshapes.html shapes
+mat:script tools/run_demo.m 1 mat/ref/tools/run_demo.m.html run_demo
+std:doc index -1 index.html Anchors
+std:doc names -1 names.html Names with special characters
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

@@ -1,0 +1,10 @@
+<div class="body" role="main">
+<section id="objects">
+<h1>helper</h1>
+<p>Several objects are named <code class="docutils literal notranslate"><span class="pre">helper</span></code>:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../../index.html#mat-a/helper.m"><code class="xref mat docutils literal notranslate"><span class="pre">a/helper.m</span></code></a> (function)</p></li>
+<li><p><a class="reference internal" href="../../index.html#mat-b/helper.m"><code class="xref mat docutils literal notranslate"><span class="pre">b/helper.m</span></code></a> (function)</p></li>
+</ul>
+</section>
+          </div>

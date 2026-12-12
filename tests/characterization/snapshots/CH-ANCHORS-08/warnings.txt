@@ -1,0 +1,2 @@
+WARNING: [sphinxcontrib-matlabdomain] Odd.m.m is not callable in MATLAB R2026a (its name 'Odd.m' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
+<src>/other.rst:4: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of tools/scale.m, other instance in <src>/index.rst:10, use :no-index: for one of them [mat.duplicate]

@@ -1,0 +1,136 @@
+<document source="<src>/roles.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="roles" names="roles">
+        <title>
+            Roles
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    func: 
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()
+                    , by path 
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                        <literal classes="xref mat mat-func">
+                            util/scale.m()
+            <list_item>
+                <paragraph>
+                    class: 
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                        <literal classes="xref mat mat-class">
+                            geom.Circle
+                    , by path 
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                        <literal classes="xref mat mat-class">
+                            +geom/Circle.m
+            <list_item>
+                <paragraph>
+                    meth: 
+                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-+geom/Circle.m.area">
+                        <literal classes="xref mat mat-meth">
+                            geom.Circle.area()
+            <list_item>
+                <paragraph>
+                    attr: 
+                    <reference internal="1" reftitle="geom.Circle.Radius" refuri="api.html#mat-+geom/Circle.m.Radius">
+                        <literal classes="xref mat mat-attr">
+                            geom.Circle.Radius
+                    , enumeration value 
+                    <reference internal="1" reftitle="geom.Color.Red" refuri="api.html#mat-+geom/Color.m.Red">
+                        <literal classes="xref mat mat-attr">
+                            geom.Color.Red
+            <list_item>
+                <paragraph>
+                    event: 
+                    <reference internal="1" reftitle="geom.Circle.Changed" refuri="api.html#mat-+geom/Circle.m.Changed">
+                        <literal classes="xref mat mat-event">
+                            geom.Circle.Changed
+            <list_item>
+                <paragraph>
+                    folder: 
+                    <reference internal="1" reftitle="util/" refuri="api.html#mat-util/">
+                        <literal classes="xref mat mat-folder">
+                            util/
+                    , without slash 
+                    <reference internal="1" reftitle="util/" refuri="api.html#mat-util/">
+                        <literal classes="xref mat mat-folder">
+                            util
+            <list_item>
+                <paragraph>
+                    namespace: 
+                    <reference internal="1" reftitle="geom" refuri="api.html#mat-+geom">
+                        <literal classes="xref mat mat-namespace">
+                            geom
+                    , inner 
+                    <literal classes="xref mat mat-namespace">
+                        geom.io
+            <list_item>
+                <paragraph>
+                    scpt: 
+                    <reference internal="1" reftitle="setup_paths" refuri="api.html#mat-scripts/setup_paths.m">
+                        <literal classes="xref mat mat-scpt">
+                            setup_paths
+            <list_item>
+                <paragraph>
+                    app: 
+                    <reference internal="1" reftitle="Application" refuri="api.html#mat-apps/Application.mlapp">
+                        <literal classes="xref mat mat-app">
+                            Application
+            <list_item>
+                <paragraph>
+                    data: 
+                    <reference internal="1" reftitle="params" refuri="api.html#mat-scripts/params.m">
+                        <literal classes="xref mat mat-data">
+                            params
+            <list_item>
+                <paragraph>
+                    obj: 
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                        <literal classes="xref mat mat-obj">
+                            geom.Circle
+                    , 
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                        <literal classes="xref mat mat-obj">
+                            scale
+            <list_item>
+                <paragraph>
+                    const: 
+                    <reference internal="1" reftitle="geom.Color" refuri="api.html#mat-+geom/Color.m">
+                        <literal classes="xref mat mat-const">
+                            geom.Color
+            <list_item>
+                <paragraph>
+                    enum: 
+                    <reference internal="1" reftitle="geom.Color.Green" refuri="api.html#mat-+geom/Color.m.Green">
+                        <literal classes="xref mat mat-enum">
+                            geom.Color.Green
+            <list_item>
+                <paragraph>
+                    sidecar: 
+                    <reference internal="1" refuri="api.html">
+                        <inline classes="xref mat mat-sidecar">
+                            The guide
+                    , with text 
+                    <reference internal="1" refuri="api.html">
+                        <literal classes="xref mat mat-sidecar">
+                            Read me
+            <list_item>
+                <paragraph>
+                    other role’s type: 
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                        <literal classes="xref mat mat-func">
+                            geom.Circle()
+                    , 
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                        <literal classes="xref mat mat-class">
+                            scale
+            <list_item>
+                <paragraph>
+                    tilde: 
+                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-+geom/Circle.m.area">
+                        <literal classes="xref mat mat-meth">
+                            area()
+                    , title: 
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                        <literal classes="xref mat mat-class">
+                            the circle

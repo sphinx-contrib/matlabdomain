@@ -1,0 +1,5 @@
+<src>/context.rst:10: WARNING: mat:func reference target not found: check [ref.func]
+<src>/context.rst:14: WARNING: mat:class reference target not found: Circle [ref.class]
+<src>/context.rst:14: WARNING: mat:func reference target not found: io.read [ref.func]
+<src>/context.rst:18: WARNING: mat:class reference target not found: Circle [ref.class]
+<src>/context.rst:18: WARNING: mat:func reference target not found: io.read [ref.func]

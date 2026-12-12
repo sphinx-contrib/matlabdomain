@@ -1,0 +1,4 @@
+<src>/missing.rst:8: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for 'nowhere' (use a path reference, a MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]
+<src>/missing.rst:4: WARNING: mat:func reference target not found: nowhere [ref.func]
+<src>/missing.rst:4: WARNING: mat:class reference target not found: geom.Square [ref.class]
+<src>/missing.rst:4: WARNING: mat:func reference target not found: util/nowhere.m [ref.func]

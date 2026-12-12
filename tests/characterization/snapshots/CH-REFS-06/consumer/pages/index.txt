@@ -1,0 +1,101 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="consumer" names="consumer">
+        <title>
+            consumer
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    function: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/util/scale.m.html">
+                        <literal>
+                            scale
+                    , by path 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/util/scale.m.html">
+                        <literal>
+                            scale
+                    , with text 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/util/scale.m.html">
+                        <literal classes="xref mat mat-func">
+                            Scale it
+                    , tilde 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/util/scale.m.html">
+                        <literal>
+                            scale
+            <list_item>
+                <paragraph>
+                    class: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/%2Bgeom/Circle.m.html">
+                        <literal>
+                            geom.Circle
+                    , by path 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/%2Bgeom/Circle.m.html">
+                        <literal>
+                            geom.Circle
+            <list_item>
+                <paragraph>
+                    method: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/%2Bgeom/Circle.m.area.html">
+                        <literal>
+                            geom.Circle.area
+                    , property 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/%2Bgeom/Circle.m.Radius.html">
+                        <literal>
+                            geom.Circle.Radius
+            <list_item>
+                <paragraph>
+                    namespace: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/%2Bgeom.html">
+                        <literal>
+                            geom
+            <list_item>
+                <paragraph>
+                    folder: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/util/index.html">
+                        <literal classes="xref mat mat-folder">
+                            util/
+                    , without slash 
+                    <literal classes="xref mat mat-folder">
+                        util
+            <list_item>
+                <paragraph>
+                    namespace function: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/%2Bgeom/%2Bio/read.m.html">
+                        <literal>
+                            geom.io.read
+            <list_item>
+                <paragraph>
+                    inventory prefix: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/util/scale.m.html">
+                        <literal>
+                            scale
+                    , external: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/util/scale.m.html">
+                        <literal>
+                            scale
+                    , 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/%2Bgeom/Circle.m.html">
+                        <literal>
+                            geom.Circle
+            <list_item>
+                <paragraph>
+                    wrong role: 
+                    <literal classes="xref mat mat-func">
+                        geom.Circle()
+                    , any type: 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/%2Bgeom/Circle.m.html">
+                        <literal>
+                            geom.Circle
+            <list_item>
+                <paragraph>
+                    shadowed: 
+                    <literal classes="xref mat mat-func">
+                        helper()
+                    , by path 
+                    <reference internal="0" reftitle="(in lib)" refuri="https://docs.example.invalid/lib/mat/ref/toolbox/helper.m.html">
+                        <literal>
+                            helper
+            <list_item>
+                <paragraph>
+                    not in lib: 
+                    <literal classes="xref mat mat-func">
+                        nowhere()

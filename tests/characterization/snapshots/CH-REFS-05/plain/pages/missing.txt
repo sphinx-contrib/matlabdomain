@@ -1,0 +1,38 @@
+<document source="<src>/missing.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="missing" names="missing">
+        <title>
+            Missing
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    not documented: 
+                    <literal classes="xref mat mat-func">
+                        nowhere()
+                    , 
+                    <literal classes="xref mat mat-class">
+                        geom.Square
+                    , 
+                    <literal classes="xref mat mat-func">
+                        util/nowhere.m()
+            <list_item>
+                <paragraph>
+                    MATLAB built-ins: 
+                    <literal classes="xref mat mat-func">
+                        sin()
+                    , 
+                    <literal classes="xref mat mat-class">
+                        double
+                    , 
+                    <literal classes="xref mat mat-class">
+                        containers.Map
+                    , 
+                    <literal classes="xref mat mat-class">
+                        matlab.mixin.Copyable
+            <list_item>
+                <paragraph>
+                    toolbox names: 
+                    <literal classes="xref mat mat-func">
+                        sltest.run()
+                    , 
+                    <literal classes="xref mat mat-class">
+                        mylib.Widget

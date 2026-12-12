@@ -1,0 +1,23 @@
+mat:application apps/Application.mlapp 1 mat/ref/apps/Application.mlapp.html Application
+mat:attribute +geom/Circle.m.Radius 1 mat/ref/%2Bgeom/Circle.m.Radius.html geom.Circle.Radius
+mat:attribute +geom/Color.m.Green 1 mat/ref/%2Bgeom/Color.m.Green.html geom.Color.Green
+mat:attribute +geom/Color.m.Red 1 mat/ref/%2Bgeom/Color.m.Red.html geom.Color.Red
+mat:class +geom/Circle.m 1 mat/ref/%2Bgeom/Circle.m.html geom.Circle
+mat:class +geom/Color.m 1 mat/ref/%2Bgeom/Color.m.html geom.Color
+mat:data scripts/params.m 1 mat/ref/scripts/params.m.html params
+mat:event +geom/Circle.m.Changed 1 mat/ref/%2Bgeom/Circle.m.Changed.html geom.Circle.Changed
+mat:folder util/ 0 mat/ref/util/index.html -
+mat:function +geom/+io/read.m 1 mat/ref/%2Bgeom/%2Bio/read.m.html geom.io.read
+mat:function util/private/check.m 1 mat/ref/util/private/check.m.html check
+mat:function util/scale.m 1 mat/ref/util/scale.m.html scale
+mat:method +geom/Circle.m.area 1 mat/ref/%2Bgeom/Circle.m.area.html geom.Circle.area
+mat:namespace +geom 0 mat/ref/%2Bgeom.html geom
+mat:script scripts/setup_paths.m 1 mat/ref/scripts/setup_paths.m.html setup_paths
+std:doc api -1 api.html API
+std:doc index -1 index.html refs-basic
+std:doc roles -1 roles.html Roles
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

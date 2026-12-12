@@ -1,0 +1,119 @@
+<document source="<src>/context.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="context" names="context">
+        <title>
+            Context
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    in util: 
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()
+                    , private 
+                    <reference internal="1" reftitle="check" refuri="api.html#mat-util/private/check.m">
+                        <literal classes="xref mat mat-func">
+                            check()
+                    , by path below 
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale.m()
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    no current folder: 
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()
+                    , private 
+                    <literal classes="xref mat mat-func">
+                        check()
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    namespace name as current folder: 
+                    <literal classes="xref mat mat-class">
+                        Circle
+                    , 
+                    <literal classes="xref mat mat-func">
+                        io.read()
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    namespace folder as current folder: 
+                    <literal classes="xref mat mat-class">
+                        Circle
+                    , 
+                    <literal classes="xref mat mat-func">
+                        io.read()
+                    , by path below 
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                        <literal classes="xref mat mat-class">
+                            Circle.m
+        <index entries="">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" fullname="geom" module="+geom">
+                <desc_annotation xml:space="preserve">
+                    namespace 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    geom
+            <desc_content>
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    in namespace geom: 
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                        <literal classes="xref mat mat-class">
+                            Circle
+                    , 
+                    <reference internal="1" reftitle="geom.io.read" refuri="api.html#mat-+geom/+io/read.m">
+                        <literal classes="xref mat mat-func">
+                            io.read()
+                    , 
+                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-+geom/Circle.m.area">
+                        <literal classes="xref mat mat-meth">
+                            Circle.area()
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    leading dot: 
+                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-+geom/Circle.m.area">
+                        <literal classes="xref mat mat-meth">
+                            area()
+                    , 
+                    <reference internal="1" reftitle="geom.io.read" refuri="api.html#mat-+geom/+io/read.m">
+                        <literal classes="xref mat mat-func">
+                            read()
+                    , 
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                        <literal classes="xref mat mat-class">
+                            Circle
+                    , 
+                    <reference internal="1" reftitle="geom.Circle.Radius" refuri="api.html#mat-+geom/Circle.m.Radius">
+                        <literal classes="xref mat mat-attr">
+                            Radius
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Circle" _toc_parts="('geom', 'Circle')" class="" classes="sig sig-object mat" fullname="geom.Circle" module="+geom/">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    geom.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Circle
+            <desc_content>
+                <paragraph>
+                    Circle A circle.
+                <paragraph>
+                    In the class: 
+                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-+geom/Circle.m.area">
+                        <literal classes="xref mat mat-meth">
+                            area()
+                    , 
+                    <reference internal="1" reftitle="geom.Circle.Radius" refuri="api.html#mat-+geom/Circle.m.Radius">
+                        <literal classes="xref mat mat-attr">
+                            Radius
+                    , 
+                    <reference internal="1" reftitle="geom.Circle.Changed" refuri="api.html#mat-+geom/Circle.m.Changed">
+                        <literal classes="xref mat mat-event">
+                            Changed
+                    .
