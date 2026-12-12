@@ -1,0 +1,136 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="property-enumeration-and-argument-help" names="property,\ enumeration\ and\ argument\ help">
+        <title>
+            Property, enumeration and argument help
+        <index entries="('single',\ 'Gauge\ (class\ in\ ./)',\ 'mat-Gauge.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Gauge" _toc_parts="('Gauge',)" class="" classes="sig sig-object mat" first="0" fullname="Gauge" ids="mat-Gauge.m" module="./" names="Gauge.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Gauge
+            <desc_content>
+                <paragraph>
+                    GAUGE A class with property help in each place.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Both\ (Gauge\ attribute)',\ 'mat-Gauge.m.Both',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gauge" classes="sig sig-object mat" first="0" fullname="Gauge.Both" ids="mat-Gauge.m.Both" module="./" names="Gauge.m.Both">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Both
+                                        <desc_annotation xml:space="preserve">
+                                             = 2
+                                    <desc_content>
+                                        <paragraph>
+                                            Help above Both.
+                                <index entries="('single',\ 'Floor\ (Gauge\ attribute)',\ 'mat-Gauge.m.Floor',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gauge" classes="sig sig-object mat" first="0" fullname="Gauge.Floor" ids="mat-Gauge.m.Floor" module="./" names="Gauge.m.Floor">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Floor
+                                        <desc_annotation xml:space="preserve">
+                                             = 0
+                                    <desc_content>
+                                        <paragraph>
+                                            Help between Limit and Floor.
+                                <index entries="('single',\ 'Last\ (Gauge\ attribute)',\ 'mat-Gauge.m.Last',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gauge" classes="sig sig-object mat" first="0" fullname="Gauge.Last" ids="mat-Gauge.m.Last" module="./" names="Gauge.m.Last">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Last
+                                        <desc_annotation xml:space="preserve">
+                                             = 5
+                                    <desc_content>
+                                        <paragraph>
+                                            Help on the line after Last.
+                                <index entries="('single',\ 'Level\ (Gauge\ attribute)',\ 'mat-Gauge.m.Level',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gauge" classes="sig sig-object mat" first="0" fullname="Gauge.Level" ids="mat-Gauge.m.Level" module="./" names="Gauge.m.Level">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Level
+                                        <desc_annotation xml:space="preserve">
+                                             = 0
+                                    <desc_content>
+                                        <paragraph>
+                                            Help above Level, line one.
+                                            Help above Level, line two.
+                                <index entries="('single',\ 'Limit\ (Gauge\ attribute)',\ 'mat-Gauge.m.Limit',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gauge" classes="sig sig-object mat" first="0" fullname="Gauge.Limit" ids="mat-Gauge.m.Limit" module="./" names="Gauge.m.Limit">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Limit
+                                        <desc_annotation xml:space="preserve">
+                                             = 10
+                                    <desc_content>
+                                        <paragraph>
+                                            Help between Limit and Floor.
+                                <index entries="('single',\ 'Rate\ (Gauge\ attribute)',\ 'mat-Gauge.m.Rate',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gauge" classes="sig sig-object mat" first="0" fullname="Gauge.Rate" ids="mat-Gauge.m.Rate" module="./" names="Gauge.m.Rate">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Rate
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            Help on Rate’s line.
+        <index entries="('single',\ 'Mode\ (class\ in\ ./)',\ 'mat-Mode.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Mode" _toc_parts="('Mode',)" class="" classes="sig sig-object mat" first="0" fullname="Mode" ids="mat-Mode.m" module="./" names="Mode.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Mode
+            <desc_content>
+                <paragraph>
+                    MODE An enumeration with help in each place.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Enumeration Values
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Auto\ (Mode\ attribute)',\ 'mat-Mode.m.Auto',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Mode" classes="sig sig-object mat" first="0" fullname="Mode.Auto" ids="mat-Mode.m.Auto" module="./" names="Mode.m.Auto">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Auto
+                                    <desc_content>
+                                        <paragraph>
+                                            Help on the line after Auto.
+                                <index entries="('single',\ 'Off\ (Mode\ attribute)',\ 'mat-Mode.m.Off',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Mode" classes="sig sig-object mat" first="0" fullname="Mode.Off" ids="mat-Mode.m.Off" module="./" names="Mode.m.Off">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Off
+                                    <desc_content>
+                                        <paragraph>
+                                            Help above Off.
+                                <index entries="('single',\ 'On\ (Mode\ attribute)',\ 'mat-Mode.m.On',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Mode" classes="sig sig-object mat" first="0" fullname="Mode.On" ids="mat-Mode.m.On" module="./" names="Mode.m.On">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            On
+                                    <desc_content>
+                                        <paragraph>
+                                            Help on On’s line.
+        <index entries="('single',\ 'scaled()\ (function\ in\ ./)',\ 'mat-scaled.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="scaled" ids="mat-scaled.m" module="./" names="scaled.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    scaled
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+                    <desc_parameter xml:space="preserve">
+                        factor
+            <desc_content>
+                <paragraph>
+                    SCALED Help of the function.

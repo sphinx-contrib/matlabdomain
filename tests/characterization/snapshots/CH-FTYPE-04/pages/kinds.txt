@@ -1,0 +1,80 @@
+<document source="<src>/kinds.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="kind-directives-on-other-kinds" names="kind\ directives\ on\ other\ kinds">
+        <title>
+            Kind directives on other kinds
+        <paragraph>
+            An app with 
+            <literal>
+                mat:autofunction
+            :
+        <index entries="('single',\ 'AsFunction()\ (function\ in\ kinds/)',\ 'mat-kinds/AsFunction.mlapp',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="AsFunction" ids="mat-kinds/AsFunction.mlapp" module="kinds/" names="kinds/AsFunction.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    AsFunction
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    Summary of app
+                <paragraph>
+                    Description of app
+        <paragraph>
+            An app with 
+            <literal>
+                mat:autoclass
+            :
+        <index entries="('single',\ 'AsClass\ (class\ in\ kinds/)',\ 'mat-kinds/AsClass.mlapp',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="AsClass" _toc_parts="('AsClass',)" class="" classes="sig sig-object mat" first="0" fullname="AsClass" ids="mat-kinds/AsClass.mlapp" module="kinds/" names="kinds/AsClass.mlapp">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    AsClass
+            <desc_content>
+                <paragraph>
+                    Summary of app
+                <paragraph>
+                    Description of app
+        <paragraph>
+            A function with 
+            <literal>
+                mat:autoapplication
+            :
+        <index entries="('single',\ 'add\ (application\ in\ kinds/)',\ 'mat-kinds/add.m',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="add" ids="mat-kinds/add.m" module="kinds/" names="kinds/add.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    add
+            <desc_content>
+                <paragraph>
+                    add Add two numbers.
+        <paragraph>
+            Roles: 
+            <reference internal="1" refid="mat-kinds/AsFunction.mlapp" reftitle="AsFunction">
+                <literal classes="xref mat mat-func">
+                    AsFunction()
+            , 
+            <reference internal="1" refid="mat-kinds/AsFunction.mlapp" reftitle="AsFunction">
+                <literal classes="xref mat mat-app">
+                    AsFunction
+            , 
+            <reference internal="1" refid="mat-kinds/AsClass.mlapp" reftitle="AsClass">
+                <literal classes="xref mat mat-class">
+                    AsClass
+            ,
+            <reference internal="1" refid="mat-kinds/AsClass.mlapp" reftitle="AsClass">
+                <literal classes="xref mat mat-app">
+                    AsClass
+            , 
+            <reference internal="1" refid="mat-kinds/add.m" reftitle="add">
+                <literal classes="xref mat mat-app">
+                    add
+            , 
+            <reference internal="1" refid="mat-kinds/add.m" reftitle="add">
+                <literal classes="xref mat mat-func">
+                    add()
+            , 
+            <reference internal="1" refid="mat-kinds/add.m" reftitle="add">
+                <literal classes="xref mat mat-obj">
+                    add
+            .

@@ -1,0 +1,2 @@
+<src>/src/guide/parts/part.txt:7: WARNING: image file not readable: src/guide/gone-there.png [image.not_readable]
+<src>/src/guide/guide.rst:8: WARNING: image file not readable: src/guide/gone-here.png [image.not_readable]

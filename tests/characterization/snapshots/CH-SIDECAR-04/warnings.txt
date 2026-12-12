@@ -1,0 +1,5 @@
+<src>/src/guide/mdguide.md:3: WARNING: Unknown interpreted text role "nosuch". [myst.role_unknown]
+<src>/src/guide/mdguide.md:6: ERROR: Unknown interpreted text role "nosuch". [docutils]
+<src>/src/guide/mdguide.md:13: ERROR: Unknown interpreted text role "nosuch". [docutils]
+<src>/src/guide/mdguide.md:17: ERROR: Unknown interpreted text role "nosuch". [docutils]
+<src>/src/guide/mdguide.md:13: WARNING: Unknown interpreted text role "nosuch". [myst.role_unknown]

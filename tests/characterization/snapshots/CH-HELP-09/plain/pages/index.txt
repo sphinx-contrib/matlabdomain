@@ -1,0 +1,42 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="a-rest-problem-in-napoleon-sections" names="a\ rest\ problem\ in\ napoleon\ sections">
+        <title>
+            A reST problem in napoleon sections
+        <index entries="('single',\ 'napo()\ (function\ in\ ./)',\ 'mat-napo.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="napo" ids="mat-napo.m" module="./" names="napo.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    napo
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+                    <desc_parameter xml:space="preserve">
+                        y
+            <desc_content>
+                <paragraph>
+                    NAPO Add two values.
+                <definition_list>
+                    <definition_list_item>
+                        <term>
+                            Args:
+                        <definition>
+                            <paragraph>
+                                x: the first value.
+                                y: the second value, with 
+                                <problematic ids="id2" refid="id1">
+                                    *
+                                broken emphasis.
+                    <definition_list_item>
+                        <term>
+                            Returns:
+                        <definition>
+                            <paragraph>
+                                the sum, see 
+                                <problematic ids="id6" refid="id5">
+                                    target_
+                                .
+                <paragraph>
+                    After the sections, 
+                    <problematic ids="id4" refid="id3">
+                        *
+                    broken emphasis again.

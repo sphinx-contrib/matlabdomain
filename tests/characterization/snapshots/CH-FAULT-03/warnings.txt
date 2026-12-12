@@ -1,0 +1,2 @@
+WARNING: [sphinxcontrib-matlabdomain] ft_blank.m is empty; it is documented as a script. [mat.empty_code_file]
+WARNING: [sphinxcontrib-matlabdomain] ft_zero.m is empty; it is documented as a script. [mat.empty_code_file]

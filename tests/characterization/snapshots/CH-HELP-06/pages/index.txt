@@ -1,0 +1,52 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="script-help" names="script\ help">
+        <title>
+            Script help
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="first_block" ids="mat-first_block.m" module="./" names="first_block.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    first_block
+            <desc_content>
+                <paragraph>
+                    FIRST_BLOCK The first comment block of the script.
+                    Its second line.
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="code_first" ids="mat-code_first.m" module="./" names="code_first.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    code_first
+            <desc_content>
+                <paragraph>
+                    CODE_FIRST The first comment block, after a line of code.
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="block_script" ids="mat-block_script.m" module="./" names="block_script.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    block_script
+            <desc_content>
+                <paragraph>
+                    {
+                    BLOCK_SCRIPT A block comment at the top of a script.
+                    }
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="block_only" ids="mat-block_only.m" module="./" names="block_only.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    block_only
+            <desc_content>
+                <paragraph>
+                    {
+                    BLOCK_ONLY A script made only of a block comment.
+                    Its second line.
+                    }
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="sections" ids="mat-sections.m" module="./" names="sections.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    sections
+            <desc_content>
+                <paragraph>
+                    SECTIONS A script of sections
+                    The text of the first section.
+                    %%%%

@@ -1,0 +1,30 @@
+<document matlab_sidecar_slugs="{}" source="<src>/eval-rst-include.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="eval-rst-include" names="eval-rst\ include">
+        <title>
+            eval-rst include
+        <section ids="markdown-guide" names="markdown\ guide">
+            <title>
+                Markdown guide
+            <paragraph>
+                Text before, line 3: 
+                .
+            <paragraph>
+                Inside the block, line 6: 
+                <problematic ids="id2" refid="id1">
+                    :nosuch:`block`
+                .
+            <paragraph>
+                Included line 1.
+            <paragraph>
+                Included line 3: 
+                <problematic ids="id4" refid="id3">
+                    :nosuch:`inc`
+                .
+            <paragraph>
+                After the include, line 10: 
+                <problematic ids="id6" refid="id5">
+                    :nosuch:`after`
+                .
+            <paragraph>
+                After the block, line 13: 
+                .

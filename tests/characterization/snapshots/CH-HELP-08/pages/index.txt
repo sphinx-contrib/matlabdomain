@@ -1,0 +1,24 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="nested-functions" names="nested\ functions">
+        <title>
+            Nested functions
+        <index entries="('single',\ 'outer()\ (function\ in\ ./)',\ 'mat-outer.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="outer" ids="mat-outer.m" module="./" names="outer.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    outer
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    OUTER Help of the outer function.
+        <index entries="('single',\ 'outer_quiet()\ (function\ in\ ./)',\ 'mat-outer_quiet.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="outer_quiet" ids="mat-outer_quiet.m" module="./" names="outer_quiet.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    outer_quiet
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>

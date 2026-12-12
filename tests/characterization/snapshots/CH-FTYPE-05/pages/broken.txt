@@ -1,0 +1,60 @@
+<document source="<src>/broken.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="malformed-app-files" names="malformed\ app\ files">
+        <title>
+            Malformed app files
+        <index entries="('single',\ 'NotZip\ (application\ in\ broken/)',\ 'mat-broken/NotZip.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="NotZip" ids="mat-broken/NotZip.mlapp" module="broken/" names="broken/NotZip.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    NotZip
+            <desc_content>
+        <index entries="('single',\ 'NoMetadata\ (application\ in\ broken/)',\ 'mat-broken/NoMetadata.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="NoMetadata" ids="mat-broken/NoMetadata.mlapp" module="broken/" names="broken/NoMetadata.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    NoMetadata
+            <desc_content>
+        <index entries="('single',\ 'NoDocument\ (application\ in\ broken/)',\ 'mat-broken/NoDocument.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="NoDocument" ids="mat-broken/NoDocument.mlapp" module="broken/" names="broken/NoDocument.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    NoDocument
+            <desc_content>
+                <paragraph>
+                    Summary
+                <paragraph>
+                    Description
+        <index entries="('single',\ 'BadXml\ (application\ in\ broken/)',\ 'mat-broken/BadXml.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="BadXml" ids="mat-broken/BadXml.mlapp" module="broken/" names="broken/BadXml.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    BadXml
+            <desc_content>
+        <index entries="('single',\ 'Empty\ (application\ in\ broken/)',\ 'mat-broken/Empty.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="Empty" ids="mat-broken/Empty.mlapp" module="broken/" names="broken/Empty.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Empty
+            <desc_content>
+        <paragraph>
+            Roles: 
+            <reference internal="1" refid="mat-broken/NotZip.mlapp" reftitle="NotZip">
+                <literal classes="xref mat mat-app">
+                    NotZip
+            , 
+            <reference internal="1" refid="mat-broken/NoMetadata.mlapp" reftitle="NoMetadata">
+                <literal classes="xref mat mat-app">
+                    NoMetadata
+            , 
+            <reference internal="1" refid="mat-broken/NoDocument.mlapp" reftitle="NoDocument">
+                <literal classes="xref mat mat-app">
+                    NoDocument
+            ,
+            <reference internal="1" refid="mat-broken/BadXml.mlapp" reftitle="BadXml">
+                <literal classes="xref mat mat-app">
+                    BadXml
+            , 
+            <reference internal="1" refid="mat-broken/Empty.mlapp" reftitle="Empty">
+                <literal classes="xref mat mat-app">
+                    Empty
+            .

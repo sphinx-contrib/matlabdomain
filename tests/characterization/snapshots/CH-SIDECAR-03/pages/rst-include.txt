@@ -1,0 +1,24 @@
+<document source="<src>/rst-include.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="rest-include" names="rest\ include">
+        <title>
+            reST include
+        <section ids="guide" names="guide">
+            <title>
+                Guide
+            <paragraph>
+                Text before, line 4: 
+                <problematic ids="id2" refid="id1">
+                    :nosuch:`before`
+                .
+            <paragraph>
+                Included line 1.
+            <paragraph>
+                Included line 3: 
+                <problematic ids="id4" refid="id3">
+                    :nosuch:`inc`
+                .
+            <paragraph>
+                After the include, line 8: 
+                <problematic ids="id6" refid="id5">
+                    :nosuch:`after`
+                .

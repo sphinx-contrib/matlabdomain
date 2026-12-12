@@ -1,0 +1,9 @@
+<document source="<src>/warn.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="warnings" names="warnings">
+        <title>
+            Warnings
+        <section ids="plain-rst" names="plain.rst">
+            <title>
+                plain.rst
+            <paragraph>
+                Text without a heading.

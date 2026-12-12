@@ -1,0 +1,31 @@
+<document source="<src>/shape.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="shape" names="shape">
+        <title>
+            Shape
+        <index entries="('single',\ 'Shape\ (class\ in\ ./)',\ 'mat-Shape.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Shape" _toc_parts="('Shape',)" class="" classes="sig sig-object mat" first="0" fullname="Shape" ids="mat-Shape.m" module="./" names="Shape.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Shape
+            <desc_content>
+                <paragraph>
+                    SHAPE A shape with a width.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Width\ (Shape\ attribute)',\ 'mat-Shape.m.Width',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Shape" classes="sig sig-object mat" first="0" fullname="Shape.Width" ids="mat-Shape.m.Width" module="./" names="Shape.m.Width">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Width
+                                        <desc_annotation xml:space="preserve">
+                                             (1,1) double = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            The width.

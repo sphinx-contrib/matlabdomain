@@ -1,0 +1,98 @@
+<document source="<src>/folder.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="folders-with-apps" names="folders\ with\ apps">
+        <title>
+            Folders with apps
+        <paragraph>
+            With 
+            <literal>
+                :members:
+            :
+        <index entries="('single',\ 'lista/\ (folder)',\ 'mat-lista/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="lista/" ids="mat-lista/" module="lista/" names="lista/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    lista/
+            <desc_content>
+        <index entries="('single',\ 'AppA\ (application\ in\ lista/)',\ 'mat-lista/AppA.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="AppA" ids="mat-lista/AppA.mlapp" module="lista/" names="lista/AppA.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    AppA
+            <desc_content>
+                <paragraph>
+                    Summary of app
+                <paragraph>
+                    Description of app
+        <index entries="('single',\ 'funa()\ (function\ in\ lista/)',\ 'mat-lista/funa.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="funa" ids="mat-lista/funa.m" module="lista/" names="lista/funa.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    funa
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    funa Double a value.
+        <paragraph>
+            With 
+            <literal>
+                :members:
+             and 
+            <literal>
+                :undoc-members:
+            :
+        <index entries="('single',\ 'listb/\ (folder)',\ 'mat-listb/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="listb/" ids="mat-listb/" module="listb/" names="listb/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    listb/
+            <desc_content>
+        <index entries="('single',\ 'AppB\ (application\ in\ listb/)',\ 'mat-listb/AppB.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="AppB" ids="mat-listb/AppB.mlapp" module="listb/" names="listb/AppB.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    AppB
+            <desc_content>
+                <paragraph>
+                    Summary of app
+                <paragraph>
+                    Description of app
+        <index entries="('single',\ 'BlankB\ (application\ in\ listb/)',\ 'mat-listb/BlankB.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="BlankB" ids="mat-listb/BlankB.mlapp" module="listb/" names="listb/BlankB.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    BlankB
+            <desc_content>
+        <index entries="('single',\ 'funb()\ (function\ in\ listb/)',\ 'mat-listb/funb.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="funb" ids="mat-listb/funb.m" module="listb/" names="listb/funb.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    funb
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    funb Halve a value.
+        <paragraph>
+            Roles: 
+            <reference internal="1" refid="mat-lista/AppA.mlapp" reftitle="AppA">
+                <literal classes="xref mat mat-app">
+                    AppA
+            , 
+            <literal classes="xref mat mat-app">
+                BlankA
+            , 
+            <reference internal="1" refid="mat-listb/AppB.mlapp" reftitle="AppB">
+                <literal classes="xref mat mat-app">
+                    AppB
+            ,
+            <reference internal="1" refid="mat-listb/BlankB.mlapp" reftitle="BlankB">
+                <literal classes="xref mat mat-app">
+                    BlankB
+            .

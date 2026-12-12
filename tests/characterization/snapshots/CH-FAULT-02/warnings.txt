@@ -1,0 +1,2 @@
+WARNING: [sphinxcontrib-matlabdomain] FtMissingEnd.m: its first line of code makes it a class, but tree-sitter parsed a script; the file may be invalid MATLAB. [mat.invalid_matlab]
+<src>/index.rst:15: WARNING: mat:meth reference target not found: FtMissingEnd.grow [ref.meth]

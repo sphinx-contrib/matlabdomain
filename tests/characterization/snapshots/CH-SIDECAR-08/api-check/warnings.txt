@@ -1,0 +1,6 @@
+<src>/src/guide/parts/part.txt:7: WARNING: image file not readable: src/guide/gone-there.png [image.not_readable]
+<src>/src/guide/guide.rst:8: WARNING: image file not readable: src/guide/gone-here.png [image.not_readable]
+<src>/src/guide/guide.rst:4: ERROR: [sphinxcontrib-matlabdomain] guide/guide.rst: links to a missing file: nowhere.rst [sidecar-links] [mat.api_check]
+<src>/src/guide/guide.rst:5: ERROR: [sphinxcontrib-matlabdomain] guide/guide.rst: links to a missing file: elsewhere.rst [sidecar-links] [mat.api_check]
+<src>/src/guide/guide.rst:7: ERROR: [sphinxcontrib-matlabdomain] guide/guide.rst: shows a missing image: gone-there.png [sidecar-links] [mat.api_check]
+<src>/src/guide/guide.rst:8: ERROR: [sphinxcontrib-matlabdomain] guide/guide.rst: shows a missing image: gone-here.png [sidecar-links] [mat.api_check]

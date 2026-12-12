@@ -1,0 +1,13 @@
+<document source="<src>/notes.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="notes" names="notes">
+        <title>
+            Notes
+        <section ids="old-notes" names="old\ notes">
+            <title>
+                Old notes
+            <paragraph>
+                Notes about 
+                <reference internal="1" reftitle="alpha" refuri="lib.html#mat-lib/alpha.m">
+                    <literal classes="xref mat mat-func">
+                        alpha()
+                .

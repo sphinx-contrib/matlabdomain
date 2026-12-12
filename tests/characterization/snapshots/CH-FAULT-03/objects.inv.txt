@@ -1,0 +1,9 @@
+mat:function ft_blank.m 1 mat/ref/ft_blank.m.html ft_blank
+mat:function ft_ok.m 1 mat/ref/ft_ok.m.html ft_ok
+mat:script ft_zero.m 1 mat/ref/ft_zero.m.html ft_zero
+std:doc index -1 index.html Fault files
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

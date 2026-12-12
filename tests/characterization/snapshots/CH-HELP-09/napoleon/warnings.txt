@@ -1,0 +1,3 @@
+<src>/src/napo.m:docstring of napo.m:4: WARNING: Inline emphasis start-string without end-string. [docutils]
+<src>/src/napo.m:docstring of napo.m:11: WARNING: Inline emphasis start-string without end-string. [docutils]
+<src>/src/napo.m:docstring of napo.m:: ERROR: Unknown target name: "target". [docutils]

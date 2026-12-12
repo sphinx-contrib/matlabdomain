@@ -1,0 +1,5 @@
+<src>/twin.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches several objects: twin/thing.m, twin/thing.mlapp; use a path reference [mat.ambiguous]
+<src>/twin.rst:6: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches several objects: twin/thing.m, twin/thing.mlapp; use a path reference [mat.ambiguous]
+<src>/twin.rst:8: WARNING: mat:obj reference target not found: thing [ref.obj]
+<src>/twin.rst:8: WARNING: mat:func reference target not found: thing [ref.func]
+<src>/twin.rst:8: WARNING: mat:app reference target not found: thing [ref.app]

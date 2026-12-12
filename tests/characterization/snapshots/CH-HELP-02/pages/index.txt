@@ -1,0 +1,48 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="help-after-the-declaration" names="help\ after\ the\ declaration">
+        <title>
+            Help after the declaration
+        <index entries="('single',\ 'after_line()\ (function\ in\ ./)',\ 'mat-after_line.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="after_line" ids="mat-after_line.m" module="./" names="after_line.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    after_line
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    AFTER_LINE Help on the line after the function line.
+        <index entries="('single',\ 'after_blank()\ (function\ in\ ./)',\ 'mat-after_blank.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="after_blank" ids="mat-after_blank.m" module="./" names="after_blank.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    after_blank
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    AFTER_BLANK Help after two blank lines.
+        <index entries="('single',\ 'after_args()\ (function\ in\ ./)',\ 'mat-after_args.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="after_args" ids="mat-after_args.m" module="./" names="after_args.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    after_args
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    AFTER_ARGS Help after an arguments block.
+        <index entries="('single',\ 'after_args_blank()\ (function\ in\ ./)',\ 'mat-after_args_blank.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="after_args_blank" ids="mat-after_args_blank.m" module="./" names="after_args_blank.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    after_args_blank
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    AFTER_ARGS_BLANK Help after blank lines and an arguments block.

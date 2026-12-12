@@ -1,0 +1,1 @@
+<src>/folder.rst:15: WARNING: mat:app reference target not found: BlankA [ref.app]

@@ -1,0 +1,10 @@
+mat:folder util/ 0 mat/ref/util/index.html -
+mat:function util/scale.m 1 mat/ref/util/scale.m.html scale
+std:doc api -1 api.html API
+std:doc index -1 index.html sidecar-basic
+std:doc roles -1 roles.html Roles
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

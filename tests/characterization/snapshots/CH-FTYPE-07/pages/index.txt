@@ -1,0 +1,167 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="function-signatures" names="function\ signatures">
+        <title>
+            Function signatures
+        <index entries="('single',\ 'argsIn()\ (function\ in\ ./)',\ 'mat-argsIn.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="argsIn" ids="mat-argsIn.m" module="./" names="argsIn.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    argsIn
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        a
+                    <desc_parameter xml:space="preserve">
+                        b
+                    <desc_parameter xml:space="preserve">
+                        opts
+            <desc_content>
+                <paragraph>
+                    argsIn Inputs declared in an arguments block.
+        <index entries="('single',\ 'argsOut()\ (function\ in\ ./)',\ 'mat-argsOut.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="argsOut" ids="mat-argsOut.m" module="./" names="argsOut.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    argsOut
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        a
+            <desc_content>
+                <paragraph>
+                    argsOut Outputs declared in an output arguments block.
+        <index entries="('single',\ 'argsBoth()\ (function\ in\ ./)',\ 'mat-argsBoth.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="argsBoth" ids="mat-argsBoth.m" module="./" names="argsBoth.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    argsBoth
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+                    <desc_parameter xml:space="preserve">
+                        varargin
+            <desc_content>
+                <paragraph>
+                    argsBoth Input and output arguments blocks, and a repeating input.
+        <index entries="('single',\ 'vararg()\ (function\ in\ ./)',\ 'mat-vararg.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="vararg" ids="mat-vararg.m" module="./" names="vararg.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    vararg
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        a
+                    <desc_parameter xml:space="preserve">
+                        varargin
+            <desc_content>
+                <paragraph>
+                    vararg Variable inputs and outputs.
+        <index entries="('single',\ 'noParens()\ (function\ in\ ./)',\ 'mat-noParens.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="noParens" ids="mat-noParens.m" module="./" names="noParens.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    noParens
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    noParens No parentheses, no inputs, no outputs.
+        <index entries="('single',\ 'noInputs()\ (function\ in\ ./)',\ 'mat-noInputs.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="noInputs" ids="mat-noInputs.m" module="./" names="noInputs.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    noInputs
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    noInputs Empty parentheses and one output.
+        <index entries="('single',\ 'oneOutput()\ (function\ in\ ./)',\ 'mat-oneOutput.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="oneOutput" ids="mat-oneOutput.m" module="./" names="oneOutput.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    oneOutput
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    oneOutput One output in brackets.
+        <index entries="('single',\ 'manyOutputs()\ (function\ in\ ./)',\ 'mat-manyOutputs.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="manyOutputs" ids="mat-manyOutputs.m" module="./" names="manyOutputs.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    manyOutputs
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+                    <desc_parameter xml:space="preserve">
+                        y
+            <desc_content>
+                <paragraph>
+                    manyOutputs Three outputs.
+        <index entries="('single',\ 'tildeInput()\ (function\ in\ ./)',\ 'mat-tildeInput.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="tildeInput" ids="mat-tildeInput.m" module="./" names="tildeInput.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    tildeInput
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        ~
+                    <desc_parameter xml:space="preserve">
+                        b
+            <desc_content>
+                <paragraph>
+                    tildeInput An ignored first input.
+        <index entries="('single',\ 'continued()\ (function\ in\ ./)',\ 'mat-continued.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="continued" ids="mat-continued.m" module="./" names="continued.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    continued
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        first
+                    <desc_parameter xml:space="preserve">
+                        second
+                    <desc_parameter xml:space="preserve">
+                        third
+            <desc_content>
+                <paragraph>
+                    continued Inputs over continuation lines.
+        <index entries="('single',\ 'helpSignature()\ (function\ in\ ./)',\ 'mat-helpSignature.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="helpSignature" ids="mat-helpSignature.m" module="./" names="helpSignature.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    helpSignature
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        alpha
+                    <desc_parameter xml:space="preserve">
+                        beta
+                <desc_returns xml:space="preserve">
+                    total
+            <desc_content>
+                <paragraph>
+                    helpSignature A first help line that is a signature.
+        <index entries="('single',\ 'helpProse()\ (function\ in\ ./)',\ 'mat-helpProse.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="helpProse" ids="mat-helpProse.m" module="./" names="helpProse.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    helpProse
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        a
+                    <desc_parameter xml:space="preserve">
+                        b
+            <desc_content>
+                <paragraph>
+                    helpProse(alpha, beta) A first help line that starts like a signature.
+        <index entries="('single',\ 'explicit()\ (function\ in\ ./)',\ 'mat-explicit.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="explicit" ids="mat-explicit.m" module="./" names="explicit.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    explicit
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        p
+                    <desc_parameter xml:space="preserve">
+                        q
+            <desc_content>
+                <paragraph>
+                    explicit A signature given in the directive.

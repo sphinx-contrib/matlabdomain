@@ -1,0 +1,69 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="fault-files" names="fault\ files">
+        <title>
+            Fault files
+        <index entries="('single',\ './\ (folder)',\ 'mat-./',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="./" ids="mat-./" module="./" names="./">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ./
+            <desc_content>
+        <index entries="('single',\ 'ft_alias()\ (function\ in\ ./)',\ 'mat-ft_alias.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="ft_alias" ids="mat-ft_alias.m" module="./" names="ft_alias.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ft_alias
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    FT_OK A good function next to the bad files.
+        <index entries="('single',\ 'ft_ok()\ (function\ in\ ./)',\ 'mat-ft_ok.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="ft_ok" ids="mat-ft_ok.m" module="./" names="ft_ok.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ft_ok
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    FT_OK A good function next to the bad files.
+        <index entries="('single',\ 'sub/\ (folder)',\ 'mat-sub/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="sub/" ids="mat-sub/" module="sub/" names="sub/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    sub/
+            <desc_content>
+        <index entries="('single',\ 'ft_sub()\ (function\ in\ sub/)',\ 'mat-sub/ft_sub.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="ft_sub" ids="mat-sub/ft_sub.m" module="sub/" names="sub/ft_sub.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ft_sub
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    FT_SUB in sub.
+        <paragraph>
+            Links: 
+            <reference internal="1" refid="mat-ft_alias.m" reftitle="ft_alias">
+                <literal classes="xref mat mat-func">
+                    ft_alias()
+            , 
+            <reference internal="1" refid="mat-sub/ft_sub.m" reftitle="ft_sub">
+                <literal classes="xref mat mat-func">
+                    sub/ft_sub.m()
+            ,
+            <literal classes="xref mat mat-func">
+                out/ft_far.m()
+            , 
+            <literal classes="xref mat mat-folder">
+                sub/up/
+            .

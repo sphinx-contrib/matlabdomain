@@ -252,6 +252,11 @@ def normalize(text, places=(), patterns=()):
             text,
         )
     text = text.replace(_version(), "<version>")
+    # On Windows Sphinx makes the whole location of a help warning a path, so
+    # the reference after "docstring of" gets backslashes (G4-n).
+    text = re.sub(r"docstring of \S+", lambda m: m[0].replace("\\", "/"), text)
+    # A download's folder (an md5) joined to its name with the system's slash.
+    text = re.sub(r"\b([0-9a-f]{32})\\", r"\1/", text)
     # The fallback decoding of a file that is not UTF-8 is the system's.
     text = re.sub(
         r"decoded as (ISO-8859-1|Windows ANSI)", "decoded as <fallback>", text
@@ -272,6 +277,10 @@ class Build:
     """The result of :func:`build`: its folders, exit code, warning and
     status text (raw), the exception that stopped it (``"Type: message"``,
     normalized) and the resolved doctrees of the pages it was asked for.
+
+    ``inventory()``, ``html()`` and ``output_files()`` read the output folder
+    when they are called: after a later build into the same folder
+    (``fresh=False``) they give that build's files, so call them first.
     """
 
     srcdir: Path

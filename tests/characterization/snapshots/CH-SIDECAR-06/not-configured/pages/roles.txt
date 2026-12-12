@@ -1,0 +1,36 @@
+<document source="<src>/roles.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="roles" names="roles">
+        <title>
+            Roles
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    By path reference: 
+                    <literal classes="xref mat mat-sidecar">
+                        util/notes.rst
+            <list_item>
+                <paragraph>
+                    With text: 
+                    <literal classes="xref mat mat-sidecar">
+                        the notes
+            <list_item>
+                <paragraph>
+                    Its section: 
+                    <inline classes="xref std std-ref">
+                        usage
+            <list_item>
+                <paragraph>
+                    Not a path reference: 
+                    <literal classes="xref mat mat-sidecar">
+                        notes.rst
+            <list_item>
+                <paragraph>
+                    Through mat:obj: 
+                    <literal classes="xref mat mat-obj">
+                        util/notes.rst
+            <list_item>
+                <paragraph>
+                    The function: 
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()

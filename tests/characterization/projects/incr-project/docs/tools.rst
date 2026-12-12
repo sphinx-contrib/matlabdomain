@@ -1,0 +1,4 @@
+Tools
+=====
+
+.. mat:autofunction:: scale

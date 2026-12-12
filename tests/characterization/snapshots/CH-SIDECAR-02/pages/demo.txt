@@ -1,0 +1,55 @@
+<document matlab_sidecar_slugs="{}" source="<src>/demo.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="demo" names="demo">
+        <title>
+            Demo
+        <index entries="('single',\ 'demo.run()\ (function\ in\ +demo/)',\ 'mat-+demo/run.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="demo.run" ids="mat-+demo/run.m" module="+demo/" names="+demo/run.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    demo.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    run
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        n
+            <desc_content>
+                <paragraph>
+                    RUN Run the demo N times.
+        <section ids="demo-guide" names="demo\ guide">
+            <title>
+                Demo guide
+            <paragraph>
+                Run it with 
+                <reference internal="1" refid="mat-+demo/run.m" reftitle="demo.run">
+                    <literal classes="xref mat mat-func">
+                        demo.run()
+                , by path 
+                <reference internal="1" refid="mat-+demo/run.m" reftitle="demo.run">
+                    <literal classes="xref mat mat-func">
+                        +demo/run.m()
+                ;
+                
+                this guide: 
+                <reference internal="1" refid="demo-guide">
+                    <inline classes="xref mat mat-sidecar">
+                        Demo guide
+                .
+            <section ids="details" names="details">
+                <title>
+                    Details
+                <note>
+                    <paragraph>
+                        Inside eval-rst: 
+                        <reference internal="1" refid="mat-+demo/run.m" reftitle="demo.run">
+                            <literal classes="xref mat mat-func">
+                                demo.run()
+                         and
+                        <reference internal="1" refid="demo-guide">
+                            <literal classes="xref mat mat-sidecar">
+                                this guide
+                        .
+                <paragraph>
+                    An undocumented name: 
+                    <literal classes="xref mat mat-func">
+                        demo.nothing()
+                    .

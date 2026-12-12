@@ -1,0 +1,76 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="rest-errors-in-help" names="rest\ errors\ in\ help">
+        <title>
+            reST errors in help
+        <index entries="('single',\ 'broken()\ (function\ in\ ./)',\ 'mat-broken.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="broken" ids="mat-broken.m" module="./" names="broken.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    broken
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    BROKEN A root function.
+                <paragraph>
+                    Line four has 
+                    <problematic ids="id2" refid="id1">
+                        *
+                    broken emphasis.
+        <index entries="('single',\ 'geo.Shape\ (class\ in\ +geo/)',\ 'mat-+geo/Shape.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Shape" _toc_parts="('geo', 'Shape')" class="" classes="sig sig-object mat" first="0" fullname="geo.Shape" ids="mat-+geo/Shape.m" module="+geo/" names="+geo/Shape.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    geo.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Shape
+            <desc_content>
+                <paragraph>
+                    SHAPE A class in a namespace.
+                <paragraph>
+                    Line four has 
+                    <problematic ids="id4" refid="id3">
+                        *
+                    broken emphasis.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'grow()\ (geo.Shape\ method)',\ 'mat-+geo/Shape.m.grow',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="geo.Shape" classes="sig sig-object mat" first="0" fullname="geo.Shape.grow" ids="mat-+geo/Shape.m.grow" module="+geo/" names="+geo/Shape.m.grow">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            grow
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            GROW A method.
+                                        <paragraph>
+                                            Line nine has 
+                                            <problematic ids="id6" refid="id5">
+                                                *
+                                            broken emphasis.
+        <index entries="('single',\ 'geo.area()\ (function\ in\ +geo/)',\ 'mat-+geo/area.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="geo.area" ids="mat-+geo/area.m" module="+geo/" names="+geo/area.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    geo.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    area
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        r
+            <desc_content>
+                <paragraph>
+                    AREA A function in a namespace.
+                <block_quote>
+                    <paragraph>
+                        Line four is indented
+                <paragraph>
+                    Line five is not: unexpected unindent.

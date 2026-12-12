@@ -1,0 +1,4 @@
+WARNING: [sphinxcontrib-matlabdomain] broken/BadXml.mlapp cannot be parsed (ContainerFileError: has invalid XML in metadata/appMetadata.xml (no element found: line 1, column 29).); it is documented without content. [mat.parse_error]
+WARNING: [sphinxcontrib-matlabdomain] broken/Empty.mlapp cannot be parsed (BadZipFile: File is not a zip file); it is documented without content. [mat.parse_error]
+WARNING: [sphinxcontrib-matlabdomain] broken/NoMetadata.mlapp cannot be parsed (KeyError: "There is no item named 'metadata/appMetadata.xml' in the archive"); it is documented without content. [mat.parse_error]
+WARNING: [sphinxcontrib-matlabdomain] broken/NotZip.mlapp cannot be parsed (BadZipFile: File is not a zip file); it is documented without content. [mat.parse_error]

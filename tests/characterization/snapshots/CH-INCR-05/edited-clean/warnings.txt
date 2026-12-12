@@ -1,0 +1,1 @@
+<src>/notes.rst:4: WARNING: [sphinxcontrib-matlabdomain] old/notes.rst is not a sidecar doc (see matlab_src_sidecar_suffixes). [mat.sidecar]

@@ -1,0 +1,26 @@
+<document source="<src>/api.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="api" names="api">
+        <title>
+            API
+        <index entries="('single',\ 'util/\ (folder)',\ 'mat-util/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="util/" ids="mat-util/" module="util/" names="util/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    util/
+            <desc_content>
+        <index entries="('single',\ 'scale()\ (function\ in\ util/)',\ 'mat-util/scale.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="scale" ids="mat-util/scale.m" module="util/" names="util/scale.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    scale
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+                    <desc_parameter xml:space="preserve">
+                        k
+            <desc_content>
+                <paragraph>
+                    SCALE Multiply X by K.
+                    Y = SCALE(X, K) returns X times K.

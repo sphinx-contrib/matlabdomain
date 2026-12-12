@@ -1,0 +1,41 @@
+<document source="<src>/package.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="package" names="package">
+        <title>
+            Package
+        <index entries="('single',\ 'package\ (namespace)',\ 'mat-+package/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="package" ids="mat-+package/" module="+package/" names="+package/">
+                <desc_annotation xml:space="preserve">
+                    namespace 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    package
+            <desc_content>
+        <index entries="('single',\ 'package.package_func()\ (function\ in\ +package/)',\ 'mat-+package/package_func.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="package.package_func" ids="mat-+package/package_func.m" module="+package/" names="+package/package_func.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    package.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    package_func
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        varargin
+            <desc_content>
+                <paragraph>
+                    F_EXAMPLE A function within a package
+                <field_list>
+                    <field>
+                        <field_name>
+                            Parameters
+                        <field_body>
+                            <paragraph>
+                                <literal_strong>
+                                    varargin
+                                 – 
+                                Variable input arguments.
+                    <field>
+                        <field_name>
+                            Returns
+                        <field_body>
+                            <paragraph>
+                                varargout

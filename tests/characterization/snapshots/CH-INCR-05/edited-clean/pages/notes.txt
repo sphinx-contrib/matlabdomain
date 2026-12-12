@@ -1,0 +1,4 @@
+<document source="<src>/notes.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="notes" names="notes">
+        <title>
+            Notes

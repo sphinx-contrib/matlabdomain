@@ -1,0 +1,15 @@
+<document source="<src>/twin.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="same-name-two-files" names="same\ name,\ two\ files">
+        <title>
+            Same name, two files
+        <paragraph>
+            Roles: 
+            <literal classes="xref mat mat-obj">
+                thing
+            , 
+            <literal classes="xref mat mat-func">
+                thing()
+            , 
+            <literal classes="xref mat mat-app">
+                thing
+            .
