@@ -1,0 +1,20 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <index entries="('single',\ 'src/\ (folder)',\ 'mat-src/',\ '',\ None)">
+    <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+        <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="src/" ids="mat-src/" module="src/" names="src/">
+            <desc_annotation xml:space="preserve">
+                folder 
+            <desc_name classes="sig-name descname" xml:space="preserve">
+                src/
+        <desc_content>
+    <index entries="('single',\ 'first()\ (function\ in\ src/)',\ 'mat-src/first.m',\ '',\ None)">
+    <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+        <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="first" ids="mat-src/first.m" module="src/" names="src/first.m">
+            <desc_name classes="sig-name descname" xml:space="preserve">
+                first
+            <desc_parameterlist xml:space="preserve">
+                <desc_parameter xml:space="preserve">
+                    x
+        <desc_content>
+            <paragraph>
+                The first function

@@ -1,0 +1,101 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="a-namespace-in-two-folders" names="a\ namespace\ in\ two\ folders">
+        <title>
+            A namespace in two folders
+        <index entries="('single',\ 'p\ (namespace)',\ 'mat-+p',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="p" ids="mat-+p" module="+p" names="+p">
+                <desc_annotation xml:space="preserve">
+                    namespace 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    p
+            <desc_content>
+        <index entries="('single',\ 'p.Thing\ (class\ in\ b/+p/)',\ 'mat-b/+p/Thing.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Thing" _toc_parts="('p', 'Thing')" class="" classes="sig sig-object mat" first="0" fullname="p.Thing" ids="mat-b/+p/Thing.m" module="b/+p/" names="b/+p/Thing.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    p.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Thing
+            <desc_content>
+                <paragraph>
+                    THING A class in b/+p/.
+        <index entries="('single',\ 'p.f()\ (function\ in\ a/+p/)',\ 'mat-a/+p/f.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="p.f" ids="mat-a/+p/f.m" module="a/+p/" names="a/+p/f.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    p.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    f
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    F A function in a/+p/.
+        <index entries="('single',\ 'p.g()\ (function\ in\ b/+p/)',\ 'mat-b/+p/g.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="p.g" ids="mat-b/+p/g.m" module="b/+p/" names="b/+p/g.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    p.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    g
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        y
+            <desc_content>
+                <paragraph>
+                    G A function in b/+p/.
+        <index entries="('single',\ 'p.shared()\ (function\ in\ a/+p/)',\ 'mat-a/+p/shared.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="p.shared" ids="mat-a/+p/shared.m" module="a/+p/" names="a/+p/shared.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    p.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    shared
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    SHARED The copy in a/+p/.
+        <index entries="('single',\ 'p.shared()\ (function\ in\ b/+p/)',\ 'mat-b/+p/shared.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="p.shared" ids="mat-b/+p/shared.m" module="b/+p/" names="b/+p/shared.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    p.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    shared
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    SHARED The copy in b/+p/.
+        <paragraph>
+            Links: 
+            <reference internal="1" refid="mat-+p" reftitle="p">
+                <literal classes="xref mat mat-namespace">
+                    p
+            , 
+            <reference internal="1" refid="mat-+p" reftitle="p">
+                <literal classes="xref mat mat-obj">
+                    p
+            , 
+            <reference internal="1" refid="mat-a/+p/f.m" reftitle="p.f">
+                <literal classes="xref mat mat-func">
+                    p.f()
+            , 
+            <reference internal="1" refid="mat-b/+p/g.m" reftitle="p.g">
+                <literal classes="xref mat mat-func">
+                    p.g()
+            ,
+            <reference internal="1" refid="mat-b/+p/Thing.m" reftitle="p.Thing">
+                <literal classes="xref mat mat-class">
+                    p.Thing
+            , 
+            <literal classes="xref mat mat-func">
+                p.shared()
+            , 
+            <reference internal="1" refid="mat-a/+p/shared.m" reftitle="p.shared">
+                <literal classes="xref mat mat-func">
+                    a/+p/shared.m()
+            .

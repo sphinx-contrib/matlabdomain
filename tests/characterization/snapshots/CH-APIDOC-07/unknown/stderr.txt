@@ -1,0 +1,1 @@
+scmd apidoc: error: matlab_apidoc_seperate is not a configuration value (did you mean matlab_apidoc_separate?); matlab_zzz is not a configuration value. Correct or delete these names in conf.py (a helper variable must not start with matlab_).

@@ -1,0 +1,1 @@
+WARNING: [scmd apidoc] locked.m cannot be read (Permission denied); it is left out. [mat.apidoc]

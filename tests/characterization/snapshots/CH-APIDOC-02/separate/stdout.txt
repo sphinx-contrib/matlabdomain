@@ -1,0 +1,26 @@
+Creating file <src>/api/+a/+b/AbClass.m.rst.
+Creating file <src>/api/+a/+b/ab_func.m.rst.
+Creating file <src>/api/+a/a_script.m.rst.
+Creating file <src>/api/+for/nm_kw.m.rst.
+Creating file <src>/api/+nmpkg/@NmCls/NmCls.m.rst.
+Creating file <src>/api/+nmpkg/nm_func.m.rst.
+Creating file <src>/api/@ApCls/ApCls.m.rst.
+Creating file <src>/api/@Bad/Other.m.rst.
+Creating file <src>/api/@Bad/bad_fn.m.rst.
+Creating file <src>/api/@NmBox/NmBox.m.rst.
+Creating file <src>/api/@NmBox/sub/nm_legacy.m.rst.
+Creating file <src>/api/@OldStyle/OldStyle.m.rst.
+Creating file <src>/api/@OldStyle/display.m.rst.
+Creating file <src>/api/Application.mlapp.rst.
+Creating file <src>/api/a.rst.
+Creating file <src>/api/a.b.rst.
+Creating file <src>/api/alpha/nm_shared.m.rst.
+Creating file <src>/api/ap_script.m.rst.
+Creating file <src>/api/bad-name.m.rst.
+Creating file <src>/api/beta/nm_shared.m.rst.
+Creating file <src>/api/donn~C3~A9es/donnees_fn.m.rst.
+Creating file <src>/api/global.rst.
+Creating file <src>/api/index.rst.
+Creating file <src>/api/my~20folder/nm_spaced.m.rst.
+Creating file <src>/api/nmpkg.rst.
+25 pages: 25 created, 0 updated, 0 unchanged, 0 removed; 27 files indexed, 5 warnings, <time> s.

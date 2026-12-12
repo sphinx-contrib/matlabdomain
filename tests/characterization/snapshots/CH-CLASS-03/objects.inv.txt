@@ -1,0 +1,17 @@
+mat:class Worker.m 1 mat/ref/Worker.m.html Worker
+mat:method Worker.m.Worker 1 mat/ref/Worker.m.Worker.html Worker.Worker
+mat:method Worker.m.plan 1 mat/ref/Worker.m.plan.html Worker.plan
+mat:method Worker.m.poke 1 mat/ref/Worker.m.poke.html Worker.poke
+mat:method Worker.m.rest 1 mat/ref/Worker.m.rest.html Worker.rest
+mat:method Worker.m.run 1 mat/ref/Worker.m.run.html Worker.run
+mat:method Worker.m.step 1 mat/ref/Worker.m.step.html Worker.step
+mat:method Worker.m.stop 1 mat/ref/Worker.m.stop.html Worker.stop
+mat:method Worker.m.tidy 1 mat/ref/Worker.m.tidy.html Worker.tidy
+mat:staticmethod Worker.m.count 1 mat/ref/Worker.m.count.html Worker.count
+mat:staticmethod Worker.m.make 1 mat/ref/Worker.m.make.html Worker.make
+std:doc methods -1 methods.html Method attributes
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

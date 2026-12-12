@@ -1,0 +1,42 @@
+Install the docs dependencies:
+  pip install "sphinx>=8.0" "myst-parser>=4,<6" furo sphinx-autobuild
+Would add to .gitignore: docs/_build/
+Would add to .gitattributes: *.bat text eol=crlf
+Would create file docs/conf.py.
+Would create file docs/index.rst.
+Would create file docs/_static/.gitkeep.
+Would create file docs/Makefile.
+Would create file docs/make.bat.
+Would create file docs/BUILDING_DOCS.md.
+Would write 4 API pages in docs/API.
+Project:
+  No MATLAB release is named in the CI files, matlab.toml or a README.
+  matlab_version: R2026a (the default; none is named)
+  uv project: no
+  matlabdomain is installed as: <install>
+  MATLAB project path: none read (matlab.toml, resources/project); no
+    exclusions suggested
+  Sidecar docs off: 0 Markdown files next to the code
+Inventory:
+  10 files indexed: 4 functions, 2 classes, 1 script, 3 apps; 2 namespaces
+  Duplicate MATLAB names (2; exclude a copy, or keep both, listed by path):
+    helper: src/a/helper.m, src/b/helper.m
+    thing: src/thing.m, src/thing.mlapp
+Help headings:
+  none
+Next steps:
+  1. Run again without -n to write the files.
+  2. Install the docs dependencies (above).
+  3. Write an introduction in docs/index.rst.
+  4. Build in docs, with a warning for each link that does not resolve (on
+     Windows: set SPHINXOPTS=-n, then make clean and make html):
+       make clean html SPHINXOPTS="-n"
+  5. Fix or explain each warning: the Warnings page of the
+     sphinxcontrib-matlabdomain docs lists the usual fixes. Then the strict
+     build is the CI build:
+       make clean html SPHINXOPTS="-n -W"
+  6. Commit the API pages. In CI, this fails when they are out of date:
+       make apidoc-check
+  7. The help-text audit; every rule is a warning at first:
+       make matlab-api-check
+Dry run: 6 files in docs, 4 API pages; 10 files indexed, 2 warnings, <time> s.

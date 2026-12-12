@@ -1,0 +1,97 @@
+<document source="<src>/folder.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="mat-folder" names="mat:folder">
+        <title>
+            mat:folder
+        <index entries="('single',\ 'x/+multi/\ (folder)',\ 'mat-x/+multi/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="x/+multi/" ids="mat-x/+multi/" module="x/+multi/" names="x/+multi/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    x/+multi/
+            <desc_content>
+        <index entries="('single',\ 'solo\ (namespace)',\ 'mat-+solo/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="solo" ids="mat-+solo/" module="+solo/" names="+solo/">
+                <desc_annotation xml:space="preserve">
+                    namespace 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    solo
+            <desc_content>
+        <index entries="('single',\ 'multi/\ (folder)',\ 'mat-multi/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="multi/" ids="mat-multi/" module="multi/" names="multi/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    multi/
+            <desc_content>
+        <index entries="">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    tools/@ToolCls/
+            <desc_content>
+        <index entries="">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    tools/@ToolCls/
+            <desc_content>
+        <index entries="('single',\ 'tools/\ (folder)',\ 'mat-tools/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="tools/" ids="mat-tools/" module="tools/" names="tools/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    tools/
+            <desc_content>
+        <index entries="('single',\ 'solo\ (namespace)',\ 'mat-+solo',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="solo" ids="mat-+solo" module="+solo" names="+solo">
+                <desc_annotation xml:space="preserve">
+                    namespace 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    solo
+            <desc_content>
+        <index entries="('single',\ 'x/+multi/\ (folder)',\ 'mat-x/+multi/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" fullname="x/+multi/" module="x/+multi/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    x/+multi/
+            <desc_content>
+        <index entries="('single',\ 'multi.m1()\ (function\ in\ x/+multi/)',\ 'mat-x/+multi/m1.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="multi.m1" ids="mat-x/+multi/m1.m" module="x/+multi/" names="x/+multi/m1.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    multi.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    m1
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    M1 In x/+multi/.
+        <paragraph>
+            Links: 
+            <reference internal="1" refid="mat-x/+multi/" reftitle="x/+multi/">
+                <literal classes="xref mat mat-folder">
+                    x/+multi/
+            , 
+            <reference internal="1" refid="mat-+solo/" reftitle="solo">
+                <literal classes="xref mat mat-folder">
+                    solo
+            , 
+            <reference internal="1" refid="mat-+solo" reftitle="solo">
+                <literal classes="xref mat mat-namespace">
+                    solo
+            ,
+            <reference internal="1" refid="mat-x/+multi/" reftitle="x/+multi/">
+                <literal classes="xref mat mat-folder">
+                    multi
+            , 
+            <reference internal="1" refid="mat-x/+multi/m1.m" reftitle="multi.m1">
+                <literal classes="xref mat mat-func">
+                    multi.m1()
+            .

@@ -1,0 +1,4 @@
+Would create file <src>/api/a.b.rst.
+Would update file <src>/api/nmpkg.rst.
+Would remove file <src>/api/old.rst.
+Dry run: 5 pages: 1 created, 1 updated, 3 unchanged, 1 removed; 27 files indexed, 1 warning, <time> s.

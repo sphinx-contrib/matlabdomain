@@ -1,0 +1,179 @@
+{
+  "summary": {
+    "rules": {
+      "description": "error",
+      "method-description": "error",
+      "property-description": "warning",
+      "event-description": "warning",
+      "inputs": "error",
+      "outputs": "error",
+      "name-value": "error",
+      "example": "warning",
+      "method-example": "warning",
+      "sidecar-documented": "error",
+      "sidecar-links": "error"
+    },
+    "checked": {
+      "function": 1,
+      "class": 1,
+      "method": 2,
+      "property": 0,
+      "event": 0,
+      "script": 0,
+      "application": 0,
+      "sidecar": 0
+    },
+    "not_checked": {
+      "ignored": 1,
+      "hidden": 1,
+      "unreadable": 0,
+      "not_parsed": 0,
+      "not_selected": 14
+    },
+    "findings": {
+      "description": {
+        "error": 0,
+        "warning": 0
+      },
+      "method-description": {
+        "error": 1,
+        "warning": 0
+      },
+      "property-description": {
+        "error": 0,
+        "warning": 0
+      },
+      "event-description": {
+        "error": 0,
+        "warning": 0
+      },
+      "inputs": {
+        "error": 1,
+        "warning": 0
+      },
+      "outputs": {
+        "error": 2,
+        "warning": 0
+      },
+      "name-value": {
+        "error": 0,
+        "warning": 0
+      },
+      "example": {
+        "error": 0,
+        "warning": 2
+      },
+      "method-example": {
+        "error": 0,
+        "warning": 1
+      },
+      "sidecar-documented": {
+        "error": 0,
+        "warning": 0
+      },
+      "sidecar-links": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    "errors": 4,
+    "warnings": 3,
+    "selection": {
+      "entries": [
+        "@Shape/",
+        "v*.m",
+        "ignored/skipped.m",
+        "Contents.m",
+        "gone.m",
+        "notes.txt",
+        "+nothere/",
+        "src/good.m"
+      ],
+      "selected": 5,
+      "unmatched": [
+        {
+          "entry": "gone.m",
+          "reason": "no such file below the project root"
+        },
+        {
+          "entry": "notes.txt",
+          "reason": "the project does not index it (excluded, not a MATLAB file or sidecar doc, or another letter case)"
+        },
+        {
+          "entry": "+nothere/",
+          "reason": "no indexed file matches it"
+        },
+        {
+          "entry": "src/good.m",
+          "reason": "no such file below the project root"
+        }
+      ],
+      "ignore_unmatched": false
+    }
+  },
+  "findings": [
+    {
+      "reference": "@Shape/Shape.m",
+      "name": "Shape",
+      "kind": "class",
+      "rule": "example",
+      "severity": "warning",
+      "line": 1,
+      "message": "has no example section in its help (such as \"Example:\")"
+    },
+    {
+      "reference": "@Shape/Shape.m.Shape",
+      "name": "Shape.Shape",
+      "kind": "method",
+      "rule": "method-description",
+      "severity": "error",
+      "line": 4,
+      "message": "has no description: its help is empty or starts with a blank line"
+    },
+    {
+      "reference": "@Shape/area.m",
+      "name": "Shape.area",
+      "kind": "method",
+      "rule": "method-example",
+      "severity": "warning",
+      "line": 1,
+      "message": "has no example section in its help (such as \"Example:\")"
+    },
+    {
+      "reference": "@Shape/area.m",
+      "name": "Shape.area",
+      "kind": "method",
+      "rule": "outputs",
+      "severity": "error",
+      "line": 1,
+      "message": "has no outputs section in its help (such as \"Outputs:\"), and these outputs have no arguments-block comment: a"
+    },
+    {
+      "reference": "varargs.m",
+      "name": "varargs",
+      "kind": "function",
+      "rule": "example",
+      "severity": "warning",
+      "line": 1,
+      "message": "has no example section in its help (such as \"Example:\")"
+    },
+    {
+      "reference": "varargs.m",
+      "name": "varargs",
+      "kind": "function",
+      "rule": "inputs",
+      "severity": "error",
+      "line": 1,
+      "message": "has no inputs section in its help (such as \"Inputs:\"), and these inputs have no arguments-block comment: varargin"
+    },
+    {
+      "reference": "varargs.m",
+      "name": "varargs",
+      "kind": "function",
+      "rule": "outputs",
+      "severity": "error",
+      "line": 1,
+      "message": "has no outputs section in its help (such as \"Outputs:\"), and these outputs have no arguments-block comment: varargout"
+    }
+  ]
+}

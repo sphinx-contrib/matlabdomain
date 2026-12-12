@@ -1,0 +1,6 @@
+Creating file <src>/api/z.rst.
+Creating file <src>/api/z.b.rst.
+Updating file <src>/api/index.rst.
+Removing file <src>/api/a.b.rst.
+Removing file <src>/api/a.rst.
+5 pages: 2 created, 1 updated, 2 unchanged, 2 removed; 27 files indexed, 1 warning, <time> s.

@@ -257,6 +257,8 @@ def normalize(text, places=(), patterns=()):
     text = re.sub(r"docstring of \S+", lambda m: m[0].replace("\\", "/"), text)
     # A download's folder (an md5) joined to its name with the system's slash.
     text = re.sub(r"\b([0-9a-f]{32})\\", r"\1/", text)
+    # The run time in the summary line of scmd apidoc and scmd quickstart.
+    text = re.sub(r"\b\d+\.\d\d s\.", "<time> s.", text)
     # The fallback decoding of a file that is not UTF-8 is the system's.
     text = re.sub(
         r"decoded as (ISO-8859-1|Windows ANSI)", "decoded as <fallback>", text

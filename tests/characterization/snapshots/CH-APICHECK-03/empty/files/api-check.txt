@@ -1,0 +1,16 @@
+The selection is empty: no file was selected.
+Selected: 0 of 18 files by 0 entries, 0 matching no file
+Checked: 0 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars
+Not checked: 0 ignored, 0 hidden, 0 unreadable, 0 not parsed, 18 not selected
+Findings: 0 errors, 0 warnings
+  description (error): 0 errors, 0 warnings
+  method-description (error): 0 errors, 0 warnings
+  property-description (warning): 0 errors, 0 warnings
+  event-description (warning): 0 errors, 0 warnings
+  inputs (error): 0 errors, 0 warnings
+  outputs (error): 0 errors, 0 warnings
+  name-value (error): 0 errors, 0 warnings
+  example (warning): 0 errors, 0 warnings
+  method-example (warning): 0 errors, 0 warnings
+  sidecar-documented (error): 0 errors, 0 warnings
+  sidecar-links (error): 0 errors, 0 warnings

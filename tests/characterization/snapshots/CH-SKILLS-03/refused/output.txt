@@ -1,0 +1,2 @@
+skills/other/SKILL.md
+skills/setting-up-a-project/keep.txt

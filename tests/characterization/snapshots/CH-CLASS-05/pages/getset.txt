@@ -1,0 +1,135 @@
+<document source="<src>/getset.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="property-methods-and-converters" names="property\ methods\ and\ converters">
+        <title>
+            Property methods and converters
+        <index entries="('single',\ 'Temp\ (class\ in\ ./)',\ 'mat-Temp.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Temp" _toc_parts="('Temp',)" class="" classes="sig sig-object mat" first="0" fullname="Temp" ids="mat-Temp.m" module="./" names="Temp.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Temp
+            <desc_content>
+                <paragraph>
+                    TEMP Property methods and a converter.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Temp()\ (Temp\ method)',\ 'mat-Temp.m.Temp',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Temp" classes="sig sig-object mat" first="0" fullname="Temp.Temp" ids="mat-Temp.m.Temp" module="./" names="Temp.m.Temp">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Temp
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                v
+                                    <desc_content>
+                                        <paragraph>
+                                            TEMP Make one.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Value\ (Temp\ attribute)',\ 'mat-Temp.m.Value',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Temp" classes="sig sig-object mat" first="0" fullname="Temp.Value" ids="mat-Temp.m.Value" module="./" names="Temp.m.Value">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Value
+                                    <desc_content>
+                                        <paragraph>
+                                            VALUE A property with get and set methods.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'double()\ (Temp\ method)',\ 'mat-Temp.m.double',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Temp" classes="sig sig-object mat" first="0" fullname="Temp.double" ids="mat-Temp.m.double" module="./" names="Temp.m.double">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            double
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            DOUBLE A converter to a built-in.
+        <paragraph>
+            With 
+            <literal>
+                :undoc-members:
+            :
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Temp" _toc_parts="('Temp',)" class="" classes="sig sig-object mat" fullname="Temp" module="./">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Temp
+            <desc_content>
+                <paragraph>
+                    TEMP Property methods and a converter.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Temp" classes="sig sig-object mat" fullname="Temp.Temp" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Temp
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                v
+                                    <desc_content>
+                                        <paragraph>
+                                            TEMP Make one.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Temp" classes="sig sig-object mat" fullname="Temp.Value" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Value
+                                    <desc_content>
+                                        <paragraph>
+                                            VALUE A property with get and set methods.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Temp" classes="sig sig-object mat" fullname="Temp.double" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            double
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            DOUBLE A converter to a built-in.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Temp" classes="sig sig-object mat" fullname="Temp.warm" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            warm
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+        <paragraph>
+            See 
+            <reference internal="1" refid="mat-Temp.m.double" reftitle="Temp.double">
+                <literal classes="xref mat mat-meth">
+                    Temp.double()
+             and 
+            <literal classes="xref mat mat-meth">
+                Temp.get.Value()
+            .

@@ -1,0 +1,2 @@
+Installed migrating-from-0x in skills/migrating-from-0x.
+Installed setting-up-a-project in skills/setting-up-a-project.

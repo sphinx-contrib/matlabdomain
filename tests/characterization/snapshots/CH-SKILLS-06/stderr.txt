@@ -1,0 +1,1 @@
+NotADirectoryError: [Errno 20] Not a directory: 'skills/setting-up-a-project'

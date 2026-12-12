@@ -1,0 +1,1 @@
+<src>/inherit.rst:4: WARNING: [sphinxcontrib-matlabdomain] :inherited-members: needs matlab_inherited_members = True in conf.py; the inherited members are left out [mat.directive]

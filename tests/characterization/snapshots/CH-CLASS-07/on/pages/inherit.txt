@@ -1,0 +1,224 @@
+<document source="<src>/inherit.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="inherited-members" names="inherited\ members">
+        <title>
+            Inherited members
+        <index entries="('single',\ 'Bottom\ (class\ in\ ./)',\ 'mat-Bottom.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Bottom" _toc_parts="('Bottom',)" class="" classes="sig sig-object mat" first="0" fullname="Bottom" ids="mat-Bottom.m" module="./" names="Bottom.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Bottom
+            <desc_content>
+                <paragraph>
+                    Bases: 
+                    <reference internal="1" refid="mat-Left.m" reftitle="Left">
+                        <literal classes="xref mat mat-class">
+                            Left
+                    , 
+                    <reference internal="1" refid="mat-Right.m" reftitle="Right">
+                        <literal classes="xref mat mat-class">
+                            Right
+                    , 
+                    <literal classes="xref mat mat-class">
+                        matlab.mixin.Copyable
+                <paragraph>
+                    BOTTOM The bottom of the diamond.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Bottom()\ (Bottom\ method)',\ 'mat-Bottom.m.Bottom',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.Bottom" ids="mat-Bottom.m.Bottom" module="./" names="Bottom.m.Bottom">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Bottom
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            BOTTOM The constructor of Bottom.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'bottomProp\ (Bottom\ attribute)',\ 'mat-Bottom.m.bottomProp',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.bottomProp" ids="mat-Bottom.m.bottomProp" module="./" names="Bottom.m.bottomProp">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            bottomProp
+                                    <desc_content>
+                                        <paragraph>
+                                            BOTTOMPROP A property of Bottom.
+                                <index entries="('single',\ 'leftProp\ (Bottom\ attribute)',\ 'mat-Bottom.m.leftProp',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.leftProp" ids="mat-Bottom.m.leftProp" module="./" names="Bottom.m.leftProp">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            leftProp
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from 
+                                            <reference internal="1" refid="mat-Left.m" reftitle="Left">
+                                                <literal classes="xref mat mat-class">
+                                                    Left
+                                            .
+                                        <paragraph>
+                                            LEFTPROP A property of Left.
+                                <index entries="('single',\ 'topProp\ (Bottom\ attribute)',\ 'mat-Bottom.m.topProp',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.topProp" ids="mat-Bottom.m.topProp" module="./" names="Bottom.m.topProp">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            topProp
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from 
+                                            <reference internal="1" refid="mat-+zoo/Top.m" reftitle="zoo.Top">
+                                                <literal classes="xref mat mat-class">
+                                                    zoo.Top
+                                            .
+                                        <paragraph>
+                                            TOPPROP A property of Top.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'create()\ (Bottom\ static\ method)',\ 'mat-Bottom.m.create',\ '',\ None)">
+                                <desc classes="mat staticmethod" desctype="staticmethod" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="staticmethod">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.create" ids="mat-Bottom.m.create" module="./" names="Bottom.m.create">
+                                        <desc_annotation xml:space="preserve">
+                                            static 
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            create
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from 
+                                            <reference internal="1" refid="mat-+zoo/Top.m" reftitle="zoo.Top">
+                                                <literal classes="xref mat mat-class">
+                                                    zoo.Top
+                                            .
+                                        <paragraph>
+                                            CREATE A static method of Top.
+                                <index entries="('single',\ 'jump()\ (Bottom\ method)',\ 'mat-Bottom.m.jump',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.jump" ids="mat-Bottom.m.jump" module="./" names="Bottom.m.jump">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            jump
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            JUMP Bottom jumps.
+                                <index entries="('single',\ 'speak()\ (Bottom\ method)',\ 'mat-Bottom.m.speak',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.speak" ids="mat-Bottom.m.speak" module="./" names="Bottom.m.speak">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            speak
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from 
+                                            <reference internal="1" refid="mat-Left.m" reftitle="Left">
+                                                <literal classes="xref mat mat-class">
+                                                    Left
+                                            .
+                                        <paragraph>
+                                            SPEAK Left speaks.
+                                <index entries="('single',\ 'swim()\ (Bottom\ method)',\ 'mat-Bottom.m.swim',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.swim" ids="mat-Bottom.m.swim" module="./" names="Bottom.m.swim">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            swim
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from 
+                                            <reference internal="1" refid="mat-Right.m" reftitle="Right">
+                                                <literal classes="xref mat mat-class">
+                                                    Right
+                                            .
+                                        <paragraph>
+                                            SWIM Right swims.
+                                <index entries="('single',\ 'walk()\ (Bottom\ method)',\ 'mat-Bottom.m.walk',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.walk" ids="mat-Bottom.m.walk" module="./" names="Bottom.m.walk">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            walk
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from 
+                                            <reference internal="1" refid="mat-+zoo/Top.m" reftitle="zoo.Top">
+                                                <literal classes="xref mat mat-class">
+                                                    zoo.Top
+                                            .
+                                        <paragraph>
+                                            WALK Top walks.
+                        <definition_list_item>
+                            <term>
+                                Event Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Moved\ (Bottom\ event)',\ 'mat-Bottom.m.Moved',\ '',\ None)">
+                                <desc classes="mat event" desctype="event" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="event">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.Moved" ids="mat-Bottom.m.Moved" module="./" names="Bottom.m.Moved">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Moved
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from 
+                                            <reference internal="1" refid="mat-+zoo/Top.m" reftitle="zoo.Top">
+                                                <literal classes="xref mat mat-class">
+                                                    zoo.Top
+                                            .
+                                        <paragraph>
+                                            MOVED An event of Top.
+        <index entries="('single',\ 'Left\ (class\ in\ ./)',\ 'mat-Left.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Left" _toc_parts="('Left',)" class="" classes="sig sig-object mat" first="0" fullname="Left" ids="mat-Left.m" module="./" names="Left.m">
+                <desc_annotation xml:space="preserve">
+                    abstract class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Left
+            <desc_content>
+                <paragraph>
+                    Bases: 
+                    <reference internal="1" refid="mat-+zoo/Top.m" reftitle="zoo.Top">
+                        <literal classes="xref mat mat-class">
+                            zoo.Top
+                <paragraph>
+                    LEFT The left side of the diamond.
+        <index entries="('single',\ 'Right\ (class\ in\ ./)',\ 'mat-Right.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Right" _toc_parts="('Right',)" class="" classes="sig sig-object mat" first="0" fullname="Right" ids="mat-Right.m" module="./" names="Right.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Right
+            <desc_content>
+                <paragraph>
+                    Bases: 
+                    <reference internal="1" refid="mat-+zoo/Top.m" reftitle="zoo.Top">
+                        <literal classes="xref mat mat-class">
+                            zoo.Top
+                <paragraph>
+                    RIGHT The right side of the diamond.
+        <index entries="('single',\ 'zoo.Top\ (class\ in\ +zoo/)',\ 'mat-+zoo/Top.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Top" _toc_parts="('zoo', 'Top')" class="" classes="sig sig-object mat" first="0" fullname="zoo.Top" ids="mat-+zoo/Top.m" module="+zoo/" names="+zoo/Top.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    zoo.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Top
+            <desc_content>
+                <paragraph>
+                    Bases: 
+                    <literal classes="xref mat mat-class">
+                        handle
+                <paragraph>
+                    TOP The top of the diamond, in a namespace.

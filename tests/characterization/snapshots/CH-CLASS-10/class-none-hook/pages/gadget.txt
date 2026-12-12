@@ -1,0 +1,302 @@
+<document source="<src>/gadget.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="member-selection" names="member\ selection">
+        <title>
+            Member selection
+        <paragraph>
+            <literal>
+                :members:
+            :
+        <index entries="('single',\ 'Gadget\ (class\ in\ lib/)',\ 'mat-lib/Gadget.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Gadget" _toc_parts="('Gadget',)" class="" classes="sig sig-object mat" first="0" fullname="Gadget" ids="mat-lib/Gadget.m" module="lib/" names="lib/Gadget.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Gadget
+            <desc_content>
+                <paragraph>
+                    GADGET A class for member selection.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Gadget()\ (Gadget\ method)',\ 'mat-lib/Gadget.m.Gadget',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" first="0" fullname="Gadget.Gadget" ids="mat-lib/Gadget.m.Gadget" module="lib/" names="lib/Gadget.m.Gadget">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Gadget
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            GADGET The constructor.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Count\ (Gadget\ attribute)',\ 'mat-lib/Gadget.m.Count',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" first="0" fullname="Gadget.Count" ids="mat-lib/Gadget.m.Count" module="lib/" names="lib/Gadget.m.Count">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Count
+                                    <desc_content>
+                                        <paragraph>
+                                            COUNT A public property.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'alpha()\ (Gadget\ method)',\ 'mat-lib/Gadget.m.alpha',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" first="0" fullname="Gadget.alpha" ids="mat-lib/Gadget.m.alpha" module="lib/" names="lib/Gadget.m.alpha">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            alpha
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            ALPHA A public method.
+        <paragraph>
+            <literal>
+                :members: alpha, second, Secret, hush, Bare
+            :
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Gadget" _toc_parts="('Gadget',)" class="" classes="sig sig-object mat" fullname="Gadget" module="lib/">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Gadget
+            <desc_content>
+                <paragraph>
+                    GADGET A class for member selection.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.Secret" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Secret
+                                    <desc_content>
+                                        <paragraph>
+                                            SECRET A private property.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.alpha" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            alpha
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            ALPHA A public method.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.hush" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            hush
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            HUSH A private method.
+        <paragraph>
+            <literal>
+                :exclude-members: alpha, Count
+            :
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Gadget" _toc_parts="('Gadget',)" class="" classes="sig sig-object mat" fullname="Gadget" module="lib/">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Gadget
+            <desc_content>
+                <paragraph>
+                    GADGET A class for member selection.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.Gadget" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Gadget
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            GADGET The constructor.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+        <paragraph>
+            <literal>
+                :private-members:
+            :
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Gadget" _toc_parts="('Gadget',)" class="" classes="sig sig-object mat" fullname="Gadget" module="lib/">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Gadget
+            <desc_content>
+                <paragraph>
+                    GADGET A class for member selection.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.Gadget" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Gadget
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            GADGET The constructor.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.Count" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Count
+                                    <desc_content>
+                                        <paragraph>
+                                            COUNT A public property.
+                                <index entries="">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.Secret" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Secret
+                                    <desc_content>
+                                        <paragraph>
+                                            SECRET A private property.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.alpha" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            alpha
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            ALPHA A public method.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.hush" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            hush
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            HUSH A private method.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.mute" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            mute
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            MUTE Another private method.
+        <paragraph>
+            <literal>
+                :private-members: hush
+            :
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Gadget" _toc_parts="('Gadget',)" class="" classes="sig sig-object mat" fullname="Gadget" module="lib/">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Gadget
+            <desc_content>
+                <paragraph>
+                    GADGET A class for member selection.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.Gadget" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Gadget
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            GADGET The constructor.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.Count" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Count
+                                    <desc_content>
+                                        <paragraph>
+                                            COUNT A public property.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.alpha" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            alpha
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            ALPHA A public method.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Gadget" classes="sig sig-object mat" fullname="Gadget.hush" module="lib/">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            hush
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            HUSH A private method.

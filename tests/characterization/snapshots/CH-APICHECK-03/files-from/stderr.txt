@@ -1,0 +1,3 @@
+WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in MATLAB R2026a (its name 'bad-name' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
+<src>/src/good.m:1: WARNING: [sphinxcontrib-matlabdomain] good.m (good): has no example section in its help (such as "Example:") [example] [mat.api_check]
+<src>/src/scriptWithHelp.m:1: WARNING: [sphinxcontrib-matlabdomain] scriptWithHelp.m (scriptWithHelp): has no example section in its help (such as "Example:") [example] [mat.api_check]

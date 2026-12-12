@@ -1,0 +1,2 @@
+Updating file <src>/api/index.rst.
+3 pages: 0 created, 1 updated, 2 unchanged, 0 removed; 24 files indexed, 1 warning, <time> s.

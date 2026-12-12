@@ -1,0 +1,20 @@
+noHelp.m,blankH1.m: ignored: matches no indexed file or sidecar doc: no such file below the project root [selection]
+gone.m: ignored: matches no indexed file or sidecar doc: no such file below the project root [selection]
+<src>/src/good.m:1: warning: good.m (good): has no example section in its help (such as "Example:") [example]
+<src>/src/scriptWithHelp.m:1: warning: scriptWithHelp.m (scriptWithHelp): has no example section in its help (such as "Example:") [example]
+
+Selected: 2 of 19 files by 4 entries, 2 matching no file (ignored)
+Checked: 1 functions, 0 classes, 0 methods, 0 properties, 0 events, 1 scripts, 0 apps, 0 sidecars
+Not checked: 0 ignored, 0 hidden, 0 unreadable, 0 not parsed, 17 not selected
+Findings: 0 errors, 2 warnings
+  description (error): 0 errors, 0 warnings
+  method-description (error): 0 errors, 0 warnings
+  property-description (warning): 0 errors, 0 warnings
+  event-description (warning): 0 errors, 0 warnings
+  inputs (error): 0 errors, 0 warnings
+  outputs (error): 0 errors, 0 warnings
+  name-value (error): 0 errors, 0 warnings
+  example (warning): 0 errors, 2 warnings
+  method-example (warning): 0 errors, 0 warnings
+  sidecar-documented (error): 0 errors, 0 warnings
+  sidecar-links (error): 0 errors, 0 warnings

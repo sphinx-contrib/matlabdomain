@@ -1,0 +1,1 @@
+WARNING: [scmd apidoc] matlab_auto_link must be None, 'basic' or 'all', not 'some'. It is used only by sphinx-build; scmd apidoc ignores it. [mat.config]

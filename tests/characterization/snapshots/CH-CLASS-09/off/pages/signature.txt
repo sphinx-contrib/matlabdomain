@@ -1,0 +1,69 @@
+<document source="<src>/signature.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="class-signature" names="class\ signature">
+        <title>
+            Class signature
+        <index entries="('single',\ 'Point\ (class\ in\ ./)',\ 'mat-Point.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Point" _toc_parts="('Point',)" class="" classes="sig sig-object mat" first="0" fullname="Point" ids="mat-Point.m" module="./" names="Point.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Point
+            <desc_content>
+                <paragraph>
+                    POINT A class with constructor arguments.
+        <index entries="('single',\ 'Bare\ (class\ in\ ./)',\ 'mat-Bare.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Bare" _toc_parts="('Bare',)" class="" classes="sig sig-object mat" first="0" fullname="Bare" ids="mat-Bare.m" module="./" names="Bare.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Bare
+            <desc_content>
+                <paragraph>
+                    BARE A class without a constructor.
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Point" _toc_parts="('Point',)" class="" classes="sig sig-object mat" fullname="Point" module="./">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Point
+            <desc_content>
+                <paragraph>
+                    POINT A class with constructor arguments.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Point" classes="sig sig-object mat" fullname="Point.Point" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Point
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                x
+                                            <desc_parameter xml:space="preserve">
+                                                y
+                                            <desc_parameter xml:space="preserve">
+                                                varargin
+                                    <desc_content>
+                                        <paragraph>
+                                            POINT Make a point.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Point" classes="sig sig-object mat" fullname="Point.X" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            X
+                                    <desc_content>
+                                        <paragraph>
+                                            X The x coordinate.

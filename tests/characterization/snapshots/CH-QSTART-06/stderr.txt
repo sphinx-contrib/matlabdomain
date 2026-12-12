@@ -1,0 +1,2 @@
+WARNING: [scmd apidoc] src/thing.m cannot be read (Permission denied); it is left out. [mat.apidoc]
+WARNING: [scmd apidoc] helper is defined by several files in Global: src/a/helper.m, src/b/helper.m; they are listed by path. [mat.apidoc]

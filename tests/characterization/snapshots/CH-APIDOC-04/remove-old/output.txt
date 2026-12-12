@@ -1,0 +1,4 @@
+global.rst
+index.rst
+nmpkg.rst
+notes.rst

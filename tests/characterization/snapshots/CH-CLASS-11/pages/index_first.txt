@@ -1,0 +1,57 @@
+<document source="<src>/index_first.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="first-class" names="first\ class">
+        <title>
+            First Class
+        <index entries="('single',\ 'FirstClass\ (class\ in\ target/)',\ 'mat-target/FirstClass.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="FirstClass" _toc_parts="('FirstClass',)" class="" classes="sig sig-object mat" first="0" fullname="FirstClass" ids="mat-target/FirstClass.m" module="target/" names="target/FirstClass.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    FirstClass
+            <desc_content>
+                <paragraph>
+                    First class with two properties
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'a\ (FirstClass\ attribute)',\ 'mat-target/FirstClass.m.a',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="FirstClass" classes="sig sig-object mat" first="0" fullname="FirstClass.a" ids="mat-target/FirstClass.m.a" module="target/" names="target/FirstClass.m.a">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            a
+                                    <desc_content>
+                                        <paragraph>
+                                            The a property
+                                <index entries="('single',\ 'b\ (FirstClass\ attribute)',\ 'mat-target/FirstClass.m.b',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="FirstClass" classes="sig sig-object mat" first="0" fullname="FirstClass.b" ids="mat-target/FirstClass.m.b" module="target/" names="target/FirstClass.m.b">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            b
+                                    <desc_content>
+                                        <paragraph>
+                                            The b property
+        <index entries="('single',\ 'a\ (FirstClass\ attribute)',\ 'mat-target/FirstClass.m.a',\ '',\ None)">
+        <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" fullname="FirstClass.a" module="target/">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    FirstClass.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    a
+            <desc_content>
+                <paragraph>
+                    The a property
+        <index entries="('single',\ 'b\ (FirstClass\ attribute)',\ 'mat-target/FirstClass.m.b',\ '',\ None)">
+        <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" fullname="FirstClass.b" module="target/">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    FirstClass.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    b
+            <desc_content>
+                <paragraph>
+                    The b property

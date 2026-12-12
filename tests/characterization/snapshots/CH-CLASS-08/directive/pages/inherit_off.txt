@@ -1,0 +1,203 @@
+<document source="<src>/inherit_off.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="inherited-members-while-matlab-inherited-members-is-off" names="inherited\ members\ while\ matlab_inherited_members\ is\ off">
+        <title>
+            Inherited members while matlab_inherited_members is off
+        <index entries="('single',\ 'Bottom\ (class\ in\ ./)',\ 'mat-Bottom.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Bottom" _toc_parts="('Bottom',)" class="" classes="sig sig-object mat" first="0" fullname="Bottom" ids="mat-Bottom.m" module="./" names="Bottom.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Bottom
+            <desc_content>
+                <paragraph>
+                    BOTTOM The bottom of the diamond.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Bottom()\ (Bottom\ method)',\ 'mat-Bottom.m.Bottom',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.Bottom" ids="mat-Bottom.m.Bottom" module="./" names="Bottom.m.Bottom">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Bottom
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            BOTTOM The constructor of Bottom.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'bottomProp\ (Bottom\ attribute)',\ 'mat-Bottom.m.bottomProp',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.bottomProp" ids="mat-Bottom.m.bottomProp" module="./" names="Bottom.m.bottomProp">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            bottomProp
+                                    <desc_content>
+                                        <paragraph>
+                                            BOTTOMPROP A property of Bottom.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'jump()\ (Bottom\ method)',\ 'mat-Bottom.m.jump',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Bottom" classes="sig sig-object mat" first="0" fullname="Bottom.jump" ids="mat-Bottom.m.jump" module="./" names="Bottom.m.jump">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            jump
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            JUMP Bottom jumps.
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Right" _toc_parts="('Right',)" class="" classes="sig sig-object mat" fullname="Right" module="./">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Right
+            <desc_content>
+                <paragraph>
+                    RIGHT The right side of the diamond.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Right" classes="sig sig-object mat" fullname="Right.speak" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            speak
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            SPEAK Right speaks.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Right" classes="sig sig-object mat" fullname="Right.swim" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            swim
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            SWIM Right swims.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Right" classes="sig sig-object mat" fullname="Right.walk" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            walk
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            WALK Right walks.
+        <index entries="">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" fullname="./" module="./">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ./
+            <desc_content>
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Left" _toc_parts="('Left',)" class="" classes="sig sig-object mat" fullname="Left" module="./">
+                <desc_annotation xml:space="preserve">
+                    abstract class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Left
+            <desc_content>
+                <paragraph>
+                    LEFT The left side of the diamond.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Left" classes="sig sig-object mat" fullname="Left.leftProp" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            leftProp
+                                    <desc_content>
+                                        <paragraph>
+                                            LEFTPROP A property of Left.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Left" classes="sig sig-object mat" fullname="Left.jump" module="./">
+                                        <desc_annotation xml:space="preserve">
+                                            abstract 
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            jump
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            JUMP An abstract method of Left.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Left" classes="sig sig-object mat" fullname="Left.speak" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            speak
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            SPEAK Left speaks.
+        <index entries="">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Right" _toc_parts="('Right',)" class="" classes="sig sig-object mat" fullname="Right" module="./">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Right
+            <desc_content>
+                <paragraph>
+                    RIGHT The right side of the diamond.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Right" classes="sig sig-object mat" fullname="Right.speak" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            speak
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            SPEAK Right speaks.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Right" classes="sig sig-object mat" fullname="Right.swim" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            swim
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            SWIM Right swims.
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="Right" classes="sig sig-object mat" fullname="Right.walk" module="./">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            walk
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            WALK Right walks.

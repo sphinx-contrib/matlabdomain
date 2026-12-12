@@ -1,0 +1,20 @@
+mat:attribute Bottom.m.bottomProp 1 mat/ref/Bottom.m.bottomProp.html Bottom.bottomProp
+mat:attribute Bottom.m.leftProp 1 mat/ref/Bottom.m.leftProp.html Bottom.leftProp
+mat:attribute Bottom.m.topProp 1 mat/ref/Bottom.m.topProp.html Bottom.topProp
+mat:class +zoo/Top.m 1 mat/ref/%2Bzoo/Top.m.html zoo.Top
+mat:class Bottom.m 1 mat/ref/Bottom.m.html Bottom
+mat:class Left.m 1 mat/ref/Left.m.html Left
+mat:class Right.m 1 mat/ref/Right.m.html Right
+mat:event Bottom.m.Moved 1 mat/ref/Bottom.m.Moved.html Bottom.Moved
+mat:method Bottom.m.Bottom 1 mat/ref/Bottom.m.Bottom.html Bottom.Bottom
+mat:method Bottom.m.jump 1 mat/ref/Bottom.m.jump.html Bottom.jump
+mat:method Bottom.m.speak 1 mat/ref/Bottom.m.speak.html Bottom.speak
+mat:method Bottom.m.swim 1 mat/ref/Bottom.m.swim.html Bottom.swim
+mat:method Bottom.m.walk 1 mat/ref/Bottom.m.walk.html Bottom.walk
+mat:staticmethod Bottom.m.create 1 mat/ref/Bottom.m.create.html Bottom.create
+std:doc inherit -1 inherit.html Inherited members
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

@@ -1,0 +1,1 @@
+scmd apidoc: error: matlab_apidoc_maxdepth must be 1 or more, or -1 for no limit, not 0.

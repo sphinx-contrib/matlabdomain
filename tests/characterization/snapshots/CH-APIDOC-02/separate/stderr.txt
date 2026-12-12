@@ -1,0 +1,5 @@
+WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in MATLAB R2026a (its name 'bad-name' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
+WARNING: [sphinxcontrib-matlabdomain] +for/nm_kw.m is not callable in MATLAB R2026a (folder name 'for' is a MATLAB keyword); it is documented by its path reference. [mat.not_callable]
+WARNING: [sphinxcontrib-matlabdomain] @Bad/Other.m is not callable in MATLAB R2026a (a class in @Bad must be named Bad); it is documented by its path reference. [mat.not_callable]
+WARNING: [sphinxcontrib-matlabdomain] @NmBox/sub/nm_legacy.m is not callable in MATLAB R2026a (files in subfolders of a class folder are not callable since R2026a); it is documented by its path reference. [mat.not_callable]
+WARNING: [scmd apidoc] nm_shared is defined by several files in Global: alpha/nm_shared.m, beta/nm_shared.m; they are listed by path. [mat.apidoc]
