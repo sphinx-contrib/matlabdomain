@@ -29,9 +29,14 @@ def snapshot(request):
 
 def pytest_sessionfinish(session):
     """With ``SNAPSHOT_UPDATE=1``, write ``README.md`` after every snapshot
-    is written, so that its "Snapshot" column is current.
+    is written, so that its "Snapshot" column is current. A module that does
+    not import leaves the index as it is (``test_ch_index`` then fails).
     """
-    if UPDATE and session.testsfailed == 0:
-        INDEX.write_text(
-            render_index(all_scenarios().values()), encoding="utf-8", newline="\n"
-        )
+    if not UPDATE or session.testsfailed:
+        return
+    try:
+        scenarios = all_scenarios()
+    except Exception as error:  # the run's own result is what counts
+        print(f"README.md not written: {type(error).__name__}: {error}")
+        return
+    INDEX.write_text(render_index(scenarios.values()), encoding="utf-8", newline="\n")
