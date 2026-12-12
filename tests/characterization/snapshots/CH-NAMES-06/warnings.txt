@@ -1,0 +1,4 @@
+WARNING: [sphinxcontrib-matlabdomain] +for/nm_kw.m is not callable in MATLAB R2026a (folder name 'for' is a MATLAB keyword); it is documented by its path reference. [mat.not_callable]
+WARNING: [sphinxcontrib-matlabdomain] @NmBox/sub/nm_legacy.m is not callable in MATLAB R2026a (files in subfolders of a class folder are not callable since R2026a); it is documented by its path reference. [mat.not_callable]
+<src>/index.rst:51: WARNING: [sphinxcontrib-matlabdomain] 'nm_shared' matches several objects: alpha/nm_shared.m, beta/nm_shared.m; use a path reference [mat.ambiguous]
+<src>/index.rst:51: WARNING: mat:func reference target not found: nm_priv [ref.func]

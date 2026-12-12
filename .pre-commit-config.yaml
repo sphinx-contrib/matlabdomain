@@ -1,5 +1,6 @@
-# Recorded tool output and MATLAB-written fixtures are kept verbatim.
-exclude: ^test_slow/profiling/results/
+# Recorded tool output and MATLAB-written fixtures are kept verbatim, as are
+# the characterization snapshots and fixture projects (byte for byte).
+exclude: ^(test_slow/profiling/results/|tests/characterization/(snapshots|projects)/)
 
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks

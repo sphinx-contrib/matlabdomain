@@ -149,6 +149,8 @@ exclude = [
     "tests/test_data",
     "tests/test_docs",
     "tests/quickstart_golden",
+    "tests/characterization/projects",
+    "tests/characterization/snapshots",
     "test_slow/repos",
     "test_slow/gauntlet/runs"
 ]
@@ -190,6 +192,8 @@ extend-exclude = [
     "tests/test_data",
     "tests/test_docs",
     "tests/quickstart_golden",
+    "tests/characterization/projects",
+    "tests/characterization/snapshots",
     "test_slow/repos",
     "test_slow/gauntlet/runs"
 ]

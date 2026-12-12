@@ -1,0 +1,217 @@
+<document source="<src>/index.rst" translation_progress="{'total': 0, 'translated': 0}">
+    <section ids="naming" names="naming">
+        <title>
+            Naming
+        <index entries="('single',\ 'nmpkg.nm_func()\ (function\ in\ +nmpkg/)',\ 'mat-+nmpkg/nm_func.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nmpkg.nm_func" ids="mat-+nmpkg/nm_func.m" module="+nmpkg/" names="+nmpkg/nm_func.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    nmpkg.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nm_func
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    Package function.
+        <index entries="('single',\ 'nmpkg.NmCls\ (class\ in\ +nmpkg/@NmCls/)',\ 'mat-+nmpkg/@NmCls/NmCls.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="NmCls" _toc_parts="('nmpkg', 'NmCls')" class="" classes="sig sig-object mat" first="0" fullname="nmpkg.NmCls" ids="mat-+nmpkg/@NmCls/NmCls.m" module="+nmpkg/@NmCls/" names="+nmpkg/@NmCls/NmCls.m">
+                <desc_annotation xml:space="preserve">
+                    class 
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    nmpkg.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    NmCls
+            <desc_content>
+                <paragraph>
+                    Class folder class in a package.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'NmCls()\ (nmpkg.NmCls\ method)',\ 'mat-+nmpkg/@NmCls/NmCls.m.NmCls',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="nmpkg.NmCls" classes="sig sig-object mat" first="0" fullname="nmpkg.NmCls.NmCls" ids="mat-+nmpkg/@NmCls/NmCls.m.NmCls" module="+nmpkg/@NmCls/" names="+nmpkg/@NmCls/NmCls.m.NmCls">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            NmCls
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Constructor.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'nm_helper()\ (nmpkg.NmCls\ method)',\ 'mat-+nmpkg/@NmCls/NmCls.m.nm_helper',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" class="nmpkg.NmCls" classes="sig sig-object mat" first="0" fullname="nmpkg.NmCls.nm_helper" ids="mat-+nmpkg/@NmCls/NmCls.m.nm_helper" module="+nmpkg/@NmCls/" names="+nmpkg/@NmCls/NmCls.m.nm_helper">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            nm_helper
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                x
+                                    <desc_content>
+                                        <paragraph>
+                                            Class folder method.
+        <index entries="('single',\ 'nm_shared()\ (function\ in\ alpha/)',\ 'mat-alpha/nm_shared.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nm_shared" ids="mat-alpha/nm_shared.m" module="alpha/" names="alpha/nm_shared.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nm_shared
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    Alpha version.
+        <index entries="('single',\ 'nm_shared()\ (function\ in\ beta/)',\ 'mat-beta/nm_shared.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nm_shared" ids="mat-beta/nm_shared.m" module="beta/" names="beta/nm_shared.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nm_shared
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    Beta version, same MATLAB name.
+        <index entries="('single',\ 'nm_spaced()\ (function\ in\ my\ folder/)',\ 'mat-my~20folder/nm_spaced.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nm_spaced" ids="mat-my~20folder/nm_spaced.m" module="my folder/" names="my\ folder/nm_spaced.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nm_spaced
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    Function in a folder whose name has a space.
+        <index entries="('single',\ 'nm_priv()\ (function\ in\ private/)',\ 'mat-private/nm_priv.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nm_priv" ids="mat-private/nm_priv.m" module="private/" names="private/nm_priv.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nm_priv
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    Private function.
+        <index entries="('single',\ '+for/nm_kw.m()\ (function\ in\ +for/)',\ 'mat-+for/nm_kw.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="+for/nm_kw.m" ids="mat-+for/nm_kw.m" module="+for/" names="+for/nm_kw.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    +for/
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nm_kw.m
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    Keyword package: not callable.
+        <index entries="('single',\ '@NmBox/sub/nm_legacy.m()\ (function\ in\ @NmBox/sub/)',\ 'mat-@NmBox/sub/nm_legacy.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="@NmBox/sub/nm_legacy.m" ids="mat-@NmBox/sub/nm_legacy.m" module="@NmBox/sub/" names="@NmBox/sub/nm_legacy.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    @NmBox/sub/
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nm_legacy.m
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    Callable before R2026a only.
+        <index entries="('single',\ 'nmpkg\ (namespace)',\ 'mat-+nmpkg/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="nmpkg" ids="mat-+nmpkg/" module="+nmpkg/" names="+nmpkg/">
+                <desc_annotation xml:space="preserve">
+                    namespace 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nmpkg
+            <desc_content>
+        <index entries="('single',\ 'alpha/\ (folder)',\ 'mat-alpha/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" class="" classes="sig sig-object mat" first="0" fullname="alpha/" ids="mat-alpha/" module="alpha/" names="alpha/">
+                <desc_annotation xml:space="preserve">
+                    folder 
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    alpha/
+            <desc_content>
+        <section ids="matlab-names" names="matlab\ names">
+            <title>
+                MATLAB names
+            <paragraph>
+                <reference internal="1" refid="mat-+nmpkg/nm_func.m" reftitle="nmpkg.nm_func">
+                    <literal classes="xref mat mat-func">
+                        nmpkg.nm_func()
+                , 
+                <reference internal="1" refid="mat-+nmpkg/@NmCls/NmCls.m" reftitle="nmpkg.NmCls">
+                    <literal classes="xref mat mat-class">
+                        nmpkg.NmCls
+                ,
+                <reference internal="1" refid="mat-+nmpkg/@NmCls/NmCls.m.nm_helper" reftitle="nmpkg.NmCls.nm_helper">
+                    <literal classes="xref mat mat-meth">
+                        nmpkg.NmCls.nm_helper()
+                , 
+                <reference internal="1" refid="mat-my~20folder/nm_spaced.m" reftitle="nm_spaced">
+                    <literal classes="xref mat mat-func">
+                        nm_spaced()
+                ,
+                <reference internal="1" refid="mat-+nmpkg/nm_func.m" reftitle="nmpkg.nm_func">
+                    <literal classes="xref mat mat-func">
+                        nm_func()
+                , 
+                <reference internal="1" refid="mat-+nmpkg/" reftitle="nmpkg">
+                    <literal classes="xref mat mat-folder">
+                        nmpkg
+                , 
+                <reference internal="1" refid="mat-alpha/nm_shared.m" reftitle="nm_shared">
+                    <literal classes="xref mat mat-func">
+                        nm_shared()
+                .
+        <section ids="path-references" names="path\ references">
+            <title>
+                Path references
+            <paragraph>
+                <reference internal="1" refid="mat-beta/nm_shared.m" reftitle="nm_shared">
+                    <literal classes="xref mat mat-func">
+                        beta/nm_shared.m()
+                , 
+                <reference internal="1" refid="mat-private/nm_priv.m" reftitle="nm_priv">
+                    <literal classes="xref mat mat-func">
+                        private/nm_priv.m()
+                ,
+                <reference internal="1" refid="mat-+for/nm_kw.m" reftitle="+for/nm_kw.m">
+                    <literal classes="xref mat mat-func">
+                        +for/nm_kw.m()
+                , 
+                <reference internal="1" refid="mat-+nmpkg/@NmCls/NmCls.m.nm_helper" reftitle="nmpkg.NmCls.nm_helper">
+                    <literal classes="xref mat mat-meth">
+                        +nmpkg/@NmCls/NmCls.m.nm_helper()
+                ,
+                <reference internal="1" refid="mat-alpha/" reftitle="alpha/">
+                    <literal classes="xref mat mat-folder">
+                        alpha/
+                , 
+                <reference internal="1" refid="mat-my~20folder/nm_spaced.m" reftitle="nm_spaced">
+                    <literal classes="xref mat mat-func">
+                        nm_spaced.m()
+                .
+        <section ids="root-folder" names="root\ folder">
+            <title>
+                Root folder
+            <paragraph>
+                <reference internal="1" refid="mat-private/nm_priv.m" reftitle="nm_priv">
+                    <literal classes="xref mat mat-func">
+                        nm_priv()
+                , 
+                <reference internal="1" refid="mat-alpha/nm_shared.m" reftitle="nm_shared">
+                    <literal classes="xref mat mat-func">
+                        alpha/nm_shared.m()
+                .
+        <section ids="no-folder" names="no\ folder">
+            <title>
+                No folder
+            <paragraph>
+                <literal classes="xref mat mat-func">
+                    nm_shared()
+                , 
+                <literal classes="xref mat mat-func">
+                    nm_priv()
+                .
