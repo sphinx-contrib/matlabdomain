@@ -11,6 +11,16 @@ from characterization.charsnap import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _no_colour(monkeypatch):
+    r"""Set ``NO_COLOR``: Sphinx 9.2 counts every run on Windows, and every run
+    with ``CI=true``, as a colour terminal even when the output is captured, and
+    then writes its progress lines with ``ESC[2K`` and ``\r`` (Windows run of
+    ``d4f6264``). ``NO_COLOR`` is the one switch it checks first.
+    """
+    monkeypatch.setenv("NO_COLOR", "1")
+
+
 @pytest.fixture
 def snapshot(request):
     """Return ``check(files)``, which compares ``{relative path: text}`` with

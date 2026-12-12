@@ -13,10 +13,10 @@ checking consistency... done
 preparing documents... done
 copying assets... 
 copying static files... 
-Writing evaluated template result to <out>/_static/language_data.js
+Writing evaluated template result to <out>/_static/alabaster.css
 Writing evaluated template result to <out>/_static/basic.css
 Writing evaluated template result to <out>/_static/documentation_options.js
-Writing evaluated template result to <out>/_static/alabaster.css
+Writing evaluated template result to <out>/_static/language_data.js
 copying static files: done
 copying extra files... 
 copying extra files: done

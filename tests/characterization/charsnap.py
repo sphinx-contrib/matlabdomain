@@ -14,8 +14,10 @@ runs keeps each run's files in a case folder: ``<case>/warnings.txt``,
 
 The text is normalized so that one snapshot passes on Linux and Windows: the
 folders of a run become ``<src>``, ``<out>``, ``<doctrees>`` and ``<tmp>``
-(with ``/`` in the rest of such a path), line ends become LF, ANSI colours go,
-the package's version becomes ``<version>``, Sphinx's ``<sphinx-version>`` and
+(with ``/`` in the rest of such a path, also where a message doubles its
+backslashes), line ends become LF, ANSI colours go (and ``NO_COLOR`` is set, see
+``conftest.py``), Sphinx's lines about copied static templates are sorted, the
+package's version becomes ``<version>``, Sphinx's ``<sphinx-version>`` and
 the path of Sphinx's crash report ``<systemtmp>/sphinx-err-<id>.log``.
 
 The snapshots are of the locked dependencies (``uv.lock``): the pseudo-XML of a
@@ -217,6 +219,8 @@ def _variants(path):
     found = {path, os.path.realpath(path), str(Path(path).resolve())}
     found |= {item.replace("\\", "/") for item in list(found)}
     found |= {item.replace("/", "\\") for item in list(found) if os.name == "nt"}
+    # A message that quotes a path with repr() doubles each backslash.
+    found |= {item.replace("\\", "\\\\") for item in list(found) if "\\" in item}
     return sorted(found, key=len, reverse=True)
 
 
@@ -250,10 +254,18 @@ def normalize(text, places=(), patterns=()):
     if marks:
         text = re.sub(
             rf"({marks})([^\s\"'<>|:,;()\[\]]*)",
-            lambda m: m[1] + m[2].replace("\\", "/"),
+            lambda m: m[1] + m[2].replace("\\\\", "/").replace("\\", "/"),
             text,
         )
     text = text.replace(_version(), "<version>")
+    # Sphinx copies a theme's static templates in the order the file system
+    # lists them (by name on NTFS, not on ext4).
+    text = re.sub(
+        r"(?:^Writing evaluated template result to .*\n)+",
+        lambda m: "".join(sorted(m[0].splitlines(keepends=True))),
+        text,
+        flags=re.MULTILINE,
+    )
     # On Windows Sphinx makes the whole location of a help warning a path, so
     # the reference after "docstring of" gets backslashes (G4-n).
     text = re.sub(r"docstring of \S+", lambda m: m[0].replace("\\", "/"), text)
