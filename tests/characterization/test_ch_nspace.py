@@ -67,6 +67,7 @@ Links: :mat:namespace:`geo`, :mat:func:`geo.area`, :mat:class:`geo.Poly`.
     ":undoc-members: too: which functions, classes, class folders and scripts "
     "are listed, in what order, their signatures (geo.area(w, h)), what is "
     "left out (private/, +io/, Contents.m) and the namespace's inventory entry",
+    defects=("CHF-38",),
 )
 def test_ch_nspace_01_one_folder_members(tmp_path, snapshot):
     """Page ``members``, built once as it is (``members/``) and once with
@@ -145,6 +146,10 @@ def test_ch_nspace_03_folder_listing(tmp_path, snapshot):
     "and of the name multi; an @ class folder given to mat:folder and "
     "mat:autofolder, and arguments given to mat:autofolder and "
     "mat:autonamespace: their warnings, what still shows and what roles link",
+    defects=(
+        "CHF-18",
+        "CHF-36",
+    ),
 )
 def test_ch_nspace_04_folder_directive(tmp_path, snapshot):
     """Page ``folder``: ``mat:folder`` and ``mat:autofolder`` of namespace
@@ -177,6 +182,7 @@ def test_ch_nspace_05_members_not_found(tmp_path, snapshot):
     intent="Contents.m in the plain folder lib/ and in +geo/: whether "
     "mat:autofolder lib/, mat:autonamespace geo and mat:autofolder +geo/ "
     "show it as the folder's or namespace's help",
+    defects=("CHF-37",),
 )
 def test_ch_nspace_06_contents_help(tmp_path, snapshot):
     """Page ``contents``: the three directives without ``:members:``."""

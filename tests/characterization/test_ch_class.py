@@ -92,6 +92,7 @@ def test_ch_class_01_class_attributes(tmp_path, snapshot):
     "matlab_show_property_specs on (default) and each off; the attribute "
     "words for Constant, Dependent, SetAccess, GetAccess, Access and Hidden "
     "properties",
+    defects=("CHF-40",),
 )
 def test_ch_class_02_property_defaults_specs(tmp_path, snapshot):
     """Page ``props``: one class with every kind of property, documented with
@@ -306,6 +307,7 @@ def _gadget_build(tmp_path, case, hook=None):
     "name but second (then private and undocumented members are documented "
     "too) and under one that returns None: which class members each "
     "directive documents",
+    defects=("CHF-39",),
 )
 def test_ch_class_10_member_selection(tmp_path, snapshot):
     """A copy of ``roots/test_skip_member`` (its hook skips ``second``): its
@@ -335,6 +337,7 @@ def test_ch_class_10_member_selection(tmp_path, snapshot):
     ":no-undoc-members: with an empty :exclude-members:, :undoc-members: with "
     "an excluded method, autoattribute by name and by path, a constructor "
     "named unlike its class",
+    defects=("CHF-18",),
 )
 def test_ch_class_11_documented_members(tmp_path, snapshot):
     """A copy of ``roots/test_documented_properties`` as it is: an autofolder

@@ -85,7 +85,7 @@ AREAS = {
 }
 
 _ID = re.compile(r"CH-([A-Z]+)-(\d\d)")
-_DEFECT = re.compile(r"(FT1-R\d+|E2E-F\d+|G4-[a-z]+|LOC-\d+)")
+_DEFECT = re.compile(r"(FT1-R\d+|E2E-F\d+|G4-[a-z]+|LOC-\d+|CHF-\d\d)")
 
 nocolor()
 
@@ -122,8 +122,10 @@ def scenario(id, *, fixture, intent, defects=(), note=""):
     ``fixture`` is the project it runs on: a folder name below ``projects/``
     or a reused path such as ``roots/test_naming``, ``test_data`` or
     ``examples/apidoc`` (or ``none``). ``defects`` are IDs from
-    ``open-items.md`` (FT1-R*, E2E-F*, G4-*, LOC-*) whose behaviour the
-    snapshot records as it is.
+    ``open-items.md`` (FT1-R*, E2E-F*, G4-*, LOC-*), or ``CHF-NN`` for the
+    issue ``.scratch/characterization/issues/NN-*.md`` on ``big-update-try-2``
+    (found while building this suite), whose behaviour the snapshot records
+    as it is.
     """
     match = _ID.fullmatch(id)
     if match is None or match[1] not in AREAS:
@@ -785,8 +787,12 @@ def render_index(scenarios: Iterable[Scenario]):
         "A snapshot is the folder `snapshots/<ID>/`: `pages/` (resolved "
         "doctrees as pseudo-XML), `objects.inv`, `warnings`, `files/` "
         "(generated `.rst` and reports), `stdout`/`stderr`, `exit` and others "
-        "named in the row. Defects are IDs of `open-items.md`: the snapshot "
-        "records the defective behaviour, not the intended one. "
+        "named in the row. Defects are IDs of `open-items.md` (FT1-R*, E2E-F*, "
+        "G4-*, LOC-*), or `CHF-NN`: the issue "
+        "`.scratch/characterization/issues/NN-*.md` on branch `big-update-try-2`, "
+        "found while building this suite; its `Status:` line says whether it was "
+        "triaged. The snapshot records the behaviour as it is, not the intended "
+        "one. "
         "`SNAPSHOT_UPDATE=1 uv run pytest tests/characterization` rewrites the "
         "snapshots and this file.",
         "",

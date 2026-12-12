@@ -71,6 +71,11 @@ def _intersphinx(tmp_path, library, consumer, library_conf=None, nitpicky=True):
     intent="every mat role (func, class, meth, attr, event, folder, namespace, "
     "scpt, app, data, obj, const, enum, sidecar) by MATLAB name and by path to "
     "autodoc'd objects on another page: refuri and link text, under -n",
+    defects=(
+        "CHF-12",
+        "CHF-13",
+        "CHF-17",
+    ),
 )
 def test_ch_refs_01_every_role(tmp_path, snapshot):
     """One object of each type on ``api.rst``, the roles on ``roles.rst``;
@@ -132,7 +137,10 @@ def test_ch_refs_03_shadowed_helper(tmp_path, snapshot):
     ":mat:folder: and :mat:obj: by name are mat.ambiguous text while only the "
     "folders are documented, and link once mat:namespace p is; the advice "
     "names :mat:namespace: also to that role",
-    defects=("E2E-F7",),
+    defects=(
+        "E2E-F7",
+        "CHF-16",
+    ),
 )
 def test_ch_refs_04_namespace_of_two_folders(tmp_path, snapshot):
     """Both folders documented with ``autofolder``; the second build also
@@ -193,6 +201,10 @@ def test_ch_refs_05_missing_targets(tmp_path, snapshot):
     "a file: functions, classes, members, a namespace, a namespace function, "
     "folders, lib: and :external: forms, a wrong role, a shadowed name, "
     "under -n",
+    defects=(
+        "CHF-13",
+        "CHF-14",
+    ),
 )
 def test_ch_refs_06_intersphinx(tmp_path, snapshot):
     """``lib`` (folder, class, namespace, two ``helper.m``) built first;
@@ -266,7 +278,10 @@ def test_ch_refs_08_external_without_chooser_entry(tmp_path, snapshot):
     intent='matlab_auto_link "basic" and "all": "See also" entries and names '
     "in help text; a script, an app and an undocumented name stay code, a "
     "namespace function links",
-    defects=("FT1-R11",),
+    defects=(
+        "FT1-R11",
+        "CHF-15",
+    ),
 )
 def test_ch_refs_09_auto_link(tmp_path, snapshot):
     """``tool.m`` names a class, functions, a namespace function, a script, an

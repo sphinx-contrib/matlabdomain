@@ -49,6 +49,7 @@ def _include(tmp_path, page):
     ":mat:sidecar: from another page by path reference (title as text) and "
     "with text links to the page, by file name only, through :mat:obj: and "
     ":ref: to its section warn under -n; no inventory entry for it",
+    defects=("CHF-17",),
 )
 def test_ch_sidecar_01_rst_sidecar(tmp_path, snapshot):
     """``api.rst`` documents ``util/`` and ``scale`` and renders
@@ -176,6 +177,7 @@ def test_ch_sidecar_06_sidecar_warnings(tmp_path, snapshot):
     "file, a data file, a missing file) in an .rst and an .md sidecar doc "
     "resolve from the sidecar's folder; a missing image is reported at the "
     "sidecar's line, a missing .rst link target is silent",
+    defects=("CHF-35",),
 )
 def test_ch_sidecar_07_paths_and_links(tmp_path, snapshot):
     """``media.rst`` renders ``media/tour.rst`` and ``media/walk.md``;

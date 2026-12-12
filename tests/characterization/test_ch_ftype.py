@@ -87,6 +87,7 @@ def _snapshot_files(result, page, prefix=""):
     "(summary, then description), a signature without parentheses, the "
     "mat:application inventory entry; :mat:app: and :mat:obj: link, and so "
     "do :mat:func: and :mat:class: to an app, under -n",
+    defects=("CHF-12",),
 )
 def test_ch_ftype_01_autoapplication(tmp_path, snapshot):
     """Page ``app``: ``apps/Application.mlapp`` by path and ``Viewer`` (a copy)
@@ -161,7 +162,10 @@ Roles: :mat:obj:`thing`, :mat:func:`thing`, :mat:app:`thing`,
     "the function and nothing warns; by MATLAB name mat:autofunction and "
     "mat:autoapplication warn mat.ambiguous; by path both are documented and "
     ":mat:func:/:mat:app: `thing` pick their kind, :mat:obj: is ambiguous",
-    defects=("FT1-R10",),
+    defects=(
+        "FT1-R10",
+        "CHF-12",
+    ),
     note="FT1-R12 (.m before .mlapp) not visible: a name is ambiguous and a "
     "path without extension is not found",
 )
@@ -202,7 +206,10 @@ def test_ch_ftype_03_same_name_m_and_mlapp(tmp_path, snapshot):
     intent="a kind directive takes any file: mat:autofunction and mat:autoclass "
     "on an app, mat:autoapplication on a function; what each page shows, the "
     "inventory kind and which roles link",
-    defects=("FT1-R8",),
+    defects=(
+        "FT1-R8",
+        "CHF-12",
+    ),
 )
 def test_ch_ftype_04_kind_directive_on_other_kind(tmp_path, snapshot):
     """Page ``kinds``: ``kinds/AsFunction.mlapp`` with ``mat:autofunction``,
@@ -226,6 +233,7 @@ def test_ch_ftype_04_kind_directive_on_other_kind(tmp_path, snapshot):
     "empty file) with mat:autoapplication: one mat.parse_error each without a "
     "location (none for the zip without document.xml), each documented "
     "without help and linked, exit 0",
+    defects=("CHF-22",),
 )
 def test_ch_ftype_05_malformed_apps(tmp_path, snapshot):
     """Page ``broken``: five apps written at run time, each named by
@@ -279,6 +287,7 @@ def test_ch_ftype_06_app_in_namespace(tmp_path, snapshot):
     "defaults and validators, varargin/varargout, no parentheses, empty "
     "parentheses, output lists, ~, continuation lines, a signature-like first "
     "help line and one given in the directive: signature and page",
+    defects=("CHF-10",),
     note="outputs appear in no signature read from the code; arguments-block "
     "defaults, validators and name-value fields appear nowhere",
 )

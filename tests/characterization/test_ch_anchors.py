@@ -51,6 +51,7 @@ def test_ch_anchors_01_anchor_ids(tmp_path, snapshot):
     intent="matlab_stable_urls on (default): the redirect files of mat/ref/ "
     "and mat/name/, mat/refs.js and the 404 page an HTML build writes, a few "
     'redirect files, and the "¶" links that point to them',
+    defects=("CHF-21",),
 )
 def test_ch_anchors_02_stable_urls_on(tmp_path, snapshot):
     """The ``anchors`` fixture as it is: stable addresses are on by default."""
@@ -79,6 +80,7 @@ def test_ch_anchors_02_stable_urls_on(tmp_path, snapshot):
     fixture="anchors",
     intent="matlab_stable_urls = False: no mat/ files and no 404 page, "
     'objects.inv points to the page anchors and "¶" stays on the page',
+    defects=("CHF-21",),
 )
 def test_ch_anchors_03_stable_urls_off(tmp_path, snapshot):
     """The ``anchors`` fixture with ``matlab_stable_urls = False``."""
@@ -149,7 +151,10 @@ def test_ch_anchors_05_chooser_pages_off(tmp_path, snapshot):
     "plus a private g.m in one folder: no chooser page for either name; "
     'h from outside is not found, "See also h" in a/ links to '
     "a/private/h.m, while g in c/ stays text without any warning",
-    defects=("E2E-F1",),
+    defects=(
+        "E2E-F1",
+        "CHF-20",
+    ),
     note="E2E-F1 shows with g (a public and a private file in one folder), "
     "not with the two private h",
 )
@@ -175,6 +180,7 @@ def test_ch_anchors_06_private_files_with_one_name(tmp_path, snapshot):
     intent="anchors, roles, objects.inv URIs and redirect files of names in "
     "'my folder/', 'données/', +shapes/ and @Box/: ~20 for a space, the "
     "non-ASCII name kept in the id but %-encoded or ~XX in addresses",
+    defects=("CHF-21",),
 )
 def test_ch_anchors_07_encoded_names(tmp_path, snapshot):
     """The ``names`` page of the ``anchors`` fixture documents a function in
@@ -209,6 +215,10 @@ def test_ch_anchors_07_encoded_names(tmp_path, snapshot):
     "naming the first), twice on one page and once more by hand (no warning, "
     "no anchor), and a method Odd.m.m whose reference is that of the file "
     "Odd.m.m",
+    defects=(
+        "CHF-18",
+        "CHF-19",
+    ),
 )
 def test_ch_anchors_08_duplicates(tmp_path, snapshot):
     """``tools/scale.m`` twice on ``index``, once by hand there and once on

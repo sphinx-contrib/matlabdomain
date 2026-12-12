@@ -35,6 +35,10 @@ def _snapshot_build(src, tmp_path, nitpicky=False, patterns=()):
     intent="the 13 classify cases (empty, comments, block comments, BOMs, "
     "leading spaces) in mat:autofolder: each file's kind in objects.inv and "
     "on the page; only the empty file warns, without a location",
+    defects=(
+        "CHF-22",
+        "CHF-23",
+    ),
 )
 def test_ch_classify_01_classify_cases(tmp_path, snapshot):
     """The ``_classify_cases`` files as they are, with a conf and an index."""
@@ -78,6 +82,7 @@ def test_ch_classify_03_mex_help_file(tmp_path, snapshot):
     "classdef = 3;, a classdef missing an end): mat.invalid_matlab without a "
     "location, documented as scripts; a dotted function name warns at its "
     "line and is a function",
+    defects=("CHF-22",),
 )
 def test_ch_classify_04_parse_disagrees(tmp_path, snapshot):
     """Files whose keyword line does not parse as that kind, and a dotted

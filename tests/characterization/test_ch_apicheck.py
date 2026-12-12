@@ -212,6 +212,7 @@ _GERMAN = (
     "as ignored, exit 0), an empty selection, and "
     "matlab_api_check_section_labels replacing or extending the built-in "
     "labels on a selection",
+    defects=("CHF-42",),
 )
 def test_ch_apicheck_03_selection_and_labels(tmp_path, snapshot):
     """The test root with ``src/notes.txt`` and ``src/german.m`` (help
@@ -302,6 +303,10 @@ def test_ch_apicheck_03_selection_and_labels(tmp_path, snapshot):
     "mat.parse_error warnings, no location), while an invalid classdef .m "
     "is checked as a script without help (mat.invalid_matlab); a passing "
     "file for comparison",
+    defects=(
+        "CHF-22",
+        "CHF-24",
+    ),
 )
 def test_ch_apicheck_04_not_parsed(tmp_path, snapshot):
     """``ok.m`` passes; ``broken.m`` starts with ``classdef`` but never
@@ -335,6 +340,7 @@ def _skip_if_root():
     "warning' and 'The MATLAB API check passed; see out/api-check.txt'); no "
     "finding exits 0; with -W both exit 1 '(with warnings treated as "
     "errors)' and the reports are still written",
+    defects=("CHF-43",),
 )
 def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
     """``sphinx-build -b matlab-api-check`` on ``apicheck-exit`` (``clean.m``
@@ -368,6 +374,7 @@ def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
     intent="an unreadable file (chmod 000) is counted as unreadable, with "
     "its mat.parse_error warning; the files of an unreadable folder are not "
     "counted at all",
+    defects=("CHF-44",),
     note="POSIX only; skipped as root",
 )
 def test_ch_apicheck_06_unreadable(tmp_path, snapshot):

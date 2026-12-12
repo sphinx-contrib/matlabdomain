@@ -227,6 +227,7 @@ def test_ch_incr_01_help_text(tmp_path, snapshot):
     "the three pages with auto directives for code are re-read (not the "
     "autosidecar page, the index or the roles page, whose role to the new "
     "function now links); output and inventory equal a clean build",
+    defects=("CHF-34",),
 )
 def test_ch_incr_02_add_file(tmp_path, snapshot):
     """``code/lib/gamma.m`` is added; ``links`` names ``gamma`` from the start."""
@@ -273,6 +274,7 @@ def test_ch_incr_03_remove_and_rename(tmp_path, snapshot):
     "or an html one (matlab_stable_urls) with -D: every page re-read against "
     "none; pages equal a clean build, but turning stable addresses off leaves "
     "the stable address files, mat/refs.js and 404.html of the first build",
+    defects=("CHF-32",),
 )
 def test_ch_incr_04_config_change(tmp_path, snapshot):
     """One clean build each, then ``-D matlab_show_property_default_value=0``
@@ -307,7 +309,10 @@ def test_ch_incr_04_config_change(tmp_path, snapshot):
     "mat:autosidecar renders: no page is re-read, the page still renders it "
     "and :mat:sidecar: still links to it, while a clean build warns it is not "
     "a sidecar doc, renders nothing and leaves the role unlinked",
-    defects=("E2E-F6",),
+    defects=(
+        "E2E-F6",
+        "CHF-33",
+    ),
 )
 def test_ch_incr_05_conf_py_in_source_folder(tmp_path, snapshot):
     """``code/old/conf.py`` is added next to ``code/old/notes.rst``, which

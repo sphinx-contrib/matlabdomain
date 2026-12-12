@@ -73,6 +73,7 @@ _CORPUS_PAGES = {
     "folder, one page per folder: every page, the inventory, and its only four "
     "warnings (a latin-1 file, a class-folder subfolder not callable, "
     "ClassWithErrors.m parsed as a script, a classdef named unlike its file)",
+    defects=("CHF-11",),
     note="the one large snapshot",
 )
 def test_ch_fault_01_test_data(tmp_path, snapshot):
@@ -196,6 +197,10 @@ _MALFORMED_BODY = (
     "(help and members lost, a role to its method unresolved); garbage in a "
     "methods block and unbalanced parentheses warn nothing and keep their help "
     "and members; no mat.parse_error",
+    defects=(
+        "CHF-22",
+        "CHF-24",
+    ),
 )
 def test_ch_fault_02_malformed_classdefs(tmp_path, snapshot):
     """Three malformed classdef files next to ``ft_ok.m``, each documented
@@ -211,6 +216,10 @@ def test_ch_fault_02_malformed_classdefs(tmp_path, snapshot):
     "mat.empty_code_file without a location, 'documented as a script', for "
     "each; mat:autofunction of the blank one still makes it a function, and "
     "both mat:func and mat:scpt roles link to it",
+    defects=(
+        "CHF-22",
+        "CHF-25",
+    ),
 )
 def test_ch_fault_03_empty_file(tmp_path, snapshot):
     """``ft_zero.m`` (no bytes) and ``ft_blank.m`` (spaces, a tab and LF
@@ -266,6 +275,7 @@ _ENCODED_BODY = "".join(f".. mat:autofunction:: {name[:-2]}\n\n" for name in _EN
     "shows mojibake), BOM files (UTF-8, UTF-16 LE/BE) decode silently, "
     "UTF-16 without a BOM is mat.invalid_matlab (NUL bytes) with no help or "
     "arguments, a UTF-8 BOM before an invalid byte is mat.encoding with U+FFFD",
+    defects=("CHF-27",),
 )
 def test_ch_fault_04_encodings(tmp_path, snapshot):
     """Seven functions written as bytes, each with "Café" in its help, each
@@ -280,6 +290,7 @@ def test_ch_fault_04_encodings(tmp_path, snapshot):
     intent="a .m function with a NUL byte in its help: mat.invalid_matlab "
     "(may be a binary file) at the line; the help is shown with the NUL and the "
     "space after it gone",
+    defects=("CHF-26",),
 )
 def test_ch_fault_05_nul_bytes(tmp_path, snapshot):
     """``ft_nul.m``, a function whose help line holds a NUL byte, documented

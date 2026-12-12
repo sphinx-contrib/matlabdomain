@@ -206,7 +206,7 @@ def _dupes(tmp_path, files=None):
     "on stderr), a malformed .mlapp (not a zip) counted as an app with no "
     "warning, and the count nouns (functions, classes, script, apps, "
     "namespaces)",
-    defects=["FT1-R8"],
+    defects=("FT1-R8", "CHF-45"),
 )
 def test_ch_qstart_04_duplicates(tmp_path, snapshot):
     """``src/thing.m`` and ``src/thing.mlapp``, ``src/a/helper.m`` and
@@ -223,6 +223,10 @@ def test_ch_qstart_04_duplicates(tmp_path, snapshot):
     intent="the report's inventory with no read permission on thing.m and "
     "on an app: the .m is '1 unreadable' with a 'cannot be read' warning yet "
     "still a duplicate of thing.mlapp; the app is counted as an app, no warning",
+    defects=(
+        "CHF-45",
+        "CHF-46",
+    ),
     note="POSIX only; split from CH-QSTART-04",
 )
 def test_ch_qstart_06_no_permission(tmp_path, snapshot):

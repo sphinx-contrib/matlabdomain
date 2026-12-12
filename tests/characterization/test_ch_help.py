@@ -96,6 +96,7 @@ def test_ch_help_03_not_help(tmp_path, snapshot):
     "line (a block before is ignored); a method file in @Dial/ takes the block "
     "before, as a file's function; a block before a local function and the "
     "local function's help do not become the main function's help",
+    defects=("CHF-31",),
 )
 def test_ch_help_04_methods_and_local_functions(tmp_path, snapshot):
     """``Counter.m`` (methods with help after, before, and both, and a local
@@ -113,6 +114,7 @@ def test_ch_help_04_methods_and_local_functions(tmp_path, snapshot):
     "above (wins over a comment on the member's line), a comment on the "
     "member's line, a block on the next line; a block between two properties "
     "is the help of both; arguments-block comments are not shown",
+    defects=("CHF-28",),
 )
 def test_ch_help_05_member_help(tmp_path, snapshot):
     """``Gauge.m`` (properties with help above, inline, both, a block between
@@ -130,6 +132,7 @@ def test_ch_help_05_member_help(tmp_path, snapshot):
     "code; a %{ %} block comment at the top of a script gives the whole block "
     "with its { and } (not { alone), with or without code after it; %% lines "
     "lose %%",
+    defects=("CHF-23",),
 )
 def test_ch_help_06_scripts(tmp_path, snapshot):
     """Five scripts: two blocks, code before the first block, a block
@@ -173,7 +176,10 @@ def test_ch_help_08_nested_functions(tmp_path, snapshot):
     "reported at line 4 (the Args: line) and an unknown target in Returns: "
     "with an empty line (napo.m::); after the sections the line is right; "
     "without napoleon: line 5 (its paragraph's first line), 9 and 11",
-    defects=("LOC-4",),
+    defects=(
+        "LOC-4",
+        "CHF-29",
+    ),
 )
 def test_ch_help_09_napoleon_lines(tmp_path, snapshot):
     """``napo.m`` with broken emphasis in ``Args:`` (line 6) and after the
@@ -197,7 +203,10 @@ def test_ch_help_09_napoleon_lines(tmp_path, snapshot):
     "image in parts/img/ is not readable, not copied, a dead src); warnings "
     "name part.txt and its lines; matlab-api-check reports nothing about the "
     "included file's broken link or missing image",
-    defects=("E2E-F4",),
+    defects=(
+        "E2E-F4",
+        "CHF-30",
+    ),
 )
 def test_ch_help_10_include(tmp_path, snapshot):
     """``+demo/scale.m`` includes ``parts/part.txt``, which shows

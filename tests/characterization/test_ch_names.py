@@ -35,6 +35,7 @@ def _snapshot_files(result, page):
     fixture="names-edge",
     intent="a root function, class and script: their signatures, MATLAB "
     "names, path references, inventory entries and links by name and by path",
+    defects=("CHF-10",),
 )
 def test_ch_names_01_root_objects(tmp_path, snapshot):
     """Page ``objects``: auto directives of the three root files and roles to
@@ -176,6 +177,7 @@ def test_ch_names_06_path_references(tmp_path, snapshot):
     intent="path references in roles (files, folders, members, ~ and explicit "
     "titles, without .m, backslash, ./ and ../, relative to a current folder): "
     "the text and target each renders",
+    defects=("CHF-09",),
 )
 def test_ch_names_07_role_path_references(tmp_path, snapshot):
     """Page ``roles``: two ``f.m`` files, the folder ``lib/`` and the class
@@ -228,7 +230,11 @@ Links
     "données/, my folder/, old-style @OldStyle/, @NmBox/sub/): mat.not_callable "
     "warnings, the names they get and how they are documented and linked; "
     "the function file @Bad/bad_fn.m given to mat:autoclass shows as a class",
-    defects=("FT1-R8",),
+    defects=(
+        "FT1-R8",
+        "CHF-08",
+        "CHF-11",
+    ),
 )
 def test_ch_names_08_odd_names(tmp_path, snapshot):
     """The ``test_apidoc_basics`` root with a page of auto directives and
@@ -255,6 +261,10 @@ _FILE_LIKE = {
     intent="folders named like a supported file (x.m/, y.rst/, notes.MD/): one "
     "mat.folder_name error each, exit code 0, and nothing in them is "
     "documented or linked",
+    defects=(
+        "CHF-07",
+        "CHF-22",
+    ),
 )
 def test_ch_names_09_file_like_folders(tmp_path, snapshot):
     """Page ``filelike``; the test adds the three folders, ``nitpicky`` on."""
@@ -273,6 +283,7 @@ def test_ch_names_09_file_like_folders(tmp_path, snapshot):
     fixture="names-edge",
     intent='the folders of CH-NAMES-09 with suppress_warnings = ["mat.folder_name"]: '
     "whether the mat.folder_name errors still show",
+    defects=("CHF-07",),
 )
 def test_ch_names_12_file_like_folders_suppressed(tmp_path, snapshot):
     """CH-NAMES-09 with ``suppress_warnings = ["mat.folder_name"]``; its page
@@ -294,6 +305,7 @@ def test_ch_names_12_file_like_folders_suppressed(tmp_path, snapshot):
     intent='matlab_version "R2024a" against "R2026a": 63- and 64-character '
     "function and namespace names (namelengthmax 63 vs 2048) and a function in "
     "a class folder's subfolder (callable only before R2026a)",
+    defects=("CHF-08",),
     note="two builds: R2024a/ and R2026a/ each hold a page, inventory and warnings",
 )
 def test_ch_names_10_release_rules(tmp_path, snapshot):
