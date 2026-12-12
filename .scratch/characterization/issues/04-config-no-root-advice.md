@@ -1,6 +1,6 @@
 # Without a project root, mat.not_found does not mention matlab_src_code_project_root
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-CONFIG-08
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ With `matlab_src_code_project_root` unset, `mat:autofunction` and `mat:autofolde
 The advice never names the real cause.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. B: say that the project root is unset.

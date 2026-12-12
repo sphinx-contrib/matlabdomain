@@ -1,6 +1,6 @@
 # Several warnings name no file or line
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-CLASSIFY-01, CH-CLASSIFY-04, CH-FAULT-02, CH-FAULT-03, CH-FTYPE-05, CH-APICHECK-04, CH-NAMES-09
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 Other warnings of the same files have `file:line`; users find these only from the reference inside the message.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. A

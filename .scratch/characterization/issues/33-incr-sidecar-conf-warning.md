@@ -1,6 +1,6 @@
 # "is not a sidecar doc (see matlab_src_sidecar_suffixes)" when a conf.py is the cause
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-INCR-05
 Related: E2E-F6 (matlabdomain-ai-files/open-items.md)
 
@@ -15,3 +15,5 @@ After a `conf.py` is added to the folder of a sidecar doc, a clean build warns `
 The message names the wrong cause.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. B, E2E-F6.

@@ -1,6 +1,6 @@
 # With napoleon, a problem in a Returns: section has no line at all
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-HELP-09
 Related: LOC-4 (matlabdomain-ai-files/open-items.md)
 
@@ -15,3 +15,5 @@ An unknown target in `Returns:` is reported as `docstring of napo.m::` (empty li
 Worse than LOC-4's "block's first line".
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. A, LOC-4.

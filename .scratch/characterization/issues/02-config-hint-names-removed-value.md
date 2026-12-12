@@ -1,6 +1,6 @@
 # The close-match hint for an unknown name can name a removed value
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-CONFIG-01
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 Following the hint leads straight to the next error.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. B: the hint names the replacement, not a removed value.

@@ -1,6 +1,6 @@
 # Non-ASCII folder names are encoded three different ways
 
-Status: needs-triage
+Status: wontfix
 Scenarios: CH-ANCHORS-02, CH-ANCHORS-03, CH-ANCHORS-07
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 Possibly consistent by design; recorded so the spec can state one rule.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): intended. Each context has its form: `~XX` in file names, percent-encoding in URLs, raw text in HTML ids. The spec states the rule per context.

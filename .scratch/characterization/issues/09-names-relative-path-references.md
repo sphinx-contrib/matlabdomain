@@ -1,6 +1,6 @@
 # Relative path references lose a leading dot
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-NAMES-07
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 Neither the text nor the warning is what was written.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. D: the spec states whether `./` and `../` are accepted; text and warning echo what was written.

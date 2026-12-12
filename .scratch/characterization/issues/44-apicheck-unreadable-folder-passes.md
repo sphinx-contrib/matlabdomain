@@ -1,6 +1,6 @@
 # An unreadable folder drops out of the api-check summary and the check passes
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-APICHECK-06
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ The files of a folder with mode 000 are not counted anywhere; the build exits 0 
 A CI run could miss a whole folder.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. CI could miss a whole folder: count it as unreadable and fail like an unreadable file.

@@ -1,6 +1,6 @@
 # apidoc sections titled by path get dupnames
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-APIDOC-08
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ On the Global page, sections titled `thing.m` and `thing.mlapp` equal the object
 Harmless but untidy; the same likely holds for other path-titled sections.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. Minor: drops the sections' targets.

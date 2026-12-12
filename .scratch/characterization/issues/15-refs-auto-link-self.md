@@ -1,6 +1,6 @@
 # matlab_auto_link = "all" links a function's name to itself in its own summary
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-REFS-09
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 A self-link adds nothing and looks odd.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. D: no self-links.

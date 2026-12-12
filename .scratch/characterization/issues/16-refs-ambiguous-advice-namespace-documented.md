@@ -1,6 +1,6 @@
 # mat.ambiguous advises mat:namespace when the namespace is already documented
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-REFS-04
 Related: E2E-F7 (matlabdomain-ai-files/open-items.md)
 
@@ -15,3 +15,5 @@ With `.. mat:namespace:: p` on the page, `:mat:folder:`p`` still advises "... ma
 The advice is already followed; the same wording problem as E2E-F7.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. B, with E2E-F7.

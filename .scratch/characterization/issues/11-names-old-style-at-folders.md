@@ -15,3 +15,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 No MATLAB call uses these names. Possibly intended for old-style classes.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): ask the maintainer. Are old-style classes (`@` folder without `classdef`) in scope? Recommendation: document the `@` folder as a class with those methods, as MATLAB treats it. Related: FT1-R8.

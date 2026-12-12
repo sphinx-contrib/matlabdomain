@@ -1,6 +1,6 @@
 # A property default with ... continuations is not shortened
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-CLASS-02
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A default written over lines with `...` keeps every line, joined by long runs of
 `docs/reference/configuration.rst` describes the shortening for every long default.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. The docs say every long default is shortened.

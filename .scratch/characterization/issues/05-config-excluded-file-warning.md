@@ -1,6 +1,6 @@
 # A role to an excluded file warns like a role to a typo
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-CONFIG-09
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A role to a file left out by `matlab_src_exclude_patterns` (or not matched by th
 Minor: no hint that the file exists but was excluded.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. B (minor): say that the file exists but is excluded.

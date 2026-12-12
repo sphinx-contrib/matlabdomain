@@ -1,6 +1,6 @@
 # The signature of an uncallable file at the root splits at the dot of .m
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-NAMES-08, CH-NAMES-10
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 The signature shows a name that is neither the MATLAB name nor the path reference.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. A signature shows the MATLAB name or the path reference, never a mix.

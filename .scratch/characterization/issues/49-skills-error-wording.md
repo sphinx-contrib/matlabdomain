@@ -1,6 +1,6 @@
 # scmd skills install error wording for unknown names and existing files
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-SKILLS-03, CH-SKILLS-04
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ Unknown names give exit 2 and "unknown skill nope, nada (the skills: ...)" with 
 Minor wording.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. G (minor)

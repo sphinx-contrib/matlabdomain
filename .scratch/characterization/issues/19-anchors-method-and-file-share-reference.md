@@ -14,3 +14,5 @@ The method `m` of class `Odd.m` and the file `Odd.m.m` both have the path refere
 `docs/user-guide/referencing.rst` says distinct references never share an anchor.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): ask the maintainer. Breaks "distinct references never share an anchor". Recommendation: keep the public reference format, detect the collision and warn; `Odd.m.m` is not a name MATLAB can call.

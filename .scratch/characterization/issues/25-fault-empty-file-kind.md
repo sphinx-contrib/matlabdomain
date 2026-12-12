@@ -1,6 +1,6 @@
 # mat.empty_code_file says "documented as a script" while autofunction documents a function
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-FAULT-03
 Related: FT1-R8 (matlabdomain-ai-files/open-items.md)
 
@@ -15,3 +15,5 @@ A blank file documented with `mat:autofunction` is `mat:function` in the invento
 The warning and the result disagree.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. E: the warning and the result agree.

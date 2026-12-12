@@ -1,6 +1,6 @@
 # An image in an included help file is written into the page with a source-relative path
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-HELP-10
 Related: E2E-F4 (matlabdomain-ai-files/open-items.md)
 
@@ -15,3 +15,5 @@ The image path is made relative to the source folder (`api/img/pic.png`) and the
 Wrong even if the file existed where E2E-F4 looks for it.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. With E2E-F4.

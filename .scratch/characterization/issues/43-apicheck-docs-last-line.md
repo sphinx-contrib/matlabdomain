@@ -1,6 +1,6 @@
 # The api-check guide quotes Sphinx's last line wrongly for warnings only
 
-Status: needs-triage
+Status: wontfix
 Scenarios: CH-APICHECK-05
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 Docs and behaviour disagree.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): intended. The behaviour is Sphinx's own wording; fix `docs/user-guide/api-check.rst`.

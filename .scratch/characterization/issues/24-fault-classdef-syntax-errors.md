@@ -1,6 +1,6 @@
 # Syntax errors in a classdef are documented silently or lose the help
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-FAULT-02, CH-APICHECK-04
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ Garbage in a methods block or unbalanced parentheses give no warning and keep he
 MATLAB refuses these files; the reader's tolerance hides them, or drops more than it must.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. Keep tolerating (the build completes) but warn, with a line, wherever the parser found an error; drop no more than the broken part.

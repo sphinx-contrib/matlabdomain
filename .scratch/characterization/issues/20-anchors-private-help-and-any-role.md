@@ -1,6 +1,6 @@
 # A private file's own name links to the public file, and :any: ignores the current folder
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-ANCHORS-06
 Related: E2E-F1 (matlabdomain-ai-files/open-items.md)
 
@@ -15,3 +15,5 @@ In `c/private/g.m`'s help, `g` links to `c/g.m`, not to itself. After `mat:curre
 MATLAB calls the private file from inside `c/private/`; `:any:` and the typed role disagree.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. D: inside `c/private/g.m`, MATLAB resolves `g` to the private `g`.

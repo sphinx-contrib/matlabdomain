@@ -1,6 +1,6 @@
 # Turning matlab_stable_urls off leaves the old stable-address files in the output
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-INCR-04
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ After an incremental build with `-D matlab_stable_urls=0`, every `mat/ref/*` and
 A site deployed from that output serves stale redirect pages.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. F: the build owns these files (ownership markers) and removes them.

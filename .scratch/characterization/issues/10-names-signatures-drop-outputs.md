@@ -14,3 +14,5 @@ Signatures list inputs only (`[total, count] = f(x)` shows `f(x)`; also `varargo
 Possibly intended; recorded for a decision, since the help a user writes in an `arguments` block is lost.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): ask the maintainer. Recommendation: keep for 1.0 (arguments-block help is parked as P4). Showing outputs (`[a, b] = f(x)`) is a separate choice.

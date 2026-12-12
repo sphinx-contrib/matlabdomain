@@ -1,6 +1,6 @@
 # A role that finds nothing of its own kind links an object of any kind
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-REFS-01, CH-FTYPE-01, CH-FTYPE-03, CH-FTYPE-04
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A suspected defect, found while building the characterization suite of `big-upda
 The role's kind is ignored, and the link text gets the wrong decoration.
 
 ## Comments
+
+Triage 2026-12-12 (planning session; the maintainer may revise): defect. D: keep the lenient match (as Sphinx's Python domain) but decorate the text by the target's real kind.
