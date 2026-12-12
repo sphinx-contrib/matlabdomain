@@ -1,0 +1,867 @@
+.F.s.s....s......................s......F............................... [ 52%]
+....................s.F...F.....F.F........s.........F.F..s.......       [100%]
+================================== FAILURES ===================================
+_______________________ test_index_lists_every_scenario _______________________
+
+    def test_index_lists_every_scenario():
+        """``README.md`` is generated from the scenarios."""
+        if UPDATE:
+            pytest.skip("SNAPSHOT_UPDATE=1 writes the index at the end of the run")
+        text = render_index(all_scenarios().values())
+>       assert INDEX.read_text(encoding="utf-8") == text
+E       assert '# Characteri...tlab_cli) |\n' == '# Characteri...tlab_cli) |\n'
+E
+E         Skipping 37162 identical leading characters in diff, use -v to show
+E         - g page) | 1 cases (apidoc): exit, files (5), stderr, stdout |  | apidoc/ is the scmd apidoc run, build/ the sphinx build after it |
+E         ?           ^
+E         + g page) | 2 cases (apidoc, build): exit, files (5), stderr, stdout, pages (2), warnings |  | apidoc/ is the scmd apidoc run, build/ the sphinx build after it |
+E         ?           ^              +++++++                                  +++++++++++++++++++++
+E           | CH-APIDOC-02 | scmd apidoc | roots/test_apidoc_basics | matlab_apidoc_group = "folder" and, in namespace grou...
+E
+E         ...Full output truncated, use '-vv' to show
+
+tests\characterization\test_ch_index.py:24: AssertionError
+_________________ test_ch_refs_10_autoclass_of_function_crash _________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-721/test_ch_refs_10_autoclass_of_f0')
+snapshot = <function snapshot.<locals>.check at 0x000001D96FD65F30>
+
+    @scenario(
+        "CH-REFS-10",
+        fixture="refs-crash",
+        intent='mat:autoclass of a function whose help says "See also sin", with '
+        'matlab_auto_link "basic": the build stops with an AttributeError and '
+        "Sphinx's crash report",
+        defects=("FT1-R9",),
+        note="the crash report's versions, extensions and traceback lines are omitted",
+    )
+    def test_ch_refs_10_autoclass_of_function_crash(tmp_path, snapshot):
+        """``.. mat:autoclass:: f`` where ``f.m`` is a function; built in process
+        (the exception) and with ``sphinx-build`` (what a user sees).
+        """
+        src = copy_project("refs-crash", tmp_path)
+        result = build(src, tmp_path)
+        run = sphinx_build(
+            ["-b", "html", str(src), str(tmp_path / "cli" / "html")],
+            tmp_path,
+            result.places,
+        )
+>       snapshot(
+            {
+                **run.files(),
+                "exception.txt": f"{result.exception}\n",
+                "warnings.txt": result.warnings(),
+            }
+        )
+
+tests\characterization\test_ch_refs.py:327:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+scenario_id = 'CH-REFS-10'
+files = {'exit.txt': '2\n', 'stdout.txt': 'Running Sphinx v<sphinx-version>\nloading translations [en]... done\nmaking output ...n be provided next time.\n', 'exception.txt': "AttributeError: 'MatFunction' object has no attribute 'methods'\n", ...}
+
+    def check_snapshot(scenario_id, files: Mapping[str, str]):
+        """Compare ``files`` (``{relative path: text}``) with the snapshot folder
+        of ``scenario_id``, or write it with ``SNAPSHOT_UPDATE=1``.
+
+        The folder must hold exactly these files. An empty text is kept as an
+        empty file (``warnings.txt`` of a build without warnings).
+        """
+        folder = SNAPSHOTS / scenario_id
+        files = {name: _final_newline(text) for name, text in files.items()}
+        if UPDATE:
+            if folder.exists():
+                shutil.rmtree(folder)
+            for name, text in files.items():
+                target = folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+            return
+        if not folder.is_dir():
+            pytest.fail(f"no snapshot {folder}; run with SNAPSHOT_UPDATE=1")
+        stored = _read_snapshot(folder)
+        problems = []
+        for name in sorted(set(stored) | set(files)):
+            if name not in files:
+                problems.append(f"{name}: in the snapshot, not produced")
+            elif name not in stored:
+                problems.append(f"{name}: produced, not in the snapshot")
+            elif stored[name] != files[name]:
+                diff = difflib.unified_diff(
+                    stored[name].splitlines(),
+                    files[name].splitlines(),
+                    f"snapshot/{name}",
+                    f"actual/{name}",
+                    lineterm="",
+                )
+                problems.append("\n".join(diff))
+        if problems:
+>           pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E           Failed: CH-REFS-10 differs from its snapshot:
+E           --- snapshot/stderr.txt
+E           +++ actual/stderr.txt
+E           @@ -8,13 +8,13 @@
+E            Last Messages
+E            =============
+E
+E           -    building [mo]: targets for 0 po files that are out of date
+E                writing output...
+E
+E                building [html]: targets for 1 source files that are out of date
+E                updating environment:
+E                [new config]
+E                1 added, 0 changed, 0 removed
+E           +
+E                reading sources... [100%]
+E                index
+E
+E           --- snapshot/stdout.txt
+E           +++ actual/stdout.txt
+E           @@ -5,4 +5,4 @@
+E            writing output...
+E            building [html]: targets for 1 source files that are out of date
+E            updating environment: [new config] 1 added, 0 changed, 0 removed
+E           -reading sources... [100%] index
+E           +[2Kreading sources... [100%] index
+
+tests\characterization\charsnap.py:709: Failed
+______________________ test_ch_apidoc_01_namespace_pages ______________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-721/test_ch_apidoc_01_namespace_pa0')
+snapshot = <function snapshot.<locals>.check at 0x000001D97254DA60>
+
+    @scenario(
+        "CH-APIDOC-01",
+        fixture=BASICS,
+        intent="namespace grouping (default) of a project with namespaces, class "
+        "folders, private, keyword and odd-named folders, a script and an app: what "
+        "scmd apidoc prints, the pages it writes, and a Sphinx build of them (its "
+        "warnings, the root page and the nmpkg page)",
+        note="apidoc/ is the scmd apidoc run, build/ the sphinx build after it",
+    )
+    def test_ch_apidoc_01_namespace_pages(tmp_path, snapshot):
+        """The basics fixture with ``matlab_apidoc_output_dir = "api"`` and an
+        ``index.rst`` whose toctree holds ``api/index``; ``nitpicky`` is on in its
+        conf.
+        """
+        src = _basics(tmp_path, files={"index.rst": _INDEX})
+        files = {
+            **_apidoc(src, case="apidoc"),
+            **_prefixed("apidoc", tree_files(src / "api")),
+        }
+        result = build(src, tmp_path, pages=["api/index", "api/nmpkg"])
+        assert result.exception is None
+        files.update(
+            _prefixed(
+                "build",
+                {
+                    **result.pages(["api/index", "api/nmpkg"]),
+                    "warnings.txt": result.warnings(),
+                },
+            )
+        )
+>       snapshot(files)
+
+tests\characterization\test_ch_apidoc.py:127:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+scenario_id = 'CH-APIDOC-01'
+files = {'apidoc/exit.txt': '0\n', 'apidoc/stdout.txt': 'Creating file <src>/api/a.rst.\nCreating file <src>/api/a.b.rst.\nCre...ss\n~~~~~~~~~~~\n\n.. mat:autoclass:: +a/+b/AbClass.m\n   :members:\n   :undoc-members:\n   :show-inheritance:\n', ...}
+
+    def check_snapshot(scenario_id, files: Mapping[str, str]):
+        """Compare ``files`` (``{relative path: text}``) with the snapshot folder
+        of ``scenario_id``, or write it with ``SNAPSHOT_UPDATE=1``.
+
+        The folder must hold exactly these files. An empty text is kept as an
+        empty file (``warnings.txt`` of a build without warnings).
+        """
+        folder = SNAPSHOTS / scenario_id
+        files = {name: _final_newline(text) for name, text in files.items()}
+        if UPDATE:
+            if folder.exists():
+                shutil.rmtree(folder)
+            for name, text in files.items():
+                target = folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+            return
+        if not folder.is_dir():
+            pytest.fail(f"no snapshot {folder}; run with SNAPSHOT_UPDATE=1")
+        stored = _read_snapshot(folder)
+        problems = []
+        for name in sorted(set(stored) | set(files)):
+            if name not in files:
+                problems.append(f"{name}: in the snapshot, not produced")
+            elif name not in stored:
+                problems.append(f"{name}: produced, not in the snapshot")
+            elif stored[name] != files[name]:
+                diff = difflib.unified_diff(
+                    stored[name].splitlines(),
+                    files[name].splitlines(),
+                    f"snapshot/{name}",
+                    f"actual/{name}",
+                    lineterm="",
+                )
+                problems.append("\n".join(diff))
+        if problems:
+>           pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E           Failed: CH-APIDOC-01 differs from its snapshot:
+E           build/pages/api/index.txt: produced, not in the snapshot
+E           build/pages/api/nmpkg.txt: produced, not in the snapshot
+E           build/warnings.txt: produced, not in the snapshot
+
+tests\characterization\charsnap.py:709: Failed
+____________________ test_ch_apidoc_08_same_name_two_types ____________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-721/test_ch_apidoc_08_same_name_tw0')
+snapshot = <function snapshot.<locals>.check at 0x000001D97227B320>
+
+    @scenario(
+        "CH-APIDOC-08",
+        fixture="apidoc-dupes",
+        intent="thing.m and thing.mlapp in one folder: scmd apidoc's mat.apidoc "
+        '"thing is defined by several files" warning, both listed by path on the '
+        "Global page, and a build of the pages (warnings, Global page)",
+        defects=(
+            "FT1-R8",
+            "CHF-41",
+        ),
+        note="the test copies tests/test_data/Application.mlapp as thing.mlapp",
+    )
+    def test_ch_apidoc_08_same_name_two_types(tmp_path, snapshot):
+        """``thing.m`` (a function) and ``thing.mlapp`` (an app) side by side; the
+        pages are generated, then built.
+        """
+        src = _dupes(tmp_path)
+        files = {
+            **_apidoc(src, case="apidoc"),
+            **_prefixed("apidoc", tree_files(src / "api")),
+        }
+        result = build(src, tmp_path, pages=["api/global"])
+        assert result.exception is None
+        files.update(
+            _prefixed(
+                "build",
+                {**result.pages(["api/global"]), "warnings.txt": result.warnings()},
+            )
+        )
+>       snapshot(files)
+
+tests\characterization\test_ch_apidoc.py:404:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+scenario_id = 'CH-APIDOC-08'
+files = {'apidoc/exit.txt': '0\n', 'apidoc/stdout.txt': 'Creating file <src>/api/global.rst.\nCreating file <src>/api/index.rs.... mat:autofunction:: thing.m\n\nApps\n----\n\nthing.mlapp\n~~~~~~~~~~~\n\n.. mat:autoapplication:: thing.mlapp\n', ...}
+
+    def check_snapshot(scenario_id, files: Mapping[str, str]):
+        """Compare ``files`` (``{relative path: text}``) with the snapshot folder
+        of ``scenario_id``, or write it with ``SNAPSHOT_UPDATE=1``.
+
+        The folder must hold exactly these files. An empty text is kept as an
+        empty file (``warnings.txt`` of a build without warnings).
+        """
+        folder = SNAPSHOTS / scenario_id
+        files = {name: _final_newline(text) for name, text in files.items()}
+        if UPDATE:
+            if folder.exists():
+                shutil.rmtree(folder)
+            for name, text in files.items():
+                target = folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+            return
+        if not folder.is_dir():
+            pytest.fail(f"no snapshot {folder}; run with SNAPSHOT_UPDATE=1")
+        stored = _read_snapshot(folder)
+        problems = []
+        for name in sorted(set(stored) | set(files)):
+            if name not in files:
+                problems.append(f"{name}: in the snapshot, not produced")
+            elif name not in stored:
+                problems.append(f"{name}: produced, not in the snapshot")
+            elif stored[name] != files[name]:
+                diff = difflib.unified_diff(
+                    stored[name].splitlines(),
+                    files[name].splitlines(),
+                    f"snapshot/{name}",
+                    f"actual/{name}",
+                    lineterm="",
+                )
+                problems.append("\n".join(diff))
+        if problems:
+>           pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E           Failed: CH-APIDOC-08 differs from its snapshot:
+E           build/pages/api/global.txt: produced, not in the snapshot
+E           build/warnings.txt: produced, not in the snapshot
+
+tests\characterization\charsnap.py:709: Failed
+_______________________ test_ch_config_01_unknown_name ________________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-721/test_ch_config_01_unknown_name0')
+snapshot = <function snapshot.<locals>.check at 0x000001D96FD7E350>
+
+    @scenario(
+        "CH-CONFIG-01",
+        fixture="config-min",
+        intent="unknown matlab_* names in conf.py: one ConfigError naming each, with "
+        "a close-match hint, in Sphinx's crash report, exit 2; the same name "
+        "given with -D is only Sphinx's 'unknown config value' warning",
+        defects=(
+            "CHF-01",
+            "CHF-02",
+            "CHF-03",
+        ),
+    )
+    def test_ch_config_01_unknown_name(tmp_path, snapshot):
+        """``matlab_srcdir`` (a typo), ``matlab_zzz_qqq`` (no close match) and
+        ``_matlab_helper`` (allowed) in conf.py; then ``-D matlab_srcdir=code``.
+        """
+>       snapshot(
+            {
+                **_sphinx_build(
+                    tmp_path,
+                    "conf-py",
+                    ["matlab_srcdir = 'code'", "matlab_zzz_qqq = 1", "_matlab_helper = 2"],
+                ),
+                **_sphinx_build(tmp_path, "override", argv=["-D", "matlab_srcdir=code"]),
+            }
+        )
+
+tests\characterization\test_ch_config.py:59:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+scenario_id = 'CH-CONFIG-01'
+files = {'conf-py/exit.txt': '2\n', 'conf-py/stdout.txt': 'Running Sphinx v<sphinx-version>\nloading translations [en]... done... if it was a user error, so that a better error message can be provided next time.\n', 'override/exit.txt': '0\n', ...}
+
+    def check_snapshot(scenario_id, files: Mapping[str, str]):
+        """Compare ``files`` (``{relative path: text}``) with the snapshot folder
+        of ``scenario_id``, or write it with ``SNAPSHOT_UPDATE=1``.
+
+        The folder must hold exactly these files. An empty text is kept as an
+        empty file (``warnings.txt`` of a build without warnings).
+        """
+        folder = SNAPSHOTS / scenario_id
+        files = {name: _final_newline(text) for name, text in files.items()}
+        if UPDATE:
+            if folder.exists():
+                shutil.rmtree(folder)
+            for name, text in files.items():
+                target = folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+            return
+        if not folder.is_dir():
+            pytest.fail(f"no snapshot {folder}; run with SNAPSHOT_UPDATE=1")
+        stored = _read_snapshot(folder)
+        problems = []
+        for name in sorted(set(stored) | set(files)):
+            if name not in files:
+                problems.append(f"{name}: in the snapshot, not produced")
+            elif name not in stored:
+                problems.append(f"{name}: produced, not in the snapshot")
+            elif stored[name] != files[name]:
+                diff = difflib.unified_diff(
+                    stored[name].splitlines(),
+                    files[name].splitlines(),
+                    f"snapshot/{name}",
+                    f"actual/{name}",
+                    lineterm="",
+                )
+                problems.append("\n".join(diff))
+        if problems:
+>           pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E           Failed: CH-CONFIG-01 differs from its snapshot:
+E           --- snapshot/override/stdout.txt
+E           +++ actual/override/stdout.txt
+E           @@ -5,24 +5,22 @@
+E            writing output...
+E            building [html]: targets for 1 source files that are out of date
+E            updating environment: [new config] 1 added, 0 changed, 0 removed
+E           -reading sources... [100%] index
+E           -
+E           +[2Kreading sources... [100%] index
+E            looking for now-outdated files... none found
+E            pickling environment... done
+E            checking consistency... done
+E            preparing documents... done
+E            copying assets...
+E            copying static files...
+E           -Writing evaluated template result to <out>/_static/language_data.js
+E            Writing evaluated template result to <out>/_static/basic.css
+E            Writing evaluated template result to <out>/_static/documentation_options.js
+E           +Writing evaluated template result to <out>/_static/language_data.js
+E            Writing evaluated template result to <out>/_static/alabaster.css
+E            copying static files: done
+E            copying extra files...
+E            copying extra files: done
+E            copying assets: done
+E           -writing output... [100%] index
+E           -
+E           +[2Kwriting output... [100%] index
+E            generating indices... genindex mat-folderindex done
+E            writing additional pages... search done
+E            dumping search index in English (code: en)... done
+
+tests\characterization\charsnap.py:709: Failed
+_______________________ test_ch_config_07_project_root ________________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-721/test_ch_config_07_project_root0')
+snapshot = <function snapshot.<locals>.check at 0x000001D971187480>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D972B67890>
+
+    @scenario(
+        "CH-CONFIG-07",
+        fixture="config-min",
+        intent="matlab_src_code_project_root: a missing folder is a ConfigError with "
+        "its absolute path; a relative root is relative to the Sphinx source folder, "
+        "so a build from another working folder documents the code",
+        defects=("CHF-01",),
+    )
+    def test_ch_config_07_project_root(tmp_path, snapshot, monkeypatch):
+        """``nowhere`` as the root; then the fixture's ``code`` root, built while
+        the working folder is an unrelated folder, which must give the same pages
+        as a build from the source folder.
+        """
+        missing = _sphinx_build(
+            tmp_path,
+            "missing-root",
+            ["matlab_src_code_project_root = 'nowhere'"],
+        )
+        src = copy_project("config-min", tmp_path)
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        monkeypatch.chdir(elsewhere)
+        result = build(src, tmp_path)
+        assert result.exception is None
+        monkeypatch.chdir(src)
+        same = build(src, tmp_path, out="out-src")
+        assert same.exception is None
+        assert same.pages(["index"]) == result.pages(["index"])
+>       snapshot(
+            {
+                **missing,
+                **{
+                    f"other-cwd/{name}": text
+                    for name, text in result.pages(["index"]).items()
+                },
+                "other-cwd/warnings.txt": result.warnings(),
+            }
+        )
+
+D:\A\sphinx_workspace\matlabdomain\tests\characterization\test_ch_config.py:189:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\A\sphinx_workspace\matlabdomain\tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+scenario_id = 'CH-CONFIG-07'
+files = {'missing-root/exit.txt': '2\n', 'missing-root/stdout.txt': 'Running Sphinx v<sphinx-version>\nloading translations [e...        ,\n            <literal classes="xref mat mat-func">\n                scratch/draft.m()\n            .\n', ...}
+
+    def check_snapshot(scenario_id, files: Mapping[str, str]):
+        """Compare ``files`` (``{relative path: text}``) with the snapshot folder
+        of ``scenario_id``, or write it with ``SNAPSHOT_UPDATE=1``.
+
+        The folder must hold exactly these files. An empty text is kept as an
+        empty file (``warnings.txt`` of a build without warnings).
+        """
+        folder = SNAPSHOTS / scenario_id
+        files = {name: _final_newline(text) for name, text in files.items()}
+        if UPDATE:
+            if folder.exists():
+                shutil.rmtree(folder)
+            for name, text in files.items():
+                target = folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+            return
+        if not folder.is_dir():
+            pytest.fail(f"no snapshot {folder}; run with SNAPSHOT_UPDATE=1")
+        stored = _read_snapshot(folder)
+        problems = []
+        for name in sorted(set(stored) | set(files)):
+            if name not in files:
+                problems.append(f"{name}: in the snapshot, not produced")
+            elif name not in stored:
+                problems.append(f"{name}: produced, not in the snapshot")
+            elif stored[name] != files[name]:
+                diff = difflib.unified_diff(
+                    stored[name].splitlines(),
+                    files[name].splitlines(),
+                    f"snapshot/{name}",
+                    f"actual/{name}",
+                    lineterm="",
+                )
+                problems.append("\n".join(diff))
+        if problems:
+>           pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E           Failed: CH-CONFIG-07 differs from its snapshot:
+E           --- snapshot/missing-root/stderr.txt
+E           +++ actual/missing-root/stderr.txt
+E           @@ -19,7 +19,7 @@
+E            Traceback
+E            =========
+E
+E           -sphinx.errors.ConfigError: matlab_src_code_project_root '<src>/nowhere' is not a folder. Set it to the folder of the MATLAB code; a relative path is relative to the Sphinx source folder.
+E           +sphinx.errors.ConfigError: matlab_src_code_project_root 'C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-721\\test_ch_config_07_project_root0\\missing-root\\src\\nowhere' is not a folder. Set it to the folder of the MATLAB code; a relative path is relative to the Sphinx source folder.
+E
+E
+E            The full traceback has been saved in:
+
+D:\A\sphinx_workspace\matlabdomain\tests\characterization\charsnap.py:709: Failed
+_______________________ test_ch_apicheck_05_exit_status _______________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-721/test_ch_apicheck_05_exit_statu0')
+snapshot = <function snapshot.<locals>.check at 0x000001D972B5E6C0>
+
+    @scenario(
+        "CH-APICHECK-05",
+        fixture="apicheck-exit",
+        intent="exit status and Sphinx's last lines: error findings exit 1 "
+        "('build finished with problems', ERRORs counted as warnings, no 'check "
+        "passed' line); warning findings only exit 0 ('build succeeded, 1 "
+        "warning' and 'The MATLAB API check passed; see out/api-check.txt'); no "
+        "finding exits 0; with -W both exit 1 '(with warnings treated as "
+        "errors)' and the reports are still written",
+        defects=("CHF-43",),
+    )
+    def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
+        """``sphinx-build -b matlab-api-check`` on ``apicheck-exit`` (``clean.m``
+        passes, ``warned.m`` has no example, ``failing.m`` no help): all three
+        files (``errors``), without ``failing.m`` (``warnings``), only
+        ``clean.m`` (``clean``), and the first two again with ``-W``; the files
+        in the output folder are listed.
+        """
+
+        def run(case, argv=(), remove=()):
+            return _sphinx_build(
+                tmp_path, "apicheck-exit", case, argv, remove=remove, reports=False
+            )
+
+        fail = ["src/failing.m"]
+        both = ["src/failing.m", "src/warned.m"]
+>       snapshot(
+            {
+                **run("errors"),
+                **run("warnings", remove=fail),
+                **run("clean", remove=both),
+                **run("errors-w", argv=["-W"]),
+                **run("warnings-w", argv=["-W"], remove=fail),
+            }
+        )
+
+tests\characterization\test_ch_apicheck.py:360:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+scenario_id = 'CH-APICHECK-05'
+files = {'errors/exit.txt': '1\n', 'errors/stdout.txt': 'Running Sphinx v<sphinx-version>\nloading translations [en]... done\n...ts help (such as "Example:") [example] [mat.api_check]\n', 'errors/output.txt': 'api-check.json\napi-check.txt\n', ...}
+
+    def check_snapshot(scenario_id, files: Mapping[str, str]):
+        """Compare ``files`` (``{relative path: text}``) with the snapshot folder
+        of ``scenario_id``, or write it with ``SNAPSHOT_UPDATE=1``.
+
+        The folder must hold exactly these files. An empty text is kept as an
+        empty file (``warnings.txt`` of a build without warnings).
+        """
+        folder = SNAPSHOTS / scenario_id
+        files = {name: _final_newline(text) for name, text in files.items()}
+        if UPDATE:
+            if folder.exists():
+                shutil.rmtree(folder)
+            for name, text in files.items():
+                target = folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+            return
+        if not folder.is_dir():
+            pytest.fail(f"no snapshot {folder}; run with SNAPSHOT_UPDATE=1")
+        stored = _read_snapshot(folder)
+        problems = []
+        for name in sorted(set(stored) | set(files)):
+            if name not in files:
+                problems.append(f"{name}: in the snapshot, not produced")
+            elif name not in stored:
+                problems.append(f"{name}: produced, not in the snapshot")
+            elif stored[name] != files[name]:
+                diff = difflib.unified_diff(
+                    stored[name].splitlines(),
+                    files[name].splitlines(),
+                    f"snapshot/{name}",
+                    f"actual/{name}",
+                    lineterm="",
+                )
+                problems.append("\n".join(diff))
+        if problems:
+>           pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E           Failed: CH-APICHECK-05 differs from its snapshot:
+E           --- snapshot/clean/stdout.txt
+E           +++ actual/clean/stdout.txt
+E           @@ -5,8 +5,7 @@
+E            writing output...
+E            building [matlab-api-check]: the MATLAB sources
+E            updating environment: [new config] 1 added, 0 changed, 0 removed
+E           -reading sources... [100%] index
+E           -
+E           +[2Kreading sources... [100%] index
+E            looking for now-outdated files... none found
+E            pickling environment... done
+E            checking consistency... done
+E           --- snapshot/errors-w/stdout.txt
+E           +++ actual/errors-w/stdout.txt
+E           @@ -5,8 +5,7 @@
+E            writing output...
+E            building [matlab-api-check]: the MATLAB sources
+E            updating environment: [new config] 1 added, 0 changed, 0 removed
+E           -reading sources... [100%] index
+E           -
+E           +[2Kreading sources... [100%] index
+E            looking for now-outdated files... none found
+E            pickling environment... done
+E            checking consistency... done
+E           --- snapshot/errors/stdout.txt
+E           +++ actual/errors/stdout.txt
+E           @@ -5,8 +5,7 @@
+E            writing output...
+E            building [matlab-api-check]: the MATLAB sources
+E            updating environment: [new config] 1 added, 0 changed, 0 removed
+E           -reading sources... [100%] index
+E           -
+E           +[2Kreading sources... [100%] index
+E            looking for now-outdated files... none found
+E            pickling environment... done
+E            checking consistency... done
+E           --- snapshot/warnings-w/stdout.txt
+E           +++ actual/warnings-w/stdout.txt
+E           @@ -5,8 +5,7 @@
+E            writing output...
+E            building [matlab-api-check]: the MATLAB sources
+E            updating environment: [new config] 1 added, 0 changed, 0 removed
+E           -reading sources... [100%] index
+E           -
+E           +[2Kreading sources... [100%] index
+E            looking for now-outdated files... none found
+E            pickling environment... done
+E            checking consistency... done
+E           --- snapshot/warnings/stdout.txt
+E           +++ actual/warnings/stdout.txt
+E           @@ -5,8 +5,7 @@
+E            writing output...
+E            building [matlab-api-check]: the MATLAB sources
+E            updating environment: [new config] 1 added, 0 changed, 0 removed
+E           -reading sources... [100%] index
+E           -
+E           +[2Kreading sources... [100%] index
+E            looking for now-outdated files... none found
+E            pickling environment... done
+E            checking consistency... done
+
+tests\characterization\charsnap.py:709: Failed
+__________________ test_ch_apicheck_03_selection_and_labels ___________________
+
+tmp_path = WindowsPath('C:/Users/<user>/AppData/Local/Temp/pytest-of-<user>/pytest-721/test_ch_apicheck_03_selection_0')
+snapshot = <function snapshot.<locals>.check at 0x000001D972218670>
+
+    @scenario(
+        "CH-APICHECK-03",
+        fixture="roots/test_api_check",
+        intent="selecting files: matlab_api_check_files (a class folder, a glob, "
+        "an ignored file, Contents.m, unmatched entries with their reasons: a "
+        "missing file, a .txt, a folder, a path with src/; exit 1), "
+        "matlab_api_check_files_from with "
+        "matlab_api_check_ignore_unmatched on the command line (unmatched listed "
+        "as ignored, exit 0), an empty selection, and "
+        "matlab_api_check_section_labels replacing or extending the built-in "
+        "labels on a selection",
+        defects=("CHF-42",),
+    )
+    def test_ch_apicheck_03_selection_and_labels(tmp_path, snapshot):
+        """The test root with ``src/notes.txt`` and ``src/german.m`` (help
+        headed ``Eingaben:``, ``Ergebnis:`` and ``Beispiel:``) added. ``files``:
+        a list of entries in ``conf``; ``files-from``: ``sphinx-build -D
+        matlab_api_check_files_from=changed.txt -D
+        matlab_api_check_ignore_unmatched=1`` with ``changed.txt`` in the
+        current folder; ``empty``: ``[]``; ``labels-default`` and ``labels``:
+        four files, with the built-in labels and with labels for each section.
+        """
+        root = "roots/test_api_check"
+        added = {"src/notes.txt": "Not MATLAB code.\n", "src/german.m": _GERMAN}
+        entries = [
+            "@Shape/",
+            "v*.m",
+            "ignored/skipped.m",
+            "Contents.m",
+            "gone.m",
+            "notes.txt",
+            "+nothere/",
+            "src/good.m",
+        ]
+        listing = "  good.m  \n\nscriptWithHelp.m\nnoHelp.m,blankH1.m\ngone.m\n"
+        picked = ["good.m", "numpyStyle.m", "nvMissing.m", "german.m"]
+        labels = {
+            "inputs": ["Inputs"],
+            "outputs": ["<built-in>", "Ergebnis"],
+            "name-value": [],
+            "example": ["Beispiel"],
+        }
+>       snapshot(
+            {
+                **_check(
+                    tmp_path,
+                    root,
+                    "files",
+                    conf={"matlab_api_check_files": entries},
+                    files=added,
+                ),
+                **_sphinx_build(
+                    tmp_path,
+                    root,
+                    "files-from",
+                    argv=[
+                        "-D",
+                        "matlab_api_check_files_from=changed.txt",
+                        "-D",
+                        "matlab_api_check_ignore_unmatched=1",
+                    ],
+                    files=added,
+                    cwd_files={"changed.txt": listing},
+                ),
+                **_check(
+                    tmp_path,
+                    root,
+                    "empty",
+                    conf={"matlab_api_check_files": []},
+                    json=False,
+                ),
+                **_check(
+                    tmp_path,
+                    root,
+                    "labels-default",
+                    conf={"matlab_api_check_files": picked},
+                    files=added,
+                    json=False,
+                ),
+                **_check(
+                    tmp_path,
+                    root,
+                    "labels",
+                    conf={
+                        "matlab_api_check_files": picked,
+                        "matlab_api_check_section_labels": labels,
+                    },
+                    files=added,
+                    json=False,
+                ),
+            }
+        )
+
+tests\characterization\test_ch_apicheck.py:246:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+scenario_id = 'CH-APICHECK-03'
+files = {'files/exit.txt': '1\n', 'files/warnings.txt': 'WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in M...ts help (such as \\"Outputs:\\"), and these outputs have no arguments-block comment: varargout"\n    }\n  ]\n}\n', ...}
+
+    def check_snapshot(scenario_id, files: Mapping[str, str]):
+        """Compare ``files`` (``{relative path: text}``) with the snapshot folder
+        of ``scenario_id``, or write it with ``SNAPSHOT_UPDATE=1``.
+
+        The folder must hold exactly these files. An empty text is kept as an
+        empty file (``warnings.txt`` of a build without warnings).
+        """
+        folder = SNAPSHOTS / scenario_id
+        files = {name: _final_newline(text) for name, text in files.items()}
+        if UPDATE:
+            if folder.exists():
+                shutil.rmtree(folder)
+            for name, text in files.items():
+                target = folder / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text, encoding="utf-8", newline="\n")
+            return
+        if not folder.is_dir():
+            pytest.fail(f"no snapshot {folder}; run with SNAPSHOT_UPDATE=1")
+        stored = _read_snapshot(folder)
+        problems = []
+        for name in sorted(set(stored) | set(files)):
+            if name not in files:
+                problems.append(f"{name}: in the snapshot, not produced")
+            elif name not in stored:
+                problems.append(f"{name}: produced, not in the snapshot")
+            elif stored[name] != files[name]:
+                diff = difflib.unified_diff(
+                    stored[name].splitlines(),
+                    files[name].splitlines(),
+                    f"snapshot/{name}",
+                    f"actual/{name}",
+                    lineterm="",
+                )
+                problems.append("\n".join(diff))
+        if problems:
+>           pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E           Failed: CH-APICHECK-03 differs from its snapshot:
+E           --- snapshot/files-from/stdout.txt
+E           +++ actual/files-from/stdout.txt
+E           @@ -5,8 +5,7 @@
+E            writing output...
+E            building [matlab-api-check]: the MATLAB sources
+E            updating environment: [new config] 1 added, 0 changed, 0 removed
+E           -reading sources... [100%] index
+E           -
+E           +[2Kreading sources... [100%] index
+E            looking for now-outdated files... none found
+E            pickling environment... done
+E            checking consistency... done
+
+tests\characterization\charsnap.py:709: Failed
+============================== warnings summary ===============================
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:176: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    assert self.app.builder
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:179: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.app.builder, from_docname, ref_docname, targetid, innernode
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_07_paths_and_links
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_07_paths_and_links
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:215: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    assert self.app.builder
+
+tests/characterization/test_ch_sidecar.py: 30 warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:241: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.env, refdoc, self.app.builder, target, node, contnode
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_05_myst_include
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\mocking.py:421: RemovedInSphinx11Warning: 'sphinx.environment.BuildEnvironment.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.renderer.sphinx_env.app.events.emit(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/characterization/test_ch_index.py::test_index_lists_every_scenario
+FAILED tests/characterization/test_ch_refs.py::test_ch_refs_10_autoclass_of_function_crash
+FAILED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_01_namespace_pages
+FAILED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_08_same_name_two_types
+FAILED tests/characterization/test_ch_config.py::test_ch_config_01_unknown_name
+FAILED tests/characterization/test_ch_config.py::test_ch_config_07_project_root
+FAILED tests/characterization/test_ch_apicheck.py::test_ch_apicheck_05_exit_status
+FAILED tests/characterization/test_ch_apicheck.py::test_ch_apicheck_03_selection_and_labels
+8 failed, 123 passed, 7 skipped, 38 warnings in 60.86s (0:01:00)

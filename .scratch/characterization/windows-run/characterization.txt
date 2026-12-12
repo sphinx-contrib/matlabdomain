@@ -1,0 +1,552 @@
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: D:\A\sphinx_workspace\matlabdomain
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.5, cov-7.1.0
+collected 138 items
+
+tests\characterization\test_ch_anchors.py ........                       [  5%]
+tests\characterization\test_ch_apicheck.py ..F.Fs                        [ 10%]
+tests\characterization\test_ch_apidoc.py F......Fs.                      [ 17%]
+tests\characterization\test_ch_class.py ...........                      [ 25%]
+tests\characterization\test_ch_classify.py ......                        [ 29%]
+tests\characterization\test_ch_config.py F.....F....                     [ 37%]
+tests\characterization\test_ch_fault.py .....ss.s                        [ 44%]
+tests\characterization\test_ch_ftype.py .......                          [ 49%]
+tests\characterization\test_ch_help.py ...........                       [ 57%]
+tests\characterization\test_ch_incr.py .......                           [ 62%]
+tests\characterization\test_ch_index.py F.                               [ 63%]
+tests\characterization\test_ch_names.py ............                     [ 72%]
+tests\characterization\test_ch_nspace.py ........                        [ 78%]
+tests\characterization\test_ch_qstart.py ....s.                          [ 82%]
+tests\characterization\test_ch_refs.py .........F                        [ 89%]
+tests\characterization\test_ch_sidecar.py ........                       [ 95%]
+tests\characterization\test_ch_skills.py .....s                          [100%]
+
+================================== FAILURES ===================================
+__________________ test_ch_apicheck_03_selection_and_labels ___________________
+tests\characterization\test_ch_apicheck.py:246: in test_ch_apicheck_03_selection_and_labels
+    snapshot(
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+tests\characterization\charsnap.py:709: in check_snapshot
+    pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E   Failed: CH-APICHECK-03 differs from its snapshot:
+E   --- snapshot/files-from/stdout.txt
+E   +++ actual/files-from/stdout.txt
+E   @@ -5,8 +5,7 @@
+E    writing output...
+E    building [matlab-api-check]: the MATLAB sources
+E    updating environment: [new config] 1 added, 0 changed, 0 removed
+E   -reading sources... [100%] index
+E   -
+E   +[2Kreading sources... [100%] index
+E    looking for now-outdated files... none found
+E    pickling environment... done
+E    checking consistency... done
+_______________________ test_ch_apicheck_05_exit_status _______________________
+tests\characterization\test_ch_apicheck.py:360: in test_ch_apicheck_05_exit_status
+    snapshot(
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+tests\characterization\charsnap.py:709: in check_snapshot
+    pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E   Failed: CH-APICHECK-05 differs from its snapshot:
+E   --- snapshot/clean/stdout.txt
+E   +++ actual/clean/stdout.txt
+E   @@ -5,8 +5,7 @@
+E    writing output...
+E    building [matlab-api-check]: the MATLAB sources
+E    updating environment: [new config] 1 added, 0 changed, 0 removed
+E   -reading sources... [100%] index
+E   -
+E   +[2Kreading sources... [100%] index
+E    looking for now-outdated files... none found
+E    pickling environment... done
+E    checking consistency... done
+E   --- snapshot/errors-w/stdout.txt
+E   +++ actual/errors-w/stdout.txt
+E   @@ -5,8 +5,7 @@
+E    writing output...
+E    building [matlab-api-check]: the MATLAB sources
+E    updating environment: [new config] 1 added, 0 changed, 0 removed
+E   -reading sources... [100%] index
+E   -
+E   +[2Kreading sources... [100%] index
+E    looking for now-outdated files... none found
+E    pickling environment... done
+E    checking consistency... done
+E   --- snapshot/errors/stdout.txt
+E   +++ actual/errors/stdout.txt
+E   @@ -5,8 +5,7 @@
+E    writing output...
+E    building [matlab-api-check]: the MATLAB sources
+E    updating environment: [new config] 1 added, 0 changed, 0 removed
+E   -reading sources... [100%] index
+E   -
+E   +[2Kreading sources... [100%] index
+E    looking for now-outdated files... none found
+E    pickling environment... done
+E    checking consistency... done
+E   --- snapshot/warnings-w/stdout.txt
+E   +++ actual/warnings-w/stdout.txt
+E   @@ -5,8 +5,7 @@
+E    writing output...
+E    building [matlab-api-check]: the MATLAB sources
+E    updating environment: [new config] 1 added, 0 changed, 0 removed
+E   -reading sources... [100%] index
+E   -
+E   +[2Kreading sources... [100%] index
+E    looking for now-outdated files... none found
+E    pickling environment... done
+E    checking consistency... done
+E   --- snapshot/warnings/stdout.txt
+E   +++ actual/warnings/stdout.txt
+E   @@ -5,8 +5,7 @@
+E    writing output...
+E    building [matlab-api-check]: the MATLAB sources
+E    updating environment: [new config] 1 added, 0 changed, 0 removed
+E   -reading sources... [100%] index
+E   -
+E   +[2Kreading sources... [100%] index
+E    looking for now-outdated files... none found
+E    pickling environment... done
+E    checking consistency... done
+______________________ test_ch_apidoc_01_namespace_pages ______________________
+tests\characterization\test_ch_apidoc.py:127: in test_ch_apidoc_01_namespace_pages
+    snapshot(files)
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+tests\characterization\charsnap.py:709: in check_snapshot
+    pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E   Failed: CH-APIDOC-01 differs from its snapshot:
+E   build/pages/api/index.txt: produced, not in the snapshot
+E   build/pages/api/nmpkg.txt: produced, not in the snapshot
+E   build/warnings.txt: produced, not in the snapshot
+____________________ test_ch_apidoc_08_same_name_two_types ____________________
+tests\characterization\test_ch_apidoc.py:404: in test_ch_apidoc_08_same_name_two_types
+    snapshot(files)
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+tests\characterization\charsnap.py:709: in check_snapshot
+    pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E   Failed: CH-APIDOC-08 differs from its snapshot:
+E   build/pages/api/global.txt: produced, not in the snapshot
+E   build/warnings.txt: produced, not in the snapshot
+_______________________ test_ch_config_01_unknown_name ________________________
+tests\characterization\test_ch_config.py:59: in test_ch_config_01_unknown_name
+    snapshot(
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+tests\characterization\charsnap.py:709: in check_snapshot
+    pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E   Failed: CH-CONFIG-01 differs from its snapshot:
+E   --- snapshot/override/stdout.txt
+E   +++ actual/override/stdout.txt
+E   @@ -5,24 +5,22 @@
+E    writing output...
+E    building [html]: targets for 1 source files that are out of date
+E    updating environment: [new config] 1 added, 0 changed, 0 removed
+E   -reading sources... [100%] index
+E   -
+E   +[2Kreading sources... [100%] index
+E    looking for now-outdated files... none found
+E    pickling environment... done
+E    checking consistency... done
+E    preparing documents... done
+E    copying assets...
+E    copying static files...
+E   -Writing evaluated template result to <out>/_static/language_data.js
+E    Writing evaluated template result to <out>/_static/basic.css
+E    Writing evaluated template result to <out>/_static/documentation_options.js
+E   +Writing evaluated template result to <out>/_static/language_data.js
+E    Writing evaluated template result to <out>/_static/alabaster.css
+E    copying static files: done
+E    copying extra files...
+E    copying extra files: done
+E    copying assets: done
+E   -writing output... [100%] index
+E   -
+E   +[2Kwriting output... [100%] index
+E    generating indices... genindex mat-folderindex done
+E    writing additional pages... search done
+E    dumping search index in English (code: en)... done
+_______________________ test_ch_config_07_project_root ________________________
+D:\A\sphinx_workspace\matlabdomain\tests\characterization\test_ch_config.py:189: in test_ch_config_07_project_root
+    snapshot(
+D:\A\sphinx_workspace\matlabdomain\tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+D:\A\sphinx_workspace\matlabdomain\tests\characterization\charsnap.py:709: in check_snapshot
+    pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E   Failed: CH-CONFIG-07 differs from its snapshot:
+E   --- snapshot/missing-root/stderr.txt
+E   +++ actual/missing-root/stderr.txt
+E   @@ -19,7 +19,7 @@
+E    Traceback
+E    =========
+E
+E   -sphinx.errors.ConfigError: matlab_src_code_project_root '<src>/nowhere' is not a folder. Set it to the folder of the MATLAB code; a relative path is relative to the Sphinx source folder.
+E   +sphinx.errors.ConfigError: matlab_src_code_project_root 'C:\\Users\\<user>\\AppData\\Local\\Temp\\pytest-of-<user>\\pytest-720\\test_ch_config_07_project_root0\\missing-root\\src\\nowhere' is not a folder. Set it to the folder of the MATLAB code; a relative path is relative to the Sphinx source folder.
+E
+E
+E    The full traceback has been saved in:
+_______________________ test_index_lists_every_scenario _______________________
+tests\characterization\test_ch_index.py:24: in test_index_lists_every_scenario
+    assert INDEX.read_text(encoding="utf-8") == text
+E   assert '# Characteri...tlab_cli) |\n' == '# Characteri...tlab_cli) |\n'
+E
+E     Skipping 37162 identical leading characters in diff, use -v to show
+E     - g page) | 1 cases (apidoc): exit, files (5), stderr, stdout |  | apidoc/ is the scmd apidoc run, build/ the sphinx build after it |
+E     ?           ^
+E     + g page) | 2 cases (apidoc, build): exit, files (5), stderr, stdout, pages (2), warnings |  | apidoc/ is the scmd apidoc run, build/ the sphinx build after it |
+E     ?           ^              +++++++                                  +++++++++++++++++++++
+E       | CH-APIDOC-02 | scmd apidoc | roots/test_apidoc_basics | matlab_apidoc_group = "folder" and, in namespace grou...
+E
+E     ...Full output truncated, use '-vv' to show
+_________________ test_ch_refs_10_autoclass_of_function_crash _________________
+tests\characterization\test_ch_refs.py:327: in test_ch_refs_10_autoclass_of_function_crash
+    snapshot(
+tests\characterization\conftest.py:25: in check
+    check_snapshot(found.id, files)
+tests\characterization\charsnap.py:709: in check_snapshot
+    pytest.fail(f"{scenario_id} differs from its snapshot:\n" + "\n".join(problems))
+E   Failed: CH-REFS-10 differs from its snapshot:
+E   --- snapshot/stderr.txt
+E   +++ actual/stderr.txt
+E   @@ -8,13 +8,13 @@
+E    Last Messages
+E    =============
+E
+E   -    building [mo]: targets for 0 po files that are out of date
+E        writing output...
+E
+E        building [html]: targets for 1 source files that are out of date
+E        updating environment:
+E        [new config]
+E        1 added, 0 changed, 0 removed
+E   +
+E        reading sources... [100%]
+E        index
+E
+E   --- snapshot/stdout.txt
+E   +++ actual/stdout.txt
+E   @@ -5,4 +5,4 @@
+E    writing output...
+E    building [html]: targets for 1 source files that are out of date
+E    updating environment: [new config] 1 added, 0 changed, 0 removed
+E   -reading sources... [100%] index
+E   +[2Kreading sources... [100%] index
+============================== warnings summary ===============================
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_05_myst_include
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\mocking.py:421: RemovedInSphinx11Warning: 'sphinx.environment.BuildEnvironment.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.renderer.sphinx_env.app.events.emit(
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:176: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    assert self.app.builder
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:179: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.app.builder, from_docname, ref_docname, targetid, innernode
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_07_paths_and_links
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_07_paths_and_links
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:215: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    assert self.app.builder
+
+tests/characterization/test_ch_sidecar.py: 30 warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:241: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.env, refdoc, self.app.builder, target, node, contnode
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================================== PASSES ====================================
+______________________ test_ch_class_10_member_selection ______________________
+---------------------------- Captured stdout call -----------------------------
+<sphinx.application.Sphinx object at 0x000001B9B81874D0>, folder, first, <MatFunction: "first">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B81874D0>, folder, second, <MatFunction: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, mute, <MatMethod: "mute">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, mute, <MatMethod: "mute">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, hush, <MatMethod: "hush">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B9A66490>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': ['alpha', 'second', 'Secret', 'hush', 'Bare'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'exclude-members': {'Count', 'alpha'}, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, mute, <MatMethod: "mute">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, mute, <MatMethod: "mute">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Gadget, <MatMethod: "Gadget">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Bare, <MatProperty: "Bare">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Count, <MatProperty: "Count">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, Secret, <MatProperty: "Secret">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, alpha, <MatMethod: "alpha">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, hush, <MatMethod: "hush">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, mute, <MatMethod: "mute">, True, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+<sphinx.application.Sphinx object at 0x000001B9B77A4F50>, class, second, <MatMethod: "second">, False, {'members': <sphinx.ext.autodoc._legacy_class_based._sentinels._All object at 0x000001B9B5CC6270>, 'private-members': ['hush'], 'no-index': True}
+=========================== short test summary info ===========================
+PASSED tests/characterization/test_ch_anchors.py::test_ch_anchors_01_anchor_ids
+PASSED tests/characterization/test_ch_anchors.py::test_ch_anchors_02_stable_urls_on
+PASSED tests/characterization/test_ch_anchors.py::test_ch_anchors_03_stable_urls_off
+PASSED tests/characterization/test_ch_anchors.py::test_ch_anchors_04_chooser_pages_on
+PASSED tests/characterization/test_ch_anchors.py::test_ch_anchors_05_chooser_pages_off
+PASSED tests/characterization/test_ch_anchors.py::test_ch_anchors_06_private_files_with_one_name
+PASSED tests/characterization/test_ch_anchors.py::test_ch_anchors_07_encoded_names
+PASSED tests/characterization/test_ch_anchors.py::test_ch_anchors_08_duplicates
+PASSED tests/characterization/test_ch_apicheck.py::test_ch_apicheck_01_worked_example
+PASSED tests/characterization/test_ch_apicheck.py::test_ch_apicheck_02_rules_and_ignore_patterns
+PASSED tests/characterization/test_ch_apicheck.py::test_ch_apicheck_04_not_parsed
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_02_folder_and_separate
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_03_dry_run_and_check
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_04_rerun
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_05_page_settings
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_06_templatedir
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_07_config_errors
+PASSED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_10_case_only_rename
+PASSED tests/characterization/test_ch_class.py::test_ch_class_01_class_attributes
+PASSED tests/characterization/test_ch_class.py::test_ch_class_02_property_defaults_specs
+PASSED tests/characterization/test_ch_class.py::test_ch_class_03_method_attributes
+PASSED tests/characterization/test_ch_class.py::test_ch_class_04_events_enumerations
+PASSED tests/characterization/test_ch_class.py::test_ch_class_05_property_methods
+PASSED tests/characterization/test_ch_class.py::test_ch_class_06_class_folder
+PASSED tests/characterization/test_ch_class.py::test_ch_class_07_inherited_members
+PASSED tests/characterization/test_ch_class.py::test_ch_class_08_inherited_members_off
+PASSED tests/characterization/test_ch_class.py::test_ch_class_09_class_signature
+PASSED tests/characterization/test_ch_class.py::test_ch_class_10_member_selection
+PASSED tests/characterization/test_ch_class.py::test_ch_class_11_documented_members
+PASSED tests/characterization/test_ch_classify.py::test_ch_classify_01_classify_cases
+PASSED tests/characterization/test_ch_classify.py::test_ch_classify_02_whole_word
+PASSED tests/characterization/test_ch_classify.py::test_ch_classify_03_mex_help_file
+PASSED tests/characterization/test_ch_classify.py::test_ch_classify_04_parse_disagrees
+PASSED tests/characterization/test_ch_classify.py::test_ch_classify_05_declared_names
+PASSED tests/characterization/test_ch_classify.py::test_ch_classify_06_line_ends
+PASSED tests/characterization/test_ch_config.py::test_ch_config_02_removed_src_dir
+PASSED tests/characterization/test_ch_config.py::test_ch_config_03_removed_keep_package_prefix
+PASSED tests/characterization/test_ch_config.py::test_ch_config_04_removed_short_links
+PASSED tests/characterization/test_ch_config.py::test_ch_config_05_wrong_types
+PASSED tests/characterization/test_ch_config.py::test_ch_config_06_bad_auto_link_and_version
+PASSED tests/characterization/test_ch_config.py::test_ch_config_08_no_project_root
+PASSED tests/characterization/test_ch_config.py::test_ch_config_09_include_exclude
+PASSED tests/characterization/test_ch_config.py::test_ch_config_10_values_of_other_runs
+PASSED tests/characterization/test_ch_config.py::test_ch_config_11_encoding
+PASSED tests/characterization/test_ch_fault.py::test_ch_fault_01_test_data
+PASSED tests/characterization/test_ch_fault.py::test_ch_fault_02_malformed_classdefs
+PASSED tests/characterization/test_ch_fault.py::test_ch_fault_03_empty_file
+PASSED tests/characterization/test_ch_fault.py::test_ch_fault_04_encodings
+PASSED tests/characterization/test_ch_fault.py::test_ch_fault_05_nul_bytes
+PASSED tests/characterization/test_ch_fault.py::test_ch_fault_08_unicode_forms
+PASSED tests/characterization/test_ch_ftype.py::test_ch_ftype_01_autoapplication
+PASSED tests/characterization/test_ch_ftype.py::test_ch_ftype_02_app_in_folder
+PASSED tests/characterization/test_ch_ftype.py::test_ch_ftype_03_same_name_m_and_mlapp
+PASSED tests/characterization/test_ch_ftype.py::test_ch_ftype_04_kind_directive_on_other_kind
+PASSED tests/characterization/test_ch_ftype.py::test_ch_ftype_05_malformed_apps
+PASSED tests/characterization/test_ch_ftype.py::test_ch_ftype_06_app_in_namespace
+PASSED tests/characterization/test_ch_ftype.py::test_ch_ftype_07_function_signatures
+PASSED tests/characterization/test_ch_help.py::test_ch_help_01_block_before_wins
+PASSED tests/characterization/test_ch_help.py::test_ch_help_02_block_after
+PASSED tests/characterization/test_ch_help.py::test_ch_help_03_not_help
+PASSED tests/characterization/test_ch_help.py::test_ch_help_04_methods_and_local_functions
+PASSED tests/characterization/test_ch_help.py::test_ch_help_05_member_help
+PASSED tests/characterization/test_ch_help.py::test_ch_help_06_scripts
+PASSED tests/characterization/test_ch_help.py::test_ch_help_07_class_help
+PASSED tests/characterization/test_ch_help.py::test_ch_help_08_nested_functions
+PASSED tests/characterization/test_ch_help.py::test_ch_help_09_napoleon_lines
+PASSED tests/characterization/test_ch_help.py::test_ch_help_10_include
+PASSED tests/characterization/test_ch_help.py::test_ch_help_11_warning_locations
+PASSED tests/characterization/test_ch_incr.py::test_ch_incr_01_help_text
+PASSED tests/characterization/test_ch_incr.py::test_ch_incr_02_add_file
+PASSED tests/characterization/test_ch_incr.py::test_ch_incr_03_remove_and_rename
+PASSED tests/characterization/test_ch_incr.py::test_ch_incr_04_config_change
+PASSED tests/characterization/test_ch_incr.py::test_ch_incr_05_conf_py_in_source_folder
+PASSED tests/characterization/test_ch_incr.py::test_ch_incr_06_parallel_equals_serial
+PASSED tests/characterization/test_ch_incr.py::test_ch_incr_07_after_other_builders
+PASSED tests/characterization/test_ch_index.py::test_every_snapshot_has_a_scenario
+PASSED tests/characterization/test_ch_names.py::test_ch_names_01_root_objects
+PASSED tests/characterization/test_ch_names.py::test_ch_names_02_namespace_names_on
+PASSED tests/characterization/test_ch_names.py::test_ch_names_03_namespace_names_off
+PASSED tests/characterization/test_ch_names.py::test_ch_names_04_class_folders
+PASSED tests/characterization/test_ch_names.py::test_ch_names_05_private_files
+PASSED tests/characterization/test_ch_names.py::test_ch_names_06_path_references
+PASSED tests/characterization/test_ch_names.py::test_ch_names_07_role_path_references
+PASSED tests/characterization/test_ch_names.py::test_ch_names_08_odd_names
+PASSED tests/characterization/test_ch_names.py::test_ch_names_09_file_like_folders
+PASSED tests/characterization/test_ch_names.py::test_ch_names_12_file_like_folders_suppressed
+PASSED tests/characterization/test_ch_names.py::test_ch_names_10_release_rules
+PASSED tests/characterization/test_ch_names.py::test_ch_names_11_special_files
+PASSED tests/characterization/test_ch_nspace.py::test_ch_nspace_01_one_folder_members
+PASSED tests/characterization/test_ch_nspace.py::test_ch_nspace_02_two_folders
+PASSED tests/characterization/test_ch_nspace.py::test_ch_nspace_03_folder_listing
+PASSED tests/characterization/test_ch_nspace.py::test_ch_nspace_04_folder_directive
+PASSED tests/characterization/test_ch_nspace.py::test_ch_nspace_05_members_not_found
+PASSED tests/characterization/test_ch_nspace.py::test_ch_nspace_06_contents_help
+PASSED tests/characterization/test_ch_nspace.py::test_ch_nspace_07_nested
+PASSED tests/characterization/test_ch_nspace.py::test_ch_nspace_08_manual_directives
+PASSED tests/characterization/test_ch_qstart.py::test_ch_qstart_01_answers_no_git
+PASSED tests/characterization/test_ch_qstart.py::test_ch_qstart_02_dry_run
+PASSED tests/characterization/test_ch_qstart.py::test_ch_qstart_03_existing_docs
+PASSED tests/characterization/test_ch_qstart.py::test_ch_qstart_04_duplicates
+PASSED tests/characterization/test_ch_qstart.py::test_ch_qstart_05_build_generated
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_01_every_role
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_02_relative_names
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_03_shadowed_helper
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_04_namespace_of_two_folders
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_05_missing_targets
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_06_intersphinx
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_07_intersphinx_namespace_folders
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_08_external_without_chooser_entry
+PASSED tests/characterization/test_ch_refs.py::test_ch_refs_09_auto_link
+PASSED tests/characterization/test_ch_sidecar.py::test_ch_sidecar_01_rst_sidecar
+PASSED tests/characterization/test_ch_sidecar.py::test_ch_sidecar_02_markdown_sidecar
+PASSED tests/characterization/test_ch_sidecar.py::test_ch_sidecar_03_rst_include
+PASSED tests/characterization/test_ch_sidecar.py::test_ch_sidecar_04_eval_rst_include
+PASSED tests/characterization/test_ch_sidecar.py::test_ch_sidecar_05_myst_include
+PASSED tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+PASSED tests/characterization/test_ch_sidecar.py::test_ch_sidecar_07_paths_and_links
+PASSED tests/characterization/test_ch_sidecar.py::test_ch_sidecar_08_links_in_an_included_file
+PASSED tests/characterization/test_ch_skills.py::test_ch_skills_01_list
+PASSED tests/characterization/test_ch_skills.py::test_ch_skills_02_install
+PASSED tests/characterization/test_ch_skills.py::test_ch_skills_03_existing_folder
+PASSED tests/characterization/test_ch_skills.py::test_ch_skills_04_unknown_name_and_default_folder
+PASSED tests/characterization/test_ch_skills.py::test_ch_skills_05_top_level
+SKIPPED [2] tests\characterization\charsnap.py:819: POSIX only: chmod 000
+SKIPPED [1] tests\characterization\charsnap.py:819: POSIX only: a file without read permission (chmod 000)
+SKIPPED [1] tests\characterization\charsnap.py:819: POSIX only: symbolic links
+SKIPPED [1] tests\characterization\charsnap.py:819: POSIX only: file names as bytes
+SKIPPED [1] tests\characterization\charsnap.py:819: POSIX only: chmod 000 makes a file unreadable
+SKIPPED [1] tests\characterization\charsnap.py:819: POSIX only: the error text of a path through a file is the system's
+FAILED tests/characterization/test_ch_apicheck.py::test_ch_apicheck_03_selection_and_labels
+FAILED tests/characterization/test_ch_apicheck.py::test_ch_apicheck_05_exit_status
+FAILED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_01_namespace_pages
+FAILED tests/characterization/test_ch_apidoc.py::test_ch_apidoc_08_same_name_two_types
+FAILED tests/characterization/test_ch_config.py::test_ch_config_01_unknown_name
+FAILED tests/characterization/test_ch_config.py::test_ch_config_07_project_root
+FAILED tests/characterization/test_ch_index.py::test_index_lists_every_scenario
+FAILED tests/characterization/test_ch_refs.py::test_ch_refs_10_autoclass_of_function_crash
+====== 8 failed, 123 passed, 7 skipped, 38 warnings in 68.63s (0:01:08) =======
