@@ -1,0 +1,29 @@
+.........................................................s....s.s....... [ 52%]
+...s........s................................s...........s........       [100%]
+============================== warnings summary ===============================
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_05_myst_include
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\mocking.py:421: RemovedInSphinx11Warning: 'sphinx.environment.BuildEnvironment.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.renderer.sphinx_env.app.events.emit(
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:176: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    assert self.app.builder
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:179: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.app.builder, from_docname, ref_docname, targetid, innernode
+
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_06_sidecar_warnings
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_07_paths_and_links
+tests/characterization/test_ch_sidecar.py::test_ch_sidecar_07_paths_and_links
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:215: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    assert self.app.builder
+
+tests/characterization/test_ch_sidecar.py: 30 warnings
+  D:\A\sphinx_workspace\matlabdomain\.venv\Lib\site-packages\myst_parser\sphinx_ext\myst_refs.py:241: RemovedInSphinx11Warning: 'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated. Check CHANGES for Sphinx API modifications.
+    self.env, refdoc, self.app.builder, target, node, contnode
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+131 passed, 7 skipped, 38 warnings in 110.14s (0:01:50)

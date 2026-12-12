@@ -158,3 +158,15 @@ with `<user>` throughout the logs. No DOS short paths were found.
 CH-APIDOC-01, CH-APIDOC-08, and `test_index_lists_every_scenario` all passed.
 Their first-run failures were caused by missing snapshots, not Windows
 differences. The other five first-run failures were outside this rerun.
+
+## Rerun 2 after the harness fixes
+
+Tested commit: `8a9bf354f6f2ec3411dd8ea52f7bd477103a69de`.
+
+| Run | Passed | Failed | Skipped | Time |
+| --- | ---: | ---: | ---: | ---: |
+| [Fixed order](characterization-2.txt) | 131 | 0 | 7 | 95.17 s |
+| [Random order](characterization-random-2.txt) | 131 | 0 | 7 | 110.14 s |
+
+All five scenarios that showed Windows differences in the first run passed
+in both orders. The seven skips were the same POSIX-only tests as before.
