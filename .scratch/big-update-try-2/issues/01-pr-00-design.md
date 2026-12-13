@@ -9,7 +9,7 @@ Status: ready-for-agent
 **Acceptance criteria:**
 
 - [ ] The agent-skills setup, `GLOSSARY.md` and the ADRs 0001 to 0004 are in the PR.
-- [ ] The module map is the architecture page of the developer docs, a Markdown page with the diagram in a fenced `mermaid` block that GitHub renders. The draft in `.scratch/big-update-try-2/` is removed or points to the page.
+- [ ] The module map is the architecture page of the developer docs, a Markdown page with the diagram in a fenced `mermaid` block that GitHub renders. The draft in `.scratch/big-update-try-2/` is removed or points to the page, and the folder's `README.md` links the page.
 - [ ] The forty module specs are beside their planned modules. 0.x still imports: the folder that holds them has no `__init__.py`.
 - [ ] The import contract of the map's section 5 is in the PR as text, ready for `pyproject.toml`; import-linter itself starts with PR 1.
 - [ ] The architecture test runs its checks 1 to 3: the diagram's rows equal the contract's layers, the row arrows link each row to the next, and the dashed arrows go down.
