@@ -1,0 +1,32 @@
+# 19: PR 18: The quickstart's report and the files it writes
+
+**What to build:** The report of the quickstart can be printed from what was found, and the files of a docs folder can be written from templates: `conf.py`, the start page, the make files and the lines for git. The module that writes is the only one of the package that runs another program. No command can be run yet.
+
+Blocked by: 18 (PR 17).
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`quickstart.report`](../../../sphinxcontrib/matlab/quickstart/report.md), [`quickstart.write`](../../../sphinxcontrib/matlab/quickstart/write.md).
+
+**Estimated package lines:** 470.
+
+**Characterization scenarios it brings over and makes pass:** none.
+
+**Upstream issues it closes:** none.
+
+**Leaves red:** Nothing.
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [CHF-45](../../characterization/issues/45-qstart-bad-mlapp-counted-as-app.md): quickstart counts a malformed or unreadable .mlapp as an app, without a warning
+- [CHF-46](../../characterization/issues/46-qstart-unreadable-still-duplicate.md): quickstart lists an unreadable file that apidoc left out as a duplicate name
+
+**Acceptance criteria:**
+
+- [ ] `quickstart.report` imports no Sphinx.
+- [ ] `subprocess` is imported by `quickstart.write` alone; a contract checks it.
+- [ ] A file outside the docs folder with uncommitted changes is reported and not changed.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.

@@ -1,0 +1,32 @@
+# 03: PR 2: The parse stage: a file's parsed object on first request
+
+**What to build:** The package can give the parsed object of any indexed file, with the method files of a class folder put into their class, a member found by its path reference, and the members a class inherits from the project's classes. A file is parsed at most once in a build. Nothing a user sees changes yet.
+
+Blocked by: 02 (PR 1).
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`objects`](../../../sphinxcontrib/matlab/objects.md).
+
+**Estimated package lines:** 300.
+
+**Characterization scenarios it brings over and makes pass:** none.
+
+**Upstream issues it closes:** none.
+
+**Leaves red:** Nothing.
+
+**Open issues it touches** (the spec keeps the pinned behaviour or states its choice, and gives a recommendation):
+
+- [CHF-11](../../characterization/issues/11-names-old-style-at-folders.md): Files in an @ folder without a classdef get dotted function names
+- [CHF-19](../../characterization/issues/19-anchors-method-and-file-share-reference.md): A method and a file can share one path reference
+- [CHF-31](../../characterization/issues/31-help-method-file-lead-block.md): A method file takes the help block before its function line
+
+**Acceptance criteria:**
+
+- [ ] A counting file type in the tests shows one parse per file, however the file is reached.
+- [ ] Inherited members are walked depth-first with an explicit stack, and the first owner wins.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.

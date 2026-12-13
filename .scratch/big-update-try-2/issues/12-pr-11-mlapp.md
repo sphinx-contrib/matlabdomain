@@ -1,0 +1,46 @@
+# 12: PR 11: The `.mlapp` file type
+
+**What to build:** A MATLAB app is documented like any other file: `mat:application`, `mat:autoapplication` and `:mat:app:` exist, an app is in listings and in the inventory, and an app beside a function of the same name does not hide it. The PR adds one module and one line in the list of file types, and changes no other module.
+
+Blocked by: 10 (PR 9). In the series it follows PR 10, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`filetypes.mlapp`](../../../sphinxcontrib/matlab/filetypes/mlapp.md).
+
+**Estimated package lines:** 100.
+
+**Characterization scenarios it brings over and makes pass:** CH-FTYPE-01 to 06; CH-NAMES-08; CH-FAULT-01; CH-REFS-09.
+
+**Wiring:** `file_type_list.file_types()` gets its second file type. Nothing else changes: the app has no page part, because the core's documenter of plain files renders it.
+
+**Upstream issues it closes:** none.
+
+**Leaves red:** Nothing.
+
+**Ready issues it resolves:**
+
+- [CHF-45](../../characterization/issues/45-qstart-bad-mlapp-counted-as-app.md): quickstart counts a malformed or unreadable .mlapp as an app, without a warning
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [CHF-12](../../characterization/issues/12-refs-role-any-kind-fallback.md): A role that finds nothing of its own kind links an object of any kind
+- [FT1-R8](../../characterization/issues/FT1-R8-new-type-gets-m-behaviour.md): A file type other than .m gets .m behaviour: naming, kind directives, unknown files
+- [FT1-R9](../../characterization/issues/FT1-R9-autoclass-of-function-crashes.md): mat:autoclass of a function with "See also" and auto-linking stops the build
+- [FT1-R10](../../characterization/issues/FT1-R10-folder-page-drops-same-name-files.md): A folder page lists one of several files with the same name, without a warning
+- [CHF-26](../../characterization/issues/26-fault-nul-byte-escape.md): A NUL byte in help text acts as a reST escape
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] The diff outside the file type's own module, its spec, its tests and its docs is one line of code.
+- [ ] A file that is no zip container has no classification and gives one `mat.parse_error` with its location.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+**Notes:**
+
+- This PR is the proof of decision 18: a file type is an add.

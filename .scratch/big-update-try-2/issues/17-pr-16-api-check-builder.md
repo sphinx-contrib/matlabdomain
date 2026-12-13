@@ -1,0 +1,43 @@
+# 17: PR 16: The API check as a builder
+
+**What to build:** `sphinx-build -b matlab-api-check` reports every public object without help text, without a page or with a missing section, and every missing target of a sidecar doc, as text and as JSON, and ends with an exit code for CI. A selection limits it to some files. A later HTML build on the same doctree folder writes every page.
+
+Blocked by: 11 (PR 10), 16 (PR 15). In the series it follows PR 15, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`api_check.builder`](../../../sphinxcontrib/matlab/api_check/builder.md).
+
+**Estimated package lines:** 450.
+
+**Characterization scenarios it brings over and makes pass:** CH-APICHECK-01 to 06; CH-HELP-10; CH-SIDECAR-08; CH-INCR-07; CH-CONFIG-10.
+
+**Wiring:** `extension.setup_with` adds the builder and connects its two callbacks, the config check last at `builder-inited`.
+
+**Upstream issues it closes:** none.
+
+**Leaves red:** Nothing.
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [CHF-30](../../characterization/issues/30-help-include-image-path.md): An image in an included help file is written into the page with a source-relative path
+- [CHF-42](../../characterization/issues/42-apicheck-labels-in-findings.md): api-check findings suggest built-in headings after section labels replaced them
+- [CHF-44](../../characterization/issues/44-apicheck-unreadable-folder-passes.md): An unreadable folder drops out of the api-check summary and the check passes
+- [E2E-F4](../../characterization/issues/E2E-F4-help-include-resolves-from-page.md): An included file in help text resolves images and nested includes from the page
+- [E2E-F5](../../characterization/issues/E2E-F5-included-file-reported-at-sidecar.md): A broken link or missing image in an included file is reported with the sidecar's path
+
+**Kept as pinned (`wontfix`):**
+
+- [CHF-43](../../characterization/issues/43-apicheck-docs-last-line.md): The api-check guide quotes Sphinx's last line wrongly for warnings only
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] Anything that could not be read fails the check with exit code 1, also a folder.
+- [ ] The reports are written in every case, also when the check fails.
+- [ ] If this PR slips past 1.0.0, CH-CONFIG-10 slips with it; the ticket of the release says so.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.

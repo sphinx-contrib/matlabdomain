@@ -1,0 +1,42 @@
+# 22: PR 21: The skill for moving from 0.x
+
+**What to build:** The second skill, `migrating-from-0x`, tells an agent how to move a project's docs from 0.x to 1.0, and brings the scripts that find what must change: the removed settings, the directives and roles that were renamed, and the dotted names that become MATLAB names or path references.
+
+Blocked by: 21 (PR 20).
+
+Status: ready-for-agent
+
+**Modules and their specs:** none; the skill is a folder of `skills`, whose command has the spec [`skills.command`](../../../sphinxcontrib/matlab/skills/command.md).
+
+**Estimated package lines:** 577.
+
+**Characterization scenarios it brings over and makes pass:** CH-SKILLS-01 to 06.
+
+**Upstream issues it closes:**
+
+- #73: Update or overhaul documentation. The docs were written PR by PR; it closes with the same merge.
+- #349: Modernize matlabdomain, the tracking issue of 1.0. It closes when `1.0-rc` merges into `master`, not with this PR alone.
+
+**Leaves red:** Nothing.
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [CHF-47](../../characterization/issues/47-skills-dest-is-a-file.md): scmd skills install with -d pointing at a file gives a raw traceback
+- [CHF-48](../../characterization/issues/48-skills-list-wraps-at-hyphens.md): scmd skills list breaks words at hyphens
+- [CHF-49](../../characterization/issues/49-skills-error-wording.md): scmd skills install error wording for unknown names and existing files
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] The skill's scripts are package data, not modules: the import contract does not see them and nothing imports them. They have tests of their own and count toward coverage as `big-update` counted them.
+- [ ] The skill names every removed option with its replacement, as ADR 0004 and the config table have them.
+- [ ] All 136 scenarios pass. `1.0-rc` is ready to be proposed as 1.0.0.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+**Notes:**
+
+- The 577 lines are the skill's scripts and text on `big-update`. This PR has no module of the package.

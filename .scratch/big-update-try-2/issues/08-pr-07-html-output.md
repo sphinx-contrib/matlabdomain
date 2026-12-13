@@ -1,0 +1,44 @@
+# 08: PR 7: Stable addresses, chooser pages and the inventory
+
+**What to build:** An HTML build gives every described object a stable address, writes a chooser page for a MATLAB name that several objects have, points the inventory and the "¶" links to these addresses, and serves an old page address through a small script. It writes a page again when what it links to moved, and removes the HTML of an API page whose source is gone. It never writes over a file it did not write.
+
+Blocked by: 07 (PR 6).
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`html_output`](../../../sphinxcontrib/matlab/html_output.md).
+
+**Estimated package lines:** 730.
+
+**Characterization scenarios it brings over and makes pass:** CH-NAMES-10; CH-REFS-03; CH-ANCHORS-04, 05, 06; CH-FAULT-03, 04.
+
+**Wiring:** `extension.setup_with` connects the six callbacks.
+
+**Upstream issues it closes:** none.
+
+**Leaves red:** Nothing.
+
+**Ready issues it resolves:**
+
+- [CHF-32](../../characterization/issues/32-incr-stale-stable-addresses.md): Turning matlab_stable_urls off leaves the old stable-address files in the output
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [E2E-F1](../../characterization/issues/E2E-F1-shadowed-name-without-chooser-silent.md): With chooser pages on, a name of several objects without a chooser page stays text silently
+- [CHF-25](../../characterization/issues/25-fault-empty-file-kind.md): mat.empty_code_file says "documented as a script" while autofunction documents a function
+
+**Kept as pinned (`wontfix`):**
+
+- [CHF-21](../../characterization/issues/21-anchors-non-ascii-encoding.md): Non-ASCII folder names are encoded three different ways
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] The files of an incremental build equal those of a clean build, byte for byte.
+- [ ] A file in the way of a file the build would write is an error, and nothing is written over.
+- [ ] With `matlab_stable_urls` off, an HTML build removes every file an earlier build wrote for the stable addresses.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.

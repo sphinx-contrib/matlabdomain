@@ -1,0 +1,38 @@
+# 13: PR 12: Links into other projects
+
+**What to build:** A `mat` role whose name no described object of the project has is looked up in the inventories that intersphinx loaded, by the same lookup order as in the project, and links to the other project's object or chooser page. `lib:name` and the `:external:` roles name one inventory. Names that match `matlab_external_names` stay quiet under `-n`.
+
+Blocked by: 05 (PR 4), 10 (PR 9). In the series it follows PR 11, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`external`](../../../sphinxcontrib/matlab/external.md).
+
+**Estimated package lines:** 230.
+
+**Characterization scenarios it brings over and makes pass:** CH-REFS-06, 07, 08.
+
+**Wiring:** `extension.setup_with` connects the two `missing-reference` callbacks and adds the post-transform.
+
+**Upstream issues it closes:** none.
+
+**Leaves red:** Nothing.
+
+**Ready issues it resolves:**
+
+- [CHF-13](../../characterization/issues/13-refs-folder-without-slash-intersphinx.md): :mat:folder: without a trailing slash resolves locally but not through intersphinx
+- [CHF-14](../../characterization/issues/14-refs-intersphinx-link-classes.md): Intersphinx links without their own text lose the xref classes
+- [E2E-F8](../../characterization/issues/E2E-F8-external-shadowed-name-silent.md): An :external: role to a shadowed name without a chooser entry is silent text
+- [G4-u](../../characterization/issues/G4-u-external-namespace-list-ignores-rules.md): Another project's mat.ambiguous for a namespace lists folders that are not that namespace
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] A lookup in an inventory gives what `resolution.resolve` gives on the same rows; one test compares them.
+- [ ] Inventories of a 0.x project and of a 1.0 project are both read.
+- [ ] The core is complete with this PR: 104 scenarios pass.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.

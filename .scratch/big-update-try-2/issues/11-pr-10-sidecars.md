@@ -1,0 +1,55 @@
+# 11: PR 10: Sidecar docs
+
+**What to build:** `mat:autosidecar` renders a reST or Markdown file that sits beside the code into a page, with a title, a section and a link target, and with warnings that name the sidecar doc's own file and line. Sidecar docs are kept out of Sphinx's own documents. MyST is needed only by a project that has Markdown sidecar docs.
+
+Blocked by: 06 (PR 5), 10 (PR 9). In the series it follows PR 9, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`sidecars`](../../../sphinxcontrib/matlab/sidecars.md).
+
+**Estimated package lines:** 480.
+
+**Characterization scenarios it brings over and makes pass:** CH-SIDECAR-01 to 07; CH-REFS-01, 02, 05; CH-ANCHORS-01, 02, 03, 07; CH-INCR-01 to 06.
+
+**Wiring:** `extension.setup_with` adds the directive and connects the exclusion and the heading slugs.
+
+**Upstream issues it closes:**
+
+- #147: Why is `parallel_read_safe` False? The extension is safe to read and write in parallel, and the `-j` scenario gives the output of a serial build.
+- #282: Use pickled environments to optimize build time. The index is kept between builds, and only the pages that used a changed file are read again.
+
+**Leaves red:** Nothing.
+
+**Ready issues it resolves:**
+
+- [CHF-33](../../characterization/issues/33-incr-sidecar-conf-warning.md): "is not a sidecar doc (see matlab_src_sidecar_suffixes)" when a conf.py is the cause
+- [CHF-34](../../characterization/issues/34-incr-autosidecar-page-not-reread.md): Adding a .m file does not re-read a page with a hand-written mat:autosidecar
+- [E2E-F5](../../characterization/issues/E2E-F5-included-file-reported-at-sidecar.md): A broken link or missing image in an included file is reported with the sidecar's path
+- [E2E-F6](../../characterization/issues/E2E-F6-conf-py-does-not-reread-autosidecar.md): Adding a conf.py to a folder does not re-read a page with a hand-written mat:autosidecar
+- [LOC-1](../../characterization/issues/LOC-1-rst-include-in-sidecar-wrong-line.md): Warnings in and after .. include:: in an .rst sidecar doc are reported at the wrong place
+- [LOC-2](../../characterization/issues/LOC-2-eval-rst-include-in-md-wrong-line.md): Warnings from .. include:: inside {eval-rst} in a Markdown sidecar doc are reported at the wrong place
+- [LOC-3](../../characterization/issues/LOC-3-myst-include-names-sidecar.md): A MyST warning in an {include}d Markdown file names the sidecar doc
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [CHF-17](../../characterization/issues/17-refs-sidecar-role-text-style.md): :mat:sidecar: renders its default title as inline and explicit text as literal
+- [CHF-32](../../characterization/issues/32-incr-stale-stable-addresses.md): Turning matlab_stable_urls off leaves the old stable-address files in the output
+
+**Kept as pinned (`wontfix`):**
+
+- [CHF-21](../../characterization/issues/21-anchors-non-ascii-encoding.md): Non-ASCII folder names are encoded three different ways
+- [CHF-35](../../characterization/issues/35-sidecar-rst-missing-link-silent.md): A reST link to a missing file in a sidecar doc is silent, even under -n
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] Importing the module does not import `myst_parser`.
+- [ ] The exclusion adds the same patterns in the same order for the same files, so an unchanged project does not make Sphinx read every page again.
+- [ ] The incremental and `-j` scenarios pass here, because their fixture has a sidecar page. 92 scenarios pass in all.
+- [ ] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
