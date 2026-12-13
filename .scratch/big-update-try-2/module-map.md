@@ -801,7 +801,7 @@ Notes on the order.
 
 **Reviews.** Decision 5 stands as it is: while a PR is under review, its successor is open as a draft stacked on it, and no more than that one. So the next PR has used an interface before the review of that interface ends. A later PR may change a merged module and its spec; its ticket says so.
 
-## 8. Decisions, flags and questions
+## 8. Decisions and flags
 
 ### Decided
 
@@ -813,6 +813,7 @@ The maintainer's answers to the questions of the first two drafts.
 4. **Reviews:** decision 5 stands. One draft is open ahead of the PR under review, and no more.
 5. **Open issues:** their triage waits. No open issue has to be decided before the specs (F7).
 6. **A file type may have two parts** (F3). ADR 0003 and decision 13 now say so.
+7. **A prototype is built before the specs** (F8). Its result is recorded below when it is done.
 
 ### Flags
 
@@ -855,7 +856,7 @@ The maintainer's answers to the questions of the first two drafts.
 - **CHF-11** (an `@` folder without a classdef). The index keeps a record for every class folder, with or without a classdef. If such a folder becomes a class later, that is a change in the `.m` file type, `index` and `objects`, not in the contract.
 - The other five stay inside one module: CHF-23, 28 and 31 (where help text is taken from) in `filetypes.m.parser`; CHF-10 (outputs in signatures) and CHF-38 (member order) in `documenters`.
 
-**F8. The first page scenario passes at PR 6.** The package folder replaces `matlab.py` in the foundation PR, so 0.x stops there. Hand-written directives come with PR 4 and auto directives with PR 6. So the foundation PR and PRs 2 to 5 are reviewed before a page has gone through their interfaces; whole modules in layer order allow nothing earlier. Until PR 6 the 100% gate rests on unit tests, though decision 17 puts end-to-end coverage first, and PR 0 holds every spec before any of the code has run. Two things limit the cost: the draft of the next PR has used an interface before its review ends (decision 5), and a later PR may change a merged module and its spec. A third is open: a prototype before the specs (the question below).
+**F8. The first page scenario passes at PR 6.** The package folder replaces `matlab.py` in the foundation PR, so 0.x stops there. Hand-written directives come with PR 4 and auto directives with PR 6. So the foundation PR and PRs 2 to 5 are reviewed before a page has gone through their interfaces; whole modules in layer order allow nothing earlier. Until PR 6 the 100% gate rests on unit tests, though decision 17 puts end-to-end coverage first, and PR 0 holds every spec before any of the code has run. Two things limit the cost: the draft of the next PR has used an interface before its review ends (decision 5), and a later PR may change a merged module and its spec. A third is decided: a throwaway prototype before the specs. A few hundred lines on a branch that is never merged take one file of a made-up file type from `setup()` through the index, the domain and one documenter into a page, build again after an edit, and build once with `-j 2`. It answers with running code four things this map only states: parts passed in by `setup()` work under Sphinx; the stored index is reused; a parse warning is reported once with `-j 2`; a folder listing can use documenters it was handed.
 
 **F9. Line counts are low, and seven modules are over the target.** The counts are `big-update`'s. There, 243 of 691 functions have no docstring and 85 of 1,157 parameters have a type; decision 16 asks for numpy docstrings and pyright in standard mode, and the map puts named dataclasses where tuples and dicts were. Expect a quarter to a third more lines, and so more PRs over 400 than the table shows. The modules that are over the target on their own stay whole: `filetypes.m.parser` (850), `domain` (850), `class_documenters` (800), `html_output` (730), `naming` (600), `quickstart.command` (600), `documenters` (550).
 
@@ -872,10 +873,6 @@ The maintainer's answers to the questions of the first two drafts.
 **F13. The duplicate skill script stays a copy.** The open item says only "duplicate `group_warnings.py`". A skill folder is copied as it is and must work alone, so the two skills each keep the file, and a test keeps the two identical, as on `big-update`.
 
 **F14. The wheel exclusion is in the foundation PR, not PR 0.** See section 6.
-
-### Question for you
-
-**A prototype before the specs (F8)?** A few hundred lines on a scratch branch that is never merged. One file of a made-up file type goes from `setup()` through the index, the domain and one documenter into a page; then it is built again after an edit, and once with `-j 2`. It answers with running code four things this map only states: parts passed in by `setup()` work under Sphinx; the stored index is reused; a parse warning is reported once with `-j 2`; a folder listing can use documenters it was handed. If one fails, the map changes before the specs are written against it. I recommend it.
 
 ## Appendix: how the known tangles go
 
