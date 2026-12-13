@@ -53,7 +53,7 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 | `author` | `Author names` | `GitState.author`, else `The <project> authors` | a text that is not blank |
 | `matlab_version` | `MATLAB release the code targets` | `Facts.version` | what `detect.matlab_version` accepts |
 | `group` | `API pages per namespace or per folder` | `namespace` | one of `apidoc.pages.GROUPS` |
-| `theme` | `HTML theme` | `furo` | a text that is not blank |
+| `theme` | `HTML theme` | `detect.suggested_theme`: `furo`, or `shibuya` for a project with more than 1,000 files | a text that is not blank |
 | `exclude` | `Folders and files not to document (patterns relative to ROOT, comma-separated)` | none | a list of patterns that `walk.normalize_pattern` accepts |
 | `markdown` | `Markdown pages with MyST` | `Facts.myst` | true or false |
 | `sidecars` | `Markdown notes next to the code as API pages (<n> found)` | true when `<n>` is not 0 | true or false |
@@ -65,6 +65,7 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 - A question is printed as `> <question> [<default>]: `, and the reply is read from stdin. An empty reply is the default. A reply that the check refuses prints `* <message>` and the question again.
 - A true or false default is shown as `Y/n` or `y/N`, and the reply is `y`, `yes`, `n` or `no` in any letter case. A list is shown joined with `, `, or as `none`, and typed with commas.
 - `sidecars` is asked only when `markdown` is true. `<n>` is the number of Markdown files next to the code: the sidecar docs of one `walk.walk`, with the suffix `.md`, the exclude patterns of the run and the docs folder as the source folder, whose folder holds a project file. When `markdown` is false, `sidecars` is false.
+- `theme` is asked after the index is built, because its default is `detect.suggested_theme(Inventory.files)`. An answer from the answers file is taken as it is, whatever the size of the project.
 - `napoleon_custom_sections` is asked after the index is built, and only when `Headings.sections` is not empty; else it is the empty list. The lines of `report.section_lines` come before the question, the default is shown as `Y/n`, and `n` gives the empty list.
 
 **The answers file** is TOML with any of the twelve keys. A value is checked as a reply is. `exclude` is a list of texts, and a pair of `napoleon_custom_sections` is a list of two texts.
@@ -78,11 +79,11 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 3. The docs folder must be below `ROOT` and not `ROOT` itself. It is in use when it exists, has no `conf.py`, and is a file or a folder with anything in it. Then the command prints `<docs> is in use: it has files but no conf.py.` and asks `> Sphinx source folder, relative to ROOT: ` until the reply is not empty, and checks that folder the same way; with `--quiet` it stops. A docs folder with a `conf.py` stops the run unless `--force` is given.
 4. `write.git_state(ROOT)`. A file of `write.OUTSIDE_FILES` with uncommitted changes stops the run; a dry run prints `Would stop: <the error's text>` and goes on.
 5. `detect.facts(ROOT)`.
-6. The questions up to `api_pages`.
+6. The questions up to `api_pages`, but for `theme`.
 7. The settings of the project: `walk.ProjectSettings` with the root `ROOT`; the exclude patterns `walk.DEFAULT_EXCLUDE`, then `Facts.submodules`, then the `exclude` answer, each through `walk.normalize_pattern`; the sidecar suffix `.md` when `sidecars` is true; the docs folder as the source folder; the `matlab_version` answer; no encoding and no value of a file type, so those are the defaults.
 8. Inside `command.count_warnings()`, with nothing suppressed:
    1. `index.build(settings, file_types)`, once. `index.warnings()` goes to `reporting.warn_all` with the default prefix.
-   2. `detect.survey`, `detect.napoleon_headings` and the last question; `detect.path_suggestions`.
+   2. `detect.inventory` and the `theme` question; `detect.survey`, `detect.napoleon_headings` and the last question; `detect.path_suggestions`.
    3. `write.render` of a `write.Context` made from the answers, the facts and the defaults. `copyright` is the year and the author. `install` is `write.pip_lines` for the guide; an editable install or one from a `file:` address is written there as the distribution's name alone, so the guide names no folder of this machine.
    4. The docs dependencies (below).
    5. The lines for git: `<docs>/_build/` in `ROOT/.gitignore`, also `<docs>/API/` when `api_pages` is `generate`, and `write.GITATTRIBUTES_LINE` in `ROOT/.gitattributes`. Only the lines of `write.missing_lines` are taken. In a git work tree they are added with `write.append_lines`; outside one, and in a dry run, they are only printed.
@@ -197,4 +198,4 @@ The module words no warning. It passes on, in this order: the warnings of the in
 | CH-QSTART-05 | The folder that a run wrote builds with `-n` and no warning. | As pinned. |
 | CH-QSTART-06 | Two files without read permission. | Changes with CHF-45 and CHF-46 (ready): each gives the index stage's `mat.parse_error` (`... cannot be read (Permission denied); it is left out of folder listings and API pages.`), with its location, in place of one `[scmd apidoc]` warning for the `.m` file alone; the warning for `helper` follows; the summary says `3 warnings`. |
 
-No scenario covers a question and its replies, a saved answers file, a bad answers file, the docs folder asked for again, `-o`, uncommitted changes, a uv project, a failing `uv add`, the lines added to `.gitignore` and `.gitattributes` in a git work tree, an interrupt, or the end of input at the save question. Unit tests cover them with replies queued for `input`, a temporary git repository and a made-up `uv`, as `tests/test_quickstart.py` does on `big-update`; one test runs `scmd apidoc --check` on the folder a run wrote.
+No scenario covers a question and its replies, a saved answers file, a bad answers file, the docs folder asked for again, `-o`, uncommitted changes, a uv project, a failing `uv add`, the lines added to `.gitignore` and `.gitattributes` in a git work tree, an interrupt, the end of input at the save question, or a project with more than `detect.LARGE_PROJECT_FILES` files. Unit tests cover them with replies queued for `input`, a temporary git repository and a made-up `uv`, as `tests/test_quickstart.py` does on `big-update`; one test runs `scmd apidoc --check` on the folder a run wrote.

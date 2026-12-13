@@ -14,7 +14,7 @@ Status: ready-for-agent
 - [ ] The import contract of the map's section 5 is in the PR as text, ready for `pyproject.toml`; import-linter itself starts with PR 1.
 - [ ] The architecture test runs its checks 1 to 3: the diagram's rows equal the contract's layers, the row arrows link each row to the next, and the dashed arrows go down.
 - [ ] The Markdown formatter deferred by #377 formats the specs, the glossary, the ADRs and the tickets in pre-commit.
-- [ ] This spec and the 22 tickets are in `.scratch/big-update-try-2/`.
+- [ ] This spec and the tickets are in `.scratch/big-update-try-2/`: 01 to 22, one for each PR of the series, and the two docs tickets 23 and 24 that follow it.
 - [ ] The upstream branch `1.0-rc` is cut from `master` just before this PR, and the PR targets it.
 - [ ] 0.x's tests pass unchanged.
 

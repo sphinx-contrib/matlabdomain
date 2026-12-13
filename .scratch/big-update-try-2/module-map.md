@@ -843,6 +843,10 @@ The maintainer's answers to the questions of the first two drafts.
 7. **A prototype was built before the specs** (F8). Its seven checks pass on Sphinx 9.2 and 8.0. It changed no layer, import or contract.
 8. **The cost of not keeping parsed objects is measured in PR 9** (F12).
 9. **Sphinx's class-based `Documenter`:** decision 26 stands. The rework comes when Sphinx changes it, not before, and nothing is posted on Sphinx's tracking issue.
+10. **The MATLAB code parser stays in the `.m` file type** (2026-12-13). Live scripts and the code of an app may need it some day; the design is adjusted then. MATLAB Function blocks of Simulink are never read for help text.
+11. **The pages `scmd apidoc` writes get nested toctrees** (2026-12-13, CHF-66). The pattern is settled before PR 13.
+12. **The quickstart suggests a theme by the project's size** (2026-12-13): `furo`, and `shibuya` above 1,000 files (`quickstart.detect`).
+13. **Two docs tickets follow the series** (2026-12-13): a page for large projects (23) and one on publishing a site (24).
 
 ### Changed by the specs
 
@@ -901,10 +905,11 @@ What the module specs decided differently from the outline above, or added to it
 - **Member:** an object inside the object a file defines, not only of a class.
 - Not changed yet: "Members follow after `.`" under **Path reference**. It is true for `.m`; Simulink's blocks would follow after `/`.
 
-**F7. Seven open issues touch specs, and none has to be triaged first.** CHF-10, 11, 19 and 38 are `needs-triage`; CHF-23, 28 and 31 are `needs-info`. None moves a module or an edge. Each spec states the behaviour the suite pins and the issue's recommendation, and marks the issue open. Two of them reach the foundation PR, so its specs keep the later choice inside a module:
+**F7. Eight open issues touch specs, and none has to be triaged first.** CHF-10, 11, 19, 38 and 66 are `needs-triage`; CHF-23, 28 and 31 are `needs-info`. None moves a module or an edge. Each spec states the behaviour the suite pins and the issue's recommendation, and marks the issue open. Two of them reach the foundation PR, so its specs keep the later choice inside a module:
 
 - **CHF-19** (a method and a file with one path reference, `Odd.m.m`). `parse_reference` stays a rule about the text alone. The index knows the files, so a collision is detected there, whatever is decided about it.
 - **CHF-11** (an `@` folder without a classdef). The index keeps a record for every class folder, with or without a classdef. If such a folder becomes a class later, that is a change in the `.m` file type, `index` and `objects`, not in the contract.
+- CHF-66 (nested toctrees in `scmd apidoc`) came after the sign-off. Its direction is decided, its pattern is settled before PR 13, and it stays inside `apidoc.pages` and the templates of `apidoc.command`.
 - The other five stay inside one module: CHF-23, 28 and 31 (where help text is taken from) in `filetypes.m.parser`; CHF-10 (outputs in signatures) and CHF-38 (member order) in `documenters`.
 
 **F8. The first page scenario passes at PR 6.** The package folder replaces `matlab.py` in the foundation PR, so 0.x stops there. Hand-written directives come with PR 4 and auto directives with PR 6. So the foundation PR and PRs 2 to 5 are reviewed before a page has gone through their interfaces; whole modules in layer order allow nothing earlier. Until PR 6 the 100% gate rests on unit tests, though decision 17 puts end-to-end coverage first, and PR 0 holds every spec before any of the code has run. Two things limit the cost: the draft of the next PR has used an interface before its review ends (decision 5), and a later PR may change a merged module and its spec. A third is done: a throwaway prototype, run before the specs.

@@ -12,7 +12,7 @@ Layer 16, in the package `quickstart`, whose `__init__.py` is empty. It is the l
 
 - Imports: `index`, `model`, `naming`; also only the standard library (`configparser`, `importlib.metadata`, `importlib.util`, `json`, `os`, `re`, `tomllib`, `urllib`).
 - Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. It does not import `subprocess`; the contract "Only quickstart.write runs other programs" checks it.
-- Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
+- Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`, the theme names and `LARGE_PROJECT_FILES`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
 - Calls at run time: nothing that is passed in. It calls no file type: it reads the records of a `ProjectIndex` and, for the survey, the files those records name.
 
 **Git.** The module reads one file of git, `ROOT/.gitmodules`, as text. Every fact that needs the `git` program (whether `ROOT` is in a work tree, the author's name, uncommitted changes) is `quickstart.write.git_state`'s, and `quickstart.command` hands it on. So "reads only" holds without `subprocess`.
@@ -116,6 +116,14 @@ def path_suggestions(
     index: ProjectIndex, path: ProjectPath | None
 ) -> tuple[str, ...]: ...
 def inventory(index: ProjectIndex) -> Inventory: ...
+
+
+DEFAULT_THEME = "furo"
+LARGE_PROJECT_THEME = "shibuya"
+LARGE_PROJECT_FILES = 1000
+
+
+def suggested_theme(files: int) -> str: ...
 ```
 
 **`survey`** reads each file of the index that has a **classification** and is text, once, and looks at its comment blocks.
@@ -151,6 +159,12 @@ def inventory(index: ProjectIndex) -> Inventory: ...
 
 On `big-update` the unreadable count was the files of an "unknown" type, and a file of another file type was never one; the namespaces were worked out from the paths of the named files, where `index.namespaces` now says what a namespace is.
 
+**`suggested_theme`** is the HTML theme the quickstart suggests for a project with `files` files, which is `Inventory.files`: `LARGE_PROJECT_THEME` above `LARGE_PROJECT_FILES`, else `DEFAULT_THEME`.
+
+- `furo` renders the whole site tree on every page, whatever its sidebar shows, and has no option against it. So the time of its HTML build grows with the square of the number of pages: about five minutes for 1,000 pages where a theme that collapses the tree takes half a minute.
+- `shibuya` looks much like it and stays near linear when it collapses the tree (`quickstart.write.THEME_OPTIONS`) and no toctree is wide.
+- The three names are data. A project may answer with any theme.
+
 ## Invariants
 
 - No function writes, renames or removes a file, runs a program, opens a connection or gives anything to a logger. `subprocess` is not imported.
@@ -182,4 +196,4 @@ The scenarios pass with `quickstart.command` (PR 19).
 | CH-QSTART-04 | No release named: `R2026a` with the note `the default; none is named`. No project path. Two duplicate names, `helper` and `thing`. A file that is no zip container. | Changes with CHF-45 (ready): that file has no classification, so it is in `left_out` and not in `counts`. `thing` stays a duplicate: both files are named `thing` by their own file types (FT1-R8). |
 | CH-QSTART-06 | Two files without read permission. | Changes with CHF-45 (ready): both are `unreadable`, whatever their file type. Changes with CHF-46 (ready): `thing` is no duplicate, because one of the two files has no classification. |
 
-No scenario covers a `.prj` project, `uv.lock` and `[tool.uv]`, the forms of an install, a release older than `R2024a`, a tie between releases, a malformed `.gitmodules` or `matlab.toml`, the not-callable and encoding lists, a heading that reads as a sentence, or a file that is not text. Unit tests cover them on temporary folders and on indexes built from small trees, as `tests/test_quickstart.py` does on `big-update`; the made-up file type of the test suite shows that the survey and the inventory need no change for another file type.
+No scenario covers a `.prj` project, `uv.lock` and `[tool.uv]`, the forms of an install, a release older than `R2024a`, a tie between releases, a malformed `.gitmodules` or `matlab.toml`, the not-callable and encoding lists, a heading that reads as a sentence, a file that is not text, or the theme of a large project. Unit tests cover them on temporary folders and on indexes built from small trees, as `tests/test_quickstart.py` does on `big-update`; the made-up file type of the test suite shows that the survey and the inventory need no change for another file type.

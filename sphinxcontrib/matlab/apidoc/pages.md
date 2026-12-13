@@ -142,6 +142,8 @@ A `ListedSidecar` holds the text of the sidecar doc's reference (`ref`) and its 
 
 Both groupings end with one root page, from `ROOT_TEMPLATE`, named `options.tocfile`. It lists the pages of every group, ranged pages included, in the order of the groups. Pages of single files and of sidecar docs are not on it; the page that lists them links to them. It is made also when nothing is listed; then it lists nothing.
 
+Open (CHF-66): this flat list is what `big-update` writes, and the scenarios pin it. The maintainer decided on 2026-12-13 that the toctrees are nested: a namespace page lists its child namespaces, a folder page its subfolders, and the root page only the top ones. The issue holds the proposed pattern and what is still open; it is settled before PR 13. Then the namespace and the folder template get a variable for the child pages, and this section names what the root page lists.
+
 ### What a template gets
 
 `NAMESPACE_TEMPLATE`, one page of a namespace:
@@ -216,9 +218,9 @@ Three things differ from `big-update`:
 
 | Scenario | What it shows of this module | Status |
 |---|---|---|
-| CH-APIDOC-01 | Namespace grouping: the pages `global`, `a`, `a.b`, `nmpkg` and the root page with Global first. Sections by `ObjectType.section`. Method files, `Contents.m` and private files are not listed; the files of `@Bad/` and `@OldStyle/`, which have no class file, are. Files without a MATLAB name are titled by path. `nm_shared` in two folders is listed by path, with one warning. | As pinned. |
-| CH-APIDOC-02 | Folder grouping: one page per folder with files, the root folder's `root`, class folders on the page of the folder above, Classes before Functions, no warning for `nm_shared`. `separate` in namespace grouping: one page per file, and each `docname` in a toctree. | As pinned. |
-| CH-APIDOC-05 | `private`: `private/nm_priv.m` and `@ApCls/private/ap_cls_helper.m` on Global, `+nmpkg/private/pk_priv.m` on `nmpkg`. `page_size = 4`: `global` to `global-4` with ranges in the titles, all on the root page. `maxdepth`. `tocfile = "global"`: the root page is `global` and Global is `~67lobal`. | As pinned. |
+| CH-APIDOC-01 | Namespace grouping: the pages `global`, `a`, `a.b`, `nmpkg` and the root page with Global first. Sections by `ObjectType.section`. Method files, `Contents.m` and private files are not listed; the files of `@Bad/` and `@OldStyle/`, which have no class file, are. Files without a MATLAB name are titled by path. `nm_shared` in two folders is listed by path, with one warning. | As pinned. Open (CHF-66): the root page lists only the top namespaces, and `a` lists `a.b`. |
+| CH-APIDOC-02 | Folder grouping: one page per folder with files, the root folder's `root`, class folders on the page of the folder above, Classes before Functions, no warning for `nm_shared`. `separate` in namespace grouping: one page per file, and each `docname` in a toctree. | As pinned. Open (CHF-66): a folder page lists its subfolders, and the root page only the top folders. |
+| CH-APIDOC-05 | `private`: `private/nm_priv.m` and `@ApCls/private/ap_cls_helper.m` on Global, `+nmpkg/private/pk_priv.m` on `nmpkg`. `page_size = 4`: `global` to `global-4` with ranges in the titles, all on the root page. `maxdepth`. `tocfile = "global"`: the root page is `global` and Global is `~67lobal`. | As pinned. Open (CHF-66): what the root page lists. |
 | CH-APIDOC-06 | Sidecar docs as items of their namespace's page, sorted by name without case, a README among them; a private file left out. | As pinned. |
 | CH-APIDOC-08 | `thing.m` and `thing.mlapp`: both listed, each under its own object type's section and directive, titled by path, with one warning. | As pinned. FT1-R8 (ready) leaves it: each file is named by its own file type, and both names are `thing`. Changes with CHF-41 (ready): in a build of the pages, a section titled by path keeps its implicit target. The page that is written stays as pinned; the name that collides with the title is the one `domain` gives the object's signature, so the change is `domain`'s. |
 | CH-APIDOC-09, CH-QSTART-06 | A file that cannot be read is left out. | Changes: the one warning is the index stage's `mat.parse_error`, with the text a build gives, in place of a `mat.apidoc` warning with a text of its own. |

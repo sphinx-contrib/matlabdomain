@@ -24,6 +24,7 @@ Status: ready-for-agent
 **Acceptance criteria:**
 
 - [ ] No target of the `Makefile` or of `make.bat` puts the doctrees into the HTML folder: `sphinx-build -M`, and `sphinx-autobuild` with `-d`.
+- [ ] For a project over `detect.LARGE_PROJECT_FILES` the report has the row about the theme, and a `conf.py` for `shibuya` has its `html_theme_options`.
 - [ ] `quickstart.report` imports no Sphinx.
 - [ ] `subprocess` is imported by `quickstart.write` alone; a contract checks it.
 - [ ] A file outside the docs folder with uncommitted changes is reported and not changed.

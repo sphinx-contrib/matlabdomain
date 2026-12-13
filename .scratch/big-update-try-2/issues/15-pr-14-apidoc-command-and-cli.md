@@ -26,6 +26,10 @@ Status: ready-for-agent
 - [CHF-41](../../characterization/issues/41-apidoc-dupnames-path-titles.md): apidoc sections titled by path get dupnames
 - [CHF-45](../../characterization/issues/45-qstart-bad-mlapp-counted-as-app.md): quickstart counts a malformed or unreadable .mlapp as an app, without a warning
 
+**Open issues it touches** (the spec keeps the pinned behaviour or states its choice, and gives a recommendation):
+
+- [CHF-66](../../characterization/issues/66-apidoc-flat-root-toctree.md): The root page of scmd apidoc is one flat toctree of every page. The direction is decided (nested toctrees); the pattern is settled before PR 13.
+
 **Acceptance criteria:**
 
 - [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.

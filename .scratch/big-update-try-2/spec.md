@@ -138,7 +138,7 @@ Maintaining the package:
 - **Clean break from 0.x.** Path references and `mat-` anchors replace dotted names, with no legacy anchors and no aliases.
 - **Sphinx's class-based `Documenter` stays** until Sphinx deprecates it. The documenters use a small, listed part of it and none of Sphinx's registry.
 - **Specs.** Each module has a spec beside it, left out of the wheel, and the spec is the authority for the module's interface. What has a spec section is public inside the package; helpers start with `_`. The package documents no public Python interface.
-- **Issues.** A snapshot records what `big-update` does. Where an issue marked ready says that is a defect, the spec states the intended behaviour and the PR that owns the module builds that. An issue marked `wontfix` is kept as pinned. Seven issues are open; each spec states the pinned behaviour and a recommendation, and none of them moves a module or an import.
+- **Issues.** A snapshot records what `big-update` does. Where an issue marked ready says that is a defect, the spec states the intended behaviour and the PR that owns the module builds that. An issue marked `wontfix` is kept as pinned. Eight issues are open; each spec states the pinned behaviour and a recommendation, and none of them moves a module or an import.
 - **Tooling.** Python 3.11 to 3.15 and Sphinx 8.0 or later. Ruff with the numpy docstring convention, pyright in standard mode, import-linter, and a Markdown formatter for the specs. tree-sitter and tree-sitter-matlab are pinned exactly.
 - **Build commands.** The doctree folder is never inside the folder that is published. Every build command in the docs, in the skills and in the files the tools write is `sphinx-build -M`, or names a doctree folder outside the output folder with `-d`; `sphinx-autobuild` always gets `-d`. One test reads those texts and fails on a command that does neither.
 - **Simulink is out of 1.0.0.** It stays on its own branch until it is one more file type. The contract has a place for what it needed there.
@@ -161,7 +161,7 @@ Maintaining the package:
 - 0.x compatibility: no legacy anchors, no aliases for removed directives, roles or options.
 - A rework of the documenters away from Sphinx's class-based `Documenter`.
 - Splitting large modules for their size.
-- The triage of the seven open issues, and any change to an issue marked `wontfix`.
+- The triage of the eight open issues, and any change to an issue marked `wontfix`.
 - Changes to `big-update` or to PR #373.
 - The release of 1.0.0 itself: it is proposed when the series is merged.
 - Upstream requests that `big-update` did not build either: documenting the source code of an app (#132), autosummary (#37, of which `scmd apidoc` answers a part), a MATLAB-style help format (#140), documenting `arguments` blocks (#265), `properties` blocks as sections (#260) and a matlab-help builder (#374).
@@ -174,5 +174,6 @@ Maintaining the package:
 - A later PR may change a merged module and its spec; its ticket says so.
 - The module specs decided some things differently from the signed-off map; the map's last section lists them.
 - The tickets name 28 open upstream issues that the series closes, each in the PR after which a user can build its reproducer, and four upstream PRs it supersedes. The list rests on `big-update`'s regression tests for upstream issues and its change log; no reproducer was built again for this spec.
+- Tickets 23 and 24 are outside the series: a page of the user guide for large projects and one on publishing a site. They are documentation, bring no scenario, and can be done after 1.0.0.
 - Each ticket's "Blocked by" names the tickets that really gate it. The series itself is linear: every PR is stacked on the one before.
 - MATLAB R2026b was used to settle where MATLAB takes help text from. The results are comments on issues 23, 28 and 31, whose status is still the maintainer's to set.

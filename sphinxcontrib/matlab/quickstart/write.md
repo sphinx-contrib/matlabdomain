@@ -90,6 +90,7 @@ What `conf.py` holds, in this order:
 | `napoleon_custom_sections` | only when `sections` is not empty: one line for each, under a comment that names `detect.SECTION_FILES` and explains `params_style` and an alias |
 | `myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]`, `myst_heading_anchors = 6` | only with `markdown` |
 | `html_theme`, `html_static_path = ["_static"]` | `theme` |
+| `html_theme_options` | only when `theme` is a key of `THEME_OPTIONS`: the options of that theme, under a comment that says why. For `shibuya`: `toctree_collapse` true and `toctree_maxdepth` 8, so that a page renders only the part of the site tree it is in. `detect.LARGE_PROJECT_THEME` is a key; a test keeps it one. |
 
 On `big-update` the commented lines imported a name, `DEFAULT_EXTERNAL_NAMES`, from the package and added to it. The package offers no name to import, so the lines list the defaults.
 
@@ -137,6 +138,7 @@ def append_lines(path: Path, lines: Sequence[str]) -> None: ...
 
 ```python
 BUILTIN_THEMES: frozenset[str]
+THEME_OPTIONS: Mapping[str, Mapping[str, object]]
 
 
 def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...]: ...

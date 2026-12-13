@@ -19,28 +19,30 @@ The maintainer accepted these on 2026-12-13, "for now". The specs state them; no
 
 - **Issues 23 and 28** say `needs-info`. They need a status before the parser commit of PR 1 (foundation commit 5). Issue 31 says `needs-info` too; MATLAB R2026b confirms what is pinned. The issues asked for R2025b; only R2026b was at hand.
 - **Issues 10, 11, 19 and 38** say `needs-triage`. Each spec that cites one gives the issue's recommendation. None blocks a PR before the one named in its ticket.
+- **Issue 66** says `needs-triage`: nested toctrees in `scmd apidoc`. The direction is decided; the pattern for deep and for wide levels is settled before PR 13 (below).
 - **The upstream issues in the tickets** are not verified (see below).
 
 ## Raised after the design
 
-Four points the maintainer raised on 2026-12-13, after the three steps. Subagents looked into each; what they found is in [notes/](notes/). Where a line says "waits", nothing was changed for it.
+Four points the maintainer raised on 2026-12-13, after the three steps, and what he decided the same day. Subagents looked into each; what they found is in [notes/](notes/).
 
 ### 1. Does the design take the roadmap into account?
 
-Mostly: each feature of the roadmap is an add or a small edit inside one module ([notes/roadmap-fit.md](notes/roadmap-fit.md)). One point is cheaper to settle before code exists.
+Yes: each feature of the roadmap is an add or a small edit inside one module ([notes/roadmap-fit.md](notes/roadmap-fit.md)).
 
-- **Waits: the MATLAB code parser belongs to the `.m` file type, and a file type may not import another.** A live script (`.mlx`), the code of an app (#132) and most likely a MATLAB Function block of Simulink hold MATLAB code. Recommended: the parser becomes a module of the core in layer 4 (it imports `model`, `naming` and tree-sitter), and `.m` becomes one module, `filetypes/m.py`, as `.mlapp` is. That changes the signed-off map (sections 1, 2, 4, 5, 6 and 7), two specs, the tree-sitter contract and the foundation ticket; the contract "the file type over its parser" goes.
-- **No change now, known for later:** a builder that wants no stable addresses needs a way to say so (`domain`); a new tool adds its rows to `config`; a second help format is a branch in `documenters`; a tool that runs another program needs a line in the `subprocess` contract.
+- **Decided: the MATLAB code parser stays in the `.m` file type.** A live script (`.mlx`) or the code of an app (#132) may need it some day, and the design is adjusted then: the parser moves to the core and the tree-sitter contract follows. MATLAB Function blocks of Simulink are never read for help text.
+- **Known for later, no change now:** a builder that wants no stable addresses needs a way to say so (`domain`); a new tool adds its rows to `config`; a second help format is a branch in `documenters`; a tool that runs another program needs a line in the `subprocess` contract.
 - **The roadmap's "builder" that writes `arguments` comments into source files has to be an `scmd` command** (decision 20). The roadmap page says "file-type registry"; the design has none. Both are reworded when the page comes over.
 - **Done:** `spec.md` names the rest of the roadmap under "Out of Scope".
 
 ### 2. Navigation and HTML build time
 
-The slow build is confirmed and measured ([notes/navigation-build-time.md](notes/navigation-build-time.md)). Its cause is a theme that renders the site tree on every page together with a wide toctree. It is not only a matter of the user's layout: the pages `scmd apidoc` writes and the theme `scmd quickstart` suggests are the slow case for a project with several hundred namespaces.
+The slow build is confirmed and measured ([notes/navigation-build-time.md](notes/navigation-build-time.md)). Its cause is a theme that renders the site tree on every page, together with a wide toctree. A theme that collapses the tree is linear only when every level is narrow.
 
-- **Waits: the root page of `scmd apidoc` is one flat toctree of every namespace page.** Recommended: a namespace page lists its child namespaces in a toctree of its own, and the root page lists only the top-level namespaces and Global; folder grouping does the same with subfolders. It changes `apidoc.pages`, the default templates of `apidoc.command` and the snapshot of every CH-APIDOC scenario that holds a root page (01, 02 and 05 at least), so it needs an issue that says why.
-- **Waits: `scmd quickstart` suggests `furo`,** which renders the whole tree on every page and has no option against it: 323 s for 1,000 pages where sphinx_rtd_theme took 24 s. Recommended: the suggestion depends on what the survey counted, and the report says why; about 1,000 files is where furo starts to hurt.
-- **Waits: a section of the user guide for large projects,** with the five practices of the notes. `toc_object_entries = False` is documented there, not written into `conf.py`: it takes the functions out of a page's own contents.
+- **Decided: the pages `scmd apidoc` writes get nested toctrees.** Issue [CHF-66](../characterization/issues/66-apidoc-flat-root-toctree.md) holds the decision, a proposed pattern for namespaces six and seven deep, and what is open. Its status is `needs-triage` until the pattern is settled, before PR 13. The specs of `apidoc.pages` and `apidoc.command` and tickets 14 and 15 mark it open.
+- **Decided: the quickstart suggests a theme by the project's size.** `furo` up to 1,000 files, `shibuya` above, with a row in the report that says why (`quickstart.detect`, `report`, `write`, `command`; tickets 18 to 20). No snapshot changes: no fixture is that large, and no scenario shows the questions.
+- **To look at: shibuya itself.** It is the one theme of furo's look that measured near linear, with `toctree_collapse` on and narrow levels. Nobody looked at a rendered page. The name is one constant.
+- **Decided: the problem with furo is documented, and the way of the Python standard library's documentation is the recommended layout for a large site** (no site tree in the sidebar, the tree in page bodies in narrow toctrees). Ticket [23](issues/23-docs-large-projects.md), a docs page after the series.
 
 ### 3. Doctrees outside the HTML folder
 
@@ -50,9 +52,7 @@ The make files the quickstart writes were right already. Some hand-written comma
 
 ### 4. Publishing a site
 
-Nothing about publishing exists but a Read the Docs snippet in the apidoc page. The facts for a recommendation (`ghp-import -n -p -f docs/_build/html`, why `.nojekyll`, a `.readthedocs.yaml` with uv) are in the same notes file.
-
-- **Waits, a later task:** a page of the user guide on GitHub Pages with `ghp-import` and on Read the Docs; a section in the `BUILDING_DOCS.md` the quickstart writes, which changes the snapshot of CH-QSTART-01; a step in the skill `setting-up-a-project`. The quickstart goes on writing no CI file. No ticket holds this yet.
+- **Decided: a note for the documentation, done later.** Ticket [24](issues/24-docs-publishing-a-site.md): a page of the user guide on GitHub Pages with `ghp-import` and on Read the Docs. The quickstart goes on writing no CI file. The facts are in the same notes file.
 
 ## Smaller choices in the specs
 
@@ -89,6 +89,6 @@ The checks were throwaway scripts and are not in the repository. What they compa
 
 - Each spec has the six sections of decision 14, and its "Imports" line equals the map's and names only lower layers.
 - A skeleton package with those imports and the contract of the map's section 5 passes import-linter: 12 contracts kept.
-- Each of the 136 scenarios is cited by a spec and is in exactly one ticket. Each of the 65 issues is cited by a spec; each of the 53 `ready-for-agent` issues is resolved by exactly one ticket.
+- Each of the 136 scenarios is cited by a spec and is in exactly one ticket. Each of the 65 issues is cited by a spec; each of the 53 `ready-for-agent` issues is resolved by exactly one ticket. Issue 66 came after these checks; the two apidoc specs and tickets 14 and 15 cite it.
 
 From PR 0 on the architecture test checks the diagram against the contract, and from PR 1 on import-linter checks the code.

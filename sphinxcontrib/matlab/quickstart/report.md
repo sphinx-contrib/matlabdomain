@@ -32,6 +32,7 @@ class Report:
     suggestions: tuple[str, ...]
     candidates: int
     matlab_version: str
+    theme: str
     markdown: bool
     sidecars: bool
     make: str  # "uv" or "plain"
@@ -45,7 +46,7 @@ def lines(report: Report, file_types: FileTypes) -> tuple[str, ...]: ...
 def section_lines(headings: Headings) -> tuple[str, ...]: ...
 ```
 
-`Report` is everything the report shows. `facts`, `survey`, `headings` and `suggestions` are `quickstart.detect`'s. `candidates` is the number of Markdown files next to the code. `matlab_version`, `markdown`, `sidecars`, `make` and `api_pages` are the answers of those names. `docs` is the docs folder relative to the **project root**, with `/`. `installed` says that the run added the docs dependencies with `uv add`.
+`Report` is everything the report shows. `facts`, `survey`, `headings` and `suggestions` are `quickstart.detect`'s. `candidates` is the number of Markdown files next to the code. `matlab_version`, `theme`, `markdown`, `sidecars`, `make` and `api_pages` are the answers of those names. `docs` is the docs folder relative to the **project root**, with `/`. `installed` says that the run added the docs dependencies with `uv add`.
 
 `lines` gives the report, one printed line per item, in four parts and then the next steps. It calls `detect.inventory(report.index)` once. `section_lines` gives what is shown before the question about `napoleon_custom_sections`.
 
@@ -85,6 +86,8 @@ On `big-update` the plural of `class` was a case in this module, and the other n
 | `and <n> more` | more than `LIMIT` duplicates; indented by four spaces |
 | `Not callable (<n>; documented by path): <list>` | there are such files |
 | `Not UTF-8 (<n>; they decode with a warning): <list>` | there are such files |
+| `HTML theme <theme>: suggested for a project of this size. furo renders the whole site tree on every page, and its build time grows with the square of the number of pages.` | more than `detect.LARGE_PROJECT_FILES` files, and `theme` is `detect.LARGE_PROJECT_THEME` |
+| `HTML theme furo renders the whole site tree on every page: with <n> file(s) the HTML build will be slow. <LARGE_PROJECT_THEME> is suggested for a project of this size.` | more than `detect.LARGE_PROJECT_FILES` files, and `theme` is `detect.DEFAULT_THEME` |
 
 - `<counts>` is `: ` and the counts of `Inventory.counts`, joined with `, `, in the order of `file_types.object_types()`; an object type without a file is left out. With the shipped file types that is functions, classes, scripts, apps. It is empty when no file has a classification.
 - `<unreadable>` is `, <n> unreadable` and `<left out>` is `, <n> left out`; each is left out when its number is 0. A file without a classification is in one of the two and in no count of an object type (CHF-45). `left out` is the word of the warning that the index stage gives for such a file.
@@ -156,4 +159,4 @@ The scenarios pass with `quickstart.command` (PR 19).
 | CH-QSTART-04 | No release named, the note after `matlab_version`, no project path, `Sidecar docs off`, the nouns `functions`, `classes`, `script`, `apps`, `namespaces`, two duplicate names, `Help headings:` with `none`. | Changes with CHF-45 (ready): the file that is no zip container is not an app; the row reads `10 files indexed: 4 functions, 2 classes, 1 script, 2 apps, 1 left out; 2 namespaces`. The duplicates are as pinned. |
 | CH-QSTART-06 | Two files without read permission. | Changes with CHF-45 (ready): `9 files indexed: 3 functions, 2 classes, 1 script, 1 app, 2 unreadable; 2 namespaces`. Changes with CHF-46 (ready): `Duplicate MATLAB names (1; ...)` lists `helper` only. |
 
-No scenario covers a uv project, `installed`, `api_pages` of `generate`, a list longer than `LIMIT`, more than `LIMIT` duplicates, the not-callable and encoding rows, an index without files, an editable install, or `section_lines`. Unit tests give `lines` a `Report` made by hand for each row of the tables above, as `tests/test_quickstart.py` does on `big-update`, and the made-up file type of the test suite shows its own noun and plural in the first inventory row.
+No scenario covers a uv project, `installed`, `api_pages` of `generate`, a list longer than `LIMIT`, more than `LIMIT` duplicates, the not-callable and encoding rows, an index without files, an editable install, the two rows about the theme, or `section_lines`. Unit tests give `lines` a `Report` made by hand for each row of the tables above, as `tests/test_quickstart.py` does on `big-update`, and the made-up file type of the test suite shows its own noun and plural in the first inventory row.

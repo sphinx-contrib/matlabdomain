@@ -22,7 +22,9 @@ The subagent read the interface sections of `config`, `html_output`, `help_text`
 
 ## What is not a plain add
 
-**A. The MATLAB code parser belongs to the `.m` file type.** The map says a project part imports no other file type, and two contracts check it: "File types do not import each other" and "Only the .m parser imports tree-sitter". A live script, the code of an app and, most likely, a MATLAB Function block of Simulink hold MATLAB code that the same parser should read. With the parser in `filetypes.m` they cannot use it. If the parser were a module of the core in layer 4 (it imports `model`, `naming` and tree-sitter), every file type could. Today that is a rename in the map, the contracts, two specs and the foundation ticket. After PR 1 it is moving 850 lines, their tests and three contracts.
+**A. The MATLAB code parser belongs to the `.m` file type.** The map says a project part imports no other file type, and two contracts check it: "File types do not import each other" and "Only the .m parser imports tree-sitter". A live script, the code of an app and, most likely, a MATLAB Function block of Simulink hold MATLAB code that the same parser should read. With the parser in `filetypes.m` they cannot use it. If the parser were a module of the core in layer 4 (it imports `model`, `naming` and tree-sitter), every file type could. Today that is a rename in the map, the contracts, two specs and the foundation ticket. After PR 1 it is moving one module, its tests and three contracts.
+
+Decided by the maintainer on 2026-12-13: no change. Live scripts and app code may come some day, and the design is adjusted then. MATLAB Function blocks are never read for help text.
 
 **B. Every HTML builder writes stable addresses.** `domain.writes_stable_addresses` is "`matlab_stable_urls` and an `.html` builder". The `matlab-help` builder wants none. A builder could opt out with a class attribute, so that `domain` names no tool. One sentence, as cheap later.
 

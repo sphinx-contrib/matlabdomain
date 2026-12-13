@@ -30,6 +30,7 @@ Status: ready-for-agent
 - [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
 - [ ] A first build of the written docs folder succeeds without a warning of the package on each fixture.
 - [ ] The index is built once in a run and the API pages are written from that index.
+- [ ] The `theme` question comes after the index is built, with `detect.suggested_theme` as its default.
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.

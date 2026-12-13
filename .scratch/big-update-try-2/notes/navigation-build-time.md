@@ -78,6 +78,35 @@ Each cell is wall time / read / write in seconds. Growth is the slope of wall ti
 - `scmd quickstart` suggests `furo` (`quickstart/command.md`).
 - So a project with several hundred namespaces gets layout C on furo, and layout A with `separate`: the slow case.
 
+## Themes that look like furo
+
+A second run of 2026-12-13, for the question whether a theme of furo's look stays near linear. Same harness. Layout D here is the same pages as a namespace tree six levels deep, each namespace with about 4 child namespaces. Rows marked * ran on a quiet machine; the others ran beside 16 to 22 builds and are 20 to 40% slow.
+
+| Theme and options | Layout | K=50 | K=100 | K=200 | K=400 | Growth | MB |
+|---|---|---|---|---|---|---|---|
+| furo, navigation taken out of `html_sidebars` | A | 105 | 393 | | | 1.9 | 24 |
+| furo with sphinx-remove-toctrees, file pages removed | A | 11 | 30 | 65 | 291 | 1.5, 2.2 at the end | 278 |
+| furo, file pages `:orphan:` and linked with `:doc:` | A | 11 | 29 | | | 1.4 | 34 |
+| shibuya, default | A | 65 | 320 | | | 2.3 | 136 |
+| shibuya, `toctree_collapse`, depth 2 | A | 14 | 25 | 81 | 344 | 1.6, 2.1 at the end | 254 |
+| shibuya, `toctree_collapse`, depth 2 * | B | | 16 | | 72 | 1.1 | 83 |
+| shibuya, `toctree_collapse`, depth 8 * | D | | 18 | | 84 | 1.1 | 101 |
+| sphinxawesome-theme | A | 119 | 424 | | | 1.8 | 195 |
+| sphinx-nefertiti | A | 89 | 321 | | | 1.9 | 145 |
+| sphinx-breeze-theme | A | 90 | 265 | | | 1.6 | 87 |
+| piccolo-theme | A | 12 | 27 | 78 | 350 | 1.6, 2.2 at the end | 284 |
+| piccolo-theme * | B | | 16 | | 75 | 1.1 | 116 |
+| sphinx-immaterial | B | 20 | 39 | 64 | 193 | 1.1, 1.6 at the end | 208 |
+| sphinx-immaterial, `globaltoc_collapse` * | B | | 27 | | 131 | 1.2 | 208 |
+| pydata-sphinx-theme * | A | | 16 | | 83 | 1.2 | 548 |
+
+- **A theme that collapses is linear only when every level of the tree is narrow.** Sphinx still goes through every entry of each toctree on the way to the page. Layout A, with K namespaces in the root toctree, is quadratic in every such theme; B and D are near linear.
+- **furo cannot be made linear by a supported setting.** It builds the whole tree for every page whatever the sidebar shows, and keeps nothing between pages. Taking the file pages out of the tree makes it about ten times faster and still quadratic, and those pages are then never shown in the left tree.
+- **shibuya** (2026.7.12) renders the tree on every page without keeping it. Its default is quadratic. With `html_theme_options = {"toctree_collapse": True, "toctree_maxdepth": 8}` and narrow levels it took 72 to 84 s for about 4,400 pages. With depth 8 the left tree opens the chain of parent namespaces and marks the page, and a line of parent links shows the whole path.
+- **piccolo-theme** collapses to depth 3 and has no line of parent links: a deeper page is not in its sidebar.
+- sphinxawesome-theme and sphinx-nefertiti fix `collapse=False`. sphinx-breeze-theme builds the whole tree for its header. sphinx-immaterial needs `globaltoc_collapse` and looks like Material, not like furo.
+- No rendered page was looked at: how like furo shibuya is rests on its HTML structure and its own description.
+
 ## Not measured
 
 - Pages with `mat:auto` directives and members; a namespace hierarchy as such (layout B stands for it).
