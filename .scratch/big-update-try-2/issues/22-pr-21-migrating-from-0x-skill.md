@@ -30,6 +30,7 @@ Status: ready-for-agent
 - [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
 - [ ] The skill's scripts are package data, not modules: the import contract does not see them and nothing imports them. They have tests of their own and count toward coverage as `big-update` counted them.
 - [ ] The skill names every removed option with its replacement, as ADR 0004 and the config table have them.
+- [ ] The skill's build commands keep the doctrees out of the HTML folder. On `big-update` step 9 used `sphinx-build -b html` and step 12 `sphinx-autobuild` without `-d` ([notes](../notes/build-commands-and-publishing.md)).
 - [ ] All 136 scenarios pass. `1.0-rc` is ready to be proposed as 1.0.0.
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.

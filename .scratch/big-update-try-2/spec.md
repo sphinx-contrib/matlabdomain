@@ -140,6 +140,7 @@ Maintaining the package:
 - **Specs.** Each module has a spec beside it, left out of the wheel, and the spec is the authority for the module's interface. What has a spec section is public inside the package; helpers start with `_`. The package documents no public Python interface.
 - **Issues.** A snapshot records what `big-update` does. Where an issue marked ready says that is a defect, the spec states the intended behaviour and the PR that owns the module builds that. An issue marked `wontfix` is kept as pinned. Seven issues are open; each spec states the pinned behaviour and a recommendation, and none of them moves a module or an import.
 - **Tooling.** Python 3.11 to 3.15 and Sphinx 8.0 or later. Ruff with the numpy docstring convention, pyright in standard mode, import-linter, and a Markdown formatter for the specs. tree-sitter and tree-sitter-matlab are pinned exactly.
+- **Build commands.** The doctree folder is never inside the folder that is published. Every build command in the docs, in the skills and in the files the tools write is `sphinx-build -M`, or names a doctree folder outside the output folder with `-d`; `sphinx-autobuild` always gets `-d`. One test reads those texts and fails on a command that does neither.
 - **Simulink is out of 1.0.0.** It stays on its own branch until it is one more file type. The contract has a place for what it needed there.
 
 ## Testing Decisions
@@ -164,6 +165,7 @@ Maintaining the package:
 - Changes to `big-update` or to PR #373.
 - The release of 1.0.0 itself: it is proposed when the series is merged.
 - Upstream requests that `big-update` did not build either: documenting the source code of an app (#132), autosummary (#37, of which `scmd apidoc` answers a part), a MATLAB-style help format (#140), documenting `arguments` blocks (#265), `properties` blocks as sections (#260) and a matlab-help builder (#374).
+- The rest of the roadmap page of `big-update`: Simscape components (#371), live scripts (#372), `Contents.m` as the description of its folder (#363), MATLAB releases before R2024a (#365), a parser that knows the release (#366) and P-code (#367). [notes/roadmap-fit.md](notes/roadmap-fit.md) says where each would land in the design.
 
 ## Further Notes
 

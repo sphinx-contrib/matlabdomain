@@ -22,4 +22,4 @@ Status: ready-for-agent
 
 - Package lines: 0.
 - The specs stay out of the wheel from PR 1 on (decision 14). A wheel built from this PR alone would hold them; this PR is not released.
-- Open for the maintainer before PR 1: the status of issues 23, 28 and 31, whose specs follow what MATLAB R2026b does; and the points the specs changed against the signed-off map, listed in the map's last section.
+- Open for the maintainer before PR 1: the status of issues 23, 28 and 31, whose specs follow what MATLAB R2026b does; and the points the specs changed against the signed-off map, listed in the map's last section. [open-points.md](../open-points.md) has the whole list: what he accepted for now, what is open and what was not verified.
