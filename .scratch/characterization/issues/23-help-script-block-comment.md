@@ -16,3 +16,5 @@ A script whose first comment is `%{ … %}` (with or without code after it) gets
 ## Comments
 
 Triage 2026-12-12 (planning session; the maintainer may revise): check in MATLAB. What `help` shows for a script starting with `%{ ... %}`; check in R2025b.
+
+Checked 2026-12-13 in MATLAB R2026b Update 1 (R2025b is not installed; the status is left for the maintainer): `help` of a script that starts with `%{ ... %}`, with or without code after the block, shows `{` alone, as it does for a function. So the user guide is right and the pinned behaviour is not MATLAB's. Also seen: `help` shows nothing for a script whose first comment follows code; `big-update` takes that comment as the script's help, and no issue covers it.

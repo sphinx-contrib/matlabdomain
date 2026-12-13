@@ -1,0 +1,172 @@
+# `output_names`
+
+## Purpose
+
+The names of what the package writes: the names of **API pages**, and the **stable addresses** `mat/ref/...` and `mat/name/...`. Both are file names made from **path references** and **MATLAB names**, which may hold any character, so both use one escape rule and one set of rules for names that would collide in a folder.
+
+The module hides those rules. `domain` links to **chooser pages**, `html_output` writes the address files, `apidoc` names pages and `external` reads addresses from inventories; they get the same name for the same thing here and need not know each other. It is pure: it reads no file and gives the same names on every system.
+
+## Layer and imports
+
+Layer 2.
+
+- Imports: `naming`; also the standard library (`urllib.parse`).
+- Imports no Sphinx and no docutils.
+- Called by: `domain`, `external`, `html_output`, `apidoc.pages`, `apidoc.command`.
+- Calls at run time: nothing that is passed in.
+
+It takes a parsed `naming.PathReference` and splits no text. It reads the fields `folders`, `file`, `member`, `separator` and `namespace` of one, and `stem` and `extension` of a sidecar doc's. The **last segment** of a reference is its file's name, and for a **member** the separator and the member key after it (`Circle.m.area`). The root and a folder have none. A namespace reference (`+a/+b`) has its last folder as its last segment and the folders before it as its folders. So the folders and the last segment are the reference's text, and two references with one text get one name.
+
+## Public interface
+
+### The rules
+
+**A segment** (a folder name, a last segment, a MATLAB name) is escaped in three steps.
+
+1. The characters `A-Z a-z 0-9 _ . + @ -` stay. Every other character, `~` included, becomes `~XX` for each byte of its UTF-8 form, with upper-case hex digits. `/` in a member key or a name is such a character.
+2. If the result up to its first `.` is a Windows device name in any letter case (`CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9`, `LPT0` to `LPT9`), its first character is escaped.
+3. A `.` at the end is escaped.
+
+| Segment | Escaped |
+|---|---|
+| `+pkg`, `@Cls`, `Cls.m.area`, `a_b-c.d` | unchanged |
+| `my folder` | `my~20folder` |
+| `données` | `donn~C3~A9es` |
+| `~x` | `~7Ex` |
+| `50%#` | `50~25~23` |
+| `lib.slx/Group/Gain` | `lib.slx~2FGroup~2FGain` |
+| `aux`, `AUX.m`, `com1.m.rst`, `Lpt9` | `~61ux`, `~41UX.m`, `~63om1.m.rst`, `~4Cpt9` |
+| `COM10`, `auxiliary` | unchanged |
+| `x.`, `nul.` | `x~2E`, `~6Eul~2E` |
+
+**Siblings.** The names form a tree of output folders: each folder name is a folder in the output, and each last segment is a page in its folder. Every output folder also has a page of its own, named below. A page's file is its name with the suffix of the output: `.rst` for API pages, `.html` for addresses. In each output folder, after the segments are escaped, these rules run in this order:
+
+4. A folder whose name starts with `_` gets that `_` escaped: `_util/` is `~5Futil/`. A page keeps it.
+5. A folder named exactly like the file of a sibling page gets its last `.` escaped: beside the page `guide-md`, the folder `guide-md.rst/` is `guide-md~2Erst/`.
+6. Siblings whose file-system names (a folder's name, a page's file) are equal in lower case (`str.lower`), to each other or to the file of the folder's own page, each get every upper-case ASCII letter escaped: `Utils/` and `utils/` are `~55tils/` and `utils/`.
+7. A sibling that still equals the file of the folder's own page in lower case gets its first character escaped: `index` is `~69ndex`.
+
+### API pages
+
+```python
+@dataclass(frozen=True)
+class Collision:
+    folder: str
+    names: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PageNames:
+    names: dict[PathReference, str]
+    collisions: tuple[Collision, ...]
+
+
+def api_page_names(
+    references: Iterable[PathReference],
+    sidecars: Iterable[PathReference] = (),
+    *,
+    tocfile: str = "index",
+) -> PageNames: ...
+```
+
+The names of pages that mirror the folder tree, for folder grouping and for one page per file. A name is a Sphinx document name relative to the output folder: `/` between parts, no suffix.
+
+- A folder `a/+p/` is `a/+p/index`. A file `a/+p/Cls.m` is `a/+p/Cls.m`.
+- A **sidecar doc** `a/guide.md` is the page `a/guide-md`: its `stem`, `-`, and its `extension` without the dot, so the name keeps no suffix that a toctree would drop. That name is its last segment.
+- An output folder's own page is `index`; at the top it is `tocfile`.
+- The root folder `./` is `root`, or `~72oot` when `tocfile` is `root` in any letter case. It takes no part in the sibling rules.
+- `collisions`: one entry for each group that rule 5 or 6 changed, sorted. `folder` is the output folder, `""` at the top. `names` are the group's names as they are in the project, sorted, a folder's with `/` at its end.
+
+```python
+def namespace_page_names(
+    namespaces: Iterable[str | None],
+    *,
+    tocfile: str = "index",
+    taken: Collection[str] = (),
+) -> dict[str | None, str]: ...
+```
+
+The names of the pages of namespace grouping, all at the top of the output folder. `None` is the **global namespace**; its page is `global`, which no namespace can be called. A **namespace** `a.b` is that name escaped as one segment: `a.b`. Then, in this order: names that are equal in lower case each get every upper-case ASCII letter escaped; a name that in lower case is `tocfile` in lower case, or is in `taken`, gets its first character escaped. `taken` holds the lower-case names of other pages at the top, the pages of single files. With `tocfile = "global"`, the global namespace's page is `~67lobal`.
+
+```python
+def ranged_page_name(name: str, number: int) -> str: ...
+```
+
+The name of one page of a split page: `name` for `number` 1, `<name>-<number>` from 2 on (`global-2`, `a/index-3`).
+
+### Stable addresses
+
+```python
+STABLE_FOLDER = "mat"
+
+
+def ref_addresses(references: Iterable[PathReference]) -> dict[PathReference, str]: ...
+
+
+def name_addresses(names: Iterable[str]) -> dict[str, str]: ...
+```
+
+The address file of each reference and of each MATLAB name: a path below the HTML output folder, with `/`.
+
+- A reference is `mat/ref/<folders>/<last segment>.html`. A folder is `mat/ref/<folders>/index.html`, and the root folder `mat/ref/index.html`. The own page of every output folder is `index`.
+- A name is `mat/name/<name>.html`, the name as one segment. The names are siblings in one folder whose own page is `index`.
+- The sibling rules need all references, or all names, of the build at once. So these take the whole set, and every caller passes the same set: the **objects** the pages describe.
+
+| Reference or name | Address |
+|---|---|
+| `tools/` | `mat/ref/tools/index.html` |
+| `+shapes` (a namespace reference) | `mat/ref/+shapes.html` |
+| `+shapes/Circle.m.area` | `mat/ref/+shapes/Circle.m.area.html` |
+| `my folder/spaced.m` | `mat/ref/my~20folder/spaced.m.html` |
+| `Manual` beside `manual` | `mat/ref/~4Danual.html`, `mat/ref/manual.html` |
+| the name `shapes.Circle.area` | `mat/name/shapes.Circle.area.html` |
+| the name `index` | `mat/name/~69ndex.html` |
+
+```python
+def address_uri(address: str) -> str: ...
+```
+
+The address as a relative URL, for an inventory and for links: `urllib.parse.quote(address)`. Of the characters an address can hold, only `+` and `@` change, to `%2B` and `%40`: `mat/ref/%2Bshapes/Circle.m.html`.
+
+```python
+def is_name_address(uri: str) -> bool: ...
+```
+
+True when the path of the URL `uri` holds `/mat/name/`, with a `/` put in front of the path first. An inventory entry at such an address stands for a MATLAB name that several objects have. `https://x.org/docs/mat/name/helper.html` and `mat/name/helper.html` are; `mat/ref/a/helper.m.html` and `x.html?to=/mat/name/` are not.
+
+## Invariants
+
+- A name holds only `A-Z a-z 0-9 _ . + @ - ~` and `/`. Each is safe in a file name on every supported system, in a URL path and in an HTML id.
+- Inputs with different texts get different names. Escaping a segment can be undone, because `~` is escaped.
+- Among the names that the sibling rules give in one result, no two files are equal in lower case, and no output folder is equal in lower case to a file.
+- A result has exactly the inputs as keys and does not depend on their order.
+- A name depends on the text of its reference and on the references it collides with, and on nothing else. A reference keeps its name when others are added, unless it or one of its folders collides with one of them.
+- Two references with one text get one name: the method `m` of `Odd.m` and the file `Odd.m.m` (CHF-19).
+- No segment of a name is a Windows device name, ends in `.` or, for a folder, starts with `_`.
+- The same on every operating system. Nothing is read from disk and nothing is kept between calls.
+
+## Errors and warnings
+
+This module raises no exception of its own and gives no warning. `ranged_page_name` expects a `number` of 1 or more.
+
+`apidoc.command` reports each `Collision` as one `mat.apidoc` warning; its spec holds the text. For stable addresses the same rules run and nothing is reported.
+
+`~XX` is the form for file names, and `address_uri` the form for URLs. The **anchor** of an object, `naming.anchor`, has a third form, which keeps characters that are not ASCII. The three are meant to differ (CHF-21).
+
+## Scenarios
+
+| Scenario | What it shows of this module | Status |
+|---|---|---|
+| CH-ANCHORS-02 | The address files of a build: folders, files, members and a namespace object under `mat/ref/`, MATLAB names under `mat/name/`. | As pinned. |
+| CH-ANCHORS-07 | `my folder/` and `données/` in addresses as `~20` and `~C3~A9`; `+shapes/` and `@Box/` in inventory URIs as `%2B` and `%40`. | Stays (CHF-21, wontfix). |
+| CH-NAMES-08 | The addresses of folders: `mat/ref/donn~C3~A9es/index.html`. | As pinned. |
+| CH-FAULT-08 | A file name that is not ASCII: `mat/ref/caf~C3~A9.m.html`. | As pinned. |
+| CH-CONFIG-08 | Two references that differ only by case, `Manual` and `manual`: `mat/ref/~4Danual.html` and `mat/ref/manual.html`. | As pinned. |
+| CH-ANCHORS-04, CH-ANCHORS-05 | The chooser page of the name `helper` is at `mat/name/helper.html`, in the link and in the inventory. | As pinned. |
+| CH-ANCHORS-08 | A method and a file whose references read the same get one address, `mat/ref/Odd.m.m.html`. | Open (CHF-19): pinned behaviour: one address for both, and the file is never documented; recommendation: keep the reference format and warn about the collision, which `index` detects. This module stays as it is either way. |
+| CH-REFS-08 | `is_name_address`: an inventory entry at `mat/name/...` is another project's chooser page. | As pinned. |
+| CH-APIDOC-01 | Namespace grouping: the pages `global`, `a`, `a.b`, `nmpkg`. | As pinned. |
+| CH-APIDOC-02 | Folder grouping: pages that mirror the folder tree, `donn~C3~A9es/index`, `my~20folder/index`, the root folder's `root`; one page per file, `my~20folder/nm_spaced.m`. | As pinned. |
+| CH-APIDOC-05 | Split pages `global-2` to `global-4`; with `tocfile = "global"` the global namespace's page is `~67lobal`. | As pinned. |
+
+No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page, a member key with `/`, or `taken`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants.

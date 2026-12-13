@@ -1,0 +1,105 @@
+# `reporting`
+
+## Purpose
+
+The one place a `mat.*` warning is given to Sphinx's logger. It turns a `model.ProjectWarning` into one log record with Sphinx's type `mat`, the warning's subtype, a location and a prefix that names the package.
+
+It hides how Sphinx reads a location, how `suppress_warnings` matches a record, and what makes a record one that `suppress_warnings` cannot hide. It words no warning: the text is its producer's.
+
+## Layer and imports
+
+Layer 5.
+
+- Imports: `model`; also `sphinx.util.logging`.
+- It is the one module of layers 1 to 7 that imports Sphinx. It needs no Sphinx application and no config: it only calls a logger that `sphinx.util.logging.getLogger` gives.
+- Called by: `config`, `domain`, `embedded`, `documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `apidoc.command` and `quickstart.command`. `command` imports it and calls nothing of it: `command.count_warnings` prints the records made here.
+- Calls at run time: nothing it does not import.
+
+Which callback reports which warning, so that each is reported once, is the map's table "Where a warning goes" and the callers' rule. This module reports what it is given.
+
+## Public interface
+
+```python
+PREFIX = "[sphinxcontrib-matlabdomain]"
+ERROR_SUBTYPES: frozenset[str]  # {"folder_name"}
+```
+
+`PREFIX` is what a message starts with unless the caller names another prefix. `ERROR_SUBTYPES` holds the subtypes that are errors, not warnings. A `ProjectWarning` has no level, so the subtype is how one is known.
+
+```python
+def warn(
+    warning: ProjectWarning, *, prefix: str = PREFIX, error: bool = False
+) -> None: ...
+def warn_all(warnings: Iterable[ProjectWarning], *, prefix: str = PREFIX) -> None: ...
+```
+
+`warn` gives one record to Sphinx's logger. `warn_all` calls `warn` for each warning, in the order given.
+
+**Message.** `<prefix> <message>`, with one space. The message is given to the logger as an argument, so a `%` in it is printed as written. `reporting` adds the prefix; no producer writes one. A build uses `PREFIX` for every warning, and a command uses it for the warnings of the index stage. A command passes its own prefix for the warnings it words itself and for the `mat.config` warnings it reports: `scmd apidoc` passes `[scmd apidoc]`.
+
+**Type and subtype.** The record has `type="mat"` and `subtype=warning.subtype`. So Sphinx prints ` [mat.<subtype>]` after the message, and `suppress_warnings = ["mat.<subtype>"]` or `["mat"]` hides it.
+
+**Level.** Warning level. Error level when `error` is true or the subtype is in `ERROR_SUBTYPES`; Sphinx then prints `ERROR:` in place of `WARNING:`. `api_check.builder` passes `error=True` for a finding of an error rule. The level changes that word and nothing else: the exit status is the builder's or the command's.
+
+**Location.** A text, never a node or a docname.
+
+| The warning has | Location |
+|---|---|
+| `path` and `line` | `<path>:<line>` |
+| `path`, no `line` | `<path>:1` |
+| no `path` | none |
+
+`<path>` is `warning.path` as given, with `/` between its parts on every system (`Path.as_posix()`). It is absolute and is not made relative to anything, and it is not resolved, so a link stays the name the walk gave it. A whole file and a folder have line 1. A text with a colon is the one form Sphinx prints as written; it reads a text without a colon as a docname.
+
+**A warning that cannot be hidden.** A warning whose subtype is in `ERROR_SUBTYPES` is given without `type` and `subtype`, and its message ends in ` [mat.<subtype>]`, which `reporting` writes. Sphinx's rule matches a record by its type and subtype, so `suppress_warnings` does not hide it, in a build and inside `command.count_warnings` alike (CHF-07, ready). The printed line is the same as for any other record.
+
+**In a command.** A command has no Sphinx application. It calls `warn` and `warn_all` inside `command.count_warnings`, which prints, hides and counts the records. `reporting` does nothing else for a command.
+
+On `big-update` every producer typed the prefix into its message and built the location itself, and a warning about a whole file had no location (CHF-22, ready).
+
+## Invariants
+
+- One call of `warn` gives exactly one record. Nothing is dropped, joined, sorted or reported once only: two equal warnings give two records.
+- The module keeps no state and reads and writes no file.
+- A location is either absent or ends in `:<line>` with a line of 1 or more, and has no backslash: `C:\code\f.m` with line 3 gives `C:/code/f.m:3`.
+- A warning with a `line` and no `path` has no location.
+- `warn` works before the config is read, inside a parallel build's worker and without a Sphinx application.
+- With `show_warning_types` at its default, the printed text of a record is `<location>: WARNING: <prefix> <message> [mat.<subtype>]`, or `ERROR:`, with the location and its colon left out when there is none. This holds for a record of `ERROR_SUBTYPES` too.
+- `show_warning_types = False` leaves ` [mat.<subtype>]` out of every record but those of `ERROR_SUBTYPES`: `reporting` has no config to read.
+- A record is hidden by `suppress_warnings` exactly when its subtype is not in `ERROR_SUBTYPES` and Sphinx's rule matches `mat.<subtype>`.
+- `error=True` does not make a warning one that cannot be hidden.
+
+## Errors and warnings
+
+| Condition | Type | Message |
+|---|---|---|
+| `warning.path` is not absolute | `ValueError` | `The path of a warning must be absolute: <path>.` |
+
+This is a fault of the caller, not of a project. `reporting` words no warning of its own.
+
+What each group of warnings becomes:
+
+| Warning | Level | Type and subtype | Location |
+|---|---|---|---|
+| about a line of a project file, a sidecar doc or a page | warning | `mat`, the subtype | `<path>:<line>` |
+| about a whole file or a folder | warning | `mat`, the subtype | `<path>:1` |
+| `mat.config` | warning | `mat`, `config` | none |
+| `mat.folder_name` | error | none; ` [mat.folder_name]` is in the message | `<folder>:1` |
+| an API check finding of an error rule | error | `mat`, the subtype | as the first two rows |
+
+## Scenarios
+
+| Scenario | What it shows of this module | Status |
+|---|---|---|
+| CH-CLASSIFY-06, CH-FAULT-04, CH-FAULT-05 | A warning with a line is printed as `<absolute path>:<line>: WARNING: [sphinxcontrib-matlabdomain] ... [mat.<subtype>]`. | As pinned. |
+| CH-SIDECAR-06 | A warning about a whole sidecar doc has the location `<path>:1`. | As pinned. |
+| CH-CLASSIFY-01, CH-CLASSIFY-04, CH-FAULT-02, CH-FAULT-03, CH-FTYPE-05, CH-APICHECK-04 | A warning about a whole project file. | Changes with CHF-22 (ready): the line starts with `<path>:1`. |
+| CH-NAMES-08, CH-NAMES-10, CH-FAULT-01, CH-FAULT-06 to CH-FAULT-09, CH-ANCHORS-08 | `mat.not_callable` and the warnings of the walk, which are about a whole file or a folder. | Changes with CHF-22 (ready): the line starts with `<path>:1`. |
+| CH-NAMES-09 | `mat.folder_name` is printed with `ERROR:` and ` [mat.folder_name]`. | Changes with CHF-22 (ready): the line starts with `<folder>:1`. |
+| CH-NAMES-12 | `suppress_warnings = ["mat.folder_name"]`. | Changes with CHF-07 (ready): the error is still printed. |
+| CH-CONFIG-10 | A `mat.config` warning is printed without a location. | As pinned. |
+| CH-APICHECK-01, CH-APICHECK-05 | A finding of an error rule is printed with `ERROR:`, its location and `[mat.api_check]`; a finding of a warning rule with `WARNING:`. | As pinned. |
+| CH-APIDOC-01, CH-APIDOC-02 | In a command the warnings of the index stage start with `[sphinxcontrib-matlabdomain]` and the command's own with `[scmd apidoc]`, each with `[mat.<subtype>]`. | Changes with CHF-22 (ready): a warning of the index stage about a file or a folder starts with its location. |
+| CH-APIDOC-03 to CH-APIDOC-05, CH-APIDOC-07 to CH-APIDOC-10, CH-QSTART-04, CH-QSTART-06 | The warnings a command words itself, and its `mat.config` warnings, start with `[scmd apidoc]`. | As pinned. Whether such a warning has a path is the command's to say. |
+
+No scenario shows a `mat.*` warning in a `-j` build, a path with backslashes, a `%` in a message, `show_warning_types = False`, a path that is not absolute, or `suppress_warnings = ["mat"]` next to a `mat.folder_name` error. Unit tests read the records a test logger receives: the location for each row of the location table, a Windows path made with `PureWindowsPath`, the message with a `%`, the two levels, and the record of `ERROR_SUBTYPES` against `sphinx.util.logging.is_suppressed_warning`.

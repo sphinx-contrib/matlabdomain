@@ -1,0 +1,242 @@
+# `index`
+
+## Purpose
+
+The index stage: every file of the **project** with its **classification** and its **MATLAB name**, without parsing. For each file of the walk it asks the file's **file type** through the guard of `filetype`, and keeps a record. It also keeps the records of folders, **namespaces** and **sidecar docs**, and gives the name table that `resolution` works on.
+
+`ProjectIndex` is plain data for `env.domaindata["mat"]`. It holds an object type by its name, never an `ObjectType`, and no text and no parsed object, so stored data loads whatever the file types are. The module hides what is kept from the last build and when a file is read again.
+
+## Layer and imports
+
+Layer 6.
+
+- Imports: `walk`, `resolution`, `filetype`, `model`, `naming`; also only the standard library.
+- Imports no Sphinx and no docutils.
+- Called by: `domain` (`build` and `changes` at `builder-inited`), `objects`, `page_records` (`Changes`, the stamps), `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `api_check.builder`, `apidoc`, `quickstart`.
+- Calls at run time: `walk.walk`; `resolution.resolve`; `classify` and `name` of each file type, only through `filetype.classify_file` and `filetype.name_file`.
+
+## Public interface
+
+### The records
+
+All are frozen dataclasses that compare by value and can be pickled.
+
+```python
+@dataclass(frozen=True)
+class Stamp:
+    mtime_ns: int
+    size: int
+
+
+@dataclass(frozen=True)
+class FileRecord:
+    reference: PathReference
+    path: Path
+    stamp: Stamp
+    siblings: tuple[str, ...] = ()
+    member_separator: str = ""
+    object_type: str | None = None
+    listed: bool = False
+    folder_help: bool = False
+    help_only: bool = False
+    unreadable: bool = False
+    warnings: tuple[ProjectWarning, ...] = ()
+    matlab_name: str | None = None
+    callable: bool = False
+    not_callable_reason: str = ""
+    class_member: bool = False
+    method_of: PathReference | None = None
+    private: bool = False
+    visible_from: PathReference = ROOT
+    reads_as_member: bool = False
+    name_warnings: tuple[ProjectWarning, ...] = ()
+
+    def project_file(self) -> ProjectFile: ...
+    def classified(self, file_types: FileTypes) -> Classified: ...
+```
+
+One project file. `reference`, `path`, `stamp` and `siblings` are the walk's; `member_separator` is its file type's.
+
+- `object_type`: the classification, as the name of an **object type**. `None` when the file has none: its file type gave none, or a guarded call returned `Failed`.
+- `listed`, `folder_help`, `help_only`: as in `filetype.Classified`. A file without a classification is not `listed`, so folder listings and **API pages** leave it out.
+- `unreadable`: the file could not be read. A page that rendered it is read again in every build.
+- `warnings`: those of the classification: the file type's own, or the one of a `Failed`.
+- `matlab_name`, `callable`, `not_callable_reason`, `class_member`: as in `filetype.FileName`. A file without a classification is named by `naming.matlab_name` from its placement and stem alone, so a directive still finds it by name; it gets no `mat.not_callable`.
+- `method_of`: for a method file of a **class folder**, the reference of the file that defines the class (below).
+- `private`: a folder above the file is a **private folder**. `visible_from`: `naming.visible_from` of the reference.
+- `reads_as_member`: the text of the reference is that of a member of another file (CHF-19, below).
+- `name_warnings`: those of `FileName` (`mat.not_callable`).
+- `project_file()`, `classified(file_types)`: the two arguments `filetype.parse_file` needs, with the `ObjectType` taken from `file_types` by name.
+
+```python
+@dataclass(frozen=True)
+class FolderRecord:
+    reference: PathReference
+    path: Path
+    namespace: str | None = None
+    private: bool = False
+    visible_from: PathReference = ROOT
+    unreadable: bool = False
+    sphinx_project: bool = False
+    class_file: PathReference | None = None
+    help_file: PathReference | None = None
+
+
+@dataclass(frozen=True)
+class NamespaceRecord:
+    reference: PathReference
+    matlab_name: str
+    folders: tuple[PathReference, ...]
+
+
+@dataclass(frozen=True)
+class SidecarRecord:
+    reference: PathReference
+    path: Path
+    stamp: Stamp
+```
+
+- `FolderRecord`: one folder of the walk, the project root included, whatever its `naming.FolderKind`. `namespace` is `naming.folder_namespace` of its placement: the MATLAB name of the namespace it is a folder of, or `None`. `unreadable` and `sphinx_project` are the walk's.
+- `class_file`: for a class folder, the first file directly in it, in walk order, whose stem is the folder's name without `@` and whose object type has the object class `model.ClassObject` or one derived from it. `None` for a class folder without such a file, and for every other folder.
+- `help_file`: the first file directly in the folder whose classification says `folder_help`.
+- A file is a method file, and its `method_of` is its folder's `class_file`, when it is directly in that folder, is not the class file, its `FileName.class_member` is true and its object type has the object class `model.FunctionObject` or one derived from it. A file in a private folder of a class folder is never one (decision 24). `objects` puts method files into their class.
+- `NamespaceRecord`: one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names (inside a class folder, or with a name that is no identifier) belongs to no namespace.
+- `SidecarRecord`: one sidecar doc. It is not read, not named and not classified, so it never competes with code for a name.
+
+### The index
+
+```python
+@dataclass(frozen=True)
+class ProjectIndex:
+    settings: ProjectSettings
+    files: Mapping[PathReference, FileRecord]
+    folders: Mapping[PathReference, FolderRecord]
+    namespaces: Mapping[str, NamespaceRecord]
+    sidecars: Mapping[PathReference, SidecarRecord]
+    walk_warnings: tuple[ProjectWarning, ...] = ()
+
+    def files_in(self, folder: PathReference) -> tuple[FileRecord, ...]: ...
+    def folders_in(self, folder: PathReference) -> tuple[FolderRecord, ...]: ...
+    def sidecars_in(self, folder: PathReference) -> tuple[SidecarRecord, ...]: ...
+    def stamp(self, reference: PathReference) -> Stamp | None: ...
+    def excluded(self, reference: PathReference) -> bool: ...
+    def warnings(self) -> tuple[ProjectWarning, ...]: ...
+    def names(self, file_types: FileTypes) -> NameTable: ...
+    def find_file(
+        self,
+        text: str,
+        current_folder: PathReference,
+        accepts: Collection[ObjectType],
+        file_types: FileTypes,
+    ) -> FileRecord | None: ...
+```
+
+The mappings are in walk order; `namespaces` is keyed by MATLAB name and sorted by it. Nothing changes an index after `build` returned it.
+
+- `settings`: the settings it was built with. `settings.read_settings(file_type)` is what each file of that file type was classified with, and what `objects` parses it with.
+- `files_in`, `folders_in`, `sidecars_in`: what is directly in a folder, in walk order. `files_in` gives every file: listed or not, classified or not, and two files with one stem both (FT1-R10). The caller filters.
+- `stamp`: of a project file or a sidecar doc; `None` when the index has neither.
+- `excluded`: the include and exclude patterns leave out a file with this reference (`walk.Selection.includes` is false). It does not look at the disk.
+- `warnings`: every warning of the index stage: the walk's warnings, in walk order; then each file's classification warnings, in walk order; then each file's `name_warnings`, in walk order. On `big-update` a file's classification warnings stood between the walk's, where the walk met the file; the texts are the same and one order is as good as the other, so the walk does not report positions. The caller gives them to `reporting`, in every build.
+- `names`: the name table for `resolution`: one `Entry` for each file and one for each folder. A file's entry has its reference, its MATLAB name, its `ObjectType` (`None` without a classification) and its member separator; whether it is private follows from the reference. The entry of a file with `class_member` has no MATLAB name: it is found by its path reference, and as a member through its class. A folder's entry has the type `model.FOLDER` and, as its MATLAB name, `FolderRecord.namespace`. Namespaces and sidecar docs have no entry; they are found in `namespaces` and `sidecars`. The table holds `ObjectType` values, so it is not stored: it is kept on the instance, left out of the pickle and of comparison.
+- `find_file`: the file that `resolution.resolve` finds for `text` on `names(file_types)`, from `current_folder`, among these object types. `None` when the lookup finds nothing, several objects, a folder or a member. It is for a module that may not import `resolution`: `objects` finds a base class with it.
+
+### Building and comparing
+
+```python
+def build(
+    settings: ProjectSettings,
+    file_types: FileTypes,
+    previous: ProjectIndex | None = None,
+) -> ProjectIndex: ...
+
+
+@dataclass(frozen=True)
+class Changes:
+    files_added: frozenset[PathReference] = frozenset()
+    files_removed: frozenset[PathReference] = frozenset()
+    files_changed: frozenset[PathReference] = frozenset()
+    files_retyped: frozenset[PathReference] = frozenset()
+    folders_added: frozenset[PathReference] = frozenset()
+    folders_removed: frozenset[PathReference] = frozenset()
+    sidecars_added: frozenset[PathReference] = frozenset()
+    sidecars_removed: frozenset[PathReference] = frozenset()
+    sidecars_changed: frozenset[PathReference] = frozenset()
+
+    @property
+    def affects_lookups(self) -> bool: ...
+
+
+def changes(previous: ProjectIndex | None, current: ProjectIndex) -> Changes: ...
+```
+
+`build` runs in every build. It walks the project, classifies each file, names each file, and makes the records. Settings without a project root give an index without records.
+
+**What is kept.** A file takes its classification from `previous` (`object_type`, `listed`, `folder_help`, `help_only`, `unreadable`, `warnings`), and is not read, when all of these hold; otherwise `classify_file` is called:
+
+- `previous` was built for the same project root and has a record with the same reference and path;
+- the stamp and the siblings are the same;
+- the `ReadSettings` of the file's file type are equal (`==`) in both;
+- the record is not `unreadable`;
+- the object type it names, if any, is one of the file type's `object_types`.
+
+These are the things `classify` is given. On `big-update` the rule was the stamp alone, a changed config dropped every record, and the MEX rule was a case in the core; the siblings and the read settings replace both (module map, "What is kept between builds").
+
+**What is computed again.** Every name: `name_file` is called for every file with a classification, in every build; it reads no file. Also `method_of`, the folder and namespace records, and every warning of the walk and of naming.
+
+**After a `Failed`.** From `classify_file` or `name_file`, the file has no classification, and the warning of the `Failed` joins `warnings`. An auto directive that names the file documents it without content. With `unreadable` the file is read again in the next build. Without it, the record is kept like any other, with no classification and with its warning, until what `classify` was given changes: a file type gives the same result for the same arguments.
+
+`changes` compares two indexes, for `page_records.outdated(changes, index)`.
+
+- `files_added`, `files_removed`: references only one of them has. `files_changed`: in both, with another stamp. `files_retyped`: in both, with another `object_type`; having none counts as one, so a file that became readable is here.
+- `folders_added`, `folders_removed`, `sidecars_added`, `sidecars_removed`, `sidecars_changed`: the same for folders and sidecar docs.
+- `affects_lookups`: something was added or removed, or a file was retyped. Then a name can resolve differently, and every page that looked a name up is read again. A changed stamp alone does not count: only the pages that rendered that file are read again, which `page_records` finds from its own stamps and `stamp()`.
+- With `previous` of `None`, or built for another project root, everything of `current` is added and everything of `previous` removed.
+
+## Invariants
+
+- `build` calls a file type only through `classify_file` and `name_file`, and never parses. It gives nothing to a logger and raises nothing for what is on disk.
+- A build with an unchanged project, the same settings and the last index as `previous` calls `classify_file` for no file that could be read last time, and returns an index equal to `previous`.
+- An index pickles and loads without any file type's module: it holds `str`, `int`, `bool`, `Path`, config values and the dataclasses of `naming`, `model.ProjectWarning`, `walk` and this module.
+- Every stored class is a frozen dataclass with exactly the fields above; `domain` keeps them beside `DATA_VERSION`.
+- Every key of `files`, `folders` and `sidecars` is the record's reference, and the folder of every file and sidecar doc is a key of `folders`.
+- `object_type`, when not `None`, is the name of one of the object types of the file's file type.
+- A record with `method_of` names a key of `files` whose record is its folder's `class_file`.
+- Every class folder has a `FolderRecord`, with or without a `class_file` (CHF-11).
+- `reads_as_member` is true exactly when `naming.parse_reference(str(reference), file_types.syntax()) != reference`.
+- `warnings()` gives the same warnings in every build of an unchanged project, whether a classification was kept or made.
+- The module names no file type and no extension, and nothing in it is recursive.
+
+## Errors and warnings
+
+| Condition | Type | Message |
+|---|---|---|
+| `FileRecord.classified` of a record without a classification | `ValueError` | `<reference> has no classification.` |
+
+The index words no warning of its own. It returns, unchanged, those of `walk` (see `walk.md`), of the guard (`mat.parse_error`, see `filetype.md`) and of the file types (`mat.encoding`, `mat.invalid_matlab`, `mat.empty_code_file`, `mat.not_callable` and others, see their specs). On `big-update` the index stage gave each to the logger as it was found; here `domain` and the tools give `warnings()` to `reporting`. Where a warning gets a location with CHF-22 (ready), the spec of its producer says so; the rows below are about which warnings there are and in what order.
+
+## Scenarios
+
+| Scenario | What it shows of this module | Status |
+|---|---|---|
+| CH-INCR-01 | After an edit, one file has another stamp and is classified again; `files_changed` holds it and `affects_lookups` is false. | As pinned. |
+| CH-INCR-02, 03 | A file added, removed or moved to another folder is in `files_added` and `files_removed`, a new folder in `folders_added`; `affects_lookups` is true. | As pinned. |
+| CH-INCR-05 | A `conf.py` appears in the folder of a sidecar doc, which is then none. | Changes with E2E-F6 (ready): the sidecar doc is in `sidecars_removed`, so the page that looked it up is read again and the build equals a clean one. On `big-update` sidecar docs were not compared. With CHF-33 (ready), `FolderRecord.sphinx_project` lets `sidecars` name the `conf.py` as the cause. |
+| CH-CLASSIFY-03 | A `.mexa64` beside a help-only `.m` file reaches `classify` as a sibling; a sibling added or removed makes the file classified again. | As pinned. |
+| CH-FAULT-06 | A file that cannot be read: no classification, `unreadable`, one `mat.parse_error` in every build, and still the name `ft_locked`, by which `mat:autofunction` finds it. A folder that cannot be read keeps its record. | As pinned. |
+| CH-FAULT-08 | The walk's warning comes before the `mat.not_callable` of the file that was kept. | As pinned. |
+| CH-NAMES-04 | `@NmBox/nm_open.m` has `method_of` `@NmBox/NmBox.m`, and its entry has no MATLAB name; `NmBox.nm_open` is found through the class. | As pinned. |
+| CH-NAMES-05 | Files below `private/` are `private` and visible from the folder above; a file in `@EdgeBox/private/` is no method file. | As pinned. |
+| CH-NAMES-08 | The `mat.not_callable` warnings, one per file, in walk order. | As pinned. |
+| CH-NAMES-08, CH-FAULT-01 | `@OldStyle/` holds no classdef: its record has no `class_file`, no file in it has `method_of`, and its files are functions named by the layout. | Open (CHF-11): pinned behaviour as stated; recommendation: document such a folder as a class with its files as methods. Every class folder has a record already, so that is a change in the `.m` file type, here and in `objects`, not in the contract. |
+| CH-NAMES-11 | `Contents.m` and the other files left out of listings keep their records and names; `listed` is false. | As pinned. |
+| CH-NSPACE-02, 08 | A namespace in two folders is one `NamespaceRecord` with both; `package.subpkg` is a key of `namespaces`, and `nosuch`, `package.func` and `+package/` are not. | As pinned. |
+| CH-NSPACE-06 | `Contents.m` is the `help_file` of its folder. | As pinned. |
+| CH-FTYPE-03 | `thing.m` and `thing.mlapp` in one folder. | Changes with FT1-R10 (ready): `files_in` gives both, keyed by path reference, so a folder listing shows both. |
+| CH-ANCHORS-08 | The file `Odd.m.m` beside the class `Odd.m` with a method `m`. | Open (CHF-19): pinned behaviour: the file has a record with `reads_as_member`, its `mat.not_callable` is the only warning, and a lookup of the text finds the method; recommendation: keep the reference format and add one warning here that names the file and the member it reads as. |
+| CH-CONFIG-08 | No project root: an index without records. | As pinned. |
+| CH-CONFIG-09 | A file the patterns leave out has no record. | Changes with CHF-05 (ready): `excluded` lets `domain` say that the file exists and is left out. |
+| CH-APICHECK-06 | A folder that cannot be read. | Changes with CHF-44 (ready): `FolderRecord.unreadable` lets the API check count it and fail. |
+| CH-APIDOC-09, CH-QSTART-06 | The tools build the same index without Sphinx; a file that cannot be read has no classification. | As pinned here. CHF-46 (ready) changes the quickstart report. |
+
+No scenario gives a `mat.*` warning in a second build, changes a read setting between builds, or has a file type that raises (module map, flag F10). Unit tests cover them: a counting file type shows which files `classify` is called for after each change of the list under "What is kept"; the made-up file type of the test suite shows a `Failed` from `classify` and from `name`; and a pickle test loads a stored index in a process that has not imported the file types.

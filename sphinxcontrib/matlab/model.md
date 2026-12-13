@@ -1,0 +1,338 @@
+# `model`
+
+## Purpose
+
+The data about **objects** that crosses module boundaries: the words of an **object type**, what a file type's parse returns, and a warning that is not yet reported.
+
+Everything here is a frozen dataclass that compares by value and can be pickled. The module does not parse, look up or render, and no method reaches the index, the domain or Sphinx. Every fact about a parsed object is a field with a default, so no reader tests whether an object has an attribute, and "the object without content" is an object like any other.
+
+An object does not know its **path reference**, its **MATLAB name**, its **classification** or its owner. Those are in the index and in `objects`.
+
+## Layer and imports
+
+Layer 3.
+
+- Imports: `naming`; also only the standard library (`dataclasses`, `pathlib`).
+- Imports no Sphinx and no docutils.
+- Called by: `filetype` and the file types, which make the objects and the warnings; `objects`, which puts the method files of a **class folder** into their class; `reporting`, which gives a `ProjectWarning` to Sphinx; and every module that reads objects, object types or warnings: `resolution`, `walk`, `index`, `page_records`, `help_text`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `external`, `api_check`, `apidoc`, `quickstart`.
+- Calls nothing at run time.
+
+## Public interface
+
+### Object types
+
+```python
+@dataclass(frozen=True)
+class ObjectType:
+    name: str
+    object_class: type["Object"] | None
+    label: str
+    role: str
+    section: str
+    noun: str
+    plural: str
+    index_text: str
+    parentheses: bool = False
+    has_members: bool = False
+    member: bool = False
+    prefix: str = ""
+
+    def empty(self) -> "Object": ...
+```
+
+Every word shown for an object type is a field. No other module types one in.
+
+- `name`: the type's name. It names the directive `mat:<name>` and the type of an inventory entry, and it is what a record kept between builds holds. The auto directive of a type is `mat:auto<name>` unless its documenter names another (`documenters`).
+- `object_class`: the class of the parsed objects of this type. `None` for a type that no file type parses: a **folder object**, a **namespace object**, a **sidecar doc**.
+- `label`: the word the domain shows for the type.
+- `role`: the role, `:mat:<role>:`. Two object types may share one; the role then finds objects of either.
+- `section`: the title of the section that lists such objects on an **API page**; `""` when API pages have none.
+- `noun`: one such object, in the report of `scmd quickstart`.
+- `plural`: several of them, in the summary of the **API check**.
+- `index_text`: the entry in the general index, a `%` format; `""` for no entry. The first `%s` is the object's MATLAB name, or for a **member** its own name. The second, if there is one, is the owner: the folder's path reference for what a file defines, the class's MATLAB name for a member. The texts keep `%s` because Sphinx's message catalog translates them; the domain does the translation.
+- `parentheses`: the name is shown with `()`: in a signature without arguments and in the text of a link.
+- `has_members`: an object of this type can have **members**. `scmd apidoc` does not parse, so it writes `:members:` by this field.
+- `member`: an object of this type is a member of another object. True for `METHOD`, `STATIC_METHOD`, `ATTRIBUTE` and `EVENT`.
+- `prefix`: the word the domain shows before the name in a signature: `class` for `CLASS`, `static` for `STATIC_METHOD`, none for the others.
+- `empty()`: the object of this type without content, `object_class(object_type=self)`.
+
+`parentheses` is not in the module map's outline. On `big-update` the domain decided it from typed-in names (`function`, `method`, the roles `func` and `meth`); CHF-12 (ready) decorates a link by the target's object type, so the type must say it.
+
+The core object types. A file type may use them or declare its own. `has_members` is true for `CLASS` alone.
+
+| Constant | `name` | `object_class` | `label` | `role` | `section` | `noun` | `plural` | `index_text` | `parentheses` |
+|---|---|---|---|---|---|---|---|---|---|
+| `FUNCTION` | `function` | `FunctionObject` | function | `func` | Functions | function | functions | `%s() (function in %s)` | yes |
+| `CLASS` | `class` | `ClassObject` | class | `class` | Classes | class | classes | `%s (class in %s)` | no |
+| `SCRIPT` | `script` | `ScriptObject` | script | `scpt` | Scripts | script | scripts | | no |
+| `DATA` | `data` | `ScriptObject` | data | `data` | | data | data | `%s (data in %s)` | no |
+| `METHOD` | `method` | `Method` | method | `meth` | | method | methods | `%s() (%s method)` | yes |
+| `STATIC_METHOD` | `staticmethod` | `Method` | static method | `meth` | | static method | static methods | `%s() (%s static method)` | yes |
+| `ATTRIBUTE` | `attribute` | `AttributeMember` | attribute | `attr` | | property | properties | `%s (%s attribute)` | no |
+| `EVENT` | `event` | `Event` | event | `event` | | event | events | `%s (%s event)` | no |
+| `FOLDER` | `folder` | `None` | folder | `folder` | | folder | folders | `%s (folder)` | no |
+| `NAMESPACE` | `namespace` | `None` | namespace | `namespace` | | namespace | namespaces | `%s (namespace)` | no |
+| `SIDECAR` | `sidecar` | `None` | sidecar doc | `sidecar` | Sidecar docs | sidecar doc | sidecars | | no |
+
+- `ATTRIBUTE` is the type of a property and of an enumeration member. Its `noun` and `plural` are those of a property, which is what the API check counts.
+- `DATA` is the type of a script that a page documents as data. No file has it as its classification.
+- `application` is not here. The `.mlapp` file type declares it, with the object class `FileObject` and the words application, `app`, Apps, app, apps, `%s (application in %s)`.
+- The words are those `big-update` shows. Where it shows none (the noun and plural of `data` and `staticmethod`, the label of `sidecar`), the table gives the plain word.
+
+### Parsed objects
+
+```python
+@dataclass(frozen=True)
+class Object:
+    object_type: ObjectType | None = None
+    key: str = ""
+    help_text: str = ""
+    help_line: int | None = None
+    line: int | None = None
+    members: tuple["Object", ...] = ()
+```
+
+The base of every parsed object. These six fields are all the core reads from an object class that a file type brings.
+
+- `object_type`: what the object is. `None` only in an object made without arguments; a file type and `ObjectType.empty()` always give one.
+- `key`: for a member, its part of the path reference: one line, not empty, no white space at either end, in the letter case of the code. `""` for the object a file defines.
+- `help_text`: the **help text**, its lines joined by `\n`; `""` for none.
+- `help_line`: the line of the file, from 1, of the first line of `help_text`. `None` without help text, and for help text that is not on lines of the file (an app's description).
+- `line`: the line, from 1, of the object's declaration. `None` for an object without one: a script, a file that is not text.
+- `members`: the members, in the order the file declares them. Nothing here sorts them (CHF-38, open).
+
+A file type's own object class derives from `Object`, is a frozen dataclass defined at module level, and gives every field it adds a default.
+
+```python
+AttributeValue = bool | str | tuple[str, ...] | None
+
+
+@dataclass(frozen=True)
+class Attributes:
+    items: tuple[tuple[str, AttributeValue], ...] = ()
+
+    def has(self, name: str) -> bool: ...
+    def get(self, name: str) -> AttributeValue: ...
+    def word(self, name: str) -> str | None: ...
+```
+
+The MATLAB attributes of a class, a member or an `arguments` block, by name as written, in source order. `has` tells whether a name is given. `get` returns `None` for a name that is not given and for one written without a value (`Test`). `word` returns a text value without its quotes, so `private`, `'private'` and `"private"` all give `private`; it returns `None` for a name that is not given or whose value is not one text. The access rule of the class documenter and of the API check reads values through `word`, so the quotes are handled in one place.
+
+- `bool`: a logical attribute: `Abstract`, `Abstract = true`, `~Hidden`, `Hidden = 0`.
+- `str`: any other value, as written: `private`, `'private'`, `?Friend`.
+- `tuple[str, ...]`: a cell, one text per element: `{?A, ?B}`.
+- `None`: written without a value, when the file type knows no logical attribute of that name (`Test`).
+
+```python
+@dataclass(frozen=True)
+class Argument:
+    name: str
+    help_text: str = ""
+    help_line: int | None = None
+    size: tuple[str, ...] = ()
+    type: str = ""
+    validators: tuple[str, ...] = ()
+    default: str = ""
+    attributes: Attributes = Attributes()
+    fields: tuple["Argument", ...] = ()
+
+
+@dataclass(frozen=True)
+class Signature:
+    inputs: tuple[Argument, ...] = ()
+    outputs: tuple[Argument, ...] = ()
+```
+
+The inputs and the outputs of a function or method, each in the order of its declaration line. An argument that only an `arguments` block names follows them.
+
+- `name`: as written: `x`, `varargin`, `~`.
+- `help_text`, `help_line`: the comment of its line in an `arguments` block.
+- `size`, `type`, `validators`, `default`: what its line in an `arguments` block declares, as source text: `("1", ":")`, `double`, `("mustBePositive",)`, `1`. Empty for what is not declared.
+- `attributes`: those of the `arguments` block that declares it (`Repeating`, `Output`).
+- `fields`: for a name-value argument `opts`, one `Argument` for each `opts.Name` line, named `opts.Name` as written. A field has no fields.
+
+CHF-10 is open: today a signature shows the inputs only, and nothing shows what an `arguments` block declares. `outputs`, the declaration fields and `fields` hold what either answer needs. On `big-update` the argument `opts` took the values of its last field and the other fields kept only their comment; here each field keeps its own, because documenting them needs each.
+
+```python
+@dataclass(frozen=True)
+class FunctionObject(Object):
+    signature: Signature = Signature()
+
+
+@dataclass(frozen=True)
+class MethodDeclaration:
+    name: str
+    attributes: Attributes = Attributes()
+
+
+@dataclass(frozen=True)
+class ClassObject(Object):
+    attributes: Attributes = Attributes()
+    superclasses: tuple[str, ...] = ()
+    declarations: tuple[MethodDeclaration, ...] = ()
+
+
+@dataclass(frozen=True)
+class ScriptObject(Object): ...
+
+
+@dataclass(frozen=True)
+class FileObject(Object): ...
+```
+
+What a file defines.
+
+- `FunctionObject`: a function file. Its local and nested functions are not in the model.
+- `ClassObject`: a `classdef` file. `superclasses` are the names after `<`, as written, in order. `declarations` are the method signatures written without a body, each with the attributes of its `methods` block; `objects` reads them to give a method file of the class folder its attributes. Properties, methods, events and enumeration members are the `members`.
+- `ScriptObject`: a script. It has help text and nothing else.
+- `FileObject`: a file that has help text and nothing else the core shows. It is the object class of a file type that needs no page part.
+
+```python
+@dataclass(frozen=True)
+class Method(Object):
+    signature: Signature = Signature()
+    attributes: Attributes = Attributes()
+    file: PathReference | None = None
+
+
+@dataclass(frozen=True)
+class AttributeMember(Object): ...
+
+
+@dataclass(frozen=True)
+class Property(AttributeMember):
+    attributes: Attributes = Attributes()
+    size: tuple[str, ...] = ()
+    type: str = ""
+    validators: tuple[str, ...] = ()
+    default: str = ""
+
+
+@dataclass(frozen=True)
+class EnumerationMember(AttributeMember):
+    arguments: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Event(Object):
+    attributes: Attributes = Attributes()
+```
+
+The members of a class.
+
+- `Method`: a method with a body, or an abstract method's signature. `attributes` are those of its `methods` block. `file` is the path reference of the method's own file in the class folder, and then `line` and `help_line` are lines of that file; `None` for a method written in the `classdef` file. `get.` and `set.` methods and converter methods with a dotted name are not members (decision 25).
+- `AttributeMember`: the base of the two member classes whose object type is `ATTRIBUTE`. It adds no field. It is not in the module map's outline; one object type has one object class, and `big-update` documents both as `attribute`.
+- `Property`: `attributes` are those of its `properties` block. `size`, `type` and `validators` are as for an `Argument`. `default` is the source text of the default value. A value written over several lines keeps each line break as `\n`, with or without `...`, and the `...` is not part of the text (CHF-40, ready); on `big-update` the lines of a value continued with `...` were joined by runs of spaces.
+- `EnumerationMember`: `arguments` are the source texts of its constructor arguments: `("1", "0", "0")` for `Red (1, 0, 0)`.
+- `Event`: `attributes` are those of its `events` block.
+
+### Access
+
+```python
+@dataclass(frozen=True)
+class Access:
+    level: str  # "public", "protected", "private" or "list"
+    classes: tuple[str, ...] = ()
+    hidden: bool = False
+
+    @property
+    def public(self) -> bool: ...
+
+
+def access(member: Object) -> Access: ...
+```
+
+Who may use a **member**, read from its attributes in one place. The class documenter, the **API check** and `objects.inherited` all ask here, so they agree.
+
+- For a `Method`, a `Property` or an `Event`, the value read is that of the first attribute given (`Attributes.has`) among `Access`, `GetAccess` and `ListenAccess`. Any other object, an `EnumerationMember` included, is public and not hidden.
+- `Attributes.word` gives `public`, `protected` or `private`, in lower case: that is the `level`.
+- A tuple, or a text that starts with `?`: the level is `list`, and `classes` holds the class names without `?`.
+- No attribute, or any other value: `public`.
+- `hidden`: `attributes.get("Hidden")` is `True`.
+- `public`: the level is `public` and the member is not hidden.
+- `SetAccess` is not part of it. A class's own `Hidden` is read by the caller. Which of level and `hidden` wins is the caller's rule, so the two are separate fields.
+
+Checked in MATLAB R2026b: a level is written in lower case only (`Access = Private` is an error), `Access` cannot stand beside `GetAccess`, and `GetAccess` on a `methods` block or `Access` on an `events` block is an error. So in valid code at most one of the three attributes is given. On `big-update` the rule was written three times and differed for a value that is no level and no list: the API check took it as not public, the documenter and the inheritance as public. Here it is public.
+
+### Warnings
+
+```python
+@dataclass(frozen=True)
+class ProjectWarning:
+    subtype: str
+    message: str
+    path: Path | None = None
+    line: int | None = None
+```
+
+A warning as data. Pure modules return it; only `reporting` gives it to Sphinx.
+
+- `subtype`: the part after `mat.`: `parse_error` for `mat.parse_error`.
+- `message`: the whole text as its producer words it. A warning about a project file starts with the file's path reference.
+- `path`: the absolute path of what the warning is about: a project file, a folder, or the source file of a page. `None` when it is about no file, as a warning about a config value is.
+- `line`: the line, from 1. `None` for a warning about a whole file or a folder.
+
+## Invariants
+
+- Every class here is a frozen dataclass. Two values with equal fields are equal, have the same hash, and are equal again after pickling.
+- Two `ObjectType` values compare by value; their object classes compare by identity.
+- Every field of `Object` and of each class derived from it here has a default. `object_class()` raises nothing for any of them.
+- `t.empty()` is an instance of `t.object_class`, has the object type `t`, and has no help text, no line and no members.
+- An object with an object type is an instance of that type's object class.
+- In every object a file type or `objects` produces, a `Method` whose `Static` attribute is true has the object type `STATIC_METHOD` and any other has `METHOD`; a `Property` and an `EnumerationMember` have `ATTRIBUTE`.
+- A member has a key and an object type, and no members of its own. No two members of one object have the same key.
+- When `help_line` is given, line `i` of `help_text`, from 0, is line `help_line + i` of the file.
+- The model changes no text: keys, names and attribute values keep the letter case of the code.
+- No object holds its path reference, its MATLAB name, its owner, a tree-sitter object or anything of Sphinx.
+- The module names no file type and no extension, and nothing in it is recursive: an object is checked with one loop over its members.
+
+## Errors and warnings
+
+Exceptions, raised when a value is made. Inside a file type's `parse`, the guard of `filetype` turns one into `mat.parse_error`.
+
+| Condition | Type | Message |
+|---|---|---|
+| an object's class is not its object type's object class, or that type has none | `ValueError` | `A <Class> cannot have the object type '<name>'.` |
+| a key that is not one line, or has white space at either end | `ValueError` | `The key <repr> must be one line without white space at either end.` |
+| a member without a key or without an object type | `ValueError` | `A member needs a key and an object type.` |
+| a member that has members | `ValueError` | `The member '<key>' has members; members are one level deep.` |
+| two members with one key | `ValueError` | `Two members have the key '<key>'.` |
+| `empty()` of an object type without an object class | `ValueError` | `The object type '<name>' has no object class.` |
+
+On `big-update` nothing checked a parsed object; a second declaration of a name replaced the first. Here the file type decides which declaration it keeps.
+
+The model words no warning. It defines how one is held. On `big-update` a file's problems were triples `(subtype, message, row)` on the parsed object, the row from 0, the message without the path reference; the reference was put in front and the location was made when they were reported. These are the triples that exist there, and what the `ProjectWarning` of each holds:
+
+| Subtype | Found | `path` | `line` |
+|---|---|---|---|
+| `encoding` | bytes that are not valid in the file's encoding | the file | of the first such byte |
+| `invalid_matlab` | NUL bytes; a function declared with a dotted name; a class named unlike its file | the file | of the NUL byte, of the name, of the `classdef` |
+| `invalid_matlab` | the first line of code and the parse disagree; a syntax error; a member name declared twice | the file | of the first syntax error or of the declaration left out, where known, else `None` |
+| `empty_code_file` | a file without text | the file | `None` |
+| `parse_error` | a file that cannot be read, or whose file type failed in a way it did not expect (the guard of `filetype`) | the file | `None` |
+
+On `big-update` a triple without a row was reported without any location. With CHF-22 (ready) every warning names its file, which `path` holds also when `line` is `None`. The texts are their producers': the `.m` file type and the guard of `filetype`.
+
+The warnings that `big-update` gave to the logger where they arose are `ProjectWarning` values too: those of the walk, of naming (`mat.not_callable`), of the page records (`mat.duplicate`) and of the config.
+
+## Scenarios
+
+| Scenario | What it shows of this module | Status |
+|---|---|---|
+| CH-NAMES-01, CH-FTYPE-07 | A signature is made from `Signature.inputs`, in declaration order, with `~` and `varargin` as written. | Open (CHF-10): pinned behaviour is that signatures show inputs only and nothing shows an `arguments` block's defaults, validators, comments and name-value fields; recommendation is to keep that for 1.0. The model holds outputs and every declared value, so either answer needs no change here. |
+| CH-NSPACE-01 | Keys keep their letter case and members their source order; the model sorts nothing. | Open (CHF-38): pinned behaviour is a case-sensitive order (`Box`, `Poly` before `area`); recommendation is to sort without case, case as the tie-break. The order is the documenters'. |
+| CH-CLASS-01 | A class's attributes as `bool`, text or a tuple of texts, and its superclasses in order. | As pinned. |
+| CH-CLASS-02 | A property's `size`, `type`, `validators` and `default`. | Changes with CHF-40 (ready): a default written over several lines keeps its line breaks with or without `...`, so every long default is shortened. |
+| CH-CLASS-03 | A static method has the object type `staticmethod`; an abstract signature is a `Method`; access attributes are held as written. | As pinned. |
+| CH-CLASS-04 | Events with their attributes; enumeration members with their constructor arguments, documented as `attribute`. | As pinned. |
+| CH-CLASS-05 | `get.` and `set.` methods and a dotted converter are not members. | As pinned. |
+| CH-CLASS-06 | A method file of a class folder is a `Method` with `file`, and its lines are that file's. | As pinned. |
+| CH-HELP-11 | `help_line` gives a warning in help text the line of the file. | As pinned. |
+| CH-FTYPE-01 | An object type declared by a file type, with `FileObject` and without parentheses. | Changes with CHF-12 (ready): the text of a link is decorated by the target's object type, so `()` follows a name only when that type's `parentheses` is true. |
+| CH-REFS-09 | The role of a linked name is `ObjectType.role`. | Changes with FT1-R11 (ready): a script, an app and any other object type link from "See also" and auto-link. |
+| CH-FAULT-06 | A file that cannot be read is documented as an object without content, `empty()`. | As pinned. |
+| CH-APICHECK-01 | The summary counts under `plural`: functions, classes, methods, properties, events, scripts, apps, sidecars. | As pinned. |
+| CH-QSTART-01 | The report's inventory uses `noun`. | As pinned. |
+| CH-APIDOC-01 | The sections of an API page are titled by `section`. | As pinned. |
+
+No scenario tests the model alone; it arrives in the foundation PR, before any page. Unit tests cover it: the defaults and `empty()` of every object class, equality, hashing and pickling, each error of the table, `Attributes.get`, and the table of core object types against the words the scenarios above pin.

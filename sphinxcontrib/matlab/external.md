@@ -1,0 +1,158 @@
+# `external`
+
+## Purpose
+
+Links a `mat` reference that no **described object** of this project answers to an **object** of another project, through the inventories that `sphinx.ext.intersphinx` loaded. A name is looked up in an inventory by the same lookup order as in the project: `resolution.resolve`, on one name table for each inventory. The module also keeps a build with `-n` quiet about names that match `matlab_external_names` and about types written in a field.
+
+It hides what an inventory of another project holds and how its items become rows, the forms that name one inventory, and how a name that several objects of another project have is linked to that project's **chooser page**.
+
+## Layer and imports
+
+Layer 13.
+
+- Imports: `domain`, `resolution`, `output_names`, `reporting`, `model`, `naming`; also `sphinx.ext.intersphinx`.
+- Of intersphinx it uses `InventoryAdapter(env).named_inventory`: each inventory by the name it has in `intersphinx_mapping`. Of Sphinx it uses `SphinxPostTransform` and `pending_xref`.
+- It reads `matlab_external_names` and `matlab_link_shadowed_files_to_chooser_pages` from `env.config`, which `config` has checked. It calls no function of `config` and does not import it.
+- Called by: `extension.setup_with`, which calls `resolvers()` once, connects `resolve_missing` to `missing-reference` with priority 400, before intersphinx's own callback (500), connects `keep_quiet` to the same event with priority 900, after it, and adds `role_resolver` as a post-transform.
+- Calls at run time what it does not import: the object types, the reference syntax and the MATLAB version of this project, through `domain.of(env)`; the lookup of a node, through `domain.lookup_of`.
+
+Without intersphinx among the extensions there are no inventories, and only `keep_quiet` has an effect.
+
+## Public interface
+
+```python
+MissingReference = Callable[
+    [Sphinx, BuildEnvironment, pending_xref, TextElement], Element | None
+]
+
+
+@dataclass(frozen=True)
+class Resolvers:
+    resolve_missing: MissingReference
+    keep_quiet: MissingReference
+    role_resolver: type[SphinxPostTransform]
+
+
+def resolvers() -> Resolvers: ...
+```
+
+`resolvers` returns the three things Sphinx calls, for one `setup()` call. They share the name tables of the inventories, which are made when an inventory is first searched and are kept by this one result, not by the module.
+
+- `resolve_missing`: for a `mat` reference that the domain did not resolve, the link into another project, the plain text after a `mat.ambiguous` warning, or `None`.
+- `keep_quiet`: for a `mat` reference that nothing resolved, the text without a warning when the reference is quiet, else `None`.
+- `role_resolver`: a post-transform with `default_priority = 8`, which handles the `mat` references of intersphinx's `:external:` roles before intersphinx's own resolver does (9).
+
+An `:any:` reference is not handled here. Intersphinx looks it up as written, which finds a **path reference**.
+
+### What an inventory holds
+
+A 1.0 project writes one item for each described object that is no **sidecar doc**, and one for each **MATLAB name** that several objects have.
+
+| Item | Name | Type | Priority | Address | Shown name |
+|---|---|---|---|---|---|
+| a file's object | its path reference, `util/scale.m` | `mat:function` | 1 | `mat/ref/util/scale.m.html` | `scale` |
+| a **member** | `+geom/Circle.m.area` | `mat:method` | 1 | `mat/ref/%2Bgeom/Circle.m.area.html` | `geom.Circle.area` |
+| a **folder object** | `util/` | `mat:folder` | 0 | `mat/ref/util/index.html` | `-` |
+| a **namespace object** | `+geom` | `mat:namespace` | 0 | `mat/ref/%2Bgeom.html` | `geom` |
+| a name of several objects, once for each object type among them | `helper` | `mat:function` | -1 | `mat/name/helper.html` | `-` |
+
+- The type is `mat:` and the name of the **object type**. `-` stands for a shown name that equals the name.
+- With `matlab_stable_urls = False` in that project the address is the page and the anchor, `api/util.html#mat-util/scale.m`, and there is no item of the last row.
+- A 0.x project names each item by its MATLAB name (`geom.Circle`, `geom.Circle.area`), with the types `function`, `class`, `method`, `classmethod`, `staticmethod`, `attribute`, `script`, `application`, `data`, `exception` and `module`, the address `<page>.html#<name>` and the shown name `-`.
+- Intersphinx gives an item as the project's name, its version, the address made absolute and the shown name. Both forms it has had are read: the object of Sphinx 8.2 and later, and the 4-tuple before.
+
+### The name table of an inventory
+
+One `resolution.NameTable` for each inventory, with the reference syntax of this project's file types. It has one row for each `mat` item whose address is no name address (`output_names.is_name_address`), in the order of the type names and then of the item names. An item at a name address is a **chooser item**: it is no object, has no row, and is kept by its name and type for the chooser rule below.
+
+| Field of the row | Value |
+|---|---|
+| `reference` | `naming.parse_reference(name, syntax)`. When that is `None` (a name of a 0.x project, or a file of a file type this project does not have), the file reference made from the name's `/` segments with `with_folder` and `with_file`, which a lookup finds by its text. |
+| `matlab_name` | for a folder, `naming.folder_namespace(naming.placement(reference), version)` with this project's MATLAB version; for every other row the shown name, or the name where the shown name is `-`. |
+| `object_type` | the object type of this project with the item's type name, among the file types' object types, `model.FOLDER` and `model.NAMESPACE`; `None` when this project has none of that name (`module`, or `application` without the file type). |
+| `member_separator` | empty: a member is a row of its own. |
+
+The namespace name of a folder follows MATLAB's rules, as it does in the project (G4-u, ready): `z/@C/+p/` is no folder of the namespace `p`. On `big-update` every folder whose last names start with `+` counted. The other project's MATLAB version is not in its inventory. The version changes only the longest name that is an identifier, so this project's version is used.
+
+### The lookup
+
+`resolve_missing` and `role_resolver` look a node up in the same way.
+
+1. **What is asked.** `domain.lookup_of(env, node)` gives the text and the role. Of its context only the role is used: a lookup in another project has no **current folder**, no current namespace and no current class, and a text in the suffix form (`.area`) is not looked up at all.
+2. **Which inventories.** The one an `:external+lib:` role names. Otherwise, when the text before the first `:` of the text is the name of an inventory, that inventory, with the rest as the text (`lib:util/scale.m`). Otherwise every inventory, in the order of their names.
+3. **In each of them,** `resolution.resolve(table, text, Context(role=role, accepts=accepts))`, with `accepts` as `resolution.role_accepts(role, object types)`. `NotFound.other` is ignored: a role finds an object of its own object types only, and `:mat:obj:` finds any. A row without an object type is found by `:mat:obj:` only.
+4. **A namespace without a namespace object.** When the role accepts `model.NAMESPACE` and step 3 found nothing in any inventory, the rows of `table.named(text)` that are folders and not private are taken, over all searched inventories. Exactly one links; none or several is not found (CH-REFS-07).
+5. **The outcome,** by the next table. The candidates are every `Found` and every candidate of an `Ambiguous`, over all searched inventories; two candidates with one address count once, so two inventories of one site do not make a name ambiguous.
+
+| The candidates | Outcome |
+|---|---|
+| none | `None`. Sphinx goes on, and under `-n` warns `ref.<role>`; for an `:external:` role intersphinx gives its own warning. |
+| one | a link to its item |
+| several, all from one `Ambiguous` with a `matlab_name`, when `matlab_link_shadowed_files_to_chooser_pages` is true and the inventory has a chooser item of that name whose type the lookup accepts | a link to the chooser item, without a warning |
+| several, in one inventory, otherwise | the text, with `mat.ambiguous` and `resolution.advice` |
+| several, in more than one inventory | the text, with `mat.ambiguous` that lists `<inventory>:<reference>` |
+
+A quiet lookup (`Lookup.quiet`) gets the text without the warning in the last two rows.
+
+Since the steps are `resolution`'s, a lookup in another project differs from a local one only in what is said above: `:mat:folder:`util`` finds the folder `util/` by the folder-path step (CHF-13, ready), a file in a **private folder** is found by its path reference only, and a wrong role is not found. On `big-update` the name was looked up as written among the items of the role's types, then by shown name, with rules of its own.
+
+### The link
+
+A `reference` node with `internal=False`, the item's address and the title `(in <project> v<version>)`, or `(in <project>)` when the inventory has no version. A version that does not start with a digit gets no `v`. An address without `://`, of an inventory mapped to a local folder, is taken from the folder of the page. What the link shows:
+
+| The role | The link shows |
+|---|---|
+| has its own text | that text, as the role made it |
+| has none, and the item has a shown name | the shown name, in a node of the same class and with the same classes as the role's content (`xref mat mat-<role>`). No `()` are added, and `~` shortens nothing. |
+| has none, and the shown name is `-` (a folder, an item of a 0.x project), or the link goes to a chooser item | the role's content as it is (`helper()`, `util/`), without a leading `<inventory>:` |
+
+The classes of the second row are new (CHF-14, ready): on `big-update` such a link was a bare `literal`, unlike a local link of the same role.
+
+### The two callers
+
+`resolve_missing` handles a node with `refdomain == "mat"` that is no `:external:` role. It runs when the domain returned `None`: nothing local has the name. A local object always wins, and a name that is ambiguous in the project never reaches an inventory.
+
+`role_resolver` handles each `pending_xref` with `refdomain == "mat"` that intersphinx's `:external:` role made (`:external:mat:func:`scale``, `:external+lib:mat:func:`scale``). Such a node never asks the domain, so a local object is never found. A link replaces the node; after a `mat.ambiguous` the node's content replaces it; a node with no candidate is left for intersphinx, which warns `external mat:<role> reference target not found: <target>`.
+
+`keep_quiet` returns the node's content, so Sphinx gives no warning and makes no link, for a `mat` node that nothing resolved when the lookup is quiet, or when its text matches one of the regular expressions of `matlab_external_names` as a whole (`re.fullmatch`). It runs after intersphinx, so a name that an inventory has is linked even if it matches.
+
+## Invariants
+
+- A text finds in an inventory what `resolution.resolve` finds on that inventory's table with the role's object types; the module has no lookup order of its own beyond step 4.
+- A reference that a described object of this project answers never reaches this module, and an `:external:` role never finds a local object.
+- A link goes to an address that the inventory holds. The module makes no address; of `output_names` it uses `is_name_address` alone.
+- A reference that is ambiguous in another project is linked or warned about, never silent, unless the lookup is quiet (E2E-F8, ready).
+- A chooser item is never a candidate and never a row.
+- `keep_quiet` never stops a link: it answers only what the domain, this module's lookup and intersphinx left unresolved.
+- The tables are kept by one `Resolvers` and are made again when intersphinx holds another inventory under a name. Two `setup()` calls share nothing, nothing is in a module-level variable, and nothing of this module is stored in the environment.
+- With and without kept tables the outcome is the same, in a serial and a `-j` build.
+- The module names no file type and no extension: the object types and the syntax come from `domain.of(env)`.
+- No function recurses, and the module reads and writes no file.
+
+## Errors and warnings
+
+The module raises no exception. A regular expression of `matlab_external_names` that does not compile is `config`'s error.
+
+Each warning is made with `domain.warning_at` at the role's file and line and given to `reporting.warn`.
+
+| Condition | Subtype | Message | Location |
+|---|---|---|---|
+| several candidates in one inventory, and no link to a chooser item | `mat.ambiguous` | `resolution.advice(ambiguous)`: `'<text>' matches several objects: <references>; <hint>` | the role |
+| candidates in more than one inventory | `mat.ambiguous` | `'<text>' matches several objects: <inventory>:<reference>, ...; write one of them` | the role |
+
+- In the second row the labels are sorted, and each can be written as it is, by the prefix form of step 2.
+- On `big-update` the labels of the first row also had `<inventory>:` when more than one inventory was searched. `resolution.advice` words the whole message from the candidates' references, so they have none here; a reference alone finds the object, since only one inventory has it.
+- `ref.<role>` for a name that is not found and intersphinx's warning for an `:external:` role are Sphinx's, not this module's.
+
+## Scenarios
+
+| Scenario | What it shows of this module | Status |
+|---|---|---|
+| CH-REFS-06 | Links into a library by MATLAB name, by path reference, with text, to a class, members, a namespace and folders; `lib:` and `:external:` forms; a wrong role and an unknown name are not found; a name of two files warns `mat.ambiguous`. | Changes with CHF-13 (ready): `:mat:folder:`util`` links to `util/`. Changes with CHF-14 (ready): a link without its own text keeps `xref mat mat-<role>`. |
+| CH-REFS-07 | The folders of a namespace name in an inventory; `:mat:namespace:` with several folders is `ref.namespace`. | Changes with G4-u (ready): `mat.ambiguous` for `:mat:folder:` and `:mat:obj:` lists `x/+p/` and `y/+p/`, not `z/@C/+p/`. |
+| CH-REFS-08 | With `matlab_link_shadowed_files_to_chooser_pages`: a link to the library's chooser page when the inventory has the chooser item. | As pinned with the chooser item. Changes with E2E-F8 (ready) without it: the plain role and both `:external:` roles warn `mat.ambiguous`; pinned is text without a warning. |
+| CH-REFS-05 | Under `-n`, a name that matches `matlab_external_names` gives no warning; `sin` and a name outside a custom list still warn. | As pinned. |
+| CH-ANCHORS-04, CH-ANCHORS-05 | The chooser item `mat:function helper -1 mat/name/helper.html -` that another project reads. | As pinned; `html_output` writes it. |
+| CH-ANCHORS-03, CH-ANCHORS-07 | Item addresses with `matlab_stable_urls = False`, and with `%2B` and `%40`. | As pinned; the addresses are used as the inventory gives them. |
+
+No scenario has two inventories, an inventory of a 0.x project, a file type that this project does not have, a namespace with exactly one folder and no namespace object, an inventory with a version, or a type in a field that only an inventory has. Unit tests cover them with inventories built by hand as intersphinx holds them, in both forms of an item: one test for each row of the outcome table and of the link table, and one that compares a lookup on a table with `resolution.resolve` on the same rows.

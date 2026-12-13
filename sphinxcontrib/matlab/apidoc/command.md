@@ -1,0 +1,225 @@
+# `apidoc.command`
+
+## Purpose
+
+`scmd apidoc`: reads `conf.py`, builds the index of the **project**, and renders and writes the **API pages** that `apidoc.pages` describes. It owns the command line, the default templates, what a run prints and its exit code.
+
+It hides how a page's text is made from its template, and how the pages already in the output folder are kept, written over, renamed and removed. It writes only below the output folder it is pointed at. `generate` is the writing alone, and `scmd quickstart` writes its first API pages with it.
+
+## Layer and imports
+
+Layer 15, in the package `apidoc`, above `apidoc.pages`. The five default templates lie beside it as package data, in `apidoc/templates/`.
+
+- Imports: `apidoc.pages`, `command`, `config`, `index`, `walk`, `filetype`, `owned_files`, `reporting`, `model`; also `jinja2`, `sphinx.errors` (for `ConfigError`) and the standard library (`argparse`, `os`, `time`, `unicodedata`).
+- It imports nothing of layers 9 to 13 and no other tool: no domain, no documenter, no API check. The layers contract and "The commands import no page code" check it.
+- From `walk` it takes the type `ProjectSettings` and from `model` `ProjectWarning`. The names of the pages arrive in the pages, so it imports neither `output_names` nor `naming`.
+- Called by: `cli` (`main`) and `quickstart.command` (`generate`, `Result`).
+- Calls at run time: nothing that is passed in. It hands the file types to `command.read_conf`, `config` and `index.build`, and calls no file type.
+
+## Public interface
+
+### The command line
+
+```python
+def main(
+    argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc"
+) -> int: ...
+```
+
+Runs `scmd apidoc` with the arguments `argv` and returns the exit code. `prog` is the name in usage and error lines; `cli` builds it. For `-h`, `-V` and a usage error, argparse raises `SystemExit`, as in every command.
+
+```text
+scmd apidoc [-h] [-V] [-c CONF_DIR] [-f] [-n] [-k] [-q]
+```
+
+| Option | Meaning |
+|---|---|
+| `-c CONF_DIR`, `--conf-dir CONF_DIR` | the folder of `conf.py`, taken as the Sphinx source folder; default: the working folder |
+| `-f`, `--force` | also write over files that do not carry the marker |
+| `-n`, `--dry-run` | write, rename and remove nothing; list what would change |
+| `-k`, `--check` | a dry run that exits with 1 when a page would be created, written over, renamed or removed |
+| `-q`, `--quiet` | print nothing on stdout; warnings and errors still go to stderr |
+| `-V`, `--version` | from `command.add_version_flag` |
+
+No abbreviation of an option is taken. No option sets a `matlab_*` value, so nothing wins over `conf.py`: the options only control one run. Every setting comes from `CONF_DIR/conf.py`:
+
+| Setting | What it sets |
+|---|---|
+| `matlab_src_code_project_root` (required), `matlab_src_include_patterns`, `matlab_src_exclude_patterns`, `matlab_src_sidecar_suffixes`, `matlab_src_encoding`, `matlab_version`, the file types' own | the index, through `config.project_settings` |
+| `matlab_apidoc_output_dir` (required) | the output folder, relative to `CONF_DIR` |
+| `matlab_apidoc_group`, `matlab_apidoc_separate`, `matlab_apidoc_maxdepth`, `matlab_apidoc_tocfile`, `matlab_apidoc_page_size`, `matlab_apidoc_private` | the fields of `pages.ApidocOptions` |
+| `matlab_apidoc_templatedir` | a folder of templates that replace the defaults, relative to `CONF_DIR` |
+| `matlab_apidoc_remove_old` | whether marked pages that are no longer pages are removed |
+| `suppress_warnings` | the warnings that are not printed and not counted |
+
+A run, in this order:
+
+1. `command.read_conf(CONF_DIR, file_types)`.
+2. `config.check_start` and `config.check_builder`, each with the run `Run.APIDOC`. Their `mat.config` warnings are kept for step 6.
+3. The project root is required. Then `config.project_settings(conf, folder, file_types)`, with `folder` the absolute `CONF_DIR`.
+4. The output folder is required, and it is not a file. The template folder, when one is set, is a folder. Both paths are made absolute and normalized; links are not resolved.
+5. A `ConfigError` of steps 1 to 4, or a `filetype.FileTypeError` from the config table, ends the run with `command.fail(prog, <its text>)`. Nothing else is printed and nothing is written.
+6. Inside `command.count_warnings(conf.suppress_warnings)`: the `mat.config` warnings go to `reporting.warn_all` with the prefix `[scmd apidoc]`; `index.build(settings, file_types)`; `index.warnings()` goes to `reporting.warn_all` with the default prefix; then `generate`.
+7. What a run prints (below), and the exit code.
+
+### Writing the pages
+
+```python
+@dataclass(frozen=True)
+class Result:
+    pages: tuple[str, ...]
+    created: tuple[str, ...] = ()
+    updated: tuple[str, ...] = ()
+    unchanged: tuple[str, ...] = ()
+    kept: tuple[str, ...] = ()
+    renamed: tuple[str, ...] = ()
+    removed: tuple[str, ...] = ()
+
+    @property
+    def changed(self) -> bool: ...
+
+
+def generate(
+    index: ProjectIndex,
+    file_types: FileTypes,
+    options: ApidocOptions,
+    output_dir: Path,
+    *,
+    templatedir: Path | None = None,
+    remove_old: bool = True,
+    force: bool = False,
+    dry_run: bool = False,
+) -> Result: ...
+```
+
+`generate` writes the pages of `index` below `output_dir` and says what happened. It takes an index that is built, so a caller that needs the index for more builds it once. It prints nothing. It gives its warnings, those of the page model and its own, to `reporting` with the prefix `[scmd apidoc]`; the caller runs it inside `command.count_warnings`, and reports the warnings of the index itself.
+
+- `pages`: the names of all pages, sorted. The other fields hold paths relative to `output_dir`, with `/`: files with `.rst`, and in `renamed` also folders.
+- `created`, `updated`, `unchanged`, `kept`: each page's file is in exactly one of them.
+- `renamed`: files and folders that existed in another letter case and got the case of a page's path.
+- `removed`: marked files that are no page of this run.
+- `changed`: something is in `created`, `updated`, `renamed` or `removed`. `kept` does not count.
+
+The steps:
+
+1. `pages.build_pages(index, file_types, options)`.
+2. Every page is rendered, before anything is written.
+3. A page's file is `output_dir/<name>.rst`. On Windows, a path longer than 259 characters gives a warning, and the page is still written.
+4. One call `owned_files.rename_case(output_dir, <all page files>, API_PAGE_MARKER, force=force, dry_run=dry_run)`. A path in its `kept` gives a warning and is in `kept`, not written. A path in its `failed` is raised as `OSError`.
+5. Each other page, in the order of the names: `owned_files.write_if_changed(file, text, API_PAGE_MARKER, force=force, dry_run=dry_run)`. `CREATED`, `UPDATED` and `UNCHANGED` fill the fields of those names. `KEPT` gives a warning and is in `kept`.
+6. With `remove_old`, when `output_dir` is a folder: one `os.walk` over it, top down, names sorted, not entering a folder whose name starts with `.` or `_`. The files whose names end in `.rst` go to one call `owned_files.remove_owned(files, API_PAGE_MARKER, keep=<all page files>, root=output_dir, dry_run=dry_run)`.
+
+### Templates and text
+
+A page's text is `owned_files.API_PAGE_MARKER.text`, an empty line, what the page's template renders with `Page.context`, without the line breaks at its start and end, and one line break. It is written as UTF-8 with LF. The marker is added outside the templates.
+
+The templates are jinja2 templates, loaded from `templatedir` first and from the package's `apidoc/templates/` second, so a template that a project does not bring is the default. Their names (`namespace.rst.jinja`, `folder.rst.jinja`, `object.rst.jinja`, `sidecar.rst.jinja`, `root.rst.jinja`) and their variables are fixed in `apidoc/pages.md`. Templates are the project's own files and are trusted. The environment has jinja2's defaults and these filters:
+
+- `e`, `escape`: a backslash before every ASCII punctuation character but `.`, and before a `.` at the start of the text.
+- `heading(level=1)`: the text, a line break, and an underline of `=`, `-` or `~` for the levels 1, 2 and 3. The underline is as wide as the text; a wide or full-width East Asian character counts as two.
+
+Both give what Sphinx's `ReSTRenderer` gives, which rendered the templates on `big-update`; the map lets this module import jinja2 only, and a test compares the two.
+
+What the default templates write:
+
+| Template | Text |
+|---|---|
+| `namespace.rst.jinja` | The title. On page 1 of a namespace, `.. mat:namespace:: <name>`; the global namespace has none. A local `contents`. For each section a heading of level 2; then for each file a heading of level 3 with its `title` and its directive, `.. <directive>:: <ref>` with one line for each option. With `separate`, a toctree of the files' `docname` in place of the files. Last, under `sidecar_section`, `.. mat:autosidecar:: <ref>` for each sidecar doc. |
+| `folder.rst.jinja` | The title. On page 1, `.. mat:autofolder:: <ref>` without `:members:`. A local `contents` when the page has a section or a sidecar doc. The README as `.. mat:autosidecar:: <readme>` with `:no-title:`. The sections as above. Last, under `sidecar_section`, a toctree of the sidecar docs' pages. |
+| `object.rst.jinja` | The `title` as heading, and the directive with its options. |
+| `sidecar.rst.jinja` | `.. mat:autosidecar:: <ref>`; the page's title is the sidecar doc's own first heading. |
+| `root.rst.jinja` | The title and, when there are pages, one flat toctree of them. |
+
+Every toctree has `:maxdepth: <maxdepth>`, and every title goes through `e` and `heading`.
+
+### What a run prints
+
+On stdout, unless `--quiet`. `<output>` is the absolute output folder. Every path is printed with `/` on every system.
+
+| Line | When |
+|---|---|
+| `Creating file <output>/<path>.` | each of `created`, then |
+| `Updating file <output>/<path>.` | each of `updated`, then |
+| `Renaming <output>/<path>.` | each of `renamed`, by its new name, then |
+| `Removing file <output>/<path>.` | each of `removed` |
+| `Would create file`, `Would update file`, `Would rename`, `Would remove file` | the same four with `--dry-run` or `--check` |
+| `<mode><pages>: <c> created, <u> updated, <n> unchanged<kept><renamed>, <x> removed; <files> indexed, <warnings>, <seconds> s.` | last, once |
+
+- `<mode>` is `Check: ` with `--check`, else `Dry run: ` with `--dry-run`, else empty.
+- `<pages>`, `<files>` and `<warnings>` are `command.counted(n, "page")` of `Result.pages`, `counted(n, "file")` of the records in `index.files`, and `counted(n, "warning")` of `WarningCount.count`. A file that cannot be read is indexed.
+- `<kept>` is `, <k> kept (-f overwrites)` and `<renamed>` is `, <r> renamed`; each is left out when its number is 0.
+- `<seconds>` is the time of step 6, with two decimals.
+
+On stderr: the warnings, as `command.count_warnings` prints them; an error line; and, with `--check` when `Result.changed`, `<prog>: the pages in <output> are out of date.`, also with `--quiet`.
+
+| Exit code | When |
+|---|---|
+| `command.EXIT_OK` | the run completed, with or without warnings; `--check` found nothing to change |
+| `command.EXIT_PROBLEMS` | `--check` found a page to change; a page could not be written |
+| `command.EXIT_USAGE` | a bad command line; an error of `conf.py` or of a value the command uses; a template that cannot be rendered |
+
+### The plural helper
+
+`counted(number, noun)` is `command.counted`: `1 page`, `0 pages`, `2 warnings`.
+
+## Invariants
+
+- A run writes, renames and removes only below the output folder. It reads `conf.py`, the project, the templates and the output folder.
+- With `--dry-run`, `--check` or `dry_run`, nothing is written, renamed, removed or made, and `Result` and the printed numbers are those of the run without it.
+- A file that does not carry `API_PAGE_MARKER` is never removed, and is written over or renamed only with `--force`.
+- Every page that is written starts with the marker line, is UTF-8 with LF and ends in one line break.
+- A second run on an unchanged project writes no file, changes no time stamp, and has every page in `unchanged`; `--check` then exits with 0.
+- `created`, `updated`, `unchanged` and `kept` together hold each page once.
+- One run makes one `rename_case` call and at most one `remove_owned` call, and renders every page before it writes the first.
+- Folders whose names start with `.` or `_`, files without the marker and files with another suffix than `.rst` are never removed.
+- A warning never changes the exit code. `suppress_warnings` hides the same warnings as in a build.
+- `main` ends in no uncaught exception for `conf.py`, a `matlab_*` value, a template or a file that cannot be written.
+- Every printed path is absolute and has `/`. Nothing printed holds a colour code; usage and help texts are argparse's.
+- A run loads no page code: after `main`, no module of layers 9 to 13 is imported (E2E-F10). So a wrong rule name in `matlab_api_check_rules` is not reported here (module map, flag F5).
+- The module keeps no state, and nothing here is recursive: the output folder is walked with `os.walk`.
+
+## Errors and warnings
+
+Errors of this module. Each is one `<prog>: error: <message>` line on stderr, through `command.fail`. The first four are raised as `ConfigError`. Those of `command.read_conf` and of `config` have the same form and the code 2; their texts are in `command.md` and `config.md`.
+
+| Condition | Message | Exit code |
+|---|---|---|
+| `matlab_src_code_project_root` is `None` | `matlab_src_code_project_root is required in conf.py.` | 2 |
+| `matlab_apidoc_output_dir` is `None` | `matlab_apidoc_output_dir is required in conf.py.` | 2 |
+| the output folder exists and is no folder | `matlab_apidoc_output_dir '<path>' is not a folder.` | 2 |
+| the template folder is no folder | `matlab_apidoc_templatedir '<path>' is not a folder.` | 2 |
+| a template cannot be compiled or rendered (`jinja2.TemplateError`, which `generate` lets pass) | `matlab_apidoc_templatedir '<path>': <jinja2's message>`, with `<template file>:<line>: ` before the message when the error has them | 2 |
+| a page cannot be read, written, renamed or removed (`OSError`, which `generate` lets pass) | `cannot write <path> (<the system's message>).`; `<path>` is the file of the error, or the output folder | 1 |
+
+`<path>` is absolute, with `/`. Pages written before an `OSError` stay.
+
+The last two rows differ from `big-update`, where both ended in a Python traceback. No scenario pins either. The codes follow `command.md`: 2 when nothing was written, 1 when the work failed, as CHF-47 (ready) settled for `scmd skills`. On `big-update` the output folder was printed as `conf.py` wrote it (`docs/../api`), and paths had the system's separator; the snapshots hide both.
+
+Warnings of this module, given to `reporting.warn` with the prefix `[scmd apidoc]`. They have no path and no line, so no location; the message holds the absolute path, with `/`.
+
+| Condition | Subtype | Message |
+|---|---|---|
+| on Windows, a page's path is longer than 259 characters | `mat.apidoc` | `<path> has <n> characters; Windows allows 259 unless long paths are enabled.` |
+| a page's file exists in another letter case and does not carry the marker (`CaseRenames.kept`) | `mat.apidoc` | `<path on disk> has no marker line and its name differs from <page's file name> only by case; it is kept (-f overwrites it).` |
+| a page's file holds other text and does not carry the marker (`Outcome.KEPT`) | `mat.apidoc` | `<path> has no marker line; it is kept (-f overwrites it).` |
+
+The warnings it passes on, in this order: `mat.config` (texts in `config.md`; prefix `[scmd apidoc]`); those of the index stage (prefix `[sphinxcontrib-matlabdomain]`, each with its location); the four `mat.apidoc` warnings of `apidoc.pages` (prefix `[scmd apidoc]`); then the three above, the first for all pages, then the second, then the third.
+
+## Scenarios
+
+| Scenario | What it shows of this module | Status |
+|---|---|---|
+| CH-APIDOC-01 | One `Creating file` line per page, in the order of the names; the summary line; the text of the namespace and root templates; exit code 0 with five warnings. A build of the pages gives no warning but those of the index stage. | Changes with CHF-22 (ready): the four `mat.not_callable` warnings of the index stage start with their location, `<path>:1`, which `reporting` makes. The pages, stdout and the `mat.apidoc` warning are as pinned. |
+| CH-APIDOC-02 | The text of the folder and object templates; pages in output folders that mirror the folder tree. | Changes with CHF-22 (ready), as CH-APIDOC-01. |
+| CH-APIDOC-03 | `-n` and `-k`: the `Would` lines, `Dry run: ` and `Check: `, nothing written; exit code 1 with the `out of date` line when a page would be created, written over or removed, 0 on current pages. | As pinned. |
+| CH-APIDOC-04 | A second run: every page unchanged. The marked pages of a namespace that is gone are removed, or stay with `matlab_apidoc_remove_old = False`; a hand-written file stays. A page without its marker line is kept with a warning and `1 kept (-f overwrites)`, and written over with `-f`. | As pinned. |
+| CH-APIDOC-05 | The files of ranged pages and of an escaped page name; `:maxdepth: 1` in the root page. | As pinned. |
+| CH-APIDOC-06 | `matlab_apidoc_templatedir = "../templates"`, relative to `CONF_DIR`: the project's three templates are used, and the filters `e` and `heading` give Sphinx's text. | As pinned. |
+| CH-APIDOC-07 | A missing output folder setting is one error line and exit code 2, and nothing is written. The six other errors reach the same line through `command.read_conf` and `config`. The bad value that only a build uses is one `mat.config` warning, printed with `[scmd apidoc]` and counted, and the run exits with 0. | As pinned. |
+| CH-APIDOC-08 | Two pages written and the warning of the page model printed and counted. | As pinned. |
+| CH-APIDOC-09 | A file that cannot be read: one warning, exit code 0, and `2 files indexed` counts it. | As pinned. |
+| CH-APIDOC-10 | `NMPKG.rst` for the page `nmpkg`: `Renaming <output>/nmpkg.rst.`, `1 renamed`, the page unchanged. Without its marker line it is kept, with the warning that names both spellings. | As pinned. |
+| CH-QSTART-01, CH-QSTART-02 | `generate` called by `quickstart.command`: three pages in `docs/API`, and none with `dry_run`. | As pinned. |
+| CH-QSTART-04, CH-QSTART-06 | The warnings `generate` gives carry `[scmd apidoc]` in `scmd quickstart` too. | As pinned for this module. CHF-45 and CHF-46 (ready) change what `quickstart` reports. |
+
+No scenario covers `--quiet`, a missing project root, an output folder that is a file, a template folder that is none, a template that fails, a page that cannot be written, a folder renamed by case, a long path on Windows, or `counted`. Unit tests cover them on temporary folders, as `tests/test_apidoc.py` does on `big-update`. The wheel test checks that the five templates are in the wheel and this spec is not.

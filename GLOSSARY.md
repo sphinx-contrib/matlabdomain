@@ -78,11 +78,23 @@ Anything documented: what a file defines, a **member**, a **folder object** or a
 _Avoid_: entity, entry
 
 **Object type**:
-What an **object** is: `function`, `class`, `script`, `application`, `method`, `property`, `folder`, `namespace`. It names the object's directive and role, as in `mat:function`.
+What an **object** is: `function`, `class`, `script`, `application`, `method`, `attribute` (a property or an enumeration member), `folder`, `namespace`. It names the object's directive and role, as in `mat:function`.
 _Avoid_: kind, file kind
+
+**Object class**:
+The Python class of a parsed **object**, such as the class for functions. Several **object types** may share one; each has one documenter, which renders every object of it.
 
 **Member**:
 An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class.
+
+**Auto directive**:
+A directive that documents an **object** from its file: `mat:autofunction`, `mat:autoclass`, `mat:autofolder`. It writes the directive of the **object type**, with the **help text** as content.
+
+**Described object**:
+An **object** that a page of the documentation describes, by an **auto directive** or by a directive written by hand. Only a described object can be linked to.
+
+**Shown name**:
+The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
 
 **Path reference**:
 An **object**'s identity: its path from the **project root**, with extension and `/` separators. **Members** follow after `.`, folders end in `/`, and the root is `./`.
@@ -103,6 +115,9 @@ A documented folder. A **class folder** is not one; it is documented through its
 
 **Namespace object**:
 The one documented **object** for a **namespace**, covering all of its **namespace folders**.
+
+**Chosen description**:
+Of the pages that describe one **object**, the description that links, the inventory and the folder index use. Describing an object on two pages gives `mat.duplicate`.
 
 ### Documentation output
 

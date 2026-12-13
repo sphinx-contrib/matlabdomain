@@ -1,0 +1,185 @@
+# `quickstart.detect`
+
+## Purpose
+
+What `scmd quickstart` finds in a **project** before it asks or writes anything: the MATLAB releases its files name, whether it is a uv project, its git submodules, its MATLAB project path, how the package itself is installed, and, from a built index, the inventory, the headings of the **help text** and the copyright blocks that run into help.
+
+It hides which files tell each fact and how each is read. It reads only: it writes no file, runs no program, opens no network connection and gives nothing to a logger. What it finds stays in the values it returns.
+
+## Layer and imports
+
+Layer 16, in the package `quickstart`, whose `__init__.py` is empty. It is the lowest module of the package (the contract "quickstart: the command over its parts").
+
+- Imports: `index`, `model`, `naming`; also only the standard library (`configparser`, `importlib.metadata`, `importlib.util`, `json`, `os`, `re`, `tomllib`, `urllib`).
+- Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. It does not import `subprocess`; the contract "Only quickstart.write runs other programs" checks it.
+- Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
+- Calls at run time: nothing that is passed in. It calls no file type: it reads the records of a `ProjectIndex` and, for the survey, the files those records name.
+
+**Git.** The module reads one file of git, `ROOT/.gitmodules`, as text. Every fact that needs the `git` program (whether `ROOT` is in a work tree, the author's name, uncommitted changes) is `quickstart.write.git_state`'s, and `quickstart.command` hands it on. So "reads only" holds without `subprocess`.
+
+## Public interface
+
+### The facts of a folder
+
+```python
+DISTRIBUTION = "sphinxcontrib-matlabdomain"
+
+
+@dataclass(frozen=True)
+class Install:
+    form: str  # "vcs", "editable", "url" or "version"
+    requirement: str
+
+
+@dataclass(frozen=True)
+class NamedRelease:
+    release: str  # "R2024b"
+    files: tuple[tuple[str, int], ...]
+
+
+@dataclass(frozen=True)
+class ProjectPath:
+    source: str  # "matlab.toml" or "resources/project"
+    folders: frozenset[str]
+    hooks: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Facts:
+    releases: tuple[NamedRelease, ...]
+    version: MatlabVersion
+    version_note: str
+    uv: str  # "uv.lock", "[tool.uv]" or ""
+    pyproject: bool
+    submodules: tuple[str, ...]
+    project_path: ProjectPath | None
+    install: Install
+    myst: bool
+
+
+def facts(root: Path) -> Facts: ...
+def matlab_version(text: object) -> MatlabVersion: ...
+```
+
+`facts` reads the folder `root`, the absolute **project root**, and returns what it found. A file that is missing, cannot be read or cannot be parsed gives the value for "not found"; `facts` raises nothing for what is on disk. Every path in the result is relative to `root`, with `/`.
+
+- `releases`: the releases named in the files that say which MATLAB a project targets. The files are `.github/workflows/*.yml` and `*.yaml`, `.gitlab-ci.yml`, `.circleci/config.yml`, `.travis.yml`, `azure-pipelines.yml`, `Jenkinsfile`, `matlab.toml`, and each file directly in `root` whose name starts with `readme` in any letter case. Each is read as UTF-8, with other bytes replaced. A release is `R`, `20` and two digits, and `a` or `b`, as a whole word, in any letter case; `r2024b` counts as `R2024b`. `files` holds each file that names the release with the number of times, sorted by file name. The releases are sorted by their total number, the largest first, then by name.
+- `version`, `version_note`: the default of the `matlab_version` answer. It is the release named most often, the newest of a tie, with the note `""`. When that release is older than `naming.OLDEST_VERSION`, it is `OLDEST_VERSION`, with the note `the oldest supported release; <release> is named`. When no release is named, it is `naming.DEFAULT_VERSION`, with the note `the default; none is named`.
+- `uv`: why the project is a uv project: `uv.lock` when that file exists, else `[tool.uv]` when `pyproject.toml` has that table, else `""`.
+- `pyproject`: `root/pyproject.toml` exists and is valid TOML.
+- `submodules`: the `path` value of each section of `root/.gitmodules`, in file order, as written. This is what the `conf.py` that `quickstart.write` writes reads again at each build.
+- `project_path`: the MATLAB project path. With `matlab.toml`: the texts of `[folders] path`, and as hooks the texts of `[project] startup-files` and `shutdown-files`. Else with a folder `resources/project` (a `.prj` project, in any of its three layouts): from every `.xml` file below it, found with `os.walk` in sorted order, each `<Info ...>` tag with `Type="Relative"` gives its `Ref` as a folder, and each with `Type="StartUp"` or `Type="Shutdown"` gives its `File` as a hook. A path is made relative with `/`, without `.` parts; `""` is the root; one with `..` or a drive is dropped. `None` when there is neither source, the source cannot be read, or it names no folder.
+- `install`: how the running package is installed, from the metadata of the distribution `DISTRIBUTION` (`direct_url.json`, PEP 610). A git URL and commit: `vcs`, `<DISTRIBUTION> @ git+<url>@<commit>`. An editable folder: `editable`, and `requirement` is the folder's path. Another URL: `url`, `<DISTRIBUTION> @ <url>`. No `direct_url.json`: `version`, `<DISTRIBUTION>>=<version>` without a local part (`+g<sha>`). No distribution found: `version`, `<DISTRIBUTION>`. Of two distributions of the name, the one with an `INSTALLER` file is taken.
+- `myst`: `myst_parser` can be imported (`importlib.util.find_spec`; it is not imported).
+
+`matlab_version` is `naming.MatlabVersion.parse(text)`, with its `ValueError`. It is here because `quickstart.command` checks the `matlab_version` answer and may not import `naming`.
+
+### From the index
+
+```python
+SECTION_FILES = 10
+Section = str | tuple[str, str]
+
+
+@dataclass(frozen=True)
+class Survey:
+    headings: tuple[tuple[str, int], ...]
+    legal: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Headings:
+    sections: tuple[Section, ...]
+    used: tuple[tuple[str, int], ...]
+    builtin: tuple[tuple[str, int], ...]
+    unmatchable: tuple[tuple[str, int], ...]
+    unused: tuple[tuple[str, int], ...]
+
+
+@dataclass(frozen=True)
+class Inventory:
+    files: int
+    counts: Mapping[str, int]
+    unreadable: int
+    left_out: int
+    namespaces: int
+    sidecars: int
+    duplicates: tuple[tuple[str, tuple[str, ...]], ...]
+    not_callable: tuple[str, ...]
+    encoding: tuple[str, ...]
+
+
+def survey(index: ProjectIndex) -> Survey: ...
+def napoleon_headings(survey: Survey, threshold: int = SECTION_FILES) -> Headings: ...
+def section_literal(section: Section) -> str: ...
+def path_suggestions(
+    index: ProjectIndex, path: ProjectPath | None
+) -> tuple[str, ...]: ...
+def inventory(index: ProjectIndex) -> Inventory: ...
+```
+
+**`survey`** reads each file of the index that has a **classification** and is text, once, and looks at its comment blocks.
+
+- A file is text when its bytes hold no NUL byte. It is decoded as UTF-8, a BOM dropped and other bytes replaced; the patterns below are ASCII, so the project's encoding does not change what is found. A file that cannot be read is skipped. So no file type and no extension is named: a file that is a zip container is skipped because it is not text.
+- A comment line starts, after white space, with `%` that is not followed by `{` or `}`. A block is a run of comment lines. A block can be help when no line of code stands above it, when the nearest line of code above it starts with `function` or `classdef`, or when the line right below it does.
+- A heading is a comment line of such a block that holds only a label and one or two colons: `% Inputs:`. The label starts with a letter and goes on with at most 40 letters, digits, spaces and `/&()_-`.
+- `headings`: one pair for each label, compared without case (`str.casefold`): its most common spelling (the first by text of a tie) and the number of files that use it. They are sorted by that number, the largest first, then by the folded label.
+- `legal`: for each file, the first line of a help block, other than the block's first line, that holds the word `copyright`, `licence`, `license` or `restrictions` in any letter case: `<path reference>:<line>`, the line from 1. Sorted by text. Such a block runs into the help because no line that is not a comment ends the help before it.
+
+**`napoleon_headings`** sorts the surveyed headings by what `napoleon_custom_sections` can do with them. The headings are taken in the survey's order; the first rule that applies decides.
+
+1. The folded label is one of napoleon's own sections (the keys of `GoogleDocstring._sections`, held here as a list; a test compares it with Sphinx): `builtin`.
+2. The folded label has a character that is no letter, digit, `_` or space: `unmatchable`. Napoleon never matches it.
+3. The label is the plural or the singular (with and without a final `s`) of a label that already is a section: an alias, `(<spelling>, <the section's spelling>)`, and `used`.
+4. It is in `threshold` or more files: a section, and `used`. The section is `(<spelling>, "params_style")` when the folded label is `input`, `output`, `option`, `input argument`, `output argument`, one of their plurals, `name value`, `name value pairs` or `name value arguments`; else the spelling alone.
+5. It does not read as a sentence: `unused`. A label reads as a sentence when it has more than three words or one of the words `a an the of to for in on at by with is are be this that these those which it`. Such a label is in no list.
+
+`sections` holds the sections in that order, then the aliases, because napoleon looks a section up when it reads its alias.
+
+**`section_literal`**: a section as Python source for `conf.py`: a text in double quotes (`json.dumps` without ASCII escapes), a pair as `("Input", "Inputs")`.
+
+**`path_suggestions`**: the patterns that `conf.py` shows commented out, for code that is not on the MATLAB project path. `()` when `path` is `None`. For each file of the index, take the **plain folders** above the first **namespace folder**, **class folder** or **private folder** of its `naming.placement`: MATLAB puts that folder on the path. When it is one of `path.folders`, nothing is suggested. Else the suggestion is the highest folder on the way to it that neither is a path folder nor holds one; for a file whose folder is the project root, it is the first folder of its reference, or the file itself. The hooks of `path` that are files of the index are suggested too. The result is sorted, each text once.
+
+**`inventory`** counts the index for the report.
+
+- `files`: all files of the index. `counts`: for each **object type** name, the files classified so.
+- `unreadable`: the files whose record says `unreadable`. `left_out`: the other files without a classification, such as a file that is not what its extension says. Neither is in `counts` (CHF-45).
+- `namespaces`: the number of `index.namespaces`. `sidecars`: the number of `index.sidecars`.
+- `duplicates`: each **MATLAB name** that two or more files have, with the texts of their path references, sorted; the names are sorted. Only a file that has a classification, is `listed`, has a MATLAB name and is no `class_member` counts. So a file that cannot be read is no duplicate of another (CHF-46), though the index still names it.
+- `not_callable`: the references of the files with a `mat.not_callable` warning in `name_warnings`, sorted.
+- `encoding`: the references of the files with a `mat.encoding` warning in `warnings`, sorted.
+
+On `big-update` the unreadable count was the files of an "unknown" type, and a file of another file type was never one; the namespaces were worked out from the paths of the named files, where `index.namespaces` now says what a namespace is.
+
+## Invariants
+
+- No function writes, renames or removes a file, runs a program, opens a connection or gives anything to a logger. `subprocess` is not imported.
+- `facts` and `survey` raise nothing for what is on disk: a file that is missing, unreadable or malformed is skipped.
+- The same folder and the same index give equal results. Every data class is frozen, and none holds a list.
+- `facts(root).version` is a `MatlabVersion` that `MatlabVersion.parse` accepts, whatever the files name.
+- `inventory`: `sum(counts.values()) + unreadable + left_out == files`. No file without a classification is in `counts` or in `duplicates`.
+- `survey` reads each file at most once and reads no file whose record has no classification.
+- Every heading of `Survey.headings` is in at most one of `used`, `builtin`, `unmatchable` and `unused`. Every alias in `sections` stands after the section it names.
+- `napoleon_headings(survey, threshold)` with a threshold above every count gives no section.
+- The module names no file type, no extension of one and no object type. The suffix it holds is `.xml`, of the MATLAB project files, and the file names are those of CI systems.
+- Nothing here is recursive: `os.walk`, and loops over lines.
+
+## Errors and warnings
+
+| Condition | Type | Message |
+|---|---|---|
+| `matlab_version`: a text that is no version, or one older than `OLDEST_VERSION` | `ValueError` | `naming`'s: `must look like 'R2026a' or 'R2025b'; got <repr>.`, `<version> is older than the oldest supported release R2024a.` |
+
+The module gives no warning and prints nothing. The words the report shows for what is found here are in `quickstart/report.md`.
+
+## Scenarios
+
+The scenarios pass with `quickstart.command` (PR 19).
+
+| Scenario | What it shows of this module | Status |
+|---|---|---|
+| CH-QSTART-01, CH-QSTART-02, CH-QSTART-03 | `R2024b` named three times in two files and `R2023a` once; the default version `R2024b` without a note; no uv project; the submodule `ext/lib`; the project path of `matlab.toml` with one folder, and the suggestions `data` and `src/startup_hook.m`; 16 files in three object types, one namespace, one sidecar doc; the headings in their four lists, with `Outputs` and `Inputs` as `params_style` and `Input` as an alias; `src/legal.m:4`. | As pinned. |
+| CH-QSTART-04 | No release named: `R2026a` with the note `the default; none is named`. No project path. Two duplicate names, `helper` and `thing`. A file that is no zip container. | Changes with CHF-45 (ready): that file has no classification, so it is in `left_out` and not in `counts`. `thing` stays a duplicate: both files are named `thing` by their own file types (FT1-R8). |
+| CH-QSTART-06 | Two files without read permission. | Changes with CHF-45 (ready): both are `unreadable`, whatever their file type. Changes with CHF-46 (ready): `thing` is no duplicate, because one of the two files has no classification. |
+
+No scenario covers a `.prj` project, `uv.lock` and `[tool.uv]`, the forms of an install, a release older than `R2024a`, a tie between releases, a malformed `.gitmodules` or `matlab.toml`, the not-callable and encoding lists, a heading that reads as a sentence, or a file that is not text. Unit tests cover them on temporary folders and on indexes built from small trees, as `tests/test_quickstart.py` does on `big-update`; the made-up file type of the test suite shows that the survey and the inventory need no change for another file type.

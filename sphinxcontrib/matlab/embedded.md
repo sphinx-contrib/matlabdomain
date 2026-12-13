@@ -1,0 +1,176 @@
+# `embedded`
+
+## Purpose
+
+Renders text from a **project** file into the page that asks for it: **help text**, which a documenter wrote into its lines, and a **sidecar doc**. The text becomes docutils nodes in the page's document, as if the page held it.
+
+Two things must hold for such text and are hidden here. A relative path in it (an image, an include, a download, a link) means the same on whichever page renders it: it resolves from the folder of the file it is written in. And a warning about it names that file and its line, not the page. The module also refuses a text that is already being rendered, so nesting ends. Project files are trusted: the text may hold every directive a page may hold.
+
+## Layer and imports
+
+Layer 10.
+
+- Imports: `domain`, `reporting`, `naming`; also docutils.
+- It needs four things of Sphinx that the map's line does not name: the node classes `pending_xref` and `download_reference` (`sphinx.addnodes`), and the two helpers that parse nested text with section titles and with the lines' own sources (`sphinx.util.nodes`, `sphinx.util.docutils`).
+- Called by: `documenters` (the half of an auto directive's `run()` that parses what the documenter wrote; every auto directive goes through it), and `sidecars` (`render`), which notes each `Missing` in the page records for the API check.
+- Calls at run time what it does not import: the `ProjectIndex` and the project settings, through `domain.of(env)`; `env.relfn2path` and `env.note_dependency`; the caller's `parse`.
+
+## Public interface
+
+### Where text comes from
+
+```python
+@dataclass(frozen=True)
+class Origin:
+    path: Path
+    line_of: Sequence[int | None] | None = None
+    help_of: PathReference | None = None
+
+    @property
+    def source(self) -> str: ...
+    def line(self, index: int) -> int: ...
+
+
+def lines_from(lines: Sequence[str], origin: Origin) -> StringList: ...
+```
+
+One text of one project file.
+
+- `path`: the absolute path of the file.
+- `line_of`: for each line of the text, from 0, its line in the file, from 1. For help text it is `help_text.Rendered.line_of`. `None` means the text is the whole file: line `i` is file line `i + 1`.
+- `help_of`: the **path reference** of the **object** whose help text it is. `None` for a whole file, which is a sidecar doc.
+- `source`: what docutils gets as the source of each line: `domain.help_source(path, help_of)` for help text, and the path with `/` for a whole file.
+- `line(i)`: the file line of line `i`; `i + 1` where `line_of` has `None`.
+- `lines_from`: the lines as a docutils `StringList` in which line `i` has `origin.source` and reports `origin.line(i)`. A documenter adds help text to its result with it, or gives `origin.source` and `origin.line(i) - 1` to `add_line`.
+
+`help_of` and `source` are not in the module map's outline. The pinned location of a warning in help text holds the object's reference (CH-HELP-11), so the origin must have it.
+
+### Parsing
+
+```python
+LINK = "link"
+IMAGE = "image"
+
+
+@dataclass(frozen=True)
+class Missing:
+    what: str
+    target: str
+    path: Path
+    line: int | None
+
+
+@dataclass(frozen=True)
+class Parsed:
+    nodes: list[Node]
+    missing: tuple[Missing, ...] = ()
+    refused: bool = False
+
+
+Parse = Callable[[StringList, Element], None]
+
+
+def parse_into(
+    state: RSTState,
+    lines: StringList,
+    origin: Origin,
+    *,
+    parse: Parse | None = None,
+) -> Parsed: ...
+```
+
+`parse_into` parses `lines` in the document of `state` and returns the nodes. The module map has `list[Node]` as the result; `Parsed` adds the targets that do not exist, which the **API check**'s rule `sidecar-links` reports.
+
+- `Parsed.refused`: the text was already being rendered, so nothing was parsed; the warning is given. A caller tells this from a text that is empty.
+- `lines`: what to parse. Each line carries its own source and line. A sidecar doc is `lines_from(text, origin)`. A documenter's result mixes lines of several files (the help text of a class, of its members, of a base class) with lines of the page (the content of the auto directive), so one origin could not describe it.
+- `origin`: the text that was asked for: the sidecar doc, or the help text of the directive's object. For an object without a file (a **folder object**) it is the folder's path with the object's reference. It is the key of the refusal and names the document while a caller's `parse` runs.
+- `parse`: what turns lines into nodes below an element. Without it the lines are reST and are parsed by `state`, with section titles allowed. `sidecars` passes the one for Markdown.
+- `Missing`: `what` is `LINK` or `IMAGE`; `target` is the target as written; `path` and `line` are the file it is written in and its line there, also when that file is one the text includes (E2E-F5, ready). On `big-update` the path was always the sidecar doc's.
+
+**Embedded text** is every line of `lines` whose file (`domain.source_file` of its source) is not the page being read, and every line of a file that embedded text includes. Lines of the page itself, and of files the page includes, are parsed as Sphinx parses them and nothing below applies to them.
+
+`parse_into` does this, in order:
+
+1. **Refuses** a text that is being rendered. When a call with an equal `path` and `help_of` is running for this page, it gives `mat.directive` and returns no nodes.
+2. **Parses.** Docutils' reporter takes the source and line of every line from the lines themselves, so a role, a directive and a warning each get the file and line they are written at, also in an included file and after one (LOC-1, ready). On `big-update` the reporter answered every line with the sidecar doc's path. While a caller's `parse` runs, the document's source and current source are `origin.source`.
+3. **Resolves the paths** of embedded text, as the next part says.
+4. Puts back what it changed (the reporter, the document's source, `env.relfn2path`), also when parsing raises.
+
+### Relative paths
+
+A relative path in embedded text resolves from the folder of the file it is written in. For a file that the text includes that is the included file's own folder (E2E-F4 and CHF-30, ready); on `big-update` an included file in help text resolved from the page's folder, and one in a sidecar doc from the sidecar doc's.
+
+| What is written | How it resolves |
+|---|---|
+| `image`, `figure` | The node's address becomes `/` and the file's path from the Sphinx source folder, which Sphinx reads as a path from that folder. Sphinx then copies the file and notes it as a dependency of the page. A name that ends in `.*` is matched in the file's folder. An image that does not exist is rewritten too, so Sphinx's warning names where it was looked for, and is a `Missing(IMAGE)`. |
+| `:download:` | The same rewrite of its target. A file that does not exist is a `Missing(LINK)`. |
+| `include`, `literalinclude`, and every directive that asks `env.relfn2path` without a page name | While the line being parsed is embedded text, the name resolves from the folder of that line's file. The directive notes the file as a dependency itself. |
+| a reST hyperlink with a relative target (`` `text <guide.rst>`_ ``) | As `link_node`, below. |
+| a target with a URL scheme, one that starts with `/` or `#`, an absolute path | Left as written. |
+
+Not handled: the `:file:` option of `csv-table` and `raw`, which docutils resolves without asking Sphinx. A file on another drive than the Sphinx source folder has no path from it; its images and downloads are left as written.
+
+```python
+def link_node(
+    env: BuildEnvironment, target: str, path: Path, line: int | None
+) -> Element | None: ...
+```
+
+The node that a relative link written in the file `path` becomes, or `None` when the link is left as written. `parse_into` calls it for reST hyperlinks; a caller's `parse` calls it for the links of its own syntax. A fragment (`#section`) is split off first.
+
+| The target is | The node |
+|---|---|
+| a sidecar doc of the index | a `mat` reference of the role `sidecar` to its path reference, with the fragment as `reftargetid`; `domain` links it to the page that renders it |
+| a file of the index | a `mat` reference of the role `obj` to its path reference. Its text is the link's own, or the file's **MATLAB name** when the link has none. |
+| another file that exists | a download of that file |
+| nothing that exists | `None`. The link stays as written and gives no warning (CHF-35, wontfix). It is a `Missing(LINK)` of the running `parse_into`, and `env.note_dependency` notes the path, so Sphinx reads the page again until the file exists. |
+
+### Dependencies
+
+Sphinx notes an included file, an image and a download as dependencies of the page when it meets them, at the paths this module resolved. This module notes only a link target that is missing. It does not note the origin's file: the caller notes that in the page records (`note_rendered`), which compare stamps.
+
+### The location of a warning
+
+| The warning | Is worded by | Location |
+|---|---|---|
+| of docutils or Sphinx, in help text | `domain.help_source` and docutils' line | `<file>:docstring of <reference>:<line>` |
+| of docutils or Sphinx, in a sidecar doc or an included file | docutils | `<file>:<line>` |
+| a `mat.*` warning about embedded text: `help_text`'s `mat.ambiguous`, a role's from `domain`, this module's refusal | `reporting` | `<file>:<line>` |
+
+`<file>` is the absolute path with `/` on every system, and `<line>` the line in that file; on `big-update` a help-text source had backslashes on Windows. The suite pins the first form for `help_text`'s `mat.ambiguous` too (CH-ANCHORS-05). `reporting` has only `<path>:<line>`, and `model.ProjectWarning` holds no source, so the third row differs from the pin. **Decided:** a `mat.*` warning in help text reads `<file>:<line>`, the one form `reporting` words, like every other `mat.*` warning (CHF-22, ready); only docutils' and Sphinx's own warnings keep `docstring of <reference>`. CH-ANCHORS-05 changes by that.
+
+## Invariants
+
+- A relative path in a project file resolves to the same file on every page that renders the text, and in a serial and a `-j` build.
+- A node of the page's own lines is never changed, and a node whose path is already resolved is not changed again by an outer call.
+- The `path` and `line` of a `Missing`, and the file and line of a warning, belong to the same file.
+- After `parse_into` returns or raises, the reporter, the document's source and `env.relfn2path` are what they were; inside a nested call the outer call's rule is in force again once the inner one ends.
+- A text is being rendered at most once at a time on a page, so the depth of nesting is at most the number of help texts and sidecar docs of the project. The module itself has no recursive function: a nested call comes through docutils, from a directive in the text, and the refusal bounds it (flag F4).
+- What is being rendered is kept in `env.temp_data`, which Sphinx empties for each page. Nothing is in a module-level variable and nothing is stored between builds.
+- The module writes no file and reads none but to see whether a target exists.
+- Nothing in embedded text is refused for what it is: project files are trusted, as pages are.
+
+## Errors and warnings
+
+The module raises no exception of its own. An `OSError` or another exception of the caller's `parse` passes through, after step 4.
+
+| Condition | Subtype | Message | Location |
+|---|---|---|---|
+| `parse_into` is asked for a text that is being rendered | `mat.directive` | `<text> is already being rendered here and cannot be rendered inside itself` | the place docutils has for `state`: the last line of the directive that asked |
+
+`<text>` is `the help text of <reference>`, or for a whole file its path below the **project root** with `/`. The warning is new: `big-update` did not end such nesting. It is made with `domain.warning_at` and given to `reporting.warn`. A missing image is Sphinx's `image.not_readable`, a missing download Sphinx's own warning, and a missing link gives none.
+
+## Scenarios
+
+| Scenario | What it shows of this module | Status |
+|---|---|---|
+| CH-HELP-11, CH-CLASSIFY-06 | A reST problem in help text is reported at `<file>:docstring of <reference>:<line>` with the line of the file. | As pinned. |
+| CH-HELP-10 | Help text that includes `parts/part.txt`, which has an image, a nested include, a broken link and a missing image. | Changes with E2E-F4 and CHF-30 (ready): `img/pic.png` and `nested.txt` are found in `parts/`, the image is copied and its `src` is right, and the missing image is looked for in `parts/img/`. |
+| CH-SIDECAR-01, CH-SIDECAR-02 | A sidecar doc rendered into a page, with its section title; a warning at the sidecar doc's line. | As pinned. |
+| CH-SIDECAR-03 | An `.rst` sidecar doc with an include: a problem in the included file and one after the include. | Changes with LOC-1 (ready): each is reported at its own file and line. |
+| CH-SIDECAR-04, CH-SIDECAR-05 | A Markdown sidecar doc with an include in an `{eval-rst}` block, and with MyST's `{include}`. | Changes with LOC-2 and LOC-3 (ready): this module no longer answers every line with the sidecar doc's path; the lines MyST reports are `sidecars`'. |
+| CH-SIDECAR-07 | Images, a figure, a download and links to a sidecar doc, a code file, a data file and a missing file, in an `.rst` and an `.md` sidecar doc. | As pinned. The silent missing link stays (CHF-35, wontfix). |
+| CH-SIDECAR-08 | A missing link and a missing image in a file that a sidecar doc includes. | Changes with E2E-F5 (ready): each `Missing` has the included file's path and line. Changes with E2E-F4 (ready): the included file's image is looked for in `parts/`, not beside the sidecar doc. |
+| CH-ANCHORS-05 | A `mat.ambiguous` of help text, located in the help text. | Changes with CHF-22 (ready): pinned `<file>:docstring of <reference>:<line>`; intended `<file>:<line>`, the form of every `mat.*` warning. |
+
+No scenario has a text that renders itself, a project on another drive than the Sphinx source folder, or a path with backslashes. Unit tests parse small texts in a test document for the refusal (a sidecar doc that names itself, and help text whose auto directive comes round to its own object), for each row of the two tables of paths, and for what is put back when a `parse` raises.
