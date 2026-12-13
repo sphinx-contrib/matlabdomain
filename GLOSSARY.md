@@ -18,6 +18,12 @@ _Avoid_: source root, `matlab_src_dir`
 A kind of MATLAB file the tool documents, known by its extensions: `.m`, `.mlapp`, and later Simulink (`.slx` and `.mdl`). No file type is privileged; `.m` is one of them.
 _Avoid_: handler, extension (for the concept)
 
+**Project part**:
+The part of a **file type** that reads its files: it gives each file its **classification** and its names, and reads the **objects** in it. It does not use Sphinx, so the `scmd` tools use it too.
+
+**Page part**:
+The part of a **file type** that shows its **objects** on a page. A file type has one only when its objects hold something the tool's own pages do not show, as a Simulink model does.
+
 **Classification**:
 The **object type** a file's **file type** gives it: what the file defines (a function, a class, a script, an application). A file that cannot be read, or is not what its extension says, has none.
 _Avoid_: file kind

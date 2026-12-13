@@ -2,7 +2,7 @@
 
 Draft for PR 0. Its permanent home is the architecture page of the developer docs (decision 10). It follows `decisions.md`, ADRs 0001 to 0004 and `GLOSSARY.md`. Where it departs from a decision, section 8 says so and why.
 
-Words. "Module" and "package" here mean Python modules and packages. MATLAB things keep their glossary names; **object type** is now one of them. Two more words are the map's own. An **object class** is the Python class of a parsed object, such as `FunctionObject`. A **part** is something `setup()` passes in: a file type, or the documenters of a page part (section 3). Names of functions and types are proposals; the module specs fix them.
+Words. "Module" and "package" here mean Python modules and packages. MATLAB things keep their glossary names; **object type**, **project part** and **page part** are now among them. Two more words are the map's own. An **object class** is the Python class of a parsed object, such as `FunctionObject`. A **part** is something `setup()` passes in: the project part or the page part of a file type (section 3). Names of functions and types are proposals; the module specs fix them.
 
 Line counts are `big-update`'s lines for the matching code: about 13,900 package lines there, about 13,450 here, both without the skill scripts. The new code will be longer than that (flag F9).
 
