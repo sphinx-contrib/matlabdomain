@@ -27,7 +27,7 @@ The settled decisions for restarting the 1.0 work. The reasons for the hardest-t
 12. Modules form acyclic layers, counting every import (also inside functions and under `TYPE_CHECKING`) and every run-time call. Sphinx event callbacks are connected only in `setup()`. No recursion: loops with an explicit stack, `os.walk` with pruning, the tree-sitter cursor and query API. The layer order is an import-linter contract in `pyproject.toml`, run in pre-commit and CI, starting from the contracts of commit `b8bf8fb` (ADR 0002).
 13. `.m` is one file type among many. One file-type contract in a low layer; `setup()` builds the list of file types and passes it in; no global registry and no registration on import (ADR 0003).
 14. Each module `x.py` has a spec `x.md` beside it, left out of the wheel. Sections: purpose; layer and allowed imports; public interface; invariants; errors and warnings; the end-to-end scenarios that cover it. What has a spec section is public; helpers start with `_` and have none. The first `.md` brings in the Markdown formatter deferred by #377.
-15. The package layout (one `sphinxcontrib.matlab` package or top-level `mat_*` modules) is open; the module map proposes options. The extension name `sphinxcontrib.matlab` stays.
+15. The code is one package, `sphinxcontrib/matlab/`. Its `__init__.py` holds `setup()`, which calls `extension.setup`. The module map gives the options that were weighed. The extension name `sphinxcontrib.matlab` stays.
 
 ## Python practice
 
