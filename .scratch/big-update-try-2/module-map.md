@@ -206,6 +206,7 @@ Unless a block says otherwise, a module calls only what it imports and is called
 - The option half reads `autodoc_default_options` and `:no-<option>:` for every option of the documenter's option spec, so a documenter with new options needs no change here. It is the package's own code: Sphinx's `process_documenter_options` reads the defaults only for Sphinx's own option names.
 - A documenter that runs inside another's output (a file in a folder listing, a member in a class) gets options of its own, with its defaults, and writes into the outer result: `run_inside(...)`. Sphinx's own way is not used: the base `document_members` takes the member documenters from Sphinx's registry and gives them the parent's options. No documenter of the package is in that registry.
 - `setup_with()` still sets up `sphinx.ext.autodoc`, for its config values and events.
+- Sphinx 9 keeps `Documenter` in a module it calls legacy and no longer uses it for its own directives. It is not deprecated, and the package needs no switch to use it, so decision 26 stands. The spec lists what the package uses of the base class, so the rework is known when Sphinx drops it.
 
 **`sidecars`** (480). `mat:autosidecar`: renders a sidecar doc (reST, or Markdown through MyST when it is installed) into a page, records it for `:mat:sidecar:`, and keeps sidecar docs out of Sphinx's own documents.
 
@@ -443,7 +444,7 @@ Simulink is not in 1.0 (decision 7). The contract must be ready for it: `.slx` a
 
 ## 4. The diagram
 
-One row per layer, top to bottom as in the contract. A module may import any module in a row below it, and none in its own row or above. Dashed arrows are calls to parts that `setup()` passed in.
+One row per layer, top to bottom as in the contract. A module may import any module in a row below it, and none in its own row or above. Dashed arrows are calls to parts that `setup()` passed in. Every layer box says `direction TB`: without it mermaid draws a box as a column when none of its modules has an arrow, and as a row when one has.
 
 ```mermaid
 flowchart TB
@@ -451,69 +452,86 @@ flowchart TB
     scmd(["scmd"])
 
     subgraph L17["17"]
+        direction TB
         cli
         extension
     end
     subgraph L16["16"]
+        direction TB
         quickstart
     end
     subgraph L15["15"]
+        direction TB
         api_check
         apidoc
         skills
     end
     subgraph L14["14"]
+        direction TB
         command
     end
     subgraph L13["13"]
+        direction TB
         folder_documenters
         external
         html_output
     end
     subgraph L12["12"]
+        direction TB
         class_documenters
     end
     subgraph L11["11"]
+        direction TB
         documenters
         sidecars
     end
     subgraph L10["10"]
+        direction TB
         embedded
     end
     subgraph L09["9"]
+        direction TB
         domain
     end
     subgraph L08["8"]
+        direction TB
         page_records
         help_text
         config
     end
     subgraph L07["7"]
+        direction TB
         objects
     end
     subgraph L06["6"]
+        direction TB
         index
         file_type_list
     end
     subgraph L05["5"]
+        direction TB
         filetypes
         resolution
         reporting
         walk
     end
     subgraph L04["4"]
+        direction TB
         filetype
     end
     subgraph L03["3"]
+        direction TB
         model
     end
     subgraph L02["2"]
+        direction TB
         output_names
         owned_files
         file_text
         container
     end
     subgraph L01["1"]
+        direction TB
         naming
         package_version
     end
@@ -533,7 +551,7 @@ flowchart TB
 
 **The test checks; it does not generate.** `tests/test_architecture.py` reads the layers contract from `pyproject.toml`, the diagram from the page and the specs beside the modules, and asserts:
 
-1. the rows of the diagram, top to bottom, hold the modules of the contract's layers, layer by layer (parentheses of optional layers ignored);
+1. the rows of the diagram, top to bottom, hold the modules of the contract's layers, layer by layer (parentheses of optional layers ignored), and each row says `direction TB`;
 2. the row arrows link each row to the next one and nothing else;
 3. an outside caller points only to `cli` or `extension`, and a dashed arrow goes from a higher row to a lower one;
 4. each module imports only the package modules that the Imports line of its spec lists. import-linter's own graph gives a module's direct imports.
@@ -799,7 +817,7 @@ Notes on the order.
 - **Commit 5** pins tree-sitter and tree-sitter-matlab exactly.
 - **Commit 10** brings the characterization harness with its first scenarios. The config table gets the rows of the core here; the rows of `apidoc` and of the API check arrive with PR 13 and PR 15.
 - **`documenters` (6) comes before `html_output` (7),** so the first page scenario passes as early as the layers allow. Its seven scenarios snapshot a page and its warnings. A scenario that snapshots `objects.inv` waits for PR 7, because `html_output` writes the stable addresses into the inventory.
-- **PR 9 makes 44 scenarios pass with 250 lines** because most fixtures document a folder with `mat:autofolder`.
+- **PR 9 makes 44 scenarios pass with 250 lines** because most fixtures document a folder with `mat:autofolder`. It also measures the cost of flag F12.
 - **`sidecars` (10) comes right after,** so the incremental and `-j` scenarios (CH-INCR) pass one PR after the pages do. Their fixture has a sidecar page. By then 92 scenarios pass.
 - **The tools come last, API check before quickstart and skills,** so they can slip past 1.0.0 (decision 7). If the API check slips, CH-CONFIG-10 goes with it.
 - Sphinx's own crash log is outside the rule that a build writes only to its output and doctree folders; CH-REFS-10 keeps it.
@@ -819,6 +837,8 @@ The maintainer's answers to the questions of the first two drafts.
 5. **Open issues:** their triage waits. No open issue has to be decided before the specs (F7).
 6. **A file type may have two parts** (F3). ADR 0003 and decision 13 now say so.
 7. **A prototype was built before the specs** (F8). Its seven checks pass on Sphinx 9.2 and 8.0. It changed no layer, import or contract.
+8. **The cost of not keeping parsed objects is measured in PR 9** (F12).
+9. **Sphinx's class-based `Documenter`:** decision 26 stands. The rework comes when Sphinx changes it, not before, and nothing is posted on Sphinx's tracking issue.
 
 ### Flags
 
@@ -883,9 +903,9 @@ It did not cover: the rendering of a sidecar doc, `mat.duplicate`, the lookup or
 
 **F10. Which PR a scenario lands in is read from its fixture and its snapshots,** not from a run. Each ticket confirms its list by running. Some snapshots change with a ready issue: CHF-03 turns the `-D` case of CH-CONFIG-01 into an error, and FT1-R9 turns the crash of CH-REFS-10 into a warning. The suite does not pin everything this map states: no scenario gives a `mat.*` warning in a second build, and CH-INCR never runs the sidecar exclusion, because its docs and code folders are siblings. On `big-update` unit tests pin both; the tickets of the PRs that hold the behaviour bring those tests over.
 
-**F11. I could not render the diagram here** (no browser on this machine). The syntax is plain flowchart syntax; look at it once on GitHub or in the VS Code preview.
+**F11. The diagram is rendered and checked.** With mermaid 11.17.2 in a headless Chromium it parses and draws 35 nodes, 17 layer boxes in the order 17 to 1, and 22 arrows, and every label can be read. The first render drew four layers (15, 8, 2 and 1) as columns; `direction TB` in every box makes each layer a row. It is not yet rendered through `sphinxcontrib-mermaid`; the docs build of the foundation PR does that.
 
-**F12. Parsed objects are not kept between builds.** `big-update` kept them in the domain data and collected them from `-j` workers. Here a page that is read again parses its files again, and each worker parses what it needs. The prototype shows the cost: after an edit to one of four files, the folder page was read again and all four were parsed; a clean `-j 2` build parsed three of the four twice, once in each worker.
+**F12. Parsed objects are not kept between builds.** `big-update` kept them in the domain data and collected them from `-j` workers. Here a page that is read again parses its files again, and each worker parses what it needs. The prototype shows the cost: after an edit to one of four files, the folder page was read again and all four were parsed; a clean `-j 2` build parsed three of the four twice, once in each worker. PR 9, the first PR with folder pages, measures it: the build after an edit to one file of a slow fixture, against `big-update`. If the difference matters, keeping parsed objects is a change in `objects` and `domain` only.
 
 - For: nothing a file type defines is pickled. The stored data is made of core dataclasses and names only, so it loads whatever the list of file types is, and `merge_domaindata` carries page records only.
 - Against: a folder page that is read again parses every file it lists.
