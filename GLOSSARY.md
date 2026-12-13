@@ -15,11 +15,11 @@ The folder that every **path reference** is relative to.
 _Avoid_: source root, `matlab_src_dir`
 
 **File type**:
-A kind of MATLAB file the tool documents, known by its extension: `.m`, `.mlapp`, and later `.slx`. No file type is privileged; `.m` is one of them.
+A kind of MATLAB file the tool documents, known by its extensions: `.m`, `.mlapp`, and later Simulink (`.slx` and `.mdl`). No file type is privileged; `.m` is one of them.
 _Avoid_: handler, extension (for the concept)
 
 **Classification**:
-What a file defines (a script, a function, a class, or nothing callable), as its **file type** decides.
+The **object type** a file's **file type** gives it: what the file defines (a function, a class, a script, an application). A file that cannot be read, or is not what its extension says, has none.
 _Avoid_: file kind
 
 **Namespace**:
@@ -71,8 +71,12 @@ _Avoid_: companion file
 Anything documented: what a file defines, a **member**, a **folder object** or a **namespace object**.
 _Avoid_: entity, entry
 
+**Object type**:
+What an **object** is: `function`, `class`, `script`, `application`, `method`, `property`, `folder`, `namespace`. It names the object's directive and role, as in `mat:function`.
+_Avoid_: kind, file kind
+
 **Member**:
-A method, property, event or enumeration member of a class.
+An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class.
 
 **Path reference**:
 An **object**'s identity: its path from the **project root**, with extension and `/` separators. **Members** follow after `.`, folders end in `/`, and the root is `./`.

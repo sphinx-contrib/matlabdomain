@@ -2,17 +2,19 @@
 
 Draft for PR 0. Its permanent home is the architecture page of the developer docs (decision 10). It follows `decisions.md`, ADRs 0001 to 0004 and `GLOSSARY.md`. Where it departs from a decision, section 8 says so and why.
 
-Words. "Module" and "package" here mean Python modules and packages. MATLAB things keep their glossary names. The map needs one word the glossary lacks, **object type**: `function`, `class`, `script`, `application`, `method`, `folder` and so on, as in Sphinx's `mat:function`. A file's classification is the object type its file type gives it (flag F6). Names of functions and types are proposals; the module specs fix them.
+Words. "Module" and "package" here mean Python modules and packages. MATLAB things keep their glossary names; **object type** is now one of them. Two more words are the map's own. An **object class** is the Python class of a parsed object, such as `FunctionObject`. A **part** is something `setup()` passes in: a file type, or the documenters of a page part (section 3). Names of functions and types are proposals; the module specs fix them.
 
-Line counts are estimates from the matching code on `big-update` (about 13,900 package lines there, about 13,400 here).
+Line counts are `big-update`'s lines for the matching code: about 13,900 package lines there, about 13,450 here, both without the skill scripts. The new code will be longer than that (flag F9).
 
 ## 1. Layers
 
 Three rules hold for every layer.
 
 - **Imports go down.** A module imports only modules in lower layers, never one in its own layer. Imports inside functions and under `TYPE_CHECKING` count.
-- **Calls go down.** A function calls only its own module and modules it imports. Nothing is looked up in a registry and then called, and no callback is passed down. So the call graph lies inside the import graph, and the import-linter contract checks both. The file types are called through the file-type contract by modules above them (section 3). The exceptions are in flag F4.
-- **Sphinx comes in through `setup()` only.** Sphinx and docutils call the package only through what `setup()` gave them: event callbacks, the domain, directives, roles, a post-transform and the builder. Each of these is defined in the lowest module that can hold it; only `extension.setup()` connects it.
+- **Calls go down.** A function calls its own module and the modules it imports. It also calls the parts that `setup()` gave its module, and those lie in lower layers too: the file types (layer 5) are called by `index` and `objects`, and the documenters (layers 11 and 12) by `folder_documenters`. A part is called only through a contract that is defined at or below its caller. Nothing is looked up in a module-level registry. So every call follows an import or a contract, and both go down. The exceptions are in flag F4.
+- **Sphinx comes in through `setup()` only.** Sphinx and docutils call the package only through what `setup()` gave them: event callbacks, the domain, directives, roles, a post-transform and the builder. Each of these is defined in the lowest module that can hold it; only `extension.setup_with()` connects it.
+
+A module that needs parts has one function that takes them and returns what Sphinx will call: `domain.domain_class(file_types)`, `config.checks(file_types)`, `sidecars.exclusion(file_types)`, `folder_documenters.directives(documenters)`. `setup_with()` calls each once. No part is kept in a module-level variable.
 
 Bottom to top:
 
@@ -21,36 +23,36 @@ Bottom to top:
 | 1 | `naming`, `package_version` | 615 | Every naming rule; the package's version. Standard library only. |
 | 2 | `output_names`, `owned_files`, `file_text`, `container` | 515 | Small helpers about files: names of files the package writes, files it owns, reading a project file as text, reading a zip container. |
 | 3 | `model` | 300 | The data that crosses module boundaries: object types, warnings, parsed objects. |
-| 4 | `filetype` | 180 | The file-type contract. |
+| 4 | `filetype` | 180 | The project part of the file-type contract. |
 | 5 | `filetypes`, `resolution`, `reporting`, `walk` | 2,220 | The file types (`.m`, `.mlapp`); the lookup order; the one place that gives a warning to Sphinx; the walk over the project. |
-| 6 | `index` | 420 | The index stage: every file read, classified and named, without parsing. |
+| 6 | `index`, `file_type_list` | 435 | The index stage: every file classified and named, without parsing. The list of the file types the package ships. |
 | 7 | `objects` | 300 | The parse stage: a file's parsed object, on first request. |
 | 8 | `page_records`, `help_text`, `config` | 1,160 | What the pages hold; help text as reST; the `matlab_*` table. |
 | 9 | `domain` | 850 | The Sphinx domain `mat`. |
 | 10 | `embedded` | 200 | Project text rendered into a page. |
-| 11 | `documenters` | 550 | Auto directives for files: functions, scripts, plain files. |
-| 12 | `class_documenters` | 800 | Auto directives for classes and their members. |
-| 13 | `folder_documenters`, `sidecars`, `external`, `html_output` | 1,690 | Folder and namespace pages; sidecar docs; other projects; what an HTML build writes besides pages. |
+| 11 | `documenters`, `sidecars` | 1,030 | Auto directives for files (functions, scripts, plain files) and the page part of the contract; sidecar docs. |
+| 12 | `class_documenters` | 800 | Auto directives for classes and their members. A file type's own page module goes in this layer. |
+| 13 | `folder_documenters`, `external`, `html_output` | 1,210 | Folder and namespace pages; other projects; what an HTML build writes besides pages. |
 | 14 | `command` | 130 | What the `scmd` commands share. |
-| 15 | `api_check`, `apidoc`, `skills` | 1,760 | Tools. |
-| 16 | `extension`, `quickstart` | 1,700 | `setup()`; the quickstart tool. |
-| 17 | `cli` | 40 | `scmd`. |
+| 15 | `api_check`, `apidoc`, `skills` | 1,760 | Tools. The skill folders also hold 637 lines of scripts. |
+| 16 | `quickstart` | 1,550 | The quickstart tool. |
+| 17 | `cli`, `extension` | 190 | `scmd`; `setup()`. |
 
 Layers 1 to 7, `page_records` and `help_text` do not import Sphinx or docutils, except `reporting`. A contract checks it (section 5). So the project can be indexed and parsed without a Sphinx application, and those modules return warnings as data.
 
-The core is layers 1 to 13. The tools are above it: `command`, `api_check`, `apidoc`, `skills` and `quickstart`. So the layers contract itself keeps the core from importing a tool. `extension` and `cli` are where the parts are put together: `extension` gives Sphinx the core and the API check's builder, `cli` gives `scmd` its commands.
+The core is layers 1 to 13. The tools are above it: `command`, `api_check`, `apidoc`, `skills` and `quickstart`. So the layers contract itself keeps the core from importing a tool. `extension` and `cli` are side by side on top, and neither imports the other: `extension` gives Sphinx the core and the API check's builder, `cli` gives `scmd` its commands. A second contract keeps the commands from importing page code.
 
 ## 2. Modules
 
-Unless a block says otherwise, a module calls only what it imports and is called directly by the modules above that import it. "Imports" lists the package's own modules; other imports are named after "also".
+Unless a block says otherwise, a module calls only what it imports and is called directly by the modules above that import it. "Imports" lists the package's own modules; other imports are named after "also". A test checks each list (section 4).
 
 ### Layer 1
 
 **`naming`** (600). Every naming rule, written once: path-reference syntax, MATLAB names, anchors, the folder layout (`+`, `@`, `private`), identifier rules and what changes with the MATLAB version. Pure functions and frozen dataclasses.
 
 - Imports: none.
-- Interface: `MatlabVersion` (parse, order, the oldest and default version, the rules that depend on it); `PathReference`, `parse_reference(text, extensions)`, `resolve_relative(text, current_folder)`; `FolderKind`, `Placement` (the namespace, class folder and private folder a file is in), `placement(folder)`; `matlab_name(placement, stem)`, `is_identifier(name, version)`, `not_callable_reason(placement, stem, version)`; `anchor(reference)`.
-- The extensions are an argument of `parse_reference`, so `naming` names no file type.
+- Interface: `MatlabVersion` (parse, order, the oldest and default version, the rules that depend on it); `PathReference` (folders, file, member key), `parse_reference(text, syntax)`, `resolve_relative(text, current_folder)`; `FolderKind`, `Placement` (the folders from the project root to the file's folder, each with its kind and name), `placement(folder)`; `matlab_name(placement, stem)`, `is_identifier(name, version)`, `is_keyword(name, version)`, `not_callable_reason(placement, stem, version)`; `anchor(reference)`.
+- `syntax` gives the extensions and, for each, the separator that a member follows the file with. So `naming` names no file type, and a path reference is split in one place.
 
 **`package_version`** (15). `version()`: the installed distribution's version, for `setup()`'s return value, `scmd --version` and the files the package writes. Imports: none.
 
@@ -59,7 +61,7 @@ Unless a block says otherwise, a module calls only what it imports and is called
 **`output_names`** (160). Names of what the package writes: API page names (escaped folder and namespace names, ranged pages) and stable addresses (`mat/ref/…`, `mat/name/…`) with their escape rule. Pure.
 
 - Imports: `naming`.
-- Interface: `api_page_name(...)`, `ref_address(reference)`, `name_address(matlab_name)`, `is_name_address(uri)`.
+- Interface: `api_page_name(...)`, `ref_address(reference)`, `name_address(matlab_name)`, `is_name_address(uri)`. They take a parsed `PathReference`, never text to split.
 - It is low because `domain` links to chooser pages, `html_output` writes them, `apidoc` names API pages and `external` reads addresses from inventories. They need the names and not each other.
 
 **`owned_files`** (150). Files the package writes into folders people also write in: the marker line that says a file is the package's, writing only when the text changed, renaming when only the case differs, removing only what carries the marker.
@@ -72,10 +74,10 @@ Unless a block says otherwise, a module calls only what it imports and is called
 - Imports: none.
 - Interface: `decode(data, encoding) -> Decoded(text, fallback, replaced)`. It reports what happened; the caller words the warning.
 
-**`container`** (95). Reads one part of a zip container (`.mlapp`, later `.slx`) with size limits, and reads XML text without recursion.
+**`container`** (95). Reads parts of a zip container, with limits on their size and number, and reads XML text without recursion. `.mlapp` uses it; any file type that is a zip container can.
 
 - Imports: none.
-- Interface: `read_part(path, name)`, `xml_texts(data, tags)`, `ContainerError`.
+- Interface: `read_parts(path, wanted) -> dict[str, bytes]`, `xml_texts(data, tags)`, `ContainerError`.
 
 ### Layer 3
 
@@ -83,19 +85,19 @@ Unless a block says otherwise, a module calls only what it imports and is called
 
 - Imports: `naming`.
 - Interface:
-  - `ObjectType(name, shape, label, role, section, noun, plural, index_text)`. Every word shown for an object type is a field here.
-  - `Shape`: `FUNCTION`, `CLASS`, `SCRIPT`, `FILE`. It says which fields a parsed object has, and so which documenter renders it.
+  - `ObjectType(name, object_class, label, role, section, noun, plural, index_text)`. Every word shown for an object type is a field here.
+  - `Object`: the base of every parsed object. It holds the object's type, help text, line and members. A member is an `Object` with a key, its part of the path reference. Every field has a default, so `object_class()` is the object "without content".
+  - The core object classes: `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject`, with `Argument`, `Method`, `Property`, `Event`, `EnumerationMember`.
   - The core object types: `FUNCTION`, `CLASS`, `SCRIPT`, and those of members, folder objects, namespace objects and sidecar docs.
-  - The parsed objects: `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject`, with `Argument`, `Method`, `Property`, `Event`, `EnumerationMember`.
   - `ProjectWarning(subtype, message, path, line)`.
-  - `empty(object_type)`: the placeholder for a file that could not be read or parsed.
+- A file type may bring object classes of its own, derived from `Object`. The fields of `Object` are all the core reads from them.
 
 ### Layer 4
 
-**`filetype`** (180). The file-type contract and its data. See section 3.
+**`filetype`** (180). The project part of the file-type contract and its data. See section 3.
 
 - Imports: `model`, `naming`.
-- Interface: `FileType`, `FileTypes`, `ProjectFile`, `ReadSettings`, `Classified`, `FileName`, `ParsedFile`; `classify_file`, `name_file`, `parse_file` (the guarded calls).
+- Interface: `FileType`, `FileTypes`, `Setting`, `ProjectFile`, `ReadSettings`, `Classified`, `FileName`, `ParsedFile`; `classify_file`, `name_file`, `parse_file` (the guarded calls).
 
 ### Layer 5
 
@@ -104,13 +106,15 @@ Unless a block says otherwise, a module calls only what it imports and is called
 - **`filetypes.m`** is a package of two modules.
   - `filetypes.m.parser` (850): MATLAB text in, model objects and warnings out. The only module that imports tree-sitter; no tree-sitter object leaves it. Queries are compiled on first use. It walks the tree with the cursor and query API, not by recursion. Imports: `model`, `naming`; also `tree_sitter`, `tree_sitter_matlab`.
   - `filetypes.m.file_type` (420): the `.m` file type. Classification from the first line of code, help-only files, the MEX rule, the files left out of folder listings (`Contents.m` and others), the `.m` naming rule, and the comparison of the parse with the classification (`mat.invalid_matlab`). Imports: `filetypes.m.parser`, `filetype`, `model`, `naming`, `file_text`.
-- **`filetypes.mlapp`** (100): the `.mlapp` file type, with its own object type `application` of shape `FILE`. Imports: `filetype`, `model`, `naming`, `container`.
+- **`filetypes.mlapp`** (100): the `.mlapp` file type, with its own object type `application`, whose object class is `FileObject`. Imports: `filetype`, `model`, `naming`, `container`.
 - Called by `index` and `objects`, only through the guarded calls of `filetype`. A file type never calls up and keeps no state.
 
 **`resolution`** (300). The lookup order of ADR 0004, written once: path reference, then the current folder with its private folder, then a unique MATLAB name of an object that is not private, then a folder path. A path written without its extension matches every file type's extension. Pure.
 
 - Imports: `model`, `naming`.
-- Interface: `Entry`, `NameTable`, `Context(current_folder, namespace, role)`, `resolve(table, text, context) -> Found | Ambiguous | NotFound`, `advice(ambiguous)`.
+- Interface: `Entry` (path reference, MATLAB name, object type, private or not, member separator), `NameTable`, `Context(current_folder, namespace, role, accepts)`, `resolve(table, text, context) -> Found | Ambiguous | NotFound`, `advice(ambiguous)`.
+- `accepts` is the set of object types a lookup may return. Candidates outside it are dropped before a name counts as ambiguous.
+- A name that is no entry's name is split into an entry's name and a member key, at that entry's member separator.
 - The same code resolves against the project index (auto directives, auto-link), against the objects the pages describe (roles) and against another project's inventory. On `big-update` the order was written three times.
 
 **`reporting`** (70). The one place a `mat.*` warning is given to Sphinx's logger, with its subtype and its location.
@@ -118,23 +122,29 @@ Unless a block says otherwise, a module calls only what it imports and is called
 - Imports: `model`; also `sphinx.util.logging`.
 - Interface: `warn(warning)`, `warn_all(warnings)`.
 
-**`walk`** (480). The walk over the project: which folders and files are in it. `os.walk` with pruning of excluded folders; link cycles and links that leave the project root are not followed. Pure.
+**`walk`** (480). The walk over the project: which folders, files and sidecar docs are in it. `os.walk` with pruning of excluded folders; link cycles and links that leave the project root are not followed. Pure.
 
 - Imports: `filetype`, `model`, `naming`.
-- Interface: `ProjectSettings` (project root, include and exclude patterns, sidecar suffixes, encoding, MATLAB version), `Selection`, `walk(settings, file_types) -> Walked(folders, files, sidecars, warnings)`.
+- Interface: `ProjectSettings` (project root, include and exclude patterns, sidecar suffixes, encoding, MATLAB version, the file types' own values), `Selection`, `walk(settings, file_types) -> Walked(folders, files, sidecars, warnings)`.
+- It reads only the file types' extensions; it calls no file type.
+- It translates the include and exclude patterns itself, by Sphinx's rules, because it may not import Sphinx. A test compares the two on a table of patterns.
 
 ### Layer 6
 
-**`index`** (420). The index stage. For each file of the walk it asks the file type for the classification and the MATLAB name and keeps a record. A file whose stamp (mtime, size) did not change keeps its record from the last build.
+**`index`** (420). The index stage. For each file of the walk it asks the file type for the classification and the MATLAB name and keeps a record. A file keeps its classification from the last build when nothing that `classify` was given has changed ("How a build runs", below).
 
 - Imports: `walk`, `resolution`, `filetype`, `model`, `naming`.
-- Interface: `Stamp`, `FileRecord`, `FolderRecord`, `NamespaceRecord`, `SidecarRecord`, `ProjectIndex` (records by path reference, the files of a folder, the folders of a namespace, a `NameTable`), `build(settings, file_types, previous=None) -> ProjectIndex`.
+- Interface: `Stamp`, `FileRecord`, `FolderRecord`, `NamespaceRecord`, `SidecarRecord`, `ProjectIndex` (records by path reference, the files and sidecar docs of a folder, the folders of a namespace, a `NameTable`), `build(settings, file_types, previous=None) -> ProjectIndex`, `changes(previous, current) -> Changes` (what was added, what was removed, which files changed their object type).
 - Calls: `walk.walk`; `classify` and `name` of each file type, through the contract.
-- Picklable. It holds no text and no parsed object.
+- Picklable. It holds no text and no parsed object, and a record holds its object type by name. So the stored index is made of core dataclasses only, whatever the file types are.
+
+**`file_type_list`** (15). The one list of the file types the package ships: `file_types() -> FileTypes`. It is the only module that imports `filetypes`. `extension` and `cli` call it (flag F2).
+
+- Imports: `filetypes.m.file_type`, `filetypes.mlapp`, `filetype`.
 
 ### Layer 7
 
-**`objects`** (300). The parse stage. It gives a file's parsed object on first request and keeps it for the build, puts the method files of a class folder into its class, finds a member by path reference, and walks base classes with an explicit stack (depth-first, first owner wins).
+**`objects`** (300). The parse stage. It gives a file's parsed object on first request and keeps it for the build, in this process. It puts the method files of a class folder into their class, finds a member by path reference in any object, and walks base classes with an explicit stack (depth-first, first owner wins). Nothing parsed is kept between builds (flag F12).
 
 - Imports: `index`, `filetype`, `model`, `naming`.
 - Interface: `ObjectStore(index, file_types, settings)`, `get(reference) -> Loaded(object, warnings)`, `member(reference)`, `inherited(class_reference)`.
@@ -142,10 +152,11 @@ Unless a block says otherwise, a module calls only what it imports and is called
 
 ### Layer 8
 
-**`page_records`** (380). What the pages hold, as plain data for `env.domaindata["mat"]`: the objects each page describes (path reference, MATLAB name, object type, page, anchor), the files and sidecar docs each page rendered with their stamps, the pages that link to MATLAB objects, and the outputs that are in step with the doctrees. Pure.
+**`page_records`** (380). What the pages hold, as plain data for `env.domaindata["mat"]`: the objects each page describes (path reference, MATLAB name, object type, page, anchor), the project files each page rendered with their stamps and their parse-stage warnings, the pages that looked a name up, the pages that link to MATLAB objects, and the outputs that are in step with the doctrees. Pure.
 
-- Imports: `index`, `model`, `naming`.
-- Interface: `PageRecords`, `Described`, `note(...)`, `purge(page)`, `merge(pages, other)`, `reconcile() -> list[ProjectWarning]` (`mat.duplicate`), `outdated(index) -> set[page]`, `pages_to_write(...)`, `names() -> NameTable`, `DATA_VERSION` (decision 27).
+- Imports: `index`, `resolution`, `model`, `naming`.
+- Interface: `PageRecords`, `Described`, `note_described(...)`, `note_rendered(page, path, stamp, warnings)`, `purge(page)`, `merge(pages, other)`, `reconcile() -> list[ProjectWarning]` (`mat.duplicate`), `outdated(changes, index) -> set[page]`, `parse_warnings(pages_read) -> list[ProjectWarning]`, `pages_to_write(...)`, `names() -> NameTable`.
+- `note_rendered` takes any project file, a sidecar doc included.
 
 **`help_text`** (450). Help text to reST lines: the "See also" line, auto-link (`matlab_auto_link`), and for each line written the line of the file it came from. Pure.
 
@@ -153,21 +164,24 @@ Unless a block says otherwise, a module calls only what it imports and is called
 - Interface: `render(help, options, names, context) -> Rendered(lines, line_of)`.
 - The role of a linked name comes from its `ObjectType`; no role name is typed in.
 
-**`config`** (330). The one table of `matlab_*` values: name, default, rebuild, types, the runs that use it (pages, html, api-check, apidoc) and a check of the value alone. Also the removed names with their replacements.
+**`config`** (330). The one table of `matlab_*` values: name, default, rebuild, types, the runs that use it (pages, html, api-check, apidoc) and a check of the value alone. It is made of the core's rows, the tools' names and the rows the file types bring. Also the removed names with their replacements.
 
-- Imports: `walk`, `reporting`, `model`, `naming`; also `sphinx.errors`.
-- Interface: `TABLE`, `REMOVED`, `register(app)`, `check_names(names)` (an unknown or removed name raises `ConfigError`, in every run), `check_values(config, runs) -> list[ProjectWarning]` (a bad value that one of `runs` uses raises; the others come back as `mat.config` warnings), `project_settings(config, folder) -> ProjectSettings`.
-- Called by Sphinx: `config-inited` (names), `builder-inited` (values, once the run is known).
+- Imports: `walk`, `reporting`, `filetype`, `model`, `naming`; also `sphinx.errors`.
+- Interface: `table(file_types)`, `REMOVED`, `register(app, table)`, `check_names(config, table)` (an unknown or removed name raises `ConfigError`, in every run), `check_start(config, table)` (the values every build uses), `check_builder(config, table, runs)` (the values of the HTML output and of the API check), `project_settings(config, folder, file_types) -> ProjectSettings`, `checks(file_types)` (the two callbacks).
+- Called by Sphinx: `config-inited` (names, start values, project settings), `builder-inited` (builder values, once the run is known).
 - It imports no tool. A check that needs a tool's own vocabulary stays in the tool (flag F5).
 
 ### Layer 9
 
-**`domain`** (850). The Sphinx domain `mat`: the hand-written directives (one per object type, and `mat:folder`, `mat:namespace`, `mat:currentfolder`), the roles, the folder index, the resolution of roles, and the callbacks of the index stage and of incremental and parallel builds.
+**`domain`** (850). The Sphinx domain `mat`: the hand-written directive of an object type (`ObjectDirective`), `mat:folder`, `mat:namespace`, `mat:currentfolder`, the roles, the folder index, the resolution of roles, and the callbacks of the index stage and of incremental and parallel builds.
 
 - Imports: `config`, `page_records`, `objects`, `index`, `resolution`, `reporting`, `filetype`, `model`, `output_names`, `naming`; also Sphinx and docutils.
-- Interface: `domain_class(file_types)` returns the domain class for one `setup()` call. The class carries the file types, and its directives and roles are derived from their object types. The domain instance holds the build's `ProjectIndex` and `ObjectStore`; `env.domaindata["mat"]` holds the `PageRecords`. `of(env)` gives the instance to the modules above.
-- Called by Sphinx: `builder-inited` (index stage), `env-get-outdated`, `env-before-read-docs`, the domain methods (`clear_doc`, `merge_domaindata`, `resolve_xref`, `resolve_any_xref`, `check_consistency`, `get_objects`), the directives and the roles.
+- Interface: `domain_class(file_types)` returns the domain class for one `setup()` call. The class carries the file types, and its roles are derived from their object types. `ObjectDirective`. `DATA_VERSION` (decision 27).
+- `env.domaindata["mat"]` holds the `ProjectIndex` and the `PageRecords`. The domain instance holds the `ObjectStore`.
+- `of(env)` gives the modules above exactly five things: the file types, the project settings, the `ProjectIndex`, the `ObjectStore` and the `PageRecords`.
+- Called by Sphinx: `builder-inited` (index stage), `env-get-outdated`, `env-before-read-docs`, `env-updated`, the domain methods (`clear_doc`, `merge_domaindata`, `resolve_xref`, `resolve_any_xref`, `get_objects`), the directives and the roles.
 - A role to an ambiguous name links to its chooser page through `output_names`. The domain does not call `html_output`.
+- A test keeps the fields of every stored dataclass beside `DATA_VERSION` and fails when one changes without the other.
 
 ### Layer 10
 
@@ -179,33 +193,37 @@ Unless a block says otherwise, a module calls only what it imports and is called
 
 ### Layer 11
 
-**`documenters`** (550). The base of the auto directives, and the documenters of files of shape `FUNCTION`, `SCRIPT` and `FILE`. Finds the object for a directive's argument (path reference or MATLAB name, by `resolution` on the index), checks that the file's classification is the directive's object type, writes the signature and the help text, and filters members.
+**`documenters`** (550). The base of the auto directives, the page part of the file-type contract, and the documenters of files whose object class is `FunctionObject`, `ScriptObject` or `FileObject`. Finds the object for a directive's argument (path reference or MATLAB name, by `resolution` on the index), checks that the file's classification is the directive's object type, writes the signature and the help text, and filters members.
 
 - Imports: `embedded`, `domain`, `help_text`, `config`, `objects`, `index`, `resolution`, `reporting`, `model`, `naming`; also `sphinx.ext.autodoc`.
-- Interface: `MatDocumenter`, `FunctionDocumenter`, `ScriptDocumenter`, `FileDocumenter`; the directives `AutoFunction`, `AutoScript`, `AutoFile`; the functions the documenters above call: `find_object(...)`, `select_members(...)`, and the two halves of an auto directive's `run()` (read the options; parse the lines the documenter wrote).
-- Called by Sphinx: the directives `mat:auto<object type>` for object types of these shapes.
-- A documenter accepts only objects of its shape. Another shape is a warning, not a crash.
+- Interface: `Pages`, `Callback` (section 3); `MatDocumenter`, `FunctionDocumenter`, `ScriptDocumenter`, `FileDocumenter`; the directives `AutoFunction`, `AutoScript`, `AutoFile`; `PAGES`; the functions the documenters above call: `find_object(...)`, `select_members(...)`, and the two halves of an auto directive's `run()` (read the options; parse the lines the documenter wrote).
+- Called by Sphinx: the directives `mat:auto<object type>` for object types of these object classes.
+- A documenter accepts only objects of its object class. Another class is a warning, not a crash.
+- The core's documenters look a name up among the object types of the core's four object classes. A file type's documenters look among their own.
+- The option half reads `autodoc_default_options` and `:no-<option>:` for every option of the documenter's option spec, so a documenter with new options needs no change here.
+
+**`sidecars`** (480). `mat:autosidecar`: renders a sidecar doc (reST, or Markdown through MyST when it is installed) into a page, records it for `:mat:sidecar:`, and keeps sidecar docs out of Sphinx's own documents.
+
+- Imports: `embedded`, `domain`, `config`, `index`, `walk`, `reporting`, `filetype`, `file_text`, `naming`; also docutils, and `myst_parser` on first use.
+- Interface: `AutoSidecar`, `render(...)` (a sidecar doc as nodes, for the directive and for a documenter that asks), `exclusion(file_types)` (the `config-inited` callback).
+- Called by Sphinx: the directive; `config-inited`.
+- It is in this layer, below the documenters of layer 12, so that a file type's documenter can render the sidecar doc that sits beside its file.
 
 ### Layer 12
 
 **`class_documenters`** (800). The class documenter and the member documenters: methods, properties, events, enumeration members; attributes as flags, the summaries, inherited members, the class signature.
 
 - Imports: `documenters` and the modules it imports.
-- Interface: `ClassDocumenter`, the member documenters, `AutoClass` and the member directives.
+- Interface: `ClassDocumenter`, the member documenters, `AutoClass` and the member directives, `PAGES`.
 - Members are keyed by path reference.
 
 ### Layer 13
 
-**`folder_documenters`** (250). `mat:autofolder` and `mat:autonamespace`: lists the files of one folder, or of all folders of a namespace, and renders each with the documenter of its shape.
+**`folder_documenters`** (250). `mat:autofolder` and `mat:autonamespace`: lists the files of one folder, or of all folders of a namespace, and renders each with the documenter of its object class.
 
-- Imports: `class_documenters`, `documenters` and the modules they import.
-- Interface: `FolderDocumenter`, `NamespaceDocumenter`, `AutoFolder`, `AutoNamespace`.
-- It picks a file's documenter by the object's shape from the classes it imports, not from Sphinx's documenter registry.
-
-**`sidecars`** (480). `mat:autosidecar`: renders a sidecar doc (reST, or Markdown through MyST when it is installed) into a page, records it for `:mat:sidecar:`, and keeps sidecar docs out of Sphinx's own documents.
-
-- Imports: `embedded`, `domain`, `config`, `index`, `reporting`, `file_text`, `naming`; also docutils, and `myst_parser` on first use.
-- Called by Sphinx: the directive; `builder-inited`, after the index stage.
+- Imports: `documenters` and the modules it imports.
+- Interface: `FolderDocumenter`, `NamespaceDocumenter`, `directives(documenters) -> (AutoFolder, AutoNamespace)`.
+- It takes the documenters from `setup()`, not from an import and not from Sphinx's documenter registry. So a file type's documenter is used here without a change to this module.
 
 **`external`** (230). Other projects: resolves a name against intersphinx inventories with the same lookup order, and keeps `-n` quiet for names that match `matlab_external_names`.
 
@@ -215,52 +233,57 @@ Unless a block says otherwise, a module calls only what it imports and is called
 **`html_output`** (730). Everything an HTML build writes or removes besides Sphinx's own pages: the stable address files, the chooser pages, `mat/refs.js`, the 404 page, the inventory with stable addresses, the "¶" links, the pages to write again when what they link to moved, and the pages of API documents that are gone.
 
 - Imports: `domain`, `page_records`, `config`, `output_names`, `owned_files`, `reporting`, `naming`, `package_version`; also Sphinx's HTML builder.
-- Called by Sphinx: `builder-inited`, `env-get-updated`, `html-page-context`, `html-collect-pages`, `build-finished`.
+- Called by Sphinx: `builder-inited`, `env-get-outdated`, `env-get-updated`, `html-page-context`, `html-collect-pages`, `build-finished`.
 - On `big-update` this was `mat_urls`, which imported the apidoc command's modules and was called by the domain. Both edges are gone: the shared names are in `output_names` and the marker is in `owned_files`.
 
 ### Layer 14
 
 **`command`** (130). What the `scmd` commands share: exit codes, the error line, `-V`, reading `conf.py`, sending Sphinx's logger to stderr and counting warnings.
 
-- Imports: `config`, `reporting`, `package_version`; also `sphinx.config`.
-- Interface: `EXIT_OK`, `EXIT_PROBLEMS`, `EXIT_USAGE`, `fail(message)`, `add_version_flag(parser)`, `read_conf(folder)`, `count_warnings()`.
+- Imports: `config`, `reporting`, `filetype`, `package_version`; also `sphinx.config`.
+- Interface: `EXIT_OK`, `EXIT_PROBLEMS`, `EXIT_USAGE`, `fail(message)`, `add_version_flag(parser)`, `read_conf(folder, file_types)`, `count_warnings()`.
 
 ### Layer 15
 
 **`api_check`** (830). The API check.
 
-- `api_check.rules` (380): the rules, `Finding`, the checks on parsed objects by shape, the report as text and JSON, and `config_messages(config)` for the values that need the rule names. Pure. Imports: `help_text`, `model`, `naming`.
+- `api_check.rules` (380): the rules, `Finding`, the checks on parsed objects by object class, the report as text and JSON, and `config_messages(config)` for the values that need the rule names. An object whose class has no rules is counted as not checked, under its object type's plural. Pure. Imports: `help_text`, `model`, `naming`.
 - `api_check.builder` (450): the `matlab-api-check` builder, which writes the reports and sets the exit status. Imports: `api_check.rules`, `sidecars`, `embedded`, `domain`, `objects`, `index`, `config`, `reporting`, `model`, `naming`; also Sphinx's builders.
-- Called by Sphinx: the builder; `builder-inited` (its config check, in every build).
+- Called by Sphinx: the builder; `builder-inited` (its config check, in every build); `build-finished` (the exit status).
 
 **`apidoc`** (770). `scmd apidoc`.
 
 - `apidoc.pages` (420): the page model, from a `ProjectIndex` and `ApidocOptions` to a list of `Page`. Pure. Imports: `index`, `filetype`, `output_names`, `model`, `naming`.
 - `apidoc.command` (350, and the templates): reads `conf.py`, builds the index, renders and writes the API pages. Imports: `apidoc.pages`, `command`, `config`, `index`, `walk`, `filetype`, `owned_files`, `output_names`, `reporting`, `model`, `naming`; also `jinja2`.
 - Interface: `main(argv, file_types) -> int`, `generate(...) -> Result`.
-- It imports nothing of layers 9 to 13 and no other tool: no domain, no documenter, no API check.
+- It imports nothing of layers 9 to 13 and no other tool: no domain, no documenter, no API check. A contract checks it.
+- It does not parse. An object with members is written with `:members:`.
 
 **`skills`** (160, and the skill folders as package data). `scmd skills list` and `install`. `skills.command` imports `command`.
 
+- `install` copies a skill folder as it is. Nothing in the package imports or runs a skill's scripts.
+- The skill folders hold five scripts, 637 lines. They ship, so the PR table counts them.
+- Each skill can be installed alone, so `group_warnings.py` is in two skills as a copy. A test keeps the copies identical (flag F13).
+
 ### Layer 16
-
-**`extension`** (150). Where everything is put together for Sphinx.
-
-- Imports: `filetypes.m.file_type`, `filetypes.mlapp`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`.
-- Interface: `file_types() -> FileTypes` (the one list of the file types the package ships), `setup(app)` (calls `setup_with(app, file_types())`), `setup_with(app, file_types)` (registers the config values, the domain class, one auto directive per object type, the builder, and connects every event callback).
-- A test builds with exactly the file types it wants through a small extension of its own that calls `setup_with`.
 
 **`quickstart`** (1,550). `scmd quickstart`.
 
 - `quickstart.detect` (480): what is in the folder: git, MATLAB versions used, submodules, copyright blocks, help headings. Reads only. Imports: `index`, `model`, `naming`.
 - `quickstart.report` (230): the report text; its nouns come from `ObjectType`. Imports: `quickstart.detect`, `index`, `filetype`, `model`.
-- `quickstart.write` (240): writes the docs folder. The only module in the package that runs other programs (`git`, `uv`). Imports: `quickstart.detect`, `owned_files`.
+- `quickstart.write` (240): writes the docs folder. The only module in the package that runs other programs (`git`, `uv`); a contract checks it. Imports: `quickstart.detect`, `owned_files`.
 - `quickstart.command` (600): the questions and the run. Imports: the three above, `apidoc.command`, `apidoc.pages`, `api_check.rules`, `command`, `config`, `index`, `walk`, `filetype`, `reporting`.
 - Interface: `main(argv, file_types) -> int`.
 
 ### Layer 17
 
-**`cli`** (40). `scmd`: reads the command name and calls `apidoc.command.main`, `quickstart.command.main` or `skills.command.main`, and passes `extension.file_types()` to the first two. Imports: `extension`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `package_version`.
+**`cli`** (40). `scmd`: reads the command name and calls `apidoc.command.main`, `quickstart.command.main` or `skills.command.main`, and passes `file_type_list.file_types()` to the first two. Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `package_version`.
+
+**`extension`** (150). Where everything is put together for Sphinx.
+
+- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`.
+- Interface: `pages() -> tuple[Pages, ...]` (the one list of page parts), `setup(app)` (calls `setup_with(app, file_type_list.file_types(), pages())`), `setup_with(app, file_types, pages)` (registers the config table, the domain class, the two directives of each object type and the builder, and connects every callback).
+- A test builds with exactly the file types and page parts it wants through a small extension of its own that calls `setup_with`.
 
 ### The package root
 
@@ -271,24 +294,64 @@ Unless a block says otherwise, a module calls only what it imports and is called
 | Sphinx calls | Defined in |
 |---|---|
 | `setup(app)` | the package root, then `extension` |
-| `config-inited` | `config` |
-| `builder-inited` | `config`, `domain`, `sidecars`, `html_output`, `api_check.builder` (in this order, by priority) |
-| `env-get-outdated`, `env-before-read-docs`, the domain's methods | `domain` |
-| directives and roles | `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars` |
+| `config-inited` | `config`, then `sidecars` |
+| `builder-inited` | `config`, `domain`, `html_output`, `api_check.builder` (in this order, by priority) |
+| `env-get-outdated` | `domain`, `html_output` |
+| `env-before-read-docs`, `env-updated`, the domain's methods | `domain` |
+| directives and roles | `domain`, `documenters`, `sidecars`, `class_documenters`, `folder_documenters` |
 | `missing-reference`, a post-transform | `external` |
-| `env-get-updated`, `html-page-context`, `html-collect-pages`, `build-finished` | `html_output` |
+| `env-get-updated`, `html-page-context`, `html-collect-pages` | `html_output` |
+| `build-finished` | `html_output`, `api_check.builder` |
 | the builder `matlab-api-check` | `api_check.builder` |
+| the callbacks of a file type's page part | its page module |
 
-A callback reaches the file types, the index and the parsed objects through the domain instance, never through a module-level variable.
+A callback reaches the file types, the index and the parsed objects through the domain instance, never through a module-level variable. The two `config-inited` callbacks run before a domain instance exists; they get the file types from `setup_with()` when it makes them.
+
+### How a build runs
+
+The mechanisms are `big-update`'s, which pass the characterization suite. What differs is named.
+
+1. **`setup()`.** `extension.setup_with(app, file_types, pages)` registers and connects everything.
+2. **`config-inited`.** `config` refuses unknown and removed `matlab_*` names and checks the values every build uses and the project settings. Then `sidecars` walks the project for sidecar docs and adds those below the Sphinx source folder to `exclude_patterns`. It must happen here: Sphinx compares the stored config with the new one before `builder-inited`, so a later change would make every build read every page. This walk reports nothing; the index stage reports the walk's warnings.
+3. **Sphinx loads the environment.** `env.domaindata["mat"]` holds the last build's `ProjectIndex` and `PageRecords`. `DATA_VERSION` guards both.
+4. **`builder-inited`.** `config` checks the values of the HTML output and of the API check. A bad one is an error when this builder uses it and one `mat.config` warning when it does not. `domain` runs the index stage, stores the new index and makes a new `ObjectStore`.
+5. **`env-get-outdated`.** `domain` names the pages to read again: a page that rendered a project file whose stamp changed or that could not be read, and every page that looked a name up when a file, a folder or a sidecar doc was added or removed or a file changed its object type.
+6. **Reading.** A documenter asks `objects` for a file's object; the file is parsed on first request, in this process. The documenter notes in the `PageRecords` each project file it rendered, with its stamp and its parse-stage warnings. In a `-j` build each worker has its own `ObjectStore`, and its `PageRecords` come back through `merge_domaindata`.
+7. **`env-updated`**, in the main process, in every build. `domain` reconciles the page records and reports `mat.duplicate` and the parse-stage warnings.
+8. **Writing.** Roles resolve against the page records. `external` and `html_output` do their part.
+9. **`build-finished`.** `html_output` writes the stable address files and the inventory; `api_check.builder` sets the exit status.
+
+**What is kept between builds**
+
+- **The index.** It is built again in every build: the walk runs, and every name is computed again, which reads no file. A file keeps its classification when what `classify` was given is the same as last time: its stamp (mtime in nanoseconds, and size), the entries of its folder that share its stem, and the read settings. A file that could not be read last time is always read again. This is `big-update`'s rule in a form that names no file type; there the MEX rule was a case in the core.
+- **The page records,** per page. Sphinx purges a page's records before it reads the page again.
+- **No parsed object** (flag F12).
+
+**Where a warning goes.** The pure modules return warnings as data. Only the callbacks below give them to `reporting`, so each is reported once in a build, the same in a serial and a `-j` build.
+
+| A warning from | Is kept in | Is reported |
+|---|---|---|
+| the walk, the naming | nothing; it is found again in every build | at `builder-inited`, in every build |
+| `classify` | the file's record | at `builder-inited`, in every build |
+| `parse` | the page records, by file | at `env-updated`, once per file, for the files that the pages read in this build rendered |
+| a page (an argument that finds nothing, a wrong object type) | Sphinx's log | where it happens, with page and line; Sphinx replays a worker's log |
+| the page records (`mat.duplicate`) | nothing | at `env-updated` |
+| the config | nothing | at `config-inited` and `builder-inited` |
+
+A rendered file is read twice, once by `classify` and once by `parse`. A decoding problem is reported by `classify` only.
 
 ## 3. The file-type contract
 
-A file type is one object. `extension.file_types()` builds the list and `setup()` passes it in. There is no registry, and importing a file type's module registers nothing.
+A file type has a project part and, when its objects are of a class the core does not render, a page part. The project part reads files and imports no Sphinx, so the tools use it too. The page part renders. `file_type_list.file_types()` lists the project parts and `extension.pages()` lists the page parts; `setup()` passes both in. There is no registry, and importing a file type's module registers nothing.
+
+### The project part
 
 ```python
 class FileType(ABC):
-    extensions: tuple[str, ...]  # (".m",): lower case, with the dot
-    object_types: tuple[ObjectType, ...]  # every classification it can give
+    extensions: tuple[str, ...]  # (".slx", ".mdl"): lower case, with the dot
+    object_types: tuple[ObjectType, ...]  # of its files and of the objects inside them
+    member_separator: str  # "." for .m: what a member follows the file with
+    settings: tuple[Setting, ...] = ()  # its own matlab_* values
 
     def classify(self, file: ProjectFile, settings: ReadSettings) -> Classified: ...
     def name(
@@ -299,37 +362,83 @@ class FileType(ABC):
     ) -> ParsedFile: ...
 ```
 
-**What a file type provides**
+- `extensions`: the file names it takes. One file type may take several.
+- `object_types`: every object type its files and their members can have. It may use the core object types (`function`, `class`, `script`) or declare its own (`application`). An object type carries every word shown for it, and its object class.
+- `member_separator`: how a path reference and a MATLAB name go on after the file. The rest is one member key. A key is one line without a space at either end; the file type makes it so.
+- `settings`: rows for the config table. A name starts with `matlab_`. `ReadSettings` gives the file type their values.
+- `classify`: the cheap stage. It reads the file as far as it must and returns `Classified`: the object type, whether folder listings show the file, whether the file is its folder's help (`Contents.m`), whether it is a help-only file, and warnings. It returns no object type, with a warning, for a file that is not one of its type after all. It does not parse.
+- `name`: `FileName`: the file's MATLAB name, whether it is callable at the MATLAB version and if not why, whether it is a member of its class folder's class, and warnings (`mat.not_callable`, when this file type gives it). The shared rules are functions of `naming`, so this is a few lines.
+- `parse`: the full stage. It returns `ParsedFile`: one object of the object type's class, with its members, and warnings.
 
-- `extensions`: the file names it takes.
-- `object_types`: the classifications it can give. It may use the core object types (`function`, `class`, `script`) or declare its own (`application`). An object type carries every word shown for it, and its shape.
-- `classify`: the cheap stage. It reads the file as far as it must and returns `Classified`: the object type, whether folder listings show the file, whether the file is its folder's help (`Contents.m`), whether it is a help-only file, and warnings. It does not parse.
-- `name`: the file's MATLAB name, whether it is callable at the MATLAB version and if not why, and whether it is a member of its class folder's class. The shared rules are functions of `naming`, so this is a few lines.
-- `parse`: the full stage. It returns `ParsedFile`: one object of the shape of the classification's object type, and warnings.
+### The page part
 
-**What the core gives a file type**
+```python
+@dataclass(frozen=True)
+class Pages:
+    documenters: tuple[type[MatDocumenter], ...]
+    callbacks: tuple[Callback, ...] = ()  # (event, function, priority)
+```
 
-- `ProjectFile`: the absolute path, the path reference, the `Placement` of its folder, and the names of the other entries of its folder (the `.m` file type needs them for the MEX rule).
-- `ReadSettings`: the encoding and the MATLAB version.
+- A documenter names three things: the object class it renders, its auto directive, and the hand-written directive its output uses (`domain.ObjectDirective`, or a subclass it brings).
+- `callbacks`: what else Sphinx must call for these objects. `setup_with()` connects them; the page module connects nothing itself.
+- The core's own documenters come the same way: `documenters.PAGES` and `class_documenters.PAGES`. So the path a file type's pages take is the path every page takes.
+
+### What the core gives a file type
+
+- `ProjectFile`: the absolute path, the path reference, the `Placement` of its folder, and the names of the other entries of its folder that share its stem (the `.m` file type needs them for the MEX rule).
+- `ReadSettings`: the encoding, the MATLAB version and the values of the file type's own settings.
 - The helpers below it: `naming`, `model`, `file_text`, `container`.
-- A guard. The core calls a file type only through `classify_file`, `name_file` and `parse_file` of `filetype`. A file that cannot be read, an exception in the file type, or an object of the wrong shape gives one `mat.parse_error` warning and the placeholder `model.empty(...)`. The build goes on.
+- To a page module: everything up to layer 11, with `documenters` (the base, `find_object`, `select_members`, the two halves of `run()`), `sidecars.render`, `embedded` and `domain.of(env)`.
+- A guard. The core calls a file type only through `classify_file`, `name_file` and `parse_file` of `filetype`.
+  - A file that cannot be read, or an exception in `classify` or `name`, gives one `mat.parse_error`, and the file has no classification. Folder listings and API pages leave it out. An auto directive that names it documents it without content, and its page is read again in every build. On `big-update` only a file that could not be read was caught; another exception at the index stage stopped the build.
+  - An exception in `parse`, or an object that is not of the object type's class, gives one `mat.parse_error` and the object without content, `object_class()`.
 
-**What the core derives from the list**
+### What the core derives from the parts
 
 - which files the walk takes, and the rule that a folder may not be named like one (`mat.folder_name`);
-- how a path reference splits into file and members;
-- the directive `mat:<name>`, the auto directive `mat:auto<name>` and the role of each object type;
+- how a path reference splits into file and member;
+- the config table;
+- the role of each object type, and its two directives: `mat:<name>` and `mat:auto<name>` come from the documenter whose object class is the object type's;
+- the documenter a folder listing uses for a file;
+- the object types a lookup may return;
 - the sections of API pages, the counts of the API check and the nouns of the quickstart report.
 
-`FileTypes(...)` refuses, when `setup()` runs, an extension given twice, two different object types of one name, and a role or directive name that is taken.
+`setup_with()` refuses an extension given twice, two different object types of one name, a role, directive or setting name that is taken, a setting that does not start with `matlab_`, two documenters for one object class, and an object type whose object class no documenter renders. So a file type cannot be half there.
 
-**Who calls it.** `index` calls `classify` and `name`; `objects` calls `parse`. Both are above `filetypes`, so these calls go down. A file type imports only layers 1 to 4 and its own parser library, keeps no state, and imports no other file type.
+**Who calls it.** `index` calls `classify` and `name`; `objects` calls `parse`; `folder_documenters` runs the documenters. Each caller is above what it calls. A project part imports only layers 1 to 4 and its own parser library, keeps no state, and imports no other file type. A page module imports its own file type and the core up to layer 11.
 
-**Adding `.slx`.** One new module `filetypes/slx.py` (or a package, as for `.m`) and one line in `extension.file_types()`. This holds while its objects fit one of the four shapes (flag F3).
+### Simulink against the contract
+
+Simulink is not in 1.0 (decision 7). The contract must be ready for it: `.slx` and `.mdl`, added without a change to a core module. I checked the contract against the `simulink` branch (`b81df51`), where Simulink changed 16 modules outside its own package. Each thing it needed there has a place here.
+
+| What Simulink needed | Where it goes |
+|---|---|
+| `.slx` and `.mdl`, whose layout is told from the content | one file type with `extensions = (".slx", ".mdl")` and its own readers |
+| a model, a library, a subsystem file; a block of a library | four object types, and object classes of its own |
+| a file that is no Simulink file (a Git LFS pointer) | `Classified` without an object type, with one warning |
+| its own naming rule; `mat.not_callable` directly in `private/` | `name`, with `Placement` and the warnings of `FileName` |
+| library blocks as objects: `lib.slx/Group/Gain`, and by name `lib/Group/Gain` | members; `member_separator = "/"`; the block path is the member key |
+| block names with dots, spaces and line breaks | a key is one line; `output_names` and `anchor` take a parsed reference and escape every character |
+| `mat:autofunction:: same` finds `same.m` beside `same.slx` | `Context.accepts` |
+| documenters with their own options, and a directive class of its own | its page part; the option half of `run()` handles any option |
+| a folder listing that shows models | `folder_documenters` takes the documenters from `setup()` |
+| three `matlab_simulink_*` values | `settings` |
+| a file written at `build-finished`; a `missing-reference` rule for `simulink/...` names | `Pages.callbacks` |
+| a documentation file beside the model | a sidecar doc with the file's stem. The walk, the index, the exclusion and incremental builds handle sidecar docs already; its documenter renders it with `sidecars.render` |
+| that file's warnings once per file, also with `-j` | `page_records.note_rendered` takes any project file |
+| the API check counts Simulink files as not checked | an object class without rules is counted so |
+| sections of API pages, nouns of the quickstart report | `ObjectType` |
+| a guarded zip reader | `container`, or a reader of its own |
+
+**What adding Simulink costs.** Its project part (a package in `filetypes/`) and one line in `file_type_list.file_types()`. Its page module (`filetype_pages/simulink.py`, in layer 12) and one line in `extension.pages()`. The name `filetype_pages` in the layers contract. No other module changes. On the skeleton of section 5 this was two new packages, the two lists and `pyproject.toml`, with every contract kept.
+
+**What the contract does not carry** is in flag F3: what the quickstart wrote for Simulink, and API-check rules for an object class of its own.
+
+**The proof.** The test suite holds a made-up file type that is unlike `.m`: two extensions, an object class of its own with members, the separator `/`, a setting, and a page part with a documenter, a directive of its own and a `build-finished` callback. It lives in `tests/` and is built through `setup_with()` and `scmd`, from outside the package. Its project part arrives with `index` (PR 9) and its page part with `folder_documenters` (PR 18). So "ready for Simulink" is a test that runs.
 
 ## 4. The diagram
 
-One row per layer, top to bottom as in the contract. A module may import any module in a row below it, and none in its own row or above. Dashed arrows are calls through the file-type contract.
+One row per layer, top to bottom as in the contract. A module may import any module in a row below it, and none in its own row or above. Dashed arrows are calls to parts that `setup()` passed in.
 
 ```mermaid
 flowchart TB
@@ -338,9 +447,9 @@ flowchart TB
 
     subgraph L17["17"]
         cli
+        extension
     end
     subgraph L16["16"]
-        extension
         quickstart
     end
     subgraph L15["15"]
@@ -353,7 +462,6 @@ flowchart TB
     end
     subgraph L13["13"]
         folder_documenters
-        sidecars
         external
         html_output
     end
@@ -362,6 +470,7 @@ flowchart TB
     end
     subgraph L11["11"]
         documenters
+        sidecars
     end
     subgraph L10["10"]
         embedded
@@ -379,6 +488,7 @@ flowchart TB
     end
     subgraph L06["6"]
         index
+        file_type_list
     end
     subgraph L05["5"]
         filetypes
@@ -410,17 +520,20 @@ flowchart TB
     sphinx --> extension
     index -. "classify, name" .-> filetypes
     objects -. "parse" .-> filetypes
+    folder_documenters -. "render" .-> class_documenters
+    folder_documenters -. "render" .-> documenters
 ```
 
 **How to render it.** I recommend a Markdown page, `docs/developer-guide/architecture.md`, with the diagram in a fenced `mermaid` block. GitHub renders that as it is, so a reviewer of PR 0 sees the diagram without building anything. The docs build renders the same block with `sphinxcontrib-mermaid` and `myst-parser` (`myst_fence_as_directive = ["mermaid"]`); `big-update`'s docs group already has both. The other choice is a reST page with `.. mermaid::`, as on `big-update`: GitHub shows that as source text.
 
-**The test checks; it does not generate.** `tests/test_architecture.py` reads the layers contract from `pyproject.toml` and the diagram from the page, and asserts:
+**The test checks; it does not generate.** `tests/test_architecture.py` reads the layers contract from `pyproject.toml`, the diagram from the page and the specs beside the modules, and asserts:
 
 1. the rows of the diagram, top to bottom, hold the modules of the contract's layers, layer by layer (parentheses of optional layers ignored);
 2. the row arrows link each row to the next one and nothing else;
-3. an outside caller points only to `cli` or `extension`, and a dashed arrow goes from a higher row to `filetypes`.
+3. an outside caller points only to `cli` or `extension`, and a dashed arrow goes from a higher row to a lower one;
+4. each module imports only the package modules that the Imports line of its spec lists. import-linter's own graph gives a module's direct imports.
 
-On failure it prints the rows the contract implies, ready to paste. A generated diagram would need a step that people forget, and could not carry the dashed arrows and the callers. The check needs two text files and no code, so it works in PR 0.
+On failure it prints the rows the contract implies, ready to paste. A generated diagram would need a step that people forget, and could not carry the dashed arrows and the callers. Checks 1 to 3 need two text files and no code, so they work in PR 0. Check 4 starts for a module in the PR that brings it.
 
 ## 5. The import-linter contract
 
@@ -429,7 +542,7 @@ For `pyproject.toml`. It starts from the two contracts of `b8bf8fb`: the layers 
 - The root is `sphinxcontrib.matlab`, not `sphinxcontrib`, so only this package is analysed. This needs the one-package layout (section 6).
 - The layers contract uses `containers` and `exhaustive`: a module that is in no layer fails the check.
 - It has no `ignore_imports`. `b8bf8fb` needed them for upward imports that exist on `big-update`.
-- Four more contracts state rules of sections 1 and 3, and four state the order inside the packages.
+- Six more contracts state rules of sections 1 to 3, and four state the order inside the packages.
 
 ```toml
 [tool.importlinter]
@@ -442,18 +555,18 @@ type = "layers"
 containers = ["sphinxcontrib.matlab"]
 exhaustive = true
 layers = [
-    "cli",
-    "extension | quickstart",
+    "cli | extension",
+    "quickstart",
     "api_check | apidoc | skills",
     "command",
-    "folder_documenters | sidecars | external | html_output",
+    "folder_documenters | external | html_output",
     "class_documenters",
-    "documenters",
+    "documenters | sidecars",
     "embedded",
     "domain",
     "page_records | help_text | config",
     "objects",
-    "index",
+    "index | file_type_list",
     "filetypes | resolution | reporting | walk",
     "filetype",
     "model",
@@ -462,11 +575,11 @@ layers = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Only the extension names a file type"
+name = "Only the list of file types names a file type"
 type = "forbidden"
 source_modules = ["sphinxcontrib.matlab.*"]
 forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
-ignore_imports = ["sphinxcontrib.matlab.extension -> sphinxcontrib.matlab.filetypes.**"]
+ignore_imports = ["sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -501,6 +614,7 @@ source_modules = [
     "sphinxcontrib.matlab.resolution",
     "sphinxcontrib.matlab.walk",
     "sphinxcontrib.matlab.index",
+    "sphinxcontrib.matlab.file_type_list",
     "sphinxcontrib.matlab.objects",
     "sphinxcontrib.matlab.page_records",
     "sphinxcontrib.matlab.help_text",
@@ -510,6 +624,37 @@ source_modules = [
     "sphinxcontrib.matlab.quickstart.report"
 ]
 forbidden_modules = ["sphinx", "docutils"]
+
+[[tool.importlinter.contracts]]
+name = "The commands import no page code"
+type = "forbidden"
+source_modules = [
+    "sphinxcontrib.matlab.cli",
+    "sphinxcontrib.matlab.command",
+    "sphinxcontrib.matlab.apidoc",
+    "sphinxcontrib.matlab.quickstart",
+    "sphinxcontrib.matlab.skills"
+]
+forbidden_modules = [
+    "sphinxcontrib.matlab.extension",
+    "sphinxcontrib.matlab.domain",
+    "sphinxcontrib.matlab.embedded",
+    "sphinxcontrib.matlab.documenters",
+    "sphinxcontrib.matlab.sidecars",
+    "sphinxcontrib.matlab.class_documenters",
+    "sphinxcontrib.matlab.folder_documenters",
+    "sphinxcontrib.matlab.external",
+    "sphinxcontrib.matlab.html_output",
+    "sphinxcontrib.matlab.api_check.builder"
+]
+
+[[tool.importlinter.contracts]]
+name = "Only quickstart.write runs other programs"
+type = "forbidden"
+source_modules = ["sphinxcontrib.matlab"]
+forbidden_modules = ["subprocess"]
+ignore_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "No module imports the package root"
@@ -547,9 +692,14 @@ exhaustive = true
 layers = ["command", "write | report", "detect"]
 ```
 
-**Checked.** I ran this with import-linter on a skeleton of the package in which each module holds only the imports section 2 lists: 10 contracts kept. Seven planted violations (an upward import inside a function, one under `TYPE_CHECKING`, `index` importing the `.m` file type, `.mlapp` importing the `.m` parser, `model` importing tree-sitter, `walk` importing Sphinx, `naming` importing the package root) were each reported by the contract meant for them.
+**Checked.** I ran this with import-linter 2.17 on a skeleton of the package in which each module holds only the imports section 2 lists.
 
-**How it starts.** import-linter cannot run in PR 0: until PR 1, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract above in `pyproject.toml` for review. PR 1 turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only PR 1's modules: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the list of the "project model" contract grows with each pure module. The ticket of each PR says which lines change.
+- All 12 contracts are kept.
+- Thirteen planted violations were each reported by a contract meant for them: an upward import inside a function; one under `TYPE_CHECKING`; `index` importing the `.m` file type; `extension` importing a file type; `.mlapp` importing the `.m` parser; `model` importing tree-sitter; `walk` importing Sphinx; `naming` importing the package root; `apidoc.command` importing the domain; `cli` importing `extension`; `documenters` importing `sidecars`; `quickstart.detect` importing `subprocess`; a module that is in no layer.
+- Adding Simulink to the skeleton as section 3 says keeps every contract. Two contracts arrive with it: "only the extension names a file type's pages", and the order inside its package.
+- The PR table of section 7 brings no module before a module it imports.
+
+**How it starts.** import-linter cannot run in PR 0: until PR 1, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract above in `pyproject.toml` for review. PR 1 turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only PR 1's module: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the lists of the "project model" and "commands" contracts grow with their modules. The ticket of each PR says which lines change.
 
 `tests/test_import_directions.py` and the `archi` tox environment of `big-update` are not carried over; this contract and the test of section 4 replace them.
 
@@ -563,6 +713,7 @@ sphinxcontrib/matlab/
     naming.py  naming.md   one spec beside each module
     ...
     filetypes/m/file_type.py  filetypes/m/parser.py  filetypes/mlapp.py
+    file_type_list.py
     api_check/rules.py  api_check/builder.py
     apidoc/pages.py  apidoc/command.py  apidoc/templates/
     quickstart/detect.py  report.py  write.py  command.py  templates/
@@ -585,96 +736,138 @@ sphinxcontrib/matlab/
 
 I recommend A. Its cost is the three-line `setup()` in `__init__.py`. B and C lose the `exhaustive` check or analyse other people's packages.
 
-Two details of A. In PR 0 the specs sit in `sphinxcontrib/matlab/` beside the 0.x `matlab.py`: a folder without `__init__.py` does not shadow the module, so 0.x still imports. The specs must stay out of the wheel (decision 14), and the skill folders hold `.md` files that must stay in. So the exclusion covers only the `.md` files directly beside modules, and a test of the built wheel checks both.
+**The specs and the wheel.** In PR 0 the specs sit in `sphinxcontrib/matlab/` beside the 0.x `matlab.py`. A folder without `__init__.py` does not shadow the module, so 0.x still imports. The specs must stay out of the wheel (decision 14), and the skill folders hold `.md` files that must stay in. As `pyproject.toml` is now, a wheel built after PR 0 would hold the specs. I recommend leaving PR 0 as design only and doing both things in PR 1: the exclusion, which covers only the `.md` files directly beside modules, and a test of the built wheel that checks the specs are out and the skill files are in. Nothing is released from `1.0-rc` before 1.0, so the one PR in between harms no one (flag F14).
 
 ## 7. PR sequence
 
-About 400 package lines each. The target is soft; no PR cuts a module. Tests and docs do not count. `extension` and `cli` grow by a few lines of wiring in later PRs; those lines count in the PR that adds them. A scenario "passes" against its snapshot from `big-update-characterize`, amended by the ready issues named in its row of `characterization.md`.
+About 400 package lines each. The target is soft; no PR cuts a module. Tests and docs do not count. `extension`, `cli` and `file_type_list` grow by a few lines of wiring in later PRs; those lines count in the PR that adds them. A scenario "passes" against its snapshot from `big-update-characterize`, amended by the ready issues named in its row of `characterization.md`.
 
 | PR | Modules | Lines | Scenarios it makes pass |
 |---|---|---|---|
 | 0 | Design only: the agent-skills setup, the glossary, the ADRs, the architecture page, the module specs, the contract of section 5, the test of section 4, the tickets, the Markdown formatter | 0 | none |
 | **Foundation** | | | |
-| 1 | package root, `naming`, `package_version`; removes the 0.x modules and their tests | 630 | none |
-| 2 | `model`, `filetype` | 480 | none |
-| 3 | `filetypes.m.parser` | 850 | none |
-| 4 | `file_text`, `filetypes.m.file_type` | 530 | none |
-| 5 | `walk` | 480 | none |
-| 6 | `resolution` | 300 | none |
-| 7 | `index` | 420 | none |
-| 8 | `reporting`, `config`, `extension` (a first `setup()`) | 450 | CH-CONFIG-01..06 |
+| 1 | The tooling; removes the 0.x modules and their tests; the package root with `__version__`, `package_version` | 30 | none |
+| 2 | `naming` | 600 | none |
+| 3 | `output_names`, `owned_files`, `file_text`, `container` | 515 | none |
+| 4 | `model`, `filetype` | 480 | none |
+| 5 | `filetypes.m.parser` | 850 | none |
+| 6 | `filetypes.m.file_type` | 420 | none |
+| 7 | `walk` | 480 | none |
+| 8 | `resolution` | 300 | none |
+| 9 | `index` | 420 | none |
+| 10 | `reporting`, `config`, `file_type_list`, `extension` (a first `setup()`) | 565 | CH-CONFIG-01..06 |
 | **Core** | | | |
-| 9 | `objects` | 300 | none |
-| 10 | `page_records` | 380 | none |
-| 11 | `domain` | 850 | none |
-| 12 | `owned_files`, `output_names` | 310 | none |
-| 13 | `html_output` | 730 | none |
+| 11 | `objects` | 300 | none |
+| 12 | `page_records` | 380 | none |
+| 13 | `domain` | 850 | none |
 | 14 | `help_text`, `embedded` | 650 | none |
-| 15 | `documenters` | 550 | CH-HELP-01, 02, 03, 06, 08, 09; CH-FTYPE-07; CH-NAMES-10; CH-REFS-03; CH-ANCHORS-04, 05, 06; CH-FAULT-03, 04 |
-| 16 | `class_documenters` | 800 | CH-HELP-04, 05, 07, 11; CH-NAMES-02, 03; CH-ANCHORS-08; CH-REFS-10 |
-| 17 | `folder_documenters` | 250 | CH-CLASS-01..11; CH-CLASSIFY-01..06; CH-NSPACE-01..08; CH-NAMES-01, 04, 05, 06, 07, 09, 11, 12; CH-CONFIG-07, 08, 09, 11; CH-FAULT-02, 05..09; CH-REFS-04 |
-| 18 | `container`, `filetypes.mlapp` | 200 | CH-FTYPE-01..06; CH-NAMES-08; CH-FAULT-01; CH-REFS-09 |
-| 19 | `external` | 230 | CH-REFS-06, 07, 08 |
-| 20 | `sidecars` | 480 | CH-SIDECAR-01..07; CH-REFS-01, 02, 05; CH-ANCHORS-01, 02, 03, 07; CH-INCR-01..06 |
+| 15 | `documenters` | 550 | CH-HELP-01, 02, 03, 06, 08, 09; CH-FTYPE-07 |
+| 16 | `html_output` | 730 | CH-NAMES-10; CH-REFS-03; CH-ANCHORS-04, 05, 06; CH-FAULT-03, 04 |
+| 17 | `class_documenters` | 800 | CH-HELP-04, 05, 07, 11; CH-NAMES-02, 03; CH-ANCHORS-08; CH-REFS-10 |
+| 18 | `folder_documenters` | 250 | CH-CLASS-01..11; CH-CLASSIFY-01..06; CH-NSPACE-01..08; CH-NAMES-01, 04, 05, 06, 07, 09, 11, 12; CH-CONFIG-07, 08, 09, 11; CH-FAULT-02, 05..09; CH-REFS-04 |
+| 19 | `sidecars` | 480 | CH-SIDECAR-01..07; CH-REFS-01, 02, 05; CH-ANCHORS-01, 02, 03, 07; CH-INCR-01..06 |
+| 20 | `filetypes.mlapp` | 100 | CH-FTYPE-01..06; CH-NAMES-08; CH-FAULT-01; CH-REFS-09 |
+| 21 | `external` | 230 | CH-REFS-06, 07, 08 |
 | **Tools** | | | |
-| 21 | `command`, `apidoc.pages` | 550 | none |
-| 22 | `apidoc.command`, `cli` | 390 | CH-APIDOC-01..10 |
-| 23 | `api_check.rules` | 380 | none |
-| 24 | `api_check.builder` | 450 | CH-APICHECK-01..06; CH-HELP-10; CH-SIDECAR-08; CH-INCR-07; CH-CONFIG-10 |
-| 25 | `quickstart.detect` | 480 | none |
-| 26 | `quickstart.report`, `quickstart.write` | 470 | none |
-| 27 | `quickstart.command` | 600 | CH-QSTART-01..06 |
-| 28 | `skills` | 160 | CH-SKILLS-01..06 |
+| 22 | `command`, `apidoc.pages` | 550 | none |
+| 23 | `apidoc.command`, `cli` | 390 | CH-APIDOC-01..10 |
+| 24 | `api_check.rules` | 380 | none |
+| 25 | `api_check.builder` | 450 | CH-APICHECK-01..06; CH-HELP-10; CH-SIDECAR-08; CH-INCR-07; CH-CONFIG-10 |
+| 26 | `quickstart.detect` | 480 | none |
+| 27 | `quickstart.report`, `quickstart.write` | 470 | none |
+| 28 | `quickstart.command` | 600 | CH-QSTART-01..06 |
+| 29 | `skills.command`, the skill `setting-up-a-project` | 220 | none |
+| 30 | the skill `migrating-from-0x` | 577 | CH-SKILLS-01..06 |
 
-All 136 scenarios are in the table once. The foundation is 4,140 lines, the core 5,730 and the tools 3,480.
+All 136 scenarios are in the table once. The foundation is 4,660 lines, the core 5,320 and the tools 4,117, of which 637 are the skill scripts.
 
 Notes on the order.
 
-- **PR 1** also brings the tooling: Python 3.11 and Sphinx 8.0 as the floor, Ruff's numpy convention, pyright in standard mode, import-linter in pre-commit and CI, the 100% gate, and the shared test setup (`NO_COLOR` for tests that compare `sphinx-build` or `scmd` output; `tempfile.tempdir` set to the test's own folder; `.gitignore`'s `build/` anchored as `/build/`, because it hides fixture folders). The 0.x modules go in this PR, and every TEMPORARY ignore of #377 goes with them. It also replaces the 0.x docs with the 1.0 docs skeleton, which builds the architecture page.
-- **PR 3** pins tree-sitter and tree-sitter-matlab exactly.
-- **PR 8** brings the characterization harness with its first scenarios. The config table gets the rows of the core here; the rows of `apidoc` and of the API check arrive with PR 21 and PR 23.
-- **`html_output` (13) comes before the documenters.** Every `objects.inv` snapshot is from an HTML build with stable addresses on, so a documenter PR could not make its scenarios pass without it.
-- **PR 17 makes 44 scenarios pass with 250 lines** because most fixtures document a folder with `mat:autofolder`.
+- **PR 1 is the tooling alone.** Python 3.11 and Sphinx 8.0 as the floor, Ruff's numpy convention, pyright in standard mode, import-linter in pre-commit and CI, the 100% gate, the wheel test, and the shared test setup (`NO_COLOR` for tests that compare `sphinx-build` or `scmd` output; `tempfile.tempdir` set to the test's own folder; `.gitignore`'s `build/` anchored as `/build/`, because it hides fixture folders). The 0.x modules go in this PR, and every TEMPORARY ignore of #377 goes with them. It also replaces the 0.x docs with the 1.0 docs skeleton, which builds the architecture page. Its diff is thousands of removed lines, so `naming`, the first new code a reviewer reads, has a PR of its own. The root's `setup()` arrives with `extension` in PR 10.
+- **PR 3 is layer 2:** four small modules without a connection between them, each with its spec.
+- **PR 5** pins tree-sitter and tree-sitter-matlab exactly.
+- **PR 10** brings the characterization harness with its first scenarios. The config table gets the rows of the core here; the rows of `apidoc` and of the API check arrive with PR 22 and PR 24.
+- **`documenters` (15) comes before `html_output` (16),** so the first page scenario passes as early as the layers allow. Its seven scenarios snapshot a page and its warnings. A scenario that snapshots `objects.inv` waits for PR 16, because `html_output` writes the stable addresses into the inventory.
+- **PR 18 makes 44 scenarios pass with 250 lines** because most fixtures document a folder with `mat:autofolder`.
+- **`sidecars` (19) comes right after,** so the incremental and `-j` scenarios (CH-INCR) pass one PR after the pages do. Their fixture has a sidecar page.
 - **The tools come last, API check before quickstart and skills,** so they can slip past 1.0.0 (decision 7). If the API check slips, CH-CONFIG-10 goes with it.
 - Sphinx's own crash log is outside the rule that a build writes only to its output and doctree folders; CH-REFS-10 keeps it.
+
+**When the reviews start** (flag F8). The first page scenario passes at PR 15, after the interfaces of thirteen PRs. Whole modules in layer order allow nothing earlier. So I propose two rules.
+
+- PR 1 is reviewed at once. PRs 2 to 19 are built as a stack of drafts before the review window of PR 2 opens. By then 92 scenarios pass on the author's machine, CH-INCR among them, so reviewers read interfaces that pages, an incremental build and a `-j` build have gone through. After that the windows run in order, as decision 5 says.
+- A later PR may change a merged module and its spec. Its ticket says so.
 
 ## 8. Flags and questions
 
 ### Flags
 
-**F1. The foundation is eight PRs, not one.** Decisions 4 and 8 speak of "the foundation PR", which may be as large as it needs. As one PR it is about 4,100 package lines, ten times the target, with eight specs. Nothing in it can be seen end to end before `setup()` exists (PR 8), so nothing forces it to land at once, and each of PRs 1 to 8 is a whole module with its spec and unit tests. If you keep one foundation PR, PRs 1 to 8 become its commits and the map does not change.
+**F1. The foundation is ten PRs, not one.** Decisions 4 and 8 speak of "the foundation PR", which may be as large as it needs. As one PR it is about 4,700 package lines, with seventeen specs. Nothing in it can be seen end to end before `setup()` exists (PR 10), so nothing forces it to land at once, and each of PRs 2 to 10 is whole modules with their specs and unit tests. If you keep one foundation PR, PRs 1 to 10 become its commits and the map does not change.
 
-**F2. `scmd` needs the file types too, and ADR 0003 names only `setup()`.** I put the list in `extension.file_types()`, which `setup()` and `cli` both call. So adding a file type is one line in that function, not in `setup()` itself. The cost is that `scmd` imports the modules `extension` imports, and with them Sphinx's autodoc, intersphinx, domains and HTML builder: about 0.1 s more on this machine (a process that imports Sphinx's config and jinja2 takes 0.05 s; with those, 0.16 s). E2E-F10 is therefore only partly gone: `config` no longer imports the tools and `apidoc` imports no page code, but `scmd` still loads it. If that 0.1 s matters, the list moves to a module of its own that only `extension` and `cli` may import.
+**F2. The file types are listed in a module of their own, not in `setup()`.** ADR 0003 says `setup()` builds the list. `scmd` needs the list too. My first draft put it in `extension`, which made `scmd apidoc` load the domain, the documenters and the HTML output. Now `file_type_list` holds it, and `extension` and `cli` both call it. `setup()` still passes the list in; the one line for a new file type is in `file_type_list`. With the contract "the commands import no page code", E2E-F10 is gone from what is imported and from what runs.
 
-**F3. "One module and one line" has a limit.** It holds for a file type whose objects fit the shapes `FUNCTION`, `CLASS`, `SCRIPT` or `FILE`. A file type with a new shape (a Simulink block diagram) also needs a documenter module in the page layers, a shape in `model` and a second line in `setup()`. Also, `function`, `class` and `script` are core object types that `.m` uses; they are not `.m`'s own. Members, folders and namespaces need them without naming `.m`.
+**F3. A file type has two parts, and ADR 0003 speaks of one object and one line.** On the `simulink` branch, Simulink needed four things that a reader of files cannot give: objects inside a file, a documentation file beside each file, Sphinx parts that are not documenters (a directive class, two callbacks, config values), and lookups that depend on the directive. The contract of section 3 has a place for each, in a project part and a page part.
 
-**F4. Three places where "every call goes down" and "no recursion" hold by rule, not by the linter.**
+- If you agree, the sentence in ADR 0003 becomes: "Adding a file type is its own modules and one line in the list of file types; a file type whose objects need pages of their own adds one line in the list of page parts. No other module changes."
+- `setup_with()` refuses a file type whose object class has no documenter, so the two parts cannot be half there.
+- `function`, `class` and `script` are core object types that `.m` uses; they are not `.m`'s own. Members, folders and namespaces need them without naming `.m`.
+- Two things Simulink had on the branch have no place in the contract. Both are in tools.
+  - **The quickstart.** There it wrote Simulink's MATLAB function and its settings into the project, asked for the site's address, and added lines to `conf.py` and the make files. When Simulink returns, either the quickstart gets a slot for a file type's own steps, or those steps move to the docs.
+  - **API-check rules for an object class of its own.** The branch had none. Here such objects are counted as not checked. Rules for them would be a change to `api_check.rules`.
+- Two things change for Simulink against the branch, so that it fits.
+  - Its documentation file is a sidecar doc with the file's stem. The setting `matlab_simulink_doc_suffixes` goes; it was the only thing that reached the walk.
+  - A library is one object with its blocks as members. apidoc writes it with `:members:`, as it writes a class, and does not parse.
 
+**F4. Four places where "every call goes down" and "no recursion" hold by rule, not by the linter.**
+
+- A part that `setup()` passed in is called through its contract. The linter sees that the caller imports the contract and not the part. That the part lies lower is checked by the layers contract; that only contract methods are called is a rule for the reviewer.
 - Sphinx's `Documenter` is a template class: its `generate()` calls methods our classes override. I count that as Sphinx calling in. Between our own modules there is no such template: shared code is a function the higher module calls, and each documenter module defines the directives of its own documenters.
 - A folder documenter runs class documenters, which run member documenters. That re-enters Sphinx's `generate()` on another object, at most three deep. It is how class-based autodoc works (decision 26).
 - Help text and sidecar docs are reST, so docutils parses them inside the page being parsed, and a directive in them runs our code again. `embedded` refuses a file that is already being rendered, so this is bounded.
 
-**F5. One config table in the core also lists the tools' names.** Decision 22 makes an unknown `matlab_*` name an error everywhere, so every run must know every name. The table holds, for a tool's value, only what can be checked from the value alone. A check that needs the tool's vocabulary (the API check's rule names) stays in the tool. `setup()` connects it, so a build still reports it. `scmd apidoc` does not import the API check, so it no longer reports a wrong rule name; no scenario pins that.
+**F5. One config table in the core also lists the tools' names.** Decision 22 makes an unknown `matlab_*` name an error everywhere, so every run must know every name. The table holds, for a tool's value, only what can be checked from the value alone. A check that needs the tool's vocabulary (the API check's rule names) stays in the tool. `setup()` connects it, so a build still reports it. `scmd apidoc` does not import the API check, so it no longer reports a wrong rule name; no scenario pins that. A file type's values come with the file type, so `scmd` knows them too.
 
-**F6. A new glossary term: object type.** The glossary says to avoid "file kind" and `big-update` called it `Kind`. I use Sphinx's own term and the type name `ObjectType`. If you agree, PR 0 adds the term to `GLOSSARY.md`.
+**F6. The glossary changed with this map.** As you asked, I added what the map needs.
 
-**F7. Seven open issues touch specs, not the map.** CHF-10, 11, 19 and 38 are `needs-triage`; CHF-23, 28 and 31 are `needs-info`. None moves a module or an edge. Each is decided in the spec that holds the behaviour: CHF-23, 28 and 31 (where help text is taken from) in `filetypes.m.parser`; CHF-10 (outputs in signatures) and CHF-38 (member order) in `documenters`; CHF-11 (an `@` folder without a classdef) in `filetypes.m.file_type` and `objects`; CHF-19 (a method and a file with one path reference) in `resolution`, which works on the index and so can detect the collision whatever you decide.
+- New: **object type**. The glossary said to avoid "file kind" and `big-update` called it `Kind`.
+- **File type:** known by its extensions, and Simulink is `.slx` and `.mdl`.
+- **Classification:** the object type a file's file type gives it; a file that cannot be read, or is not what its extension says, has none.
+- **Member:** an object inside the object a file defines, not only of a class.
+- Not changed yet: "Members follow after `.`" under **Path reference**. It is true for `.m`; Simulink's blocks would follow after `/`.
 
-**F8. `1.0-rc` has no auto directive from PR 1 to PR 14.** The package folder replaces `matlab.py` in PR 1, so 0.x stops there. There is no `setup()` until PR 8, hand-written directives come with PR 11 and auto directives with PR 15. Until then the 100% gate rests on unit tests, though decision 17 puts end-to-end coverage first. Each ticket states this as its reason for what it leaves red.
+**F7. Seven open issues touch specs.** CHF-10, 11, 19 and 38 are `needs-triage`; CHF-23, 28 and 31 are `needs-info`. None moves a module or an edge, but two reach the interfaces of the first PRs and should be triaged before the specs.
 
-**F9. Seven modules are over the target and stay whole:** `filetypes.m.parser` (850), `domain` (850), `class_documenters` (800), `html_output` (730), `naming` (600), `quickstart.command` (600), `documenters` (550).
+- **CHF-11** (an `@` folder without a classdef). If it is a class, it is an object that no file defines, and the contract gives objects only to files. It would be a record of the index, like a folder object.
+- **CHF-19** (a method and a file with one path reference, `Odd.m.m`). It decides what `parse_reference` returns, and `naming` is PR 2.
+- The other five stay inside one module, and each spec can state the recommendation and mark it open: CHF-23, 28 and 31 (where help text is taken from) in `filetypes.m.parser`; CHF-10 (outputs in signatures) and CHF-38 (member order) in `documenters`.
 
-**F10. Which PR a scenario lands in is read from its fixture,** from the directives its pages use and the index's description, not from a run. Each ticket confirms its list by running. Some snapshots change with a ready issue: CHF-03 turns the `-D` case of CH-CONFIG-01 into an error, and FT1-R9 turns the crash of CH-REFS-10 into a warning.
+**F8. The first proof comes late, and the review rule of section 7 adds to decision 5.** The package folder replaces `matlab.py` in PR 1, so 0.x stops there. There is no `setup()` until PR 10, hand-written directives come with PR 13 and auto directives with PR 15. Until then the 100% gate rests on unit tests, though decision 17 puts end-to-end coverage first, and PR 0 holds every spec before any of the code has run. The two rules of section 7 are my answer: stack the drafts to PR 19 before the reviews of PR 2 on, and let a later PR change a merged module. They cost a wait before the first interface review, and rebases of the stack. A smaller extra step is a throwaway slice before the specs are written: one function file through `mat:autofunction`, built again after an edit, and once with `-j 2`. It would try the parts passed in by `setup()`, the stored index and the warning flow with running code.
+
+**F9. Line counts are low, and seven modules are over the target.** The counts are `big-update`'s. There, 243 of 691 functions have no docstring and 85 of 1,157 parameters have a type; decision 16 asks for numpy docstrings and pyright in standard mode, and the map puts named dataclasses where tuples and dicts were. Expect a quarter to a third more lines, and so more PRs over 400 than the table shows. The modules that are over the target on their own stay whole: `filetypes.m.parser` (850), `domain` (850), `class_documenters` (800), `html_output` (730), `naming` (600), `quickstart.command` (600), `documenters` (550).
+
+**F10. Which PR a scenario lands in is read from its fixture and its snapshots,** not from a run. Each ticket confirms its list by running. Some snapshots change with a ready issue: CHF-03 turns the `-D` case of CH-CONFIG-01 into an error, and FT1-R9 turns the crash of CH-REFS-10 into a warning. The suite does not pin everything this map states: no scenario gives a `mat.*` warning in a second build, and CH-INCR never runs the sidecar exclusion, because its docs and code folders are siblings. On `big-update` unit tests pin both; the tickets of the PRs that hold the behaviour bring those tests over.
 
 **F11. I could not render the diagram here** (no browser on this machine). The syntax is plain flowchart syntax; look at it once on GitHub or in the VS Code preview.
+
+**F12. Parsed objects are not kept between builds.** `big-update` kept them in the domain data and collected them from `-j` workers. Here a page that is read again parses its files again, and each worker parses what it needs.
+
+- For: nothing a file type defines is pickled. The stored data is made of core dataclasses and names only, so it loads whatever the list of file types is, and `merge_domaindata` carries page records only.
+- Against: a folder page that is read again parses every file it lists.
+- No scenario pins the cache. Decision 27 names "the cached objects"; with this, `DATA_VERSION` covers the index and the page records.
+
+**F13. The duplicate skill script stays a copy.** The open item says only "duplicate `group_warnings.py`". A skill folder is copied as it is and must work alone, so the two skills each keep the file, and a test keeps the two identical, as on `big-update`.
+
+**F14. The wheel exclusion is in PR 1, not PR 0.** See section 6.
 
 ### Questions for you
 
 1. **Layout.** Option A, one `sphinxcontrib/matlab/` package with `setup()` in `__init__.py` calling `extension.setup`?
-2. **Foundation.** Eight PRs (F1), or one?
-3. **File types for `scmd`.** `extension.file_types()` as the one list (F2)?
-4. **Glossary.** Add "object type" (F6)?
-5. **The seven open issues (F7).** Do you want to triage them before I write the specs, or should each spec state the issue's recommendation and mark it open?
+2. **Foundation.** Ten PRs (F1), or one?
+3. **The list of file types.** In `file_type_list`, a module of its own (F2)? This replaces my first proposal.
+4. **The two-part file type.** The contract of section 3, with the new sentence for ADR 0003 (F3)?
+5. **Simulink.** Are the two changes right: its documentation file as a sidecar doc, and a library as one object with members? Should the quickstart get a slot for a file type's own steps now, or when Simulink returns? I recommend when it returns: nothing in 1.0 would use the slot, and its form depends on how the Help links are redesigned.
+6. **When the reviews start.** The two rules of section 7 (F8)? Do you also want the throwaway slice before the specs?
+7. **Open issues.** Will you triage CHF-11 and CHF-19 before I write the specs (F7)?
 
 ## Appendix: how the known tangles go
 
@@ -683,16 +876,16 @@ Notes on the order.
 | IMP1 | Upward imports hidden inside functions and under `TYPE_CHECKING`; a cycle of five modules | The layers contract counts them. `config` imports no tool; shared names and markers are in layers 1 and 2; the domain is below everything that renders. |
 | FT1-R1 | Whether `.mlapp` exists depends on what was imported first | The list is an argument. A test passes its own. |
 | FT1-R2 | The registry keeps the function it got at import, so a test's patch is never reached | No registry. A test passes a `FileType` of its own. |
-| FT1-R3 | A file type in one registry and not the other stops the build | A file type is one object; every call to it is guarded. |
+| FT1-R3 | A file type in one registry and not the other stops the build | `setup_with()` refuses a file type without a documenter for its object class; every call to a file type is guarded. |
 | FT1-R4 | Tests spell out the file types and object types | Tests take them from the `FileTypes` they pass. |
-| FT1-R5 | Registration checks only the extension | `FileTypes` refuses clashes of extensions, object types, roles and directives when `setup()` runs. |
+| FT1-R5 | Registration checks only the extension | `setup_with()` refuses clashes of extensions, object types, roles, directives and settings. |
 | FT1-R6 | Role names and plurals typed in outside `Kind` | Every word is a field of `ObjectType`; documenters, API pages and reports read it. |
-| FT1-R7 | An object class must have members the docs do not name | A file type returns one of four dataclass shapes. Nothing is subclassed. |
+| FT1-R7 | An object class must have members the docs do not name | Every parsed object derives from `model.Object`, and its fields are all the core reads. They are in the spec. |
 | FT1-R8 | A new file type gets `.m` naming; a directive takes any file | `FileType.name` names the file. A directive checks the classification. |
-| FT1-R9 | `mat:autoclass` of a function crashes | A documenter accepts only its shape; another shape is a warning. |
+| FT1-R9 | `mat:autoclass` of a function crashes | A documenter accepts only its object class; another class is a warning. |
 | FT1-R10 | `thing.m` hides `thing.mlapp` in a folder listing | Files and members are keyed by path reference. |
 | FT1-R11 | Auto-link knows only the roles `class` and `func` | The role comes from the `ObjectType`. |
 | G4-u | The lookup order written three times, with different results | One `resolution`; naming rules only in `naming`. |
-| E2E-F10 | `scmd apidoc` imports the API check through `mat_config` | `config` imports no tool. See F2 for what is left. |
+| E2E-F10 | `scmd apidoc` imports the API check through `mat_config` | `config` imports no tool, `cli` does not import `extension`, and a contract keeps page code out of the commands. |
 | CT1 | String-keyed dicts and tuples at module boundaries | Named dataclasses, defined in the lowest module that needs them. |
 | Private names | `_x` names imported across modules | What another module uses is public and has a spec section. No name starting with `_` is imported. |
