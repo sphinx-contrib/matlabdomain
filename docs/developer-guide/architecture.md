@@ -103,10 +103,10 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 
 ### Layer 5
 
-**`filetypes`** (1,370). One module or package per file type; nothing else. `filetypes/__init__.py` is empty.
+**`filetypes`** (1,370). One module or package per file type; nothing else. `filetypes/__init__.py` and `filetypes/m/__init__.py` hold a docstring and nothing else.
 
 - **`filetypes.m`** is a package of two modules.
-  - `filetypes.m.parser` (850): MATLAB text in, model objects and warnings out. The only module that imports tree-sitter; no tree-sitter object leaves it. Queries are compiled on first use. It walks the tree with the cursor and query API, not by recursion. Imports: `model`, `naming`; also `tree_sitter`, `tree_sitter_matlab`.
+  - `filetypes.m.parser` (850): MATLAB text in, model objects and warnings out. The only module that imports tree-sitter; no tree-sitter object leaves it. Queries are compiled on first use. It walks the tree with the node and query API, not by recursion. Imports: `model`, `naming`; also `tree_sitter`, `tree_sitter_matlab`.
   - `filetypes.m.file_type` (420): the `.m` file type. Classification from the first line of code, help-only files, the MEX rule, the files left out of folder listings (`Contents.m` and others), the `.m` naming rule, and the comparison of the parse with the classification (`mat.invalid_matlab`). Imports: `filetypes.m.parser`, `filetype`, `model`, `naming`, `file_text`.
 - **`filetypes.mlapp`** (100): the `.mlapp` file type, with its own object type `application`, whose object class is `FileObject`. Imports: `filetype`, `model`, `naming`, `container`.
 - Called by `index` and `objects`, only through the guarded calls of `filetype`. A file type never calls up and keeps no state.
@@ -582,31 +582,19 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 
 **What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 1. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
 
-- The "project model" contract's `source_modules` gains each of its modules with that module: `filetypes`, `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
-- With `filetypes.m.parser` (foundation commit 5), the tree-sitter contract gains `ignore_imports`, and the file-type contract arrives; its `ignore_imports` comes with `file_type_list` (foundation commit 10).
+- The "project model" contract's `source_modules` gains each of its modules with that module: `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
 - With `filetypes.m.file_type` (foundation commit 6), the order inside `filetypes.m`.
+- With `file_type_list` (foundation commit 10), the contract "Only the list of file types names a file type" gains `ignore_imports`.
 - With `command` (PR 13), the commands contract, whose two lists grow with their modules.
 - With `apidoc.command` (PR 14), `api_check.builder` (PR 16) and `quickstart.command` (PR 19), the order inside each package.
 - With `quickstart.write` (PR 18), the `subprocess` contract gains `ignore_imports`.
 
 ```toml
-# tree-sitter contract, foundation commit 5
-ignore_imports = [
-    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter",
-    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter_matlab"
-]
+# "Only the list of file types names a file type", foundation commit 10
+ignore_imports = ["sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**"]
 
 # subprocess contract, PR 18
 ignore_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
-
-# foundation commit 5; the ignore_imports line with commit 10
-[[tool.importlinter.contracts]]
-allow_indirect_imports = true
-forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
-ignore_imports = ["sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**"]
-name = "Only the list of file types names a file type"
-source_modules = ["sphinxcontrib.matlab.*"]
-type = "forbidden"
 
 # PR 13, each list with its modules
 [[tool.importlinter.contracts]]

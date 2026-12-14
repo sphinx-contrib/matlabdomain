@@ -12,7 +12,8 @@ the extension documents nothing. Breaking changes:
   ``sphinxcontrib.mat_documenters``, ``sphinxcontrib.mat_lexer``,
   ``sphinxcontrib.mat_tree_sitter_parser`` and ``sphinxcontrib.mat_types``.
   ``sphinxcontrib.matlab`` is now a package; the extension keeps its name.
-* Use treesitter for parsing.
+* MATLAB code is read with tree-sitter. Its two distributions are pinned
+  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.4.
 
 .. _PR 232: https://github.com/sphinx-contrib/matlabdomain/pull/253
 

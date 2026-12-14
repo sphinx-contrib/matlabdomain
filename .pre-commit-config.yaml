@@ -65,6 +65,8 @@ repos:
         # pyright resolves the imports the way an installation does.
         additional_dependencies:
         -   Sphinx>=8.0
+        -   tree-sitter==0.27.0
+        -   tree-sitter-matlab==1.3.4
         -   pytest
         -   import-linter==2.17
 

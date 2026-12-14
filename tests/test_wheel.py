@@ -62,3 +62,5 @@ def test_the_wheel_leaves_out_the_specs_and_keeps_the_skill_files(tmp_path):
     assert names & specs == set()
     assert names >= SKILL_FILES
     assert "sphinxcontrib/matlab/package_version.py" in names
+    assert "sphinxcontrib/matlab/filetypes/m/parser.py" in names
+    assert "sphinxcontrib/matlab/filetypes/m/parser.md" in specs

@@ -51,7 +51,9 @@ classifiers = [
     "Framework :: Sphinx :: Domain"
 ]
 dependencies = [
-    "Sphinx>=8.0"
+    "Sphinx>=8.0",
+    "tree-sitter==0.27.0",
+    "tree-sitter-matlab==1.3.4"
 ]
 description = 'Sphinx "matlabdomain" extension'
 dynamic = ["version"]
@@ -122,7 +124,7 @@ layers = [
     "(page_records) | (help_text) | (config)",
     "(objects)",
     "(index) | (file_type_list)",
-    "(filetypes) | (resolution) | (reporting) | (walk)",
+    "filetypes | (resolution) | (reporting) | (walk)",
     "filetype",
     "model",
     "output_names | owned_files | file_text | container",
@@ -139,7 +141,10 @@ type = "independence"
 [[tool.importlinter.contracts]]
 allow_indirect_imports = true
 forbidden_modules = ["tree_sitter", "tree_sitter_matlab"]
-# ignore_imports arrives with filetypes.m.parser (architecture page, section 5).
+ignore_imports = [
+    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter",
+    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter_matlab"
+]
 name = "Only the .m parser imports tree-sitter"
 source_modules = ["sphinxcontrib.matlab"]
 type = "forbidden"
@@ -153,12 +158,20 @@ source_modules = [
     "sphinxcontrib.matlab.container",
     "sphinxcontrib.matlab.file_text",
     "sphinxcontrib.matlab.filetype",
+    "sphinxcontrib.matlab.filetypes",
     "sphinxcontrib.matlab.model",
     "sphinxcontrib.matlab.naming",
     "sphinxcontrib.matlab.output_names",
     "sphinxcontrib.matlab.owned_files",
     "sphinxcontrib.matlab.package_version"
 ]
+type = "forbidden"
+
+[[tool.importlinter.contracts]]
+allow_indirect_imports = true
+forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
+name = "Only the list of file types names a file type"
+source_modules = ["sphinxcontrib.matlab.*"]
 type = "forbidden"
 
 [[tool.importlinter.contracts]]
