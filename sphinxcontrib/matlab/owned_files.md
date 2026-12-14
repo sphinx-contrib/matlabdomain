@@ -10,7 +10,7 @@ It hides how a marker is found, how two names are told to be one file on a file 
 
 Layer 2.
 
-- Imports: none; also the standard library (`os`, `unicodedata`).
+- Imports: none; also the standard library (`os`, `unicodedata`, `collections.abc`, `dataclasses`, `enum`, `pathlib`).
 - Imports no Sphinx and no docutils.
 - Called by: `apidoc.command` (the API pages), `html_output` (the stable address files, and the marker of API pages), `quickstart.write` (the docs folder).
 - Calls at run time: nothing that is passed in.
@@ -122,7 +122,7 @@ The caller finds the candidates: it walks its folder with `os.walk`, prunes what
 
 | Condition                                                                                                           | Type         | Message                                                          |
 | ------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
-| `write_if_changed` gets a `marker` and a `text` that does not carry it                                              | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
+| `write_if_changed` gets a `marker` and a `text` that does not carry it; `<path>` with `/` on every system           | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
 | `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing | `OSError`    | the system's; it passes through                                  |
 
 `rename_case` raises no `OSError`; it reports the path in `failed`.

@@ -582,7 +582,7 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 
 **What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 1. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
 
-- The "project model" contract's `source_modules` gains each of its modules with that module: `output_names`, `owned_files`, `file_text`, `container`, `model`, `filetype`, `filetypes`, `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
+- The "project model" contract's `source_modules` gains each of its modules with that module: `model`, `filetype`, `filetypes`, `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
 - With `filetypes.m.parser` (foundation commit 5), the tree-sitter contract gains `ignore_imports`, and the file-type contract arrives; its `ignore_imports` comes with `file_type_list` (foundation commit 10).
 - With `filetypes.m.file_type` (foundation commit 6), the order inside `filetypes.m`.
 - With `command` (PR 13), the commands contract, whose two lists grow with their modules.

@@ -10,7 +10,7 @@ It hides the decoding order and the names of the encodings. It words no warning;
 
 Layer 2.
 
-- Imports: none; also the standard library (`codecs`).
+- Imports: none; also the standard library (`codecs`, `dataclasses`, `sys`).
 - Imports no Sphinx and no docutils.
 - Called by: `filetypes.m.file_type` (the text of a `.m` file), `sidecars` (the text of a **sidecar doc**). Any file type that reads text may call it.
 - Calls at run time: nothing that is passed in.
@@ -25,7 +25,7 @@ Decodes `data`. `encoding` is the configured encoding of project files (`matlab_
 
 1. A byte-order mark at the start decides the encoding, whatever `encoding` is, and is removed. The marks are tested in this order: UTF-32 LE, UTF-32 BE, UTF-8, UTF-16 LE, UTF-16 BE.
 2. Without a mark, `encoding` decodes the file; without `encoding`, UTF-8 does.
-3. When that fails and the encoding came from a mark or from `encoding`, the same encoding decodes again and each byte that cannot be decoded becomes U+FFFD.
+3. When that fails and the encoding came from a mark or from `encoding`, the same encoding decodes again and each byte that cannot be decoded becomes U+FFFD. `idna` takes no error handler, and `punycode` refuses some bytes even with one; then every byte becomes U+FFFD.
 4. When that fails and nothing was configured and there was no mark, the fallback decodes the whole file: ISO-8859-1, or on Windows the system's ANSI code page (`mbcs`). This is what MATLAB does with a file that is not UTF-8. A file that mixes UTF-8 and another encoding is read in the fallback as a whole.
 
 One U+FEFF at the start of the decoded text is removed too. Line ends and NUL characters stay as they are.
@@ -47,6 +47,8 @@ class Decoded:
 - `replaced`: step 3 ran, so the text holds U+FFFD where bytes could not be decoded.
 - `line`: the line, from 1, of the first byte that `encoding` could not decode; `None` when it decoded everything. A line ends at LF, CRLF or a lone CR, as in MATLAB.
 - `reason`: the decoder's words for that first byte, such as `invalid continuation byte`; empty when `line` is `None`.
+
+Before Python 3.13, `idna` and `punycode` fail with a plain `UnicodeError`, which has no position: `line` is then 1, and `reason` is the error's first argument (`IDNA does not round-trip`).
 
 So there are three outcomes. Clean: `line` is `None`, `fallback` is `None`, `replaced` is false. Fallback: `line` and `fallback` are set, `replaced` is false. Replaced: `line` is set, `replaced` is true, `fallback` is `None`.
 
@@ -87,4 +89,4 @@ On `big-update` the second text showed the codec's name as Python spells it, `ut
 | CH-CLASSIFY-06 | `line` counts CR, CRLF and LF alike: the bad byte of a file with CR line ends is on line 5.                                                                                                                                                                                                           | As pinned.                                                                                   |
 | CH-CLASSIFY-01 | A mark is removed, so the first line of code is seen behind it.                                                                                                                                                                                                                                       | As pinned.                                                                                   |
 
-No scenario covers UTF-32 marks, a configured encoding that fails without a mark, the label of a configured encoding, `LookupError`, or the fallback on Windows (the snapshots hide its name). A unit-test table of bytes and encodings covers them; the Windows row runs on Windows.
+No scenario covers UTF-32 marks, a configured encoding that fails without a mark, the label of a configured encoding, `LookupError`, or the fallback on Windows (the snapshots hide its name). A unit-test table of bytes and encodings covers them. Its row with the byte 0x80 expects the text of the system's fallback: `€` on Windows, whose runners use cp1252, and U+0080 elsewhere.

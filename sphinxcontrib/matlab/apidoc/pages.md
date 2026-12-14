@@ -198,14 +198,15 @@ A variable may be added; none is renamed or removed. `sidecar_section` is new ag
 
 Warnings, returned in `PageModel.warnings` in the order of this table. All have the subtype `apidoc`, and no path and no line: the message names the files.
 
-| Condition                                                                             | Subtype      | Message                                                                                                                 |
-| ------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| no group: nothing is listed                                                           | `mat.apidoc` | `no documentable files were found.`                                                                                     |
-| a `Collision` of `api_page_names`; in its order                                       | `mat.apidoc` | `the output names of <names> in <folder>/ are equal or differ only by case; conflicting characters are escaped as ~XX.` |
-| namespace grouping: listed files of one group with one title; by group, then by title | `mat.apidoc` | `<title> is defined by several files in <where>: <references>; they are listed by path.`                                |
+| Condition                                                                              | Subtype      | Message                                                                                                                                               |
+| -------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| no group: nothing is listed                                                            | `mat.apidoc` | `no documentable files were found.`                                                                                                                   |
+| a `Collision` of `api_page_names` with two or more names; in the order of `collisions` | `mat.apidoc` | `the output names of <names> in <folder> are equal or differ only by case; conflicting characters are escaped as ~XX.`                                |
+| a `Collision` with one name, which equals the folder's own page; in the same order     | `mat.apidoc` | `the output name of <name> in <folder> is equal to that of the folder's own page or differs only by case; conflicting characters are escaped as ~XX.` |
+| namespace grouping: listed files of one group with one title; by group, then by title  | `mat.apidoc` | `<title> is defined by several files in <where>: <references>; they are listed by path.`                                                              |
 
 - A file without a classification is left out without a warning of this module: the index stage has reported it (`mat.parse_error`, `... it is left out of folder listings and API pages.`), and the command reports `index.warnings()` as they are. On `big-update` the command dropped that warning and gave a `mat.apidoc` one with the text `<reference> cannot be read (<strerror>); it is left out.`
-- `<names>` are `Collision.names`, joined with `, `. `<folder>` is `Collision.folder`, or `the output folder` at the top.
+- `<names>` are `Collision.names`, joined with `, `, and `<name>` is the one name. `<folder>` is `Collision.folder` with `/` at its end, or `the output folder` at the top (`Collision.folder` is `""`).
 - `<where>` is `namespace <name>` or `Global`. `<references>` are the files' path references, sorted and joined with `, `.
 
 Three things differ from `big-update`:
