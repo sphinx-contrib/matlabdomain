@@ -35,18 +35,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Every supported Python on every system, with the newest Sphinx.
         os: [windows-latest, macos-latest, ubuntu-latest]
-        # test all python versions but the oldest one supported
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         sphinx-version: ["latest"]
         include:
         -   description: oldest supported dependencies on oldest supported python
             # uv's lowest-direct resolution (tox.env_run_base in pyproject.toml)
             os: ubuntu-latest
-            python-version: "3.10"
+            python-version: "3.11"
             sphinx-version: min
+        -   description: the last Sphinx 8 release
+            os: ubuntu-latest
+            python-version: "3.12"
+            sphinx-version: "8"
+        -   description: the next Python, a prerelease
+            os: ubuntu-latest
+            python-version: "3.16"
+            sphinx-version: latest
+            experimental: true
         -   description: sphinx dev with latest python
-            # dev does not work with python <= 3.11 so only test with latest python
             os: ubuntu-latest
             python-version: "3.15"
             sphinx-version: dev
@@ -58,6 +66,7 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: ${{ matrix.python-version }}
+        allow-prereleases: ${{ matrix.experimental == true }}
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
     - name: Install tox
       run: uv tool install 'tox>=4.60' --with=tox-uv
@@ -81,7 +90,8 @@ jobs:
 
   coverage:
     # One report of every job together: a line that only one system or
-    # version runs counts as covered. The report has no threshold.
+    # version runs counts as covered. The gate: 100% line and branch
+    # coverage of that report.
     name: Combined coverage
     needs: test
     if: success() || failure()
@@ -99,7 +109,7 @@ jobs:
       run: |
         uvx coverage combine
         uvx coverage html
-        uvx coverage report --show-missing
+        uvx coverage report --fail-under=100
     - name: Upload combined html coverage
       if: success() || failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

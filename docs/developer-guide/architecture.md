@@ -578,7 +578,92 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 - Adding Simulink to the skeleton as section 3 says keeps every contract. Two contracts arrive with it: "only the extension names a file type's pages", and the order inside its package.
 - The PR table of section 7, and the commits of the foundation PR, bring no module before a module it imports.
 
-**How it starts.** import-linter cannot run in PR 0: until the foundation PR, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract in `pyproject.toml` for review, and the test of section 4 reads its layers from there. The foundation PR turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only the first module: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the lists of the "project model" and "commands" contracts grow with their modules. The ticket of each PR says which lines change.
+**How it starts.** import-linter cannot run in PR 0: until the foundation PR, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract in `pyproject.toml` for review, and the test of section 4 reads its layers from there. The foundation PR turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only the first module: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the lists of the "project model" and "commands" contracts grow with their modules. Until then it waits below. A contract whose `ignore_imports` alone names a missing module runs from the foundation PR on without that line, which comes with the module. The ticket of each PR says which lines change.
+
+**What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 1. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
+
+- The "project model" contract's `source_modules` gains each of its modules with that module: `naming`, `output_names`, `owned_files`, `file_text`, `container`, `model`, `filetype`, `filetypes`, `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
+- With `filetypes.m.parser` (foundation commit 5), the tree-sitter contract gains `ignore_imports`, and the file-type contract arrives; its `ignore_imports` comes with `file_type_list` (foundation commit 10).
+- With `filetypes.m.file_type` (foundation commit 6), the order inside `filetypes.m`.
+- With `command` (PR 13), the commands contract, whose two lists grow with their modules.
+- With `apidoc.command` (PR 14), `api_check.builder` (PR 16) and `quickstart.command` (PR 19), the order inside each package.
+- With `quickstart.write` (PR 18), the `subprocess` contract gains `ignore_imports`.
+
+```toml
+# tree-sitter contract, foundation commit 5
+ignore_imports = [
+    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter",
+    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter_matlab"
+]
+
+# subprocess contract, PR 18
+ignore_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
+
+# foundation commit 5; the ignore_imports line with commit 10
+[[tool.importlinter.contracts]]
+allow_indirect_imports = true
+forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
+ignore_imports = ["sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**"]
+name = "Only the list of file types names a file type"
+source_modules = ["sphinxcontrib.matlab.*"]
+type = "forbidden"
+
+# PR 13, each list with its modules
+[[tool.importlinter.contracts]]
+forbidden_modules = [
+    "sphinxcontrib.matlab.extension",
+    "sphinxcontrib.matlab.domain",
+    "sphinxcontrib.matlab.embedded",
+    "sphinxcontrib.matlab.documenters",
+    "sphinxcontrib.matlab.sidecars",
+    "sphinxcontrib.matlab.class_documenters",
+    "sphinxcontrib.matlab.folder_documenters",
+    "sphinxcontrib.matlab.external",
+    "sphinxcontrib.matlab.html_output",
+    "sphinxcontrib.matlab.api_check.builder"
+]
+name = "The commands import no page code"
+source_modules = [
+    "sphinxcontrib.matlab.cli",
+    "sphinxcontrib.matlab.command",
+    "sphinxcontrib.matlab.apidoc",
+    "sphinxcontrib.matlab.quickstart",
+    "sphinxcontrib.matlab.skills"
+]
+type = "forbidden"
+
+# foundation commit 6
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.filetypes.m"]
+exhaustive = true
+layers = ["file_type", "parser"]
+name = "filetypes.m: the file type over its parser"
+type = "layers"
+
+# PR 16
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.api_check"]
+exhaustive = true
+layers = ["builder", "rules"]
+name = "api_check: the builder over the rules"
+type = "layers"
+
+# PR 14
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.apidoc"]
+exhaustive = true
+layers = ["command", "pages"]
+name = "apidoc: the command over the page model"
+type = "layers"
+
+# PR 19
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.quickstart"]
+exhaustive = true
+layers = ["command", "write | report", "detect"]
+name = "quickstart: the command over its parts"
+type = "layers"
+```
 
 `tests/test_import_directions.py` and the `archi` tox environment of `big-update` are not carried over; this contract and the test of section 4 replace them.
 

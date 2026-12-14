@@ -1,11 +1,17 @@
 Release notes
 =============
 
-0.23.0 (Unreleased)
--------------------
+1.0.0 (Unreleased)
+------------------
 
-* Drop support for Python <=3.9.
-* Drop support for Sphinx <=6.x.
+1.0 is built anew as a series of pull requests; until the series is merged,
+the extension documents nothing. Breaking changes:
+
+* Python 3.11 or later and Sphinx 8.0 or later are required.
+* The 0.x modules are removed: ``sphinxcontrib.mat_directives``,
+  ``sphinxcontrib.mat_documenters``, ``sphinxcontrib.mat_lexer``,
+  ``sphinxcontrib.mat_tree_sitter_parser`` and ``sphinxcontrib.mat_types``.
+  ``sphinxcontrib.matlab`` is now a package; the extension keeps its name.
 * Use treesitter for parsing.
 
 .. _PR 232: https://github.com/sphinx-contrib/matlabdomain/pull/253
@@ -285,7 +291,9 @@ Release notes
 * Only Sphinx >= 4.0.0 is now supported.
 * Only Python >= 3.6 is supported.
 * Fixed numerous warnings due to `deprecated Sphinx API`_.
-  * Use ``sphinx.ext.autodoc.directive.DocumenterBridge.record_dependencies`` instead of ``sphinx.ext.autodoc.directive.DocumenterBridge.filename_set``.
+
+  * Use ``sphinx.ext.autodoc.directive.DocumenterBridge.record_dependencies``
+    instead of ``sphinx.ext.autodoc.directive.DocumenterBridge.filename_set``.
   * Use ``str.rpartition()`` instead of ``sphinx.util.rpartition()``
   * Remove use of ``sphinx.util.force_decode()``.
   * Use ``inspect.getmembers()`` instead of ``sphinx.util.inspect.safe_getmembers()``.
@@ -305,7 +313,7 @@ Release notes
 -------------------
 
 * Fixed `Issue 117 <https://github.com/sphinx-contrib/matlabdomain/issues/117>`_.
-  Parsing errors due to `"..."`.  Fix `MatObject::_remove_line_continuations`
+  Parsing errors due to ``"..."``.  Fix ``MatObject::_remove_line_continuations``
   to take MATLAB strings into account.
 
 
@@ -313,8 +321,8 @@ Release notes
 -------------------
 
 * Fixed `Issue 116 <https://github.com/sphinx-contrib/matlabdomain/issues/116>`_.
-  Failure on parfor statements in class methods. Fix `MatFunction` class to
-  also take `parfor` into account when counting `end`.
+  Failure on parfor statements in class methods. Fix ``MatFunction`` class to
+  also take ``parfor`` into account when counting ``end``.
 
 
 0.11.5 (2021-01-05)
@@ -434,12 +442,12 @@ Release notes
   Matlab parsing "seems" to hang if code contains a bunch of "%" consecutively.
   Thanks to GulyasGergelyR for reporting and providing a much better solution.
 * Fixed `Issue 86 <https://github.com/sphinx-contrib/matlabdomain/issues/86>`_.
-  Handles the ``DeprecationWarning: `formatargspec` is deprecated since Python
-  3.5. Use `signature` and the `Signature` object directly.``
+  Handles the ``DeprecationWarning: formatargspec is deprecated since Python
+  3.5. Use signature and the Signature object directly.``
 * Fixed `Issue 87 <https://github.com/sphinx-contrib/matlabdomain/issues/87>`_.
   Strings in double quotes are not parsed correctly by pygments.
 * Closed `Issue 82 <https://github.com/sphinx-contrib/matlabdomain/issues/82>`_.
-  Instead of renaming getter and setter functions to `get_whatever`, they are
+  Instead of renaming getter and setter functions to ``get_whatever``, they are
   not documented anymore. This is in line with MATLAB documentation
   https://se.mathworks.com/help/matlab/matlab_oop/property-access-methods.html,
   as these functions cannot be called directly.

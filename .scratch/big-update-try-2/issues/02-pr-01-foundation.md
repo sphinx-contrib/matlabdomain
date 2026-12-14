@@ -83,3 +83,7 @@ Status: ready-for-agent
 - This is the one large PR, by decisions 4 and 8. Nothing in it can be seen end to end before commit 10.
 - The line counts in every ticket are `big-update`'s for the matching code; the new code will be longer.
 - Five open issues touch the parser and the index. Each spec states the pinned behaviour and a recommendation; issues 23 and 28 are specified as MATLAB R2026b behaves, which changes the snapshot, so their status must be set before commit 5.
+
+## Comments
+
+- 2026-12-13: work is on the branch `1.0-pr-01-foundation`, stacked on `big-update-try-2` (PR 0, #380, under review). Commit 1, the tooling: import-linter runs six of the twelve contracts. The other six name modules that do not exist yet, which import-linter refuses; they wait in section 5 of the architecture page ("What waits"), each with the commit or PR that turns it on. Two of the six that run (tree-sitter and `subprocess`) run without their `ignore_imports` line until the module it names arrives.
