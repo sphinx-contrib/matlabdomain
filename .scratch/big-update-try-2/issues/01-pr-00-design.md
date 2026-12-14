@@ -27,4 +27,4 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-13: work is on the branch `big-update-try-2`. Done there: the module map moved to `docs/developer-guide/architecture.md`; the import contract is `[tool.importlinter]` in `pyproject.toml`, and the page no longer holds a copy, since every PR changes it; `tests/test_architecture.py` runs checks 1 to 3; prettier formats the Markdown files in pre-commit, with code blocks left as written and `characterization.md` excluded as a copy of a generated index.
-- 2026-12-13: `1.0-rc` cut from `master` at a68b990 on sphinx-contrib. PR: https://github.com/sphinx-contrib/matlabdomain/pull/380, from `big-update-try-2` into `1.0-rc`. The PR workflow runs only for PRs into `master`, so no checks run on it.
+- 2026-12-13: `1.0-rc` cut from `master` at a68b990 on sphinx-contrib. PR: https://github.com/sphinx-contrib/matlabdomain/pull/380, from `big-update-try-2` into `1.0-rc`. The PR workflow `pr-master.yml` now also runs for PRs into `1.0-rc`, so its checks run on every PR of the series.
