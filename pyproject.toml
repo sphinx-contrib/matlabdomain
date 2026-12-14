@@ -124,7 +124,7 @@ layers = [
     "(page_records) | (help_text) | (config)",
     "(objects)",
     "(index) | (file_type_list)",
-    "filetypes | (resolution) | (reporting) | (walk)",
+    "filetypes | (resolution) | (reporting) | walk",
     "filetype",
     "model",
     "output_names | owned_files | file_text | container",
@@ -170,7 +170,8 @@ source_modules = [
     "sphinxcontrib.matlab.naming",
     "sphinxcontrib.matlab.output_names",
     "sphinxcontrib.matlab.owned_files",
-    "sphinxcontrib.matlab.package_version"
+    "sphinxcontrib.matlab.package_version",
+    "sphinxcontrib.matlab.walk"
 ]
 type = "forbidden"
 

@@ -10,9 +10,9 @@ It hides the file system from the modules above: links, link cycles, folders and
 
 Layer 5.
 
-- Imports: `filetype`, `model`, `naming`; also only the standard library (`os`, `stat`, `re`, `unicodedata`, `pathlib`, `dataclasses`).
+- Imports: `filetype`, `model`, `naming`; also only the standard library (`os`, `stat`, `re`, `unicodedata`, `collections.abc`, `pathlib`, `dataclasses`).
 - Imports no Sphinx and no docutils.
-- Called by: `index` (`walk`), `sidecars` (`walk` at `config-inited`, `is_within`), `config` (`ProjectSettings`, `normalize_pattern`, `Selection`, the constants), `apidoc.command` (the type `ProjectSettings`), `quickstart.command` (`ProjectSettings`, `walk`, `normalize_pattern`), and `api_check.builder` (`normalize_pattern`, `Selection`).
+- Called by: `index` (`walk`), `sidecars` (`walk` at `config-inited`, `is_within`), `config` (`ProjectSettings`, `normalize_pattern`, `Selection`, the constants), `apidoc.command` (the type `ProjectSettings`), `domain` (the type `ProjectSettings`), `quickstart.command` (`ProjectSettings`, `walk`, `normalize_pattern`, `PatternError`, `DEFAULT_EXCLUDE`), and `api_check.builder` (`normalize_pattern`, `PatternError`, `Selection`).
 - Calls at run time: nothing it does not import. Of a `FileTypes` it uses `extensions()` and `for_file()` only, which read the declared extensions.
 
 ## Public interface
@@ -72,7 +72,7 @@ class Selection:
 ```
 
 - `normalize_pattern`: one pattern as the walk matches it: relative to the project root, in Unicode NFC, with `/` separators, empty and `.` segments dropped and each `..` resolved against the segment before it. A `/` at the end is kept. It raises `PatternError` for a value that cannot be a pattern (see Errors and warnings). The caller puts the setting's name in front.
-- `Selection`: the include and exclude patterns of a project, normalized. It matches the text of a path reference, with case, on every system.
+- `Selection`: the include and exclude patterns of a project, each normalized with `normalize_pattern`, which raises `PatternError` for a value that cannot be a pattern. It matches the text of a path reference, with case, on every system.
 - `includes`: a file with this reference is selected: `walks` is true for every folder above it, an include pattern matches the reference and no exclude pattern does. It does not look at the disk, so it also tells why a file that exists is not in the project (CHF-05).
 - `matches`: an include pattern matches this text and no exclude pattern does. It does not ask about the folders above, so it serves a text that is no file's reference: a member's or a **sidecar doc**'s. The API check's ignore patterns use it.
 - `walks`: the walk enters this folder. It does not when an exclude pattern matches the folder's reference, with or without its final `/`. It does not when no include pattern can match a file in or below it. A pattern can when the folder is the literal folder the pattern starts with, or a folder above that one, or a folder below it and the pattern has a wildcard in a folder segment or `**` in its last segment.
@@ -120,24 +120,24 @@ def is_within(path: Path, folder: Path) -> bool: ...
 
 - `WalkedFolder`: a folder of the project, the root (`naming.ROOT`) first. `unreadable`: its entries could not be listed, so it has none. `sphinx_project`: it is not the root and holds a `conf.py`, so it is the Sphinx source folder of another project; `sidecars` keeps such folders out of Sphinx's own documents.
 - `WalkedFile`: a project file as `filetype.ProjectFile` (absolute path, path reference, `naming.placement` of the reference, siblings) with its modification time in nanoseconds and its size, both from `os.stat`, which follows a link. `index` makes its `Stamp` from the two.
-- `ProjectFile.siblings`: the names of the other files in the same folder whose name before the last dot is the file's stem, in NFC, sorted. Only files count, never a folder: a folder `foo.mexa64/` is no sibling of `foo.m`. They come from the folder's listing, whatever the patterns select, so the file `foo.mexa64` counts beside `foo.m`.
+- `ProjectFile.siblings`: the names of the other files in the same folder whose name before the last dot is the file's stem, in NFC, sorted. Only regular files count (a link counts as what it points to), never a folder or a FIFO: a folder `foo.mexa64/` is no sibling of `foo.m`. They come from the folder's listing, whatever the patterns select, so the file `foo.mexa64` counts beside `foo.m`.
 - `WalkedSidecar`: a sidecar doc. It is no project file and has no siblings.
 - `walk`: one `os.walk` from the project root, top down, with pruning. A `root` that is `None` or no folder gives an empty `Walked`. Every reference is made with `PathReference.with_folder` and `with_file` from `naming.ROOT`, so it is NFC.
 - `is_within`: `path` is `folder` or below it, by their real paths, compared as the file system compares names; false across drives.
 
-The entries of a folder are taken sorted by name, by code point, files and folders together; the warnings are in that order. A subfolder is entered after all entries of its folder were taken, and is walked whole before the next one, so in `files` a folder's own files come before those of its subfolders. For each entry, the first rule that applies decides:
+The entries of a folder are taken sorted by name, by code point, files and folders together; the warnings are in that order, a name that is not valid UTF-8 included, except that sidecar docs are tested last and the permission errors of a folder give one warning after all its entries. A subfolder is entered after all entries of its folder were taken, and is walked whole before the next one, so in `files` a folder's own files come before those of its subfolders. For each entry, the first rule that applies decides:
 
 1. A name that is not valid UTF-8: one warning; the entry is left out.
 2. An entry that cannot be examined. One that gives a permission error is counted, unless its name starts with `.`; the folder gets one warning for all of them. Another error (a broken link) leaves the entry out without a warning.
 3. A folder.
    - Left out without a warning: its name starts with `.`; it is `_build` in `source_folder`; `Selection.walks` is false for it.
    - Named like a file: its name, in lower case, ends with an extension of the file types or with one of `SIDECAR_SUFFIXES`, after at least one character. `mat.folder_name`; left out.
-   - A link (a symbolic link or a Windows junction) whose real path is outside the real path of the root: `mat.outside_root`; left out. One whose real path is its own folder or a folder above it on the walk: `mat.link_cycle`; left out. Any other link is followed, and what it holds is in the project under the link's name.
+   - A link (a symbolic link or a Windows junction) whose real path is outside the real path of the root: `mat.outside_root`; left out. One that points to its own folder or a folder above it on the walk: `mat.link_cycle`; left out. Folders are compared by identity, the `st_dev` and `st_ino` of `os.stat` (on Windows the file index), so as the file system compares them: a link `../A` to a folder `a` on a file system that ignores case is a cycle. `source_folder`, for `_build` and for sidecar docs, is found the same way; one that does not exist is none of the walk's folders. Any other link is followed, and what it holds is in the project under the link's name.
    - A name that differs from an earlier name of the same folder only by Unicode form: one warning; left out.
    - When it is entered: a folder that cannot be listed gets one warning and stays in `folders`, `unreadable`. A Sphinx output folder is left out whole, without a warning.
-4. A project file: a file whose name `file_types.for_file` takes. It is taken when `Selection.includes` is true, it is no link that leaves the root (`mat.outside_root`) and no earlier name has its reference (one warning).
+4. A project file: a regular file (a link counts as what it points to) whose name, in NFC, `file_types.for_file` takes. It is taken when `Selection.includes` is true, it is no link that leaves the root (`mat.outside_root`) and no earlier name has its reference (one warning).
 5. A sidecar doc: another file whose name ends with one of `settings.sidecar_suffixes`, compared exactly. It is taken by the three tests of rule 4, unless its folder is a Sphinx source folder or below one: `source_folder`, when that is below the root and is not the root, or a folder with `sphinx_project`. The sidecar docs of a folder are tested after its other entries.
-6. Any other entry is not in the project.
+6. Any other entry is not in the project: another file, and an entry that is neither a folder nor a regular file (a FIFO, a socket, a device).
 
 A Sphinx output folder is a folder other than the root that holds `.buildinfo` or `environment.pickle`, or both `objects.inv` and `searchindex.js`, or a folder `doctrees` or `.doctrees` with `environment.pickle` in it. Such folders hold copies of project files.
 
@@ -148,7 +148,7 @@ A Sphinx output folder is a folder other than the root that holds `.buildinfo` o
 - `folders`, `files` and `sidecars` are in walk order. Every folder but the root has its parent folder earlier in `folders`, and every file and sidecar doc has its folder there.
 - No two items of a `Walked` have the same reference, and every reference is NFC.
 - A file is in `files` only if `Selection.includes` is true for its reference. No file is both a project file and a sidecar doc.
-- The walk ends on every tree: a link is followed only when its real path is none of the folders above it.
+- The walk ends on every tree: a link is followed only when it points to none of the folders above it, compared by identity.
 - Nothing below a folder that was left out is in the result, and nothing outside the real path of the root.
 - Every warning has the absolute path of the folder or entry it is about, and no line.
 - `Selection` agrees with `sphinx.util.matching.Matcher` on a table of patterns and references; a unit test compares the two.
@@ -161,7 +161,7 @@ A Sphinx output folder is a folder other than the root that holds `.buildinfo` o
 
 | Condition                                              | Message                                                    |
 | ------------------------------------------------------ | ---------------------------------------------------------- |
-| not a `str`, or empty                                  | `<repr> is not a glob pattern.`                            |
+| not a `str`, empty, or no glob pattern (`[z-a].m`)     | `<repr> is not a glob pattern.`                            |
 | holds a backslash                                      | `<repr> must use '/' as the separator.`                    |
 | starts with `/` or a drive                             | `<repr> must be relative to matlab_src_code_project_root.` |
 | a `..` that goes above the root, or follows a wildcard | `<repr> leaves matlab_src_code_project_root.`              |
@@ -172,7 +172,7 @@ A Sphinx output folder is a folder other than the root that holds `.buildinfo` o
 | Condition                                         | Subtype            | Message                                                                                                              | Path            |
 | ------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------- |
 | a folder cannot be listed                         | `mat.parse_error`  | `<folder> cannot be read (<strerror>); its contents are not documented.`                                             | the folder      |
-| entries of a folder give a permission error       | `mat.parse_error`  | `<folder>: <n> entries cannot be accessed (<strerror of the first>); they are not documented.`                       | the folder      |
+| entries of a folder give a permission error       | `mat.parse_error`  | `<folder>: <n> of its entries cannot be accessed (<strerror of the first>); these are not documented.`               | the folder      |
 | a name is not valid UTF-8                         | `mat.parse_error`  | `<folder>: the name <bytes of the name, as repr> is not valid UTF-8; it is not documented.`                          | the folder      |
 | two names of a folder differ only by Unicode form | `mat.parse_error`  | `<reference>: the names <first> and <second> in its folder differ only by Unicode form; <second> is not documented.` | the first entry |
 | a link to its own folder or a folder above it     | `mat.link_cycle`   | `<folder> links to <real path>, a folder that contains it; the link is not followed.`                                | the link        |
@@ -201,4 +201,4 @@ A Sphinx output folder is a folder other than the root that holds `.buildinfo` o
 | CH-INCR-05                 | A folder below the root with a `conf.py`: its `.rst` files are no sidecar docs, and the folder has `sphinx_project`.                                                                | As pinned for the walk. E2E-F6 and CHF-33 (ready) change what `index` and `sidecars` do with it.           |
 | CH-ANCHORS-07, CH-NAMES-06 | Folders named `données/`, `my folder/`, `+shapes/`, `@Box/` and `private/` keep their names in the references.                                                                      | As pinned.                                                                                                 |
 
-No scenario covers a Sphinx output folder or `_build` below the root, a Windows junction, a link between two sibling folders, an entry that gives a permission error, a broken link, a `..` in a pattern, `is_within`, or a root that is no folder. Unit tests on small trees cover them, with the table that compares `Selection` with Sphinx's matcher and the table of `normalize_pattern`. The made-up file type of the test suite, with two extensions, shows that the walk takes its files without a change here.
+No scenario covers a Sphinx output folder or `_build` below the root, a Windows junction, a link between two sibling folders, an entry that gives a permission error, a broken link, a `..` in a pattern, `is_within`, or a root that is no folder. Unit tests on small trees cover them (the junction on Windows only), with the table that compares `Selection` with Sphinx's matcher and the table of `normalize_pattern`. The made-up file type of the test suite, with two extensions, shows that the walk takes its files without a change here.
