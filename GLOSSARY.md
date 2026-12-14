@@ -87,6 +87,9 @@ The Python class of a parsed **object**, such as the class for functions. Severa
 **Member**:
 An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class.
 
+**Object without content**:
+The **object** that `ObjectType.empty()` makes: its **object type**, every other field at its default, so no **help text**, no line and no **members**. A file whose parse fails, or that has no **classification** and that an **auto directive** names, is documented as one.
+
 **Auto directive**:
 A directive that documents an **object** from its file: `mat:autofunction`, `mat:autoclass`, `mat:autofolder`. It writes the directive of the **object type**, with the **help text** as content.
 

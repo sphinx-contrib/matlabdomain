@@ -53,7 +53,7 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 **`naming`** (600). Every naming rule, written once: path-reference syntax, MATLAB names, anchors, the folder layout (`+`, `@`, `private`), identifier rules and what changes with the MATLAB version. Pure functions and frozen dataclasses.
 
 - Imports: none.
-- Interface: `MatlabVersion` (parse, order, the oldest and default version, the rules that depend on it); `PathReference` (folders, file, member key), `parse_reference(text, syntax)`, `resolve_relative(text, current_folder)`; `FolderKind`, `Placement` (the folders from the project root to the file's folder, each with its kind and name), `placement(folder)`; `matlab_name(placement, stem)`, `is_identifier(name, version)`, `is_keyword(name, version)`, `not_callable_reason(placement, stem, version)`; `anchor(reference)`.
+- Interface: `MatlabVersion` (parse, order, the oldest and default version, the rules that depend on it); `PathReference` (folders, file, member key), `is_member_key(key)`, `parse_reference(text, syntax)`, `resolve_relative(text, current_folder)`; `FolderKind`, `Placement` (the folders from the project root to the file's folder, each with its kind and name), `placement(folder)`; `matlab_name(placement, stem)`, `is_identifier(name, version)`, `is_keyword(name, version)`, `not_callable_reason(placement, stem, version)`; `anchor(reference)`.
 - `syntax` gives the extensions and, for each, the separator that a member follows the file with. So `naming` names no file type, and a path reference is split in one place.
 
 **`package_version`** (15). `version()`: the installed distribution's version, for `setup()`'s return value, `scmd --version` and the files the package writes. Imports: none.
@@ -88,7 +88,7 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 - Imports: `naming`.
 - Interface:
   - `ObjectType(name, object_class, label, role, section, noun, plural, index_text, parentheses, has_members, member, prefix)`. Every word shown for an object type is a field here. `empty()` gives the object of the type without content.
-  - `Object`: the base of every parsed object. It holds the object's type, help text, line and members. A member is an `Object` with a key, its part of the path reference. Every field has a default, so `object_class()` is the object "without content".
+  - `Object`: the base of every parsed object. It holds the object's type, help text, line and members. A member is an `Object` with a key, its part of the path reference. Every field has a default, so `object_class()` raises nothing, and `empty()` of its object type is the object without content: its type, every other field at its default.
   - The core object classes: `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject`, with `Argument`, `Method`, `Property`, `Event`, `EnumerationMember`.
   - The core object types: `FUNCTION`, `CLASS`, `SCRIPT`, and those of members, folder objects, namespace objects and sidecar docs.
   - `ProjectWarning(subtype, message, path, line)`.
@@ -373,7 +373,7 @@ class FileType(ABC):
 
 - `extensions`: the file names it takes. One file type may take several.
 - `object_types`: every object type its files and their members can have. It may use the core object types (`function`, `class`, `script`) or declare its own (`application`). An object type carries every word shown for it, and its object class.
-- `member_separator`: how a path reference and a MATLAB name go on after the file. The rest is one member key. A key is one line without a space at either end and without `/` at its end; the file type makes it so.
+- `member_separator`: how a path reference and a MATLAB name go on after the file. The rest is one member key, a text that `naming.is_member_key` takes; the file type makes it so.
 - `settings`: rows for the config table. A name starts with `matlab_`. `ReadSettings` gives the file type their values.
 - `classify`: the cheap stage. It reads the file as far as it must and returns `Classified`: the object type, whether folder listings show the file, whether the file is its folder's help (`Contents.m`), whether it is a help-only file, and warnings. It returns no object type, with a warning, for a file that is not one of its type after all. It does not parse.
 - `name`: `FileName`: the file's MATLAB name, whether it is callable at the MATLAB version and if not why, whether it is a member of its class folder's class, and warnings (`mat.not_callable`, when this file type gives it). The shared rules are functions of `naming`, so this is a few lines.
@@ -400,7 +400,7 @@ class Pages:
 - To a page module: everything up to layer 11, with `documenters` (the base, `find_object`, `select_members`, the two halves of `run()`), `sidecars.render`, `embedded` and `domain.of(env)`.
 - A guard. The core calls a file type only through `classify_file`, `name_file` and `parse_file` of `filetype`.
   - A file that cannot be read, or an exception in `classify` or `name`, gives one `mat.parse_error`, and the file has no classification. Folder listings and API pages leave it out. An auto directive that names it documents it without content, and its page is read again in every build. On `big-update` only a file that could not be read was caught; another exception at the index stage stopped the build.
-  - An exception in `parse`, or an object that is not of the object type's class, gives one `mat.parse_error` and the object without content, `object_class()`.
+  - An exception in `parse`, or a result that breaks the contract (`filetype.md` lists the checks), gives one `mat.parse_error` and the object without content, `classified.object_type.empty()`.
 
 ### What the core derives from the parts
 
@@ -582,7 +582,7 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 
 **What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 1. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
 
-- The "project model" contract's `source_modules` gains each of its modules with that module: `model`, `filetype`, `filetypes`, `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
+- The "project model" contract's `source_modules` gains each of its modules with that module: `filetypes`, `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
 - With `filetypes.m.parser` (foundation commit 5), the tree-sitter contract gains `ignore_imports`, and the file-type contract arrives; its `ignore_imports` comes with `file_type_list` (foundation commit 10).
 - With `filetypes.m.file_type` (foundation commit 6), the order inside `filetypes.m`.
 - With `command` (PR 13), the commands contract, whose two lists grow with their modules.

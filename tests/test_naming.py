@@ -3,6 +3,7 @@
 import itertools
 import pickle
 import re
+import unicodedata
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -22,6 +23,7 @@ from sphinxcontrib.matlab.naming import (
     folder_namespace,
     is_identifier,
     is_keyword,
+    is_member_key,
     matlab_name,
     member_name,
     namespace_name,
@@ -234,6 +236,44 @@ def test_the_with_methods_make_nfc():
 
 
 FILE = ROOT.with_file("F.m")
+
+
+# The table of `is_member_key` in the spec, and keys that NFC changes.
+MEMBER_KEYS = [
+    ("myMethod", True),
+    ("Inner.prop", True),
+    ("Group/Gain", True),
+    ("a b", True),
+    ("/x", True),
+    ("\u00e9", True),
+    ("e\u0301", True),
+    ("\u212b", True),
+    ("", False),
+    (" x", False),
+    ("x\t", False),
+    ("x\n", False),
+    ("a\nb", False),
+    ("a\u2028b", False),
+    ("x/", False),
+    ("\u2000x", False),
+    ("x\u2001", False),
+    ("a\u2000b", True),
+]
+
+
+@pytest.mark.parametrize(("key", "expected"), MEMBER_KEYS)
+def test_a_member_key_is_one_line_without_outer_space_or_final_slash(key, expected):
+    assert is_member_key(key) is expected
+    assert is_member_key(unicodedata.normalize("NFC", key)) is expected
+
+
+@pytest.mark.parametrize(("key", "expected"), MEMBER_KEYS)
+def test_with_member_takes_exactly_the_member_keys(key, expected):
+    if expected:
+        assert FILE.with_member(key, ".").member == unicodedata.normalize("NFC", key)
+    else:
+        with pytest.raises(ValueError, match="is not a member key"):
+            FILE.with_member(key, ".")
 
 
 @pytest.mark.parametrize(

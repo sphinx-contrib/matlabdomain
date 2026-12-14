@@ -10,8 +10,8 @@ It is pure functions and frozen dataclasses over text. It reads no file and know
 
 Layer 1.
 
-- Imports: none.
-- Also: the standard library only (`dataclasses`, `enum`, `re`, `typing`, `unicodedata`). No Sphinx and no docutils.
+- Imports: none; also only the standard library (`dataclasses`, `enum`, `re`, `typing`, `unicodedata`).
+- Imports no Sphinx and no docutils.
 - Called by: `output_names`, `model`, `filetype`, the file types, `resolution`, `walk`, `index`, and every module above them that the module map lists with `naming` among its imports.
 - Calls at run time: nothing it does not import.
 
@@ -85,6 +85,9 @@ class PathReference:
 
 
 ROOT: PathReference  # "./"
+
+
+def is_member_key(key: str) -> bool: ...
 ```
 
 A reference has one of five forms. `str` gives its text, the identity of the object.
@@ -104,6 +107,13 @@ A reference has one of five forms. `str` gives its text, the identity of the obj
 - `stem`, `extension`: the file's name before and from its last dot (`Odd.m.m` gives `Odd.m` and `.m`); `None` without a file. A file name without a dot, which `with_file` can make (`Manual`), is its own stem and has no extension (`None`). An extension holds one dot, so this needs no syntax.
 - `with_folder`, `with_file`: the folder or file of that name in this folder. `with_member`: the member of this file. They are how `walk`, `index`, `objects` and `domain` make a reference from names they already hold. They parse nothing and check no extension, so a sidecar doc and a hand-written object without a file get a reference too (`tools/written`).
 
+`is_member_key` is the rule of a **member** key, written once: one line, not empty, no white space at either end, and no `/` at its end, because a text that ends with `/` is a folder. It takes the key as given. Its NFC form gives the same answer, so `with_member`, which checks the key after NFC, and `model`, which keeps a key as the file type wrote it, agree. `parse_reference` gives `None` for a text whose member key it refuses.
+
+| Key                                                                         | `is_member_key` |
+| --------------------------------------------------------------------------- | --------------- |
+| `myMethod`, `Inner.prop`, `Group/Gain`, `a b`, `/x`, `é`                    | yes             |
+| empty; ` x`, `x\t`, `x\n` (white space at an end); `a\nb`, `a\u2028b`; `x/` | no              |
+
 All text in a reference is Unicode NFC. Other modules make a reference with `parse_reference`, `namespace_reference`, `ROOT` and the `with_` methods, which normalize, and never with the constructor. A name is used as given otherwise: case and white space are kept, and a backslash is an ordinary character.
 
 ```python
@@ -122,7 +132,7 @@ The reference that `text` is, or `None`. It is a rule about the text alone: it d
 3. A text that ends with `/` is a folder.
 4. A text whose segments each start with `+`, are longer than one character and hold no `.` is a namespace reference.
 
-The result is `None` when no step applies, when a folder name is empty, `.` or `..`, or when the member key has white space at either end or a line break.
+The result is `None` when no step applies, when a folder name is empty, `.` or `..`, or when `is_member_key` refuses the member key.
 
 | Text (`.m` and `.mlapp` with `.`)                                                                             | Result                                            |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
@@ -282,13 +292,13 @@ def anchor(reference: PathReference) -> str: ...
 
 The module gives no warning. `mat.not_callable` is worded by the file type that reports it, around the reason from here.
 
-| Condition                                                                                                                                        | Type         | Message                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | --------------------------------------------------------------- |
-| `MatlabVersion.parse`: not a `str`, or not `R`, four digits and `a` or `b`                                                                       | `ValueError` | `must look like 'R2026a' or 'R2025b'; got <repr of the value>.` |
-| `MatlabVersion.parse`: older than R2024a                                                                                                         | `ValueError` | `<version> is older than the oldest supported release R2024a.`  |
-| `with_folder`, `with_file`: not called on a folder or the root, or a name that is empty, `.`, `..` or holds `/`                                  | `ValueError` | names the method and the value                                  |
-| `with_member`: not called on a file, an empty separator, or a key that is empty, has white space at either end or a line break, or ends with `/` | `ValueError` | names the method and the value                                  |
-| `resolve_relative`: `current_folder` is no folder                                                                                                | `ValueError` | names the value                                                 |
+| Condition                                                                                                       | Type         | Message                                                         |
+| --------------------------------------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------- |
+| `MatlabVersion.parse`: not a `str`, or not `R`, four digits and `a` or `b`                                      | `ValueError` | `must look like 'R2026a' or 'R2025b'; got <repr of the value>.` |
+| `MatlabVersion.parse`: older than R2024a                                                                        | `ValueError` | `<version> is older than the oldest supported release R2024a.`  |
+| `with_folder`, `with_file`: not called on a folder or the root, or a name that is empty, `.`, `..` or holds `/` | `ValueError` | names the method and the value                                  |
+| `with_member`: not called on a file, an empty separator, or a key that `is_member_key` refuses after NFC        | `ValueError` | names the method and the value                                  |
+| `resolve_relative`: `current_folder` is no folder                                                               | `ValueError` | names the value                                                 |
 
 The caller of `parse` puts the setting's name and a space in front, which gives `big-update`'s texts: `matlab_version must look like …` and `matlab_version R2023b is older than …`.
 

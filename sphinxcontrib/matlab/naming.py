@@ -153,14 +153,28 @@ def _bad_name(name: str) -> bool:
     return name in ("", ".", "..") or "/" in name
 
 
-def _bad_key(key: str) -> bool:
-    """Whether ``key`` cannot be a member key.
+def is_member_key(key: str) -> bool:
+    """Return whether ``key`` can be a member key.
 
     A key is one line, not empty, without white space at either end, and does
-    not end with ``/``: a text that ends with ``/`` is a folder.
+    not end with ``/``: a text that ends with ``/`` is a folder. The key is
+    taken as given; its NFC form gives the same answer.
+
+    Parameters
+    ----------
+    key : str
+        The text after the member separator.
+
+    Returns
+    -------
+    bool
+        Whether it is a member key.
     """
     return (
-        not key or key != key.strip() or len(key.splitlines()) != 1 or key.endswith("/")
+        bool(key)
+        and key == key.strip()
+        and len(key.splitlines()) == 1
+        and (not key.endswith("/"))
     )
 
 
@@ -331,7 +345,7 @@ class PathReference:
         if not separator:
             raise ValueError("with_member: the separator is empty")
         key = _nfc(key)
-        if _bad_key(key):
+        if not is_member_key(key):
             raise ValueError(f"with_member: {key!r} is not a member key")
         return type(self)(self.folders, self.file, key, _nfc(separator))
 
@@ -388,7 +402,7 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
         return None
     if any(_bad_name(name) for name in reference.folders):
         return None
-    if reference.member is not None and _bad_key(reference.member):
+    if reference.member is not None and not is_member_key(reference.member):
         return None
     return reference
 

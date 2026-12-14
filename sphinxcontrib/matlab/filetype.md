@@ -12,7 +12,7 @@ The page part of the contract (`Pages`) is in `documenters`, because it needs Sp
 
 Layer 4.
 
-- Imports: `model`, `naming`.
+- Imports: `model`, `naming`; also only the standard library (`abc`, `re`, `collections.abc`, `dataclasses`, `pathlib`, `typing`).
 - Imports no Sphinx and no docutils.
 - Called by: `index` (`classify_file`, `name_file`), `objects` (`parse_file`), and every module that is handed a `FileTypes`: `walk`, `config`, `domain`, `sidecars`, `file_type_list`, the tools.
 - Calls at run time: the methods of the `FileType` objects it is given. They are the file types of layer 5, passed in by `setup()` or by a tool. A file type never calls back.
@@ -52,11 +52,11 @@ class FileType(ABC):
 
 A file type keeps no state between calls. The same arguments and the same file content give the same result.
 
-A member key is one line of text, not empty, with no white space at either end and no `/` at its end (`naming.PathReference.with_member` refuses any other). The file type makes it so.
+A member key is a text that `naming.is_member_key` takes; `model` and `naming.PathReference.with_member` refuse any other. The file type makes it so.
 
 ### The data
 
-All are frozen dataclasses that compare by value and can be pickled.
+All are frozen dataclasses that compare by value. They can be hashed and pickled when what a file type puts in them can: a `Setting`'s `check` is a function defined at module level, and its `default` and the values in `ReadSettings.own` are hashable and picklable. `FileTypes` refuses a default that is not hashable; the rest is the file type's duty.
 
 ```python
 @dataclass(frozen=True)
@@ -193,8 +193,8 @@ Each calls the method of the same name and returns its result, or `Failed` when:
 
 - the method raises an `Exception`;
 - `classify` returns an object type that is not one of `file_type.object_types`;
-- `parse` returns an object whose object type is not `classified.object_type`;
-- the method returns a value of another type than it declares.
+- `parse` returns an object whose object type is not `classified.object_type`, an object with a key (only a member has one), or a member whose object type is not one of `file_type.object_types` (`FileTypes.object_type` could not load a record of it);
+- the method returns a value of another type than it declares: a result of another class, `warnings` that are not a tuple of `ProjectWarning`, from `classify` an `object_type` that is neither an `ObjectType` nor `None`, or from `parse` an `object` that is not an `Object`.
 
 `name_file` and `parse_file` are called only with a `Classified` that has an object type.
 
@@ -206,7 +206,7 @@ The callers decide what a `Failed` means for the build:
 ## Invariants
 
 - No module but this one calls `classify`, `name` or `parse` of a file type.
-- A guarded call never raises an `Exception`. `KeyboardInterrupt` and `SystemExit` pass through.
+- A guarded call never raises an `Exception`. `KeyboardInterrupt` and `SystemExit` pass through. No code of the file type runs outside the guard's `try`: the checks of a result run inside it, and the text of an exception is read with a fallback to its type's name.
 - A guarded call returns exactly one warning for a failure, and a file type's own warnings unchanged otherwise.
 - `FileTypes` is not changed after it is built, and nothing is registered anywhere when it is built or when a file type's module is imported.
 - This module names no file type and no extension.
@@ -216,14 +216,18 @@ The callers decide what a `Failed` means for the build:
 
 `FileTypeError`, raised by `FileTypes(...)`. `extension.setup_with()` turns it into an `ExtensionError`; `cli` prints it and exits with 2.
 
-| Condition                                                  | Message                                                                                |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| an extension is not a dot and lower-case letters or digits | `<FileType>: the extension '<ext>' must be a dot and lower-case letters or digits.`    |
-| two file types take one extension                          | `<FileType> and <FileType> both take '<ext>' files.`                                   |
-| two object types that are not equal have one name          | `<FileType> and <FileType> declare different object types named '<name>'.`             |
-| a setting's name does not start with `matlab_`             | `<FileType>: the setting '<name>' must start with 'matlab_'.`                          |
-| two file types declare one setting name                    | `<FileType> and <FileType> both declare the setting '<name>'.`                         |
-| a member separator is empty or has white space             | `<FileType>: the member separator must be one or more characters without white space.` |
+| Condition                                                            | Message                                                                                |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| an extension is not a dot and lower-case letters or digits           | `<FileType>: the extension '<ext>' must be a dot and lower-case letters or digits.`    |
+| two file types take one extension                                    | `<FileType> and <FileType> both take '<ext>' files.`                                   |
+| one file type takes an extension twice                               | `<FileType> takes '<ext>' files twice.`                                                |
+| two file types declare object types that are not equal with one name | `<FileType> and <FileType> declare different object types named '<name>'.`             |
+| one file type declares two such object types                         | `<FileType> declares two different object types named '<name>'.`                       |
+| a setting's name does not start with `matlab_`                       | `<FileType>: the setting '<name>' must start with 'matlab_'.`                          |
+| a setting's default is not hashable                                  | `<FileType>: the default of the setting '<name>' must be hashable.`                    |
+| two file types declare one setting name                              | `<FileType> and <FileType> both declare the setting '<name>'.`                         |
+| one file type declares a setting name twice                          | `<FileType> declares the setting '<name>' twice.`                                      |
+| a member separator is empty or has white space                       | `<FileType>: the member separator must be one or more characters without white space.` |
 
 Warnings, returned as data in `Failed`. The path is the file's; there is no line.
 
@@ -232,6 +236,19 @@ Warnings, returned as data in `Failed`. The path is the file's; there is no line
 | `OSError` in a guarded call      | `mat.parse_error` | `<reference> cannot be read (<strerror>); <what follows>`                   |
 | another exception                | `mat.parse_error` | `<reference> cannot be parsed (<ExceptionType>: <message>); <what follows>` |
 | a wrong value from the file type | `mat.parse_error` | `<reference> cannot be parsed (<what was wrong>); <what follows>`           |
+
+`<FileType>` is the name of the file type's class. In a `FileTypeError`, when two different classes of the set have that name, each is named by its module and qualified name (`toy_file_type.Toy and test_filetype.Toy both take '.toy' files.`). Two instances of one class count as one file type.
+
+`<strerror>` is the `OSError`'s `strerror`, or its text when it has none, or its type's name when it has neither. `<message>` is the exception's text; without one, or when making it raises, the parentheses hold `<ExceptionType>` alone. `<what was wrong>` names the method and what it returned:
+
+- `<method> returned a value of the type '<type>', not a <Class>`
+- `<method> returned warnings that are not a tuple of ProjectWarning`
+- `classify returned a value of the type '<type>' as its object type`
+- `classify returned the object type '<name>', which <FileType> does not declare`
+- `parse returned a value of the type '<type>' as its object`
+- `parse returned an object of the object type '<name>', not '<name>'` (`None` in place of the first name for an object without one)
+- `parse returned an object with the key '<key>'`
+- `parse returned the member '<key>' of the object type '<name>', which <FileType> does not declare`
 
 `<what follows>` says what the stage does with the file. From `classify_file` and `name_file`: `it is left out of folder listings and API pages.` From `parse_file`: `it is documented without content.` So a build and `scmd apidoc` report a file that cannot be read with one text and one subtype.
 

@@ -95,7 +95,7 @@ class Object:
 The base of every parsed object. These six fields are all the core reads from an object class that a file type brings.
 
 - `object_type`: what the object is. `None` only in an object made without arguments; a file type and `ObjectType.empty()` always give one.
-- `key`: for a member, its part of the path reference: one line, not empty, no white space at either end, no `/` at its end, in the letter case of the code. `""` for the object a file defines.
+- `key`: for a member, its part of the path reference: a text that `naming.is_member_key` takes, as the file type wrote it, in the letter case of the code. `""` for the object a file defines.
 - `help_text`: the **help text**, its lines joined by `\n`; `""` for none.
 - `help_line`: the line of the file, from 1, of the first line of `help_text`. `None` without help text, and for help text that is not on lines of the file (an app's description).
 - `line`: the line, from 1, of the object's declaration. `None` for an object without one: a script, a file that is not text.
@@ -149,7 +149,7 @@ The inputs and the outputs of a function or method, each in the order of its dec
 - `help_text`, `help_line`: the comment of its line in an `arguments` block.
 - `size`, `type`, `validators`, `default`: what its line in an `arguments` block declares, as source text: `("1", ":")`, `double`, `("mustBePositive",)`, `1`. Empty for what is not declared.
 - `attributes`: those of the `arguments` block that declares it (`Repeating`, `Output`).
-- `fields`: for a name-value argument `opts`, one `Argument` for each `opts.Name` line, named `opts.Name` as written. A field has no fields.
+- `fields`: for a name-value argument `opts`, one `Argument` for each `opts.Name` line, named `opts.Name` as written. A field has no fields; `Argument` refuses one that has.
 
 CHF-10 is open: today a signature shows the inputs only, and nothing shows what an `arguments` block declares. `outputs`, the declaration fields and `fields` hold what either answer needs. On `big-update` the argument `opts` took the values of its last field and the other fields kept only their comment; here each field keeps its own, because documenting them needs each.
 
@@ -282,6 +282,9 @@ A warning as data. Pure modules return it; only `reporting` gives it to Sphinx.
 - In every object a file type or `objects` produces, a `Method` whose `Static` attribute is true has the object type `STATIC_METHOD` and any other has `METHOD`; a `Property` and an `EnumerationMember` have `ATTRIBUTE`.
 - A member has a key and an object type, and no members of its own. No two members of one object have the same key.
 - When `help_line` is given, line `i` of `help_text`, from 0, is line `help_line + i` of the file.
+
+The model refuses what the error table below lists. Two invariants above are the producer's rules, which the model does not check: the object types of a `Method`, a `Property` and an `EnumerationMember`, and the lines of `help_line`. The file type and `objects` keep them, and their tests check them (`filetypes.m`, `objects`). A file type may declare an object type of its own whose object class is `Method`, so the model cannot tell a wrong object type from such a one.
+
 - The model changes no text: keys, names and attribute values keep the letter case of the code.
 - No object holds its path reference, its MATLAB name, its owner, a tree-sitter object or anything of Sphinx.
 - The module names no file type and no extension, and nothing in it is recursive: an object is checked with one loop over its members.
@@ -290,14 +293,15 @@ A warning as data. Pure modules return it; only `reporting` gives it to Sphinx.
 
 Exceptions, raised when a value is made. Inside a file type's `parse`, the guard of `filetype` turns one into `mat.parse_error`.
 
-| Condition                                                                      | Type         | Message                                                                                         |
-| ------------------------------------------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------------- |
-| an object's class is not its object type's object class, or that type has none | `ValueError` | `A <Class> cannot have the object type '<name>'.`                                               |
-| a key that is not one line, has white space at either end, or ends with `/`    | `ValueError` | `The key <repr> must be one line without white space at either end and without '/' at its end.` |
-| a member without a key or without an object type                               | `ValueError` | `A member needs a key and an object type.`                                                      |
-| a member that has members                                                      | `ValueError` | `The member '<key>' has members; members are one level deep.`                                   |
-| two members with one key                                                       | `ValueError` | `Two members have the key '<key>'.`                                                             |
-| `empty()` of an object type without an object class                            | `ValueError` | `The object type '<name>' has no object class.`                                                 |
+| Condition                                                                             | Type         | Message                                                                                         |
+| ------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
+| an object is not an instance of its object type's object class, or that type has none | `ValueError` | `An object of the class <Class> cannot have the object type '<name>'.`                          |
+| a key that is not empty and that `naming.is_member_key` refuses                       | `ValueError` | `The key <repr> must be one line without white space at either end and without '/' at its end.` |
+| a member without a key or without an object type                                      | `ValueError` | `A member needs a key and an object type.`                                                      |
+| a member that has members                                                             | `ValueError` | `The member '<key>' has members; members are one level deep.`                                   |
+| two members with one key                                                              | `ValueError` | `Two members have the key '<key>'.`                                                             |
+| a field of an `Argument` that has fields                                              | `ValueError` | `The field '<name>' has fields; fields are one level deep.`                                     |
+| `empty()` of an object type without an object class                                   | `ValueError` | `The object type '<name>' has no object class.`                                                 |
 
 On `big-update` nothing checked a parsed object; a second declaration of a name replaced the first. Here the file type decides which declaration it keeps.
 

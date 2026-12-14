@@ -123,8 +123,8 @@ layers = [
     "(objects)",
     "(index) | (file_type_list)",
     "(filetypes) | (resolution) | (reporting) | (walk)",
-    "(filetype)",
-    "(model)",
+    "filetype",
+    "model",
     "output_names | owned_files | file_text | container",
     "naming | package_version"
 ]
@@ -152,6 +152,8 @@ name = "The project model does not import Sphinx or docutils"
 source_modules = [
     "sphinxcontrib.matlab.container",
     "sphinxcontrib.matlab.file_text",
+    "sphinxcontrib.matlab.filetype",
+    "sphinxcontrib.matlab.model",
     "sphinxcontrib.matlab.naming",
     "sphinxcontrib.matlab.output_names",
     "sphinxcontrib.matlab.owned_files",
