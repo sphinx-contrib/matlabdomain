@@ -10,10 +10,10 @@ It hides the order of the steps, which names a **current folder** sees, how a na
 
 Layer 5.
 
-- Imports: `model`, `naming`; also only the standard library (`dataclasses`, `unicodedata`).
+- Imports: `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `unicodedata`).
 - Imports no Sphinx and no docutils, and names no file type and no extension.
 - Called by: `index` (makes the table of the project in `names`, calls `resolve` in `find_file`), `page_records` (makes the table of the objects the pages describe), `domain` (roles), `documenters` (the argument of an auto directive), `help_text` ("See also" and auto-link) and `external` (makes one table for each inventory).
-- Calls at run time: `naming.parse_reference`, `naming.resolve_relative`, `naming.placement` and `naming.visible_from`.
+- Calls at run time: `naming.parse_reference`, `naming.resolve_relative`, `naming.placement`, `naming.visible_from` and `naming.is_member_key`.
 
 ## Public interface
 
@@ -124,7 +124,7 @@ class NotFound:
 ```
 
 - `Found`: one object. `member` is the member key when the object is a member of the row and no row itself; `reference` is then the member's reference, made with the row's separator.
-- `Ambiguous`: two or more objects, sorted by the text of their references. `matlab_name` is the name they share, which the **chooser page** has; `None` for objects found by suffix. `namespace_listed`: every candidate is a folder and the table has a namespace object of their name.
+- `Ambiguous`: two or more objects, sorted by the text of their references. `text` is the text after cleaning (below: stripped, in NFC, one `()` removed), with the leading `.` of a suffix lookup (`by_suffix`) put back, so the advice shows what the user wrote: `.area()` gives `'.area' matches several objects…`. `matlab_name` is the name they share, which the **chooser page** has; `None` for objects found by suffix. `namespace_listed`: every candidate is a folder and the table has a namespace object of their name.
 - `NotFound`: nothing that `accepts` allows. `other` is what the same lookup finds with `accepts=None`; `None` when that finds nothing too or `accepts` was `None`.
 
 ```python
@@ -145,10 +145,10 @@ The text is stripped of white space at both ends, put in Unicode NFC, and loses 
    1. The row that is the member of `current_class` with the text as its key. A table whose members are no rows has none.
    2. The row for `naming.resolve_relative(text, current_folder)`.
    3. The MATLAB name `<namespace>.<text>`, among the rows that are not private.
-   4. The MATLAB name `text`, among the rows the current folder sees: those with `naming.visible_from(reference) == current_folder`, which includes the files of its private folder, and, when the current folder is itself a **private folder**, the rows directly in it (CHF-20, ready).
+   4. The MATLAB name `text`, among the files, and members of files, that the current folder sees: those with `naming.visible_from(reference) == current_folder`, which includes the files of its private folder, and, when the current folder is itself a **private folder**, the files directly in it (CHF-20, ready). A folder or a namespace object is not seen: from the root, `p` is the file `private/p.m` and not the namespace object `+p`.
 3. **A MATLAB name.** The name `text` among the rows that are not private and are no folders; when there is none, among the folders that are not private.
 4. **A folder path.** For a text that does not end in `/`: the row for the text with `/` added, read from the root as in step 1, then from the current folder as in step 2.2.
-5. **A suffix,** only with `by_suffix`: the rows that are not private whose MATLAB name ends in `.` and the text.
+5. **A suffix,** only with `by_suffix`: the rows whose MATLAB name ends in `.` and the text, with no private rows and no folders.
 
 "The row for" a reference text is the first of these that exists:
 
@@ -156,9 +156,9 @@ The text is stripped of white space at both ends, put in Unicode NFC, and loses 
 2. when that is a member reference, the row of its file, if that row's `member_separator` is the reference's separator: `Found(row, member=key)`;
 3. the first row of `by_text(text)`. This finds a reference that was not made by parsing: a hand-written object without a file (`tools/written`), or the file `Odd.m.m` when no `Odd.m` is in the table.
 
-"The MATLAB name" in the steps 2.3, 2.4 and 3 is every row with that name. When no row of the step has it, the name is split: each row of the step with a `member_separator` whose MATLAB name, followed by that separator and at least one more character, starts the name gives `Found(row, member=<the rest>)` when the rest is a member key that `PathReference.with_member` takes, and the candidates with the longest MATLAB name count. Folders take part only in step 3, after everything else of that name: so a namespace object is found before its folders.
+"The MATLAB name" in the steps 2.3, 2.4 and 3 is every row with that name. When no row of the step has it, the name is split. The rows of the step are those its own filters leave (not private, seen from the current folder), before `accepts` narrows them: a name that a row of the step has is never split, also when `accepts` rejects that row, so with a class `pkg.m` and a function `+pkg/f.m`, `pkg.f` for a method role is `NotFound(other=+pkg/f.m)`, not the member `f` of `pkg.m`. The split: each row of the step with a `member_separator` whose MATLAB name, followed by that separator and at least one more character, starts the name gives `Found(row, member=<the rest>)` when the rest is a member key that `PathReference.with_member` takes, and the candidates with the longest MATLAB name count. Folders take part only in step 3, after everything else of that name, the members it splits into included: so a namespace object is found before its folders.
 
-**`accepts`.** In every step a row whose object type is known and not in `accepts` is no candidate, so two files of one name and two object types are not ambiguous for a caller that accepts one of them. A row without an object type is a candidate only with `accepts=None`. A candidate with a member key always is one: the table does not know a member's object type, and the caller checks it when it has the parsed object. `resolve` does not know which members a file has.
+**`accepts`.** In every step a row whose object type is known and not in `accepts` is no candidate, so two files of one name and two object types are not ambiguous for a caller that accepts one of them. A row without an object type is a candidate only with `accepts=None`. A candidate with a member key is one when `accepts` is `None` or holds an object type that is a member (`ObjectType.member`): the table does not know a member's object type, and the caller checks it when it has the parsed object. So `:mat:class:`f.m`` does not find a member `m` of the function `f`, on the project's table as on the pages' table. `resolve` does not know which members a file has. A parsed reference whose row, or whose file's row with its separator, exists ends "the row for" even when `accepts` rejects it, and the third way (`by_text`) is not tried: this keeps the text `Odd.m.m` off the file `Odd.m.m` (CHF-19). The later steps still run, so `f.m` for a method role finds the member `m` of `f.m` by the split of step 3 on the project's table; the caller checks the member.
 
 **Strict and lenient.** `resolve` is strict: `Found` and `Ambiguous` hold only what `accepts` allows. When that is nothing it runs the steps once more with `accepts=None` and returns `NotFound(other=...)`. The caller decides what `other` is worth:
 
@@ -178,7 +178,7 @@ On `big-update` the order was written three times. Roles tried the role's object
 - `resolve` and `advice` are pure: the same table, text and context give the same result, and neither reads a file, logs or raises for any text.
 - A text that is the text of a row's reference finds that row, or the member it parses as, from every current folder and with every namespace, when `accepts` allows the row.
 - A row that is `private` is found by its reference, by its MATLAB name from the folder that sees it, or as a member of the current class, and by nothing else.
-- `Found` never holds a row whose known object type is outside `accepts`. `NotFound.other` is `None` when `accepts` is `None`.
+- A `Found` without a member key never holds a row whose known object type is outside `accepts`; one with a member key only when `accepts` is `None` or holds an object type that is a member. `NotFound.other` is `None` when `accepts` is `None`.
 - `Ambiguous.candidates` has at least two members, no two with one reference, sorted by reference text. All come from one step.
 - A step with a candidate ends the lookup: an ambiguous name in the current folder is not settled by a later step.
 - `current_folder=None` and `current_folder=ROOT` differ: only the second sees the private folder of the root (CH-NAMES-05).
@@ -205,9 +205,9 @@ The module returns no warning. It words one, which the caller reports as `mat.am
 | not all folders                                          | `use a path reference`                                                                                                |
 | all folders                                              | `use a path reference for one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the whole namespace` |
 | all folders, and `role` is the role of `model.NAMESPACE` | `use a path reference for one folder, or document the namespace with mat:namespace or mat:autonamespace`              |
-| all folders, another role, and `namespace_listed`        | `use a path reference for one folder, or :mat:namespace: for the whole namespace`                                     |
+| all folders, no role or another, and `namespace_listed`  | `use a path reference for one folder, or :mat:namespace: for the whole namespace`                                     |
 
-The first two are `big-update`'s. The last two are new: E2E-F7 and CHF-16 (ready) say the advice must not name what the user already wrote or did. The texts for a name that finds nothing are the callers'.
+The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None` (a directive or help text) with `namespace_listed` gets the last hint: mat:namespace is already on a page. The first two are `big-update`'s. The last two are new: E2E-F7 and CHF-16 (ready) say the advice must not name what the user already wrote or did. The texts for a name that finds nothing are the callers'.
 
 ## Scenarios
 
