@@ -139,6 +139,13 @@ name = "File types do not import each other"
 type = "independence"
 
 [[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.filetypes.m"]
+exhaustive = true
+layers = ["file_type", "parser"]
+name = "filetypes.m: the file type over its parser"
+type = "layers"
+
+[[tool.importlinter.contracts]]
 allow_indirect_imports = true
 forbidden_modules = ["tree_sitter", "tree_sitter_matlab"]
 ignore_imports = [

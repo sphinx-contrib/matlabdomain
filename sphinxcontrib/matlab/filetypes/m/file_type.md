@@ -51,11 +51,11 @@ class MFileType(FileType):
 
 Reads the whole file once, decodes it with `file_text.decode(data, settings.encoding)`, and looks at the text line by line. It does not call the parser.
 
-**The first line of code.** Every U+FEFF is ignored. A line ends at LF, CRLF or a lone CR, and is looked at without the white space at its ends. Skipped are:
+**The first line of code.** `file_text.decode` removes the leading byte-order mark; a U+FEFF other than the leading mark is code, as U+00A0 is. A line ends at LF, CRLF or a lone CR, and is looked at without the white space at its ends. White space is MATLAB's: space, tab, form feed and vertical tab, and the line ends. Other Unicode spaces, such as U+00A0, are invalid characters in MATLAB R2026b, so they are code. Skipped are:
 
 - an empty line;
 - a line that starts with `%`;
-- a block comment: from a line that is exactly `%{` to the next line that is exactly `%}`, both included, or to the end of the file when there is none. `%{ note` is a line that starts with `%`, not the start of a block.
+- a block comment: from a line that is exactly `%{` to the line that is exactly `%}` and closes it, both included, or to the end of the file when there is none. Block comments nest, as in MATLAB and in the parser: a `%{` line inside a block opens one more, which its own `%}` closes. `%{ note` is a line that starts with `%`, not the start of a block.
 
 The first line that is left is the first line of code.
 
@@ -117,10 +117,11 @@ One file gets one of the two, at the parser's `error_line` when that is known.
 
 Exceptions. The file type catches none; the guard of `filetype` does.
 
-| Condition                                         | Type          | What follows                                                                                      |
-| ------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------- |
-| the file cannot be read, in `classify` or `parse` | `OSError`     | the guard's `mat.parse_error`, `<reference> cannot be read (<strerror>); ...` (see `filetype.md`) |
-| `settings.encoding` names no text codec           | `LookupError` | does not happen in a build: `config` refuses the value with a `ConfigError`                       |
+| Condition                                              | Type          | What follows                                                                                                                                                       |
+| ------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| the file cannot be read, in `classify` or `parse`      | `OSError`     | the guard's `mat.parse_error`, `<reference> cannot be read (<strerror>); ...` (see `filetype.md`)                                                                  |
+| `settings.encoding` names no text codec                | `LookupError` | does not happen in a build: `config` refuses the value with a `ConfigError`                                                                                        |
+| `parse` is given a `classified` without an object type | `ValueError`  | `<reference>: the .m file type parses a classified file, and this one has no object type.`; the core never does this, and inside the guard it is `mat.parse_error` |
 
 The `.m` file type gives no `mat.parse_error` of its own. A file that is malformed is reported in words by the warnings below, and is still documented. The guard is left with what was not expected: a file that cannot be read, and a defect of this code.
 
@@ -171,4 +172,4 @@ Warnings, returned as data. The path is always the file's; "none" means `line` i
 | CH-APICHECK-04             | An invalid `classdef` file with its `mat.invalid_matlab`.                                                                                                            | Changes with CHF-24 (ready): it is checked as a class, as far as it could be read, not as a script without help.                                                                                                                                                                          |
 | CH-APIDOC-08, CH-QSTART-04 | `thing.m` gets the MATLAB name `thing` from this file type's `name`.                                                                                                 | Changes with FT1-R8 (ready): the `.m` naming rule names `.m` files only; whether `thing.mlapp` shares the name is that file type's rule.                                                                                                                                                  |
 
-No scenario covers a MEX file that comes or goes between builds, a file below a private folder that has no MATLAB name, the MEX extensions other than `.mexa64`, `rtwmakecfg.m`, an unlisted file that is empty or invalid, a syntax error in a file whose code agrees with its first line (other than CH-FAULT-02), or a file that changes between `classify` and `parse`. Unit tests do: a table of first lines for `classify`, a table of sibling names for the MEX rule, a table of names for `listed`, and a table of files for the warnings of `parse`, with the parser real. The module arrives in the foundation PR, so these tests also cover the scenarios above until the first page scenario passes (PR 6).
+No scenario covers a MEX file that comes or goes between builds, a file below a private folder that has no MATLAB name, the MEX extensions other than `.mexa64`, `rtwmakecfg.m`, an unlisted file that is empty or invalid, a syntax error in a file whose code agrees with its first line (other than CH-FAULT-02), or a file that changes between `classify` and `parse`. Such a file is rare, and its warnings are accepted as they are: a NUL character that appears only after `classify` gives no warning at all. Unit tests do: a table of first lines for `classify`, a table of sibling names for the MEX rule, a table of names for `listed`, and a table of files for the warnings of `parse`, with the parser real. The module arrives in the foundation PR, so these tests also cover the scenarios above until the first page scenario passes (PR 6).

@@ -583,7 +583,6 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 **What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 1. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
 
 - The "project model" contract's `source_modules` gains each of its modules with that module: `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
-- With `filetypes.m.file_type` (foundation commit 6), the order inside `filetypes.m`.
 - With `file_type_list` (foundation commit 10), the contract "Only the list of file types names a file type" gains `ignore_imports`.
 - With `command` (PR 13), the commands contract, whose two lists grow with their modules.
 - With `apidoc.command` (PR 14), `api_check.builder` (PR 16) and `quickstart.command` (PR 19), the order inside each package.
@@ -619,14 +618,6 @@ source_modules = [
     "sphinxcontrib.matlab.skills"
 ]
 type = "forbidden"
-
-# foundation commit 6
-[[tool.importlinter.contracts]]
-containers = ["sphinxcontrib.matlab.filetypes.m"]
-exhaustive = true
-layers = ["file_type", "parser"]
-name = "filetypes.m: the file type over its parser"
-type = "layers"
 
 # PR 16
 [[tool.importlinter.contracts]]
