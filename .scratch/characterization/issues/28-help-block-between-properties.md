@@ -1,6 +1,6 @@
 # One comment block between two properties documents both
 
-Status: needs-info
+Status: ready-for-agent
 Scenarios: CH-HELP-05
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -18,3 +18,5 @@ It follows the written rules, but one comment meant for one member shows twice.
 Triage 2026-12-12 (planning session; the maintainer may revise): check in MATLAB. What `help Cls.Limit` and `help Cls.Floor` show for one block between them; check in R2025b.
 
 Checked 2026-12-13 in MATLAB R2026b Update 1 (R2025b is not installed; the status is left for the maintainer): with one block between `Limit = 10` and `Floor = 0`, `help Cls.Floor` shows the block and `help Cls.Limit` shows none. A comment on the lines below a member is never that member's help, also before a blank line or `end`. A comment on the member's own line is its help; with a block above as well, the block above wins. A block above that a blank line separates from the member does not count. Events, enumeration members and abstract method signatures behave the same.
+
+2026-12-13, the maintainer: follow MATLAB. One block between two members is the help text of the member below only; a comment on the lines below a member is never its help. Built by `filetypes.m.parser` in PR 1 (foundation commit 5); the snapshot of CH-HELP-05 changes. A comment on the line of a member over several lines is CHF-68.

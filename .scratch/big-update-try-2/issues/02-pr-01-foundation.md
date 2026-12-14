@@ -25,9 +25,13 @@ Status: ready-for-agent
 - [CHF-03](../../characterization/issues/03-config-unknown-name-in-override.md): An unknown matlab_* name given with -D is only Sphinx's warning
 - [CHF-07](../../characterization/issues/07-names-suppress-folder-name-error.md): suppress_warnings hides the mat.folder_name error, which exits 0 without a location
 - [CHF-22](../../characterization/issues/22-warnings-without-location.md): Several warnings name no file or line
+- [CHF-23](../../characterization/issues/23-help-script-block-comment.md): A block comment at the top of a script gives the whole block as help
 - [CHF-24](../../characterization/issues/24-fault-classdef-syntax-errors.md): Syntax errors in a classdef are documented silently or lose the help
 - [CHF-25](../../characterization/issues/25-fault-empty-file-kind.md): mat.empty_code_file says "documented as a script" while autofunction documents a function
 - [CHF-27](../../characterization/issues/27-fault-encoding-wording.md): Encoding warnings spell UTF-8 two ways
+- [CHF-28](../../characterization/issues/28-help-block-between-properties.md): One comment block between two properties documents both
+- [CHF-67](../../characterization/issues/67-help-script-comment-after-code.md): A comment block after code is a script's help
+- [CHF-68](../../characterization/issues/68-help-comment-on-multiline-member.md): A comment on the last line of a member over several lines is its help
 
 **Ready issues of other PRs that it has a part in, or first shows:**
 
@@ -51,14 +55,12 @@ Status: ready-for-agent
 - [CHF-10](../../characterization/issues/10-names-signatures-drop-outputs.md): Function signatures drop outputs, and arguments blocks are not documented
 - [CHF-11](../../characterization/issues/11-names-old-style-at-folders.md): Files in an @ folder without a classdef get dotted function names
 - [CHF-19](../../characterization/issues/19-anchors-method-and-file-share-reference.md): A method and a file can share one path reference
-- [CHF-23](../../characterization/issues/23-help-script-block-comment.md): A block comment at the top of a script gives the whole block as help
-- [CHF-28](../../characterization/issues/28-help-block-between-properties.md): One comment block between two properties documents both
-- [CHF-31](../../characterization/issues/31-help-method-file-lead-block.md): A method file takes the help block before its function line
 
 **Kept as pinned (`wontfix`):**
 
 - [CHF-01](../../characterization/issues/01-config-errors-crash-report.md): Every matlab_* config error is shown through Sphinx's crash report
 - [CHF-06](../../characterization/issues/06-config-explicit-encoding-mojibake.md): An explicit matlab_src_encoding decodes a UTF-8 file silently as mojibake
+- [CHF-31](../../characterization/issues/31-help-method-file-lead-block.md): A method file takes the help block before its function line
 
 **Acceptance criteria:**
 
@@ -82,8 +84,9 @@ Status: ready-for-agent
 
 - This is the one large PR, by decisions 4 and 8. Nothing in it can be seen end to end before commit 10.
 - The line counts in every ticket are `big-update`'s for the matching code; the new code will be longer.
-- Five open issues touch the parser and the index. Each spec states the pinned behaviour and a recommendation; issues 23 and 28 are specified as MATLAB R2026b behaves, which changes the snapshot, so their status must be set before commit 5.
+- Three open issues touch the parser and the index (CHF-10, CHF-11, CHF-19). Each spec states the pinned behaviour and a recommendation. Issues 23, 28, 67 and 68 follow MATLAB R2026b, as the maintainer decided on 2026-12-13; they change the snapshots of CH-HELP-05, CH-HELP-06, CH-CLASSIFY-01 and CH-CLASS-02. Issue 31 is `wontfix`.
 
 ## Comments
 
 - 2026-12-13: work is on the branch `1.0-pr-01-foundation`, stacked on `big-update-try-2` (PR 0, #380, under review). Commit 1, the tooling: import-linter runs six of the twelve contracts. The other six name modules that do not exist yet, which import-linter refuses; they wait in section 5 of the architecture page ("What waits"), each with the commit or PR that turns it on. Two of the six that run (tree-sitter and `subprocess`) run without their `ignore_imports` line until the module it names arrives.
+- 2026-12-13: draft PR https://github.com/sphinx-contrib/matlabdomain/pull/381, based on `big-update-try-2` until #380 merges. Before commit 2 the maintainer settled the parser's open issues: 23 and 28 follow MATLAB (`ready-for-agent`), 31 is `wontfix`, and 67 and 68, two more differences from MATLAB R2026b found in the same checks, follow MATLAB too. The parser spec and the scenario rows say so; the snapshots of CH-HELP-05, CH-HELP-06, CH-CLASSIFY-01 and CH-CLASS-02 change.
