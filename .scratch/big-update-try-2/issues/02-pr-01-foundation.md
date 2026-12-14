@@ -79,8 +79,8 @@ Status: ready-for-agent
 - [x] The config table has the rows of the core; the rows of `scmd apidoc` and of the API check come with PR 13 and PR 15.
 - [x] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
 - [x] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
-- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
-  - Not yet: the unit tests are there and `uv run pytest` gives 100% line and branch coverage on Linux (but for `owned_files.py` 252-268, which only a file system that ignores case reaches, and the Windows-only junction lines of `tests/test_walk.py`; the combined report of CI covers both). CI ran green on Linux and Windows through commit 9; commit 10 has not run in CI yet.
+- [x] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+  - The combined coverage report of CI's Linux, Windows and macOS jobs is 100% line and branch at commit 10 (run 49313249496); a run on Linux alone misses only `owned_files.py` 252-268 (a file system that ignores case) and the Windows-only junction lines of `tests/test_walk.py`.
 - [x] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [x] One test reads the docs, the skills and the tools' templates and fails on a `sphinx-build -b` or `sphinx-autobuild` command that names no doctree folder with `-d` (the spec's "Build commands"). It comes with this PR and covers what every later PR adds.
 - [x] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
