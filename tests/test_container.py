@@ -313,12 +313,19 @@ DTD = "has a DTD or entity declaration in metadata/appMetadata.xml"
         ),
         pytest.param(
             b'<?xml version="1.0" encoding="utf-7"?><r/>',
-            f"has invalid XML in {APP} (multi-byte encodings are not supported)",
+            # The reason is pyexpat's, and its wording depends on the version.
+            re.compile(
+                rf"^has invalid XML in {re.escape(APP)} "
+                r"\((multi-byte encodings are not supported"
+                r"|encoding 'utf-7' is not supported)\)$"
+            ),
             id="multi-byte-encoding",
         ),
     ],
 )
 def test_xml_that_cannot_be_read_says_why(data, reason):
-    with pytest.raises(ContainerError, match=f"^{re.escape(reason)}$") as raised:
+    if isinstance(reason, str):
+        reason = re.compile(f"^{re.escape(reason)}$")
+    with pytest.raises(ContainerError, match=reason) as raised:
         xml_texts(data, ["a"], APP)
     assert raised.value.part == APP
