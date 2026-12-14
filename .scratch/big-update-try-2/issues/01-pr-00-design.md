@@ -15,7 +15,7 @@ Status: ready-for-agent
 - [x] The architecture test runs its checks 1 to 3: the diagram's rows equal the contract's layers, the row arrows link each row to the next, and the dashed arrows go down.
 - [x] The Markdown formatter deferred by #377 formats the specs, the glossary, the ADRs and the tickets in pre-commit.
 - [x] This spec and the tickets are in `.scratch/big-update-try-2/`: 01 to 22, one for each PR of the series, and the two docs tickets 23 and 24 that follow it.
-- [ ] The upstream branch `1.0-rc` is cut from `master` just before this PR, and the PR targets it.
+- [x] The upstream branch `1.0-rc` is cut from `master` just before this PR, and the PR targets it.
 - [x] 0.x's tests pass unchanged.
 
 **Notes:**
@@ -26,4 +26,5 @@ Status: ready-for-agent
 
 ## Comments
 
-- 2026-12-13: work is on the branch `big-update-try-2`. Done there: the module map moved to `docs/developer-guide/architecture.md`; the import contract is `[tool.importlinter]` in `pyproject.toml`, and the page no longer holds a copy, since every PR changes it; `tests/test_architecture.py` runs checks 1 to 3; prettier formats the Markdown files in pre-commit, with code blocks left as written and `characterization.md` excluded as a copy of a generated index. Open: cutting `1.0-rc` from `master` upstream, and the PR.
+- 2026-12-13: work is on the branch `big-update-try-2`. Done there: the module map moved to `docs/developer-guide/architecture.md`; the import contract is `[tool.importlinter]` in `pyproject.toml`, and the page no longer holds a copy, since every PR changes it; `tests/test_architecture.py` runs checks 1 to 3; prettier formats the Markdown files in pre-commit, with code blocks left as written and `characterization.md` excluded as a copy of a generated index.
+- 2026-12-13: `1.0-rc` cut from `master` at a68b990 on sphinx-contrib. PR: https://github.com/sphinx-contrib/matlabdomain/pull/380, from `big-update-try-2` into `1.0-rc`. The PR workflow runs only for PRs into `master`, so no checks run on it.
