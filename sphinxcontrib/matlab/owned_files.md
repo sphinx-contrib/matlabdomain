@@ -120,10 +120,10 @@ The caller finds the candidates: it walks its folder with `os.walk`, prunes what
 
 ## Errors and warnings
 
-| Condition | Type | Message |
-|---|---|---|
-| `write_if_changed` gets a `marker` and a `text` that does not carry it | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
-| `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing | `OSError` | the system's; it passes through |
+| Condition                                                                                                           | Type         | Message                                                          |
+| ------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
+| `write_if_changed` gets a `marker` and a `text` that does not carry it                                              | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
+| `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing | `OSError`    | the system's; it passes through                                  |
 
 `rename_case` raises no `OSError`; it reports the path in `failed`.
 
@@ -131,13 +131,13 @@ This module gives no warning and prints nothing. The callers word what they repo
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-APIDOC-03 | `dry_run`: a fresh run would create every page, and a stale folder would create one, update one and remove one marked page; a hand-written file there does not carry the marker and stays; nothing is written. | As pinned. |
-| CH-APIDOC-04 | A second run is `UNCHANGED` for every page. The marked pages of a namespace that is gone are removed. A page without its marker line is `KEPT`, and `UPDATED` with `force`. | As pinned. |
-| CH-APIDOC-10 | `NMPKG.rst` is renamed to `nmpkg.rst` and then unchanged; without its marker line it is in `kept` and stays. | As pinned. On a file system that keeps case apart, the scenario replaces `os.path.samefile`, as on `big-update`. |
-| CH-QSTART-01, CH-QSTART-02 | Without a marker, every file of the docs folder is `CREATED`; with `dry_run` the same outcomes and no file. | As pinned. |
-| CH-QSTART-03 | Without a marker, the package's files are written over a person's edits (`UPDATED`), and other files in the folder are not looked at. | As pinned. |
-| CH-INCR-04 | The stable address files of an earlier build, when stable addresses are turned off. | Changes with CHF-32 (ready): `html_output` removes them with `remove_owned`, by their marker, so the output equals a clean build's. A file there without the marker stays. |
+| Scenario                   | What it shows of this module                                                                                                                                                                                   | Status                                                                                                                                                                     |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-APIDOC-03               | `dry_run`: a fresh run would create every page, and a stale folder would create one, update one and remove one marked page; a hand-written file there does not carry the marker and stays; nothing is written. | As pinned.                                                                                                                                                                 |
+| CH-APIDOC-04               | A second run is `UNCHANGED` for every page. The marked pages of a namespace that is gone are removed. A page without its marker line is `KEPT`, and `UPDATED` with `force`.                                    | As pinned.                                                                                                                                                                 |
+| CH-APIDOC-10               | `NMPKG.rst` is renamed to `nmpkg.rst` and then unchanged; without its marker line it is in `kept` and stays.                                                                                                   | As pinned. On a file system that keeps case apart, the scenario replaces `os.path.samefile`, as on `big-update`.                                                           |
+| CH-QSTART-01, CH-QSTART-02 | Without a marker, every file of the docs folder is `CREATED`; with `dry_run` the same outcomes and no file.                                                                                                    | As pinned.                                                                                                                                                                 |
+| CH-QSTART-03               | Without a marker, the package's files are written over a person's edits (`UPDATED`), and other files in the folder are not looked at.                                                                          | As pinned.                                                                                                                                                                 |
+| CH-INCR-04                 | The stable address files of an earlier build, when stable addresses are turned off.                                                                                                                            | Changes with CHF-32 (ready): `html_output` removes them with `remove_owned`, by their marker, so the output equals a clean build's. A file there without the marker stays. |
 
 No scenario covers a marker that stands anywhere in a file, CRLF as no change, `bytes`, a failed rename, the removal of emptied folders, or the `ValueError`. Unit tests on a temporary folder cover them; the renaming itself is covered on the Windows and macOS runs, whose file systems ignore case.

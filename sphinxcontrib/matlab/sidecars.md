@@ -58,12 +58,12 @@ The sidecar doc `reference` as nodes for the page being read, with everything no
 
 The title and the section:
 
-| The nodes | `no_title` | Title | What is returned | Anchor |
-|---|---|---|---|---|
-| a section is among them | false | the text of the first section's title (`clean_astext`) | the nodes as parsed | the first id of that section |
-| a section is among them | true | the same | the nodes, with the first section replaced by what it holds without its title | empty |
-| no section | false | the file's name (`plain.rst`) | one new section that has the file's name as its title and the nodes as its content, with one `mat.sidecar` warning | the id of the new section (`plain-rst`) |
-| no section | true | the file's name | the nodes as parsed | empty |
+| The nodes               | `no_title` | Title                                                  | What is returned                                                                                                   | Anchor                                  |
+| ----------------------- | ---------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| a section is among them | false      | the text of the first section's title (`clean_astext`) | the nodes as parsed                                                                                                | the first id of that section            |
+| a section is among them | true       | the same                                               | the nodes, with the first section replaced by what it holds without its title                                      | empty                                   |
+| no section              | false      | the file's name (`plain.rst`)                          | one new section that has the file's name as its title and the nodes as its content, with one `mat.sidecar` warning | the id of the new section (`plain-rst`) |
+| no section              | true       | the file's name                                        | the nodes as parsed                                                                                                | empty                                   |
 
 "Among them" means directly in the result, not inside another node. The new section is noted in the document as an implicit target, as a section of the page is, and the table of contents shows it. An empty anchor makes a link go to the top of the page.
 
@@ -133,22 +133,22 @@ The `doctree-read` callback. It puts the heading slugs of the Markdown sidecar d
 
 ## Errors and warnings
 
-| Condition | Type | Message |
-|---|---|---|
+| Condition                                                                             | Type          | Message                                                                                                                      |
+| ------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `matlab_src_sidecar_suffixes` has `".md"` and `myst_parser` is not a loaded extension | `ConfigError` | `matlab_src_sidecar_suffixes has '.md': add 'myst_parser' to extensions (pip install sphinxcontrib-matlabdomain[markdown]).` |
 
 An `OSError` while a sidecar doc is read is a warning, below. An exception of MyST passes through `embedded.parse_into`.
 
 Every warning is made with `domain.warning_at` and given to `reporting.warn` where it happens.
 
-| Condition | Subtype | Message | Location |
-|---|---|---|---|
-| the argument of `mat:autosidecar` is no sidecar doc of the index | `mat.sidecar` | `<argument> is not a sidecar doc (see matlab_src_sidecar_suffixes).` | the directive |
-| the same, when the argument's text starts with the text of a folder of the index that has `sphinx_project` | `mat.sidecar` | `<argument> is not a sidecar doc: <folder> has a conf.py, so its files are the pages of another Sphinx project.` | the directive |
-| a rendered sidecar doc has no heading, without `:no-title:` | `mat.sidecar` | `<reference> has no heading; its file name is its title.` | `<path>:1` |
-| the sidecar doc cannot be read | `mat.parse_error` | `<reference> cannot be read (<the system's message>).` | `<path>:1` |
-| bytes of it are not valid in its encoding | `mat.encoding` | `<reference> is not valid <encoding>; the invalid bytes are replaced.` | `<path>:<line of the first such byte>` |
-| the project root is on another drive than the Sphinx source folder, at `config-inited` | `mat.sidecar` | `matlab_src_code_project_root <root> is on another drive than the Sphinx source folder: relative paths in sidecar docs (images, downloads, includes) cannot be resolved.` | none |
+| Condition                                                                                                  | Subtype           | Message                                                                                                                                                                   | Location                               |
+| ---------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| the argument of `mat:autosidecar` is no sidecar doc of the index                                           | `mat.sidecar`     | `<argument> is not a sidecar doc (see matlab_src_sidecar_suffixes).`                                                                                                      | the directive                          |
+| the same, when the argument's text starts with the text of a folder of the index that has `sphinx_project` | `mat.sidecar`     | `<argument> is not a sidecar doc: <folder> has a conf.py, so its files are the pages of another Sphinx project.`                                                          | the directive                          |
+| a rendered sidecar doc has no heading, without `:no-title:`                                                | `mat.sidecar`     | `<reference> has no heading; its file name is its title.`                                                                                                                 | `<path>:1`                             |
+| the sidecar doc cannot be read                                                                             | `mat.parse_error` | `<reference> cannot be read (<the system's message>).`                                                                                                                    | `<path>:1`                             |
+| bytes of it are not valid in its encoding                                                                  | `mat.encoding`    | `<reference> is not valid <encoding>; the invalid bytes are replaced.`                                                                                                    | `<path>:<line of the first such byte>` |
+| the project root is on another drive than the Sphinx source folder, at `config-inited`                     | `mat.sidecar`     | `matlab_src_code_project_root <root> is on another drive than the Sphinx source folder: relative paths in sidecar docs (images, downloads, includes) cannot be resolved.` | none                                   |
 
 - `<folder>` is the longest such folder's reference. The second row is new (CHF-33, ready): on `big-update` the first text was given, which names the wrong setting. The issue gives no text; this one is proposed.
 - `<encoding>` is `Decoded.encoding`, which is `UTF-8` unless the file has another byte-order mark.
@@ -158,20 +158,20 @@ Every warning is made with `domain.warning_at` and given to `reporting.warn` whe
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-SIDECAR-01 | An `.rst` sidecar doc rendered below the page's section; its title is the text of `:mat:sidecar:`; `mat:autofolder` lists nothing of it; it has no inventory item. | As pinned here. Changes with CHF-17 (ready) in the role's text, which is `domain`'s. |
-| CH-SIDECAR-02 | A Markdown sidecar doc: MyST roles, an `{eval-rst}` block, `{mat:sidecar}` to itself, a warning at the sidecar doc's line. | As pinned. |
-| CH-SIDECAR-03 | An `.rst` sidecar doc with an include. | Changes with LOC-1 (ready): each warning is at its own file and line, which is `embedded`'s. |
-| CH-SIDECAR-04 | A Markdown sidecar doc whose `{eval-rst}` block includes a file. | Changes with LOC-2 (ready): the warning in the included file is at `inc.rst:3`, and the one after the include at its own line. |
-| CH-SIDECAR-05 | A Markdown sidecar doc with MyST's `{include}`. | Changes with LOC-3 (ready): the warning in `part.md` names `part.md`; with myst-parser 5.1.0 its line is 4, one too high (MyST #1165). |
-| CH-SIDECAR-06 | No heading: the file name is the title and the section id is `plain-rst`. A missing file, a code file and a MATLAB name as arguments. No suffix configured: every `mat:autosidecar` warns, and the files are Sphinx's documents. | As pinned. |
-| CH-SIDECAR-07 | Images, a download and links in an `.rst` and an `.md` sidecar doc; `myst.xref_missing` for a Markdown link without a target. | As pinned. The silent missing reST link stays (CHF-35, wontfix). |
-| CH-SIDECAR-08 | The missing targets of a sidecar doc reach the API check. | Changes with E2E-F5 (ready): each `MissingTarget` has the path and line of the file it is written in. This scenario passes with the API check's PR. |
-| CH-REFS-01, CH-ANCHORS-01 | A sidecar doc is described with its title and the id of its section. | As pinned here. |
-| CH-INCR-01 | A sidecar page is not read again when a code file it names changes. | As pinned. |
-| CH-INCR-02 | A `.m` file is added. | Changes with CHF-34 (ready): the page with `mat:autosidecar` is read again, because the directive notes a lookup. |
-| CH-INCR-05 | A `conf.py` appears beside a rendered sidecar doc. | Changes with E2E-F6 (ready): the page is read again and the build equals a clean one. Changes with CHF-33 (ready): the warning names the `conf.py`. |
-| CH-APIDOC-06 | API pages with `mat:autosidecar` for Markdown and reST sidecar docs. | As pinned; the pages are `apidoc`'s. |
+| Scenario                  | What it shows of this module                                                                                                                                                                                                     | Status                                                                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-SIDECAR-01             | An `.rst` sidecar doc rendered below the page's section; its title is the text of `:mat:sidecar:`; `mat:autofolder` lists nothing of it; it has no inventory item.                                                               | As pinned here. Changes with CHF-17 (ready) in the role's text, which is `domain`'s.                                                                |
+| CH-SIDECAR-02             | A Markdown sidecar doc: MyST roles, an `{eval-rst}` block, `{mat:sidecar}` to itself, a warning at the sidecar doc's line.                                                                                                       | As pinned.                                                                                                                                          |
+| CH-SIDECAR-03             | An `.rst` sidecar doc with an include.                                                                                                                                                                                           | Changes with LOC-1 (ready): each warning is at its own file and line, which is `embedded`'s.                                                        |
+| CH-SIDECAR-04             | A Markdown sidecar doc whose `{eval-rst}` block includes a file.                                                                                                                                                                 | Changes with LOC-2 (ready): the warning in the included file is at `inc.rst:3`, and the one after the include at its own line.                      |
+| CH-SIDECAR-05             | A Markdown sidecar doc with MyST's `{include}`.                                                                                                                                                                                  | Changes with LOC-3 (ready): the warning in `part.md` names `part.md`; with myst-parser 5.1.0 its line is 4, one too high (MyST #1165).              |
+| CH-SIDECAR-06             | No heading: the file name is the title and the section id is `plain-rst`. A missing file, a code file and a MATLAB name as arguments. No suffix configured: every `mat:autosidecar` warns, and the files are Sphinx's documents. | As pinned.                                                                                                                                          |
+| CH-SIDECAR-07             | Images, a download and links in an `.rst` and an `.md` sidecar doc; `myst.xref_missing` for a Markdown link without a target.                                                                                                    | As pinned. The silent missing reST link stays (CHF-35, wontfix).                                                                                    |
+| CH-SIDECAR-08             | The missing targets of a sidecar doc reach the API check.                                                                                                                                                                        | Changes with E2E-F5 (ready): each `MissingTarget` has the path and line of the file it is written in. This scenario passes with the API check's PR. |
+| CH-REFS-01, CH-ANCHORS-01 | A sidecar doc is described with its title and the id of its section.                                                                                                                                                             | As pinned here.                                                                                                                                     |
+| CH-INCR-01                | A sidecar page is not read again when a code file it names changes.                                                                                                                                                              | As pinned.                                                                                                                                          |
+| CH-INCR-02                | A `.m` file is added.                                                                                                                                                                                                            | Changes with CHF-34 (ready): the page with `mat:autosidecar` is read again, because the directive notes a lookup.                                   |
+| CH-INCR-05                | A `conf.py` appears beside a rendered sidecar doc.                                                                                                                                                                               | Changes with E2E-F6 (ready): the page is read again and the build equals a clean one. Changes with CHF-33 (ready): the warning names the `conf.py`. |
+| CH-APIDOC-06              | API pages with `mat:autosidecar` for Markdown and reST sidecar docs.                                                                                                                                                             | As pinned; the pages are `apidoc`'s.                                                                                                                |
 
 No scenario has the project root below the Sphinx source folder with sidecar docs in it, so none runs the exclusion (flag F10); none has `.md` configured without MyST, a project on another drive, a sidecar doc that cannot be read or is not UTF-8, `:no-title:`, a sidecar doc on two pages, or a fragment link to a heading slug. Unit tests cover them: the exclusion on a small project built in a temporary folder, with the list compared between two runs; the error and the drive warning with a made-up config; and `render` on a test document for each row of the title table, for each warning, and for the notes it makes.

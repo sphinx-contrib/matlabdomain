@@ -99,16 +99,16 @@ A file of the index is listed when all of these hold. Nothing else is asked, and
 
 What a `ListedFile` holds:
 
-| Field | Value |
-|---|---|
-| `ref` | the text of the file's **path reference**; the argument of the directive |
-| `object_type` | the name of its object type |
-| `directive` | `mat:auto` and that name: `mat:autofunction`, `mat:autoapplication` |
-| `options` | the options of the directive, each with the value `""`. `members` and `undoc-members` when the object type has `has_members`, then `show-inheritance` when its object class is `model.ClassObject` or derived from it; none otherwise. So an object with members is written with `:members:`, and no file is parsed to find them. |
-| `title`, `display` | the file's **MATLAB name**; the text of its path reference when it has none |
-| `matlab_name`, `callable` | the record's `matlab_name`; whether it is not `None` |
-| `private` | the record's `private` |
-| `docname` | `None`, or the name of the file's own page (below) |
+| Field                     | Value                                                                                                                                                                                                                                                                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ref`                     | the text of the file's **path reference**; the argument of the directive                                                                                                                                                                                                                                                          |
+| `object_type`             | the name of its object type                                                                                                                                                                                                                                                                                                       |
+| `directive`               | `mat:auto` and that name: `mat:autofunction`, `mat:autoapplication`                                                                                                                                                                                                                                                               |
+| `options`                 | the options of the directive, each with the value `""`. `members` and `undoc-members` when the object type has `has_members`, then `show-inheritance` when its object class is `model.ClassObject` or derived from it; none otherwise. So an object with members is written with `:members:`, and no file is parsed to find them. |
+| `title`, `display`        | the file's **MATLAB name**; the text of its path reference when it has none                                                                                                                                                                                                                                                       |
+| `matlab_name`, `callable` | the record's `matlab_name`; whether it is not `None`                                                                                                                                                                                                                                                                              |
+| `private`                 | the record's `private`                                                                                                                                                                                                                                                                                                            |
+| `docname`                 | `None`, or the name of the file's own page (below)                                                                                                                                                                                                                                                                                |
 
 A `ListedSidecar` holds the text of the sidecar doc's reference (`ref`) and its file name (`name`).
 
@@ -148,27 +148,27 @@ Open (CHF-66): this flat list is what `big-update` writes, and the scenarios pin
 
 `NAMESPACE_TEMPLATE`, one page of a namespace:
 
-| Variable | Value |
-|---|---|
-| `docname` | the page's name: `demo`, `demo-2`, `global` |
-| `title` | the title, with the range when the namespace has several pages |
-| `namespace` | the namespace's MATLAB name; `None` for the global namespace |
-| `kind` | `"namespace"` or `"global"` |
-| `page`, `pages` | the number of this page, from 1, and the number of pages of the namespace |
-| `first`, `last` | the numbers of the first and the last item on this page, from 1 across the pages |
-| `sections` | pairs `(title, files)`, a tuple of `ListedFile`, for the sections on this page |
-| `sidecars` | the `ListedSidecar` on this page, with `docname` `None` |
-| `sidecar_section` | `model.SIDECAR.section`, the title of the section of sidecar docs |
-| `separate`, `maxdepth` | the options |
+| Variable               | Value                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `docname`              | the page's name: `demo`, `demo-2`, `global`                                      |
+| `title`                | the title, with the range when the namespace has several pages                   |
+| `namespace`            | the namespace's MATLAB name; `None` for the global namespace                     |
+| `kind`                 | `"namespace"` or `"global"`                                                      |
+| `page`, `pages`        | the number of this page, from 1, and the number of pages of the namespace        |
+| `first`, `last`        | the numbers of the first and the last item on this page, from 1 across the pages |
+| `sections`             | pairs `(title, files)`, a tuple of `ListedFile`, for the sections on this page   |
+| `sidecars`             | the `ListedSidecar` on this page, with `docname` `None`                          |
+| `sidecar_section`      | `model.SIDECAR.section`, the title of the section of sidecar docs                |
+| `separate`, `maxdepth` | the options                                                                      |
 
 `FOLDER_TEMPLATE`, one page of a folder, gets `docname` (`+demo/index`, `+demo/index-2`, `root`), `title`, `page`, `pages`, `first`, `last`, `sections`, `sidecars` (each with its `docname`), `sidecar_section`, `separate` and `maxdepth` as above, and:
 
-| Variable | Value |
-|---|---|
-| `ref` | the folder's path reference: `+demo/`, `./` |
-| `kind` | `"root"` for the project root, `"namespace"` for a folder with a `FolderRecord.namespace`, else `"folder"` |
-| `is_root` | whether it is the project root |
-| `readme` | on page 1, the path reference of the folder's README; else `None` |
+| Variable  | Value                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `ref`     | the folder's path reference: `+demo/`, `./`                                                                |
+| `kind`    | `"root"` for the project root, `"namespace"` for a folder with a `FolderRecord.namespace`, else `"folder"` |
+| `is_root` | whether it is the project root                                                                             |
+| `readme`  | on page 1, the path reference of the folder's README; else `None`                                          |
 
 `ROOT_TEMPLATE` gets `docname` (the toc file), `title` (`API reference`), `pages` (the names of the listed pages) and `maxdepth`. `OBJECT_TEMPLATE` gets the fields of one `ListedFile` as variables, with `docname` the page's own name. `SIDECAR_TEMPLATE` gets `ref`, `name` and `docname`, the page's own name.
 
@@ -189,20 +189,20 @@ A variable may be added; none is renamed or removed. `sidecar_section` is new ag
 
 ## Errors and warnings
 
-| Condition | Type | Message |
-|---|---|---|
+| Condition                          | Type         | Message                                              |
+| ---------------------------------- | ------------ | ---------------------------------------------------- |
 | `options.group` is not in `GROUPS` | `ValueError` | `group must be 'namespace' or 'folder', not <repr>.` |
-| `options.page_size` is less than 1 | `ValueError` | `page_size must be 1 or more, not <value>.` |
+| `options.page_size` is less than 1 | `ValueError` | `page_size must be 1 or more, not <value>.`          |
 
 `config` has checked both values before `apidoc.command` makes the options.
 
 Warnings, returned in `PageModel.warnings` in the order of this table. All have the subtype `apidoc`, and no path and no line: the message names the files.
 
-| Condition | Subtype | Message |
-|---|---|---|
-| no group: nothing is listed | `mat.apidoc` | `no documentable files were found.` |
-| a `Collision` of `api_page_names`; in its order | `mat.apidoc` | `the output names of <names> in <folder>/ are equal or differ only by case; conflicting characters are escaped as ~XX.` |
-| namespace grouping: listed files of one group with one title; by group, then by title | `mat.apidoc` | `<title> is defined by several files in <where>: <references>; they are listed by path.` |
+| Condition                                                                             | Subtype      | Message                                                                                                                 |
+| ------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| no group: nothing is listed                                                           | `mat.apidoc` | `no documentable files were found.`                                                                                     |
+| a `Collision` of `api_page_names`; in its order                                       | `mat.apidoc` | `the output names of <names> in <folder>/ are equal or differ only by case; conflicting characters are escaped as ~XX.` |
+| namespace grouping: listed files of one group with one title; by group, then by title | `mat.apidoc` | `<title> is defined by several files in <where>: <references>; they are listed by path.`                                |
 
 - A file without a classification is left out without a warning of this module: the index stage has reported it (`mat.parse_error`, `... it is left out of folder listings and API pages.`), and the command reports `index.warnings()` as they are. On `big-update` the command dropped that warning and gave a `mat.apidoc` one with the text `<reference> cannot be read (<strerror>); it is left out.`
 - `<names>` are `Collision.names`, joined with `, `. `<folder>` is `Collision.folder`, or `the output folder` at the top.
@@ -216,15 +216,15 @@ Three things differ from `big-update`:
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-APIDOC-01 | Namespace grouping: the pages `global`, `a`, `a.b`, `nmpkg` and the root page with Global first. Sections by `ObjectType.section`. Method files, `Contents.m` and private files are not listed; the files of `@Bad/` and `@OldStyle/`, which have no class file, are. Files without a MATLAB name are titled by path. `nm_shared` in two folders is listed by path, with one warning. | As pinned. Open (CHF-66): the root page lists only the top namespaces, and `a` lists `a.b`. |
-| CH-APIDOC-02 | Folder grouping: one page per folder with files, the root folder's `root`, class folders on the page of the folder above, Classes before Functions, no warning for `nm_shared`. `separate` in namespace grouping: one page per file, and each `docname` in a toctree. | As pinned. Open (CHF-66): a folder page lists its subfolders, and the root page only the top folders. |
-| CH-APIDOC-05 | `private`: `private/nm_priv.m` and `@ApCls/private/ap_cls_helper.m` on Global, `+nmpkg/private/pk_priv.m` on `nmpkg`. `page_size = 4`: `global` to `global-4` with ranges in the titles, all on the root page. `maxdepth`. `tocfile = "global"`: the root page is `global` and Global is `~67lobal`. | As pinned. Open (CHF-66): what the root page lists. |
-| CH-APIDOC-06 | Sidecar docs as items of their namespace's page, sorted by name without case, a README among them; a private file left out. | As pinned. |
-| CH-APIDOC-08 | `thing.m` and `thing.mlapp`: both listed, each under its own object type's section and directive, titled by path, with one warning. | As pinned. FT1-R8 (ready) leaves it: each file is named by its own file type, and both names are `thing`. Changes with CHF-41 (ready): in a build of the pages, a section titled by path keeps its implicit target. The page that is written stays as pinned; the name that collides with the title is the one `domain` gives the object's signature, so the change is `domain`'s. |
-| CH-APIDOC-09, CH-QSTART-06 | A file that cannot be read is left out. | Changes: the one warning is the index stage's `mat.parse_error`, with the text a build gives, in place of a `mat.apidoc` warning with a text of its own. |
-| CH-QSTART-04 | The warnings for `helper` and `thing`, each in two files, when `quickstart.command` writes the first API pages. | Changes with CHF-45 (ready): the `.mlapp` file that is no zip container has no classification and is left out of the API pages. The two warnings are as pinned. |
-| CH-FTYPE-05 | The scenario builds its pages by hand; a unit test gives the same files to `build_pages`. | Changes with CHF-45 (ready): the file that is no zip container and the empty file have no classification and are left out of API pages. On `big-update` they were listed as apps. |
+| Scenario                   | What it shows of this module                                                                                                                                                                                                                                                                                                                                                          | Status                                                                                                                                                                                                                                                                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-APIDOC-01               | Namespace grouping: the pages `global`, `a`, `a.b`, `nmpkg` and the root page with Global first. Sections by `ObjectType.section`. Method files, `Contents.m` and private files are not listed; the files of `@Bad/` and `@OldStyle/`, which have no class file, are. Files without a MATLAB name are titled by path. `nm_shared` in two folders is listed by path, with one warning. | As pinned. Open (CHF-66): the root page lists only the top namespaces, and `a` lists `a.b`.                                                                                                                                                                                                                                                                                        |
+| CH-APIDOC-02               | Folder grouping: one page per folder with files, the root folder's `root`, class folders on the page of the folder above, Classes before Functions, no warning for `nm_shared`. `separate` in namespace grouping: one page per file, and each `docname` in a toctree.                                                                                                                 | As pinned. Open (CHF-66): a folder page lists its subfolders, and the root page only the top folders.                                                                                                                                                                                                                                                                              |
+| CH-APIDOC-05               | `private`: `private/nm_priv.m` and `@ApCls/private/ap_cls_helper.m` on Global, `+nmpkg/private/pk_priv.m` on `nmpkg`. `page_size = 4`: `global` to `global-4` with ranges in the titles, all on the root page. `maxdepth`. `tocfile = "global"`: the root page is `global` and Global is `~67lobal`.                                                                                  | As pinned. Open (CHF-66): what the root page lists.                                                                                                                                                                                                                                                                                                                                |
+| CH-APIDOC-06               | Sidecar docs as items of their namespace's page, sorted by name without case, a README among them; a private file left out.                                                                                                                                                                                                                                                           | As pinned.                                                                                                                                                                                                                                                                                                                                                                         |
+| CH-APIDOC-08               | `thing.m` and `thing.mlapp`: both listed, each under its own object type's section and directive, titled by path, with one warning.                                                                                                                                                                                                                                                   | As pinned. FT1-R8 (ready) leaves it: each file is named by its own file type, and both names are `thing`. Changes with CHF-41 (ready): in a build of the pages, a section titled by path keeps its implicit target. The page that is written stays as pinned; the name that collides with the title is the one `domain` gives the object's signature, so the change is `domain`'s. |
+| CH-APIDOC-09, CH-QSTART-06 | A file that cannot be read is left out.                                                                                                                                                                                                                                                                                                                                               | Changes: the one warning is the index stage's `mat.parse_error`, with the text a build gives, in place of a `mat.apidoc` warning with a text of its own.                                                                                                                                                                                                                           |
+| CH-QSTART-04               | The warnings for `helper` and `thing`, each in two files, when `quickstart.command` writes the first API pages.                                                                                                                                                                                                                                                                       | Changes with CHF-45 (ready): the `.mlapp` file that is no zip container has no classification and is left out of the API pages. The two warnings are as pinned.                                                                                                                                                                                                                    |
+| CH-FTYPE-05                | The scenario builds its pages by hand; a unit test gives the same files to `build_pages`.                                                                                                                                                                                                                                                                                             | Changes with CHF-45 (ready): the file that is no zip container and the empty file have no classification and are left out of API pages. On `big-update` they were listed as apps.                                                                                                                                                                                                  |
 
 No scenario covers folder grouping with sidecar docs, a README, `separate` or ranged pages; a collision of output names; a namespace in two folders; an object type of a file type's own with a `section`; or a project with nothing to list. Unit tests cover them on indexes built from small trees, with the made-up file type of the test suite for the sections, and a table test compares the variables of each template with the tables above.

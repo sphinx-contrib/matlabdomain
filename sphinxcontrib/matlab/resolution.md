@@ -58,11 +58,11 @@ The rows a lookup searches, in the order given, with the reference syntax of the
 
 The same `resolve` works on three tables:
 
-| Table | Made by | Rows | `member_separator` |
-|---|---|---|---|
-| the project | `index` | every file and every folder | the file type's |
-| the objects the pages describe | `page_records` | every described object, members and **namespace objects** included | empty |
-| another project's inventory | `external` | every `mat` item of the inventory | empty |
+| Table                          | Made by        | Rows                                                               | `member_separator` |
+| ------------------------------ | -------------- | ------------------------------------------------------------------ | ------------------ |
+| the project                    | `index`        | every file and every folder                                        | the file type's    |
+| the objects the pages describe | `page_records` | every described object, members and **namespace objects** included | empty              |
+| another project's inventory    | `external`     | every `mat` item of the inventory                                  | empty              |
 
 ### What a lookup is given
 
@@ -162,12 +162,12 @@ The text is stripped of white space at both ends, put in Unicode NFC, and loses 
 
 **Strict and lenient.** `resolve` is strict: `Found` and `Ambiguous` hold only what `accepts` allows. When that is nothing it runs the steps once more with `accepts=None` and returns `NotFound(other=...)`. The caller decides what `other` is worth:
 
-| Caller | What it does with `other` |
-|---|---|
-| `domain`, a role | links it, and writes the link text by the target's object type (CHF-12, ready); warns for an `Ambiguous` |
+| Caller                           | What it does with `other`                                                                                   |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `domain`, a role                 | links it, and writes the link text by the target's object type (CHF-12, ready); warns for an `Ambiguous`    |
 | `documenters`, an auto directive | does not document it as the directive's type; warns that the file is of another object type (FT1-R8, ready) |
-| `external` | ignores it: a wrong role to another project is not found |
-| `index.find_file` | ignores it: a base class must be a class |
+| `external`                       | ignores it: a wrong role to another project is not found                                                    |
+| `index.find_file`                | ignores it: a base class must be a class                                                                    |
 
 A path written without its extension is not found: `alpha/f` is no reference and no MATLAB name. The module map says it matches every file type's extension; `big-update` does that only for the names of a `:members:` option of a folder listing, which is `folder_documenters`' rule, and CH-NAMES-07 and CH-FTYPE-03 pin "not found" for roles and auto directives.
 
@@ -187,10 +187,10 @@ On `big-update` the order was written three times. Roles tried the role's object
 
 ## Errors and warnings
 
-| Condition | Type | Message |
-|---|---|---|
-| two rows of a `NameTable` have equal references | `ValueError` | `Two rows of a name table have the reference <reference>.` |
-| `Context.current_folder` is no folder and not the root, or `current_class` is no file | `ValueError` | names the field and the value |
+| Condition                                                                             | Type         | Message                                                    |
+| ------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------- |
+| two rows of a `NameTable` have equal references                                       | `ValueError` | `Two rows of a name table have the reference <reference>.` |
+| `Context.current_folder` is no folder and not the root, or `current_class` is no file | `ValueError` | names the field and the value                              |
 
 Both are faults of the caller, not of a project.
 
@@ -200,33 +200,33 @@ The module returns no warning. It words one, which the caller reports as `mat.am
 
 `<text>` is quoted as Python's `repr` does; `<references>` are the candidates' references, joined by `, `.
 
-| Candidates | Hint |
-|---|---|
-| not all folders | `use a path reference` |
-| all folders | `use a path reference for one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the whole namespace` |
-| all folders, and `role` is the role of `model.NAMESPACE` | `use a path reference for one folder, or document the namespace with mat:namespace or mat:autonamespace` |
-| all folders, another role, and `namespace_listed` | `use a path reference for one folder, or :mat:namespace: for the whole namespace` |
+| Candidates                                               | Hint                                                                                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| not all folders                                          | `use a path reference`                                                                                                |
+| all folders                                              | `use a path reference for one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the whole namespace` |
+| all folders, and `role` is the role of `model.NAMESPACE` | `use a path reference for one folder, or document the namespace with mat:namespace or mat:autonamespace`              |
+| all folders, another role, and `namespace_listed`        | `use a path reference for one folder, or :mat:namespace: for the whole namespace`                                     |
 
 The first two are `big-update`'s. The last two are new: E2E-F7 and CHF-16 (ready) say the advice must not name what the user already wrote or did. The texts for a name that finds nothing are the callers'.
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-REFS-01 | Every role by MATLAB name and by path reference; a role with no object type of its own (`const`, `enum`). | Changes with CHF-12 (ready): a target of another object type is `NotFound.other`, which the domain links with the target's own link text. |
-| CH-REFS-02 | Step 2: names from a plain folder with its private folder, nothing from a namespace folder but a path, names in a namespace, the suffix step, and members of the current class. | As pinned. |
-| CH-REFS-03 | Two files of one MATLAB name are `Ambiguous`; the advice. | As pinned. |
-| CH-REFS-04 | A namespace of two folders: the folders are ambiguous; a namespace object is found before them. | Changes with E2E-F7 and CHF-16 (ready): the two new hints. |
-| CH-REFS-05 | A name no row has is `NotFound()`. | As pinned. |
-| CH-REFS-06 | The same order on an inventory; a wrong role is not found. | Changes with CHF-13 (ready): `util` finds the folder `util/` by step 4. |
-| CH-REFS-07 | Folders of a namespace name in an inventory. | Changes with G4-u (ready): `z/@C/+p/` has no MATLAB name, so two folders are listed. |
-| CH-NAMES-05 | A file of `private/` is seen from its folder, also from the root as current folder; one of `@EdgeBox/private/` is not seen from the root. | As pinned. |
-| CH-NAMES-07 | Path references in roles: files, folders, members, from a current folder, and a path without `.m`. | Changes with CHF-09 (ready): `./alpha/f.m` and `../beta/f.m` are found. `alpha/f` stays not found. |
-| CH-NSPACE-02, CH-NSPACE-04, CH-NSPACE-08 | Names of a namespace in two folders, the name of a namespace given where a folder is wanted, and short names after `mat:namespace` and `mat:currentfolder`. | As pinned. |
-| CH-FTYPE-01, CH-FTYPE-04 | A role and a directive of one object type given a file of another. | Changes with CHF-12 and FT1-R8 (ready): the file is `NotFound.other`; the role links it, the directive warns. |
-| CH-FTYPE-03 | `thing.m` and `thing.mlapp`. | Changes with FT1-R8 (ready): `mat:autofunction:: thing` finds the function and `mat:autoapplication:: thing` the app. `:mat:obj:` stays ambiguous and `twin/thing` stays not found. |
-| CH-FTYPE-06 | `pkg.App` and `App`, by name, by path and in a namespace. | As pinned. |
-| CH-ANCHORS-06 | A public and a private `g.m` seen from one folder; names in the help text of a private file. | Changes with CHF-20 and E2E-F1 (ready): from `c/private/` the name `g` is the private file; from `c/` it is `Ambiguous`, which the caller always reports. |
-| CH-ANCHORS-08 | The text `Odd.m.m`. | Open (CHF-19): pinned behaviour is that the text finds the method `m` of `Odd.m` and never the file `Odd.m.m`; recommendation is to keep that and let `index` warn about the file. |
+| Scenario                                 | What it shows of this module                                                                                                                                                    | Status                                                                                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-REFS-01                               | Every role by MATLAB name and by path reference; a role with no object type of its own (`const`, `enum`).                                                                       | Changes with CHF-12 (ready): a target of another object type is `NotFound.other`, which the domain links with the target's own link text.                                           |
+| CH-REFS-02                               | Step 2: names from a plain folder with its private folder, nothing from a namespace folder but a path, names in a namespace, the suffix step, and members of the current class. | As pinned.                                                                                                                                                                          |
+| CH-REFS-03                               | Two files of one MATLAB name are `Ambiguous`; the advice.                                                                                                                       | As pinned.                                                                                                                                                                          |
+| CH-REFS-04                               | A namespace of two folders: the folders are ambiguous; a namespace object is found before them.                                                                                 | Changes with E2E-F7 and CHF-16 (ready): the two new hints.                                                                                                                          |
+| CH-REFS-05                               | A name no row has is `NotFound()`.                                                                                                                                              | As pinned.                                                                                                                                                                          |
+| CH-REFS-06                               | The same order on an inventory; a wrong role is not found.                                                                                                                      | Changes with CHF-13 (ready): `util` finds the folder `util/` by step 4.                                                                                                             |
+| CH-REFS-07                               | Folders of a namespace name in an inventory.                                                                                                                                    | Changes with G4-u (ready): `z/@C/+p/` has no MATLAB name, so two folders are listed.                                                                                                |
+| CH-NAMES-05                              | A file of `private/` is seen from its folder, also from the root as current folder; one of `@EdgeBox/private/` is not seen from the root.                                       | As pinned.                                                                                                                                                                          |
+| CH-NAMES-07                              | Path references in roles: files, folders, members, from a current folder, and a path without `.m`.                                                                              | Changes with CHF-09 (ready): `./alpha/f.m` and `../beta/f.m` are found. `alpha/f` stays not found.                                                                                  |
+| CH-NSPACE-02, CH-NSPACE-04, CH-NSPACE-08 | Names of a namespace in two folders, the name of a namespace given where a folder is wanted, and short names after `mat:namespace` and `mat:currentfolder`.                     | As pinned.                                                                                                                                                                          |
+| CH-FTYPE-01, CH-FTYPE-04                 | A role and a directive of one object type given a file of another.                                                                                                              | Changes with CHF-12 and FT1-R8 (ready): the file is `NotFound.other`; the role links it, the directive warns.                                                                       |
+| CH-FTYPE-03                              | `thing.m` and `thing.mlapp`.                                                                                                                                                    | Changes with FT1-R8 (ready): `mat:autofunction:: thing` finds the function and `mat:autoapplication:: thing` the app. `:mat:obj:` stays ambiguous and `twin/thing` stays not found. |
+| CH-FTYPE-06                              | `pkg.App` and `App`, by name, by path and in a namespace.                                                                                                                       | As pinned.                                                                                                                                                                          |
+| CH-ANCHORS-06                            | A public and a private `g.m` seen from one folder; names in the help text of a private file.                                                                                    | Changes with CHF-20 and E2E-F1 (ready): from `c/private/` the name `g` is the private file; from `c/` it is `Ambiguous`, which the caller always reports.                           |
+| CH-ANCHORS-08                            | The text `Odd.m.m`.                                                                                                                                                             | Open (CHF-19): pinned behaviour is that the text finds the method `m` of `Odd.m` and never the file `Odd.m.m`; recommendation is to keep that and let `index` warn about the file.  |
 
 No scenario has a member separator other than `.`, an ambiguous suffix, a row without an object type next to a file of the same name, or a current folder together with a namespace. Unit tests cover them on small tables made in the test, with the made-up file type of the test suite, and run one list of texts against a project table and a page table of the same project.

@@ -18,25 +18,25 @@ A module that needs parts has one function that takes them and returns what Sphi
 
 Bottom to top:
 
-| Layer | Modules | Lines | What the layer is |
-|---|---|---|---|
-| 1 | `naming`, `package_version` | 615 | Every naming rule; the package's version. Standard library only. |
-| 2 | `output_names`, `owned_files`, `file_text`, `container` | 515 | Small helpers about files: names of files the package writes, files it owns, reading a project file as text, reading a zip container. |
-| 3 | `model` | 300 | The data that crosses module boundaries: object types, warnings, parsed objects. |
-| 4 | `filetype` | 180 | The project part of the file-type contract. |
-| 5 | `filetypes`, `resolution`, `reporting`, `walk` | 2,220 | The file types (`.m`, `.mlapp`); the lookup order; the one place that gives a warning to Sphinx; the walk over the project. |
-| 6 | `index`, `file_type_list` | 435 | The index stage: every file classified and named, without parsing. The list of the file types the package ships. |
-| 7 | `objects` | 300 | The parse stage: a file's parsed object, on first request. |
-| 8 | `page_records`, `help_text`, `config` | 1,160 | What the pages hold; help text as reST; the `matlab_*` table. |
-| 9 | `domain` | 850 | The Sphinx domain `mat`. |
-| 10 | `embedded` | 200 | Project text rendered into a page. |
-| 11 | `documenters`, `sidecars` | 1,030 | Auto directives for files (functions, scripts, plain files) and the page part of the contract; sidecar docs. |
-| 12 | `class_documenters` | 800 | Auto directives for classes and their members. A file type's own page module goes in this layer. |
-| 13 | `folder_documenters`, `external`, `html_output` | 1,210 | Folder and namespace pages; other projects; what an HTML build writes besides pages. |
-| 14 | `command` | 130 | What the `scmd` commands share. |
-| 15 | `api_check`, `apidoc`, `skills` | 1,760 | Tools. The skill folders also hold 637 lines of scripts. |
-| 16 | `quickstart` | 1,550 | The quickstart tool. |
-| 17 | `cli`, `extension` | 190 | `scmd`; `setup()`. |
+| Layer | Modules                                                 | Lines | What the layer is                                                                                                                     |
+| ----- | ------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `naming`, `package_version`                             | 615   | Every naming rule; the package's version. Standard library only.                                                                      |
+| 2     | `output_names`, `owned_files`, `file_text`, `container` | 515   | Small helpers about files: names of files the package writes, files it owns, reading a project file as text, reading a zip container. |
+| 3     | `model`                                                 | 300   | The data that crosses module boundaries: object types, warnings, parsed objects.                                                      |
+| 4     | `filetype`                                              | 180   | The project part of the file-type contract.                                                                                           |
+| 5     | `filetypes`, `resolution`, `reporting`, `walk`          | 2,220 | The file types (`.m`, `.mlapp`); the lookup order; the one place that gives a warning to Sphinx; the walk over the project.           |
+| 6     | `index`, `file_type_list`                               | 435   | The index stage: every file classified and named, without parsing. The list of the file types the package ships.                      |
+| 7     | `objects`                                               | 300   | The parse stage: a file's parsed object, on first request.                                                                            |
+| 8     | `page_records`, `help_text`, `config`                   | 1,160 | What the pages hold; help text as reST; the `matlab_*` table.                                                                         |
+| 9     | `domain`                                                | 850   | The Sphinx domain `mat`.                                                                                                              |
+| 10    | `embedded`                                              | 200   | Project text rendered into a page.                                                                                                    |
+| 11    | `documenters`, `sidecars`                               | 1,030 | Auto directives for files (functions, scripts, plain files) and the page part of the contract; sidecar docs.                          |
+| 12    | `class_documenters`                                     | 800   | Auto directives for classes and their members. A file type's own page module goes in this layer.                                      |
+| 13    | `folder_documenters`, `external`, `html_output`         | 1,210 | Folder and namespace pages; other projects; what an HTML build writes besides pages.                                                  |
+| 14    | `command`                                               | 130   | What the `scmd` commands share.                                                                                                       |
+| 15    | `api_check`, `apidoc`, `skills`                         | 1,760 | Tools. The skill folders also hold 637 lines of scripts.                                                                              |
+| 16    | `quickstart`                                            | 1,550 | The quickstart tool.                                                                                                                  |
+| 17    | `cli`, `extension`                                      | 190   | `scmd`; `setup()`.                                                                                                                    |
 
 Layers 1 to 7, `page_records` and `help_text` do not import Sphinx or docutils, except `reporting`. A contract checks it (section 5). So the project can be indexed and parsed without a Sphinx application, and those modules return warnings as data.
 
@@ -299,20 +299,20 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 
 ### What Sphinx calls
 
-| Sphinx calls | Defined in |
-|---|---|
-| `setup(app)` | the package root, then `extension` |
-| `config-inited` | `config`, then `sidecars` |
-| `builder-inited` | `config`, `domain`, `html_output`, `api_check.builder` (in this order, by priority) |
-| `env-get-outdated` | `domain`, `html_output` |
-| `env-updated`, `warn-missing-reference`, the domain's methods (`process_doc` among them) | `domain` |
-| directives and roles | `domain`, `documenters`, `sidecars`, `class_documenters`, `folder_documenters` |
-| `missing-reference`, a post-transform | `external` |
-| `doctree-read` | `sidecars` (the heading slugs of Markdown sidecar docs) |
-| `env-get-updated`, `html-page-context`, `html-collect-pages` | `html_output` |
-| `build-finished` | `html_output`, `api_check.builder` |
-| the builder `matlab-api-check` | `api_check.builder` |
-| the callbacks of a file type's page part | its page module |
+| Sphinx calls                                                                             | Defined in                                                                          |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `setup(app)`                                                                             | the package root, then `extension`                                                  |
+| `config-inited`                                                                          | `config`, then `sidecars`                                                           |
+| `builder-inited`                                                                         | `config`, `domain`, `html_output`, `api_check.builder` (in this order, by priority) |
+| `env-get-outdated`                                                                       | `domain`, `html_output`                                                             |
+| `env-updated`, `warn-missing-reference`, the domain's methods (`process_doc` among them) | `domain`                                                                            |
+| directives and roles                                                                     | `domain`, `documenters`, `sidecars`, `class_documenters`, `folder_documenters`      |
+| `missing-reference`, a post-transform                                                    | `external`                                                                          |
+| `doctree-read`                                                                           | `sidecars` (the heading slugs of Markdown sidecar docs)                             |
+| `env-get-updated`, `html-page-context`, `html-collect-pages`                             | `html_output`                                                                       |
+| `build-finished`                                                                         | `html_output`, `api_check.builder`                                                  |
+| the builder `matlab-api-check`                                                           | `api_check.builder`                                                                 |
+| the callbacks of a file type's page part                                                 | its page module                                                                     |
 
 A callback reaches the file types, the index and the parsed objects through the domain instance, never through a module-level variable. The two `config-inited` callbacks run before a domain instance exists; they get the file types from `setup_with()` when it makes them.
 
@@ -338,14 +338,14 @@ The mechanisms are `big-update`'s, which pass the characterization suite. What d
 
 **Where a warning goes.** The pure modules return warnings as data. Only the callbacks below give them to `reporting`, so each is reported once in a build, the same in a serial and a `-j` build.
 
-| A warning from | Is kept in | Is reported |
-|---|---|---|
-| the walk, the naming | nothing; it is found again in every build | at `builder-inited`, in every build |
-| `classify` | the file's record | at `builder-inited`, in every build |
-| `parse` | the page records, by file | at `env-updated`, once per file, in every build |
-| a page (an argument that finds nothing, a wrong object type) | Sphinx's log | where it happens, with page and line; Sphinx replays a worker's log |
-| the page records (`mat.duplicate`) | nothing; it is found again in every build | at `env-updated`, in every build |
-| the config | nothing | at `config-inited` and `builder-inited` |
+| A warning from                                               | Is kept in                                | Is reported                                                         |
+| ------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------- |
+| the walk, the naming                                         | nothing; it is found again in every build | at `builder-inited`, in every build                                 |
+| `classify`                                                   | the file's record                         | at `builder-inited`, in every build                                 |
+| `parse`                                                      | the page records, by file                 | at `env-updated`, once per file, in every build                     |
+| a page (an argument that finds nothing, a wrong object type) | Sphinx's log                              | where it happens, with page and line; Sphinx replays a worker's log |
+| the page records (`mat.duplicate`)                           | nothing; it is found again in every build | at `env-updated`, in every build                                    |
+| the config                                                   | nothing                                   | at `config-inited` and `builder-inited`                             |
 
 A rendered file is read twice, once by `classify` and once by `parse`. A decoding problem is reported by `classify` only.
 
@@ -421,24 +421,24 @@ class Pages:
 
 Simulink is not in 1.0 (decision 7). The contract must be ready for it: `.slx` and `.mdl`, added without a change to a core module. I checked the contract against the `simulink` branch (`b81df51`), where Simulink changed 16 modules outside its own package. Each thing it needed there has a place here.
 
-| What Simulink needed | Where it goes |
-|---|---|
-| `.slx` and `.mdl`, whose layout is told from the content | one file type with `extensions = (".slx", ".mdl")` and its own readers |
-| a model, a library, a subsystem file; a block of a library | four object types, and object classes of its own |
-| a file that is no Simulink file (a Git LFS pointer) | `Classified` without an object type, with one warning |
-| its own naming rule; `mat.not_callable` directly in `private/` | `name`, with `Placement` and the warnings of `FileName` |
-| library blocks as objects: `lib.slx/Group/Gain`, and by name `lib/Group/Gain` | members; `member_separator = "/"`; the block path is the member key |
-| block names with dots, spaces and line breaks | a key is one line; `output_names` and `anchor` take a parsed reference and escape every character |
-| `mat:autofunction:: same` finds `same.m` beside `same.slx` | `Context.accepts` |
-| documenters with their own options, and a directive class of its own | its page part; the option half of `run()` handles any option |
-| a folder listing that shows models | `folder_documenters` takes the documenters from `setup()` |
-| three `matlab_simulink_*` values | `settings` |
-| a file written at `build-finished`; a `missing-reference` rule for `simulink/...` names | `Pages.callbacks` |
-| a documentation file beside the model | a sidecar doc with the file's stem. The walk, the index, the exclusion and incremental builds handle sidecar docs already; its documenter renders it with `sidecars.render` |
-| that file's warnings once per file, also with `-j` | `page_records.note_rendered` takes any project file |
-| the API check counts Simulink files as not checked | an object class without rules is counted so |
-| sections of API pages, nouns of the quickstart report | `ObjectType` |
-| a guarded zip reader | `container`, or a reader of its own |
+| What Simulink needed                                                                    | Where it goes                                                                                                                                                               |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.slx` and `.mdl`, whose layout is told from the content                                | one file type with `extensions = (".slx", ".mdl")` and its own readers                                                                                                      |
+| a model, a library, a subsystem file; a block of a library                              | four object types, and object classes of its own                                                                                                                            |
+| a file that is no Simulink file (a Git LFS pointer)                                     | `Classified` without an object type, with one warning                                                                                                                       |
+| its own naming rule; `mat.not_callable` directly in `private/`                          | `name`, with `Placement` and the warnings of `FileName`                                                                                                                     |
+| library blocks as objects: `lib.slx/Group/Gain`, and by name `lib/Group/Gain`           | members; `member_separator = "/"`; the block path is the member key                                                                                                         |
+| block names with dots, spaces and line breaks                                           | a key is one line; `output_names` and `anchor` take a parsed reference and escape every character                                                                           |
+| `mat:autofunction:: same` finds `same.m` beside `same.slx`                              | `Context.accepts`                                                                                                                                                           |
+| documenters with their own options, and a directive class of its own                    | its page part; the option half of `run()` handles any option                                                                                                                |
+| a folder listing that shows models                                                      | `folder_documenters` takes the documenters from `setup()`                                                                                                                   |
+| three `matlab_simulink_*` values                                                        | `settings`                                                                                                                                                                  |
+| a file written at `build-finished`; a `missing-reference` rule for `simulink/...` names | `Pages.callbacks`                                                                                                                                                           |
+| a documentation file beside the model                                                   | a sidecar doc with the file's stem. The walk, the index, the exclusion and incremental builds handle sidecar docs already; its documenter renders it with `sidecars.render` |
+| that file's warnings once per file, also with `-j`                                      | `page_records.note_rendered` takes any project file                                                                                                                         |
+| the API check counts Simulink files as not checked                                      | an object class without rules is counted so                                                                                                                                 |
+| sections of API pages, nouns of the quickstart report                                   | `ObjectType`                                                                                                                                                                |
+| a guarded zip reader                                                                    | `container`, or a reader of its own                                                                                                                                         |
 
 **What adding Simulink costs.** Its project part (a package in `filetypes/`) and one line in `file_type_list.file_types()`. Its page module (`filetype_pages/simulink.py`, in layer 12) and one line in `extension.pages()`. The name `filetype_pages` in the layers contract. No other module changes. On the skeleton of section 5 this was two new packages, the two lists and `pyproject.toml`, with every contract kept.
 
@@ -571,7 +571,6 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 - It has no `ignore_imports`. `b8bf8fb` needed them for upward imports that exist on `big-update`.
 - Six more contracts state rules of sections 1 to 3, and four state the order inside the packages.
 
-
 **Checked.** I ran this with import-linter 2.17 on a skeleton of the package in which each module holds only the imports section 2 lists.
 
 - All 12 contracts are kept.
@@ -622,50 +621,50 @@ A is decided. Its cost is the three-line `setup()` in `__init__.py`. B and C los
 
 The foundation is one PR (decisions 4 and 8). After it, about 400 package lines each. The target is soft; no PR cuts a module. Tests and docs do not count. `extension`, `cli` and `file_type_list` grow by a few lines of wiring in later PRs; those lines count in the PR that adds them. A scenario "passes" against its snapshot from `big-update-characterize`, amended by the ready issues named in its row of `characterization.md`.
 
-| PR | Modules | Lines | Scenarios it makes pass |
-|---|---|---|---|
-| 0 | Design only: the agent-skills setup, the glossary, the ADRs, the architecture page, the module specs, the contract of section 5, the test of section 4, the tickets, the Markdown formatter | 0 | none |
-| **Foundation** | | | |
-| 1 | The foundation: ten commits, listed below | 4,660 | CH-CONFIG-01..06 |
-| **Core** | | | |
-| 2 | `objects` | 300 | none |
-| 3 | `page_records` | 380 | none |
-| 4 | `domain` | 850 | none |
-| 5 | `help_text`, `embedded` | 650 | none |
-| 6 | `documenters` | 550 | CH-HELP-01, 02, 03, 06, 08, 09; CH-FTYPE-07 |
-| 7 | `html_output` | 730 | CH-NAMES-10; CH-REFS-03; CH-ANCHORS-04, 05, 06; CH-FAULT-03, 04 |
-| 8 | `class_documenters` | 800 | CH-HELP-04, 05, 07, 11; CH-NAMES-02, 03; CH-ANCHORS-08; CH-REFS-10 |
-| 9 | `folder_documenters` | 250 | CH-CLASS-01..11; CH-CLASSIFY-01..06; CH-NSPACE-01..08; CH-NAMES-01, 04, 05, 06, 07, 09, 11, 12; CH-CONFIG-07, 08, 09, 11; CH-FAULT-02, 05..09; CH-REFS-04 |
-| 10 | `sidecars` | 480 | CH-SIDECAR-01..07; CH-REFS-01, 02, 05; CH-ANCHORS-01, 02, 03, 07; CH-INCR-01..06 |
-| 11 | `filetypes.mlapp` | 100 | CH-FTYPE-01..06; CH-NAMES-08; CH-FAULT-01; CH-REFS-09 |
-| 12 | `external` | 230 | CH-REFS-06, 07, 08 |
-| **Tools** | | | |
-| 13 | `command`, `apidoc.pages` | 550 | none |
-| 14 | `apidoc.command`, `cli` | 390 | CH-APIDOC-01..10 |
-| 15 | `api_check.rules` | 380 | none |
-| 16 | `api_check.builder` | 450 | CH-APICHECK-01..06; CH-HELP-10; CH-SIDECAR-08; CH-INCR-07; CH-CONFIG-10 |
-| 17 | `quickstart.detect` | 480 | none |
-| 18 | `quickstart.report`, `quickstart.write` | 470 | none |
-| 19 | `quickstart.command` | 600 | CH-QSTART-01..06 |
-| 20 | `skills.command`, the skill `setting-up-a-project` | 220 | none |
-| 21 | the skill `migrating-from-0x` | 577 | CH-SKILLS-01..06 |
+| PR             | Modules                                                                                                                                                                                     | Lines | Scenarios it makes pass                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0              | Design only: the agent-skills setup, the glossary, the ADRs, the architecture page, the module specs, the contract of section 5, the test of section 4, the tickets, the Markdown formatter | 0     | none                                                                                                                                                      |
+| **Foundation** |                                                                                                                                                                                             |       |                                                                                                                                                           |
+| 1              | The foundation: ten commits, listed below                                                                                                                                                   | 4,660 | CH-CONFIG-01..06                                                                                                                                          |
+| **Core**       |                                                                                                                                                                                             |       |                                                                                                                                                           |
+| 2              | `objects`                                                                                                                                                                                   | 300   | none                                                                                                                                                      |
+| 3              | `page_records`                                                                                                                                                                              | 380   | none                                                                                                                                                      |
+| 4              | `domain`                                                                                                                                                                                    | 850   | none                                                                                                                                                      |
+| 5              | `help_text`, `embedded`                                                                                                                                                                     | 650   | none                                                                                                                                                      |
+| 6              | `documenters`                                                                                                                                                                               | 550   | CH-HELP-01, 02, 03, 06, 08, 09; CH-FTYPE-07                                                                                                               |
+| 7              | `html_output`                                                                                                                                                                               | 730   | CH-NAMES-10; CH-REFS-03; CH-ANCHORS-04, 05, 06; CH-FAULT-03, 04                                                                                           |
+| 8              | `class_documenters`                                                                                                                                                                         | 800   | CH-HELP-04, 05, 07, 11; CH-NAMES-02, 03; CH-ANCHORS-08; CH-REFS-10                                                                                        |
+| 9              | `folder_documenters`                                                                                                                                                                        | 250   | CH-CLASS-01..11; CH-CLASSIFY-01..06; CH-NSPACE-01..08; CH-NAMES-01, 04, 05, 06, 07, 09, 11, 12; CH-CONFIG-07, 08, 09, 11; CH-FAULT-02, 05..09; CH-REFS-04 |
+| 10             | `sidecars`                                                                                                                                                                                  | 480   | CH-SIDECAR-01..07; CH-REFS-01, 02, 05; CH-ANCHORS-01, 02, 03, 07; CH-INCR-01..06                                                                          |
+| 11             | `filetypes.mlapp`                                                                                                                                                                           | 100   | CH-FTYPE-01..06; CH-NAMES-08; CH-FAULT-01; CH-REFS-09                                                                                                     |
+| 12             | `external`                                                                                                                                                                                  | 230   | CH-REFS-06, 07, 08                                                                                                                                        |
+| **Tools**      |                                                                                                                                                                                             |       |                                                                                                                                                           |
+| 13             | `command`, `apidoc.pages`                                                                                                                                                                   | 550   | none                                                                                                                                                      |
+| 14             | `apidoc.command`, `cli`                                                                                                                                                                     | 390   | CH-APIDOC-01..10                                                                                                                                          |
+| 15             | `api_check.rules`                                                                                                                                                                           | 380   | none                                                                                                                                                      |
+| 16             | `api_check.builder`                                                                                                                                                                         | 450   | CH-APICHECK-01..06; CH-HELP-10; CH-SIDECAR-08; CH-INCR-07; CH-CONFIG-10                                                                                   |
+| 17             | `quickstart.detect`                                                                                                                                                                         | 480   | none                                                                                                                                                      |
+| 18             | `quickstart.report`, `quickstart.write`                                                                                                                                                     | 470   | none                                                                                                                                                      |
+| 19             | `quickstart.command`                                                                                                                                                                        | 600   | CH-QSTART-01..06                                                                                                                                          |
+| 20             | `skills.command`, the skill `setting-up-a-project`                                                                                                                                          | 220   | none                                                                                                                                                      |
+| 21             | the skill `migrating-from-0x`                                                                                                                                                               | 577   | CH-SKILLS-01..06                                                                                                                                          |
 
 All 136 scenarios are in the table once. The foundation is 4,660 lines, the core 5,320 and the tools 4,117, of which 637 are the skill scripts. That is 21 code PRs.
 
 The commits of the foundation PR. Each is whole modules with their specs and unit tests, in the order a reviewer reads them.
 
-| Commit | Modules | Lines |
-|---|---|---|
-| 1 | The tooling; removes the 0.x modules and their tests; the package root with `__version__`, `package_version` | 30 |
-| 2 | `naming` | 600 |
-| 3 | `output_names`, `owned_files`, `file_text`, `container` | 515 |
-| 4 | `model`, `filetype` | 480 |
-| 5 | `filetypes.m.parser` | 850 |
-| 6 | `filetypes.m.file_type` | 420 |
-| 7 | `walk` | 480 |
-| 8 | `resolution` | 300 |
-| 9 | `index` | 420 |
-| 10 | `reporting`, `config`, `file_type_list`, `extension` (a first `setup()`) | 565 |
+| Commit | Modules                                                                                                      | Lines |
+| ------ | ------------------------------------------------------------------------------------------------------------ | ----- |
+| 1      | The tooling; removes the 0.x modules and their tests; the package root with `__version__`, `package_version` | 30    |
+| 2      | `naming`                                                                                                     | 600   |
+| 3      | `output_names`, `owned_files`, `file_text`, `container`                                                      | 515   |
+| 4      | `model`, `filetype`                                                                                          | 480   |
+| 5      | `filetypes.m.parser`                                                                                         | 850   |
+| 6      | `filetypes.m.file_type`                                                                                      | 420   |
+| 7      | `walk`                                                                                                       | 480   |
+| 8      | `resolution`                                                                                                 | 300   |
+| 9      | `index`                                                                                                      | 420   |
+| 10     | `reporting`, `config`, `file_type_list`, `extension` (a first `setup()`)                                     | 565   |
 
 Notes on the order.
 
@@ -769,15 +768,15 @@ What the module specs decided differently from the outline above, or added to it
 
 **The prototype.** About 1,250 lines of Python on the local branch `prototype/big-update-try-2` (commit `fb46e2a`; never merged, not pushed), in `.scratch/big-update-try-2/prototype/`. `run.py` there runs all of it. A small package with this map's module names, and a made-up file type in two parts kept outside it, build a project of nine pages: clean, again without a change, after an edit, after a file is added, and with `-j 2`. It ran on Sphinx 9.2.0 (Python 3.15) and Sphinx 8.0.2 (Python 3.12) with the same result.
 
-| What this map states | Result |
-|---|---|
-| Parts passed in by `setup()` work under Sphinx, without module-level state | Yes. Seven builds, each a new process on the stored environment, two of them with `-j 2`. |
-| The stored index is reused | Yes. A build without a change classifies no file; after an edit, one. The names are computed in every build. The stored data loads without the file type's module. |
-| A parse warning is reported once, also with `-j 2`; a classify warning in every build | Yes. The warnings and the page text of a `-j 2` build equal those of a serial build. |
-| A folder listing uses the documenters it was handed, a file type's included | Yes. |
-| The sidecar exclusion belongs at `config-inited` | Yes. A build without a change reads no page. Moved to `builder-inited`, it reads all nine. |
-| The project part runs without Sphinx | Yes. Neither Sphinx nor docutils is imported. |
-| `setup_with()` refuses a file type without its page part | Yes. |
+| What this map states                                                                  | Result                                                                                                                                                             |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Parts passed in by `setup()` work under Sphinx, without module-level state            | Yes. Seven builds, each a new process on the stored environment, two of them with `-j 2`.                                                                          |
+| The stored index is reused                                                            | Yes. A build without a change classifies no file; after an edit, one. The names are computed in every build. The stored data loads without the file type's module. |
+| A parse warning is reported once, also with `-j 2`; a classify warning in every build | Yes. The warnings and the page text of a `-j 2` build equal those of a serial build.                                                                               |
+| A folder listing uses the documenters it was handed, a file type's included           | Yes.                                                                                                                                                               |
+| The sidecar exclusion belongs at `config-inited`                                      | Yes. A build without a change reads no page. Moved to `builder-inited`, it reads all nine.                                                                         |
+| The project part runs without Sphinx                                                  | Yes. Neither Sphinx nor docutils is imported.                                                                                                                      |
+| `setup_with()` refuses a file type without its page part                              | Yes.                                                                                                                                                               |
 
 It changed no layer, import or contract. It found six things this map did not say; each is now written where it belongs: the location of a warning (`reporting`), the note of a lookup (`page_records`), how an error looks on Sphinx 9.2 (`config` and section 3), the options of a documenter and a documenter inside another (`documenters`), where the pages read in a build are noted (step 5 of "How a build runs"), and numbers for F12.
 
@@ -801,21 +800,21 @@ It did not cover: the rendering of a sidecar doc, `mat.duplicate`, the lookup or
 
 ## Appendix: how the known tangles go
 
-| Item | On `big-update` | Here |
-|---|---|---|
-| IMP1 | Upward imports hidden inside functions and under `TYPE_CHECKING`; a cycle of five modules | The layers contract counts them. `config` imports no tool; shared names and markers are in layers 1 and 2; the domain is below everything that renders. |
-| FT1-R1 | Whether `.mlapp` exists depends on what was imported first | The list is an argument. A test passes its own. |
-| FT1-R2 | The registry keeps the function it got at import, so a test's patch is never reached | No registry. A test passes a `FileType` of its own. |
-| FT1-R3 | A file type in one registry and not the other stops the build | `setup_with()` refuses a file type without a documenter for its object class; every call to a file type is guarded. |
-| FT1-R4 | Tests spell out the file types and object types | Tests take them from the `FileTypes` they pass. |
-| FT1-R5 | Registration checks only the extension | `setup_with()` refuses clashes of extensions, object types, roles, directives and settings. |
-| FT1-R6 | Role names and plurals typed in outside `Kind` | Every word is a field of `ObjectType`; documenters, API pages and reports read it. |
-| FT1-R7 | An object class must have members the docs do not name | Every parsed object derives from `model.Object`, and its fields are all the core reads. They are in the spec. |
-| FT1-R8 | A new file type gets `.m` naming; a directive takes any file | `FileType.name` names the file. A directive checks the classification. |
-| FT1-R9 | `mat:autoclass` of a function crashes | A documenter accepts only its object class; another class is a warning. |
-| FT1-R10 | `thing.m` hides `thing.mlapp` in a folder listing | Files and members are keyed by path reference. |
-| FT1-R11 | Auto-link knows only the roles `class` and `func` | The role comes from the `ObjectType`. |
-| G4-u | The lookup order written three times, with different results | One `resolution`; naming rules only in `naming`. |
-| E2E-F10 | `scmd apidoc` imports the API check through `mat_config` | `config` imports no tool, `cli` does not import `extension`, and a contract keeps page code out of the commands. |
-| CT1 | String-keyed dicts and tuples at module boundaries | Named dataclasses, defined in the lowest module that needs them. |
-| Private names | `_x` names imported across modules | What another module uses is public and has a spec section. No name starting with `_` is imported. |
+| Item          | On `big-update`                                                                           | Here                                                                                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IMP1          | Upward imports hidden inside functions and under `TYPE_CHECKING`; a cycle of five modules | The layers contract counts them. `config` imports no tool; shared names and markers are in layers 1 and 2; the domain is below everything that renders. |
+| FT1-R1        | Whether `.mlapp` exists depends on what was imported first                                | The list is an argument. A test passes its own.                                                                                                         |
+| FT1-R2        | The registry keeps the function it got at import, so a test's patch is never reached      | No registry. A test passes a `FileType` of its own.                                                                                                     |
+| FT1-R3        | A file type in one registry and not the other stops the build                             | `setup_with()` refuses a file type without a documenter for its object class; every call to a file type is guarded.                                     |
+| FT1-R4        | Tests spell out the file types and object types                                           | Tests take them from the `FileTypes` they pass.                                                                                                         |
+| FT1-R5        | Registration checks only the extension                                                    | `setup_with()` refuses clashes of extensions, object types, roles, directives and settings.                                                             |
+| FT1-R6        | Role names and plurals typed in outside `Kind`                                            | Every word is a field of `ObjectType`; documenters, API pages and reports read it.                                                                      |
+| FT1-R7        | An object class must have members the docs do not name                                    | Every parsed object derives from `model.Object`, and its fields are all the core reads. They are in the spec.                                           |
+| FT1-R8        | A new file type gets `.m` naming; a directive takes any file                              | `FileType.name` names the file. A directive checks the classification.                                                                                  |
+| FT1-R9        | `mat:autoclass` of a function crashes                                                     | A documenter accepts only its object class; another class is a warning.                                                                                 |
+| FT1-R10       | `thing.m` hides `thing.mlapp` in a folder listing                                         | Files and members are keyed by path reference.                                                                                                          |
+| FT1-R11       | Auto-link knows only the roles `class` and `func`                                         | The role comes from the `ObjectType`.                                                                                                                   |
+| G4-u          | The lookup order written three times, with different results                              | One `resolution`; naming rules only in `naming`.                                                                                                        |
+| E2E-F10       | `scmd apidoc` imports the API check through `mat_config`                                  | `config` imports no tool, `cli` does not import `extension`, and a contract keeps page code out of the commands.                                        |
+| CT1           | String-keyed dicts and tuples at module boundaries                                        | Named dataclasses, defined in the lowest module that needs them.                                                                                        |
+| Private names | `_x` names imported across modules                                                        | What another module uses is public and has a spec section. No name starting with `_` is imported.                                                       |

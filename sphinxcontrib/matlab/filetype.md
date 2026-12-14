@@ -216,22 +216,22 @@ The callers decide what a `Failed` means for the build:
 
 `FileTypeError`, raised by `FileTypes(...)`. `extension.setup_with()` turns it into an `ExtensionError`; `cli` prints it and exits with 2.
 
-| Condition | Message |
-|---|---|
-| an extension is not a dot and lower-case letters or digits | `<FileType>: the extension '<ext>' must be a dot and lower-case letters or digits.` |
-| two file types take one extension | `<FileType> and <FileType> both take '<ext>' files.` |
-| two object types that are not equal have one name | `<FileType> and <FileType> declare different object types named '<name>'.` |
-| a setting's name does not start with `matlab_` | `<FileType>: the setting '<name>' must start with 'matlab_'.` |
-| two file types declare one setting name | `<FileType> and <FileType> both declare the setting '<name>'.` |
-| a member separator is empty or has white space | `<FileType>: the member separator must be one or more characters without white space.` |
+| Condition                                                  | Message                                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| an extension is not a dot and lower-case letters or digits | `<FileType>: the extension '<ext>' must be a dot and lower-case letters or digits.`    |
+| two file types take one extension                          | `<FileType> and <FileType> both take '<ext>' files.`                                   |
+| two object types that are not equal have one name          | `<FileType> and <FileType> declare different object types named '<name>'.`             |
+| a setting's name does not start with `matlab_`             | `<FileType>: the setting '<name>' must start with 'matlab_'.`                          |
+| two file types declare one setting name                    | `<FileType> and <FileType> both declare the setting '<name>'.`                         |
+| a member separator is empty or has white space             | `<FileType>: the member separator must be one or more characters without white space.` |
 
 Warnings, returned as data in `Failed`. The path is the file's; there is no line.
 
-| Condition | Subtype | Message |
-|---|---|---|
-| `OSError` in a guarded call | `mat.parse_error` | `<reference> cannot be read (<strerror>); <what follows>` |
-| another exception | `mat.parse_error` | `<reference> cannot be parsed (<ExceptionType>: <message>); <what follows>` |
-| a wrong value from the file type | `mat.parse_error` | `<reference> cannot be parsed (<what was wrong>); <what follows>` |
+| Condition                        | Subtype           | Message                                                                     |
+| -------------------------------- | ----------------- | --------------------------------------------------------------------------- |
+| `OSError` in a guarded call      | `mat.parse_error` | `<reference> cannot be read (<strerror>); <what follows>`                   |
+| another exception                | `mat.parse_error` | `<reference> cannot be parsed (<ExceptionType>: <message>); <what follows>` |
+| a wrong value from the file type | `mat.parse_error` | `<reference> cannot be parsed (<what was wrong>); <what follows>`           |
 
 `<what follows>` says what the stage does with the file. From `classify_file` and `name_file`: `it is left out of folder listings and API pages.` From `parse_file`: `it is documented without content.` So a build and `scmd apidoc` report a file that cannot be read with one text and one subtype.
 
@@ -241,11 +241,11 @@ On `big-update`, only a file that could not be read was caught at the index stag
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-FAULT-06 | A file that cannot be read gives one `mat.parse_error`, is documented without content, and the build completes. | Changes: the warning comes from the index stage and ends `it is left out of folder listings and API pages.`, and with CHF-22 (ready) it has the file as its location. The directive that names the file still documents it without content. |
-| CH-FTYPE-01 to 06 | A second file type, `.mlapp`, with an object type of its own, is indexed, named and parsed through the contract. | Changes with FT1-R8 (ready): a file type other than `.m` no longer gets `.m` behaviour, because naming and classification are its own `name` and `classify`. |
-| CH-FTYPE-05 | A malformed file gives one `mat.parse_error` and is documented without content. | Changes with CHF-22 (ready): the warning has a location, and it is worded by the file type, without Python exception names. |
-| CH-FAULT-01 | A whole corpus of project files goes through the three guarded calls with exactly the pinned warnings. | As pinned. |
+| Scenario          | What it shows of this module                                                                                     | Status                                                                                                                                                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-FAULT-06       | A file that cannot be read gives one `mat.parse_error`, is documented without content, and the build completes.  | Changes: the warning comes from the index stage and ends `it is left out of folder listings and API pages.`, and with CHF-22 (ready) it has the file as its location. The directive that names the file still documents it without content. |
+| CH-FTYPE-01 to 06 | A second file type, `.mlapp`, with an object type of its own, is indexed, named and parsed through the contract. | Changes with FT1-R8 (ready): a file type other than `.m` no longer gets `.m` behaviour, because naming and classification are its own `name` and `classify`.                                                                                |
+| CH-FTYPE-05       | A malformed file gives one `mat.parse_error` and is documented without content.                                  | Changes with CHF-22 (ready): the warning has a location, and it is worded by the file type, without Python exception names.                                                                                                                 |
+| CH-FAULT-01       | A whole corpus of project files goes through the three guarded calls with exactly the pinned warnings.           | As pinned.                                                                                                                                                                                                                                  |
 
 No scenario covers an exception inside a file type, a wrong value from one, or a `FileTypeError`. The made-up file type of the test suite does (module map, section 3, "The proof"), with unit tests of the guard.

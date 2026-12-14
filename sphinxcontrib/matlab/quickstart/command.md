@@ -31,15 +31,15 @@ Runs `scmd quickstart` with the arguments `argv` and returns the exit code. `pro
 scmd quickstart [-h] [-V] [-o DOCS] [-q] [-n] [-a FILE] [-f] [ROOT]
 ```
 
-| Argument | Meaning |
-|---|---|
-| `ROOT` | the **project root**; default: the working folder |
+| Argument                       | Meaning                                                                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `ROOT`                         | the **project root**; default: the working folder                                                                       |
 | `-o DOCS`, `--output-dir DOCS` | the docs folder: the Sphinx source folder to write, inside `ROOT`; relative to the working folder; default: `ROOT/docs` |
-| `-q`, `--quiet` | ask nothing: the answers file, then the defaults; nothing is read from stdin |
-| `-n`, `--dry-run` | write nothing; print what would be written and the report |
-| `-a FILE`, `--answers FILE` | the answers of a TOML file; ask only for the others |
-| `-f`, `--force` | when `DOCS/conf.py` exists, write the command's own files again |
-| `-V`, `--version` | from `command.add_version_flag` |
+| `-q`, `--quiet`                | ask nothing: the answers file, then the defaults; nothing is read from stdin                                            |
+| `-n`, `--dry-run`              | write nothing; print what would be written and the report                                                               |
+| `-a FILE`, `--answers FILE`    | the answers of a TOML file; ask only for the others                                                                     |
+| `-f`, `--force`                | when `DOCS/conf.py` exists, write the command's own files again                                                         |
+| `-V`, `--version`              | from `command.add_version_flag`                                                                                         |
 
 No abbreviation of an option is taken. A path given as an option is relative to the working folder; a path typed at a prompt is relative to `ROOT`.
 
@@ -47,20 +47,20 @@ No abbreviation of an option is taken. A path given as an option is relative to 
 
 Twelve answers, in this order. Each comes from the answers file when it has the key, else from its question, else (with `--quiet`) from its default.
 
-| Key | Question | Default | Value |
-|---|---|---|---|
-| `project` | `Project name` | the name of the `ROOT` folder | a text that is not blank |
-| `author` | `Author names` | `GitState.author`, else `The <project> authors` | a text that is not blank |
-| `matlab_version` | `MATLAB release the code targets` | `Facts.version` | what `detect.matlab_version` accepts |
-| `group` | `API pages per namespace or per folder` | `namespace` | one of `apidoc.pages.GROUPS` |
-| `theme` | `HTML theme` | `detect.suggested_theme`: `furo`, or `shibuya` for a project with more than 1,000 files | a text that is not blank |
-| `exclude` | `Folders and files not to document (patterns relative to ROOT, comma-separated)` | none | a list of patterns that `walk.normalize_pattern` accepts |
-| `markdown` | `Markdown pages with MyST` | `Facts.myst` | true or false |
-| `sidecars` | `Markdown notes next to the code as API pages (<n> found)` | true when `<n>` is not 0 | true or false |
-| `make` | `Make files through uv or plain` | `uv` in a uv project, else `plain` | `uv` or `plain` |
-| `guide` | `A build guide for contributors (BUILDING_DOCS.md)` | true | true or false |
-| `api_pages` | `API pages committed, or generated before each build` | `commit` | `commit` or `generate` |
-| `napoleon_custom_sections` | `Use these napoleon_custom_sections` | `Headings.sections` | a list of headings and `[heading, style]` pairs |
+| Key                        | Question                                                                         | Default                                                                                 | Value                                                    |
+| -------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `project`                  | `Project name`                                                                   | the name of the `ROOT` folder                                                           | a text that is not blank                                 |
+| `author`                   | `Author names`                                                                   | `GitState.author`, else `The <project> authors`                                         | a text that is not blank                                 |
+| `matlab_version`           | `MATLAB release the code targets`                                                | `Facts.version`                                                                         | what `detect.matlab_version` accepts                     |
+| `group`                    | `API pages per namespace or per folder`                                          | `namespace`                                                                             | one of `apidoc.pages.GROUPS`                             |
+| `theme`                    | `HTML theme`                                                                     | `detect.suggested_theme`: `furo`, or `shibuya` for a project with more than 1,000 files | a text that is not blank                                 |
+| `exclude`                  | `Folders and files not to document (patterns relative to ROOT, comma-separated)` | none                                                                                    | a list of patterns that `walk.normalize_pattern` accepts |
+| `markdown`                 | `Markdown pages with MyST`                                                       | `Facts.myst`                                                                            | true or false                                            |
+| `sidecars`                 | `Markdown notes next to the code as API pages (<n> found)`                       | true when `<n>` is not 0                                                                | true or false                                            |
+| `make`                     | `Make files through uv or plain`                                                 | `uv` in a uv project, else `plain`                                                      | `uv` or `plain`                                          |
+| `guide`                    | `A build guide for contributors (BUILDING_DOCS.md)`                              | true                                                                                    | true or false                                            |
+| `api_pages`                | `API pages committed, or generated before each build`                            | `commit`                                                                                | `commit` or `generate`                                   |
+| `napoleon_custom_sections` | `Use these napoleon_custom_sections`                                             | `Headings.sections`                                                                     | a list of headings and `[heading, style]` pairs          |
 
 - A question is printed as `> <question> [<default>]: `, and the reply is read from stdin. An empty reply is the default. A reply that the check refuses prints `* <message>` and the question again.
 - A true or false default is shown as `Y/n` or `y/N`, and the reply is `y`, `yes`, `n` or `no` in any letter case. A list is shown joined with `, `, or as `none`, and typed with commas.
@@ -93,14 +93,14 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 
 **The docs dependencies.** `write.requirements(theme, markdown, Facts.install)` gives them, and `write.uv_commands` the commands.
 
-| Case | What happens |
-|---|---|
+| Case                                                     | What happens                                                                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | a uv project, in a git work tree, `uv` found, no dry run | each command is printed as `Running <command>` and run with `write.run_uv`; a status other than 0 ends the run |
-| a uv project, in a dry run | `Would run:` and the commands; nothing is run |
-| a uv project outside a git work tree | `Not in a git repository; run:` and the commands |
-| a uv project, `uv` not found | `uv was not found; run:` and the commands |
-| no uv project, `make` is `uv` | `Install the docs dependencies:`, then `uv init --bare` when there is no `pyproject.toml`, then the commands |
-| no uv project, `make` is `plain` | `Install the docs dependencies:` and `write.install_lines` |
+| a uv project, in a dry run                               | `Would run:` and the commands; nothing is run                                                                  |
+| a uv project outside a git work tree                     | `Not in a git repository; run:` and the commands                                                               |
+| a uv project, `uv` not found                             | `uv was not found; run:` and the commands                                                                      |
+| no uv project, `make` is `uv`                            | `Install the docs dependencies:`, then `uv init --bare` when there is no `pyproject.toml`, then the commands   |
+| no uv project, `make` is `plain`                         | `Install the docs dependencies:` and `write.install_lines`                                                     |
 
 A command is printed as `write.shell` gives it, and every line below a header is indented by two spaces. `uv add` runs only in a git work tree because step 4 has then shown that `git restore` undoes exactly what the run changes.
 
@@ -108,18 +108,18 @@ A command is printed as `write.shell` gives it, and every line below a header is
 
 On stdout, in this order, between the questions. `<docs>` is the docs folder relative to `ROOT`. Every path is printed with `/` on every system.
 
-| Line | When |
-|---|---|
-| the lines of the docs dependencies | step 8.4 |
-| `Adding to <file>: <line>` | each line added to `.gitignore` and `.gitattributes` |
-| `Would add to <file>: <line>` | the same in a dry run |
-| `Not in a git repository; add to <file>: <line>` | the same outside a git work tree |
-| `Creating file <docs>/<name>.` | each of `Written.created`, then |
-| `Updating file <docs>/<name>.` | each of `Written.updated` |
-| `Would create file`, `Would update file` | the same two in a dry run |
-| `Writing <n> API page(s) in <docs>/API.` | `<n>` pages of `Result.created` and `Result.updated`, when not 0; `Would write` in a dry run |
-| the report | always |
-| `<mode><files> in <docs>, <pages>; <indexed> indexed, <warnings>, <seconds> s.` | last, once |
+| Line                                                                            | When                                                                                         |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| the lines of the docs dependencies                                              | step 8.4                                                                                     |
+| `Adding to <file>: <line>`                                                      | each line added to `.gitignore` and `.gitattributes`                                         |
+| `Would add to <file>: <line>`                                                   | the same in a dry run                                                                        |
+| `Not in a git repository; add to <file>: <line>`                                | the same outside a git work tree                                                             |
+| `Creating file <docs>/<name>.`                                                  | each of `Written.created`, then                                                              |
+| `Updating file <docs>/<name>.`                                                  | each of `Written.updated`                                                                    |
+| `Would create file`, `Would update file`                                        | the same two in a dry run                                                                    |
+| `Writing <n> API page(s) in <docs>/API.`                                        | `<n>` pages of `Result.created` and `Result.updated`, when not 0; `Would write` in a dry run |
+| the report                                                                      | always                                                                                       |
+| `<mode><files> in <docs>, <pages>; <indexed> indexed, <warnings>, <seconds> s.` | last, once                                                                                   |
 
 - `<mode>` is `Dry run: ` in a dry run, else empty.
 - `<files>`, `<pages>`, `<indexed>` and `<warnings>` are `command.counted` of the files created and updated (`file`), of `Result.pages` (`API page`), of the files of the index (`file`) and of `WarningCount.count` (`warning`). A file that cannot be read is indexed.
@@ -127,11 +127,11 @@ On stdout, in this order, between the questions. `<docs>` is the docs folder rel
 
 On stderr: the warnings, as `command.count_warnings` prints them, and an error line.
 
-| Exit code | When |
-|---|---|
-| `command.EXIT_OK` | the run completed, with or without warnings, also a dry run |
-| `command.EXIT_PROBLEMS` | `uv add` failed; a file could not be written; the run was interrupted |
-| `command.EXIT_USAGE` | a bad command line; a stop of steps 1 to 4, of a bad answer, or of step 7. Nothing was written. |
+| Exit code               | When                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `command.EXIT_OK`       | the run completed, with or without warnings, also a dry run                                     |
+| `command.EXIT_PROBLEMS` | `uv add` failed; a file could not be written; the run was interrupted                           |
+| `command.EXIT_USAGE`    | a bad command line; a stop of steps 1 to 4, of a bad answer, or of step 7. Nothing was written. |
 
 ## Invariants
 
@@ -154,34 +154,34 @@ On stderr: the warnings, as `command.count_warnings` prints them, and an error l
 
 Each error is one `<prog>: error: <message>` line on stderr, through `command.fail`.
 
-| Condition | Message | Exit code |
-|---|---|---|
-| `ROOT` is no folder | `ROOT '<ROOT>' is not a folder.` | 2 |
-| the answers file cannot be read | `--answers <FILE>: <the system's message>.` | 2 |
-| it is no TOML | `--answers <FILE>: <tomllib's message>.` | 2 |
-| it has other keys | `--answers <FILE>: unknown keys <keys>; the keys are <the twelve keys>.` | 2 |
-| a value of it is refused | `--answers <FILE>: <message of the check>` | 2 |
-| the file says `sidecars = true` and `markdown` is false | `sidecars = true needs markdown = true.` | 2 |
-| the docs folder is not below `ROOT` | `-o <absolute docs folder>: the Sphinx source folder must be inside ROOT.` | 2 |
-| the docs folder is in use, with `--quiet` | `<docs> is in use: it has files but no conf.py. Choose another folder with -o.` | 2 |
-| `<docs>/conf.py` exists, without `--force` | `<docs>/conf.py exists, so nothing is written (--force rewrites the files scmd quickstart writes).` | 2 |
-| uncommitted changes | `<files> has uncommitted changes: commit or stash them first, so that git restore undoes exactly the edits of scmd quickstart.`, with `have` for several files, joined with `, ` | 2 |
-| a `path` of `.gitmodules` is no pattern | `.gitmodules: <message of walk.PatternError>` | 2 |
-| `config.table` raises `FileTypeError` | its text | 2 |
-| `uv add` exits with another status than 0 | `<command> failed:`, a line break and the program's output | 1 |
-| a file cannot be written (`OSError`) | `cannot write <path> (<the system's message>).` | 1 |
-| Ctrl+C, or the end of input at a question | no error line: an empty line and `[Interrupted.]` on stdout | 1 |
+| Condition                                               | Message                                                                                                                                                                          | Exit code |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `ROOT` is no folder                                     | `ROOT '<ROOT>' is not a folder.`                                                                                                                                                 | 2         |
+| the answers file cannot be read                         | `--answers <FILE>: <the system's message>.`                                                                                                                                      | 2         |
+| it is no TOML                                           | `--answers <FILE>: <tomllib's message>.`                                                                                                                                         | 2         |
+| it has other keys                                       | `--answers <FILE>: unknown keys <keys>; the keys are <the twelve keys>.`                                                                                                         | 2         |
+| a value of it is refused                                | `--answers <FILE>: <message of the check>`                                                                                                                                       | 2         |
+| the file says `sidecars = true` and `markdown` is false | `sidecars = true needs markdown = true.`                                                                                                                                         | 2         |
+| the docs folder is not below `ROOT`                     | `-o <absolute docs folder>: the Sphinx source folder must be inside ROOT.`                                                                                                       | 2         |
+| the docs folder is in use, with `--quiet`               | `<docs> is in use: it has files but no conf.py. Choose another folder with -o.`                                                                                                  | 2         |
+| `<docs>/conf.py` exists, without `--force`              | `<docs>/conf.py exists, so nothing is written (--force rewrites the files scmd quickstart writes).`                                                                              | 2         |
+| uncommitted changes                                     | `<files> has uncommitted changes: commit or stash them first, so that git restore undoes exactly the edits of scmd quickstart.`, with `have` for several files, joined with `, ` | 2         |
+| a `path` of `.gitmodules` is no pattern                 | `.gitmodules: <message of walk.PatternError>`                                                                                                                                    | 2         |
+| `config.table` raises `FileTypeError`                   | its text                                                                                                                                                                         | 2         |
+| `uv add` exits with another status than 0               | `<command> failed:`, a line break and the program's output                                                                                                                       | 1         |
+| a file cannot be written (`OSError`)                    | `cannot write <path> (<the system's message>).`                                                                                                                                  | 1         |
+| Ctrl+C, or the end of input at a question               | no error line: an empty line and `[Interrupted.]` on stdout                                                                                                                      | 1         |
 
 The messages of the checks, printed after `--answers <FILE>: ` or after `* ` at a prompt:
 
-| Answer | Message |
-|---|---|
-| `markdown`, `sidecars`, `guide` | `<key> must be true or false, not <repr>.`; at a prompt `Answer y or n.` |
-| `group`, `make`, `api_pages` | `<key> must be '<a>' or '<b>', not <repr>.` |
-| `project`, `author`, `theme`, `matlab_version` | `<key> must be a text, not <repr>.` |
-| `matlab_version` | `matlab_version ` and `naming`'s message: `must look like 'R2026a' or 'R2025b'; got <repr>.`, `<version> is older than the oldest supported release R2024a.` |
-| `exclude` | `exclude must be a list of glob patterns.`; `exclude: ` and the message of `walk.PatternError` |
-| `napoleon_custom_sections` | `<key> must be a list, not <repr>.`; `<key> must be a list of headings and [heading, style] pairs, not <repr>.` |
+| Answer                                         | Message                                                                                                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `markdown`, `sidecars`, `guide`                | `<key> must be true or false, not <repr>.`; at a prompt `Answer y or n.`                                                                                     |
+| `group`, `make`, `api_pages`                   | `<key> must be '<a>' or '<b>', not <repr>.`                                                                                                                  |
+| `project`, `author`, `theme`, `matlab_version` | `<key> must be a text, not <repr>.`                                                                                                                          |
+| `matlab_version`                               | `matlab_version ` and `naming`'s message: `must look like 'R2026a' or 'R2025b'; got <repr>.`, `<version> is older than the oldest supported release R2024a.` |
+| `exclude`                                      | `exclude must be a list of glob patterns.`; `exclude: ` and the message of `walk.PatternError`                                                               |
+| `napoleon_custom_sections`                     | `<key> must be a list, not <repr>.`; `<key> must be a list of headings and [heading, style] pairs, not <repr>.`                                              |
 
 Three rows differ from `big-update`, where a bad submodule path, a `FileTypeError` and a file that cannot be written ended in a Python traceback; no scenario pins them. The codes follow `command.md`: 2 when nothing was written, 1 when the work failed. After a failed `uv add` or a failed write, what was written before stays.
 
@@ -189,13 +189,13 @@ The module words no warning. It passes on, in this order: the warnings of the in
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-QSTART-01 | `-q -a FILE` outside a git work tree: the `pip install` line, the two lines for git only printed, six `Creating file` lines, `Writing 3 API pages in docs/API.`, the report, the summary, exit code 0; nine new files, all below `docs`. | Changes: the commented `matlab_external_names` lines of the `conf.py` that is written (`write.md`). Stdout, the exit code and the list of files are as pinned. |
-| CH-QSTART-02 | `-n`: the same with `Would` lines and `Dry run: `, and no file. | As pinned. |
-| CH-QSTART-03 | A docs folder in use with `-q`: one error line, exit code 2. A `conf.py` without `-f`: one error line, exit code 2, nothing changed. With `-f`: `Updating file docs/index.rst.`, no line about API pages, `1 file in docs, 3 API pages`, and the user's own file stays. | As pinned. |
-| CH-QSTART-04 | Warnings on stderr, counted in the summary, exit code 0. | Changes with CHF-45 (ready): the file that is no zip container gives one `mat.parse_error` of the index stage, with its location (CHF-22), before the two `[scmd apidoc]` warnings; the summary says `3 warnings`. The report changes as `report.md` says. `thing` stays in both the report and the warning (FT1-R8). |
-| CH-QSTART-05 | The folder that a run wrote builds with `-n` and no warning. | As pinned. |
-| CH-QSTART-06 | Two files without read permission. | Changes with CHF-45 and CHF-46 (ready): each gives the index stage's `mat.parse_error` (`... cannot be read (Permission denied); it is left out of folder listings and API pages.`), with its location, in place of one `[scmd apidoc]` warning for the `.m` file alone; the warning for `helper` follows; the summary says `3 warnings`. |
+| Scenario     | What it shows of this module                                                                                                                                                                                                                                            | Status                                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-QSTART-01 | `-q -a FILE` outside a git work tree: the `pip install` line, the two lines for git only printed, six `Creating file` lines, `Writing 3 API pages in docs/API.`, the report, the summary, exit code 0; nine new files, all below `docs`.                                | Changes: the commented `matlab_external_names` lines of the `conf.py` that is written (`write.md`). Stdout, the exit code and the list of files are as pinned.                                                                                                                                                                            |
+| CH-QSTART-02 | `-n`: the same with `Would` lines and `Dry run: `, and no file.                                                                                                                                                                                                         | As pinned.                                                                                                                                                                                                                                                                                                                                |
+| CH-QSTART-03 | A docs folder in use with `-q`: one error line, exit code 2. A `conf.py` without `-f`: one error line, exit code 2, nothing changed. With `-f`: `Updating file docs/index.rst.`, no line about API pages, `1 file in docs, 3 API pages`, and the user's own file stays. | As pinned.                                                                                                                                                                                                                                                                                                                                |
+| CH-QSTART-04 | Warnings on stderr, counted in the summary, exit code 0.                                                                                                                                                                                                                | Changes with CHF-45 (ready): the file that is no zip container gives one `mat.parse_error` of the index stage, with its location (CHF-22), before the two `[scmd apidoc]` warnings; the summary says `3 warnings`. The report changes as `report.md` says. `thing` stays in both the report and the warning (FT1-R8).                     |
+| CH-QSTART-05 | The folder that a run wrote builds with `-n` and no warning.                                                                                                                                                                                                            | As pinned.                                                                                                                                                                                                                                                                                                                                |
+| CH-QSTART-06 | Two files without read permission.                                                                                                                                                                                                                                      | Changes with CHF-45 and CHF-46 (ready): each gives the index stage's `mat.parse_error` (`... cannot be read (Permission denied); it is left out of folder listings and API pages.`), with its location, in place of one `[scmd apidoc]` warning for the `.m` file alone; the warning for `helper` follows; the summary says `3 warnings`. |
 
 No scenario covers a question and its replies, a saved answers file, a bad answers file, the docs folder asked for again, `-o`, uncommitted changes, a uv project, a failing `uv add`, the lines added to `.gitignore` and `.gitattributes` in a git work tree, an interrupt, the end of input at the save question, or a project with more than `detect.LARGE_PROJECT_FILES` files. Unit tests cover them with replies queued for `input`, a temporary git repository and a made-up `uv`, as `tests/test_quickstart.py` does on `big-update`; one test runs `scmd apidoc --check` on the folder a run wrote.

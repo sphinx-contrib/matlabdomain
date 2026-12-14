@@ -30,30 +30,30 @@ SUBTYPE: str  # "api_check"
 
 `RULES` holds the rule names in report order. Every rule takes every severity, so `"warning"` is a severity of every rule.
 
-| Rule | Default | Checked on | Passes when |
-|---|---|---|---|
-| `description` | error | `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject` | `help_text.summary` of its help text is not empty |
-| `method-description` | error | `Method` | the same |
-| `property-description` | warning | `Property` | its help text is not empty |
-| `event-description` | warning | `Event` | its help text is not empty |
-| `inputs` | error | `FunctionObject`, `Method` | it has no inputs, or the help text has an inputs section, or every input has a comment |
-| `outputs` | error | `FunctionObject`, `Method` | the same for the outputs and the outputs section |
-| `name-value` | error | `FunctionObject`, `Method` | the same for the name-value arguments and the name-value section |
-| `example` | warning | `FunctionObject`, `ClassObject`, `ScriptObject` | the help text has an example section, or a line `.. rubric::` followed by `Example`, `Examples` or `Usage` in any case |
-| `method-example` | warning | `Method`, except a constructor | the same |
-| `sidecar-documented` | error | a sidecar doc | a `mat:autosidecar` renders it on a page that is the root document, that a toctree includes, or that is an orphan |
-| `sidecar-links` | error | a sidecar doc | the builder found no missing link target and no missing image in it |
+| Rule                   | Default | Checked on                                                    | Passes when                                                                                                            |
+| ---------------------- | ------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `description`          | error   | `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject` | `help_text.summary` of its help text is not empty                                                                      |
+| `method-description`   | error   | `Method`                                                      | the same                                                                                                               |
+| `property-description` | warning | `Property`                                                    | its help text is not empty                                                                                             |
+| `event-description`    | warning | `Event`                                                       | its help text is not empty                                                                                             |
+| `inputs`               | error   | `FunctionObject`, `Method`                                    | it has no inputs, or the help text has an inputs section, or every input has a comment                                 |
+| `outputs`              | error   | `FunctionObject`, `Method`                                    | the same for the outputs and the outputs section                                                                       |
+| `name-value`           | error   | `FunctionObject`, `Method`                                    | the same for the name-value arguments and the name-value section                                                       |
+| `example`              | warning | `FunctionObject`, `ClassObject`, `ScriptObject`               | the help text has an example section, or a line `.. rubric::` followed by `Example`, `Examples` or `Usage` in any case |
+| `method-example`       | warning | `Method`, except a constructor                                | the same                                                                                                               |
+| `sidecar-documented`   | error   | a sidecar doc                                                 | a `mat:autosidecar` renders it on a page that is the root document, that a toctree includes, or that is an orphan      |
+| `sidecar-links`        | error   | a sidecar doc                                                 | the builder found no missing link target and no missing image in it                                                    |
 
 - **Severities.** `error`: a finding is reported as an error and the check fails. `warning`: a finding is reported as a warning and does not fail the check. `ignore`: the rule gives no finding; its objects are still counted as checked.
 - **Inputs, outputs, name-value arguments.** They are read from `model.Signature`. A name-value argument is a field of an input (`Argument.fields`), named as written (`opts.Mode`). The inputs are the other entries of `inputs` whose name is not `~`; `varargin` counts. The outputs are all of `outputs`; `varargout` counts. For a method that is neither static nor a constructor, the first input is the object and is left out. A constructor has no outputs to check. A comment is `Argument.help_text` that is not empty.
 - **Sections.** Whether a help text has a section is `help_text.has_section(text, labels, names)`. `labels` are the regular expressions of the section in effect; `names` are the lower-case names of all inputs and outputs of the object, and empty for the example section. A space in a label below stands for any run of white space.
 
-| Section | Built-in labels |
-|---|---|
-| `inputs` | `inputs?(?:\(s\))?`, `input (?:arguments?\|parameters?)`, `arguments?`, `param(?:eter)?s?`, `required (?:inputs?\|arguments?)`, `optional (?:inputs?\|arguments?\|parameters?)`, `input arguments? \(name[-/\s]?value arguments?\)` |
-| `outputs` | `outputs?(?:\(s\))?`, `output (?:arguments?\|parameters?)`, `returns?`, `return (?:values?\|arguments?)` |
-| `name-value` | `options?`, `optional (?:inputs?\|arguments?\|parameters?)`, `(?:optional )?name[-/\s]?value (?:arguments?\|pairs?\|pair arguments?\|parameters?\|options?)`, `input arguments? \(name[-/\s]?value arguments?\)` |
-| `example` | `examples?(?:\(s\))?(?:[ \t]+\d+)?`, `usage`, `example usage`, `usage examples?(?:\(s\))?` |
+| Section      | Built-in labels                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inputs`     | `inputs?(?:\(s\))?`, `input (?:arguments?\|parameters?)`, `arguments?`, `param(?:eter)?s?`, `required (?:inputs?\|arguments?)`, `optional (?:inputs?\|arguments?\|parameters?)`, `input arguments? \(name[-/\s]?value arguments?\)` |
+| `outputs`    | `outputs?(?:\(s\))?`, `output (?:arguments?\|parameters?)`, `returns?`, `return (?:values?\|arguments?)`                                                                                                                            |
+| `name-value` | `options?`, `optional (?:inputs?\|arguments?\|parameters?)`, `(?:optional )?name[-/\s]?value (?:arguments?\|pairs?\|pair arguments?\|parameters?\|options?)`, `input arguments? \(name[-/\s]?value arguments?\)`                    |
+| `example`    | `examples?(?:\(s\))?(?:[ \t]+\d+)?`, `usage`, `example usage`, `usage examples?(?:\(s\))?`                                                                                                                                          |
 
 ### The config
 
@@ -309,15 +309,15 @@ One line for each unmatched entry, with `ignored` when `ignore_unmatched` is tru
 
 `json()`, the content of `REPORT_JSON`: `json.dumps` with `indent=2` and a line break at the end. It holds no path, so it is the same on every system. Keys are in this order.
 
-| Key | Value | Its keys come from |
-|---|---|---|
-| `summary.rules` | rule to the severity in effect | `RULES` |
-| `summary.checked` | column key to count | the columns above: `ObjectType.name`, and `PROPERTY` |
-| `summary.not_checked` | reason to count | the five constants; `ObjectType.name` for an object type without rules |
-| `summary.findings` | rule to `{"error": n, "warning": n}` | `RULES` |
-| `summary.errors`, `summary.warnings` | the totals | |
-| `summary.selection` | only with a selection: `entries`, `selected`, `unmatched` (a list of `{"entry", "reason"}`), `ignore_unmatched` | `Selection` |
-| `findings` | a list of `{"reference", "name", "kind", "rule", "severity", "line", "message"}` | `Finding`: `kind` is `group`, `name` the MATLAB name or `null`, `line` a number or `null` |
+| Key                                  | Value                                                                                                           | Its keys come from                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `summary.rules`                      | rule to the severity in effect                                                                                  | `RULES`                                                                                   |
+| `summary.checked`                    | column key to count                                                                                             | the columns above: `ObjectType.name`, and `PROPERTY`                                      |
+| `summary.not_checked`                | reason to count                                                                                                 | the five constants; `ObjectType.name` for an object type without rules                    |
+| `summary.findings`                   | rule to `{"error": n, "warning": n}`                                                                            | `RULES`                                                                                   |
+| `summary.errors`, `summary.warnings` | the totals                                                                                                      |                                                                                           |
+| `summary.selection`                  | only with a selection: `entries`, `selected`, `unmatched` (a list of `{"entry", "reason"}`), `ignore_unmatched` | `Selection`                                                                               |
+| `findings`                           | a list of `{"reference", "name", "kind", "rule", "severity", "line", "message"}`                                | `Finding`: `kind` is `group`, `name` the MATLAB name or `null`, `line` a number or `null` |
 
 The JSON of a project is the one `big-update` writes: `property` stays the key of properties, although the object type is named `attribute`. Two things add to it: an `UNREADABLE_FOLDER` raises `unreadable`, and a file type whose object class has no rules adds a key to `not_checked`. No file type of 1.0 does.
 
@@ -339,53 +339,53 @@ The JSON of a project is the one `big-update` writes: `property` stays the key o
 
 Exceptions. Each is a fault of the caller, not of a project.
 
-| Condition | Type | Message |
-|---|---|---|
-| `settings` on a config with a message | `ValueError` | the first message |
-| `check_file` with `owner`, and no member of it has the file | `ValueError` | `<reference> is no method file of the class given.` |
-| `report`: an outcome counts under a key that is no column, or names an object type that is not in `object_types` | `ValueError` | `'<key>' is no object type of this check.` |
-| `report`: an object type without rules is named like a reason | `ValueError` | `The object type '<name>' has the name of a reason.` |
+| Condition                                                                                                        | Type         | Message                                              |
+| ---------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------- |
+| `settings` on a config with a message                                                                            | `ValueError` | the first message                                    |
+| `check_file` with `owner`, and no member of it has the file                                                      | `ValueError` | `<reference> is no method file of the class given.`  |
+| `report`: an outcome counts under a key that is no column, or names an object type that is not in `object_types` | `ValueError` | `'<key>' is no object type of this check.`           |
+| `report`: an object type without rules is named like a reason                                                    | `ValueError` | `The object type '<name>' has the name of a reason.` |
 
 Config messages, as data. The builder passes each through `config.bad_value`, which raises `ConfigError` in the API check and returns a `mat.config` warning in any other build.
 
-| Setting | Condition | Message |
-|---|---|---|
-| `matlab_api_check_rules` | a key that is no rule | `matlab_api_check_rules: unknown rule <repr>; the rules are <RULES joined with ", ">.` |
-| | a value that is no severity | `matlab_api_check_rules: the severity of <repr of rule> must be error, warning, ignore, not <repr>.` |
-| `matlab_api_check_section_labels` | a key that is no section | `matlab_api_check_section_labels: unknown section <repr>; the sections are inputs, outputs, name-value, example.` |
-| | a value that is a `str`, or no list or tuple | `matlab_api_check_section_labels[<repr of section>] must be a list of labels.` |
-| | a label that is no `str`, is blank or has a `:` | `matlab_api_check_section_labels[<repr of section>]: <repr> is not a label (text without ':').` |
+| Setting                           | Condition                                       | Message                                                                                                           |
+| --------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `matlab_api_check_rules`          | a key that is no rule                           | `matlab_api_check_rules: unknown rule <repr>; the rules are <RULES joined with ", ">.`                            |
+|                                   | a value that is no severity                     | `matlab_api_check_rules: the severity of <repr of rule> must be error, warning, ignore, not <repr>.`              |
+| `matlab_api_check_section_labels` | a key that is no section                        | `matlab_api_check_section_labels: unknown section <repr>; the sections are inputs, outputs, name-value, example.` |
+|                                   | a value that is a `str`, or no list or tuple    | `matlab_api_check_section_labels[<repr of section>] must be a list of labels.`                                    |
+|                                   | a label that is no `str`, is blank or has a `:` | `matlab_api_check_section_labels[<repr of section>]: <repr> is not a label (text without ':').`                   |
 
 Findings, as `Finding`. Reported by the builder with the subtype `mat.api_check`, as an error or a warning by severity, at `path` and `line`. A finding without a line has the file as its location (CHF-22, ready); on `big-update` it had none.
 
-| Rule | Message |
-|---|---|
-| `description`, `method-description` | `has no description: its help is empty or starts with a blank line` |
-| `property-description`, `event-description` | `has no description: no comment above, after or below it` |
-| `inputs`, `outputs`, `name-value` | `has no <section> section in its help (such as "<heading>"), and these <what> have no arguments-block comment: <names>` |
-| the same, when the section has no label | `has no arguments-block comment for these <what>: <names> (matlab_api_check_section_labels accepts no <section> section)` |
-| `example`, `method-example` | `has no example section in its help (such as "<heading>")` |
-| the same, when the section has no label | `has no example section in its help (such as ".. rubric:: Example")` |
-| `sidecar-documented`, no page | `is not rendered by a mat:autosidecar directive` |
-| `sidecar-documented`, pages | `is rendered in <page names, sorted, joined with ", ">, which no toctree includes` |
-| `sidecar-links`, a link or download | `links to a missing file: <target>` |
-| `sidecar-links`, an image | `shows a missing image: <target>` |
+| Rule                                        | Message                                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `description`, `method-description`         | `has no description: its help is empty or starts with a blank line`                                                       |
+| `property-description`, `event-description` | `has no description: no comment above, after or below it`                                                                 |
+| `inputs`, `outputs`, `name-value`           | `has no <section> section in its help (such as "<heading>"), and these <what> have no arguments-block comment: <names>`   |
+| the same, when the section has no label     | `has no arguments-block comment for these <what>: <names> (matlab_api_check_section_labels accepts no <section> section)` |
+| `example`, `method-example`                 | `has no example section in its help (such as "<heading>")`                                                                |
+| the same, when the section has no label     | `has no example section in its help (such as ".. rubric:: Example")`                                                      |
+| `sidecar-documented`, no page               | `is not rendered by a mat:autosidecar directive`                                                                          |
+| `sidecar-documented`, pages                 | `is rendered in <page names, sorted, joined with ", ">, which no toctree includes`                                        |
+| `sidecar-links`, a link or download         | `links to a missing file: <target>`                                                                                       |
+| `sidecar-links`, an image                   | `shows a missing image: <target>`                                                                                         |
 
 `<section>` is the section's name, `<heading>` its heading in `Settings.headings`, `<what>` is `inputs`, `outputs` or `name-value arguments`, and `<names>` are the names without a comment, in declaration order, joined with `, `. The two rows for a section without a label are new with CHF-42; the other texts are `big-update`'s.
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-APICHECK-01 | Both reports of the worked example: the findings in order, a method file reported by its own reference with the method's MATLAB name, a private-folder function checked, the counts with `1 apps` and `1 hidden`, the whole JSON. | As pinned. |
-| CH-APICHECK-02 | Severities merged over the defaults (`ignore` gives no finding, no error left: `failed` is false); ignore patterns on files and on members; a member that is not public is not counted; an ignored class counts once. | As pinned. |
-| CH-APICHECK-03 | The selection lines, the unmatched entries with their reasons, `ignored` with `matlab_api_check_ignore_unmatched`, an empty selection, and the section labels replaced or extended. | Changes with CHF-42 (ready): with the labels of the scenario a finding suggests `"Beispiel:"` for the example section, and the name-value finding has the text for a section without a label. The other cases are as pinned. |
-| CH-APICHECK-04 | Two `.mlapp` files counted as not parsed; a passing file. | Changes with CHF-45 (ready): the file that is no zip has no classification, which is rule 5 of `before_parse`; the count is still 2. Changes with CHF-24 (ready): the invalid `classdef` file is a `ClassObject`, so it is counted under classes and gets the rules of a class. |
-| CH-APICHECK-05 | `failed` for error findings, for warning findings only and for none. | As pinned. `-W` and Sphinx's last lines are the builder's (CHF-43, wontfix). |
-| CH-APICHECK-06 | A file and a folder that cannot be read. | Changes with CHF-44 (ready): the folder is counted, so the report says `2 unreadable`, and `failed` is true: exit status 1. |
-| CH-CONFIG-10 | The message for the unknown rule `nope`, which an HTML build prints as one `mat.config` warning. | As pinned. |
-| CH-SIDECAR-08 | `sidecar-links`: four findings, links before images at one line. | Changes with E2E-F5 (ready): the two findings from the included file have that file's path with its line. |
-| CH-HELP-10 | No rule looks at the links and images of a help text: one `example` finding. | As pinned. |
-| CH-INCR-07 | The findings are the same whether the pages were read in this build or not. | As pinned. |
+| Scenario       | What it shows of this module                                                                                                                                                                                                      | Status                                                                                                                                                                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-APICHECK-01 | Both reports of the worked example: the findings in order, a method file reported by its own reference with the method's MATLAB name, a private-folder function checked, the counts with `1 apps` and `1 hidden`, the whole JSON. | As pinned.                                                                                                                                                                                                                                                                      |
+| CH-APICHECK-02 | Severities merged over the defaults (`ignore` gives no finding, no error left: `failed` is false); ignore patterns on files and on members; a member that is not public is not counted; an ignored class counts once.             | As pinned.                                                                                                                                                                                                                                                                      |
+| CH-APICHECK-03 | The selection lines, the unmatched entries with their reasons, `ignored` with `matlab_api_check_ignore_unmatched`, an empty selection, and the section labels replaced or extended.                                               | Changes with CHF-42 (ready): with the labels of the scenario a finding suggests `"Beispiel:"` for the example section, and the name-value finding has the text for a section without a label. The other cases are as pinned.                                                    |
+| CH-APICHECK-04 | Two `.mlapp` files counted as not parsed; a passing file.                                                                                                                                                                         | Changes with CHF-45 (ready): the file that is no zip has no classification, which is rule 5 of `before_parse`; the count is still 2. Changes with CHF-24 (ready): the invalid `classdef` file is a `ClassObject`, so it is counted under classes and gets the rules of a class. |
+| CH-APICHECK-05 | `failed` for error findings, for warning findings only and for none.                                                                                                                                                              | As pinned. `-W` and Sphinx's last lines are the builder's (CHF-43, wontfix).                                                                                                                                                                                                    |
+| CH-APICHECK-06 | A file and a folder that cannot be read.                                                                                                                                                                                          | Changes with CHF-44 (ready): the folder is counted, so the report says `2 unreadable`, and `failed` is true: exit status 1.                                                                                                                                                     |
+| CH-CONFIG-10   | The message for the unknown rule `nope`, which an HTML build prints as one `mat.config` warning.                                                                                                                                  | As pinned.                                                                                                                                                                                                                                                                      |
+| CH-SIDECAR-08  | `sidecar-links`: four findings, links before images at one line.                                                                                                                                                                  | Changes with E2E-F5 (ready): the two findings from the included file have that file's path with its line.                                                                                                                                                                       |
+| CH-HELP-10     | No rule looks at the links and images of a help text: one `example` finding.                                                                                                                                                      | As pinned.                                                                                                                                                                                                                                                                      |
+| CH-INCR-07     | The findings are the same whether the pages were read in this build or not.                                                                                                                                                       | As pinned.                                                                                                                                                                                                                                                                      |
 
 No CH-FTYPE scenario runs the API check. An app in it is shown by CH-APICHECK-01 and CH-APICHECK-04; an object class without rules is shown by the made-up file type of the test suite, in a unit test of `before_parse` and `report`. The module arrives one PR before the builder, so until then unit tests cover all of it: a table of signatures for the three argument rules, the rows of `big-update`'s tests of the configured labels, a table of attributes for which members are checked, each row of the config messages, and `text()` and `json()` against the snapshots of the scenarios above, with the outcomes built by hand.

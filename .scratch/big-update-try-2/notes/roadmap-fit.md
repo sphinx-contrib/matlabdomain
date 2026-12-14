@@ -6,19 +6,19 @@ The subagent read the interface sections of `config`, `html_output`, `help_text`
 
 ## Each feature
 
-| Feature | Where it lands | What must change | Size |
-|---|---|---|---|
-| Simulink (`.slx`, `.mdl`) | a file type in layer 5, a page module in layer 12 | as the map's section 3 says; quickstart steps and API-check rules (flag F3) | none to small |
-| Simscape (`.ssc`, #371) | a file type and a page module | none with a parser of its own | none to small |
-| Live scripts (`.mlx`, #372) | a file type that reads a container | it needs the MATLAB code parser, which is inside the `.m` file type (A) | small |
-| `Contents.m` as a folder's description (#363) | `apidoc.pages`, `folder_documenters` | a field of `Page` beside `readme`, a template line; a listing option that shows the help file, which `folder_documenters` pins as not shown (CH-NSPACE-06) | small, an add |
-| Help text as MATLAB markup (#140) | a new module beside `sidecars`; a directive `setup()` adds | a branch in step 5 of `documenters`' `generate`; an option; three config rows (D) | small to medium |
-| Comments of `arguments` blocks written into the help text (#265) | a new `scmd` command in layer 15 | it cannot be a builder (below); `file_text.Decoded` needs to say whether the file had a BOM; a git check meets the `subprocess` contract (E) | small |
-| MATLAB releases before R2024a (#365) | `naming` | `OLDEST_VERSION`, rule rows, the text of CH-CONFIG-06 | small, data only |
-| The `matlab-help` builder (#374, #364) | a builder in layer 15 | stable addresses are on for every HTML builder (B); its builder name and rows go into `config` (C); its index step runs MATLAB (E) | small |
-| Source code of an app (#132) | inside `filetypes.mlapp` | it needs the MATLAB code parser (A) | small |
-| `properties` blocks as sections (#260) | `model`, the parser | `Property` has its block's attributes but not which block it is in, nor the block's comment: one more field | small |
-| A parser that knows the release (#366), P-code (#367) | inside the `.m` file type, or a file type | none seen | none |
+| Feature                                                          | Where it lands                                             | What must change                                                                                                                                           | Size             |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Simulink (`.slx`, `.mdl`)                                        | a file type in layer 5, a page module in layer 12          | as the map's section 3 says; quickstart steps and API-check rules (flag F3)                                                                                | none to small    |
+| Simscape (`.ssc`, #371)                                          | a file type and a page module                              | none with a parser of its own                                                                                                                              | none to small    |
+| Live scripts (`.mlx`, #372)                                      | a file type that reads a container                         | it needs the MATLAB code parser, which is inside the `.m` file type (A)                                                                                    | small            |
+| `Contents.m` as a folder's description (#363)                    | `apidoc.pages`, `folder_documenters`                       | a field of `Page` beside `readme`, a template line; a listing option that shows the help file, which `folder_documenters` pins as not shown (CH-NSPACE-06) | small, an add    |
+| Help text as MATLAB markup (#140)                                | a new module beside `sidecars`; a directive `setup()` adds | a branch in step 5 of `documenters`' `generate`; an option; three config rows (D)                                                                          | small to medium  |
+| Comments of `arguments` blocks written into the help text (#265) | a new `scmd` command in layer 15                           | it cannot be a builder (below); `file_text.Decoded` needs to say whether the file had a BOM; a git check meets the `subprocess` contract (E)               | small            |
+| MATLAB releases before R2024a (#365)                             | `naming`                                                   | `OLDEST_VERSION`, rule rows, the text of CH-CONFIG-06                                                                                                      | small, data only |
+| The `matlab-help` builder (#374, #364)                           | a builder in layer 15                                      | stable addresses are on for every HTML builder (B); its builder name and rows go into `config` (C); its index step runs MATLAB (E)                         | small            |
+| Source code of an app (#132)                                     | inside `filetypes.mlapp`                                   | it needs the MATLAB code parser (A)                                                                                                                        | small            |
+| `properties` blocks as sections (#260)                           | `model`, the parser                                        | `Property` has its block's attributes but not which block it is in, nor the block's comment: one more field                                                | small            |
+| A parser that knows the release (#366), P-code (#367)            | inside the `.m` file type, or a file type                  | none seen                                                                                                                                                  | none             |
 
 ## What is not a plain add
 

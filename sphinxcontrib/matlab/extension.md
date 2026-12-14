@@ -46,17 +46,17 @@ def setup_with(
 
 Sphinx calls the callbacks of one event by priority and, within one priority, in the order they were connected. All are connected with Sphinx's default priority, 500, unless a number is given.
 
-| Event | Connected, in this order | Why the order |
-|---|---|---|
-| `config-inited` | `config.checks(file_types)[0]`; `sidecars.exclusion(file_types)`; then the page parts' (`class_documenters.check_inherited_members`) | `sidecars` reads values that `config` has checked |
-| `builder-inited` | `config.checks(file_types)[1]`; `domain.index_stage`; `html_output`'s `builder_inited`; `api_check.builder.check_config` | the index stage needs checked values; the two others need `domain.of(env)` |
-| `env-get-outdated` | `domain.outdated`; `html_output`'s `outdated` | |
-| `env-updated` | `domain.updated` | |
-| `warn-missing-reference` | `domain.excluded_target` | |
-| `doctree-read` | `sidecars.merge_slugs` | |
-| `missing-reference` | `external`'s `resolve_missing` with priority 400; its `keep_quiet` with priority 900 | around intersphinx's own callback (500) |
-| `env-get-updated`, `html-page-context`, `html-collect-pages` | `html_output`'s `updated`, `page_context`, `collect_pages` | |
-| `build-finished` | `html_output`'s `finished`; `api_check.builder.set_status` | |
+| Event                                                        | Connected, in this order                                                                                                             | Why the order                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `config-inited`                                              | `config.checks(file_types)[0]`; `sidecars.exclusion(file_types)`; then the page parts' (`class_documenters.check_inherited_members`) | `sidecars` reads values that `config` has checked                          |
+| `builder-inited`                                             | `config.checks(file_types)[1]`; `domain.index_stage`; `html_output`'s `builder_inited`; `api_check.builder.check_config`             | the index stage needs checked values; the two others need `domain.of(env)` |
+| `env-get-outdated`                                           | `domain.outdated`; `html_output`'s `outdated`                                                                                        |                                                                            |
+| `env-updated`                                                | `domain.updated`                                                                                                                     |                                                                            |
+| `warn-missing-reference`                                     | `domain.excluded_target`                                                                                                             |                                                                            |
+| `doctree-read`                                               | `sidecars.merge_slugs`                                                                                                               |                                                                            |
+| `missing-reference`                                          | `external`'s `resolve_missing` with priority 400; its `keep_quiet` with priority 900                                                 | around intersphinx's own callback (500)                                    |
+| `env-get-updated`, `html-page-context`, `html-collect-pages` | `html_output`'s `updated`, `page_context`, `collect_pages`                                                                           |                                                                            |
+| `build-finished`                                             | `html_output`'s `finished`; `api_check.builder.set_status`                                                                           |                                                                            |
 
 `external.resolvers()` and `html_output.callbacks()` are each called once, here; their results hold the state of one application. `external`'s `role_resolver` is added with `app.add_post_transform`.
 
@@ -64,15 +64,15 @@ Sphinx calls the callbacks of one event by priority and, within one priority, in
 
 `FileTypes(...)` has already refused what the project parts alone show: an extension given twice, two different object types of one name, a setting that does not start with `matlab_` or is declared twice, a bad member separator (`filetype.md`). `setup_with` checks what needs the page parts or the core's own names:
 
-| Refused | Found by |
-|---|---|
-| a setting of a file type that the package's table or its removed names already have | `config.table` (`FileTypeError`) |
-| two documenters for one object class | `folder_documenters.directives` (`ValueError`) |
-| a documenter without an object class; a documenter that does not declare `auto<name>` for an object type that is no member type; an auto directive that accepts an object type of another object class | `documenters.auto_directives` (`ValueError`) |
-| an object type with an object class that no documenter of `pages` renders | here |
-| an object type whose `name` is a directive name of the domain's own (`folder`, `namespace`, `currentfolder`) or starts with `auto` | here |
-| an object type whose `role` is one of the domain's own roles (`resolution.ANY_ROLE`, and the others `domain.md` lists) | here |
-| two auto directives of one name, or an auto directive named like a directive that is registered | here |
+| Refused                                                                                                                                                                                                | Found by                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| a setting of a file type that the package's table or its removed names already have                                                                                                                    | `config.table` (`FileTypeError`)               |
+| two documenters for one object class                                                                                                                                                                   | `folder_documenters.directives` (`ValueError`) |
+| a documenter without an object class; a documenter that does not declare `auto<name>` for an object type that is no member type; an auto directive that accepts an object type of another object class | `documenters.auto_directives` (`ValueError`)   |
+| an object type with an object class that no documenter of `pages` renders                                                                                                                              | here                                           |
+| an object type whose `name` is a directive name of the domain's own (`folder`, `namespace`, `currentfolder`) or starts with `auto`                                                                     | here                                           |
+| an object type whose `role` is one of the domain's own roles (`resolution.ANY_ROLE`, and the others `domain.md` lists)                                                                                 | here                                           |
+| two auto directives of one name, or an auto directive named like a directive that is registered                                                                                                        | here                                           |
 
 So for every object type `T` that a file can be classified as, `mat:<T.name>`, `:mat:<T.role>:` and `mat:auto<T.name>` exist and a documenter renders its object class. `scmd apidoc` and the folder listings rely on that without checking it. The object types of folders, **namespaces** and **sidecar docs** have no object class; `folder_documenters` and `sidecars` render them.
 
@@ -105,13 +105,13 @@ It is above every layer. Importing `sphinxcontrib.matlab`, or any low module of 
 
 Every refusal is a `sphinx.errors.ExtensionError`, raised before anything is registered. Its message starts with `sphinxcontrib.matlab: `. Sphinx prints it as an extension error; from Sphinx 8.2 on it is shown inside Sphinx's crash report, as every raised error is (CHF-01, wontfix).
 
-| Condition | Message after the prefix |
-|---|---|
-| `FileTypeError` from `config.table`, `ValueError` from `folder_documenters.directives` or `documenters.auto_directives` | that error's text |
-| an object type with an object class that no documenter renders | `the object type '<name>' of <FileType> has the object class <Class>, which no documenter renders; add its page part.` |
-| an object type named like a directive of the domain, or `auto...` | `the object type '<name>' of <FileType> would take the directive mat:<name>, which is taken.` |
-| a role of the domain's own | `the object type '<name>' of <FileType> has the role '<role>', which is the domain's own.` |
-| an auto directive name twice | `<Documenter> and <Documenter> both bring the directive mat:<name>.` |
+| Condition                                                                                                               | Message after the prefix                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `FileTypeError` from `config.table`, `ValueError` from `folder_documenters.directives` or `documenters.auto_directives` | that error's text                                                                                                      |
+| an object type with an object class that no documenter renders                                                          | `the object type '<name>' of <FileType> has the object class <Class>, which no documenter renders; add its page part.` |
+| an object type named like a directive of the domain, or `auto...`                                                       | `the object type '<name>' of <FileType> would take the directive mat:<name>, which is taken.`                          |
+| a role of the domain's own                                                                                              | `the object type '<name>' of <FileType> has the role '<role>', which is the domain's own.`                             |
+| an auto directive name twice                                                                                            | `<Documenter> and <Documenter> both bring the directive mat:<name>.`                                                   |
 
 A test that passes a `FileTypes` it could not have made (the clashes `filetype` refuses) cannot reach these: `FileTypes(...)` raises first, and the test's own extension shows that error.
 
@@ -121,14 +121,14 @@ The module gives no warning.
 
 Every scenario of the suite goes through `setup()`, so the module is covered by all 136. Those that show its own part:
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-FTYPE-01 to CH-FTYPE-04 | `mat:application`, `mat:autoapplication` and `:mat:app:` exist without any line here that names them: they are derived from the `.mlapp` file type's object type and the core's `FileDocumenter`. | As pinned. |
-| CH-FTYPE-06 | A folder listing renders an app with the documenter of its object class, taken from the page parts. | As pinned. |
-| CH-FTYPE-07 | `.m` files go through the same registration as any file type. | As pinned. |
-| CH-CONFIG-01 to CH-CONFIG-06 | The config callbacks run before anything of the project is read. | As pinned; a `ConfigError` is shown inside Sphinx's crash report from Sphinx 8.2 on (CHF-01, wontfix). |
-| CH-CONFIG-10 | `check_config` of the API check runs at `builder-inited` in every build. | As pinned. |
-| CH-INCR-06 | A `-j 2` build: the metadata says reading and writing are parallel-safe. | As pinned. |
-| CH-CLASS-08 | The callback of a page part (`check_inherited_members`) is connected like the core's own. | As pinned. |
+| Scenario                     | What it shows of this module                                                                                                                                                                      | Status                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| CH-FTYPE-01 to CH-FTYPE-04   | `mat:application`, `mat:autoapplication` and `:mat:app:` exist without any line here that names them: they are derived from the `.mlapp` file type's object type and the core's `FileDocumenter`. | As pinned.                                                                                             |
+| CH-FTYPE-06                  | A folder listing renders an app with the documenter of its object class, taken from the page parts.                                                                                               | As pinned.                                                                                             |
+| CH-FTYPE-07                  | `.m` files go through the same registration as any file type.                                                                                                                                     | As pinned.                                                                                             |
+| CH-CONFIG-01 to CH-CONFIG-06 | The config callbacks run before anything of the project is read.                                                                                                                                  | As pinned; a `ConfigError` is shown inside Sphinx's crash report from Sphinx 8.2 on (CHF-01, wontfix). |
+| CH-CONFIG-10                 | `check_config` of the API check runs at `builder-inited` in every build.                                                                                                                          | As pinned.                                                                                             |
+| CH-INCR-06                   | A `-j 2` build: the metadata says reading and writing are parallel-safe.                                                                                                                          | As pinned.                                                                                             |
+| CH-CLASS-08                  | The callback of a page part (`check_inherited_members`) is connected like the core's own.                                                                                                         | As pinned.                                                                                             |
 
 No scenario shows a refusal, two applications in one process, or a file type with a page part of its own. The made-up file type of the test suite does: a small extension calls `setup_with` with the shipped parts plus its own, and one test for each row of the refusal table gives `setup_with` a part that is half there. The prototype (flag F8) ran this arrangement on Sphinx 8.0 and 9.2: parts passed in by `setup()`, no registry, and the refusal of a file type without its page part.

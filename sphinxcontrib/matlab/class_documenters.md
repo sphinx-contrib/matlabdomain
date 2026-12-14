@@ -48,12 +48,12 @@ PAGES: Pages
 
 `PAGES` holds the four documenters in this order and one callback: `Callback("config-inited", check_inherited_members)`.
 
-| Documenter | `object_class` | Auto directives | `described_by` | `option_spec` | `member_order` |
-|---|---|---|---|---|---|
-| `ClassDocumenter` | `ClassObject` | the default: `mat:autoclass` | `ClassDirective` | `MEMBER_OPTIONS` | 20 |
-| `MethodDocumenter` | `Method` | `Auto("automethod", (METHOD, STATIC_METHOD))` | `MethodDirective` | `BASE_OPTIONS` | 50 |
-| `AttributeDocumenter` | `AttributeMember` | `Auto("autoattribute", (ATTRIBUTE,))`, `Auto("autoenum", (ATTRIBUTE,))` | `AttributeDirective` | `BASE_OPTIONS` and `annotation` | 60 |
-| `EventDocumenter` | `Event` | the default: `mat:autoevent` | `ObjectDirective` | `BASE_OPTIONS` | 70 |
+| Documenter            | `object_class`    | Auto directives                                                         | `described_by`       | `option_spec`                   | `member_order` |
+| --------------------- | ----------------- | ----------------------------------------------------------------------- | -------------------- | ------------------------------- | -------------- |
+| `ClassDocumenter`     | `ClassObject`     | the default: `mat:autoclass`                                            | `ClassDirective`     | `MEMBER_OPTIONS`                | 20             |
+| `MethodDocumenter`    | `Method`          | `Auto("automethod", (METHOD, STATIC_METHOD))`                           | `MethodDirective`    | `BASE_OPTIONS`                  | 50             |
+| `AttributeDocumenter` | `AttributeMember` | `Auto("autoattribute", (ATTRIBUTE,))`, `Auto("autoenum", (ATTRIBUTE,))` | `AttributeDirective` | `BASE_OPTIONS` and `annotation` | 60             |
+| `EventDocumenter`     | `Event`           | the default: `mat:autoevent`                                            | `ObjectDirective`    | `BASE_OPTIONS`                  | 70             |
 
 - `mat:automethod` documents a method and a static method and writes the member's own type, `mat:method` or `mat:staticmethod`. There is no `mat:autostaticmethod`. `MethodDirective` describes both types.
 - `mat:autoattribute` and `mat:autoenum` are one documenter. Each accepts a property and an enumeration member, since both have the object type `ATTRIBUTE`, and each writes `mat:attribute`. `big-update` has the same two names with the same reach.
@@ -81,13 +81,13 @@ PAGES: Pages
 
 **Access.** Which members `:members:` alone shows is `documenters.select_members` with `model.access`; the class documenter adds nothing to it.
 
-| A member with | Is shown with `:members:` alone when |
-|---|---|
-| level `public`, not hidden | always |
-| level `private` | `:private-members:` is given alone or names it |
-| level `protected` | `:protected-members:` is given alone or names it |
-| `hidden`, and a level that is `public` or `list` | `:hidden-members:` is given alone or names it |
-| level `list`, not hidden | `:access-list-members:` is given alone or names one of `Access.classes`, with or without `?` |
+| A member with                                    | Is shown with `:members:` alone when                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| level `public`, not hidden                       | always                                                                                       |
+| level `private`                                  | `:private-members:` is given alone or names it                                               |
+| level `protected`                                | `:protected-members:` is given alone or names it                                             |
+| `hidden`, and a level that is `public` or `list` | `:hidden-members:` is given alone or names it                                                |
+| level `list`, not hidden                         | `:access-list-members:` is given alone or names one of `Access.classes`, with or without `?` |
 
 In every row the member must also have help text, unless `:undoc-members:` is given. A member that `:members:` names is shown whatever its access. `:friend-members:` is the old name of `:access-list-members:`.
 
@@ -100,7 +100,7 @@ In every row the member must also have help text, unless `:undoc-members:` is gi
 `annotation()` of a property is its specification and its default:
 
 1. With `matlab_show_property_specs`: the size as `(1,1)`, its parts joined by `,`; then a space and the type; then a space and the validators as `{a,b}`. Each part only when the property declares it.
-2. With `matlab_show_property_default_value` and a default: ` = ` and the default. A default over several lines is shortened to its first line, ` ... ` and its last line, each without white space at its ends (CHF-40, ready); `big-update` shortened only a default written without `...`.
+2. With `matlab_show_property_default_value` and a default: `=` with a space on each side, and the default. A default over several lines is shortened to its first line, `...` with a space on each side, and its last line, each without white space at its ends (CHF-40, ready); `big-update` shortened only a default written without `...`.
 3. Neither gives no annotation.
 
 **An enumeration member.** No flags. With `matlab_show_property_default_value` and arguments, `annotation()` is the arguments joined by `, `, in parentheses: `(1, 0, 0)`.
@@ -127,32 +127,32 @@ In every row the member must also have help text, unless `:undoc-members:` is gi
 
 ## Errors and warnings
 
-| When | Subtype | Text | Where |
-|---|---|---|---|
-| a name in `:members:` is no member of the class, the inherited ones included when they are asked for | `mat.not_found` | `missing attribute <name> in object <class reference>` | the auto directive |
-| `autodoc_default_options` sets `inherited-members` while `matlab_inherited_members` is off | `mat.directive` | `autodoc_default_options sets inherited-members, which needs matlab_inherited_members = True in conf.py; the inherited members are left out` | no location |
+| When                                                                                                 | Subtype         | Text                                                                                                                                         | Where              |
+| ---------------------------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| a name in `:members:` is no member of the class, the inherited ones included when they are asked for | `mat.not_found` | `missing attribute <name> in object <class reference>`                                                                                       | the auto directive |
+| `autodoc_default_options` sets `inherited-members` while `matlab_inherited_members` is off           | `mat.directive` | `autodoc_default_options sets inherited-members, which needs matlab_inherited_members = True in conf.py; the inherited members are left out` | no location        |
 
 A class directive given a function, and a member directive given a member of another type, get `documenters`' "cannot document" warning. Nothing here raises.
 
 ## Scenarios
 
-| ID | What it shows of this module | Status |
-|---|---|---|
-| CH-CLASS-01 | `abstract` and `sealed` on the class line; the other class attributes are not shown; the `Bases:` line. | As pinned. |
-| CH-CLASS-02 | Specifications and defaults of properties with each setting on and off; the property flags. | Changes with CHF-40 (ready): the default written with `...` is shortened too. |
-| CH-CLASS-03 | Method flags, the `static` type, the constructor's section, and what `:members:` alone leaves out. | As pinned. |
-| CH-CLASS-04 | Events with `ListenAccess` and `Hidden`; enumeration members with arguments, listed without help. | As pinned. |
-| CH-CLASS-05 | `get.` and `set.` methods and dotted converters are no members, so they are in no section. | As pinned. |
-| CH-CLASS-06, CH-NAMES-04, CH-HELP-04 | Method files of a class folder among the methods, with their own help lines; a method in the `classdef` file. | As pinned. CHF-31 is the parser's. |
-| CH-CLASS-07 | Inherited members among the class's own, with `Inherited from` and their references under the class. | As pinned. |
-| CH-CLASS-08 | The warning for `inherited-members` in `autodoc_default_options`, once for the build. | As pinned. |
-| CH-CLASS-09 | The class signature with `matlab_class_signature` on and off. | As pinned. |
-| CH-CLASS-10 | Names in `:members:`, `:exclude-members:`, `:private-members:` alone and with names, under `autodoc-skip-member`. | Changes with CHF-39 (ready): no title over an empty section. |
-| CH-CLASS-11 | Members with and without help, `mat:autoattribute` by name and by path, a method that is no constructor because its name is not the class's. | Changes with CHF-18 (ready), in `page_records`: the second description is a duplicate. |
-| CH-HELP-05, CH-HELP-07 | The help text of properties, enumeration members and classes, as the parser gives it. | As pinned here. CHF-28 is the parser's. |
-| CH-NAMES-02, CH-NAMES-03 | A class and its members in a namespace, with `matlab_add_namespace_names` on and off. | As pinned. |
-| CH-FAULT-02 | A class the parser could read only in part is documented with what it has. | Changes with CHF-24 (ready), in the parser. |
-| CH-REFS-10 | `mat:autoclass` of a function. | Changes with FT1-R9 (ready): `documenters` warns and the build goes on. |
-| CH-ANCHORS-08 | The method `m` of `Odd.m`. | Open (CHF-19): pinned behaviour: the method is described at `Odd.m.m`; recommendation: keep the reference format and let `index` warn. Nothing changes here. |
+| ID                                   | What it shows of this module                                                                                                                 | Status                                                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CH-CLASS-01                          | `abstract` and `sealed` on the class line; the other class attributes are not shown; the `Bases:` line.                                      | As pinned.                                                                                                                                                   |
+| CH-CLASS-02                          | Specifications and defaults of properties with each setting on and off; the property flags.                                                  | Changes with CHF-40 (ready): the default written with `...` is shortened too.                                                                                |
+| CH-CLASS-03                          | Method flags, the `static` type, the constructor's section, and what `:members:` alone leaves out.                                           | As pinned.                                                                                                                                                   |
+| CH-CLASS-04                          | Events with `ListenAccess` and `Hidden`; enumeration members with arguments, listed without help.                                            | As pinned.                                                                                                                                                   |
+| CH-CLASS-05                          | `get.` and `set.` methods and dotted converters are no members, so they are in no section.                                                   | As pinned.                                                                                                                                                   |
+| CH-CLASS-06, CH-NAMES-04, CH-HELP-04 | Method files of a class folder among the methods, with their own help lines; a method in the `classdef` file.                                | As pinned. CHF-31 is the parser's.                                                                                                                           |
+| CH-CLASS-07                          | Inherited members among the class's own, with `Inherited from` and their references under the class.                                         | As pinned.                                                                                                                                                   |
+| CH-CLASS-08                          | The warning for `inherited-members` in `autodoc_default_options`, once for the build.                                                        | As pinned.                                                                                                                                                   |
+| CH-CLASS-09                          | The class signature with `matlab_class_signature` on and off.                                                                                | As pinned.                                                                                                                                                   |
+| CH-CLASS-10                          | Names in `:members:`, `:exclude-members:`, `:private-members:` alone and with names, under `autodoc-skip-member`.                            | Changes with CHF-39 (ready): no title over an empty section.                                                                                                 |
+| CH-CLASS-11                          | Members with and without help, `mat:autoattribute` by name and by path, a method that is no constructor because its name is not the class's. | Changes with CHF-18 (ready), in `page_records`: the second description is a duplicate.                                                                       |
+| CH-HELP-05, CH-HELP-07               | The help text of properties, enumeration members and classes, as the parser gives it.                                                        | As pinned here. CHF-28 is the parser's.                                                                                                                      |
+| CH-NAMES-02, CH-NAMES-03             | A class and its members in a namespace, with `matlab_add_namespace_names` on and off.                                                        | As pinned.                                                                                                                                                   |
+| CH-FAULT-02                          | A class the parser could read only in part is documented with what it has.                                                                   | Changes with CHF-24 (ready), in the parser.                                                                                                                  |
+| CH-REFS-10                           | `mat:autoclass` of a function.                                                                                                               | Changes with FT1-R9 (ready): `documenters` warns and the build goes on.                                                                                      |
+| CH-ANCHORS-08                        | The method `m` of `Odd.m`.                                                                                                                   | Open (CHF-19): pinned behaviour: the method is described at `Odd.m.m`; recommendation: keep the reference format and let `index` warn. Nothing changes here. |
 
 No scenario has `autoclass_content` set, a signature in a constructor's help text, `:annotation:`, `:hidden-members:` or `:access-list-members:` with names, `:member-order:` in a class, or a property whose `SetAccess` is a list of classes. Unit tests cover each on classes parsed from text in the test, and the table of access rows one row at a time.

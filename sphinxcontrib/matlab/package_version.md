@@ -38,8 +38,8 @@ None. Any `Exception` while the metadata is read gives `"0.0.0"`: a version that
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
+| Scenario     | What it shows of this module                                                                             | Status     |
+| ------------ | -------------------------------------------------------------------------------------------------------- | ---------- |
 | CH-SKILLS-05 | `scmd --version` and `scmd skills --version` print the version after the program's name and exit with 0. | As pinned. |
 
 The snapshots hold `<version>` in place of the number, and no scenario covers `"0.0.0"`, the value `setup()` returns or the state file of the chooser pages. Unit tests cover the first two: one with the metadata lookup made to fail, and one that compares `setup()`'s `version` and `scmd -V` with `version()`.

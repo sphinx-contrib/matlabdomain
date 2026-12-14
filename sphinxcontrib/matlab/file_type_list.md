@@ -38,9 +38,9 @@ None of its own. `FileTypes(...)` raises `FileTypeError` for file types that can
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-FTYPE-01 to 06 | A build with the shipped list documents `.m` and `.mlapp` files. | As pinned, with the changes named in `filetype.md`. |
-| CH-APIDOC-01 to 10, CH-QSTART-01 to 06 | The tools get the same list as a build, through `cli`. | As pinned. |
+| Scenario                               | What it shows of this module                                     | Status                                              |
+| -------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
+| CH-FTYPE-01 to 06                      | A build with the shipped list documents `.m` and `.mlapp` files. | As pinned, with the changes named in `filetype.md`. |
+| CH-APIDOC-01 to 10, CH-QSTART-01 to 06 | The tools get the same list as a build, through `cli`.           | As pinned.                                          |
 
 No scenario builds with another list. The made-up file type of the test suite does, through `extension.setup_with()` and through the tools' `main` (module map, section 3, "The proof").

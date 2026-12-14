@@ -26,11 +26,11 @@ EXIT_PROBLEMS = 1
 EXIT_USAGE = 2
 ```
 
-| Code | Meaning | Used for |
-|---|---|---|
-| `EXIT_OK` | The command did what it was asked. Warnings do not change it. | every run that completes; `-h` and `-V` |
-| `EXIT_PROBLEMS` | The command ran, and the answer is no or the work failed. | `scmd apidoc --check` finds a page to change; `scmd skills install` finds something in the way without `--force`, or a copy fails; `scmd quickstart` when `uv add` fails or the run is interrupted |
-| `EXIT_USAGE` | The command cannot start as it was asked. Nothing was written. | a bad command line (argparse's own code); an error in `conf.py` or in a `matlab_*` value the command uses; an unknown skill name, or a skill folder that is a file; `scmd quickstart` when it stops before it writes |
+| Code            | Meaning                                                        | Used for                                                                                                                                                                                                             |
+| --------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXIT_OK`       | The command did what it was asked. Warnings do not change it.  | every run that completes; `-h` and `-V`                                                                                                                                                                              |
+| `EXIT_PROBLEMS` | The command ran, and the answer is no or the work failed.      | `scmd apidoc --check` finds a page to change; `scmd skills install` finds something in the way without `--force`, or a copy fails; `scmd quickstart` when `uv add` fails or the run is interrupted                   |
+| `EXIT_USAGE`    | The command cannot start as it was asked. Nothing was written. | a bad command line (argparse's own code); an error in `conf.py` or in a `matlab_*` value the command uses; an unknown skill name, or a skill folder that is a file; `scmd quickstart` when it stops before it writes |
 
 ### The error line
 
@@ -116,24 +116,24 @@ A command gives its warnings to `reporting.warn` inside the block: those of the 
 
 Exceptions of `read_conf`. Each is a `sphinx.errors.ConfigError`.
 
-| Condition | Message |
-|---|---|
-| `folder/conf.py` is not a file | `-c '<folder>' has no conf.py.` The folder is printed as given, with `/`. `-c` is the option a command takes the folder with. |
-| `conf.py` has a syntax error | Sphinx's: `There is a syntax error in your configuration file: <error>` |
-| `conf.py`, or a module it imports, calls `sys.exit()` | Sphinx's: `The configuration file (or one of the modules it imports) called sys.exit()` |
-| `conf.py` raises another exception | Sphinx's: `There is a programmable error in your configuration file:`, a blank line and the traceback |
-| `conf.py` raises a `ConfigError` | its own; it passes through |
-| an unknown `matlab_*` name | `config`'s, from `check_names`: `<name> is not a configuration value<hint>; … Correct or delete these names in conf.py (a helper variable must not start with matlab_).` |
-| a removed name | `config`'s, from `check_names`: `<name> was removed: <advice>. Remove it from conf.py.` |
-| `suppress_warnings` is a `str`, or no list, tuple or set | `suppress_warnings must be a list, not <value>.` with the value's `repr` |
+| Condition                                                | Message                                                                                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `folder/conf.py` is not a file                           | `-c '<folder>' has no conf.py.` The folder is printed as given, with `/`. `-c` is the option a command takes the folder with.                                            |
+| `conf.py` has a syntax error                             | Sphinx's: `There is a syntax error in your configuration file: <error>`                                                                                                  |
+| `conf.py`, or a module it imports, calls `sys.exit()`    | Sphinx's: `The configuration file (or one of the modules it imports) called sys.exit()`                                                                                  |
+| `conf.py` raises another exception                       | Sphinx's: `There is a programmable error in your configuration file:`, a blank line and the traceback                                                                    |
+| `conf.py` raises a `ConfigError`                         | its own; it passes through                                                                                                                                               |
+| an unknown `matlab_*` name                               | `config`'s, from `check_names`: `<name> is not a configuration value<hint>; … Correct or delete these names in conf.py (a helper variable must not start with matlab_).` |
+| a removed name                                           | `config`'s, from `check_names`: `<name> was removed: <advice>. Remove it from conf.py.`                                                                                  |
+| `suppress_warnings` is a `str`, or no list, tuple or set | `suppress_warnings must be a list, not <value>.` with the value's `repr`                                                                                                 |
 
 What a command prints with this module:
 
-| Line | Stream | When |
-|---|---|---|
-| `<prog>: error: <message>` | stderr | `fail`. For a `ConfigError` the message is the error's text; a traceback inside it is printed as it is. |
-| `<prog> <version>` | stdout | `-V`, `--version` |
-| `<location>: WARNING: <message> [mat.<subtype>]` | stderr | each record inside `count_warnings` that is not suppressed |
+| Line                                             | Stream | When                                                                                                    |
+| ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------- |
+| `<prog>: error: <message>`                       | stderr | `fail`. For a `ConfigError` the message is the error's text; a traceback inside it is printed as it is. |
+| `<prog> <version>`                               | stdout | `-V`, `--version`                                                                                       |
+| `<location>: WARNING: <message> [mat.<subtype>]` | stderr | each record inside `count_warnings` that is not suppressed                                              |
 
 A bad `matlab_*` value is not this module's to find, but its outcome has the shared form. A value the command uses stops it: one error line with `config`'s text and `EXIT_USAGE`. A value that only a build uses is one `mat.config` warning, which `config` returns as data and the command gives to `reporting.warn` inside `count_warnings`; the run goes on with `EXIT_OK`.
 
@@ -143,14 +143,14 @@ This module words no `mat.*` warning.
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-APIDOC-07 | Seven `conf.py` errors each give one `scmd apidoc: error:` line and exit 2, and nothing is written. The unknown names and the removed name are found by `read_conf`. A bad value that only a build uses is printed as `WARNING: … [mat.config]`, counted as `1 warning`, and the run exits 0. | As pinned. |
-| CH-APIDOC-01, 02, 08, 09 | The warnings of the index stage and of the command are printed on stderr in Sphinx's form, counted in the summary line, and leave the exit code 0. | As pinned. Whether a line starts with a location is `reporting`'s to say (CHF-22). |
-| CH-APIDOC-03, 04, 05, 10 | `suppress_warnings = ["mat.not_callable"]` in `conf.py` keeps those warnings off stderr and out of the count. `--check` on pages that would change exits 1. | As pinned. |
-| CH-QSTART-03 | A stop before anything is written is one `scmd quickstart: error:` line and exit 2. | As pinned. |
-| CH-QSTART-04, 06 | A command without a `conf.py` prints and counts every warning; exit 0. | As pinned. CHF-45 and CHF-46 (ready) change what is warned about, in `quickstart`, not this module. |
-| CH-SKILLS-05 | `scmd --version` and `scmd skills --version` print the name and the version and exit with 0. argparse's usage errors exit with 2, which is `EXIT_USAGE`. | As pinned. |
-| CH-SKILLS-03, 04, 06 | The error line and the codes 1 and 2 of `scmd skills install`. | Changes with CHF-47 and CHF-49 (ready): see `skills.command`. |
+| Scenario                 | What it shows of this module                                                                                                                                                                                                                                                                  | Status                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| CH-APIDOC-07             | Seven `conf.py` errors each give one `scmd apidoc: error:` line and exit 2, and nothing is written. The unknown names and the removed name are found by `read_conf`. A bad value that only a build uses is printed as `WARNING: … [mat.config]`, counted as `1 warning`, and the run exits 0. | As pinned.                                                                                          |
+| CH-APIDOC-01, 02, 08, 09 | The warnings of the index stage and of the command are printed on stderr in Sphinx's form, counted in the summary line, and leave the exit code 0.                                                                                                                                            | As pinned. Whether a line starts with a location is `reporting`'s to say (CHF-22).                  |
+| CH-APIDOC-03, 04, 05, 10 | `suppress_warnings = ["mat.not_callable"]` in `conf.py` keeps those warnings off stderr and out of the count. `--check` on pages that would change exits 1.                                                                                                                                   | As pinned.                                                                                          |
+| CH-QSTART-03             | A stop before anything is written is one `scmd quickstart: error:` line and exit 2.                                                                                                                                                                                                           | As pinned.                                                                                          |
+| CH-QSTART-04, 06         | A command without a `conf.py` prints and counts every warning; exit 0.                                                                                                                                                                                                                        | As pinned. CHF-45 and CHF-46 (ready) change what is warned about, in `quickstart`, not this module. |
+| CH-SKILLS-05             | `scmd --version` and `scmd skills --version` print the name and the version and exit with 0. argparse's usage errors exit with 2, which is `EXIT_USAGE`.                                                                                                                                      | As pinned.                                                                                          |
+| CH-SKILLS-03, 04, 06     | The error line and the codes 1 and 2 of `scmd skills install`.                                                                                                                                                                                                                                | Changes with CHF-47 and CHF-49 (ready): see `skills.command`.                                       |
 
 No scenario covers a `conf.py` that fails (a syntax error, an exception, `sys.exit()`), a folder without `conf.py`, a `suppress_warnings` that is no list, a record above warning level, or the logger after the block. Unit tests cover them, with the test that compares `read_conf` with a build; `big-update` has them in `tests/test_apidoc.py` and `tests/test_config_parity.py`.

@@ -45,12 +45,12 @@ def callbacks() -> Callbacks: ...
 
 ### Which build does what
 
-| Part | Runs in |
-|---|---|
-| the pages to write again | every build, with every builder |
-| removing the HTML of API pages that are gone | an HTML run: `config.Run.HTML in config.runs_of(builder)` |
+| Part                                                                              | Runs in                                                                                            |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| the pages to write again                                                          | every build, with every builder                                                                    |
+| removing the HTML of API pages that are gone                                      | an HTML run: `config.Run.HTML in config.runs_of(builder)`                                          |
 | the stable addresses: every file of the table below, the inventory, the "¶" links | a build with `domain.writes_stable_addresses(builder)`: an HTML run with `matlab_stable_urls` true |
-| removing the stable address files of an earlier build | an HTML run without stable addresses |
+| removing the stable address files of an earlier build                             | an HTML run without stable addresses                                                               |
 
 Everything is written below `builder.outdir`. The module writes nowhere else.
 
@@ -68,16 +68,16 @@ The addresses are worked out from the page records when they are needed and are 
 
 ### What is written
 
-| File below the output folder | Written at | What it is |
-|---|---|---|
-| `_static/mat_urls.js` | `builder-inited` | the script, loaded on every page with `app.add_js_file("mat_urls.js")` |
-| `mat/ref/<reference>.html` | `build-finished` | the redirect file of one addressed object |
-| `mat/name/<name>.html`, one object | `build-finished` | the redirect file of the name |
-| `mat/name/<name>.html`, several objects | `html-collect-pages`, in the site's theme; else `build-finished` | the chooser page |
-| `mat/refs.js` | `build-finished` | every address by anchor, for the script |
-| `mat/choosers.json` | `build-finished` | what the themed chooser pages on disk were made from |
-| `404.html` | `build-finished` | the page a host shows for a missing page |
-| `objects.inv` | `build-finished` | Sphinx's inventory, with stable addresses |
+| File below the output folder            | Written at                                                       | What it is                                                             |
+| --------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `_static/mat_urls.js`                   | `builder-inited`                                                 | the script, loaded on every page with `app.add_js_file("mat_urls.js")` |
+| `mat/ref/<reference>.html`              | `build-finished`                                                 | the redirect file of one addressed object                              |
+| `mat/name/<name>.html`, one object      | `build-finished`                                                 | the redirect file of the name                                          |
+| `mat/name/<name>.html`, several objects | `html-collect-pages`, in the site's theme; else `build-finished` | the chooser page                                                       |
+| `mat/refs.js`                           | `build-finished`                                                 | every address by anchor, for the script                                |
+| `mat/choosers.json`                     | `build-finished`                                                 | what the themed chooser pages on disk were made from                   |
+| `404.html`                              | `build-finished`                                                 | the page a host shows for a missing page                               |
+| `objects.inv`                           | `build-finished`                                                 | Sphinx's inventory, with stable addresses                              |
 
 The script is written before any page, so the pages of a clean build load it with the same checksum as those of a later build.
 
@@ -117,14 +117,14 @@ The page is **themed** when the builder writes the page `mat/name/x` to `<outdir
 
 **`mat/choosers.json`.** Written when the chooser pages are themed, also when there are none. It is JSON with an indent of 1, sorted keys and a line end.
 
-| Key | Value |
-|---|---|
-| `builder` | the builder's name |
-| `marker` | the HTML marker line |
-| `matlabdomain` | `package_version.version()` |
-| `pages` | the number of chooser pages |
-| `sha256` | of the chooser data: for each chooser page its name, its address and its objects, each with reference, object type and target, as compact JSON in UTF-8 without ASCII escapes |
-| `sphinx` | `sphinx.__display_version__` |
+| Key            | Value                                                                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`      | the builder's name                                                                                                                                                            |
+| `marker`       | the HTML marker line                                                                                                                                                          |
+| `matlabdomain` | `package_version.version()`                                                                                                                                                   |
+| `pages`        | the number of chooser pages                                                                                                                                                   |
+| `sha256`       | of the chooser data: for each chooser page its name, its address and its objects, each with reference, object type and target, as compact JSON in UTF-8 without ASCII escapes |
+| `sphinx`       | `sphinx.__display_version__`                                                                                                                                                  |
 
 It holds nothing that differs between an incremental and a clean build. The themed chooser pages on disk are **current** when the file equals what this build would write and every chooser page's file exists. `collect_pages` returns no page when the chooser pages are current and no page of a document was written in this build; otherwise it returns them all, so their navigation follows the theme and the toctree. The file is removed when the first page of a document is written and before chooser pages are returned, and written again at `build-finished`, so a build that is interrupted leaves no file that calls old pages current.
 
@@ -217,32 +217,32 @@ Sphinx never removes the HTML of a page it no longer builds. In an HTML run, `up
 
 ## Errors and warnings
 
-| Condition | Type | Message |
-|---|---|---|
+| Condition                                        | Type          | Message                                                                                                                                                                                                                                                   |
+| ------------------------------------------------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | a path the build is about to write is in the way | `ConfigError` | `matlab_stable_urls: '<path>' is in the way of a file of the stable addresses, and the build does not overwrite a file it did not write. Remove or rename it (html_extra_path or html_static_path may copy it there), or set matlab_stable_urls = False.` |
 
 The error is raised through `config.bad_value(config.table(file_types), "matlab_stable_urls", message, config.runs_of(builder))`, so it leaves the build as every error of a setting does. `<path>` is the absolute path with `/`; `big-update` printed it as Python writes a text, with `\\` on Windows.
 
-| Condition | Subtype | Message | Location |
-|---|---|---|---|
-| a file cannot be written or given its spelling (`OSError`) | `mat.stable_url` | `cannot write <path>: <the system's message>` | none |
+| Condition                                                  | Subtype          | Message                                       | Location |
+| ---------------------------------------------------------- | ---------------- | --------------------------------------------- | -------- |
+| a file cannot be written or given its spelling (`OSError`) | `mat.stable_url` | `cannot write <path>: <the system's message>` | none     |
 
 The warning is made with `domain.warning_at` without a source and given to `reporting.warn`. It can come at `builder-inited`, for the script, and at `build-finished`. An `OSError` while a file is removed passes through.
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-ANCHORS-02 | The files of an HTML build: `mat/ref/`, `mat/name/`, `mat/refs.js`, `mat/choosers.json`, `404.html`; redirect files; the "¶" links; no address for the sidecar doc. | As pinned. |
-| CH-ANCHORS-03 | `matlab_stable_urls = False`: no `mat/`, no `404.html`, page addresses in the inventory, "¶" on the page. | As pinned. |
-| CH-ANCHORS-04 | The themed chooser page of `helper` and the item `mat:function helper -1 mat/name/helper.html -`. | As pinned. |
-| CH-ANCHORS-05 | With the links to chooser pages off, the chooser page and its item are still written. | As pinned here. |
-| CH-ANCHORS-06 | Two private files of one name have no chooser page; `mat/name/g.html` is a redirect file to the one public `g`. | As pinned here. E2E-F1 (ready) changes a warning of `domain`. |
-| CH-ANCHORS-07 | Addresses of `my folder/`, `données/`, `+shapes/` and `@Box/` in files, in `mat/refs.js` and in the inventory; "¶" links to `mat/name/`. | Stays (CHF-21, wontfix). |
-| CH-ANCHORS-01, CH-REFS-03, CH-NAMES-10, CH-FAULT-03, CH-FAULT-04 | The inventory with stable addresses, and a chooser item for a name of two files. | As pinned here. |
-| CH-INCR-02, CH-INCR-03 | A page that only has roles is written again when an object was added, removed or moved; the pages and the inventory equal a clean build's. | As pinned here. |
-| CH-INCR-04 | `matlab_stable_urls` turned off with `-D` in a second build. | Changes with CHF-32 (ready): `mat/ref/`, `mat/name/`, `mat/refs.js`, `404.html` and the script are removed by their marker, and the output equals the clean one. Pinned: they stay. |
-| CH-INCR-06 | A `-j 2` build gives the same HTML pages and inventory as a serial one. | As pinned. |
-| CH-INCR-07 | After the API check and a `text` build on one doctree folder, the HTML build reads nothing and writes every page. | As pinned. |
+| Scenario                                                         | What it shows of this module                                                                                                                                        | Status                                                                                                                                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-ANCHORS-02                                                    | The files of an HTML build: `mat/ref/`, `mat/name/`, `mat/refs.js`, `mat/choosers.json`, `404.html`; redirect files; the "¶" links; no address for the sidecar doc. | As pinned.                                                                                                                                                                          |
+| CH-ANCHORS-03                                                    | `matlab_stable_urls = False`: no `mat/`, no `404.html`, page addresses in the inventory, "¶" on the page.                                                           | As pinned.                                                                                                                                                                          |
+| CH-ANCHORS-04                                                    | The themed chooser page of `helper` and the item `mat:function helper -1 mat/name/helper.html -`.                                                                   | As pinned.                                                                                                                                                                          |
+| CH-ANCHORS-05                                                    | With the links to chooser pages off, the chooser page and its item are still written.                                                                               | As pinned here.                                                                                                                                                                     |
+| CH-ANCHORS-06                                                    | Two private files of one name have no chooser page; `mat/name/g.html` is a redirect file to the one public `g`.                                                     | As pinned here. E2E-F1 (ready) changes a warning of `domain`.                                                                                                                       |
+| CH-ANCHORS-07                                                    | Addresses of `my folder/`, `données/`, `+shapes/` and `@Box/` in files, in `mat/refs.js` and in the inventory; "¶" links to `mat/name/`.                            | Stays (CHF-21, wontfix).                                                                                                                                                            |
+| CH-ANCHORS-01, CH-REFS-03, CH-NAMES-10, CH-FAULT-03, CH-FAULT-04 | The inventory with stable addresses, and a chooser item for a name of two files.                                                                                    | As pinned here.                                                                                                                                                                     |
+| CH-INCR-02, CH-INCR-03                                           | A page that only has roles is written again when an object was added, removed or moved; the pages and the inventory equal a clean build's.                          | As pinned here.                                                                                                                                                                     |
+| CH-INCR-04                                                       | `matlab_stable_urls` turned off with `-D` in a second build.                                                                                                        | Changes with CHF-32 (ready): `mat/ref/`, `mat/name/`, `mat/refs.js`, `404.html` and the script are removed by their marker, and the output equals the clean one. Pinned: they stay. |
+| CH-INCR-06                                                       | A `-j 2` build gives the same HTML pages and inventory as a serial one.                                                                                             | As pinned.                                                                                                                                                                          |
+| CH-INCR-07                                                       | After the API check and a `text` build on one doctree folder, the HTML build reads nothing and writes every page.                                                   | As pinned.                                                                                                                                                                          |
 
 No scenario has a file in the way, a file that cannot be written, a `dirhtml` build with a plain chooser page, a change in case only, a build after which the chooser pages are current, a `404.html` of the project's own, or an API page that is gone: the scenarios of `scmd apidoc` (CH-APIDOC-04) end before a build. Unit tests cover the formats on a page records object built by hand, and the inventory on a small `objects.inv`. Tests with a real build in a temporary folder cover each row of "Which build does what", each place where a file is in the way, the removal of stale files in both cases, and an API page removed between two builds, with a hand-written page beside it that stays.

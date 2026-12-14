@@ -48,13 +48,13 @@ An `:any:` reference is not handled here. Intersphinx looks it up as written, wh
 
 A 1.0 project writes one item for each described object that is no **sidecar doc**, and one for each **MATLAB name** that several objects have.
 
-| Item | Name | Type | Priority | Address | Shown name |
-|---|---|---|---|---|---|
-| a file's object | its path reference, `util/scale.m` | `mat:function` | 1 | `mat/ref/util/scale.m.html` | `scale` |
-| a **member** | `+geom/Circle.m.area` | `mat:method` | 1 | `mat/ref/%2Bgeom/Circle.m.area.html` | `geom.Circle.area` |
-| a **folder object** | `util/` | `mat:folder` | 0 | `mat/ref/util/index.html` | `-` |
-| a **namespace object** | `+geom` | `mat:namespace` | 0 | `mat/ref/%2Bgeom.html` | `geom` |
-| a name of several objects, once for each object type among them | `helper` | `mat:function` | -1 | `mat/name/helper.html` | `-` |
+| Item                                                            | Name                               | Type            | Priority | Address                              | Shown name         |
+| --------------------------------------------------------------- | ---------------------------------- | --------------- | -------- | ------------------------------------ | ------------------ |
+| a file's object                                                 | its path reference, `util/scale.m` | `mat:function`  | 1        | `mat/ref/util/scale.m.html`          | `scale`            |
+| a **member**                                                    | `+geom/Circle.m.area`              | `mat:method`    | 1        | `mat/ref/%2Bgeom/Circle.m.area.html` | `geom.Circle.area` |
+| a **folder object**                                             | `util/`                            | `mat:folder`    | 0        | `mat/ref/util/index.html`            | `-`                |
+| a **namespace object**                                          | `+geom`                            | `mat:namespace` | 0        | `mat/ref/%2Bgeom.html`               | `geom`             |
+| a name of several objects, once for each object type among them | `helper`                           | `mat:function`  | -1       | `mat/name/helper.html`               | `-`                |
 
 - The type is `mat:` and the name of the **object type**. `-` stands for a shown name that equals the name.
 - With `matlab_stable_urls = False` in that project the address is the page and the anchor, `api/util.html#mat-util/scale.m`, and there is no item of the last row.
@@ -65,12 +65,12 @@ A 1.0 project writes one item for each described object that is no **sidecar doc
 
 One `resolution.NameTable` for each inventory, with the reference syntax of this project's file types. It has one row for each `mat` item whose address is no name address (`output_names.is_name_address`), in the order of the type names and then of the item names. An item at a name address is a **chooser item**: it is no object, has no row, and is kept by its name and type for the chooser rule below.
 
-| Field of the row | Value |
-|---|---|
-| `reference` | `naming.parse_reference(name, syntax)`. When that is `None` (a name of a 0.x project, or a file of a file type this project does not have), the file reference made from the name's `/` segments with `with_folder` and `with_file`, which a lookup finds by its text. |
-| `matlab_name` | for a folder, `naming.folder_namespace(naming.placement(reference), version)` with this project's MATLAB version; for every other row the shown name, or the name where the shown name is `-`. |
-| `object_type` | the object type of this project with the item's type name, among the file types' object types, `model.FOLDER` and `model.NAMESPACE`; `None` when this project has none of that name (`module`, or `application` without the file type). |
-| `member_separator` | empty: a member is a row of its own. |
+| Field of the row   | Value                                                                                                                                                                                                                                                                  |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reference`        | `naming.parse_reference(name, syntax)`. When that is `None` (a name of a 0.x project, or a file of a file type this project does not have), the file reference made from the name's `/` segments with `with_folder` and `with_file`, which a lookup finds by its text. |
+| `matlab_name`      | for a folder, `naming.folder_namespace(naming.placement(reference), version)` with this project's MATLAB version; for every other row the shown name, or the name where the shown name is `-`.                                                                         |
+| `object_type`      | the object type of this project with the item's type name, among the file types' object types, `model.FOLDER` and `model.NAMESPACE`; `None` when this project has none of that name (`module`, or `application` without the file type).                                |
+| `member_separator` | empty: a member is a row of its own.                                                                                                                                                                                                                                   |
 
 The namespace name of a folder follows MATLAB's rules, as it does in the project (G4-u, ready): `z/@C/+p/` is no folder of the namespace `p`. On `big-update` every folder whose last names start with `+` counted. The other project's MATLAB version is not in its inventory. The version changes only the longest name that is an identifier, so this project's version is used.
 
@@ -84,13 +84,13 @@ The namespace name of a folder follows MATLAB's rules, as it does in the project
 4. **A namespace without a namespace object.** When the role accepts `model.NAMESPACE` and step 3 found nothing in any inventory, the rows of `table.named(text)` that are folders and not private are taken, over all searched inventories. Exactly one links; none or several is not found (CH-REFS-07).
 5. **The outcome,** by the next table. The candidates are every `Found` and every candidate of an `Ambiguous`, over all searched inventories; two candidates with one address count once, so two inventories of one site do not make a name ambiguous.
 
-| The candidates | Outcome |
-|---|---|
-| none | `None`. Sphinx goes on, and under `-n` warns `ref.<role>`; for an `:external:` role intersphinx gives its own warning. |
-| one | a link to its item |
-| several, all from one `Ambiguous` with a `matlab_name`, when `matlab_link_shadowed_files_to_chooser_pages` is true and the inventory has a chooser item of that name whose type the lookup accepts | a link to the chooser item, without a warning |
-| several, in one inventory, otherwise | the text, with `mat.ambiguous` and `resolution.advice` |
-| several, in more than one inventory | the text, with `mat.ambiguous` that lists `<inventory>:<reference>` |
+| The candidates                                                                                                                                                                                     | Outcome                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| none                                                                                                                                                                                               | `None`. Sphinx goes on, and under `-n` warns `ref.<role>`; for an `:external:` role intersphinx gives its own warning. |
+| one                                                                                                                                                                                                | a link to its item                                                                                                     |
+| several, all from one `Ambiguous` with a `matlab_name`, when `matlab_link_shadowed_files_to_chooser_pages` is true and the inventory has a chooser item of that name whose type the lookup accepts | a link to the chooser item, without a warning                                                                          |
+| several, in one inventory, otherwise                                                                                                                                                               | the text, with `mat.ambiguous` and `resolution.advice`                                                                 |
+| several, in more than one inventory                                                                                                                                                                | the text, with `mat.ambiguous` that lists `<inventory>:<reference>`                                                    |
 
 A quiet lookup (`Lookup.quiet`) gets the text without the warning in the last two rows.
 
@@ -100,11 +100,11 @@ Since the steps are `resolution`'s, a lookup in another project differs from a l
 
 A `reference` node with `internal=False`, the item's address and the title `(in <project> v<version>)`, or `(in <project>)` when the inventory has no version. A version that does not start with a digit gets no `v`. An address without `://`, of an inventory mapped to a local folder, is taken from the folder of the page. What the link shows:
 
-| The role | The link shows |
-|---|---|
-| has its own text | that text, as the role made it |
-| has none, and the item has a shown name | the shown name, in a node of the same class and with the same classes as the role's content (`xref mat mat-<role>`). No `()` are added, and `~` shortens nothing. |
-| has none, and the shown name is `-` (a folder, an item of a 0.x project), or the link goes to a chooser item | the role's content as it is (`helper()`, `util/`), without a leading `<inventory>:` |
+| The role                                                                                                     | The link shows                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| has its own text                                                                                             | that text, as the role made it                                                                                                                                    |
+| has none, and the item has a shown name                                                                      | the shown name, in a node of the same class and with the same classes as the role's content (`xref mat mat-<role>`). No `()` are added, and `~` shortens nothing. |
+| has none, and the shown name is `-` (a folder, an item of a 0.x project), or the link goes to a chooser item | the role's content as it is (`helper()`, `util/`), without a leading `<inventory>:`                                                                               |
 
 The classes of the second row are new (CHF-14, ready): on `big-update` such a link was a bare `literal`, unlike a local link of the same role.
 
@@ -135,10 +135,10 @@ The module raises no exception. A regular expression of `matlab_external_names` 
 
 Each warning is made with `domain.warning_at` at the role's file and line and given to `reporting.warn`.
 
-| Condition | Subtype | Message | Location |
-|---|---|---|---|
+| Condition                                                          | Subtype         | Message                                                                                  | Location |
+| ------------------------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------- | -------- |
 | several candidates in one inventory, and no link to a chooser item | `mat.ambiguous` | `resolution.advice(ambiguous)`: `'<text>' matches several objects: <references>; <hint>` | the role |
-| candidates in more than one inventory | `mat.ambiguous` | `'<text>' matches several objects: <inventory>:<reference>, ...; write one of them` | the role |
+| candidates in more than one inventory                              | `mat.ambiguous` | `'<text>' matches several objects: <inventory>:<reference>, ...; write one of them`      | the role |
 
 - In the second row the labels are sorted, and each can be written as it is, by the prefix form of step 2.
 - On `big-update` the labels of the first row also had `<inventory>:` when more than one inventory was searched. `resolution.advice` words the whole message from the candidates' references, so they have none here; a reference alone finds the object, since only one inventory has it.
@@ -146,13 +146,13 @@ Each warning is made with `domain.warning_at` at the role's file and line and gi
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-REFS-06 | Links into a library by MATLAB name, by path reference, with text, to a class, members, a namespace and folders; `lib:` and `:external:` forms; a wrong role and an unknown name are not found; a name of two files warns `mat.ambiguous`. | Changes with CHF-13 (ready): `:mat:folder:`util`` links to `util/`. Changes with CHF-14 (ready): a link without its own text keeps `xref mat mat-<role>`. |
-| CH-REFS-07 | The folders of a namespace name in an inventory; `:mat:namespace:` with several folders is `ref.namespace`. | Changes with G4-u (ready): `mat.ambiguous` for `:mat:folder:` and `:mat:obj:` lists `x/+p/` and `y/+p/`, not `z/@C/+p/`. |
-| CH-REFS-08 | With `matlab_link_shadowed_files_to_chooser_pages`: a link to the library's chooser page when the inventory has the chooser item. | As pinned with the chooser item. Changes with E2E-F8 (ready) without it: the plain role and both `:external:` roles warn `mat.ambiguous`; pinned is text without a warning. |
-| CH-REFS-05 | Under `-n`, a name that matches `matlab_external_names` gives no warning; `sin` and a name outside a custom list still warn. | As pinned. |
-| CH-ANCHORS-04, CH-ANCHORS-05 | The chooser item `mat:function helper -1 mat/name/helper.html -` that another project reads. | As pinned; `html_output` writes it. |
-| CH-ANCHORS-03, CH-ANCHORS-07 | Item addresses with `matlab_stable_urls = False`, and with `%2B` and `%40`. | As pinned; the addresses are used as the inventory gives them. |
+| Scenario                     | What it shows of this module                                                                                                                                                                                                               | Status                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-REFS-06                   | Links into a library by MATLAB name, by path reference, with text, to a class, members, a namespace and folders; `lib:` and `:external:` forms; a wrong role and an unknown name are not found; a name of two files warns `mat.ambiguous`. | Changes with CHF-13 (ready): `:mat:folder:`util`` links to `util/`. Changes with CHF-14 (ready): a link without its own text keeps `xref mat mat-<role>`.                   |
+| CH-REFS-07                   | The folders of a namespace name in an inventory; `:mat:namespace:` with several folders is `ref.namespace`.                                                                                                                                | Changes with G4-u (ready): `mat.ambiguous` for `:mat:folder:` and `:mat:obj:` lists `x/+p/` and `y/+p/`, not `z/@C/+p/`.                                                    |
+| CH-REFS-08                   | With `matlab_link_shadowed_files_to_chooser_pages`: a link to the library's chooser page when the inventory has the chooser item.                                                                                                          | As pinned with the chooser item. Changes with E2E-F8 (ready) without it: the plain role and both `:external:` roles warn `mat.ambiguous`; pinned is text without a warning. |
+| CH-REFS-05                   | Under `-n`, a name that matches `matlab_external_names` gives no warning; `sin` and a name outside a custom list still warn.                                                                                                               | As pinned.                                                                                                                                                                  |
+| CH-ANCHORS-04, CH-ANCHORS-05 | The chooser item `mat:function helper -1 mat/name/helper.html -` that another project reads.                                                                                                                                               | As pinned; `html_output` writes it.                                                                                                                                         |
+| CH-ANCHORS-03, CH-ANCHORS-07 | Item addresses with `matlab_stable_urls = False`, and with `%2B` and `%40`.                                                                                                                                                                | As pinned; the addresses are used as the inventory gives them.                                                                                                              |
 
 No scenario has two inventories, an inventory of a 0.x project, a file type that this project does not have, a namespace with exactly one folder and no namespace object, an inventory with a version, or a type in a field that only an inventory has. Unit tests cover them with inventories built by hand as intersphinx holds them, in both forms of an item: one test for each row of the outcome table and of the link table, and one that compares a lookup on a table with `resolution.resolve` on the same rows.

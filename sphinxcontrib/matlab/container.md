@@ -72,16 +72,16 @@ XML with a DTD or an entity declaration is refused: `<!DOCTYPE` or `<!ENTITY` an
 
 `ContainerError`. `<name>` is a part's name as it was given.
 
-| Condition | Raised by | `reason` | `part` |
-|---|---|---|---|
-| the file is larger than `limits.file_bytes` | `read_parts` | `is larger than <file_bytes> bytes` | `None` |
-| the file is not a zip file; an empty file is not one | `read_parts` | `is not a zip container` | `None` |
-| it has more than `limits.entries` entries | `read_parts` | `has more than <entries> entries` | `None` |
-| a wanted part is missing | `read_parts` | `has no part <name>` | `<name>` |
-| a wanted part declares more than `limits.part_bytes` bytes | `read_parts` | `has a part larger than <part_bytes> bytes: <name>` | `<name>` |
-| a wanted part cannot be decompressed: damaged data, a wrong checksum, encryption, an unknown compression method | `read_parts` | `has a part that cannot be read: <name>` | `<name>` |
-| the bytes hold a DTD or an entity declaration | `xml_texts` | `has a DTD or entity declaration in <part>` | `<part>` |
-| the bytes are not well-formed XML, or name an encoding that cannot be used | `xml_texts` | `has invalid XML in <part> (<the XML parser's message>)` | `<part>` |
+| Condition                                                                                                       | Raised by    | `reason`                                                 | `part`   |
+| --------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------- | -------- |
+| the file is larger than `limits.file_bytes`                                                                     | `read_parts` | `is larger than <file_bytes> bytes`                      | `None`   |
+| the file is not a zip file; an empty file is not one                                                            | `read_parts` | `is not a zip container`                                 | `None`   |
+| it has more than `limits.entries` entries                                                                       | `read_parts` | `has more than <entries> entries`                        | `None`   |
+| a wanted part is missing                                                                                        | `read_parts` | `has no part <name>`                                     | `<name>` |
+| a wanted part declares more than `limits.part_bytes` bytes                                                      | `read_parts` | `has a part larger than <part_bytes> bytes: <name>`      | `<name>` |
+| a wanted part cannot be decompressed: damaged data, a wrong checksum, encryption, an unknown compression method | `read_parts` | `has a part that cannot be read: <name>`                 | `<name>` |
+| the bytes hold a DTD or an entity declaration                                                                   | `xml_texts`  | `has a DTD or entity declaration in <part>`              | `<part>` |
+| the bytes are not well-formed XML, or name an encoding that cannot be used                                      | `xml_texts`  | `has invalid XML in <part> (<the XML parser's message>)` | `<part>` |
 
 `OSError` passes through `read_parts` unchanged: a missing file, no read permission, a read that fails. The guard of `filetype` turns it into "cannot be read".
 
@@ -91,10 +91,10 @@ On `big-update` the zip library's exceptions passed through, so the warnings sho
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-FTYPE-01 | The two metadata parts of an app are read, and the text of the `description` element of each is its help text. | As pinned. |
-| CH-FTYPE-05 | A file that is not a zip, an empty file, a zip without the wanted parts and a zip with broken XML each fail with their own reason; a zip that lacks only a part that is not wanted is read. | Changes with CHF-22 (ready): the warning has a location, and its words are `reason`: `is not a zip container`, `has no part metadata/appMetadata.xml`, `has invalid XML in metadata/appMetadata.xml (no element found: line 1, column 29)`, in place of `BadZipFile: ...`, `KeyError: ...` and `ContainerFileError: ...`. |
-| CH-QSTART-04 | A `.mlapp` that is not a zip container. | Changes with CHF-45 (ready): the file is reported and not counted as an app. `read_parts` with no wanted part is the check a file type's `classify` can make; a file that cannot be opened is an `OSError`, so the two cases stay apart. |
+| Scenario     | What it shows of this module                                                                                                                                                                | Status                                                                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-FTYPE-01  | The two metadata parts of an app are read, and the text of the `description` element of each is its help text.                                                                              | As pinned.                                                                                                                                                                                                                                                                                                                |
+| CH-FTYPE-05  | A file that is not a zip, an empty file, a zip without the wanted parts and a zip with broken XML each fail with their own reason; a zip that lacks only a part that is not wanted is read. | Changes with CHF-22 (ready): the warning has a location, and its words are `reason`: `is not a zip container`, `has no part metadata/appMetadata.xml`, `has invalid XML in metadata/appMetadata.xml (no element found: line 1, column 29)`, in place of `BadZipFile: ...`, `KeyError: ...` and `ContainerFileError: ...`. |
+| CH-QSTART-04 | A `.mlapp` that is not a zip container.                                                                                                                                                     | Changes with CHF-45 (ready): the file is reported and not counted as an app. `read_parts` with no wanted part is the check a file type's `classify` can make; a file that cannot be opened is an `OSError`, so the two cases stay apart.                                                                                  |
 
 No scenario covers the three limits, a part that cannot be decompressed, a DTD, deep XML or an XML namespace. Unit tests do, with small `Limits` in place of large files.

@@ -28,11 +28,11 @@ Runs `scmd` with the arguments `argv`, by default those of the process, and retu
 scmd [-h] [-V] {apidoc,quickstart,skills} ...
 ```
 
-| Command | Calls | Line in `scmd -h` |
-|---|---|---|
-| `apidoc` | `apidoc.command.main(rest, file_types, prog)` | `Generate API pages.` |
-| `quickstart` | `quickstart.command.main(rest, file_types, prog)` | `Set up documentation.` |
-| `skills` | `skills.command.main(rest, prog)` | `List or install the agent skills.` |
+| Command      | Calls                                             | Line in `scmd -h`                   |
+| ------------ | ------------------------------------------------- | ----------------------------------- |
+| `apidoc`     | `apidoc.command.main(rest, file_types, prog)`     | `Generate API pages.`               |
+| `quickstart` | `quickstart.command.main(rest, file_types, prog)` | `Set up documentation.`             |
+| `skills`     | `skills.command.main(rest, prog)`                 | `List or install the agent skills.` |
 
 - The command name is required and is one of the three; no abbreviation of it or of an option is taken.
 - `rest` is everything after the command name, unchanged. `cli` reads no option of a command: `scmd apidoc -h` and `scmd apidoc -V` are answered by the command.
@@ -51,12 +51,12 @@ scmd [-h] [-V] {apidoc,quickstart,skills} ...
 
 ## Errors and warnings
 
-| Condition | Stream | Text | Exit code |
-|---|---|---|---|
-| no command | stderr | the usage line, then `scmd: error: the following arguments are required: command` | 2 |
-| an unknown command | stderr | the usage line, then `scmd: error: argument command: invalid choice: '<name>' (choose from apidoc, quickstart, skills)` | 2 |
-| `-V`, `--version` | stdout | `scmd <version>` | 0 |
-| `file_type_list.file_types()` raises `filetype.FileTypeError` | stderr | `<prog>: error: <its text>`, through `command.fail` | 2 |
+| Condition                                                     | Stream | Text                                                                                                                    | Exit code |
+| ------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- | --------- |
+| no command                                                    | stderr | the usage line, then `scmd: error: the following arguments are required: command`                                       | 2         |
+| an unknown command                                            | stderr | the usage line, then `scmd: error: argument command: invalid choice: '<name>' (choose from apidoc, quickstart, skills)` | 2         |
+| `-V`, `--version`                                             | stdout | `scmd <version>`                                                                                                        | 0         |
+| `file_type_list.file_types()` raises `filetype.FileTypeError` | stderr | `<prog>: error: <its text>`, through `command.fail`                                                                     | 2         |
 
 The first two texts are argparse's; Python releases differ in the quotes around the choices. The last row is caught only around that one call. The shipped list never raises it.
 
@@ -64,12 +64,12 @@ The first two texts are argparse's; Python releases differ in the quotes around 
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-SKILLS-05 | `scmd` without a command and with an unknown one: argparse's usage and error lines and exit code 2. `scmd --version`: the version line and exit code 0. `scmd skills --version` is answered by the command, with the name `scmd skills`. | As pinned. |
-| CH-SKILLS-01 to 04 | `scmd skills list` and `scmd skills install ...` reach `skills.command.main` with the rest of the command line, and its exit code is `scmd`'s. | As pinned here. CHF-47, CHF-48 and CHF-49 (ready) change what `skills.command` prints. |
-| CH-SKILLS-06 | The module run as a program. | Changes with the layout (decision 15): the scenario runs `python -m sphinxcontrib.matlab.cli`, where `big-update` had `sphinxcontrib.matlab_cli`. Changes with CHF-47 (ready): exit code 2 and one error line, from `skills.command`. |
-| CH-APIDOC-01 to 10 | `scmd apidoc` gets the shipped file types and the name `scmd apidoc`, which starts its error lines. | As pinned here. |
-| CH-QSTART-01 to 06 | `scmd quickstart` gets the shipped file types. | As pinned here. |
+| Scenario           | What it shows of this module                                                                                                                                                                                                             | Status                                                                                                                                                                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-SKILLS-05       | `scmd` without a command and with an unknown one: argparse's usage and error lines and exit code 2. `scmd --version`: the version line and exit code 0. `scmd skills --version` is answered by the command, with the name `scmd skills`. | As pinned.                                                                                                                                                                                                                            |
+| CH-SKILLS-01 to 04 | `scmd skills list` and `scmd skills install ...` reach `skills.command.main` with the rest of the command line, and its exit code is `scmd`'s.                                                                                           | As pinned here. CHF-47, CHF-48 and CHF-49 (ready) change what `skills.command` prints.                                                                                                                                                |
+| CH-SKILLS-06       | The module run as a program.                                                                                                                                                                                                             | Changes with the layout (decision 15): the scenario runs `python -m sphinxcontrib.matlab.cli`, where `big-update` had `sphinxcontrib.matlab_cli`. Changes with CHF-47 (ready): exit code 2 and one error line, from `skills.command`. |
+| CH-APIDOC-01 to 10 | `scmd apidoc` gets the shipped file types and the name `scmd apidoc`, which starts its error lines.                                                                                                                                      | As pinned here.                                                                                                                                                                                                                       |
+| CH-QSTART-01 to 06 | `scmd quickstart` gets the shipped file types.                                                                                                                                                                                           | As pinned here.                                                                                                                                                                                                                       |
 
 No scenario covers the name `sphinxcontrib-matlabdomain`, `scmd -h` or a `FileTypeError`. Unit tests cover them: `main` with `sys.argv` set, the help text with `NO_COLOR` set and `COLUMNS=80`, and `file_type_list.file_types` replaced by one that raises.

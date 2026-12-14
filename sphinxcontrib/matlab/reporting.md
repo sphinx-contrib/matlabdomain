@@ -43,11 +43,11 @@ def warn_all(warnings: Iterable[ProjectWarning], *, prefix: str = PREFIX) -> Non
 
 **Location.** A text, never a node or a docname.
 
-| The warning has | Location |
-|---|---|
+| The warning has   | Location        |
+| ----------------- | --------------- |
 | `path` and `line` | `<path>:<line>` |
-| `path`, no `line` | `<path>:1` |
-| no `path` | none |
+| `path`, no `line` | `<path>:1`      |
+| no `path`         | none            |
 
 `<path>` is `warning.path` as given, with `/` between its parts on every system (`Path.as_posix()`). It is absolute and is not made relative to anything, and it is not resolved, so a link stays the name the walk gave it. A whole file and a folder have line 1. A text with a colon is the one form Sphinx prints as written; it reads a text without a colon as a docname.
 
@@ -71,35 +71,35 @@ On `big-update` every producer typed the prefix into its message and built the l
 
 ## Errors and warnings
 
-| Condition | Type | Message |
-|---|---|---|
+| Condition                      | Type         | Message                                           |
+| ------------------------------ | ------------ | ------------------------------------------------- |
 | `warning.path` is not absolute | `ValueError` | `The path of a warning must be absolute: <path>.` |
 
 This is a fault of the caller, not of a project. `reporting` words no warning of its own.
 
 What each group of warnings becomes:
 
-| Warning | Level | Type and subtype | Location |
-|---|---|---|---|
-| about a line of a project file, a sidecar doc or a page | warning | `mat`, the subtype | `<path>:<line>` |
-| about a whole file or a folder | warning | `mat`, the subtype | `<path>:1` |
-| `mat.config` | warning | `mat`, `config` | none |
-| `mat.folder_name` | error | none; ` [mat.folder_name]` is in the message | `<folder>:1` |
-| an API check finding of an error rule | error | `mat`, the subtype | as the first two rows |
+| Warning                                                 | Level   | Type and subtype                             | Location              |
+| ------------------------------------------------------- | ------- | -------------------------------------------- | --------------------- |
+| about a line of a project file, a sidecar doc or a page | warning | `mat`, the subtype                           | `<path>:<line>`       |
+| about a whole file or a folder                          | warning | `mat`, the subtype                           | `<path>:1`            |
+| `mat.config`                                            | warning | `mat`, `config`                              | none                  |
+| `mat.folder_name`                                       | error   | none; ` [mat.folder_name]` is in the message | `<folder>:1`          |
+| an API check finding of an error rule                   | error   | `mat`, the subtype                           | as the first two rows |
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-CLASSIFY-06, CH-FAULT-04, CH-FAULT-05 | A warning with a line is printed as `<absolute path>:<line>: WARNING: [sphinxcontrib-matlabdomain] ... [mat.<subtype>]`. | As pinned. |
-| CH-SIDECAR-06 | A warning about a whole sidecar doc has the location `<path>:1`. | As pinned. |
-| CH-CLASSIFY-01, CH-CLASSIFY-04, CH-FAULT-02, CH-FAULT-03, CH-FTYPE-05, CH-APICHECK-04 | A warning about a whole project file. | Changes with CHF-22 (ready): the line starts with `<path>:1`. |
-| CH-NAMES-08, CH-NAMES-10, CH-FAULT-01, CH-FAULT-06 to CH-FAULT-09, CH-ANCHORS-08 | `mat.not_callable` and the warnings of the walk, which are about a whole file or a folder. | Changes with CHF-22 (ready): the line starts with `<path>:1`. |
-| CH-NAMES-09 | `mat.folder_name` is printed with `ERROR:` and ` [mat.folder_name]`. | Changes with CHF-22 (ready): the line starts with `<folder>:1`. |
-| CH-NAMES-12 | `suppress_warnings = ["mat.folder_name"]`. | Changes with CHF-07 (ready): the error is still printed. |
-| CH-CONFIG-10 | A `mat.config` warning is printed without a location. | As pinned. |
-| CH-APICHECK-01, CH-APICHECK-05 | A finding of an error rule is printed with `ERROR:`, its location and `[mat.api_check]`; a finding of a warning rule with `WARNING:`. | As pinned. |
-| CH-APIDOC-01, CH-APIDOC-02 | In a command the warnings of the index stage start with `[sphinxcontrib-matlabdomain]` and the command's own with `[scmd apidoc]`, each with `[mat.<subtype>]`. | Changes with CHF-22 (ready): a warning of the index stage about a file or a folder starts with its location. |
-| CH-APIDOC-03 to CH-APIDOC-05, CH-APIDOC-07 to CH-APIDOC-10, CH-QSTART-04, CH-QSTART-06 | The warnings a command words itself, and its `mat.config` warnings, start with `[scmd apidoc]`. | As pinned. Whether such a warning has a path is the command's to say. |
+| Scenario                                                                               | What it shows of this module                                                                                                                                    | Status                                                                                                       |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| CH-CLASSIFY-06, CH-FAULT-04, CH-FAULT-05                                               | A warning with a line is printed as `<absolute path>:<line>: WARNING: [sphinxcontrib-matlabdomain] ... [mat.<subtype>]`.                                        | As pinned.                                                                                                   |
+| CH-SIDECAR-06                                                                          | A warning about a whole sidecar doc has the location `<path>:1`.                                                                                                | As pinned.                                                                                                   |
+| CH-CLASSIFY-01, CH-CLASSIFY-04, CH-FAULT-02, CH-FAULT-03, CH-FTYPE-05, CH-APICHECK-04  | A warning about a whole project file.                                                                                                                           | Changes with CHF-22 (ready): the line starts with `<path>:1`.                                                |
+| CH-NAMES-08, CH-NAMES-10, CH-FAULT-01, CH-FAULT-06 to CH-FAULT-09, CH-ANCHORS-08       | `mat.not_callable` and the warnings of the walk, which are about a whole file or a folder.                                                                      | Changes with CHF-22 (ready): the line starts with `<path>:1`.                                                |
+| CH-NAMES-09                                                                            | `mat.folder_name` is printed with `ERROR:` and ` [mat.folder_name]`.                                                                                            | Changes with CHF-22 (ready): the line starts with `<folder>:1`.                                              |
+| CH-NAMES-12                                                                            | `suppress_warnings = ["mat.folder_name"]`.                                                                                                                      | Changes with CHF-07 (ready): the error is still printed.                                                     |
+| CH-CONFIG-10                                                                           | A `mat.config` warning is printed without a location.                                                                                                           | As pinned.                                                                                                   |
+| CH-APICHECK-01, CH-APICHECK-05                                                         | A finding of an error rule is printed with `ERROR:`, its location and `[mat.api_check]`; a finding of a warning rule with `WARNING:`.                           | As pinned.                                                                                                   |
+| CH-APIDOC-01, CH-APIDOC-02                                                             | In a command the warnings of the index stage start with `[sphinxcontrib-matlabdomain]` and the command's own with `[scmd apidoc]`, each with `[mat.<subtype>]`. | Changes with CHF-22 (ready): a warning of the index stage about a file or a folder starts with its location. |
+| CH-APIDOC-03 to CH-APIDOC-05, CH-APIDOC-07 to CH-APIDOC-10, CH-QSTART-04, CH-QSTART-06 | The warnings a command words itself, and its `mat.config` warnings, start with `[scmd apidoc]`.                                                                 | As pinned. Whether such a warning has a path is the command's to say.                                        |
 
 No scenario shows a `mat.*` warning in a `-j` build, a path with backslashes, a `%` in a message, `show_warning_types = False`, a path that is not absolute, or `suppress_warnings = ["mat"]` next to a `mat.folder_name` error. Unit tests read the records a test logger receives: the location for each row of the location table, a Windows path made with `PureWindowsPath`, the message with a `%`, the two levels, and the record of `ERROR_SUBTYPES` against `sphinx.util.logging.is_suppressed_warning`.

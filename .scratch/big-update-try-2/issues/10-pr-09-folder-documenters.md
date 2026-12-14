@@ -22,7 +22,7 @@ Status: ready-for-agent
 
 **Ready issues it resolves:**
 
-- [E2E-F3](../../characterization/issues/E2E-F3-members-warning-mentions-all.md): The :members: warning of a folder mentions __all__
+- [E2E-F3](../../characterization/issues/E2E-F3-members-warning-mentions-all.md): The :members: warning of a folder mentions `__all__`
 - [FT1-R10](../../characterization/issues/FT1-R10-folder-page-drops-same-name-files.md): A folder page lists one of several files with the same name, without a warning
 
 **Ready issues of other PRs that it has a part in, or first shows:**

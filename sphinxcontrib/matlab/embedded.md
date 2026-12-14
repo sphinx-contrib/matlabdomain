@@ -100,13 +100,13 @@ def parse_into(
 
 A relative path in embedded text resolves from the folder of the file it is written in. For a file that the text includes that is the included file's own folder (E2E-F4 and CHF-30, ready); on `big-update` an included file in help text resolved from the page's folder, and one in a sidecar doc from the sidecar doc's.
 
-| What is written | How it resolves |
-|---|---|
-| `image`, `figure` | The node's address becomes `/` and the file's path from the Sphinx source folder, which Sphinx reads as a path from that folder. Sphinx then copies the file and notes it as a dependency of the page. A name that ends in `.*` is matched in the file's folder. An image that does not exist is rewritten too, so Sphinx's warning names where it was looked for, and is a `Missing(IMAGE)`. |
-| `:download:` | The same rewrite of its target. A file that does not exist is a `Missing(LINK)`. |
-| `include`, `literalinclude`, and every directive that asks `env.relfn2path` without a page name | While the line being parsed is embedded text, the name resolves from the folder of that line's file. The directive notes the file as a dependency itself. |
-| a reST hyperlink with a relative target (`` `text <guide.rst>`_ ``) | As `link_node`, below. |
-| a target with a URL scheme, one that starts with `/` or `#`, an absolute path | Left as written. |
+| What is written                                                                                 | How it resolves                                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image`, `figure`                                                                               | The node's address becomes `/` and the file's path from the Sphinx source folder, which Sphinx reads as a path from that folder. Sphinx then copies the file and notes it as a dependency of the page. A name that ends in `.*` is matched in the file's folder. An image that does not exist is rewritten too, so Sphinx's warning names where it was looked for, and is a `Missing(IMAGE)`. |
+| `:download:`                                                                                    | The same rewrite of its target. A file that does not exist is a `Missing(LINK)`.                                                                                                                                                                                                                                                                                                              |
+| `include`, `literalinclude`, and every directive that asks `env.relfn2path` without a page name | While the line being parsed is embedded text, the name resolves from the folder of that line's file. The directive notes the file as a dependency itself.                                                                                                                                                                                                                                     |
+| a reST hyperlink with a relative target (`` `text <guide.rst>`_ ``)                             | As `link_node`, below.                                                                                                                                                                                                                                                                                                                                                                        |
+| a target with a URL scheme, one that starts with `/` or `#`, an absolute path                   | Left as written.                                                                                                                                                                                                                                                                                                                                                                              |
 
 Not handled: the `:file:` option of `csv-table` and `raw`, which docutils resolves without asking Sphinx. A file on another drive than the Sphinx source folder has no path from it; its images and downloads are left as written.
 
@@ -118,12 +118,12 @@ def link_node(
 
 The node that a relative link written in the file `path` becomes, or `None` when the link is left as written. `parse_into` calls it for reST hyperlinks; a caller's `parse` calls it for the links of its own syntax. A fragment (`#section`) is split off first.
 
-| The target is | The node |
-|---|---|
-| a sidecar doc of the index | a `mat` reference of the role `sidecar` to its path reference, with the fragment as `reftargetid`; `domain` links it to the page that renders it |
-| a file of the index | a `mat` reference of the role `obj` to its path reference. Its text is the link's own, or the file's **MATLAB name** when the link has none. |
-| another file that exists | a download of that file |
-| nothing that exists | `None`. The link stays as written and gives no warning (CHF-35, wontfix). It is a `Missing(LINK)` of the running `parse_into`, and `env.note_dependency` notes the path, so Sphinx reads the page again until the file exists. |
+| The target is              | The node                                                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| a sidecar doc of the index | a `mat` reference of the role `sidecar` to its path reference, with the fragment as `reftargetid`; `domain` links it to the page that renders it                                                                               |
+| a file of the index        | a `mat` reference of the role `obj` to its path reference. Its text is the link's own, or the file's **MATLAB name** when the link has none.                                                                                   |
+| another file that exists   | a download of that file                                                                                                                                                                                                        |
+| nothing that exists        | `None`. The link stays as written and gives no warning (CHF-35, wontfix). It is a `Missing(LINK)` of the running `parse_into`, and `env.note_dependency` notes the path, so Sphinx reads the page again until the file exists. |
 
 ### Dependencies
 
@@ -131,11 +131,11 @@ Sphinx notes an included file, an image and a download as dependencies of the pa
 
 ### The location of a warning
 
-| The warning | Is worded by | Location |
-|---|---|---|
-| of docutils or Sphinx, in help text | `domain.help_source` and docutils' line | `<file>:docstring of <reference>:<line>` |
-| of docutils or Sphinx, in a sidecar doc or an included file | docutils | `<file>:<line>` |
-| a `mat.*` warning about embedded text: `help_text`'s `mat.ambiguous`, a role's from `domain`, this module's refusal | `reporting` | `<file>:<line>` |
+| The warning                                                                                                         | Is worded by                            | Location                                 |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| of docutils or Sphinx, in help text                                                                                 | `domain.help_source` and docutils' line | `<file>:docstring of <reference>:<line>` |
+| of docutils or Sphinx, in a sidecar doc or an included file                                                         | docutils                                | `<file>:<line>`                          |
+| a `mat.*` warning about embedded text: `help_text`'s `mat.ambiguous`, a role's from `domain`, this module's refusal | `reporting`                             | `<file>:<line>`                          |
 
 `<file>` is the absolute path with `/` on every system, and `<line>` the line in that file; on `big-update` a help-text source had backslashes on Windows. The suite pins the first form for `help_text`'s `mat.ambiguous` too (CH-ANCHORS-05). `reporting` has only `<path>:<line>`, and `model.ProjectWarning` holds no source, so the third row differs from the pin. **Decided:** a `mat.*` warning in help text reads `<file>:<line>`, the one form `reporting` words, like every other `mat.*` warning (CHF-22, ready); only docutils' and Sphinx's own warnings keep `docstring of <reference>`. CH-ANCHORS-05 changes by that.
 
@@ -154,23 +154,23 @@ Sphinx notes an included file, an image and a download as dependencies of the pa
 
 The module raises no exception of its own. An `OSError` or another exception of the caller's `parse` passes through, after step 4.
 
-| Condition | Subtype | Message | Location |
-|---|---|---|---|
+| Condition                                               | Subtype         | Message                                                                      | Location                                                                      |
+| ------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `parse_into` is asked for a text that is being rendered | `mat.directive` | `<text> is already being rendered here and cannot be rendered inside itself` | the place docutils has for `state`: the last line of the directive that asked |
 
 `<text>` is `the help text of <reference>`, or for a whole file its path below the **project root** with `/`. The warning is new: `big-update` did not end such nesting. It is made with `domain.warning_at` and given to `reporting.warn`. A missing image is Sphinx's `image.not_readable`, a missing download Sphinx's own warning, and a missing link gives none.
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-HELP-11, CH-CLASSIFY-06 | A reST problem in help text is reported at `<file>:docstring of <reference>:<line>` with the line of the file. | As pinned. |
-| CH-HELP-10 | Help text that includes `parts/part.txt`, which has an image, a nested include, a broken link and a missing image. | Changes with E2E-F4 and CHF-30 (ready): `img/pic.png` and `nested.txt` are found in `parts/`, the image is copied and its `src` is right, and the missing image is looked for in `parts/img/`. |
-| CH-SIDECAR-01, CH-SIDECAR-02 | A sidecar doc rendered into a page, with its section title; a warning at the sidecar doc's line. | As pinned. |
-| CH-SIDECAR-03 | An `.rst` sidecar doc with an include: a problem in the included file and one after the include. | Changes with LOC-1 (ready): each is reported at its own file and line. |
-| CH-SIDECAR-04, CH-SIDECAR-05 | A Markdown sidecar doc with an include in an `{eval-rst}` block, and with MyST's `{include}`. | Changes with LOC-2 and LOC-3 (ready): this module no longer answers every line with the sidecar doc's path; the lines MyST reports are `sidecars`'. |
-| CH-SIDECAR-07 | Images, a figure, a download and links to a sidecar doc, a code file, a data file and a missing file, in an `.rst` and an `.md` sidecar doc. | As pinned. The silent missing link stays (CHF-35, wontfix). |
-| CH-SIDECAR-08 | A missing link and a missing image in a file that a sidecar doc includes. | Changes with E2E-F5 (ready): each `Missing` has the included file's path and line. Changes with E2E-F4 (ready): the included file's image is looked for in `parts/`, not beside the sidecar doc. |
-| CH-ANCHORS-05 | A `mat.ambiguous` of help text, located in the help text. | Changes with CHF-22 (ready): pinned `<file>:docstring of <reference>:<line>`; intended `<file>:<line>`, the form of every `mat.*` warning. |
+| Scenario                     | What it shows of this module                                                                                                                 | Status                                                                                                                                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CH-HELP-11, CH-CLASSIFY-06   | A reST problem in help text is reported at `<file>:docstring of <reference>:<line>` with the line of the file.                               | As pinned.                                                                                                                                                                                       |
+| CH-HELP-10                   | Help text that includes `parts/part.txt`, which has an image, a nested include, a broken link and a missing image.                           | Changes with E2E-F4 and CHF-30 (ready): `img/pic.png` and `nested.txt` are found in `parts/`, the image is copied and its `src` is right, and the missing image is looked for in `parts/img/`.   |
+| CH-SIDECAR-01, CH-SIDECAR-02 | A sidecar doc rendered into a page, with its section title; a warning at the sidecar doc's line.                                             | As pinned.                                                                                                                                                                                       |
+| CH-SIDECAR-03                | An `.rst` sidecar doc with an include: a problem in the included file and one after the include.                                             | Changes with LOC-1 (ready): each is reported at its own file and line.                                                                                                                           |
+| CH-SIDECAR-04, CH-SIDECAR-05 | A Markdown sidecar doc with an include in an `{eval-rst}` block, and with MyST's `{include}`.                                                | Changes with LOC-2 and LOC-3 (ready): this module no longer answers every line with the sidecar doc's path; the lines MyST reports are `sidecars`'.                                              |
+| CH-SIDECAR-07                | Images, a figure, a download and links to a sidecar doc, a code file, a data file and a missing file, in an `.rst` and an `.md` sidecar doc. | As pinned. The silent missing link stays (CHF-35, wontfix).                                                                                                                                      |
+| CH-SIDECAR-08                | A missing link and a missing image in a file that a sidecar doc includes.                                                                    | Changes with E2E-F5 (ready): each `Missing` has the included file's path and line. Changes with E2E-F4 (ready): the included file's image is looked for in `parts/`, not beside the sidecar doc. |
+| CH-ANCHORS-05                | A `mat.ambiguous` of help text, located in the help text.                                                                                    | Changes with CHF-22 (ready): pinned `<file>:docstring of <reference>:<line>`; intended `<file>:<line>`, the form of every `mat.*` warning.                                                       |
 
 No scenario has a text that renders itself, a project on another drive than the Sphinx source folder, or a path with backslashes. Unit tests parse small texts in a test document for the refusal (a sidecar doc that names itself, and help text whose auto directive comes round to its own object), for each row of the two tables of paths, and for what is put back when a `parse` raises.

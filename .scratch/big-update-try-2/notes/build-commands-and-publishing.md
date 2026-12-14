@@ -24,16 +24,16 @@ The doctree folder is never inside the folder that is published.
 
 These texts come over with the PR that brings their page or skill.
 
-| Where | Now | Should be |
-|---|---|---|
-| Skill `migrating-from-0x`, step 9 | `sphinx-build -b html -n -w warnings.txt docs docs/_build/html` | `sphinx-build -M html docs docs/_build -n -w warnings.txt` |
-| Skill `migrating-from-0x`, step 12 | `sphinx-autobuild docs docs/_build/html …` | add `-d docs/_build/doctrees` |
-| `docs/user-guide/linking-projects.rst`, "Publish from an empty output folder" and the forced rebuild further down | `sphinx-build -b html docs docs/_build/html` | `-M html docs docs/_build`. This is the command people publish from. |
-| `docs/user-guide/builds.rst` | `sphinx-autobuild docs docs/_build/html --watch src …` | add `-d docs/_build/doctrees` |
-| `docs/user-guide/projects-and-versions.rst` | `-b html docs/alpha docs/_build/alpha/html`; for sphinx-multiversion only "leave `.doctrees` out" | `-M html docs/alpha docs/_build/alpha` |
-| `docs/user-guide/api-check.rst` (four places), `README.rst` | `sphinx-build -b matlab-api-check docs docs/_build/api-check` | `-M matlab-api-check docs docs/_build`, as `make matlab-api-check` does. Nothing is published from there, but the build does not share the HTML build's doctrees. |
-| `docs/blog/README.md` | `-b html . _build/html`, `sphinx-autobuild . _build/html` | `-M`, and `-d` |
-| `docs/developer-guide/debugging.rst`, `.vscode/launch.json` | `-b html docs docs/_build/html` | local only; low priority |
+| Where                                                                                                             | Now                                                                                               | Should be                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Skill `migrating-from-0x`, step 9                                                                                 | `sphinx-build -b html -n -w warnings.txt docs docs/_build/html`                                   | `sphinx-build -M html docs docs/_build -n -w warnings.txt`                                                                                                        |
+| Skill `migrating-from-0x`, step 12                                                                                | `sphinx-autobuild docs docs/_build/html …`                                                        | add `-d docs/_build/doctrees`                                                                                                                                     |
+| `docs/user-guide/linking-projects.rst`, "Publish from an empty output folder" and the forced rebuild further down | `sphinx-build -b html docs docs/_build/html`                                                      | `-M html docs docs/_build`. This is the command people publish from.                                                                                              |
+| `docs/user-guide/builds.rst`                                                                                      | `sphinx-autobuild docs docs/_build/html --watch src …`                                            | add `-d docs/_build/doctrees`                                                                                                                                     |
+| `docs/user-guide/projects-and-versions.rst`                                                                       | `-b html docs/alpha docs/_build/alpha/html`; for sphinx-multiversion only "leave `.doctrees` out" | `-M html docs/alpha docs/_build/alpha`                                                                                                                            |
+| `docs/user-guide/api-check.rst` (four places), `README.rst`                                                       | `sphinx-build -b matlab-api-check docs docs/_build/api-check`                                     | `-M matlab-api-check docs docs/_build`, as `make matlab-api-check` does. Nothing is published from there, but the build does not share the HTML build's doctrees. |
+| `docs/blog/README.md`                                                                                             | `-b html . _build/html`, `sphinx-autobuild . _build/html`                                         | `-M`, and `-d`                                                                                                                                                    |
+| `docs/developer-guide/debugging.rst`, `.vscode/launch.json`                                                       | `-b html docs docs/_build/html`                                                                   | local only; low priority                                                                                                                                          |
 
 Already right on `big-update`: the quickstart's `Makefile` and `make.bat` (every target through `-M`; `livehtml` with `"$(BUILDDIR)/html" -d "$(BUILDDIR)/doctrees"`), its `BUILDING_DOCS.md`, its `.gitignore` line `<docs>/_build/`, the skill `setting-up-a-project` (only `make`), `quickstart.rst`, `sphinx-primer.rst`, `apidoc.rst`, `contributing.rst`, the package's own `docs/Makefile`, tox and Read the Docs.
 
@@ -68,6 +68,7 @@ Already right on `big-update`: the quickstart's `Makefile` and `make.bat` (every
   ```
 
   With generated API pages that are not committed, add `build.jobs.pre_build: [scmd apidoc --conf-dir docs --quiet]`.
+
 - A MATLAB project needs no MATLAB for the build. Its submodules need no checkout: the `conf.py` the quickstart writes reads their paths from `.gitmodules`.
 
 ## Not verified

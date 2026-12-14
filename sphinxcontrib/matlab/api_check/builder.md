@@ -46,15 +46,15 @@ def set_status(app: Sphinx, exception: Exception | None) -> None: ...
 
 ### The builder's methods
 
-| Method | What it does |
-|---|---|
-| `init` | Sets `entries` and `report` to `None`, and `epilog` (below). |
+| Method              | What it does                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`              | Sets `entries` and `report` to `None`, and `epilog` (below).                                                                                 |
 | `get_outdated_docs` | Returns the text `the MATLAB sources`. Sphinx prints `building [matlab-api-check]: the MATLAB sources` and takes every page as one to write. |
-| `prepare_writing` | Nothing. |
-| `write_documents` | Nothing: no page is written and no doctree is loaded or resolved. |
-| `write_doc` | Nothing. Sphinx 8.0 has no `write_documents`: it resolves each doctree and calls this. |
-| `get_target_uri` | Returns `""`: the builder has no pages. |
-| `finish` | The check, below. |
+| `prepare_writing`   | Nothing.                                                                                                                                     |
+| `write_documents`   | Nothing: no page is written and no doctree is loaded or resolved.                                                                            |
+| `write_doc`         | Nothing. Sphinx 8.0 has no `write_documents`: it resolves each doctree and calls this.                                                       |
+| `get_target_uri`    | Returns `""`: the builder has no pages.                                                                                                      |
+| `finish`            | The check, below.                                                                                                                            |
 
 **The pages are read as in any build.** Sphinx reads the pages that are new or changed, and those `domain` names at `env-get-outdated`, before it calls `prepare_writing`. The check needs that: which pages render a sidecar doc, the place of those pages in the toctree and the missing targets are known only from pages that were read. A page that is not read again keeps its page records from the build that read it, so a build that reads no page gives the same findings as a clean one. The six `matlab_api_check_*` values have the rebuild `""`, so a change of one reads no page again.
 
@@ -87,6 +87,7 @@ It runs in every build, whatever the builder, after the index stage, so `domain.
    - `missing`: one `rules.MissingTarget(image, target, path, line)` for each of `project.records.missing_targets()` whose `sidecar` is the reference, unchanged.
 
    The outcome is `rules.check_sidecar(sidecar, settings, ignored)`.
+
 6. **What cannot be read.** A file's `FileRecord.unreadable` reaches `rules` in its `Target`. Each `FolderRecord` of `project.index.folders` with `unreadable` adds one `rules.UNREADABLE_FOLDER`, whatever the selection (CHF-44, ready). `rules` counts both and decides what fails.
 7. **The reason of an unmatched entry**, the first that holds: `Why.NO_ROOT` when `project.settings.root` is `None`; `Why.NO_MATCH` when the entry holds `*`, `?` or `[`, or ends in `/`; `Why.FOLDER` when the root joined with the entry's segments is a folder on disk; `Why.NOT_INDEXED` when it exists; else `Why.MISSING`. Only this step and the reading of the selection file look at the disk.
 8. **The report.** `self.report = rules.report(settings, project.file_types.object_types(), outcomes, selection)`, with `selection` a `rules.Selection(entries, unmatched, config.matlab_api_check_ignore_unmatched)`, the unmatched entries in the order of `entries`, or `None` without a selection.
@@ -104,13 +105,13 @@ When `exception` is `None`, `app.builder` is an `ApiCheckBuilder` and its `repor
 
 The builder's `epilog` is `The MATLAB API check passed; see <output folder>/<rules.REPORT_TXT>.`, with the output folder relative to the working folder and `/` on every system. `init` sets it, because Sphinx's own `%(outdir)s` has the system's separator, which `big-update` printed. Sphinx prints an epilog only when the status is 0.
 
-| The build | Exit status | Sphinx's last lines |
-|---|---|---|
-| `failed` is false, no warning | 0 | `build succeeded.`, then the epilog |
-| `failed` is false, warnings | 0 | `build succeeded, <n> warnings.`, then the epilog |
-| the same with `-W` | 1, set by Sphinx | `build finished with problems, <n> warnings (with warnings treated as errors).` |
-| `failed` is true | 1 | `build finished with problems.`, with `, <n> warnings` when there are any; with `-W`, the line above |
-| a `ConfigError` or another exception | 2, Sphinx's | Sphinx's report of the error; no report file |
+| The build                            | Exit status      | Sphinx's last lines                                                                                  |
+| ------------------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `failed` is false, no warning        | 0                | `build succeeded.`, then the epilog                                                                  |
+| `failed` is false, warnings          | 0                | `build succeeded, <n> warnings.`, then the epilog                                                    |
+| the same with `-W`                   | 1, set by Sphinx | `build finished with problems, <n> warnings (with warnings treated as errors).`                      |
+| `failed` is true                     | 1                | `build finished with problems.`, with `, <n> warnings` when there are any; with `-W`, the line above |
+| a `ConfigError` or another exception | 2, Sphinx's      | Sphinx's report of the error; no report file                                                         |
 
 Sphinx counts a record of error level among its warnings. `-W` never changes `failed` or the reports: it adds Sphinx's own rule, that any warning of the build, a finding of a warning rule included, gives the status 1. Sphinx 8.0 stops at the first warning under `-W` without `--keep-going`, with its status 2; step 9 comes before step 10 for that.
 
@@ -132,37 +133,37 @@ Sphinx counts a record of error level among its warnings. `-W` never changes `fa
 
 Exceptions. Each is raised by `config.bad_value`, in an API check build only, at `builder-inited`.
 
-| Condition | Type | Message |
-|---|---|---|
-| `rules.config_messages` gives a message | `ConfigError` | the message |
+| Condition                                                                 | Type          | Message                                                                     |
+| ------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------- |
+| `rules.config_messages` gives a message                                   | `ConfigError` | the message                                                                 |
 | the file of `matlab_api_check_files_from` cannot be read, or is not UTF-8 | `ConfigError` | `matlab_api_check_files_from: cannot read <repr of the value>: <the error>` |
-| `walk.normalize_pattern` refuses a line of that file | `ConfigError` | `matlab_api_check_files_from: <the PatternError's message>` |
+| `walk.normalize_pattern` refuses a line of that file                      | `ConfigError` | `matlab_api_check_files_from: <the PatternError's message>`                 |
 
 What is logged. The texts are `rules`' and `config`'s; this module words only ` (ignored)`.
 
-| Condition | Subtype | Message | Location |
-|---|---|---|---|
-| a config message, in a build of another builder (CH-CONFIG-10) | `mat.config` | as `config.bad_value` returns it: `<message> It is used only by the matlab-api-check builder; this build ignores it.` | none |
-| an unmatched entry, not ignored | `mat.api_check`, as an error | `Unmatched.message()` | none |
-| an unmatched entry, ignored | none: an info line | `[sphinxcontrib-matlabdomain] <Unmatched.message()> (ignored)` | none |
-| a finding | `mat.api_check`, as an error or a warning by its severity | `Finding.text()` | `<path>:<line>`; `<path>:1` without a line (CHF-22, ready) |
-| a parse-stage warning of a file the check parsed and no page renders | its own | unchanged | its own |
+| Condition                                                            | Subtype                                                   | Message                                                                                                               | Location                                                   |
+| -------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| a config message, in a build of another builder (CH-CONFIG-10)       | `mat.config`                                              | as `config.bad_value` returns it: `<message> It is used only by the matlab-api-check builder; this build ignores it.` | none                                                       |
+| an unmatched entry, not ignored                                      | `mat.api_check`, as an error                              | `Unmatched.message()`                                                                                                 | none                                                       |
+| an unmatched entry, ignored                                          | none: an info line                                        | `[sphinxcontrib-matlabdomain] <Unmatched.message()> (ignored)`                                                        | none                                                       |
+| a finding                                                            | `mat.api_check`, as an error or a warning by its severity | `Finding.text()`                                                                                                      | `<path>:<line>`; `<path>:1` without a line (CHF-22, ready) |
+| a parse-stage warning of a file the check parsed and no page renders | its own                                                   | unchanged                                                                                                             | its own                                                    |
 
 The warnings of the index stage are `domain`'s, at `builder-inited`; those of the pages are Sphinx's, as in any build.
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-APICHECK-01 | The run on the worked example: the pages are read, both reports are in the output folder, each finding is one `ERROR` or `WARNING` at its line, a method file is a target of its own, exit status 1. | As pinned. |
-| CH-APICHECK-02 | `ignored` on files and on members; no error finding left gives exit status 0. | As pinned. |
-| CH-APICHECK-03 | The selection from `conf.py`, from `-D matlab_api_check_files_from` with a file in the working folder, and empty; the reason of each unmatched entry; an `ERROR` without a location for each, or an info line and exit status 0 with `-D matlab_api_check_ignore_unmatched=1`. | As pinned. CHF-42 (ready) changes texts of `rules`. |
-| CH-APICHECK-04 | The parse-stage warnings of checked files that no page renders are logged once, before the findings. | Changes with CHF-22 (ready): each has its file as its location, which its producer gives. Changes with CHF-45 (ready): the file that is no zip is reported by the index stage, not here. |
-| CH-APICHECK-05 | The exit status and Sphinx's last lines for error findings and for warning findings, each with and without `-W`, and for no finding; the reports are written in every case. | Stays (CHF-43, wontfix): the last lines are Sphinx's wording, and the user guide is corrected. |
-| CH-APICHECK-06 | A file and a folder that cannot be read. | Changes with CHF-44 (ready): the folder's record adds `UNREADABLE_FOLDER`, and the exit status is 1. |
-| CH-CONFIG-10 | In an HTML build the unknown rule is one `mat.config` warning at `builder-inited`, and the build succeeds. | As pinned. |
-| CH-SIDECAR-08 | The pages that render the sidecar doc and its missing targets come from the page records. | Changes with E2E-F5 (ready): a finding is logged at the path and line of the file the target is written in. |
-| CH-HELP-10 | An API check build reads the page, so the page's own warnings are logged as in any build; exit status 0. | As pinned here. E2E-F4 and CHF-30 (ready) change the page's warnings, which are `embedded`'s. |
-| CH-INCR-07 | After an edit the API check reads only the page that rendered the file, and its findings cover every file. | As pinned. That the HTML output then writes every page is `page_records.pages_to_write`, which `html_output` calls. |
+| Scenario       | What it shows of this module                                                                                                                                                                                                                                                   | Status                                                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-APICHECK-01 | The run on the worked example: the pages are read, both reports are in the output folder, each finding is one `ERROR` or `WARNING` at its line, a method file is a target of its own, exit status 1.                                                                           | As pinned.                                                                                                                                                                               |
+| CH-APICHECK-02 | `ignored` on files and on members; no error finding left gives exit status 0.                                                                                                                                                                                                  | As pinned.                                                                                                                                                                               |
+| CH-APICHECK-03 | The selection from `conf.py`, from `-D matlab_api_check_files_from` with a file in the working folder, and empty; the reason of each unmatched entry; an `ERROR` without a location for each, or an info line and exit status 0 with `-D matlab_api_check_ignore_unmatched=1`. | As pinned. CHF-42 (ready) changes texts of `rules`.                                                                                                                                      |
+| CH-APICHECK-04 | The parse-stage warnings of checked files that no page renders are logged once, before the findings.                                                                                                                                                                           | Changes with CHF-22 (ready): each has its file as its location, which its producer gives. Changes with CHF-45 (ready): the file that is no zip is reported by the index stage, not here. |
+| CH-APICHECK-05 | The exit status and Sphinx's last lines for error findings and for warning findings, each with and without `-W`, and for no finding; the reports are written in every case.                                                                                                    | Stays (CHF-43, wontfix): the last lines are Sphinx's wording, and the user guide is corrected.                                                                                           |
+| CH-APICHECK-06 | A file and a folder that cannot be read.                                                                                                                                                                                                                                       | Changes with CHF-44 (ready): the folder's record adds `UNREADABLE_FOLDER`, and the exit status is 1.                                                                                     |
+| CH-CONFIG-10   | In an HTML build the unknown rule is one `mat.config` warning at `builder-inited`, and the build succeeds.                                                                                                                                                                     | As pinned.                                                                                                                                                                               |
+| CH-SIDECAR-08  | The pages that render the sidecar doc and its missing targets come from the page records.                                                                                                                                                                                      | Changes with E2E-F5 (ready): a finding is logged at the path and line of the file the target is written in.                                                                              |
+| CH-HELP-10     | An API check build reads the page, so the page's own warnings are logged as in any build; exit status 0.                                                                                                                                                                       | As pinned here. E2E-F4 and CHF-30 (ready) change the page's warnings, which are `embedded`'s.                                                                                            |
+| CH-INCR-07     | After an edit the API check reads only the page that rendered the file, and its findings cover every file.                                                                                                                                                                     | As pinned. That the HTML output then writes every page is `page_records.pages_to_write`, which `html_output` calls.                                                                      |
 
 No scenario runs the API check with `-j`, on Sphinx 8.0, with `suppress_warnings`, with a selection file that cannot be read, without a **project root**, or with a method file selected and its class file not. Tests that build small projects cover them: a counting file type shows what is parsed in a serial and a `-j` build and with a selection; a table of entries shows each `Why`; a table of pages shows `root`, `in_toctree` and `orphan`; and the two reports are compared between a clean build and one that reads no page.

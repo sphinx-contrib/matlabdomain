@@ -14,14 +14,14 @@ Sphinx 9.2 was measured; the source read was the checkout of 9.3.0b0, whose `sph
 
 ## What each theme does
 
-| Theme | Its sidebar | What changes the cost |
-|---|---|---|
-| alabaster | `navigation.html`: `toctree(collapse=true, includehidden=true)` | `html_sidebars` without `navigation.html` |
-| sphinx_rtd_theme | `collapse_navigation=True`, `navigation_depth=4` | nothing more; it collapses already |
-| furo | always the whole tree: `collapse=False`, `titles_only=True`, `maxdepth=-1`; made for every page, also when the sidebar template is removed | no option |
-| sphinx-book-theme | the whole tree | `collapse_navbar`, `max_navbar_depth`: little effect |
-| pydata-sphinx-theme 0.25 | only the current top-level section; with `collapse_navigation=False` it keeps the rendered sidebar of a section | its docs advise a lower navigation depth, or `sphinx-remove-toctrees` |
-| python-docs-theme | `localtoc`, `relations`, the source link; no global tree | adding `globaltoc.html` makes it slow |
+| Theme                    | Its sidebar                                                                                                                                | What changes the cost                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| alabaster                | `navigation.html`: `toctree(collapse=true, includehidden=true)`                                                                            | `html_sidebars` without `navigation.html`                             |
+| sphinx_rtd_theme         | `collapse_navigation=True`, `navigation_depth=4`                                                                                           | nothing more; it collapses already                                    |
+| furo                     | always the whole tree: `collapse=False`, `titles_only=True`, `maxdepth=-1`; made for every page, also when the sidebar template is removed | no option                                                             |
+| sphinx-book-theme        | the whole tree                                                                                                                             | `collapse_navbar`, `max_navbar_depth`: little effect                  |
+| pydata-sphinx-theme 0.25 | only the current top-level section; with `collapse_navigation=False` it keeps the rendered sidebar of a section                            | its docs advise a lower navigation depth, or `sphinx-remove-toctrees` |
+| python-docs-theme        | `localtoc`, `relations`, the source link; no global tree                                                                                   | adding `globaltoc.html` makes it slow                                 |
 
 ## How the Python standard library is laid out
 
@@ -41,24 +41,24 @@ Full builds with `sphinx-build -M html -j 1`. A page has 3 sections and 3 `py:fu
 
 Each cell is wall time / read / write in seconds. Growth is the slope of wall time against pages on log scales: 1.0 is linear, 1.7 or more is quadratic. The last column is the size of the HTML folder at the largest K that ran. Ten builds ran at a time on 20 cores, so a time is good to about 20%.
 
-| Theme and layout | K=50 | K=100 | K=200 | K=400 | Growth | MB |
-|---|---|---|---|---|---|---|
-| alabaster A | 8.8/3.3/3.9 | 23/8/13 | 67/16/48 | 297/37/254 | 1.7 | 232 |
-| alabaster B | 8.3/3.4/3.4 | 17/7/7 | 41/19/18 | 81/37/35 | 1.1 | 60 |
-| alabaster C | 5.2/2.4/1.4 | 12/6/3 | 25/12/10 | 65/23/37 | 1.2 | 48 |
-| alabaster D, no `navigation.html` | 7.0/3.3/2.0 | 15/7/4 | 29/16/9 | 64/36/23 | 1.05 | 43 |
-| sphinx_rtd_theme A | 8.9/3.3/4.3 | 24/9/13 | 67/17/47 | 294/35/253 | 1.7 | 250 |
-| sphinx_rtd_theme B | 8.4/3.3/3.5 | 18/8/7 | 36/16/16 | 82/35/40 | 1.1 | 81 |
-| sphinx_rtd_theme D, `navigation_depth=1`, `titles_only` | 8.6/3.3/3.7 | 22/8/13 | 69/19/46 | 263/36/221 | 1.65 | 243 |
-| furo A | 60/3.4/55 | 323/7/314 | not run | not run | 2.4 | 175 |
-| furo B | 65/3.4/61 | 328/8/318 | not run | not run | 2.4 | 187 |
-| furo C | 8.3/2.6/4.5 | 24/6/16 | 75/11/62 | 254/22/228 | 1.7 | 56 |
-| sphinx-book-theme A | 19/3.3/14 | 63/7/51 | 224/18/190 | not run | 1.8 | 592 |
-| sphinx-book-theme D, `collapse_navbar`, depth 1 | 12/3.3/7 | 32/8/22 | 98/16/79 | 407/35/364 | 1.7 | 280 |
-| pydata-sphinx-theme A | 8.7/3.3/3.5 | 19/7/9 | 40/16/19 | 100/39/51 | 1.2 | 548 |
-| pydata-sphinx-theme B | 9.5/3.4/4.3 | 21/8/10 | 48/16/28 | 120/37/72 | 1.2 | 236 |
-| python-docs-theme A | 7.2/3.3/2.1 | 15/7/4 | 31/17/9 | 65/37/23 | 1.06 | 84 |
-| python-docs-theme A with `globaltoc` | 10/3.3/5.4 | 33/7/23 | 104/16/84 | 442/37/401 | 1.8 | 461 |
+| Theme and layout                                        | K=50        | K=100     | K=200      | K=400      | Growth | MB  |
+| ------------------------------------------------------- | ----------- | --------- | ---------- | ---------- | ------ | --- |
+| alabaster A                                             | 8.8/3.3/3.9 | 23/8/13   | 67/16/48   | 297/37/254 | 1.7    | 232 |
+| alabaster B                                             | 8.3/3.4/3.4 | 17/7/7    | 41/19/18   | 81/37/35   | 1.1    | 60  |
+| alabaster C                                             | 5.2/2.4/1.4 | 12/6/3    | 25/12/10   | 65/23/37   | 1.2    | 48  |
+| alabaster D, no `navigation.html`                       | 7.0/3.3/2.0 | 15/7/4    | 29/16/9    | 64/36/23   | 1.05   | 43  |
+| sphinx_rtd_theme A                                      | 8.9/3.3/4.3 | 24/9/13   | 67/17/47   | 294/35/253 | 1.7    | 250 |
+| sphinx_rtd_theme B                                      | 8.4/3.3/3.5 | 18/8/7    | 36/16/16   | 82/35/40   | 1.1    | 81  |
+| sphinx_rtd_theme D, `navigation_depth=1`, `titles_only` | 8.6/3.3/3.7 | 22/8/13   | 69/19/46   | 263/36/221 | 1.65   | 243 |
+| furo A                                                  | 60/3.4/55   | 323/7/314 | not run    | not run    | 2.4    | 175 |
+| furo B                                                  | 65/3.4/61   | 328/8/318 | not run    | not run    | 2.4    | 187 |
+| furo C                                                  | 8.3/2.6/4.5 | 24/6/16   | 75/11/62   | 254/22/228 | 1.7    | 56  |
+| sphinx-book-theme A                                     | 19/3.3/14   | 63/7/51   | 224/18/190 | not run    | 1.8    | 592 |
+| sphinx-book-theme D, `collapse_navbar`, depth 1         | 12/3.3/7    | 32/8/22   | 98/16/79   | 407/35/364 | 1.7    | 280 |
+| pydata-sphinx-theme A                                   | 8.7/3.3/3.5 | 19/7/9    | 40/16/19   | 100/39/51  | 1.2    | 548 |
+| pydata-sphinx-theme B                                   | 9.5/3.4/4.3 | 21/8/10   | 48/16/28   | 120/37/72  | 1.2    | 236 |
+| python-docs-theme A                                     | 7.2/3.3/2.1 | 15/7/4    | 31/17/9    | 65/37/23   | 1.06   | 84  |
+| python-docs-theme A with `globaltoc`                    | 10/3.3/5.4  | 33/7/23   | 104/16/84  | 442/37/401 | 1.8    | 461 |
 
 - Reading is linear everywhere, about 8 ms a page.
 - In the slow rows `_resolve_toctree` takes 75 to 90% of the write time.
@@ -82,23 +82,23 @@ Each cell is wall time / read / write in seconds. Growth is the slope of wall ti
 
 A second run of 2026-12-13, for the question whether a theme of furo's look stays near linear. Same harness. Layout D here is the same pages as a namespace tree six levels deep, each namespace with about 4 child namespaces. Rows marked * ran on a quiet machine; the others ran beside 16 to 22 builds and are 20 to 40% slow.
 
-| Theme and options | Layout | K=50 | K=100 | K=200 | K=400 | Growth | MB |
-|---|---|---|---|---|---|---|---|
-| furo, navigation taken out of `html_sidebars` | A | 105 | 393 | | | 1.9 | 24 |
-| furo with sphinx-remove-toctrees, file pages removed | A | 11 | 30 | 65 | 291 | 1.5, 2.2 at the end | 278 |
-| furo, file pages `:orphan:` and linked with `:doc:` | A | 11 | 29 | | | 1.4 | 34 |
-| shibuya, default | A | 65 | 320 | | | 2.3 | 136 |
-| shibuya, `toctree_collapse`, depth 2 | A | 14 | 25 | 81 | 344 | 1.6, 2.1 at the end | 254 |
-| shibuya, `toctree_collapse`, depth 2 * | B | | 16 | | 72 | 1.1 | 83 |
-| shibuya, `toctree_collapse`, depth 8 * | D | | 18 | | 84 | 1.1 | 101 |
-| sphinxawesome-theme | A | 119 | 424 | | | 1.8 | 195 |
-| sphinx-nefertiti | A | 89 | 321 | | | 1.9 | 145 |
-| sphinx-breeze-theme | A | 90 | 265 | | | 1.6 | 87 |
-| piccolo-theme | A | 12 | 27 | 78 | 350 | 1.6, 2.2 at the end | 284 |
-| piccolo-theme * | B | | 16 | | 75 | 1.1 | 116 |
-| sphinx-immaterial | B | 20 | 39 | 64 | 193 | 1.1, 1.6 at the end | 208 |
-| sphinx-immaterial, `globaltoc_collapse` * | B | | 27 | | 131 | 1.2 | 208 |
-| pydata-sphinx-theme * | A | | 16 | | 83 | 1.2 | 548 |
+| Theme and options                                    | Layout | K=50 | K=100 | K=200 | K=400 | Growth              | MB  |
+| ---------------------------------------------------- | ------ | ---- | ----- | ----- | ----- | ------------------- | --- |
+| furo, navigation taken out of `html_sidebars`        | A      | 105  | 393   |       |       | 1.9                 | 24  |
+| furo with sphinx-remove-toctrees, file pages removed | A      | 11   | 30    | 65    | 291   | 1.5, 2.2 at the end | 278 |
+| furo, file pages `:orphan:` and linked with `:doc:`  | A      | 11   | 29    |       |       | 1.4                 | 34  |
+| shibuya, default                                     | A      | 65   | 320   |       |       | 2.3                 | 136 |
+| shibuya, `toctree_collapse`, depth 2                 | A      | 14   | 25    | 81    | 344   | 1.6, 2.1 at the end | 254 |
+| shibuya, `toctree_collapse`, depth 2 *               | B      |      | 16    |       | 72    | 1.1                 | 83  |
+| shibuya, `toctree_collapse`, depth 8 *               | D      |      | 18    |       | 84    | 1.1                 | 101 |
+| sphinxawesome-theme                                  | A      | 119  | 424   |       |       | 1.8                 | 195 |
+| sphinx-nefertiti                                     | A      | 89   | 321   |       |       | 1.9                 | 145 |
+| sphinx-breeze-theme                                  | A      | 90   | 265   |       |       | 1.6                 | 87  |
+| piccolo-theme                                        | A      | 12   | 27    | 78    | 350   | 1.6, 2.2 at the end | 284 |
+| piccolo-theme *                                      | B      |      | 16    |       | 75    | 1.1                 | 116 |
+| sphinx-immaterial                                    | B      | 20   | 39    | 64    | 193   | 1.1, 1.6 at the end | 208 |
+| sphinx-immaterial, `globaltoc_collapse` *            | B      |      | 27    |       | 131   | 1.2                 | 208 |
+| pydata-sphinx-theme *                                | A      |      | 16    |       | 83    | 1.2                 | 548 |
 
 - **A theme that collapses is linear only when every level of the tree is narrow.** Sphinx still goes through every entry of each toctree on the way to the page. Layout A, with K namespaces in the root toctree, is quadratic in every such theme; B and D are near linear.
 - **furo cannot be made linear by a supported setting.** It builds the whole tree for every page whatever the sidebar shows, and keeps nothing between pages. Taking the file pages out of the tree makes it about ten times faster and still quadratic, and those pages are then never shown in the left tree.

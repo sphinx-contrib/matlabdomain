@@ -60,19 +60,19 @@ Every word shown for an object type is a field. No other module types one in.
 
 The core object types. A file type may use them or declare its own. `has_members` is true for `CLASS` alone.
 
-| Constant | `name` | `object_class` | `label` | `role` | `section` | `noun` | `plural` | `index_text` | `parentheses` |
-|---|---|---|---|---|---|---|---|---|---|
-| `FUNCTION` | `function` | `FunctionObject` | function | `func` | Functions | function | functions | `%s() (function in %s)` | yes |
-| `CLASS` | `class` | `ClassObject` | class | `class` | Classes | class | classes | `%s (class in %s)` | no |
-| `SCRIPT` | `script` | `ScriptObject` | script | `scpt` | Scripts | script | scripts | | no |
-| `DATA` | `data` | `ScriptObject` | data | `data` | | data | data | `%s (data in %s)` | no |
-| `METHOD` | `method` | `Method` | method | `meth` | | method | methods | `%s() (%s method)` | yes |
-| `STATIC_METHOD` | `staticmethod` | `Method` | static method | `meth` | | static method | static methods | `%s() (%s static method)` | yes |
-| `ATTRIBUTE` | `attribute` | `AttributeMember` | attribute | `attr` | | property | properties | `%s (%s attribute)` | no |
-| `EVENT` | `event` | `Event` | event | `event` | | event | events | `%s (%s event)` | no |
-| `FOLDER` | `folder` | `None` | folder | `folder` | | folder | folders | `%s (folder)` | no |
-| `NAMESPACE` | `namespace` | `None` | namespace | `namespace` | | namespace | namespaces | `%s (namespace)` | no |
-| `SIDECAR` | `sidecar` | `None` | sidecar doc | `sidecar` | Sidecar docs | sidecar doc | sidecars | | no |
+| Constant        | `name`         | `object_class`    | `label`       | `role`      | `section`    | `noun`        | `plural`       | `index_text`              | `parentheses` |
+| --------------- | -------------- | ----------------- | ------------- | ----------- | ------------ | ------------- | -------------- | ------------------------- | ------------- |
+| `FUNCTION`      | `function`     | `FunctionObject`  | function      | `func`      | Functions    | function      | functions      | `%s() (function in %s)`   | yes           |
+| `CLASS`         | `class`        | `ClassObject`     | class         | `class`     | Classes      | class         | classes        | `%s (class in %s)`        | no            |
+| `SCRIPT`        | `script`       | `ScriptObject`    | script        | `scpt`      | Scripts      | script        | scripts        |                           | no            |
+| `DATA`          | `data`         | `ScriptObject`    | data          | `data`      |              | data          | data           | `%s (data in %s)`         | no            |
+| `METHOD`        | `method`       | `Method`          | method        | `meth`      |              | method        | methods        | `%s() (%s method)`        | yes           |
+| `STATIC_METHOD` | `staticmethod` | `Method`          | static method | `meth`      |              | static method | static methods | `%s() (%s static method)` | yes           |
+| `ATTRIBUTE`     | `attribute`    | `AttributeMember` | attribute     | `attr`      |              | property      | properties     | `%s (%s attribute)`       | no            |
+| `EVENT`         | `event`        | `Event`           | event         | `event`     |              | event         | events         | `%s (%s event)`           | no            |
+| `FOLDER`        | `folder`       | `None`            | folder        | `folder`    |              | folder        | folders        | `%s (folder)`             | no            |
+| `NAMESPACE`     | `namespace`    | `None`            | namespace     | `namespace` |              | namespace     | namespaces     | `%s (namespace)`          | no            |
+| `SIDECAR`       | `sidecar`      | `None`            | sidecar doc   | `sidecar`   | Sidecar docs | sidecar doc   | sidecars       |                           | no            |
 
 - `ATTRIBUTE` is the type of a property and of an enumeration member. Its `noun` and `plural` are those of a property, which is what the API check counts.
 - `DATA` is the type of a script that a page documents as data. No file has it as its classification.
@@ -290,26 +290,26 @@ A warning as data. Pure modules return it; only `reporting` gives it to Sphinx.
 
 Exceptions, raised when a value is made. Inside a file type's `parse`, the guard of `filetype` turns one into `mat.parse_error`.
 
-| Condition | Type | Message |
-|---|---|---|
-| an object's class is not its object type's object class, or that type has none | `ValueError` | `A <Class> cannot have the object type '<name>'.` |
-| a key that is not one line, or has white space at either end | `ValueError` | `The key <repr> must be one line without white space at either end.` |
-| a member without a key or without an object type | `ValueError` | `A member needs a key and an object type.` |
-| a member that has members | `ValueError` | `The member '<key>' has members; members are one level deep.` |
-| two members with one key | `ValueError` | `Two members have the key '<key>'.` |
-| `empty()` of an object type without an object class | `ValueError` | `The object type '<name>' has no object class.` |
+| Condition                                                                      | Type         | Message                                                              |
+| ------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------- |
+| an object's class is not its object type's object class, or that type has none | `ValueError` | `A <Class> cannot have the object type '<name>'.`                    |
+| a key that is not one line, or has white space at either end                   | `ValueError` | `The key <repr> must be one line without white space at either end.` |
+| a member without a key or without an object type                               | `ValueError` | `A member needs a key and an object type.`                           |
+| a member that has members                                                      | `ValueError` | `The member '<key>' has members; members are one level deep.`        |
+| two members with one key                                                       | `ValueError` | `Two members have the key '<key>'.`                                  |
+| `empty()` of an object type without an object class                            | `ValueError` | `The object type '<name>' has no object class.`                      |
 
 On `big-update` nothing checked a parsed object; a second declaration of a name replaced the first. Here the file type decides which declaration it keeps.
 
 The model words no warning. It defines how one is held. On `big-update` a file's problems were triples `(subtype, message, row)` on the parsed object, the row from 0, the message without the path reference; the reference was put in front and the location was made when they were reported. These are the triples that exist there, and what the `ProjectWarning` of each holds:
 
-| Subtype | Found | `path` | `line` |
-|---|---|---|---|
-| `encoding` | bytes that are not valid in the file's encoding | the file | of the first such byte |
-| `invalid_matlab` | NUL bytes; a function declared with a dotted name; a class named unlike its file | the file | of the NUL byte, of the name, of the `classdef` |
-| `invalid_matlab` | the first line of code and the parse disagree; a syntax error; a member name declared twice | the file | of the first syntax error or of the declaration left out, where known, else `None` |
-| `empty_code_file` | a file without text | the file | `None` |
-| `parse_error` | a file that cannot be read, or whose file type failed in a way it did not expect (the guard of `filetype`) | the file | `None` |
+| Subtype           | Found                                                                                                      | `path`   | `line`                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `encoding`        | bytes that are not valid in the file's encoding                                                            | the file | of the first such byte                                                             |
+| `invalid_matlab`  | NUL bytes; a function declared with a dotted name; a class named unlike its file                           | the file | of the NUL byte, of the name, of the `classdef`                                    |
+| `invalid_matlab`  | the first line of code and the parse disagree; a syntax error; a member name declared twice                | the file | of the first syntax error or of the declaration left out, where known, else `None` |
+| `empty_code_file` | a file without text                                                                                        | the file | `None`                                                                             |
+| `parse_error`     | a file that cannot be read, or whose file type failed in a way it did not expect (the guard of `filetype`) | the file | `None`                                                                             |
 
 On `big-update` a triple without a row was reported without any location. With CHF-22 (ready) every warning names its file, which `path` holds also when `line` is `None`. The texts are their producers': the `.m` file type and the guard of `filetype`.
 
@@ -317,22 +317,22 @@ The warnings that `big-update` gave to the logger where they arose are `ProjectW
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-NAMES-01, CH-FTYPE-07 | A signature is made from `Signature.inputs`, in declaration order, with `~` and `varargin` as written. | Open (CHF-10): pinned behaviour is that signatures show inputs only and nothing shows an `arguments` block's defaults, validators, comments and name-value fields; recommendation is to keep that for 1.0. The model holds outputs and every declared value, so either answer needs no change here. |
-| CH-NSPACE-01 | Keys keep their letter case and members their source order; the model sorts nothing. | Open (CHF-38): pinned behaviour is a case-sensitive order (`Box`, `Poly` before `area`); recommendation is to sort without case, case as the tie-break. The order is the documenters'. |
-| CH-CLASS-01 | A class's attributes as `bool`, text or a tuple of texts, and its superclasses in order. | As pinned. |
-| CH-CLASS-02 | A property's `size`, `type`, `validators` and `default`. | Changes with CHF-40 (ready): a default written over several lines keeps its line breaks with or without `...`, so every long default is shortened. |
-| CH-CLASS-03 | A static method has the object type `staticmethod`; an abstract signature is a `Method`; access attributes are held as written. | As pinned. |
-| CH-CLASS-04 | Events with their attributes; enumeration members with their constructor arguments, documented as `attribute`. | As pinned. |
-| CH-CLASS-05 | `get.` and `set.` methods and a dotted converter are not members. | As pinned. |
-| CH-CLASS-06 | A method file of a class folder is a `Method` with `file`, and its lines are that file's. | As pinned. |
-| CH-HELP-11 | `help_line` gives a warning in help text the line of the file. | As pinned. |
-| CH-FTYPE-01 | An object type declared by a file type, with `FileObject` and without parentheses. | Changes with CHF-12 (ready): the text of a link is decorated by the target's object type, so `()` follows a name only when that type's `parentheses` is true. |
-| CH-REFS-09 | The role of a linked name is `ObjectType.role`. | Changes with FT1-R11 (ready): a script, an app and any other object type link from "See also" and auto-link. |
-| CH-FAULT-06 | A file that cannot be read is documented as an object without content, `empty()`. | As pinned. |
-| CH-APICHECK-01 | The summary counts under `plural`: functions, classes, methods, properties, events, scripts, apps, sidecars. | As pinned. |
-| CH-QSTART-01 | The report's inventory uses `noun`. | As pinned. |
-| CH-APIDOC-01 | The sections of an API page are titled by `section`. | As pinned. |
+| Scenario                 | What it shows of this module                                                                                                    | Status                                                                                                                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-NAMES-01, CH-FTYPE-07 | A signature is made from `Signature.inputs`, in declaration order, with `~` and `varargin` as written.                          | Open (CHF-10): pinned behaviour is that signatures show inputs only and nothing shows an `arguments` block's defaults, validators, comments and name-value fields; recommendation is to keep that for 1.0. The model holds outputs and every declared value, so either answer needs no change here. |
+| CH-NSPACE-01             | Keys keep their letter case and members their source order; the model sorts nothing.                                            | Open (CHF-38): pinned behaviour is a case-sensitive order (`Box`, `Poly` before `area`); recommendation is to sort without case, case as the tie-break. The order is the documenters'.                                                                                                              |
+| CH-CLASS-01              | A class's attributes as `bool`, text or a tuple of texts, and its superclasses in order.                                        | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-CLASS-02              | A property's `size`, `type`, `validators` and `default`.                                                                        | Changes with CHF-40 (ready): a default written over several lines keeps its line breaks with or without `...`, so every long default is shortened.                                                                                                                                                  |
+| CH-CLASS-03              | A static method has the object type `staticmethod`; an abstract signature is a `Method`; access attributes are held as written. | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-CLASS-04              | Events with their attributes; enumeration members with their constructor arguments, documented as `attribute`.                  | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-CLASS-05              | `get.` and `set.` methods and a dotted converter are not members.                                                               | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-CLASS-06              | A method file of a class folder is a `Method` with `file`, and its lines are that file's.                                       | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-HELP-11               | `help_line` gives a warning in help text the line of the file.                                                                  | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-FTYPE-01              | An object type declared by a file type, with `FileObject` and without parentheses.                                              | Changes with CHF-12 (ready): the text of a link is decorated by the target's object type, so `()` follows a name only when that type's `parentheses` is true.                                                                                                                                       |
+| CH-REFS-09               | The role of a linked name is `ObjectType.role`.                                                                                 | Changes with FT1-R11 (ready): a script, an app and any other object type link from "See also" and auto-link.                                                                                                                                                                                        |
+| CH-FAULT-06              | A file that cannot be read is documented as an object without content, `empty()`.                                               | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-APICHECK-01           | The summary counts under `plural`: functions, classes, methods, properties, events, scripts, apps, sidecars.                    | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-QSTART-01             | The report's inventory uses `noun`.                                                                                             | As pinned.                                                                                                                                                                                                                                                                                          |
+| CH-APIDOC-01             | The sections of an API page are titled by `section`.                                                                            | As pinned.                                                                                                                                                                                                                                                                                          |
 
 No scenario tests the model alone; it arrives in the foundation PR, before any page. Unit tests cover it: the defaults and `empty()` of every object class, equality, hashing and pickling, each error of the table, `Attributes.get`, and the table of core object types against the words the scenarios above pin.

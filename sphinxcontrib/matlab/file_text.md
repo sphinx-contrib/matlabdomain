@@ -63,28 +63,28 @@ So there are three outcomes. Clean: `line` is `None`, `fallback` is `None`, `rep
 
 ## Errors and warnings
 
-| Condition | Type | Message |
-|---|---|---|
+| Condition                                                                                                             | Type          | Message      |
+| --------------------------------------------------------------------------------------------------------------------- | ------------- | ------------ |
 | `encoding` is not the name of a text codec Python knows; checked before anything is decoded, also when a mark decides | `LookupError` | Python's own |
 
 A build does not get there: `config` refuses such a `matlab_src_encoding` with a `ConfigError` that names the setting.
 
 This module gives no warning. The caller words `mat.encoding` from `Decoded`, with the file's path and `line` as the location. The `.m` file type's two texts need every field:
 
-| Outcome | Message |
-|---|---|
-| fallback | `<reference> is not valid UTF-8 (line <line>: <reason>); decoded as <fallback> like MATLAB.` |
+| Outcome  | Message                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------- |
+| fallback | `<reference> is not valid UTF-8 (line <line>: <reason>); decoded as <fallback> like MATLAB.`          |
 | replaced | `<reference> is not valid <encoding> (line <line>: <reason>); undecodable bytes are shown as U+FFFD.` |
 
 On `big-update` the second text showed the codec's name as Python spells it, `utf-8`, beside `UTF-8` in the first. Here `encoding` is a label with one spelling, so both say `UTF-8` (CHF-27).
 
 ## Scenarios
 
-| Scenario | What it shows of this module | Status |
-|---|---|---|
-| CH-FAULT-04 | The seven byte forms. Latin-1, and UTF-8 with one latin-1 byte: fallback, line 2. UTF-8, UTF-16 LE and UTF-16 BE with a mark: clean. UTF-16 without a mark: clean as UTF-8, with NUL characters in the text, which the `.m` file type reports. A UTF-8 mark before an invalid byte: replaced, line 2. | Changes with CHF-27 (ready): the replaced case reports the encoding as `UTF-8`, not `utf-8`. |
-| CH-CONFIG-11 | No configured encoding: a latin-1 file takes the fallback and a UTF-8 file is clean. `latin-1` configured: both are clean, and the UTF-8 file reads as mojibake. | Stays (CHF-06, wontfix). |
-| CH-CLASSIFY-06 | `line` counts CR, CRLF and LF alike: the bad byte of a file with CR line ends is on line 5. | As pinned. |
-| CH-CLASSIFY-01 | A mark is removed, so the first line of code is seen behind it. | As pinned. |
+| Scenario       | What it shows of this module                                                                                                                                                                                                                                                                          | Status                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| CH-FAULT-04    | The seven byte forms. Latin-1, and UTF-8 with one latin-1 byte: fallback, line 2. UTF-8, UTF-16 LE and UTF-16 BE with a mark: clean. UTF-16 without a mark: clean as UTF-8, with NUL characters in the text, which the `.m` file type reports. A UTF-8 mark before an invalid byte: replaced, line 2. | Changes with CHF-27 (ready): the replaced case reports the encoding as `UTF-8`, not `utf-8`. |
+| CH-CONFIG-11   | No configured encoding: a latin-1 file takes the fallback and a UTF-8 file is clean. `latin-1` configured: both are clean, and the UTF-8 file reads as mojibake.                                                                                                                                      | Stays (CHF-06, wontfix).                                                                     |
+| CH-CLASSIFY-06 | `line` counts CR, CRLF and LF alike: the bad byte of a file with CR line ends is on line 5.                                                                                                                                                                                                           | As pinned.                                                                                   |
+| CH-CLASSIFY-01 | A mark is removed, so the first line of code is seen behind it.                                                                                                                                                                                                                                       | As pinned.                                                                                   |
 
 No scenario covers UTF-32 marks, a configured encoding that fails without a mark, the label of a configured encoding, `LookupError`, or the fallback on Windows (the snapshots hide its name). A unit-test table of bytes and encodings covers them; the Windows row runs on Windows.
