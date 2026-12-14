@@ -37,7 +37,10 @@ One `+` folder, contributing its files to a **namespace**.
 _Avoid_: package folder
 
 **Class folder**:
-An `@Foo` folder that holds class `Foo`; its other files are the class's methods.
+An `@Foo` folder that holds class `Foo`; its other function files are the class's methods when it holds the class's file; see **Method file**.
+
+**Method file**:
+A function file directly in a **class folder**, other than the file that defines the class: a method of that class. In a class folder without that file, its function files stay functions.
 
 **Private folder**:
 A `private/` folder whose files only code in its parent folder (or class) can call.

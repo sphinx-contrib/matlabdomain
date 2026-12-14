@@ -81,7 +81,7 @@ Reads no file. With `is_class` true when the classification is `CLASS`:
 
 - `matlab_name`: `naming.matlab_name(file.placement, file.reference.stem, version, is_class=...)`.
 - `callable`: that name is not `None`. `not_callable_reason`: `naming.not_callable_reason(...)` with the same arguments, or `""`.
-- `class_member`: the classification is `FUNCTION`, the file's own folder is a **class folder**, and the stem is not the folder's name. This is the layout alone: `name` cannot know whether the folder holds a `classdef`, so `objects` makes the file a method only when it does (CHF-11, open).
+- `class_member`: the classification is `FUNCTION`, the file's own folder is a **class folder**, and the stem is not the folder's name. This is the layout alone: `name` cannot know whether the folder holds a `classdef`, so whether the file is a method is for `index` and `objects` (CHF-11, open).
 - `warnings`: one `mat.not_callable` for a file that is not **callable**, unless `file.placement.private` is true or `classified.listed` is false.
 
 A function named unlike its file, and a class named unlike its file, are named by the file.
