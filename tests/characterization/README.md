@@ -1,0 +1,12 @@
+# Characterization suite
+
+End-to-end snapshots of what a user sees, one row per scenario, taken on `big-update` (branch `big-update-characterize`) and amended by the ready issues of each scenario. A snapshot is the folder `snapshots/<ID>/`: `stdout`/`stderr`, `exit` and others named in the row. Defects are IDs of `open-items.md` (FT1-R*, E2E-F*, G4-*, LOC-*), or `CHF-NN`: the issue `.scratch/characterization/issues/NN-*.md`, whose `Status:` line says whether the snapshot keeps the behaviour or changed with the issue. `SNAPSHOT_UPDATE=1 uv run pytest -p no:randomly tests/characterization` rewrites the snapshots and this file; the harness is `charsnap.py`.
+
+| ID | Area | Fixture | Intent | Snapshot | Defects | Note |
+|---|---|---|---|---|---|---|
+| CH-CONFIG-01 | Config and its errors | config-min | unknown matlab_* names in conf.py: one ConfigError naming each, with a close-match hint that names no removed value, in Sphinx's crash report, exit 2; the same name given with -D is that error too, after Sphinx's 'unknown config value' warning | 2 cases (conf-py, override): exit (2), stderr (2), stdout (2) | CHF-01, CHF-02, CHF-03 |  |
+| CH-CONFIG-02 | Config and its errors | config-min | removed matlab_src_dir in conf.py: ConfigError naming matlab_src_code_project_root and the patterns, in Sphinx's crash report, exit 2 | exit, stderr, stdout | CHF-01 |  |
+| CH-CONFIG-03 | Config and its errors | config-min | removed matlab_keep_package_prefix (set to False): ConfigError saying how objects are referenced now, in Sphinx's crash report, exit 2 | exit, stderr, stdout | CHF-01 |  |
+| CH-CONFIG-04 | Config and its errors | config-min | removed matlab_short_links: ConfigError saying signatures show MATLAB names by default, in Sphinx's crash report, exit 2 | exit, stderr, stdout | CHF-01 |  |
+| CH-CONFIG-05 | Config and its errors | config-min | wrong types: a bool value set to 'yes' or 0 in conf.py and 'yes' with -D, and a list value set to a str; each a ConfigError in Sphinx's crash report, exit 2 | 4 cases (bool-override, bool-yes, bool-zero, list-str): exit (4), stderr (4), stdout (4) | CHF-01 |  |
+| CH-CONFIG-06 | Config and its errors | config-min | matlab_auto_link 'some', matlab_version 'R2023b' (too old) and '2026a' (no R): ConfigErrors naming the allowed values, in Sphinx's crash report, exit 2 | 3 cases (auto-link, version-form, version-old): exit (3), stderr (3), stdout (3) | CHF-01 |  |

@@ -1,8 +1,8 @@
 """Sphinx configuration of the sphinxcontrib-matlabdomain documentation.
 
 The 1.0 skeleton: the pages of each part arrive with the code they describe.
-The extension itself joins ``extensions`` when it has a ``setup()``. The
-Sphinx options are listed at
+The extension is loaded; no ``matlab_*`` value is set, so it indexes no MATLAB
+code. The Sphinx options are listed at
 https://www.sphinx-doc.org/en/master/usage/configuration.html.
 """
 
@@ -18,6 +18,7 @@ needs_sphinx = "8.0"
 extensions = [
     "myst_parser",
     "sphinxcontrib.mermaid",
+    "sphinxcontrib.matlab",
 ]
 # The architecture page is Markdown with its diagram in a fenced mermaid
 # block, which GitHub renders too.

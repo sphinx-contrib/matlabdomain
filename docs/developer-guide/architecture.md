@@ -46,15 +46,15 @@ The core is layers 1 to 13. The tools are above it: `command`, `api_check`, `api
 
 Unless a block says otherwise, a module calls only what it imports and is called directly by the modules above that import it. "Imports" lists the package's own modules; other imports are named after "also". A test checks each list (section 4).
 
-Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.md`. The spec is the authority for the module's interface: the "Interface" lines below are the outline that was signed off, and "Changed by the specs" in section 8 lists where a spec decided otherwise. The "Imports" lines below and in the specs are equal; a script compared them.
+Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.md`. The spec is the authority for the module's interface: the "Interface" lines of the modules built so far (PR 1: layers 1 to 6 but `filetypes.mlapp`, then `config` and `extension`) name what their specs make public; those of the modules still to come are the outline that was signed off, and "Changed by the specs" in section 8 lists where a spec decided otherwise. The "Imports" lines below and in the specs are equal; a script compared them.
 
 ### Layer 1
 
 **`naming`** (600). Every naming rule, written once: path-reference syntax, MATLAB names, anchors, the folder layout (`+`, `@`, `private`), identifier rules and what changes with the MATLAB version. Pure functions and frozen dataclasses.
 
 - Imports: none.
-- Interface: `MatlabVersion` (parse, order, the oldest and default version, the rules that depend on it); `PathReference` (folders, file, member key), `is_member_key(key)`, `parse_reference(text, syntax)`, `resolve_relative(text, current_folder)`; `FolderKind`, `Placement` (the folders from the project root to the file's folder, each with its kind and name), `placement(folder)`; `matlab_name(placement, stem)`, `is_identifier(name, version)`, `is_keyword(name, version)`, `not_callable_reason(placement, stem, version)`; `anchor(reference)`.
-- `syntax` gives the extensions and, for each, the separator that a member follows the file with. So `naming` names no file type, and a path reference is split in one place.
+- Interface: `MatlabVersion` (`parse`, order, `name_length_max`, `class_subfolders_callable`), `OLDEST_VERSION`, `DEFAULT_VERSION`; `ReferenceSyntax`, `PathReference` (folders, file, member key), `ROOT`, `is_member_key(key)`, `parse_reference(text, syntax)`, `resolve_relative(text, current_folder)`, `namespace_reference(matlab_name)`, `namespace_name(reference)`; `FolderKind`, `PlacedFolder`, `Placement` (the folders from the project root to the file's folder, each with its kind and name), `placement(reference)`, `folder_namespace(placement, version)`, `visible_from(reference)`; `matlab_name(placement, stem, version)`, `is_identifier(name, version)`, `is_keyword(name, version)`, `not_callable_reason(placement, stem, version)`, `member_name(matlab_name, key, separator)`; `anchor(reference)`, `ANCHOR_PREFIX`.
+- `syntax`, a `ReferenceSyntax`, gives the extensions and, for each, the separator that a member follows the file with. So `naming` names no file type, and a path reference is split in one place.
 
 **`package_version`** (15). `version()`: the installed distribution's version, for `setup()`'s return value, `scmd --version` and the files the package writes. Imports: none.
 
@@ -63,23 +63,23 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 **`output_names`** (160). Names of what the package writes: API page names (escaped folder and namespace names, ranged pages) and stable addresses (`mat/ref/…`, `mat/name/…`) with their escape rule. Pure.
 
 - Imports: `naming`.
-- Interface: `api_page_name(...)`, `ref_address(reference)`, `name_address(matlab_name)`, `is_name_address(uri)`. They take a parsed `PathReference`, never text to split.
+- Interface: `api_page_names(references, sidecars, tocfile) -> PageNames(names, collisions)`, `Collision`, `namespace_page_names(namespaces, tocfile, taken)`, `ranged_page_name(name, number)`, `ref_addresses(references)`, `name_addresses(names)`, `address_uri(address)`, `is_name_address(uri)`, `STABLE_FOLDER`. Those of files take a parsed `PathReference`, never text to split.
 - It is low because `domain` links to chooser pages, `html_output` writes them, `apidoc` names API pages and `external` reads addresses from inventories. They need the names and not each other.
 
 **`owned_files`** (150). Files the package writes into folders people also write in: the marker line that says a file is the package's, writing only when the text changed, renaming when only the case differs, removing only what carries the marker.
 
 - Imports: none.
-- Interface: `is_owned(path)`, `write_if_changed(path, text, marker)`, `rename_case(folder, name)`, `remove_owned(paths)`.
+- Interface: `Marker`, `is_owned(path, marker)`, `Outcome`, `write_if_changed(path, text, marker)`, `CaseRenames`, `rename_case(root, paths, marker)`, `remove_owned(paths, marker, keep, root)`, `API_PAGE_MARKER`.
 
 **`file_text`** (110). Decodes a project file's bytes the way MATLAB reads them: a BOM, then the configured encoding, then a fallback.
 
 - Imports: none.
-- Interface: `decode(data, encoding) -> Decoded(text, fallback, replaced)`. It reports what happened; the caller words the warning.
+- Interface: `decode(data, encoding) -> Decoded(text, encoding, fallback, replaced, line, reason)`. It reports what happened; the caller words the warning.
 
 **`container`** (95). Reads parts of a zip container, with limits on their size and number, and reads XML text without recursion. `.mlapp` uses it; any file type that is a zip container can.
 
 - Imports: none.
-- Interface: `read_parts(path, wanted) -> dict[str, bytes]`, `xml_texts(data, tags)`, `ContainerError`.
+- Interface: `Limits`, `read_parts(path, wanted, limits) -> dict[str, bytes]`, `xml_texts(data, tags, part)`, `ContainerError(reason, part)`.
 
 ### Layer 3
 
@@ -89,8 +89,9 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 - Interface:
   - `ObjectType(name, object_class, label, role, section, noun, plural, index_text, parentheses, has_members, member, prefix)`. Every word shown for an object type is a field here. `empty()` gives the object of the type without content.
   - `Object`: the base of every parsed object. It holds the object's type, help text, line and members. A member is an `Object` with a key, its part of the path reference. Every field has a default, so `object_class()` raises nothing, and `empty()` of its object type is the object without content: its type, every other field at its default.
-  - The core object classes: `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject`, with `Argument`, `Method`, `Property`, `Event`, `EnumerationMember`.
-  - The core object types: `FUNCTION`, `CLASS`, `SCRIPT`, and those of members, folder objects, namespace objects and sidecar docs.
+  - The core object classes: `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject`, with `Attributes`, `Argument`, `Signature`, `MethodDeclaration`, `Method`, `AttributeMember`, `Property`, `EnumerationMember`, `Event`.
+  - The core object types: `FUNCTION`, `CLASS`, `SCRIPT`, `DATA`, `METHOD`, `STATIC_METHOD`, `ATTRIBUTE`, `EVENT`, `FOLDER`, `NAMESPACE`, `SIDECAR`.
+  - `Access`, `access(member)`: the one rule for who may use a member.
   - `ProjectWarning(subtype, message, path, line)`.
 - A file type may bring object classes of its own, derived from `Object`. The fields of `Object` are all the core reads from them.
 
@@ -99,22 +100,22 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 **`filetype`** (180). The project part of the file-type contract and its data. See section 3.
 
 - Imports: `model`, `naming`.
-- Interface: `FileType`, `FileTypes`, `Setting`, `ProjectFile`, `ReadSettings`, `Classified`, `FileName`, `ParsedFile`; `classify_file`, `name_file`, `parse_file` (the guarded calls).
+- Interface: `FileType` (`classify`, `name`, `parse`), `FileTypes`, `FileTypeError`, `Setting`, `ProjectFile`, `ReadSettings`, `Classified`, `FileName`, `ParsedFile`, `Failed`; `classify_file`, `name_file`, `parse_file` (the guarded calls).
 
 ### Layer 5
 
 **`filetypes`** (1,370). One module or package per file type; nothing else. `filetypes/__init__.py` and `filetypes/m/__init__.py` hold a docstring and nothing else.
 
 - **`filetypes.m`** is a package of two modules.
-  - `filetypes.m.parser` (850): MATLAB text in, model objects and warnings out. The only module that imports tree-sitter; no tree-sitter object leaves it. Queries are compiled on first use. It walks the tree with the node and query API, not by recursion. Imports: `model`, `naming`; also `tree_sitter`, `tree_sitter_matlab`.
-  - `filetypes.m.file_type` (420): the `.m` file type. Classification from the first line of code, help-only files, the MEX rule, the files left out of folder listings (`Contents.m` and others), the `.m` naming rule, and the comparison of the parse with the classification (`mat.invalid_matlab`). Imports: `filetypes.m.parser`, `filetype`, `model`, `naming`, `file_text`.
+  - `filetypes.m.parser` (850): MATLAB text in, model objects and warnings out. The only module that imports tree-sitter; no tree-sitter object leaves it. Queries are compiled on first use. It walks the tree with the node and query API, not by recursion. Interface: `parse(text, object_type, reference, path) -> Parsed(object, found, syntax_error, error_line, warnings)`. Imports: `model`, `naming`; also `tree_sitter`, `tree_sitter_matlab`.
+  - `filetypes.m.file_type` (420): the `.m` file type. Classification from the first line of code, help-only files, the MEX rule, the files left out of folder listings (`Contents.m` and others), the `.m` naming rule, and the comparison of the parse with the classification (`mat.invalid_matlab`). Interface: `MFileType` (`classify`, `name`, `parse`). Imports: `filetypes.m.parser`, `filetype`, `model`, `naming`, `file_text`.
 - **`filetypes.mlapp`** (100): the `.mlapp` file type, with its own object type `application`, whose object class is `FileObject`. Imports: `filetype`, `model`, `naming`, `container`.
 - Called by `index` and `objects`, only through the guarded calls of `filetype`. A file type never calls up and keeps no state.
 
 **`resolution`** (300). The lookup order of ADR 0004, written once: path reference, then the current folder with its private folder, then a unique MATLAB name of an object that is not private, then a folder path. A path written without its extension is not found (CH-NAMES-07, CH-FTYPE-03). Pure.
 
 - Imports: `model`, `naming`.
-- Interface: `Entry` (path reference, MATLAB name, object type, private or not, member separator), `NameTable`, `Context(current_folder, namespace, role, accepts)`, `resolve(table, text, context) -> Found | Ambiguous | NotFound`, `advice(ambiguous)`.
+- Interface: `Entry` (path reference, MATLAB name, object type, member separator; `private`, `is_folder`), `NameTable`, `ANY_ROLE`, `role_accepts(role, object_types)`, `Context(current_folder, namespace, current_class, role, accepts, by_suffix)`, `Found`, `Ambiguous`, `NotFound`, `resolve(table, text, context) -> Found | Ambiguous | NotFound`, `advice(ambiguous)`.
 - `accepts` is the set of object types a lookup may return. Candidates outside it are dropped before a name counts as ambiguous.
 - A name that is no entry's name is split into an entry's name and a member key, at that entry's member separator.
 - The same code resolves against the project index (auto directives, auto-link), against the objects the pages describe (roles) and against another project's inventory. On `big-update` the order was written three times.
@@ -122,13 +123,13 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 **`reporting`** (70). The one place a `mat.*` warning is given to Sphinx's logger, with its subtype and its location.
 
 - Imports: `model`; also `sphinx.util.logging`.
-- Interface: `warn(warning)`, `warn_all(warnings)`.
+- Interface: `PREFIX`, `ERROR_SUBTYPES`, `warn(warning, prefix, error)`, `warn_all(warnings, prefix)`.
 - A location is a project file's path and a line, `path:line`. Sphinx takes a location string without a colon for a page name and prints it with the page's suffix (found by the prototype, F8). So a warning about a whole file gets a location with a colon too; the spec takes the form the suite pins.
 
 **`walk`** (480). The walk over the project: which folders, files and sidecar docs are in it. `os.walk` with pruning of excluded folders; link cycles and links that leave the project root are not followed. Pure.
 
 - Imports: `filetype`, `model`, `naming`.
-- Interface: `ProjectSettings` (project root, include and exclude patterns, sidecar suffixes, encoding, MATLAB version, the file types' own values), `Selection`, `walk(settings, file_types) -> Walked(folders, files, sidecars, warnings)`.
+- Interface: `SIDECAR_SUFFIXES`, `DEFAULT_INCLUDE`, `DEFAULT_EXCLUDE`; `ProjectSettings` (project root, include and exclude patterns, sidecar suffixes, source folder, encoding, MATLAB version, the file types' own values; `read_settings`), `PatternError`, `normalize_pattern(pattern)`, `Selection`; `walk(settings, file_types) -> Walked(folders, files, sidecars, warnings)` of `WalkedFolder`, `WalkedFile` and `WalkedSidecar`; `is_within(path, folder)`.
 - It reads only the file types' extensions; it calls no file type.
 - It translates the include and exclude patterns itself, by Sphinx's rules, because it may not import Sphinx. A test compares the two on a table of patterns.
 
@@ -137,7 +138,7 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 **`index`** (420). The index stage. For each file of the walk it asks the file type for the classification and the MATLAB name and keeps a record. A file keeps its classification from the last build when nothing that `classify` was given has changed ("How a build runs", below).
 
 - Imports: `walk`, `resolution`, `filetype`, `model`, `naming`.
-- Interface: `Stamp`, `FileRecord`, `FolderRecord`, `NamespaceRecord`, `SidecarRecord`, `ProjectIndex` (records by path reference, the files and sidecar docs of a folder, the folders of a namespace, a `NameTable`), `build(settings, file_types, previous=None) -> ProjectIndex`, `changes(previous, current) -> Changes` (what was added, what was removed, which files changed their object type).
+- Interface: `Stamp`, `FileRecord`, `FolderRecord`, `NamespaceRecord`, `SidecarRecord`, `ProjectIndex` (records by path reference; `files_in`, `folders_in`, `sidecars_in`, `stamp`, `excluded`, `warnings`, `names`, a `NameTable`, and `find_file`), `build(settings, file_types, previous=None) -> ProjectIndex`, `Changes`, `changes(previous, current) -> Changes` (what was added, what was removed, which files changed their object type).
 - Calls: `walk.walk`; `classify` and `name` of each file type, through the contract.
 - Picklable. It holds no text and no parsed object, and a record holds its object type by name. So the stored index is made of core dataclasses only, whatever the file types are.
 
@@ -171,7 +172,7 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 **`config`** (330). The one table of `matlab_*` values: name, default, rebuild, types, the runs that use it (pages, html, api-check, apidoc) and a check of the value alone. It is made of the core's rows, the tools' names and the rows the file types bring. Also the removed names with their replacements.
 
 - Imports: `walk`, `reporting`, `filetype`, `model`, `naming`; also `sphinx.errors`.
-- Interface: `table(file_types)`, `REMOVED`, `register(app, table)`, `check_names(config, table)` (an unknown or removed name raises `ConfigError`, in every run), `check_start(config, table)` (the values every build uses), `check_builder(config, table, runs)` (the values of the HTML output and of the API check), `project_settings(config, folder, file_types) -> ProjectSettings`, `checks(file_types)` (the two callbacks).
+- Interface: `Run`, `API_CHECK_BUILDER`, `runs_of(builder)`, `Row`, `Table`, `table(file_types)`, `Removed`, `REMOVED`, `register(add, table)`, `check_names(config, table)` (an unknown or removed name raises `ConfigError`, in every run), `check_start(config, table, runs)` (the values every build uses), `check_builder(config, table, runs)` (the values of the HTML output and of the API check), `bad_value(table, name, message, runs)`, `project_settings(config, folder, file_types) -> ProjectSettings`, `checks(file_types)` (the two callbacks).
 - Called by Sphinx: `config-inited` (names, start values, project settings), `builder-inited` (builder values, once the run is known).
 - It imports no tool. A check that needs a tool's own vocabulary stays in the tool (flag F5).
 - Sphinx 8.0 and 8.1 print a `ConfigError` in two lines. Sphinx 9.2 prints it inside its crash report, as it does every raised error. That is kept and documented, as on `big-update` (CHF-01, `wontfix`); CH-CONFIG-01..06 pin it.
@@ -289,8 +290,8 @@ Each module has a spec beside its planned file, `sphinxcontrib/matlab/<module>.m
 
 **`extension`** (150). Where everything is put together for Sphinx.
 
-- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`.
-- Interface: `pages() -> tuple[Pages, ...]` (the one list of page parts), `setup(app)` (calls `setup_with(app, file_type_list.file_types(), pages())`), `setup_with(app, file_types, pages)` (registers the config table, the domain class, the two directives of each object type and the builder, and connects every callback).
+- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`, and until `domain` arrives `index` and `reporting` ("Before the page modules" in its spec).
+- Interface: `pages() -> tuple[Pages, ...]` (the one list of page parts), `setup(app)` (calls `setup_with(app, file_type_list.file_types(), pages())`), `setup_with(app, file_types, pages)` (registers the config table, the domain class, the two directives of each object type and the builder, and connects every callback). Until `documenters` arrives (PR 6) it is `setup_with(app, file_types)`, and there is no `pages()`.
 - A test builds with exactly the file types and page parts it wants through a small extension of its own that calls `setup_with`.
 
 ### The package root
@@ -580,18 +581,14 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 
 **How it starts.** import-linter cannot run in PR 0: until the foundation PR, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract in `pyproject.toml` for review, and the test of section 4 reads its layers from there. The foundation PR turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only the first module: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the lists of the "project model" and "commands" contracts grow with their modules. Until then it waits below. A contract whose `ignore_imports` alone names a missing module runs from the foundation PR on without that line, which comes with the module. The ticket of each PR says which lines change.
 
-**What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 1. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
+**What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 10. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
 
-- The "project model" contract's `source_modules` gains each of its modules with that module: `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
-- With `file_type_list` (foundation commit 10), the contract "Only the list of file types names a file type" gains `ignore_imports`.
+- The "project model" contract's `source_modules` gains each of its modules with that module: `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
 - With `command` (PR 13), the commands contract, whose two lists grow with their modules.
 - With `apidoc.command` (PR 14), `api_check.builder` (PR 16) and `quickstart.command` (PR 19), the order inside each package.
 - With `quickstart.write` (PR 18), the `subprocess` contract gains `ignore_imports`.
 
 ```toml
-# "Only the list of file types names a file type", foundation commit 10
-ignore_imports = ["sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**"]
-
 # subprocess contract, PR 18
 ignore_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
 

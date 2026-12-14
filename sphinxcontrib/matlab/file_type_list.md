@@ -21,6 +21,8 @@ def file_types() -> FileTypes: ...
 
 Returns a new `filetype.FileTypes` of one new instance of each shipped file type: `.m` first, then `.mlapp`. Each call builds a new value; nothing is kept in the module.
 
+Before `.mlapp` (PR 11): the list is `.m` alone, and the Imports line's `filetypes.mlapp` arrives with it.
+
 The order is the order of `FileTypes`: the order in which the object types and the settings are listed. No lookup depends on it: a name that two file types could both answer is ambiguous, whatever the order.
 
 A test, or another extension, that wants other file types does not change this list. It builds its own `FileTypes` and passes it to `extension.setup_with()` or to a tool's `main`.

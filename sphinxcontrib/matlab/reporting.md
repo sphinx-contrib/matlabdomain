@@ -10,9 +10,9 @@ It hides how Sphinx reads a location, how `suppress_warnings` matches a record, 
 
 Layer 5.
 
-- Imports: `model`; also `sphinx.util.logging`.
+- Imports: `model`; also `sphinx.util.logging` and the standard library (`logging`, `collections.abc`).
 - It is the one module of layers 1 to 7 that imports Sphinx. It needs no Sphinx application and no config: it only calls a logger that `sphinx.util.logging.getLogger` gives.
-- Called by: `config`, `domain`, `embedded`, `documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `apidoc.command` and `quickstart.command`. `command` imports it and calls nothing of it: `command.count_warnings` prints the records made here.
+- Called by: `config`, `domain`, `embedded`, `documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `apidoc.command` and `quickstart.command`. `command` does not import it; `command.count_warnings` prints the records made here.
 - Calls at run time: nothing it does not import.
 
 Which callback reports which warning, so that each is reported once, is the map's table "Where a warning goes" and the callers' rule. This module reports what it is given.
@@ -51,7 +51,7 @@ def warn_all(warnings: Iterable[ProjectWarning], *, prefix: str = PREFIX) -> Non
 
 `<path>` is `warning.path` as given, with `/` between its parts on every system (`Path.as_posix()`). It is absolute and is not made relative to anything, and it is not resolved, so a link stays the name the walk gave it. A whole file and a folder have line 1. A text with a colon is the one form Sphinx prints as written; it reads a text without a colon as a docname.
 
-**A warning that cannot be hidden.** A warning whose subtype is in `ERROR_SUBTYPES` is given without `type` and `subtype`, and its message ends in ` [mat.<subtype>]`, which `reporting` writes. Sphinx's rule matches a record by its type and subtype, so `suppress_warnings` does not hide it, in a build and inside `command.count_warnings` alike (CHF-07, ready). The printed line is the same as for any other record.
+**A warning that cannot be hidden.** A warning whose subtype is in `ERROR_SUBTYPES` is given without `type` and `subtype`, and its message ends in ` [mat.<subtype>]`, which `reporting` writes. Sphinx's rule matches a typed record by its type and subtype, so no `mat` entry of `suppress_warnings` hides it, in a build and inside `command.count_warnings` alike (CHF-07, ready). The printed line is the same as for any other record.
 
 **In a command.** A command has no Sphinx application. It calls `warn` and `warn_all` inside `command.count_warnings`, which prints, hides and counts the records. `reporting` does nothing else for a command.
 
@@ -66,16 +66,17 @@ On `big-update` every producer typed the prefix into its message and built the l
 - `warn` works before the config is read, inside a parallel build's worker and without a Sphinx application.
 - With `show_warning_types` at its default, the printed text of a record is `<location>: WARNING: <prefix> <message> [mat.<subtype>]`, or `ERROR:`, with the location and its colon left out when there is none. This holds for a record of `ERROR_SUBTYPES` too.
 - `show_warning_types = False` leaves ` [mat.<subtype>]` out of every record but those of `ERROR_SUBTYPES`: `reporting` has no config to read.
-- A record is hidden by `suppress_warnings` exactly when its subtype is not in `ERROR_SUBTYPES` and Sphinx's rule matches `mat.<subtype>`.
-- `error=True` does not make a warning one that cannot be hidden.
+- A record is hidden by a `mat` entry of `suppress_warnings` exactly when its subtype is not in `ERROR_SUBTYPES` and Sphinx's rule matches `mat.<subtype>`. A record of `ERROR_SUBTYPES` cannot be hidden by any `mat` entry; Sphinx's rule still hides it, as any record without a type, for an entry of `""`, `"."` or `".*"`.
+- `error=True` does not make a warning one that cannot be hidden by a `mat` entry.
 
 ## Errors and warnings
 
-| Condition                      | Type         | Message                                           |
-| ------------------------------ | ------------ | ------------------------------------------------- |
-| `warning.path` is not absolute | `ValueError` | `The path of a warning must be absolute: <path>.` |
+| Condition                      | Type         | Message                                            |
+| ------------------------------ | ------------ | -------------------------------------------------- |
+| `warning.path` is not absolute | `ValueError` | `The path of a warning must be absolute: <path>.`  |
+| `warning.line` is below 1      | `ValueError` | `The line of a warning must be 1 or more: <line>.` |
 
-This is a fault of the caller, not of a project. `reporting` words no warning of its own.
+Both are faults of the caller, not of a project; a line below 1 is refused with a path or without one. `reporting` words no warning of its own.
 
 What each group of warnings becomes:
 

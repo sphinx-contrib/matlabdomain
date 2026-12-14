@@ -14,6 +14,51 @@ the extension documents nothing. Breaking changes:
   ``sphinxcontrib.matlab`` is now a package; the extension keeps its name.
 * MATLAB code is read with tree-sitter. Its two distributions are pinned
   exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.4.
+* ``matlab_src_dir`` is removed. Set ``matlab_src_code_project_root`` (a
+  relative path is relative to the Sphinx source folder) and select files
+  with ``matlab_src_include_patterns`` and ``matlab_src_exclude_patterns``.
+* ``matlab_keep_package_prefix`` is removed: objects are referenced by path,
+  which keeps ``+``, and signatures show MATLAB names, without ``+``.
+* ``matlab_short_links`` is removed: signatures show MATLAB names by
+  default.
+* A removed name in ``conf.py`` or given with ``-D`` stops the build with an
+  error that says what to use instead. So does any other ``matlab_*`` name
+  that is not a setting of the extension, with the closest name as a
+  hint; a helper variable in ``conf.py`` must not start with ``matlab_``.
+* Every ``matlab_*`` value is checked when the build starts. A wrong value
+  of a setting the build uses stops it with an error that names the setting
+  and what it must be. A ``True`` or ``False`` setting accepts nothing
+  else: ``0`` and ``"yes"`` are errors.
+* ``matlab_show_property_default_value`` and ``matlab_show_property_specs``
+  are ``True`` by default.
+* With ``matlab_src_encoding = None`` (the default), a file that is not valid
+  UTF-8 is read as MATLAB reads it: as ISO-8859-1, or on Windows in the
+  system's ANSI code page, with a ``mat.encoding`` warning.
+* Help text is found where MATLAB R2026b finds it: a comment block between
+  two members is the help of the member below it; a script that starts with
+  a ``%{ ... %}`` block has ``{`` as its help; a comment block after code is
+  no help of a script; and a comment on the last line of a member written
+  over several lines is not its help.
+
+New settings, described in :doc:`reference/configuration`:
+
+* :confval:`matlab_src_code_project_root`,
+  :confval:`matlab_src_include_patterns`,
+  :confval:`matlab_src_exclude_patterns`,
+  :confval:`matlab_src_sidecar_suffixes`, :confval:`matlab_version`,
+  :confval:`matlab_add_namespace_names`, :confval:`matlab_inherited_members`,
+  :confval:`matlab_external_names`,
+  :confval:`matlab_link_shadowed_files_to_chooser_pages` and
+  :confval:`matlab_stable_urls`.
+
+Fixed:
+
+* Fixed `Issue 264`_. ``setup()`` returns the version of the package.
+* Fixed `Issue 339`_. No Sphinx 11 deprecation warning; the extension does
+  not use ``self.env.app``.
+
+.. _Issue 264: https://github.com/sphinx-contrib/matlabdomain/issues/264
+.. _Issue 339: https://github.com/sphinx-contrib/matlabdomain/issues/339
 
 .. _PR 232: https://github.com/sphinx-contrib/matlabdomain/pull/253
 

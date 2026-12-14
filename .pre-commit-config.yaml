@@ -45,9 +45,9 @@ repos:
     -   id: prettier
         types_or: [markdown]
         args: [--embedded-language-formatting=off]
-        # A copy of the index that the characterization suite writes on the
-        # branch big-update-characterize.
-        exclude: ^\.scratch/big-update-try-2/characterization\.md$
+        # The index that the characterization suite writes, and a copy of it
+        # from the branch big-update-characterize.
+        exclude: ^(tests/characterization/README|\.scratch/big-update-try-2/characterization)\.md$
 
     # Checks the GitHub Actions workflows
 -   repo: https://github.com/zizmorcore/zizmor-pre-commit

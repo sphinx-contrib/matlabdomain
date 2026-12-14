@@ -10,7 +10,7 @@ It hides the order in which Sphinx must be told things, and it is where a half-a
 
 Layer 17.
 
-- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`; also `sphinx.application` and `sphinx.errors`.
+- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`, and until `domain` arrives `index` and `reporting` ("Before the page modules", below); also `sphinx.application`, `sphinx.errors` and the standard library (`collections.abc`, `pathlib`).
 - No module imports it but the package root, `sphinxcontrib/matlab/__init__.py`, which imports it inside its own `setup(app)`. A contract checks that.
 - Called by: Sphinx, through the package root's `setup(app)`; a test, through a small extension of its own that calls `setup_with` with the file types and page parts it wants.
 - Calls at run time: `app`'s registration methods, and the factory functions of the modules it imports. It calls no file type.
@@ -88,6 +88,12 @@ def setup(app):
 ```
 
 It is above every layer. Importing `sphinxcontrib.matlab`, or any low module of it, loads no Sphinx extension code and no tree-sitter: the import of `extension` happens when Sphinx calls `setup`.
+
+### Before the page modules
+
+The foundation PR has no `domain` and no page module, so `setup_with` does part of the list above. It takes no page parts: it is `setup_with(app, file_types)`, and `setup` is `setup_with(app, file_type_list.file_types())`. `pages()` and the `pages` parameter arrive with `documenters` (PR 6). Of the steps it runs 1 (the check of `config.table`), 2, 3, the two callbacks of `config`, and 10.
+
+In place of `domain.index_stage` it connects, at `builder-inited` after `config`'s check, a callback of its own: `config.project_settings(app.config, app.srcdir, file_types)`, `index.build(settings, file_types)` with no previous index, and `reporting.warn_all` of the index's `warnings()`, in every build. It keeps nothing, so each build walks, classifies and names every file again. `domain` (PR 4) replaces it, and the imports of `index` and `reporting` go with it.
 
 ## Invariants
 

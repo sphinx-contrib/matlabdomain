@@ -10,8 +10,9 @@ It hides which run uses which value, the order of the checks, the wording of eve
 
 Layer 8.
 
-- Imports: `walk`, `reporting`, `filetype`, `model`, `naming`; also `sphinx.errors`.
-- The type hints below name `sphinx.config.Config` and `sphinx.application.Sphinx`.
+- Imports: `walk`, `reporting`, `filetype`, `model`, `naming`; also `sphinx.errors` and the standard library (`copy`, `difflib`, `os`, `re`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
+- The type hints below name `sphinx.config.Config` and `sphinx.application.Sphinx`; they are imported for type checking only.
+- `check_names` reads the names of `conf.py` from Sphinx's private `Config._raw_config`: from Sphinx 8.0 to master, Sphinx has no public list of the names `conf.py` set that are no registered value. If Sphinx renames it, the unit tests of `check_names` fail on the oldest and the newest supported Sphinx.
 - It imports no tool. A check that needs a tool's own words stays in the tool, which reports it through `bad_value`.
 - Called by Sphinx, through the two callbacks of `checks`: `config-inited` and `builder-inited`.
 - Called by: `extension.setup_with` (`table`, `register`, `checks`); `domain` (`project_settings`, for `domain.of(env)`); `command.read_conf` (`table`, `register`, `check_names`); `apidoc.command` (`check_start`, `check_builder`, `project_settings`); `html_output` and `api_check.builder` (`runs_of`, `bad_value`); `quickstart.command` (the defaults of the rows it writes into a new `conf.py`).
@@ -43,7 +44,7 @@ class Row:
     name: str
     default: object
     types: tuple[type, ...]
-    rebuild: str  # "env", "html" or ""
+    rebuild: Literal["env", "html", ""]
     runs: frozenset[Run]
     check: Callable[[object], str | None] | None = None
 
@@ -151,11 +152,12 @@ The file types of 1.0 bring no row. The made-up file type of the test suite brin
 
 ```python
 def register(
-    add: Callable[[str, object, str, tuple[type, ...]], None], table: Table
+    add: Callable[[str, object, Literal["env", "html", ""], tuple[type, ...]], None],
+    table: Table,
 ) -> None: ...
 ```
 
-Calls `add(name, default, rebuild, types)` for every row, each with a deep copy of its default. `add` is `app.add_config_value` in a build and the `add` method of the `Config` that `command.read_conf` made in a tool.
+Calls `add(name, default, rebuild, types)` for every row, each with a deep copy of its default. `rebuild` is typed as the three texts, not `str`: Sphinx types the parameter of `add_config_value` as the texts it knows, so a `Callable` that took any `str` would not accept it. `add` is `app.add_config_value` in a build and the `add` method of the `Config` that `command.read_conf` made in a tool.
 
 ```python
 def check_names(config: Config, table: Table) -> None: ...
@@ -198,7 +200,7 @@ The settings of the **project**, from a config whose values passed `check_start`
 - `source_folder`: `folder`.
 - `encoding`: `matlab_src_encoding` as written; `None` when none is configured.
 - `version`: the `MatlabVersion` of `matlab_version`.
-- `own`: `(name, value)` for every `Setting` of the file types, in table order. A `list` is stored as a `tuple`, also a list inside a list or a tuple, so the values compare and pickle the same whether `conf.py` wrote a list or a tuple.
+- `own`: `(name, value)` for every `Setting` of the file types, in table order. A `list` is stored as a `tuple`, also a list inside a list or a tuple, so the values compare and pickle the same whether `conf.py` wrote a list or a tuple. Only an exact `list` or `tuple` is converted: a subclass of either, a dict with what it holds, and a list met again inside itself are kept as given.
 - `read_settings(file_type) -> ReadSettings`: `encoding`, `version` and the pairs of `own` for that file type's settings.
 
 ```python
@@ -222,7 +224,7 @@ The two callbacks, for `extension.setup_with` to connect. Both use `table(file_t
 - For one bad value, a step either raises or returns exactly one warning, never both, and never raises for a row that no run in `runs` uses.
 - Every `ConfigError` raised here is one line that names the setting and says what the value must be or what to do.
 - A test compares what the module leaves to Sphinx's type check with the warnings Sphinx gives, on a table of values, for the oldest and the newest supported Sphinx.
-- `project_settings` returns a value that holds no list, compares by value and can be pickled.
+- `project_settings` returns a value that compares by value and can be pickled, and that holds no list but those kept as given: inside a subclass of `list` or `tuple`, inside a dict, or a list met again inside itself.
 - The module names no file type and no extension of one, and imports no tool.
 - Nothing here is recursive: nested lists are converted with an explicit stack.
 
@@ -241,6 +243,8 @@ Names, from `check_names`. `<hint>` is empty when no row and no removed name is 
 | removed names, in the order of `REMOVED`                                               | `ConfigError`            | `<name> was removed: <advice>.` for each, joined with a space, then ` Remove it from conf.py.`, or ` Remove them from conf.py.` for several                                               |
 | a name given with `-D` (CHF-03)                                                        |                          | the name is written `-D <name>`; the last sentence is then `Correct or delete these names (a helper variable in conf.py must not start with matlab_).`, or `Remove it.` or `Remove them.` |
 | `table`: a file type's setting has the name of a core or tool row or of a removed name | `filetype.FileTypeError` | `<FileType>: the setting '<name>' is taken by the package.`                                                                                                                               |
+
+A dotted name given with `-D`, such as `-D matlab_foo.bar=1`, is reported as the `conf.py` name `matlab_foo`, without `-D`: Sphinx's `Config.__init__` moves a dotted override into the values of `conf.py` before the extension sees it.
 
 Values, from the rows' checks. Each is a `ConfigError` in a run that uses the row.
 
@@ -306,4 +310,4 @@ Warnings, returned as `ProjectWarning("config", message)` without a path and a l
 | CH-APIDOC-02, 05, 06 | The `matlab_apidoc_*` rows: `scmd apidoc` reads the values and their defaults from `conf.py` through the table.                                                                                                                                                                                                          | As pinned.                                                                                                                                                                                                                                                                                                |
 | CH-APICHECK-02, 03   | The `matlab_api_check_*` rows: a `dict` of rules, lists of patterns, `matlab_api_check_files` as a `str` from `-D`, and `-D matlab_api_check_ignore_unmatched=1` as `True`.                                                                                                                                              | As pinned. CHF-42 (ready) changes the findings, not this module.                                                                                                                                                                                                                                          |
 
-No scenario covers a file type's row, a removed name given with `-D`, the error of `check_builder` in a builder that uses the value, the settings that do not fit each other, a link that leaves the project root, the conversion of lists to tuples, or the two-line form of Sphinx 8.0 and 8.1. Unit tests cover them: a table of values with the expected text for each run, the made-up file type of the test suite for the rows a file type brings, and the oldest-dependencies job for the two-line form.
+No scenario covers a file type's row, a removed name given with `-D`, the error of `check_builder` in a builder that uses the value, the settings that do not fit each other, a link that leaves the project root, the conversion of lists to tuples, or the two-line form of Sphinx 8.0 and 8.1. Unit tests cover them: a table of values with the expected text for each run and the made-up file type of the test suite for the rows a file type brings. For the two-line form, `test_config_inited_stops_the_build` shows that the `ConfigError` reaches Sphinx as itself; no test pins Sphinx's own printing.

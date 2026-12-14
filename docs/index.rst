@@ -8,8 +8,22 @@ directives that read the help text of MATLAB files.
 .. note::
 
    These are the docs of version 1.0, which is being built. The pages of each
-   part arrive with the code they describe. The docs of 0.x are in the
-   ``README.rst`` of the 0.x releases on `PyPI`_.
+   part arrive with the code they describe. So far a build checks the
+   settings and reads the project, and no page is documented yet. The docs
+   of 0.x are in the ``README.rst`` of the 0.x releases on `PyPI`_.
+
+.. toctree::
+   :maxdepth: 2
+   :caption: User guide
+
+   user-guide/building
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Reference
+
+   reference/configuration
+   reference/warnings
 
 .. toctree::
    :maxdepth: 2

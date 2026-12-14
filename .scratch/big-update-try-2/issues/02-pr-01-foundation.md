@@ -66,20 +66,25 @@ Status: ready-for-agent
 **Acceptance criteria:**
 
 - [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+  - Not yet: CH-CONFIG-01 to CH-CONFIG-06 pass on Sphinx 8.2 and later and are skipped on 8.0 and 8.1, where Sphinx prints a `ConfigError` in two lines without the crash report the snapshots hold (`charsnap.CRASH_REPORT`). No snapshot pins the two-line form.
 - [ ] Commit 1 is the tooling alone: Python 3.11 and Sphinx 8.0 as the floor; Ruff's numpy convention; pyright in standard mode; import-linter in pre-commit and CI with the twelve contracts; the 100% gate; the wheel test; the shared test setup. It removes the 0.x modules, their tests, every TEMPORARY ignore of #377, and replaces the 0.x docs with the 1.0 docs skeleton, which builds the architecture page.
-- [ ] Commits 2 to 10 follow the map's table: `naming`; the four modules of layer 2; `model` and `filetype`; the `.m` parser, with tree-sitter and tree-sitter-matlab pinned exactly; the `.m` file type; `walk`; `resolution`; `index`; then `reporting`, `config`, `file_type_list` and `extension` with a first `setup()`.
-- [ ] The wheel holds no module spec, and still holds the `.md` files of the skill folders when they arrive.
-- [ ] The modules below `reporting` and `config` import no Sphinx and no docutils, and are tested without a Sphinx application.
+  - Not yet: import-linter runs 8 of the twelve contracts at commit 10. The other four name modules of later PRs (`command`, PR 13; the order inside `apidoc`, `api_check` and `quickstart`, PRs 14, 16 and 19) and wait in section 5 of the architecture page ("What waits"). The rest of commit 1 is done.
+- [x] Commits 2 to 10 follow the map's table: `naming`; the four modules of layer 2; `model` and `filetype`; the `.m` parser, with tree-sitter and tree-sitter-matlab pinned exactly; the `.m` file type; `walk`; `resolution`; `index`; then `reporting`, `config`, `file_type_list` and `extension` with a first `setup()`.
+  - The numbers are the map's. The branch also has `a047b0a` (`docs(specs)`, before the map's commit 2) and `a649b88` (`test(container)`, the fix of commit 3's CI on Windows and Python 3.16).
+- [x] The wheel holds no module spec, and still holds the `.md` files of the skill folders when they arrive.
+- [x] The modules below `reporting` and `config` import no Sphinx and no docutils, and are tested without a Sphinx application.
 - [ ] The characterization harness arrives in commit 10 with CH-CONFIG-01 to CH-CONFIG-06, which pass.
-- [ ] The made-up file type of the test suite is set up beside `.m` through `setup_with`, and a build with it indexes its files.
-- [ ] The config table has the rows of the core; the rows of `scmd apidoc` and of the API check come with PR 13 and PR 15.
-- [ ] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
-- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+  - Not yet: the six scenarios are skipped on Sphinx 8.0 and 8.1 (see the first criterion).
+- [x] The made-up file type of the test suite is set up beside `.m` through `setup_with`, and a build with it indexes its files.
+- [x] The config table has the rows of the core; the rows of `scmd apidoc` and of the API check come with PR 13 and PR 15.
+- [x] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
+- [x] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
-- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
-- [ ] One test reads the docs, the skills and the tools' templates and fails on a `sphinx-build -b` or `sphinx-autobuild` command that names no doctree folder with `-d` (the spec's "Build commands"). It comes with this PR and covers what every later PR adds.
-- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
-- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+  - Not yet: the unit tests are there and `uv run pytest` gives 100% line and branch coverage on Linux (but for `owned_files.py` 252-268, which only a file system that ignores case reaches, and the Windows-only junction lines of `tests/test_walk.py`; the combined report of CI covers both). CI ran green on Linux and Windows through commit 9; commit 10 has not run in CI yet.
+- [x] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [x] One test reads the docs, the skills and the tools' templates and fails on a `sphinx-build -b` or `sphinx-autobuild` command that names no doctree folder with `-d` (the spec's "Build commands"). It comes with this PR and covers what every later PR adds.
+- [x] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [x] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
 
 **Notes:**
 
@@ -91,3 +96,4 @@ Status: ready-for-agent
 
 - 2026-12-13: work is on the branch `1.0-pr-01-foundation`, stacked on `big-update-try-2` (PR 0, #380, under review). Commit 1, the tooling: import-linter runs six of the twelve contracts. The other six name modules that do not exist yet, which import-linter refuses; they wait in section 5 of the architecture page ("What waits"), each with the commit or PR that turns it on. Two of the six that run (tree-sitter and `subprocess`) run without their `ignore_imports` line until the module it names arrives.
 - 2026-12-13: draft PR https://github.com/sphinx-contrib/matlabdomain/pull/381, based on `big-update-try-2` until #380 merges. Before commit 2 the maintainer settled the parser's open issues: 23 and 28 follow MATLAB (`ready-for-agent`), 31 is `wontfix`, and 67 and 68, two more differences from MATLAB R2026b found in the same checks, follow MATLAB too. The parser spec and the scenario rows say so; the snapshots of CH-HELP-05, CH-HELP-06, CH-CLASSIFY-01 and CH-CLASS-02 change.
+- 2026-12-14: commits 2 to 10 are on the branch. Issue 69 (`needs-triage`) was found in commit 5: the parser builds it as MATLAB does, and it waits for the maintainer. The oldest-dependencies job of CI tested Sphinx 8.2.3 until commit 10 fixed tox.
