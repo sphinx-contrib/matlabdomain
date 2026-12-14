@@ -19,7 +19,7 @@ The settled decisions for restarting the 1.0 work. The reasons for the hardest-t
 ## Method
 
 9. Not a port. `big-update`'s behaviour is first pinned by a characterization suite: end-to-end snapshot tests (normalized doctree text, `objects.inv`, warnings, generated `.rst`) over fixture projects grouped by feature, passing on `big-update`, with known defects tagged. Specs are extracted from it, and each PR brings its tests over and makes them pass.
-10. The module map's permanent home is the architecture page of the developer docs, with a mermaid diagram. A test keeps the diagram and the import-linter contract in agreement. `.scratch/big-update-try-2/module-map.md` is the draft until PR 0 moves it.
+10. The module map's permanent home is the architecture page of the developer docs, with a mermaid diagram. A test keeps the diagram and the import-linter contract in agreement. PR 0 moved the draft there: [docs/developer-guide/architecture.md](../../docs/developer-guide/architecture.md).
 11. The feature spec and the tickets live in `.scratch/big-update-try-2/`.
 
 ## Design rules

@@ -1,6 +1,6 @@
 # Open points of the design
 
-What the design session of 2026-12-13 left for the maintainer: what he accepted for now, what is still open, four points he raised afterwards, the smaller choices the specs made, and what was not verified. The decisions themselves are in [decisions.md](decisions.md), the [module map](module-map.md) (section 8) and the module specs; this file only says which of them still wait for a word from him.
+What the design session of 2026-12-13 left for the maintainer: what he accepted for now, what is still open, four points he raised afterwards, the smaller choices the specs made, and what was not verified. The decisions themselves are in [decisions.md](decisions.md), the [module map](../../docs/developer-guide/architecture.md) (section 8) and the module specs; this file only says which of them still wait for a word from him.
 
 ## Accepted for now
 

@@ -20,7 +20,7 @@ For the whole design, in this order:
 1. [spec.md](spec.md): the problem, the solution, the user stories, what is out of scope.
 2. [decisions.md](decisions.md): the settled decisions. The reasons for the hardest ones are the ADRs in [.agents/adr/](../../.agents/adr/).
 3. [GLOSSARY.md](../../GLOSSARY.md): the terms, used the same way in prose and in code.
-4. [module-map.md](module-map.md): the layers, each module's imports and interface, the file-type contract, the diagram and the import-linter contract. Section 8 lists the flags and where the specs changed the map. PR 0 makes it the architecture page of the developer docs.
+4. The module map, [docs/developer-guide/architecture.md](../../docs/developer-guide/architecture.md), the architecture page of the developer docs: the layers, each module's imports and interface, the file-type contract, the diagram, and the import-linter contract, which is in `pyproject.toml`. Section 8 lists the flags and where the specs changed the map.
 5. [open-points.md](open-points.md): what is accepted for now, what is open, what was not verified.
 
 For one PR, read only:

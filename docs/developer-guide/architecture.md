@@ -1,6 +1,6 @@
-# big-update-try-2: module map
+# Architecture: the module map
 
-Draft for PR 0. Its permanent home is the architecture page of the developer docs (decision 10). It follows `decisions.md`, ADRs 0001 to 0004 and `GLOSSARY.md`. Where it departs from a decision, section 8 says so and why.
+The layers and modules of sphinxcontrib-matlabdomain 1.0, how a file type fits in, the diagram and the import contract. This page is the module map's permanent home (decision 10). It follows `.scratch/big-update-try-2/decisions.md`, the ADRs 0001 to 0004 in `.agents/adr/` and `GLOSSARY.md`. Where it departs from a decision, section 8 says so and why.
 
 Words. "Module" and "package" here mean Python modules and packages. MATLAB things keep their glossary names; **object type**, **project part** and **page part** are now among them. Two more words are the map's own. An **object class** is the Python class of a parsed object, such as `FunctionObject`. A **part** is something `setup()` passes in: the project part or the page part of a file type (section 3). Names of functions and types are proposals; the module specs fix them.
 
@@ -551,7 +551,7 @@ flowchart TB
     folder_documenters -. "render" .-> documenters
 ```
 
-**How to render it.** I recommend a Markdown page, `docs/developer-guide/architecture.md`, with the diagram in a fenced `mermaid` block. GitHub renders that as it is, so a reviewer of PR 0 sees the diagram without building anything. The docs build renders the same block with `sphinxcontrib-mermaid` and `myst-parser` (`myst_fence_as_directive = ["mermaid"]`); `big-update`'s docs group already has both. The other choice is a reST page with `.. mermaid::`, as on `big-update`: GitHub shows that as source text.
+**How it renders.** This page is Markdown with the diagram in a fenced `mermaid` block. GitHub renders that as it is, so a reviewer sees the diagram without building anything. From the foundation PR on, the docs build renders the same block with `sphinxcontrib-mermaid` and `myst-parser` (`myst_fence_as_directive = ["mermaid"]`); `big-update`'s docs group already has both. A reST page with `.. mermaid::`, as on `big-update`, was the other choice: GitHub shows that as source text.
 
 **The test checks; it does not generate.** `tests/test_architecture.py` reads the layers contract from `pyproject.toml`, the diagram from the page and the specs beside the modules, and asserts:
 
@@ -564,160 +564,13 @@ On failure it prints the rows the contract implies, ready to paste. A generated 
 
 ## 5. The import-linter contract
 
-For `pyproject.toml`. It starts from the two contracts of `b8bf8fb`: the layers contract and "only `mat_tree_sitter_parser` imports tree-sitter". What changes:
+The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here, because each PR of the series changes it ("How it starts" below). It starts from the two contracts of `b8bf8fb`: the layers contract and "only `mat_tree_sitter_parser` imports tree-sitter". What changes:
 
 - The root is `sphinxcontrib.matlab`, not `sphinxcontrib`, so only this package is analysed. This needs the one-package layout (section 6).
 - The layers contract uses `containers` and `exhaustive`: a module that is in no layer fails the check.
 - It has no `ignore_imports`. `b8bf8fb` needed them for upward imports that exist on `big-update`.
 - Six more contracts state rules of sections 1 to 3, and four state the order inside the packages.
 
-```toml
-[tool.importlinter]
-root_packages = ["sphinxcontrib.matlab"]
-include_external_packages = true
-
-[[tool.importlinter.contracts]]
-name = "Layers: a module imports only from the layers below it"
-type = "layers"
-containers = ["sphinxcontrib.matlab"]
-exhaustive = true
-layers = [
-    "cli | extension",
-    "quickstart",
-    "api_check | apidoc | skills",
-    "command",
-    "folder_documenters | external | html_output",
-    "class_documenters",
-    "documenters | sidecars",
-    "embedded",
-    "domain",
-    "page_records | help_text | config",
-    "objects",
-    "index | file_type_list",
-    "filetypes | resolution | reporting | walk",
-    "filetype",
-    "model",
-    "output_names | owned_files | file_text | container",
-    "naming | package_version"
-]
-
-[[tool.importlinter.contracts]]
-name = "Only the list of file types names a file type"
-type = "forbidden"
-source_modules = ["sphinxcontrib.matlab.*"]
-forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
-ignore_imports = ["sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**"]
-allow_indirect_imports = true
-
-[[tool.importlinter.contracts]]
-name = "File types do not import each other"
-type = "independence"
-modules = ["sphinxcontrib.matlab.filetypes.*"]
-
-[[tool.importlinter.contracts]]
-name = "Only the .m parser imports tree-sitter"
-type = "forbidden"
-source_modules = ["sphinxcontrib.matlab"]
-forbidden_modules = ["tree_sitter", "tree_sitter_matlab"]
-ignore_imports = [
-    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter",
-    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter_matlab"
-]
-allow_indirect_imports = true
-
-[[tool.importlinter.contracts]]
-name = "The project model does not import Sphinx or docutils"
-type = "forbidden"
-source_modules = [
-    "sphinxcontrib.matlab.naming",
-    "sphinxcontrib.matlab.package_version",
-    "sphinxcontrib.matlab.output_names",
-    "sphinxcontrib.matlab.owned_files",
-    "sphinxcontrib.matlab.file_text",
-    "sphinxcontrib.matlab.container",
-    "sphinxcontrib.matlab.model",
-    "sphinxcontrib.matlab.filetype",
-    "sphinxcontrib.matlab.filetypes",
-    "sphinxcontrib.matlab.resolution",
-    "sphinxcontrib.matlab.walk",
-    "sphinxcontrib.matlab.index",
-    "sphinxcontrib.matlab.file_type_list",
-    "sphinxcontrib.matlab.objects",
-    "sphinxcontrib.matlab.page_records",
-    "sphinxcontrib.matlab.help_text",
-    "sphinxcontrib.matlab.apidoc.pages",
-    "sphinxcontrib.matlab.api_check.rules",
-    "sphinxcontrib.matlab.quickstart.detect",
-    "sphinxcontrib.matlab.quickstart.report"
-]
-forbidden_modules = ["sphinx", "docutils"]
-
-[[tool.importlinter.contracts]]
-name = "The commands import no page code"
-type = "forbidden"
-source_modules = [
-    "sphinxcontrib.matlab.cli",
-    "sphinxcontrib.matlab.command",
-    "sphinxcontrib.matlab.apidoc",
-    "sphinxcontrib.matlab.quickstart",
-    "sphinxcontrib.matlab.skills"
-]
-forbidden_modules = [
-    "sphinxcontrib.matlab.extension",
-    "sphinxcontrib.matlab.domain",
-    "sphinxcontrib.matlab.embedded",
-    "sphinxcontrib.matlab.documenters",
-    "sphinxcontrib.matlab.sidecars",
-    "sphinxcontrib.matlab.class_documenters",
-    "sphinxcontrib.matlab.folder_documenters",
-    "sphinxcontrib.matlab.external",
-    "sphinxcontrib.matlab.html_output",
-    "sphinxcontrib.matlab.api_check.builder"
-]
-
-[[tool.importlinter.contracts]]
-name = "Only quickstart.write runs other programs"
-type = "forbidden"
-source_modules = ["sphinxcontrib.matlab"]
-forbidden_modules = ["subprocess"]
-ignore_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
-allow_indirect_imports = true
-
-[[tool.importlinter.contracts]]
-name = "No module imports the package root"
-type = "forbidden"
-source_modules = ["sphinxcontrib.matlab.**"]
-forbidden_modules = ["sphinxcontrib.matlab"]
-as_packages = false
-
-[[tool.importlinter.contracts]]
-name = "filetypes.m: the file type over its parser"
-type = "layers"
-containers = ["sphinxcontrib.matlab.filetypes.m"]
-exhaustive = true
-layers = ["file_type", "parser"]
-
-[[tool.importlinter.contracts]]
-name = "api_check: the builder over the rules"
-type = "layers"
-containers = ["sphinxcontrib.matlab.api_check"]
-exhaustive = true
-layers = ["builder", "rules"]
-
-[[tool.importlinter.contracts]]
-name = "apidoc: the command over the page model"
-type = "layers"
-containers = ["sphinxcontrib.matlab.apidoc"]
-exhaustive = true
-layers = ["command", "pages"]
-
-[[tool.importlinter.contracts]]
-name = "quickstart: the command over its parts"
-type = "layers"
-containers = ["sphinxcontrib.matlab.quickstart"]
-exhaustive = true
-layers = ["command", "write | report", "detect"]
-```
 
 **Checked.** I ran this with import-linter 2.17 on a skeleton of the package in which each module holds only the imports section 2 lists.
 
@@ -726,7 +579,7 @@ layers = ["command", "write | report", "detect"]
 - Adding Simulink to the skeleton as section 3 says keeps every contract. Two contracts arrive with it: "only the extension names a file type's pages", and the order inside its package.
 - The PR table of section 7, and the commits of the foundation PR, bring no module before a module it imports.
 
-**How it starts.** import-linter cannot run in PR 0: until the foundation PR, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract above in `pyproject.toml` for review. The foundation PR turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only the first module: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the lists of the "project model" and "commands" contracts grow with their modules. The ticket of each PR says which lines change.
+**How it starts.** import-linter cannot run in PR 0: until the foundation PR, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract in `pyproject.toml` for review, and the test of section 4 reads its layers from there. The foundation PR turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only the first module: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the lists of the "project model" and "commands" contracts grow with their modules. The ticket of each PR says which lines change.
 
 `tests/test_import_directions.py` and the `archi` tox environment of `big-update` are not carried over; this contract and the test of section 4 replace them.
 

@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-The decisions behind this spec are in `decisions.md`, the ADRs 0001 to 0004 and `GLOSSARY.md`. The design is `module-map.md` and the module specs, one beside each planned module. The behaviour to reach is in `characterization.md`: 136 scenarios, each with a snapshot on the branch `big-update-characterize`, and 65 issues that say where the snapshot is a defect. The tickets are in `issues/`, one for each PR.
+The decisions behind this spec are in `decisions.md`, the ADRs 0001 to 0004 and `GLOSSARY.md`. The design is the [module map](../../docs/developer-guide/architecture.md), the architecture page of the developer docs, and the module specs, one beside each planned module. The behaviour to reach is in `characterization.md`: 136 scenarios, each with a snapshot on the branch `big-update-characterize`, and 65 issues that say where the snapshot is a defect. The tickets are in `issues/`, one for each PR.
 
 ## Problem Statement
 
