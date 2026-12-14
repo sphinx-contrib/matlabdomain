@@ -97,7 +97,7 @@ An **object** that a page of the documentation describes, by an **auto directive
 The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
 
 **Path reference**:
-An **object**'s identity: its path from the **project root**, with extension and `/` separators. **Members** follow after `.`, folders end in `/`, and the root is `./`.
+An **object**'s identity: its path from the **project root**, with extension and `/` separators. A **member** follows its file after the file type's member separator (`.` for `.m`) as one member key, folders end in `/`, and the root is `./`. A **namespace object**'s is its `+` folder names joined with `/`, without a `/` at the end (`+a/+b`).
 _Avoid_: dotted name, ref (in prose)
 
 **MATLAB name**:

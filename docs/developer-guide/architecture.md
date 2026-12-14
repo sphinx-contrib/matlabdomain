@@ -373,7 +373,7 @@ class FileType(ABC):
 
 - `extensions`: the file names it takes. One file type may take several.
 - `object_types`: every object type its files and their members can have. It may use the core object types (`function`, `class`, `script`) or declare its own (`application`). An object type carries every word shown for it, and its object class.
-- `member_separator`: how a path reference and a MATLAB name go on after the file. The rest is one member key. A key is one line without a space at either end; the file type makes it so.
+- `member_separator`: how a path reference and a MATLAB name go on after the file. The rest is one member key. A key is one line without a space at either end and without `/` at its end; the file type makes it so.
 - `settings`: rows for the config table. A name starts with `matlab_`. `ReadSettings` gives the file type their values.
 - `classify`: the cheap stage. It reads the file as far as it must and returns `Classified`: the object type, whether folder listings show the file, whether the file is its folder's help (`Contents.m`), whether it is a help-only file, and warnings. It returns no object type, with a warning, for a file that is not one of its type after all. It does not parse.
 - `name`: `FileName`: the file's MATLAB name, whether it is callable at the MATLAB version and if not why, whether it is a member of its class folder's class, and warnings (`mat.not_callable`, when this file type gives it). The shared rules are functions of `naming`, so this is a few lines.
@@ -582,7 +582,7 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 
 **What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 1. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
 
-- The "project model" contract's `source_modules` gains each of its modules with that module: `naming`, `output_names`, `owned_files`, `file_text`, `container`, `model`, `filetype`, `filetypes`, `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
+- The "project model" contract's `source_modules` gains each of its modules with that module: `output_names`, `owned_files`, `file_text`, `container`, `model`, `filetype`, `filetypes`, `resolution`, `walk`, `index`, `file_type_list`, `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
 - With `filetypes.m.parser` (foundation commit 5), the tree-sitter contract gains `ignore_imports`, and the file-type contract arrives; its `ignore_imports` comes with `file_type_list` (foundation commit 10).
 - With `filetypes.m.file_type` (foundation commit 6), the order inside `filetypes.m`.
 - With `command` (PR 13), the commands contract, whose two lists grow with their modules.

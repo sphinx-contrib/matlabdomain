@@ -101,7 +101,7 @@ A reference has one of five forms. `str` gives its text, the identity of the obj
 - A namespace reference is the `+` folder names of the namespace's MATLAB name, joined with `/`, without a `/` at the end. It names the namespace whatever folders hold it; no file or folder has this form.
 - `folder`: the folder of a file or member; a folder, the root and a namespace reference give themselves.
 - `parent`: one step up: the file of a member, the folder of a file, the folder above a folder; `None` for the root and for a namespace reference.
-- `stem`, `extension`: the file's name before and from its last dot (`Odd.m.m` gives `Odd.m` and `.m`); `None` without a file. An extension holds one dot, so this needs no syntax.
+- `stem`, `extension`: the file's name before and from its last dot (`Odd.m.m` gives `Odd.m` and `.m`); `None` without a file. A file name without a dot, which `with_file` can make (`Manual`), is its own stem and has no extension (`None`). An extension holds one dot, so this needs no syntax.
 - `with_folder`, `with_file`: the folder or file of that name in this folder. `with_member`: the member of this file. They are how `walk`, `index`, `objects` and `domain` make a reference from names they already hold. They parse nothing and check no extension, so a sidecar doc and a hand-written object without a file get a reference too (`tools/written`).
 
 All text in a reference is Unicode NFC. Other modules make a reference with `parse_reference`, `namespace_reference`, `ROOT` and the `with_` methods, which normalize, and never with the constructor. A name is used as given otherwise: case and white space are kept, and a backslash is an ordinary character.
@@ -117,7 +117,7 @@ The reference that `text` is, or `None`. It is a rule about the text alone: it d
    - the last segment, when an extension of the syntax stands in it after at least one character and is followed by the end of the text, or by its separator and at least one more character. The leftmost such place counts; at one place, the syntax's order.
    - an earlier segment, when it ends with an extension, after at least one character, and the text after it starts with that extension's separator and goes on.
 
-   The segments before it are the folders. What follows the separator, to the end of the text, is the member key. So a key holds `/` only after a separator that starts with `/`.
+   The segments before it are the folders. What follows the separator, to the end of the text, is the member key. So a key holds `/` only after a separator that starts with `/`. A key does not end with `/`: this step does not apply to a text that ends with `/`, which step 3 reads as a folder.
 
 3. A text that ends with `/` is a folder.
 4. A text whose segments each start with `+`, are longer than one character and hold no `.` is a namespace reference.
@@ -136,6 +136,7 @@ The result is `None` when no step applies, when a folder name is empty, `.` or `
 | `+a/+b`                                                                                                       | a namespace                                       |
 | `target/x.mat`, `package.ClassBar`, `target/+package`, `Cls.m.`, `.m`, `F.M`, `a//f.m`, `./a/f.m`, `a/../f.m` | `None`                                            |
 | `lib.slx/Group/Gain`, when `.slx` has `/`                                                                     | file `lib.slx`, key `Group/Gain`                  |
+| `lib.slx/x/`, when `.slx` has `/`                                                                             | folders `lib.slx`, `x`                            |
 
 On `big-update` the extensions came from a registry and the members were a list split at every dot; here the syntax is an argument and the rest is one key (ADR 0003, module map section 3). There a namespace reference was told by a second function and a folder name could be empty, `.` or `..`; here one function decides what a text is. For the two shipped file types every other text parses as it did.
 
@@ -267,7 +268,7 @@ def anchor(reference: PathReference) -> str: ...
 - The module names no file type and holds no extension.
 - Nothing here is recursive.
 - For a reference `r` that `parse_reference` returned, `parse_reference(str(r), syntax) == r`. Two parsed references are equal exactly when their texts are.
-- A reference made by `with_file` can have the text of another reference: the file `Odd.m.m` has the text of the member `m` of `Odd.m` (CHF-19). `parse_reference(str(r), syntax) != r` tells such a file; `index` checks it.
+- A reference made by `with_file`, and a member of it, can have the text of another reference: the file `Odd.m.m` has the text of the member `m` of `Odd.m` (CHF-19). `parse_reference(str(r), syntax) != r` tells such a file; `index` checks it. A reference made by `with_folder` reads back: its text ends with `/`, and a member key never does.
 - The text of a reference is NFC and has no empty folder name.
 - `resolve_relative(str(r), ROOT) == str(r)` for every reference `r`.
 - Two references have the same anchor exactly when they have the same text. An anchor holds no ASCII white space.
@@ -275,32 +276,32 @@ def anchor(reference: PathReference) -> str: ...
 - `matlab_name` looks at the layout alone. It does not know whether a class folder holds a `classdef` (CHF-11).
 - A name that is an identifier at one version is one at every later version.
 - `MatlabVersion.parse(str(v)) == v`, and no parsed version is older than `OLDEST_VERSION`.
-- `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows, two of them set aside there). One row differs: `+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
+- `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows, two of them set aside there) on which files have a name and on the name, except that a method file of a class folder gets its class's name in front, as the table above says: `@Class/helper.m` is `Class.helper` where MATLAB calls it `helper` (`big-update`'s `pseudo_package.pseudo_name`). One row differs: `+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
 
 ## Errors and warnings
 
 The module gives no warning. `mat.not_callable` is worded by the file type that reports it, around the reason from here.
 
-| Condition                                                                                                                      | Type         | Message                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------ | ------------ | --------------------------------------------------------------- |
-| `MatlabVersion.parse`: not a `str`, or not `R`, four digits and `a` or `b`                                                     | `ValueError` | `must look like 'R2026a' or 'R2025b'; got <repr of the value>.` |
-| `MatlabVersion.parse`: older than R2024a                                                                                       | `ValueError` | `<version> is older than the oldest supported release R2024a.`  |
-| `with_folder`, `with_file`: not called on a folder or the root, or a name that is empty, `.`, `..` or holds `/`                | `ValueError` | names the method and the value                                  |
-| `with_member`: not called on a file, an empty separator, or a key that is empty, has white space at either end or a line break | `ValueError` | names the method and the value                                  |
-| `resolve_relative`: `current_folder` is no folder                                                                              | `ValueError` | names the value                                                 |
+| Condition                                                                                                                                        | Type         | Message                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | --------------------------------------------------------------- |
+| `MatlabVersion.parse`: not a `str`, or not `R`, four digits and `a` or `b`                                                                       | `ValueError` | `must look like 'R2026a' or 'R2025b'; got <repr of the value>.` |
+| `MatlabVersion.parse`: older than R2024a                                                                                                         | `ValueError` | `<version> is older than the oldest supported release R2024a.`  |
+| `with_folder`, `with_file`: not called on a folder or the root, or a name that is empty, `.`, `..` or holds `/`                                  | `ValueError` | names the method and the value                                  |
+| `with_member`: not called on a file, an empty separator, or a key that is empty, has white space at either end or a line break, or ends with `/` | `ValueError` | names the method and the value                                  |
+| `resolve_relative`: `current_folder` is no folder                                                                                                | `ValueError` | names the value                                                 |
 
 The caller of `parse` puts the setting's name and a space in front, which gives `big-update`'s texts: `matlab_version must look like …` and `matlab_version R2023b is older than …`.
 
 The reasons of `not_callable_reason`, for a file that has no name. Rules 1 to 3 are tried on each folder in turn, from the project root; then rules 4 to 6. The first that applies is returned.
 
-| #   | Applies to                                                                                                                        | Reason                                                                                                                                                                        |
-| --- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | a namespace or class folder, when the last namespace or class folder before it is a class folder                                  | `namespace folder +p is inside a class folder`, `class folder @I is inside a class folder`                                                                                    |
-| 2   | a namespace or class folder whose name is no identifier, or is a keyword and the folder is a class folder or the first of its run | `folder name '<name>' <problem>`                                                                                                                                              |
-| 3   | another folder, when the last namespace or class folder before it is a class folder                                               | for a class: `classes in subfolders of a class folder are not callable`; for another file, from R2026a: `files in subfolders of a class folder are not callable since R2026a` |
-| 4   | a class in a class folder whose stem is not the folder's name                                                                     | `a class in @C must be named C`                                                                                                                                               |
-| 5   | a stem that is no identifier, or is a keyword and the file's folder is no class folder                                            | `its name '<stem>' <problem>`                                                                                                                                                 |
-| 6   | anything else                                                                                                                     | `MATLAB cannot form a name for it`                                                                                                                                            |
+| #   | Applies to                                                                                                                             | Reason                                                                                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | a namespace or class folder, when the last namespace or class folder before it is a class folder                                       | `namespace folder +p is inside a class folder`, `class folder @I is inside a class folder`                                                                                    |
+| 2   | a namespace or class folder whose name is no identifier, or is a keyword and the folder is a class folder or the first of its run      | `folder name '<name>' <problem>`                                                                                                                                              |
+| 3   | another folder, other than the private folder of the class folder, when the last namespace or class folder before it is a class folder | for a class: `classes in subfolders of a class folder are not callable`; for another file, from R2026a: `files in subfolders of a class folder are not callable since R2026a` |
+| 4   | a class in a class folder whose stem is not the folder's name                                                                          | `a class in @C must be named C`                                                                                                                                               |
+| 5   | a stem that is no identifier, or is a keyword and the file's folder is no class folder                                                 | `its name '<stem>' <problem>`                                                                                                                                                 |
+| 6   | anything else                                                                                                                          | `MATLAB cannot form a name for it`                                                                                                                                            |
 
 `<problem>` is the first of: `is not a valid MATLAB identifier` (the characters are wrong), `is longer than <name_length_max> characters`, `is a MATLAB keyword`. A name is quoted as Python's `repr` does.
 

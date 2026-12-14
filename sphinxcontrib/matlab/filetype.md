@@ -52,7 +52,7 @@ class FileType(ABC):
 
 A file type keeps no state between calls. The same arguments and the same file content give the same result.
 
-A member key is one line of text, not empty, with no white space at either end. The file type makes it so.
+A member key is one line of text, not empty, with no white space at either end and no `/` at its end (`naming.PathReference.with_member` refuses any other). The file type makes it so.
 
 ### The data
 

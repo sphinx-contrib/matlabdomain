@@ -95,7 +95,7 @@ class Object:
 The base of every parsed object. These six fields are all the core reads from an object class that a file type brings.
 
 - `object_type`: what the object is. `None` only in an object made without arguments; a file type and `ObjectType.empty()` always give one.
-- `key`: for a member, its part of the path reference: one line, not empty, no white space at either end, in the letter case of the code. `""` for the object a file defines.
+- `key`: for a member, its part of the path reference: one line, not empty, no white space at either end, no `/` at its end, in the letter case of the code. `""` for the object a file defines.
 - `help_text`: the **help text**, its lines joined by `\n`; `""` for none.
 - `help_line`: the line of the file, from 1, of the first line of `help_text`. `None` without help text, and for help text that is not on lines of the file (an app's description).
 - `line`: the line, from 1, of the object's declaration. `None` for an object without one: a script, a file that is not text.
@@ -290,14 +290,14 @@ A warning as data. Pure modules return it; only `reporting` gives it to Sphinx.
 
 Exceptions, raised when a value is made. Inside a file type's `parse`, the guard of `filetype` turns one into `mat.parse_error`.
 
-| Condition                                                                      | Type         | Message                                                              |
-| ------------------------------------------------------------------------------ | ------------ | -------------------------------------------------------------------- |
-| an object's class is not its object type's object class, or that type has none | `ValueError` | `A <Class> cannot have the object type '<name>'.`                    |
-| a key that is not one line, or has white space at either end                   | `ValueError` | `The key <repr> must be one line without white space at either end.` |
-| a member without a key or without an object type                               | `ValueError` | `A member needs a key and an object type.`                           |
-| a member that has members                                                      | `ValueError` | `The member '<key>' has members; members are one level deep.`        |
-| two members with one key                                                       | `ValueError` | `Two members have the key '<key>'.`                                  |
-| `empty()` of an object type without an object class                            | `ValueError` | `The object type '<name>' has no object class.`                      |
+| Condition                                                                      | Type         | Message                                                                                         |
+| ------------------------------------------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------------- |
+| an object's class is not its object type's object class, or that type has none | `ValueError` | `A <Class> cannot have the object type '<name>'.`                                               |
+| a key that is not one line, has white space at either end, or ends with `/`    | `ValueError` | `The key <repr> must be one line without white space at either end and without '/' at its end.` |
+| a member without a key or without an object type                               | `ValueError` | `A member needs a key and an object type.`                                                      |
+| a member that has members                                                      | `ValueError` | `The member '<key>' has members; members are one level deep.`                                   |
+| two members with one key                                                       | `ValueError` | `Two members have the key '<key>'.`                                                             |
+| `empty()` of an object type without an object class                            | `ValueError` | `The object type '<name>' has no object class.`                                                 |
 
 On `big-update` nothing checked a parsed object; a second declaration of a name replaced the first. Here the file type decides which declaration it keeps.
 

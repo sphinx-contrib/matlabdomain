@@ -126,7 +126,7 @@ layers = [
     "(filetype)",
     "(model)",
     "(output_names) | (owned_files) | (file_text) | (container)",
-    "(naming) | package_version"
+    "naming | package_version"
 ]
 name = "Layers: a module imports only from the layers below it"
 type = "layers"
@@ -150,6 +150,7 @@ type = "forbidden"
 forbidden_modules = ["sphinx", "docutils"]
 name = "The project model does not import Sphinx or docutils"
 source_modules = [
+    "sphinxcontrib.matlab.naming",
     "sphinxcontrib.matlab.package_version"
 ]
 type = "forbidden"
