@@ -56,6 +56,7 @@ Status: ready-for-agent
 - [CHF-10](../../characterization/issues/10-names-signatures-drop-outputs.md): Function signatures drop outputs, and arguments blocks are not documented
 - [CHF-11](../../characterization/issues/11-names-old-style-at-folders.md): Files in an @ folder without a classdef get dotted function names
 - [CHF-19](../../characterization/issues/19-anchors-method-and-file-share-reference.md): A method and a file can share one path reference
+- [CHF-70](../../characterization/issues/70-dotted-abstract-method-signature.md): A method signature without a body whose name has a dot is a syntax error (a known issue: tree-sitter-matlab 1.3.4)
 
 **Kept as pinned (`wontfix`):**
 

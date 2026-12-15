@@ -148,3 +148,9 @@ _Avoid_: owner line, stamp
 **API check**:
 An audit of how completely and correctly a **project**'s **objects** are documented.
 _Avoid_: doc check, lint
+
+### Releases
+
+**Known issue**:
+A limitation of a release that a user can hit, listed in the docs with what to do instead and the upstream report where there is one. An issue file says it is one with `Known issue: yes`; its docs entry goes when the issue is `done`.
+_Avoid_: known bug, known limitation

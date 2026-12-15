@@ -24,6 +24,7 @@ directives that read the help text of MATLAB files.
 
    reference/configuration
    reference/warnings
+   reference/known-issues
 
 .. toctree::
    :maxdepth: 2
