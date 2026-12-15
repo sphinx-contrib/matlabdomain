@@ -1,6 +1,6 @@
 # A `%` line after a comment on the declaration line ends the search for help
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: none
 
 A difference from MATLAB, found while building `filetypes.m.parser` in PR 1 (foundation commit 5), in the style of CHF-67 and CHF-68. No scenario snapshots it.
@@ -36,3 +36,4 @@ Follow MATLAB, as for CHF-67 and CHF-68. `filetypes.m.parser` already builds it:
 ## Comments
 
 - 2026-12-13, the director of PR 1: built as MATLAB does in foundation commit 5, with a row in `tests/test_m_parser.py`; waits for the maintainer's decision. If the decision is to keep `big-update`'s behaviour, the rule in `parser.md` and the row change back.
+- 2026-12-14: The maintainer confirmed: follow MATLAB. Built in foundation commit 5 (58d88f6) of PR 1; done when PR 1 merges.

@@ -32,6 +32,7 @@ Status: ready-for-agent
 - [CHF-28](../../characterization/issues/28-help-block-between-properties.md): One comment block between two properties documents both
 - [CHF-67](../../characterization/issues/67-help-script-comment-after-code.md): A comment block after code is a script's help
 - [CHF-68](../../characterization/issues/68-help-comment-on-multiline-member.md): A comment on the last line of a member over several lines is its help
+- [CHF-69](../../characterization/issues/69-help-empty-comment-after-declaration.md): A `%` line after a comment on the declaration line ends the search for help (decided 2026-12-14: follow MATLAB; built in commit 5)
 
 **Ready issues of other PRs that it has a part in, or first shows:**
 
@@ -55,7 +56,6 @@ Status: ready-for-agent
 - [CHF-10](../../characterization/issues/10-names-signatures-drop-outputs.md): Function signatures drop outputs, and arguments blocks are not documented
 - [CHF-11](../../characterization/issues/11-names-old-style-at-folders.md): Files in an @ folder without a classdef get dotted function names
 - [CHF-19](../../characterization/issues/19-anchors-method-and-file-share-reference.md): A method and a file can share one path reference
-- [CHF-69](../../characterization/issues/69-help-empty-comment-after-declaration.md): A `%` line after a comment on the declaration line ends the search for help (`needs-triage`; built as MATLAB does, found in commit 5)
 
 **Kept as pinned (`wontfix`):**
 

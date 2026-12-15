@@ -898,9 +898,20 @@ def not_callable_reason(
 def _folder_reason(
     folders: tuple[PlacedFolder, ...], version: MatlabVersion, *, is_class: bool
 ) -> str | None:
-    """Rules 1 to 3 of the reasons, tried on each folder from the project root."""
-    in_class = False
+    """Rules 1 to 3 of the reasons, tried on each folder in turn.
+
+    The rules start after the last plain folder with no class folder above
+    it, or at the project root: the folders above that one play no part in
+    the file's name.
+    """
+    start = 0
     for index, folder in enumerate(folders):
+        if folder.kind is FolderKind.CLASS:
+            break
+        if folder.kind is FolderKind.PLAIN:
+            start = index + 1
+    in_class = False
+    for index, folder in enumerate(folders[start:], start):
         if folder.kind in _PREFIXES:
             if in_class:
                 return (

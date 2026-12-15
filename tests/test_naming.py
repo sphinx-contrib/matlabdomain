@@ -681,6 +681,8 @@ NAMES = [
     ("my folder/demo.m", False, "demo"),
     ("my folder/+pkg/demo.m", False, "pkg.demo"),
     ("+for/x/f.m", False, "f"),
+    ("+for/x/bad-name.m", False, None),
+    ("x/+for/f.m", False, None),
     ("class/C.m", True, "C"),
     ("+pkg/C.m", True, "pkg.C"),
     ("@C/C.m", False, "C"),
@@ -705,6 +707,12 @@ NAMES = [
     ("+lambda/+import/def.m", False, "lambda.import.def"),
     ("+None/@pass/pass.m", True, "None.pass"),
     ("import/from/yield.m", False, "yield"),
+    # Checked in MATLAB R2026b Update 3; the same at R2026a.
+    ("+nm1/+for/scooby.m", False, "nm1.for.scooby"),
+    ("+for/scooby.m", False, None),
+    ("+nm1/+end/@obj/obj.m", True, "nm1.end.obj"),
+    ("@while/while.m", True, None),
+    ("+for/x/fx.m", False, "fx"),
 ]
 
 
@@ -841,6 +849,13 @@ REASONS = [
     ),
     ("2-keyword", "+for/f.m", False, R2026A, "folder name 'for' is a MATLAB keyword"),
     (
+        "2-below-plain",
+        "x/+for/f.m",
+        False,
+        R2026A,
+        "folder name 'for' is a MATLAB keyword",
+    ),
+    (
         "2-chars",
         "+1bad/f.m",
         False,
@@ -920,6 +935,15 @@ REASONS = [
         "its name 'bad-name' is not a valid MATLAB identifier",
     ),
     ("5-keyword", "end.m", False, R2026A, "its name 'end' is a MATLAB keyword"),
+    # The folders above the last plain folder with no class folder above it
+    # play no part: +for/x/f.m is f.
+    (
+        "5-below-plain",
+        "+for/x/bad-name.m",
+        False,
+        R2026A,
+        "its name 'bad-name' is not a valid MATLAB identifier",
+    ),
     ("5-keyword-ns", "+pkg/for.m", True, R2026A, "its name 'for' is a MATLAB keyword"),
     (
         "5-class-folder",

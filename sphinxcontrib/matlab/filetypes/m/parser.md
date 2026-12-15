@@ -92,7 +92,7 @@ Five of these rules were checked with `help` in MATLAB R2026b Update 1 on 2026-1
 Two more were checked in MATLAB R2026b Update 3 on 2026-12-13, while the parser was built; the rules above follow MATLAB in both.
 
 - A comment on the line of a block's keyword (`properties % ...`) is no one's help text; the comment lines below it are the help text of the member below them (CHF-28). On `big-update` it was part of the help text of the first member of the block.
-- A comment on the declaration line followed by `%` alone gives no help text; MATLAB does not go on to the next block. `big-update` went on when the text was empty. This one is CHF-69, `needs-triage`: built as MATLAB does, it waits for the maintainer's decision.
+- A comment on the declaration line followed by `%` alone gives no help text; MATLAB does not go on to the next block. `big-update` went on when the text was empty. This one is CHF-69 (ready): the maintainer chose to follow MATLAB.
 
 Two refinements of CHF-68 were checked in MATLAB R2026b Update 3 on 2026-12-14; the rules above follow MATLAB in both.
 

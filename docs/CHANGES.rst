@@ -37,8 +37,10 @@ the extension documents nothing. Breaking changes:
 * Help text is found where MATLAB R2026b finds it: a comment block between
   two members is the help of the member below it; a script that starts with
   a ``%{ ... %}`` block has ``{`` as its help; a comment block after code is
-  no help of a script; and a comment on the last line of a member written
-  over several lines is not its help.
+  no help of a script; a comment on the last line of a member written over
+  several lines is not its help; and a ``%`` line after a comment on the
+  declaration line ends the search for help: there is none, and the next
+  comment block is not used.
 
 New settings, described in :doc:`reference/configuration`:
 

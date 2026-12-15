@@ -287,6 +287,7 @@ def anchor(reference: PathReference) -> str: ...
 - A name that is an identifier at one version is one at every later version.
 - `MatlabVersion.parse(str(v)) == v`, and no parsed version is older than `OLDEST_VERSION`.
 - `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows, two of them set aside there) on which files have a name and on the name, except that a method file of a class folder gets its class's name in front, as the table above says: `@Class/helper.m` is `Class.helper` where MATLAB calls it `helper` (`big-update`'s `pseudo_package.pseudo_name`). One row differs: `+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
+- `matlab_name` agrees with the layouts checked in MATLAB R2026b Update 3 (2026-12-14): with `+nm1/+for/scooby.m`, `nm1.for.scooby()` runs, so a keyword is allowed after the first name of a run; with `+for/scooby.m`, `for.scooby()` is a syntax error ("Illegal use of reserved keyword") though `feval("for.scooby")` runs, so a run that starts with a keyword gives no callable name; `+nm1/+end/@obj/obj.m` gives the class `nm1.end.obj`; a class `@while/while.m` fails to load; with `+for/x` on the path, `fx()` in `+for/x/fx.m` runs.
 
 ## Errors and warnings
 
@@ -302,7 +303,7 @@ The module gives no warning. `mat.not_callable` is worded by the file type that 
 
 The caller of `parse` puts the setting's name and a space in front, which gives `big-update`'s texts: `matlab_version must look like …` and `matlab_version R2023b is older than …`.
 
-The reasons of `not_callable_reason`, for a file that has no name. Rules 1 to 3 are tried on each folder in turn, from the project root; then rules 4 to 6. The first that applies is returned.
+The reasons of `not_callable_reason`, for a file that has no name. Rules 1 to 3 are tried on each folder in turn, from the folder after the last plain folder with no class folder above it, or from the project root when there is none; then rules 4 to 6. The first that applies is returned. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (the section on names above): `+for/x/f.m` is `f`, `+for/x/bad-name.m` gets rule 5 and not rule 2, and `x/+for/f.m` gets rule 2.
 
 | #   | Applies to                                                                                                                             | Reason                                                                                                                                                                        |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
