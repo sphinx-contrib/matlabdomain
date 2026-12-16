@@ -17,7 +17,7 @@ Take the function file `+pkg/area.m`, and a page that holds `.. mat:autofunction
 
 1. **It is classified.** `walk` finds the file. The `.m` file type looks for the first line of code; it starts with `function`, so the object type is `function`.
 2. **It is named.** `+pkg` is a namespace folder, so the MATLAB name is `pkg.area`. The path reference, which identifies the file, is `+pkg/area.m`. The index stage ends here, and the file is not parsed yet.
-3. **It is parsed.** Sphinx reads the page. The documenter looks `pkg.area` up in the index, finds the file and asks `objects` for its object. Now the file type parses the file.
+3. **It is parsed.** Sphinx reads the page. The documenter looks `pkg.area` up in the index, finds the file and asks `objects` for its object. Now the file type parses the file. The object is kept for the rest of this build, and not for the next one.
 4. **It is described.** The documenter writes a `mat:function` directive with the help text as its content, and `embedded` parses that into the page. The page records note which page describes the file.
 5. **It is linked.** A role on another page, such as ``:mat:func:`pkg.area` ``, finds the description in the page records. An HTML build also writes the stable address `mat/name/pkg.area`.
 
