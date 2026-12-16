@@ -36,6 +36,7 @@ For one PR, read only:
 - Build the modules the ticket names to their specs, and bring the ticket's characterization scenarios over until they pass. Where a scenario pins a defect, the spec says what changes, and the snapshot changes with it.
 - The checks, run in `matlabdomain/`: `uv run pytest` (100% line and branch coverage), `uv run ruff check`, `uv run ruff format`, `uv run pyright`, and from PR 1 on `uv run lint-imports`.
 - A change to an interface changes its spec in the same PR. Docs go in the same PR as the code they describe.
+- Once the code passes, rewrite the spec of each module the PR builds, as [spec-rewrite.md](spec-rewrite.md) says. The specs were written before the code, for the design, and are too dense to review.
 - A decision that looks wrong is raised with its reason, never changed quietly.
 - About 400 package lines a PR, tests and docs not counted; a module is never cut in half (decision 4).
 

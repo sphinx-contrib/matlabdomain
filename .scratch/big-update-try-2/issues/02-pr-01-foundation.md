@@ -72,6 +72,7 @@ Status: ready-for-agent
 - [ ] The config table has the rows of the core; the rows of `scmd apidoc` and of the API check come with PR 13 and PR 15.
 - [ ] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] One test reads the docs, the skills and the tools' templates and fails on a `sphinx-build -b` or `sphinx-autobuild` command that names no doctree folder with `-d` (the spec's "Build commands"). It comes with this PR and covers what every later PR adds.
