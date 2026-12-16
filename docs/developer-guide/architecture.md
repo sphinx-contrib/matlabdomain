@@ -11,37 +11,71 @@ A build handles the project's files in two stages.
 - **The index stage** runs once, at `builder-inited`. It walks the project, and each file's file type classifies and names the file without parsing it; an unchanged file keeps its classification. The result is the `ProjectIndex`.
 - **The parse stage** runs while Sphinx reads pages. A documenter asks `objects` for a file's object, and the file type parses the file on that first request. The object is kept for the rest of the build, in this process only.
 
+### One file, from the walk to its page
+
+Take the function file `+pkg/area.m`, and a page that holds `.. mat:autofunction:: pkg.area`.
+
+1. **It is classified.** `walk` finds the file. The `.m` file type looks for the first line of code; it starts with `function`, so the object type is `function`.
+2. **It is named.** `+pkg` is a namespace folder, so the MATLAB name is `pkg.area`. The path reference, which identifies the file, is `+pkg/area.m`. The index stage ends here, and the file is not parsed yet.
+3. **It is parsed.** Sphinx reads the page. The documenter looks `pkg.area` up in the index, finds the file and asks `objects` for its object. Now the file type parses the file.
+4. **It is described.** The documenter writes a `mat:function` directive with the help text as its content, and `embedded` parses that into the page. The page records note which page describes the file.
+5. **It is linked.** A role on another page, such as ``:mat:func:`pkg.area` ``, finds the description in the page records. An HTML build also writes the stable address `mat/name/pkg.area`.
+
+In the next build an unchanged `area.m` keeps its classification. If it was edited, `domain` has Sphinx read the page again, and the file is parsed again.
+
+### The steps of a build
+
 1. **`setup()`.** `extension.setup_with(app, file_types, pages)` registers and connects everything.
 2. **`config-inited`.** `config` refuses unknown and removed `matlab_*` names and checks the values every build uses. Then `sidecars` adds the sidecar docs below the Sphinx source folder to `exclude_patterns`. It must happen here: Sphinx compares the stored config with the new one before `builder-inited`, so a later change would make every build read every page.
 3. **`builder-inited`.** `config` checks the builder's values: a bad one is an error when this builder uses it, a `mat.config` warning when not. `domain` runs the index stage and makes a new `ObjectStore`.
-4. **`env-get-outdated`.** `domain` names the pages to read again: one that rendered a changed or unreadable project file, and one that looked a name up when a file, folder or sidecar doc was added or removed or a file changed its object type. A page with only roles is written again, not read again.
+4. **`env-get-outdated`.** `domain` names the pages to read again. A page is read again if it rendered a project file that changed or cannot be read. A page that looked a name up is also read again when a file, folder or sidecar doc was added or removed, or a file changed its object type. A page with only roles is written again, not read again.
 5. **Reading.** A documenter notes in the `PageRecords` each project file it rendered, with its stamp and parse-stage warnings. A `-j` worker has its own `ObjectStore`; its `PageRecords` come back through `merge_domaindata`.
 6. **`env-updated`**, in the main process. `domain` reconciles the page records and reports `mat.duplicate` and the parse-stage warnings, each once per file, in every build.
 7. **Writing and `build-finished`.** Roles resolve against the page records, and `external` against other projects. `html_output` writes the stable address files and the inventory; `api_check.builder` sets the exit status.
 
 These mechanisms are `big-update`'s, which pass the characterization suite; the specs name what differs.
 
-**What is kept between builds.** `env.domaindata["mat"]` holds the `ProjectIndex` and the `PageRecords`, and `DATA_VERSION` guards both. A file keeps its classification while its stamp (mtime in nanoseconds, and size), its folder's entries that share its stem and the read settings are unchanged. A file that could not be read is always read again. Sphinx purges a page's records before it reads the page again. No parsed object is kept, so the stored data loads whatever the file types are.
+### What is kept between builds
+
+`env.domaindata["mat"]` holds the `ProjectIndex` and the `PageRecords`, and `DATA_VERSION` guards both. No parsed object is kept, so the stored data loads whatever the file types are. Sphinx purges a page's records before it reads the page again.
+
+A file keeps its classification, and is not read for it again, while these are unchanged:
+
+- its stamp: the modification time in nanoseconds, and the size;
+- the names of the other files in its folder with the same stem, such as `area.mexa64` beside `area.m`;
+- its read settings: the encoding, the MATLAB version and the file type's own settings.
+
+A file that could not be read is always read again.
 
 ### Where a warning goes
 
-Every `mat.*` warning, a page's included, goes through `reporting` to Sphinx's logger. The pure modules return warnings as data (`model.ProjectWarning`), and only the callbacks below hand those to `reporting`, so each is reported once, also with `-j`.
+Every `mat.*` warning goes through `reporting` to Sphinx's logger. A module that does not import Sphinx returns its warnings as data (`model.ProjectWarning`), and a module above it gives them to `reporting`.
+
+The table shows where the warnings about the project, its pages and the config are reported. Each is reported once at that point, also with `-j`. `html_output`, `api_check.builder` and the `scmd` commands report their own.
 
 | A warning from                                               | Is kept in                                | Is reported                                                         |
 | ------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------------------- |
 | the walk, the naming                                         | nothing; it is found again in every build | at `builder-inited`, in every build                                 |
 | `classify`                                                   | the file's record                         | at `builder-inited`, in every build                                 |
 | `parse`                                                      | the page records, by file                 | at `env-updated`, once per file, in every build                     |
-| a page (an argument that finds nothing, a wrong object type) | Sphinx's log                              | where it happens, with page and line; Sphinx replays a worker's log |
+| a page (an argument that finds nothing, a wrong object type) | nothing                                   | where it happens, with page and line; Sphinx replays a worker's log |
 | the page records (`mat.duplicate`)                           | nothing; it is found again in every build | at `env-updated`, in every build                                    |
 | the config                                                   | nothing                                   | at `config-inited` and `builder-inited`                             |
 
 ## Layers
 
-The modules form 17 layers, and three rules hold for every layer.
+The modules form 17 layers. From top to bottom they fall into five groups:
 
-- **Imports go down.** A module imports only modules in lower layers, never one in its own layer. Imports inside functions and under `TYPE_CHECKING` count.
-- **Calls go down.** A function calls its own module, the modules it imports, and the parts `setup()` gave its module, which lie lower too: `index` and `objects` call the file types (layer 5), and `folder_documenters` calls the documenters (layers 11 and 12). A part is called only through a contract defined at or below its caller, never looked up in a registry.
+- **Layers 14 to 17, the tools and the entry points:** the `scmd` commands, the API check, and `setup()` in `extension`.
+- **Layers 10 to 13, the pages:** the auto directives, sidecar docs, links to other projects and the extra HTML files.
+- **Layers 8 and 9, the domain:** the Sphinx domain `mat`, with the page records, help text and config it and the pages use.
+- **Layers 5 to 7, the project:** the file types, the walk, the index and the parsed objects.
+- **Layers 1 to 4, the base:** naming rules, file helpers, the data classes and the file-type contract.
+
+Three rules hold for every layer.
+
+- **Imports go down.** A module imports only modules in lower layers, never one in its own layer. Imports inside functions and under `TYPE_CHECKING` count. import-linter checks this rule against the layers contract in `pyproject.toml` (see "The import contract" below).
+- **Calls go down.** A function calls its own module, the modules it imports, and the parts `setup()` gave its module. Those parts lie lower too: `index` and `objects` call the file types (layer 5), and `folder_documenters` calls the documenters (layers 11 and 12). A part is called only through a contract defined at or below its caller, never looked up in a registry.
 - **Sphinx comes in through `setup()` only.** Sphinx and docutils call the package only through what `setup()` gave them: event callbacks, the domain, directives, roles, a post-transform and the builder. The lowest module that can hold each one defines it, and only `extension.setup_with()` connects it.
 
 Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or the tree-sitter cursor and query API. Re-entry through Sphinx and docutils is bounded (flag F4 of the [module-map notes](../../.scratch/big-update-try-2/module-map-notes.md)).
@@ -68,7 +102,7 @@ Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or t
 | 2     | `output_names`, `owned_files`, `file_text`, `container` | Small helpers about files: names of files the package writes, files it owns, reading a project file as text, reading a zip container. |
 | 1     | `naming`, `package_version`                             | Every naming rule; the package's version. Standard library only.                                                                      |
 
-**The project model runs without Sphinx.** Layers 1 to 7, `page_records` and `help_text` do not import Sphinx or docutils, except `reporting`; nor do `apidoc.pages`, `api_check.rules`, `quickstart.detect` and `quickstart.report`. So the `scmd` tools can index and parse a project without a Sphinx application.
+**The project model runs without Sphinx.** Layers 1 to 7, except `reporting`, do not import Sphinx or docutils. Nor do `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect` and `quickstart.report`. So the `scmd` tools can index and parse a project without a Sphinx application.
 
 **The core and the tools.** The core is layers 1 to 13 and the tools sit above it, so the core cannot import a tool. `extension` gives Sphinx the core and the API check's builder; `cli` gives `scmd` its commands; neither imports the other. `config` imports no tool, though its table lists the tools' `matlab_*` names too, so every run must know every name.
 
@@ -104,9 +138,21 @@ Every file type, `.m` included, plugs in through one contract; the core never na
 - A file that cannot be read, or an exception in `classify` or `name`, gives one `mat.parse_error`, and the file has no classification. Folder listings and API pages leave it out.
 - An exception in `parse`, or an object whose object type is not the classified one, gives one `mat.parse_error`, and the object is documented without content.
 
-**What the core derives** from the parts: which files the walk takes, how a path reference splits, the config table, the directive `mat:<name>` and role `:mat:<role>:` of each object type, the auto directives, the documenter a folder listing uses, and the words of API pages, the API check and the quickstart report.
+**What the core derives** from the parts:
 
-`setup_with()` refuses parts that clash: an extension given twice, two different object types of one name, a taken name, a setting not starting with `matlab_`, two documenters for one object class, and an object type whose object class no documenter renders. So a file type cannot be half there.
+- which files the walk takes, and how a path reference splits;
+- the config table;
+- the directive `mat:<name>` and role `:mat:<role>:` of each object type, and the auto directives;
+- the documenter a folder listing uses;
+- the words of API pages, the API check and the quickstart report.
+
+`setup_with()` refuses parts that clash or are incomplete, so a file type cannot be half there:
+
+- an extension given twice;
+- two different object types of one name, or a taken name;
+- a setting not starting with `matlab_`;
+- two documenters for one object class;
+- an object type whose object class no documenter renders.
 
 **Adding a file type** is its own modules and one line in `file_type_list.file_types()`. If its objects need pages of their own, it adds a page module and one line in `extension.pages()`. No other module changes. Simulink is not in 1.0 (decision 7), but the contract must be ready for it. A made-up file type in the tests, built from outside the package, proves it.
 
@@ -228,9 +274,19 @@ On failure it prints the rows to paste. Checks 1 to 3 run now; check 4 starts fo
 
 ## The import contract
 
-The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcontrib.matlab`. The layers contract uses `containers` and `exhaustive`, so a module in no layer fails, and it has no `ignore_imports`. The other contracts state the rules above: only the list of file types names a file type; file types do not import each other; only the `.m` parser imports tree-sitter; the project model does not import Sphinx or docutils; the commands import no page code; only `quickstart.write` runs other programs; no module imports the package root. Four more set the order inside the packages.
+The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcontrib.matlab`. The layers contract uses `containers` and `exhaustive`, so a module in no layer fails, and it has no `ignore_imports`. Seven other contracts state these rules:
 
-From the foundation PR on, import-linter runs in pre-commit and CI, and a layer whose modules do not exist yet is in parentheses (optional) until its PR.
+- Only the list of file types names a file type.
+- File types do not import each other.
+- Only the `.m` parser imports tree-sitter.
+- The project model does not import Sphinx or docutils.
+- The commands import no page code.
+- Only `quickstart.write` runs other programs.
+- No module imports the package root.
+
+Four more set the order inside the packages.
+
+From the foundation PR on, import-linter runs in pre-commit and CI. A layer whose modules do not exist yet is in parentheses (optional) until its PR.
 
 ## Package layout
 
