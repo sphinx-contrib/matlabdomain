@@ -158,9 +158,10 @@ Every file type, `.m` included, plugs in through one contract; the core never na
 
 ## The diagram
 
-One row per layer, top to bottom as in the contract. A module may import any module in a row below it, and none in its own row or above. Dashed arrows are calls to parts that `setup()` passed in. Every layer box says `direction TB`, so mermaid draws each layer as a row (flag F11 of the notes).
+One row per layer, top to bottom as in the contract. A module may import any module in a row below it, and none in its own row or above. Dashed arrows are calls to parts that `setup()` passed in. Two settings make mermaid draw each layer as a row: `"layout": "dagre"` in the first line, and `direction TB` in every layer box (flag F11 of the notes).
 
 ```mermaid
+%%{init: {"layout": "dagre", "flowchart": {"nodeSpacing": 20, "rankSpacing": 40}}}%%
 flowchart TB
     sphinx(["Sphinx"])
     scmd(["scmd"])
@@ -265,7 +266,7 @@ GitHub renders the `mermaid` block as it is; the docs build renders it with `sph
 
 **The test checks the diagram; it does not generate it.** `tests/test_architecture.py` reads the layers contract in `pyproject.toml` and this diagram, and asserts:
 
-1. the rows of the diagram, top to bottom, hold the modules of the contract's layers, and each row says `direction TB`;
+1. the rows of the diagram, top to bottom, hold the modules of the contract's layers, each row says `direction TB`, and the first line sets the `dagre` layout;
 2. the row arrows link each row to the next one and nothing else;
 3. an outside caller points only to `cli` or `extension`, and a dashed arrow goes from a higher row to a lower one;
 4. each module imports only the package modules that the Imports line of its spec lists; import-linter's own graph gives its direct imports.

@@ -7,6 +7,7 @@ it. When the rows disagree with the contract, the message holds the rows the
 contract implies, ready to paste into the page.
 """
 
+import json
 import re
 from dataclasses import dataclass, field
 from itertools import pairwise
@@ -24,6 +25,7 @@ LAYERS_CONTRACT = "Layers: a module imports only from the layers below it"
 ENTRY_POINTS = frozenset({"cli", "extension"})
 
 MERMAID = re.compile(r"^```mermaid\n(.*?)^```$", re.MULTILINE | re.DOTALL)
+INIT = re.compile(r"%%\{init: (\{.*\})\}%%")
 SUBGRAPH = re.compile(r'subgraph (\w+)\["[^"]*"\]')
 CALLER = re.compile(r'(\w+)\(\["[^"]*"\]\)')
 DASHED = re.compile(r'(\w+) -\. "[^"]*" \.-> (\w+)')
@@ -44,6 +46,7 @@ class Row:
 class Diagram:
     """What the checks read from a mermaid flowchart."""
 
+    layout: str = ""
     rows: list[Row] = field(default_factory=list)
     callers: set[str] = field(default_factory=set)
     solid: list[tuple[str, str]] = field(default_factory=list)
@@ -58,9 +61,12 @@ def parse_diagram(text: str) -> Diagram:
     """
     lines = [line.strip() for line in text.splitlines()]
     lines = [line for line in lines if line]
+    diagram = Diagram()
+    if lines and (init := INIT.fullmatch(lines[0])):
+        diagram.layout = json.loads(init[1]).get("layout", "")
+        del lines[0]
     if not lines or lines[0] != "flowchart TB":
         raise ValueError("the diagram does not start with 'flowchart TB'")
-    diagram = Diagram()
     row: Row | None = None
     for line in lines[1:]:
         if subgraph := SUBGRAPH.fullmatch(line):
@@ -129,12 +135,17 @@ def implied_rows(layers: list[list[str]]) -> str:
 
 
 def check_rows(diagram: Diagram, layers: list[list[str]]) -> list[str]:
-    """Check 1: the rows hold the contract's layers, each `direction TB`."""
+    """Check 1: the rows hold the contract's layers and are drawn as rows.
+
+    The default layout of mermaid 12 ignores `direction TB`; `dagre` does not.
+    """
     problems = [
         f"row {row.id} says 'direction {row.direction}', not 'direction TB'"
         for row in diagram.rows
         if row.direction != "TB"
     ]
+    if diagram.layout != "dagre":
+        problems.append(f"the layout is {diagram.layout!r}, not 'dagre'")
     rows = [sorted(row.modules) for row in diagram.rows]
     if rows != [sorted(layer) for layer in layers]:
         problems.append(
@@ -196,6 +207,7 @@ def test_the_page_agrees_with_the_contract(check):
 
 # A small diagram that passes every check; each row of BROKEN changes one line.
 GOOD = """
+%%{init: {"layout": "dagre"}}%%
 flowchart TB
     tool(["tool"])
     subgraph L02["2"]
@@ -222,6 +234,7 @@ BROKEN = [
         1,
         "L01 says 'direction LR'",
     ),
+    ("layout", '"dagre"', '"elk"', 1, "the layout is 'elk'"),
     (
         "module-in-wrong-row",
         "        top\n",
@@ -293,6 +306,7 @@ layers = ["top | (low)", "(base)", "a : b"]
 def test_the_rows_the_contract_implies_are_ready_to_paste():
     implied = implied_rows(contract_layers(PYPROJECT.read_text(encoding="utf-8")))
     diagram = parse_diagram("flowchart TB\n" + implied)
+    diagram.layout = "dagre"
     layers = contract_layers(PYPROJECT.read_text(encoding="utf-8"))
     assert check_rows(diagram, layers) == []
     assert check_row_arrows(diagram) == []
