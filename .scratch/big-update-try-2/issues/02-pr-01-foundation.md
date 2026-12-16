@@ -64,7 +64,7 @@ Status: ready-for-agent
 
 - [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
 - [ ] Commit 1 is the tooling alone: Python 3.11 and Sphinx 8.0 as the floor; Ruff's numpy convention; pyright in standard mode; import-linter in pre-commit and CI with the twelve contracts; the 100% gate; the wheel test; the shared test setup. It removes the 0.x modules, their tests, every TEMPORARY ignore of #377, and replaces the 0.x docs with the 1.0 docs skeleton, which builds the architecture page.
-- [ ] Commits 2 to 10 follow the map's table: `naming`; the four modules of layer 2; `model` and `filetype`; the `.m` parser, with tree-sitter and tree-sitter-matlab pinned exactly; the `.m` file type; `walk`; `resolution`; `index`; then `reporting`, `config`, `file_type_list` and `extension` with a first `setup()`.
+- [ ] Commits 2 to 10 follow the table of foundation commits in the module-map notes: `naming`; the four modules of layer 2; `model` and `filetype`; the `.m` parser, with tree-sitter and tree-sitter-matlab pinned exactly; the `.m` file type; `walk`; `resolution`; `index`; then `reporting`, `config`, `file_type_list` and `extension` with a first `setup()`.
 - [ ] The wheel holds no module spec, and still holds the `.md` files of the skill folders when they arrive.
 - [ ] The modules below `reporting` and `config` import no Sphinx and no docutils, and are tested without a Sphinx application.
 - [ ] The characterization harness arrives in commit 10 with CH-CONFIG-01 to CH-CONFIG-06, which pass.

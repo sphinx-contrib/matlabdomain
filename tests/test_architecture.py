@@ -1,10 +1,10 @@
 """The diagram of the architecture page agrees with the import contract.
 
-These are checks 1 to 3 of the architecture page, section 4. They read two text
-files, ``docs/developer-guide/architecture.md`` and ``pyproject.toml``, and no
-code. The test checks the diagram; it does not write it. When the rows disagree
-with the contract, the message holds the rows the contract implies, ready to
-paste into the page.
+These are checks 1 to 3 of the architecture page, section "The diagram". They
+read two text files, ``docs/developer-guide/architecture.md`` and
+``pyproject.toml``, and no code. The test checks the diagram; it does not write
+it. When the rows disagree with the contract, the message holds the rows the
+contract implies, ready to paste into the page.
 """
 
 import re

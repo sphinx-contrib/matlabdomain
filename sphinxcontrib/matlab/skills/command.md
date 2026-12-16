@@ -80,7 +80,7 @@ The five scripts are 637 lines. A skill's scripts import nothing of this package
 - After `install`, `DIR/NAME` holds the files of the package's skill folder, with the same bytes, and no others.
 - `list` and `install` find the skills through `importlib.resources`, so they work from an installed wheel. The wheel test checks that every `SKILL.md` and every script is in the wheel, and that this spec is not.
 - Nothing in the package imports or runs a script of a skill, and no script imports the package.
-- Each skill works alone: its `SKILL.md` names only scripts of its own folder. So `group_warnings.py` is in both skills, and a test keeps the two files identical (flag F13).
+- Each skill works alone: its `SKILL.md` names only scripts of its own folder. So `group_warnings.py` is in both skills, and a test keeps the two files identical (module-map notes, flag F13).
 - In every `SKILL.md`, the front matter's `name` is the folder's name, and `description` is one line of 1 to 1024 characters. A test checks it; agent tools load a skill only when the two names agree.
 - Adding a skill changes no line of this module.
 - Every path printed has `/` on every system. On `big-update` the paths had the system's separator, and the snapshots hid it.

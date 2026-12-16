@@ -28,6 +28,7 @@ A test, or another extension, that wants other file types does not change this l
 ## Invariants
 
 - No other module of the package imports `filetypes` or anything below it. An import-linter contract checks it.
+- `filetypes` holds one module or package for each file type, and nothing else. `filetypes/__init__.py` is empty.
 - The module has one public name and no module-level state.
 - Importing the module registers nothing.
 - `file_types()` returns equal content on every call.
@@ -43,4 +44,4 @@ None of its own. `FileTypes(...)` raises `FileTypeError` for file types that can
 | CH-FTYPE-01 to 06                      | A build with the shipped list documents `.m` and `.mlapp` files. | As pinned, with the changes named in `filetype.md`. |
 | CH-APIDOC-01 to 10, CH-QSTART-01 to 06 | The tools get the same list as a build, through `cli`.           | As pinned.                                          |
 
-No scenario builds with another list. The made-up file type of the test suite does, through `extension.setup_with()` and through the tools' `main` (module map, section 3, "The proof").
+No scenario builds with another list. The made-up file type of the test suite does, through `extension.setup_with()` and through the tools' `main` (module-map notes, "The proof").

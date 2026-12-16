@@ -177,7 +177,7 @@ On stderr: the warnings, as `command.count_warnings` prints them; an error line;
 - A warning never changes the exit code. `suppress_warnings` hides the same warnings as in a build.
 - `main` ends in no uncaught exception for `conf.py`, a `matlab_*` value, a template or a file that cannot be written.
 - Every printed path is absolute and has `/`. Nothing printed holds a colour code; usage and help texts are argparse's.
-- A run loads no page code: after `main`, no module of layers 9 to 13 is imported (E2E-F10). So a wrong rule name in `matlab_api_check_rules` is not reported here (module map, flag F5).
+- A run loads no page code: after `main`, no module of layers 9 to 13 is imported (E2E-F10). So a wrong rule name in `matlab_api_check_rules` is not reported here (module-map notes, flag F5).
 - The module keeps no state, and nothing here is recursive: the output folder is walked with `os.walk`.
 
 ## Errors and warnings

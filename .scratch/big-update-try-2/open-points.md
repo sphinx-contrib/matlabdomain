@@ -1,6 +1,6 @@
 # Open points of the design
 
-What the design session of 2026-12-13 left for the maintainer: what he accepted for now, what is still open, four points he raised afterwards, the smaller choices the specs made, and what was not verified. The decisions themselves are in [decisions.md](decisions.md), the [module map](../../docs/developer-guide/architecture.md) (section 8) and the module specs; this file only says which of them still wait for a word from him.
+What the design session of 2026-12-13 left for the maintainer: what he accepted for now, what is still open, four points he raised afterwards, the smaller choices the specs made, and what was not verified. The decisions themselves are in [decisions.md](decisions.md), the [module-map notes](module-map-notes.md) and the module specs; this file only says which of them still wait for a word from him.
 
 ## Accepted for now
 
@@ -87,8 +87,8 @@ Each is stated in the spec named. None was put to the maintainer one by one.
 
 The checks were throwaway scripts and are not in the repository. What they compared, so that it can be done again after an edit:
 
-- Each spec has the six sections of decision 14, and its "Imports" line equals the map's and names only lower layers.
-- A skeleton package with those imports and the contract of the map's section 5 passes import-linter: 12 contracts kept.
+- Each spec has the six sections of decision 14, and its "Imports" line equals the signed-off outline's and names only lower layers.
+- A skeleton package with those imports and the import contract passes import-linter: 12 contracts kept.
 - Each of the 136 scenarios is cited by a spec and is in exactly one ticket. Each of the 65 issues is cited by a spec; each of the 53 `ready-for-agent` issues is resolved by exactly one ticket. Issue 66 came after these checks; the two apidoc specs and tickets 14 and 15 cite it.
 
 From PR 0 on the architecture test checks the diagram against the contract, and from PR 1 on import-linter checks the code.

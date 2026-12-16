@@ -15,7 +15,7 @@ Layer 5.
 - Called by: `config`, `domain`, `embedded`, `documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `apidoc.command` and `quickstart.command`. `command` imports it and calls nothing of it: `command.count_warnings` prints the records made here.
 - Calls at run time: nothing it does not import.
 
-Which callback reports which warning, so that each is reported once, is the map's table "Where a warning goes" and the callers' rule. This module reports what it is given.
+Which callback reports which warning, so that each is reported once, is the architecture page's table "Where a warning goes" and the callers' rule. This module reports what it is given.
 
 ## Public interface
 

@@ -12,7 +12,7 @@ Layer 1.
 
 - Imports: none.
 - Also: the standard library only (`dataclasses`, `enum`, `re`, `typing`, `unicodedata`). No Sphinx and no docutils.
-- Called by: `output_names`, `model`, `filetype`, the file types, `resolution`, `walk`, `index`, and every module above them that the module map lists with `naming` among its imports.
+- Called by: `output_names`, `model`, `filetype`, the file types, `resolution`, `walk`, `index`, and every module above them whose spec lists `naming` among its imports.
 - Calls at run time: nothing it does not import.
 
 ## Public interface
@@ -137,7 +137,7 @@ The result is `None` when no step applies, when a folder name is empty, `.` or `
 | `target/x.mat`, `package.ClassBar`, `target/+package`, `Cls.m.`, `.m`, `F.M`, `a//f.m`, `./a/f.m`, `a/../f.m` | `None`                                            |
 | `lib.slx/Group/Gain`, when `.slx` has `/`                                                                     | file `lib.slx`, key `Group/Gain`                  |
 
-On `big-update` the extensions came from a registry and the members were a list split at every dot; here the syntax is an argument and the rest is one key (ADR 0003, module map section 3). There a namespace reference was told by a second function and a folder name could be empty, `.` or `..`; here one function decides what a text is. For the two shipped file types every other text parses as it did.
+On `big-update` the extensions came from a registry and the members were a list split at every dot; here the syntax is an argument and the rest is one key (ADR 0003; architecture page, "File types"). There a namespace reference was told by a second function and a folder name could be empty, `.` or `..`; here one function decides what a text is. For the two shipped file types every other text parses as it did.
 
 ```python
 def resolve_relative(text: str, current_folder: PathReference) -> str | None: ...
@@ -326,4 +326,4 @@ Rule 6 is reached only by a file in a private folder, in three cases: the file d
 | CH-ANCHORS-07               | `~20` for a space; a character that is not ASCII is kept in the anchor.                                                                 | Stays (CHF-21, wontfix).                                                                                                                                                                                                                                  |
 | CH-ANCHORS-08               | The file `Odd.m.m` and the method `m` of `Odd.m` have one text and one anchor.                                                          | Open (CHF-19): pinned behaviour `parse_reference` reads `Odd.m.m` as the member, so the file is never found by its text and only its `mat.not_callable` (stem `Odd.m`) shows; recommendation: keep the format, let `index` detect the collision and warn. |
 
-No scenario covers a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec, the layouts checked against MATLAB, and the made-up file type of the test suite (module map, section 3, "The proof"), whose separator is `/`.
+No scenario covers a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec, the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.

@@ -100,7 +100,7 @@ allow-long-titles = true
 max-line-length = 88
 
 # The import-linter contract: the layers and rules of the architecture page
-# (docs/developer-guide/architecture.md, section 5). tests/test_architecture.py
+# (docs/developer-guide/architecture.md, "The import contract"). tests/test_architecture.py
 # keeps the page's diagram in step with the layers contract. import-linter
 # itself runs from the foundation PR on.
 [tool.importlinter]

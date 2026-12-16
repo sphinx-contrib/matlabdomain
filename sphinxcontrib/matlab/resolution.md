@@ -40,7 +40,7 @@ One row of a name table: something a lookup can find.
 - `member_separator`: not empty when the row's **members** are not rows themselves, so a lookup may go on into the row. It is the separator of the row's file type. Empty when the members are rows of their own, or when there are none.
 - `private`: `naming.placement(reference).private`. `is_folder`: the reference is the project root or a folder.
 
-The module map lists "private or not" as a field. It is a property, because it follows from the reference and so cannot disagree with it.
+The signed-off outline lists "private or not" as a field. It is a property, because it follows from the reference and so cannot disagree with it.
 
 ```python
 class NameTable:
@@ -95,7 +95,7 @@ class Context:
 - `accepts`: the object types the lookup may return. `None` accepts every row.
 - `by_suffix`: the role's text started with a dot (`.area`). The caller gives the text without the dot.
 
-`current_class` and `by_suffix` are not in the module map's outline. Both change what a text finds (CH-REFS-02), so they belong to the one rule.
+`current_class` and `by_suffix` are not in the signed-off outline. Both change what a text finds (CH-REFS-02), so they belong to the one rule.
 
 ### The result
 
@@ -169,7 +169,7 @@ The text is stripped of white space at both ends, put in Unicode NFC, and loses 
 | `external`                       | ignores it: a wrong role to another project is not found                                                    |
 | `index.find_file`                | ignores it: a base class must be a class                                                                    |
 
-A path written without its extension is not found: `alpha/f` is no reference and no MATLAB name. The module map says it matches every file type's extension; `big-update` does that only for the names of a `:members:` option of a folder listing, which is `folder_documenters`' rule, and CH-NAMES-07 and CH-FTYPE-03 pin "not found" for roles and auto directives.
+A path written without its extension is not found: `alpha/f` is no reference and no MATLAB name. The signed-off outline says it matches every file type's extension; `big-update` does that only for the names of a `:members:` option of a folder listing, which is `folder_documenters`' rule, and CH-NAMES-07 and CH-FTYPE-03 pin "not found" for roles and auto directives.
 
 On `big-update` the order was written three times. Roles tried the role's object types and then any; auto directives took any file and never narrowed by type; the lookup in an inventory narrowed by type only, had no folder-path step (CHF-13) and made a folder's namespace name by a rule of its own (G4-u). Here they are one rule on three tables.
 

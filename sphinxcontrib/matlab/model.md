@@ -56,7 +56,7 @@ Every word shown for an object type is a field. No other module types one in.
 - `prefix`: the word the domain shows before the name in a signature: `class` for `CLASS`, `static` for `STATIC_METHOD`, none for the others.
 - `empty()`: the object of this type without content, `object_class(object_type=self)`.
 
-`parentheses` is not in the module map's outline. On `big-update` the domain decided it from typed-in names (`function`, `method`, the roles `func` and `meth`); CHF-12 (ready) decorates a link by the target's object type, so the type must say it.
+`parentheses` is not in the signed-off outline. On `big-update` the domain decided it from typed-in names (`function`, `method`, the roles `func` and `meth`); CHF-12 (ready) decorates a link by the target's object type, so the type must say it.
 
 The core object types. A file type may use them or declare its own. `has_members` is true for `CLASS` alone.
 
@@ -221,7 +221,7 @@ class Event(Object):
 The members of a class.
 
 - `Method`: a method with a body, or an abstract method's signature. `attributes` are those of its `methods` block. `file` is the path reference of the method's own file in the class folder, and then `line` and `help_line` are lines of that file; `None` for a method written in the `classdef` file. `get.` and `set.` methods and converter methods with a dotted name are not members (decision 25).
-- `AttributeMember`: the base of the two member classes whose object type is `ATTRIBUTE`. It adds no field. It is not in the module map's outline; one object type has one object class, and `big-update` documents both as `attribute`.
+- `AttributeMember`: the base of the two member classes whose object type is `ATTRIBUTE`. It adds no field. It is not in the signed-off outline; one object type has one object class, and `big-update` documents both as `attribute`.
 - `Property`: `attributes` are those of its `properties` block. `size`, `type` and `validators` are as for an `Argument`. `default` is the source text of the default value. A value written over several lines keeps each line break as `\n`, with or without `...`, and the `...` is not part of the text (CHF-40, ready); on `big-update` the lines of a value continued with `...` were joined by runs of spaces.
 - `EnumerationMember`: `arguments` are the source texts of its constructor arguments: `("1", "0", "0")` for `Red (1, 0, 0)`.
 - `Event`: `attributes` are those of its `events` block.

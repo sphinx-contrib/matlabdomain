@@ -11,7 +11,7 @@ It hides where each value that `rules` asks for comes from: the index, the parse
 Layer 15, in the package `api_check`, above `api_check.rules` (the contract "api_check: the builder over the rules").
 
 - Imports: `api_check.rules`, `domain`, `objects`, `index`, `walk`, `config`, `reporting`, `model`, `naming`; also Sphinx's builders (`sphinx.builders`) and `sphinx.util.logging`, for one line at info level. The type hints name `sphinx.application.Sphinx` and `docutils.nodes.document`.
-- `walk` is not in the module map's line. It is here for `normalize_pattern`, `PatternError` and `Selection`: `config` checks the patterns of the check with `walk.normalize_pattern`, so the matching is `walk`'s too, not Sphinx's `Matcher`.
+- `walk` is not in the signed-off outline's line. It is here for `normalize_pattern`, `PatternError` and `Selection`: `config` checks the patterns of the check with `walk.normalize_pattern`, so the matching is `walk`'s too, not Sphinx's `Matcher`.
 - It imports neither `sidecars` nor `embedded`: what a `mat:autosidecar` rendered and which targets are missing reach it through the page records.
 - Called by Sphinx: the builder (`sphinx-build -b matlab-api-check`); `builder-inited`, in every build; `build-finished`.
 - Called by: `extension.setup_with`, which adds `ApiCheckBuilder`, connects `check_config` to `builder-inited` after the callbacks of `config`, `domain` and `html_output`, and connects `set_status` to `build-finished`.
@@ -58,7 +58,7 @@ def set_status(app: Sphinx, exception: Exception | None) -> None: ...
 
 **The pages are read as in any build.** Sphinx reads the pages that are new or changed, and those `domain` names at `env-get-outdated`, before it calls `prepare_writing`. The check needs that: which pages render a sidecar doc, the place of those pages in the toctree and the missing targets are known only from pages that were read. A page that is not read again keeps its page records from the build that read it, so a build that reads no page gives the same findings as a clean one. The six `matlab_api_check_*` values have the rebuild `""`, so a change of one reads no page again.
 
-**What parses.** The check asks `domain.of(env).objects`, the `ObjectStore` of this build, so no file is parsed twice in one process: a file that a page rendered in this build is in the store when `finish` runs. `finish` runs in the main process. In a `-j` build the workers parse what their pages render, each with its own store, and no parsed object comes back (module map, flag F12); the main process then parses every file the check takes. The reports of a serial and a `-j` build are equal.
+**What parses.** The check asks `domain.of(env).objects`, the `ObjectStore` of this build, so no file is parsed twice in one process: a file that a page rendered in this build is in the store when `finish` runs. `finish` runs in the main process. In a `-j` build the workers parse what their pages render, each with its own store, and no parsed object comes back (module-map notes, flag F12); the main process then parses every file the check takes. The reports of a serial and a `-j` build are equal.
 
 ### `check_config`, at `builder-inited`
 

@@ -8,7 +8,7 @@ The subagent read the interface sections of `config`, `html_output`, `help_text`
 
 | Feature                                                          | Where it lands                                             | What must change                                                                                                                                           | Size             |
 | ---------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Simulink (`.slx`, `.mdl`)                                        | a file type in layer 5, a page module in layer 12          | as the map's section 3 says; quickstart steps and API-check rules (flag F3)                                                                                | none to small    |
+| Simulink (`.slx`, `.mdl`)                                        | a file type in layer 5, a page module in layer 12          | as the architecture page's "File types" says; quickstart steps and API-check rules (module-map notes, flag F3)                                             | none to small    |
 | Simscape (`.ssc`, #371)                                          | a file type and a page module                              | none with a parser of its own                                                                                                                              | none to small    |
 | Live scripts (`.mlx`, #372)                                      | a file type that reads a container                         | it needs the MATLAB code parser, which is inside the `.m` file type (A)                                                                                    | small            |
 | `Contents.m` as a folder's description (#363)                    | `apidoc.pages`, `folder_documenters`                       | a field of `Page` beside `readme`, a template line; a listing option that shows the help file, which `folder_documenters` pins as not shown (CH-NSPACE-06) | small, an add    |
@@ -28,7 +28,7 @@ Decided by the maintainer on 2026-12-13: no change. Live scripts and app code ma
 
 **B. Every HTML builder writes stable addresses.** `domain.writes_stable_addresses` is "`matlab_stable_urls` and an `.html` builder". The `matlab-help` builder wants none. A builder could opt out with a class attribute, so that `domain` names no tool. One sentence, as cheap later.
 
-**C. The tools' settings are in `config`.** The `Run` values, `runs_of` and the rows are in one table, by decision (flag F5, ADR 0004). So a new tool edits `config`. No interface breaks.
+**C. The tools' settings are in `config`.** The `Run` values, `runs_of` and the rows are in one table, by decision (module-map notes, flag F5; ADR 0004). So a new tool edits `config`. No interface breaks.
 
 **D. Help text has one renderer.** `documenters` calls `help_text.render` in step 5 of `generate`. A second format is a branch there that writes a directive, the way a documenter writes `mat:autosidecar`. The `%` and `%%` marks the parser strips can be read again from the file, since line i of the help text is line `help_line + i` of the file. As cheap later.
 
@@ -41,4 +41,4 @@ Decided by the maintainer on 2026-12-13: no change. Live scripts and app code ma
 
 ## What the design's documents do not name
 
-`spec.md` ("Out of Scope") and the map's section 8 name #132, #37, #140, #265, #260 and #374. They do not name `.ssc` (#371), `.mlx` (#372), `Contents.m` (#363), older releases (#365), #366, #367 or the inventory of MathWorks' own documentation that the `matlab-help` specification mentions. The roadmap page itself says "file-type registry" and "registers"; the design has no registry.
+`spec.md` ("Out of Scope") and the module-map notes name #132, #37, #140, #265, #260 and #374. They do not name `.ssc` (#371), `.mlx` (#372), `Contents.m` (#363), older releases (#365), #366, #367 or the inventory of MathWorks' own documentation that the `matlab-help` specification mentions. The roadmap page itself says "file-type registry" and "registers"; the design has no registry.

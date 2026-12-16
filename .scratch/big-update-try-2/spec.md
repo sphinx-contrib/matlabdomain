@@ -126,7 +126,7 @@ Maintaining the package:
 
 - **Not a port.** The code is written new, module by module, against the specs. `big-update` is the reference for behaviour only and stays untouched, as does PR #373 (ADR 0001).
 - **Where the work lands.** `big-update-try-2` starts from `master` plus the agent-skills setup. PRs go into the upstream branch `1.0-rc`, cut from `master` just before PR 0, which merges into `master` once at the end. While a PR is under review, its successor is open as a draft on top of it, and no more than that one.
-- **The series.** PR 0 is design only. PR 1 is the foundation: seventeen modules in ten commits that are read in order, ending with a first `setup()`. PRs 2 to 12 are the core, PRs 13 to 21 the tools. The module map's PR table gives the modules, the estimated lines and the scenarios of each.
+- **The series.** PR 0 is design only. PR 1 is the foundation: seventeen modules in ten commits that are read in order, ending with a first `setup()`. PRs 2 to 12 are the core, PRs 13 to 21 the tools. The PR table of the [module-map notes](module-map-notes.md) gives the modules, the estimated lines and the scenarios of each.
 - **Layers.** Forty modules in seventeen layers. A module imports only lower layers, counting imports inside functions and under `TYPE_CHECKING`, and calls only what it imports or what `setup()` passed to it. Twelve import-linter contracts check it: the layers, the file types kept apart, tree-sitter in the `.m` parser alone, no Sphinx below the page layers, no page code in the commands, `subprocess` in one module (ADR 0002).
 - **No state in modules.** No registry and no registration on import. `setup()` passes the file types and the page parts in; a module that needs them has one function that takes them and returns what Sphinx will call. Two Sphinx applications in one process share nothing.
 - **No recursion.** Loops with an explicit stack, `os.walk` with pruning, and the tree-sitter cursor and query API.
@@ -172,7 +172,7 @@ Maintaining the package:
 - The foundation PR is large, about 4,700 package lines. It is one PR by decision, and its ten commits are whole modules in layer order.
 - The line counts in the tickets are `big-update`'s lines for the matching code. The new code will be longer, with docstrings and types.
 - A later PR may change a merged module and its spec; its ticket says so.
-- The module specs decided some things differently from the signed-off map; the map's last section lists them.
+- The module specs decided some things differently from the signed-off map; the [module-map notes](module-map-notes.md) list them.
 - The tickets name 28 open upstream issues that the series closes, each in the PR after which a user can build its reproducer, and four upstream PRs it supersedes. The list rests on `big-update`'s regression tests for upstream issues and its change log; no reproducer was built again for this spec.
 - Tickets 23 and 24 are outside the series: a page of the user guide for large projects and one on publishing a site. They are documentation, bring no scenario, and can be done after 1.0.0.
 - Each ticket's "Blocked by" names the tickets that really gate it. The series itself is linear: every PR is stacked on the one before.

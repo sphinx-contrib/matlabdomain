@@ -87,7 +87,7 @@ def setup(app):
     return extension.setup(app)
 ```
 
-It is above every layer. Importing `sphinxcontrib.matlab`, or any low module of it, loads no Sphinx extension code and no tree-sitter: the import of `extension` happens when Sphinx calls `setup`.
+It is above every layer, and no module imports it (a contract checks that). Importing `sphinxcontrib.matlab`, or any low module of it, loads no Sphinx extension code and no tree-sitter, only the version lookup: the import of `extension` happens when Sphinx calls `setup`.
 
 ## Invariants
 
@@ -131,4 +131,4 @@ Every scenario of the suite goes through `setup()`, so the module is covered by 
 | CH-INCR-06                   | A `-j 2` build: the metadata says reading and writing are parallel-safe.                                                                                                                          | As pinned.                                                                                             |
 | CH-CLASS-08                  | The callback of a page part (`check_inherited_members`) is connected like the core's own.                                                                                                         | As pinned.                                                                                             |
 
-No scenario shows a refusal, two applications in one process, or a file type with a page part of its own. The made-up file type of the test suite does: a small extension calls `setup_with` with the shipped parts plus its own, and one test for each row of the refusal table gives `setup_with` a part that is half there. The prototype (flag F8) ran this arrangement on Sphinx 8.0 and 9.2: parts passed in by `setup()`, no registry, and the refusal of a file type without its page part.
+No scenario shows a refusal, two applications in one process, or a file type with a page part of its own. The made-up file type of the test suite does: a small extension calls `setup_with` with the shipped parts plus its own, and one test for each row of the refusal table gives `setup_with` a part that is half there. The prototype (module-map notes, flag F8) ran this arrangement on Sphinx 8.0 and 9.2: parts passed in by `setup()`, no registry, and the refusal of a file type without its page part.
