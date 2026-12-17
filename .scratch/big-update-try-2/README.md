@@ -37,7 +37,7 @@ For one PR, read only:
 - The checks, run in `matlabdomain/`: `uv run pytest` (100% line and branch coverage), `uv run ruff check`, `uv run ruff format`, `uv run pyright`, and from PR 1 on `uv run lint-imports`.
 - A change to an interface changes its spec in the same PR. Docs go in the same PR as the code they describe.
 - Once the code passes, rewrite the spec of each module the PR builds, as [spec-rewrite.md](spec-rewrite.md) says, with the skill `doc-rewrite-eval`. The specs were written before the code, for the design, and are too dense to review.
-- Review, as [review.md](review.md) says: agents review the whole PR on another system and in another harness, then a person gets a path of 20 minutes to what matters most. The PR description opens with that path.
+- Review, as [review.md](review.md) says: agents review the whole PR on another system and in another harness, then Jason reviews it and merges. The PR description opens with a path of 20 minutes for the other maintainers.
 - A decision that looks wrong is raised with its reason, never changed quietly.
 - About 400 package lines a PR, tests and docs not counted; a module is never cut in half (decision 4).
 
