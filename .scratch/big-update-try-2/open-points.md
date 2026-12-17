@@ -17,6 +17,8 @@ The maintainer accepted these on 2026-12-13, "for now". The specs state them; no
 
 ## Still open
 
+- **How the PRs of the series get approved.** The rules of `1.0-rc` ask for an approval from a code owner who did not push the last commit, and nobody can bypass them (read on 2026-12-17). The other maintainers may not have the time for 23 PRs. The ways out: they approve each PR after the 20-minute path; or the maintainers agree to drop the approval for `1.0-rc` alone, keep it for `master`, and review once when `1.0-rc` is proposed. This is theirs to decide together.
+
 - **Issues 23 and 28** say `needs-info`. They need a status before the parser commit of PR 1 (foundation commit 5). Issue 31 says `needs-info` too; MATLAB R2026b confirms what is pinned. The issues asked for R2025b; only R2026b was at hand.
 - **Issues 10, 11, 19 and 38** say `needs-triage`. Each spec that cites one gives the issue's recommendation. None blocks a PR before the one named in its ticket.
 - **Issue 66** says `needs-triage`: nested toctrees in `scmd apidoc`. The direction is decided; the pattern for deep and for wide levels is settled before PR 13 (below).

@@ -197,8 +197,9 @@ The foundation is one PR (decisions 4 and 8). After it, about 400 package lines 
 | 19             | `quickstart.command`                                                                                                                                                             | 600   | CH-QSTART-01..06                                                                                                                                          |
 | 20             | `skills.command`, the skill `setting-up-a-project`                                                                                                                               | 220   | none                                                                                                                                                      |
 | 21             | the skill `migrating-from-0x`                                                                                                                                                    | 577   | CH-SKILLS-01..06                                                                                                                                          |
+| 22             | polish for 1.0.0, no module (ticket 25)                                                                                                                                          | 0     | none                                                                                                                                                      |
 
-All 136 scenarios are in the table once. The foundation is 4,660 lines, the core 5,320 and the tools 4,117, of which 637 are the skill scripts. That is 21 code PRs.
+All 136 scenarios are in the table once. The foundation is 4,660 lines, the core 5,320 and the tools 4,117, of which 637 are the skill scripts. That is 21 code PRs; PR 22 adds no code.
 
 The commits of the foundation PR. Each is whole modules with their specs and unit tests, in the order a reviewer reads them.
 

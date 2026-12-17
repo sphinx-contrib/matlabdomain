@@ -8,7 +8,7 @@ The settled decisions for restarting the 1.0 work. The reasons for the hardest-t
 2. PRs go into the upstream branch `1.0-rc`, cut from `master` just before PR 0, which merges into `master` once at the end. A PR may leave the branch red only for a reason it states.
 3. PR 0 is design only: the agent-skills setup, the glossary, the ADRs, the module map, the module specs, the import-linter contract and the tickets. Maintainers review the design before any code.
 4. A PR aims at about 400 lines of package code. The target is soft: module boundaries come first, and a PR never cuts a module in half. Tests and docs do not count; docs go in the same PR as the code they describe, and a little drift on `1.0-rc` is fine, large drift is not. The foundation PR (the first code PR) may be as large as it needs to be.
-5. Each PR's successor is opened as a draft stacked on it. The review window is about 3 working days; after it, the author reviews and merges into `1.0-rc`. Branches must be up to date with `1.0-rc` before merging; no merge queue.
+5. Each PR's successor is opened as a draft stacked on it. The review window is about 3 working days; after it, the author reviews and merges into `1.0-rc`, as far as the branch rules allow (decision 33). Branches must be up to date with `1.0-rc` before merging; no merge queue.
 6. One ticket per PR. A ticket lists its modules and their specs, the characterization tests it brings over, its estimated package lines, the upstream issues it really closes, and the reason for anything it leaves red.
 
 ## Scope
@@ -50,3 +50,10 @@ The settled decisions for restarting the 1.0 work. The reasons for the hardest-t
 29. Support: Python 3.11 to 3.15 and Sphinx 8.0 or later; Linux and Windows on x86-64, macOS on arm64; case-insensitive file systems best effort. CI tests every supported Python on all three systems, plus the oldest dependencies on 3.11 and the last Sphinx 8 release on 3.12. The next Python prerelease (3.16) and Sphinx dev (on 3.15) run as experimental jobs: they may fail without failing CI, and their coverage is not counted.
 30. `scmd apidoc` is a command that reads `conf.py`, not a build hook.
 31. The docs build strictly, also with `-j`. LF line endings through `.gitattributes`. Breaking changes are listed in `CHANGES.rst`; 1.0.0 is proposed when the work is done.
+
+## Review and release (2026-12-17)
+
+32. A person has 20 minutes for a PR. The description opens with a path of at most four stops to what matters most ([review.md](review.md)).
+33. Agents review each PR in full, on another system and in another harness than it was written in, before a person is asked. That does not replace the approval the branch rules ask for.
+34. Each PR rewrites the specs of its modules with the skill `doc-rewrite-eval`, which has a copy in `.agents/skills/` ([spec-rewrite.md](spec-rewrite.md)).
+35. PR 22, the last one, removes what does not last, such as every mention of `big-update`, and prepares 1.0.0 ([ticket 25](issues/25-pr-22-polish-for-1.0.0.md)).
