@@ -1,11 +1,11 @@
 """``naming``: every naming rule of the package, written once.
 
-The syntax of a path reference, how the folder layout gives a file its MATLAB
-name, when a file is not callable and why, identifiers and keywords, what
-changes with the MATLAB version, and the anchor of a reference. It is pure
-functions and frozen dataclasses over text: it reads no file, knows no project
-and names no file type. The extensions and their member separators arrive as a
-`ReferenceSyntax`.
+The syntax of a path reference and of a quoted reference, how the folder
+layout gives a file its MATLAB name, when a file is not callable and why,
+identifiers and keywords, what changes with the MATLAB version, and the anchor
+of a reference. It is pure functions and frozen dataclasses over text: it reads
+no file, knows no project and names no file type. The extensions and their
+member separators arrive as a `ReferenceSyntax`.
 """
 
 import re
@@ -288,8 +288,9 @@ class PathReference:
     def with_file(self, name: str) -> Self:
         """Return the file of this name in this folder.
 
-        It parses nothing and checks no extension, so a sidecar doc and an
-        object without a file get a reference too.
+        It parses nothing and checks no extension, so a sidecar doc gets a
+        reference too. A hand-written object without a file gets its reference
+        from `written_reference`.
 
         Parameters
         ----------
@@ -520,6 +521,125 @@ def namespace_name(reference: PathReference) -> str | None:
     if not reference.namespace:
         return None
     return ".".join(name[1:] for name in reference.folders)
+
+
+def written_reference(text: str, folder: PathReference) -> PathReference | None:
+    """Return the reference of a hand-written object the project does not have.
+
+    `resolve_relative` reads the ``./`` and ``../`` of ``text`` from
+    ``folder``. The result is split at ``/``: each segment but the last is a
+    folder and the last is the file. No extension is checked, since the object
+    has no file.
+
+    Parameters
+    ----------
+    text : str
+        The name as the directive gives it, a quoted reference already read by
+        `read_quoted`, in NFC.
+    folder : PathReference
+        The project root or a folder.
+
+    Returns
+    -------
+    PathReference or None
+        `None` when `resolve_relative` gives `None`, when the result ends with
+        ``/``, and when a segment is empty, ``.`` or ``..``.
+
+    Raises
+    ------
+    ValueError
+        When ``folder`` is no folder.
+    """
+    resolved = resolve_relative(text, folder)
+    if resolved is None or resolved.endswith("/"):
+        return None
+    *folders, file = resolved.split("/")
+    if any(_bad_name(name) for name in (*folders, file)):
+        return None
+    reference = ROOT
+    for name in folders:
+        reference = reference.with_folder(name)
+    return reference.with_file(file)
+
+
+# --- Quoted references ------------------------------------------------------
+
+QUOTE = '"'
+"""The mark that starts and ends a quoted reference."""
+
+_QUOTED = re.compile(r'"((?:""|[^"])*+)"')
+_QUOTED_FIRST = ("!", "~", ".")
+_QUOTED_ANYWHERE = frozenset('"()<>,')
+
+
+def _needs_quotes(text: str) -> bool:
+    """Whether a page that writes ``text`` as it is would read another text."""
+    if not text or text == "./":
+        return False
+    if text.startswith(_QUOTED_FIRST):
+        return True
+    if any(name[:1].isspace() or name[-1:].isspace() for name in text.split("/")):
+        return True
+    if any(char.isspace() and char != " " for char in text):
+        return True
+    if "  " in text:
+        return True
+    return not _QUOTED_ANYWHERE.isdisjoint(text)
+
+
+def quote(text: str) -> str:
+    """Return ``text`` as a page writes it: as it is, or in double quotes.
+
+    It quotes when a name in the text, a part between ``/``, has white space
+    at its start or end; when the text has two white-space characters in a
+    row or a white-space character other than U+0020 SPACE; or when it starts
+    with ``!``, ``~`` or ``.``, or holds ``"``, ``(``, ``)``, ``<``, ``>`` or
+    ``,``. ``./`` is never quoted. White
+    space is every character for which `str.isspace` is true.
+
+    Parameters
+    ----------
+    text : str
+        The text of a reference.
+
+    Returns
+    -------
+    str
+        ``text``, or `QUOTE`, the text with each ``"`` written ``""``, and
+        `QUOTE`.
+    """
+    if not _needs_quotes(text):
+        return text
+    escaped = text.replace(QUOTE, QUOTE * 2)
+    return f"{QUOTE}{escaped}{QUOTE}"
+
+
+def read_quoted(text: str) -> tuple[str, str] | None:
+    """Read the quoted reference at the start of ``text``.
+
+    The name is taken exactly: no white space is stripped, and no ``./``,
+    ``../`` or ``()`` is read. The caller puts it in NFC.
+
+    Parameters
+    ----------
+    text : str
+        A text that may start with `QUOTE`.
+
+    Returns
+    -------
+    tuple of (str, str) or None
+        The name between the quotes, with each ``""`` read as one ``"``, and
+        the text after the closing quote. `None` when the text does not start
+        with `QUOTE`, the closing quote is missing, a line break comes before
+        it or the name is empty.
+    """
+    match = _QUOTED.match(text)
+    if match is None:
+        return None
+    name = match[1].replace(QUOTE * 2, QUOTE)
+    if not name or name.splitlines() != [name]:
+        return None
+    return name, text[match.end() :]
 
 
 # --- The folder layout ------------------------------------------------------

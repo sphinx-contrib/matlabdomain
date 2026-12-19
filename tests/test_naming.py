@@ -12,6 +12,7 @@ from sphinxcontrib.matlab.naming import (
     ANCHOR_PREFIX,
     DEFAULT_VERSION,
     OLDEST_VERSION,
+    QUOTE,
     ROOT,
     FolderKind,
     MatlabVersion,
@@ -31,8 +32,11 @@ from sphinxcontrib.matlab.naming import (
     not_callable_reason,
     parse_reference,
     placement,
+    quote,
+    read_quoted,
     resolve_relative,
     visible_from,
+    written_reference,
 )
 
 # The two shipped file types, and a separator of `/` like that of the made-up
@@ -511,6 +515,83 @@ def test_a_namespace_reference_is_nfc():
 @pytest.mark.parametrize("text", ["./", "+a/+b/", "+a/F.m", "+a/F.m.x"])
 def test_another_reference_has_no_namespace_name(text):
     assert namespace_name(ref(text)) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "current", "expected"),
+    [
+        ("Manual", "./", file_in("", "Manual")),
+        ("nmpkg.sub.written", "./", file_in("", "nmpkg.sub.written")),
+        ("tools/written", "./", file_in("tools", "written")),
+        ("written", "alpha/", file_in("alpha", "written")),
+        ("./written", "alpha/", file_in("alpha", "written")),
+        ("../x", "alpha/", file_in("", "x")),
+        ("two  sp/w", "./", file_in("two  sp", "w")),
+        ("a//b", "./", None),
+        ("tools/", "./", None),
+        ("../x", "./", None),
+    ],
+)
+def test_the_reference_of_a_written_object(text, current, expected):
+    assert written_reference(text, ref(current)) == expected
+
+
+# --- Quoted references ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "quoted"),
+    [
+        ("util/scale.m", "util/scale.m"),
+        ("my folder/f.m", "my folder/f.m"),
+        ("./", "./"),
+        ("two  spaces/g2.m", '"two  spaces/g2.m"'),
+        (" lead/f.m", '" lead/f.m"'),
+        ("trail /f.m", '"trail /f.m"'),
+        ("two\u00a0spaces/f.m", '"two\u00a0spaces/f.m"'),
+        ("cjk\u3000name/f.m", '"cjk\u3000name/f.m"'),
+        ('say "hi".m', '"say ""hi"".m"'),
+        ("~tmp.m", '"~tmp.m"'),
+        (".hidden.m", '".hidden.m"'),
+        ("old (copy)/f.m", '"old (copy)/f.m"'),
+        ("a,b.m", '"a,b.m"'),
+    ],
+)
+def test_a_text_is_quoted_when_a_page_would_read_another(text, quoted):
+    assert quote(text) == quoted
+    if quoted == text:
+        assert read_quoted(quoted) is None
+    else:
+        assert read_quoted(quoted) == (text, "")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('"two  sp/g2.m"(x) -> y', ("two  sp/g2.m", "(x) -> y")),
+        ('"two  sp/g2.m', None),
+        ('""', None),
+        ('"a\nb"', None),
+        ('"a\u2028b"', None),
+        ('"a""', None),
+        ("two  sp/g2.m", None),
+    ],
+)
+def test_a_quoted_reference_is_read(text, expected):
+    assert read_quoted(text) == expected
+
+
+def test_a_quoted_text_reads_back_as_itself():
+    alphabet = [*'a/ "!~.(),<>', "\t", "\u00a0", "\u3000"]
+    texts = [
+        "".join(chars)
+        for length in range(4)
+        for chars in itertools.product(alphabet, repeat=length)
+    ]
+    for text in texts:
+        quoted = quote(text)
+        assert quoted == text or read_quoted(quoted) == (text, ""), repr(text)
+    assert QUOTE == '"'
 
 
 # --- The folder layout ------------------------------------------------------
