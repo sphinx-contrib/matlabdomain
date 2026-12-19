@@ -26,11 +26,15 @@ from sphinxcontrib.matlab.filetype import (
 from sphinxcontrib.matlab.model import ProjectWarning
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
+    QUOTE,
     ROOT,
     MatlabVersion,
     PathReference,
     placement,
+    quote,
+    read_quoted,
 )
+from sphinxcontrib.matlab.owned_files import is_link
 
 # --- The settings of a project ----------------------------------------------
 
@@ -136,14 +140,27 @@ def normalize_pattern(pattern: object) -> str:
     Raises
     ------
     PatternError
-        For a value that is not a non-empty `str` or no glob pattern, holds
-        a backslash, starts with ``/`` or a drive, has a ``..`` that goes
-        above the root or follows a wildcard, or names nothing below the
-        root. The caller puts the setting's name in front of the message.
+        For a value that is not a non-empty `str` or no glob pattern, starts
+        with `QUOTE` and is no quoted reference that ends there, holds a
+        backslash, starts with ``/`` or a drive, has a ``..`` that goes above
+        the root or follows a wildcard, or names nothing below the root. The
+        caller puts the setting's name in front of the message.
+
+    Notes
+    -----
+    A pattern that starts with `QUOTE` is a quoted reference, read by
+    `naming.read_quoted`: the name between the quotes, white space kept, is
+    the pattern, and ``*``, ``?`` and ``[...]`` keep their meaning in it.
     """
     if not isinstance(pattern, str) or not pattern:
         raise PatternError(f"{pattern!r} is not a glob pattern.")
-    text = unicodedata.normalize("NFC", pattern)
+    text = pattern
+    if text.startswith(QUOTE):
+        quoted = read_quoted(text)
+        if quoted is None or quoted[1]:
+            raise PatternError(f"{pattern!r} must end with its closing double quote.")
+        text = quoted[0]
+    text = unicodedata.normalize("NFC", text)
     if "\\" in text:
         raise PatternError(f"{pattern!r} must use '/' as the separator.")
     if text.startswith("/") or PureWindowsPath(text).drive:
@@ -168,6 +185,46 @@ def normalize_pattern(pattern: object) -> str:
     except re.error:  # a set such as [z-a]
         raise PatternError(f"{pattern!r} is not a glob pattern.") from None
     return normalized
+
+
+def _line_break(char: str) -> bool:
+    """Return whether ``char`` is a line break, as `str.splitlines` tells."""
+    return char.splitlines() != [char]
+
+
+def split_patterns(text: str) -> list[str]:
+    """Return the patterns of a text that lists them.
+
+    The text is split at each comma and line break outside double quotes, as
+    ``-D`` gives a list and as ``scmd quickstart`` reads a reply. A quoted
+    pattern is read as `naming.read_quoted` reads it, ``""`` included, so a
+    comma or a line break between its quotes splits nothing.
+
+    Parameters
+    ----------
+    text : str
+        The patterns, separated by commas or line breaks.
+
+    Returns
+    -------
+    list of str
+        Each part without the white space around it, outside its quotes; no
+        empty part. A part whose quote does not close is kept as it is, for
+        `normalize_pattern` to refuse.
+    """
+    parts: list[str] = []
+    start = 0
+    quoted = False
+    for position, char in enumerate(text):
+        if char == QUOTE:
+            quoted = not quoted
+        elif not quoted and (char == "," or _line_break(char)):
+            parts.append(text[start:position].strip())
+            start = position + 1
+    rest = text[start:]
+    # the white space at the end of an open quote is inside it
+    parts.append(rest.lstrip() if quoted else rest.strip())
+    return [part for part in parts if part]
 
 
 def _translate(pattern: str) -> str:
@@ -398,9 +455,18 @@ _HTML_FILES = frozenset(("objects.inv", "searchindex.js"))
 _DOCTREES = ("doctrees", ".doctrees")
 _BUILD = "_build"
 _CONF = "conf.py"
-# stat.IO_REPARSE_TAG_MOUNT_POINT, the reparse tag of a Windows junction; the
-# stat module defines it on Windows only.
-_JUNCTION = 0xA0000003
+# Rule 1 of the walk: the names it leaves out, and why. Unicode category Cc
+# is U+0000 to U+001F and U+007F to U+009F; U+2028 and U+2029 are the line
+# breaks outside it. Only Windows drops a final dot or space from a path.
+_CONTROL = (
+    re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]"),
+    "holds a control character, which a page cannot write",
+)
+_TRIMMED = (
+    re.compile("[. ]\\Z"),
+    "ends in a dot or a space, which Windows cannot open by an ordinary path",
+)
+_REFUSALS = (_CONTROL, _TRIMMED) if os.name == "nt" else (_CONTROL,)
 
 
 def _sphinx_output(path: Path, names: Sequence[str]) -> bool:
@@ -416,19 +482,30 @@ def _sphinx_output(path: Path, names: Sequence[str]) -> bool:
     )
 
 
-def _is_link(status: os.stat_result) -> bool:
-    """Return whether an ``os.lstat`` result is a symbolic link or a junction."""
-    return stat.S_ISLNK(status.st_mode) or (
-        getattr(status, "st_reparse_tag", 0) == _JUNCTION
-    )
-
-
 def _undecodable(name: str) -> bool:
     try:
         name.encode("utf-8")
     except UnicodeEncodeError:
         return True
     return False
+
+
+def _refused(folder: PathReference, name: str) -> str | None:
+    """Return the warning of a name that rule 1 leaves out; `None` if none."""
+    if _undecodable(name):
+        return (
+            f"{folder}: the name {os.fsencode(name)!r} is not valid UTF-8; it is "
+            "not documented."
+        )
+    for pattern, why in _REFUSALS:
+        if pattern.search(name):
+            return f"{folder}: the name {name!a} {why}; it is not documented."
+    return None
+
+
+def _spaced(name: str) -> bool:
+    """Return whether a name has white space at its start or end."""
+    return name[:1].isspace() or name[-1:].isspace()
 
 
 def _reason(error: OSError) -> str:
@@ -545,12 +622,7 @@ class _Walk:
         sidecars: list[_Entry] = []
         for entry in entries:
             if isinstance(entry, str):
-                self.warn(
-                    "parse_error",
-                    f"{folder.reference}: the name {os.fsencode(entry)!r} is not "
-                    "valid UTF-8; it is not documented.",
-                    folder.path,
-                )
+                self.warn("parse_error", entry, folder.path)
             elif stat.S_ISDIR(entry.status.st_mode):
                 if self.enters(folder, entry, documentation, seen):
                     enter.append(entry.name)
@@ -577,19 +649,20 @@ class _Walk:
     ) -> tuple[list[_Entry | str], list[OSError]]:
         """Return the entries that could be examined, and the permission errors.
 
-        A name that is not valid UTF-8 is in the entries as the name, in its
-        place, for its warning.
+        A name that rule 1 leaves out is in the entries as the text of its
+        warning, in its place; it is not examined.
         """
         entries: list[_Entry | str] = []
         denied: list[OSError] = []
         for name in names:
-            if _undecodable(name):
-                entries.append(name)
+            refused = _refused(folder.reference, name)
+            if refused is not None:
+                entries.append(refused)
                 continue
             path = folder.path / name
             try:
                 status = os.lstat(path)
-                link = _is_link(status)
+                link = is_link(status)
                 if link:
                     status = os.stat(path)
             except PermissionError as error:
@@ -642,6 +715,7 @@ class _Walk:
                 return False
         if self.twin(reference, entry, seen):
             return False
+        self.spacing(reference, entry)
         path = os.path.join(os.fspath(folder.path), entry.name)
         self.pending[path] = _Folder(
             Path(path),
@@ -693,7 +767,21 @@ class _Walk:
             return False
         if entry.link and self.leaves(reference, entry, os.path.realpath(entry.path)):
             return False
-        return not self.twin(reference, entry, seen)
+        if self.twin(reference, entry, seen):
+            return False
+        self.spacing(reference, entry)
+        return True
+
+    def spacing(self, reference: PathReference, entry: _Entry) -> None:
+        """Warn of a taken name with white space at its start or end."""
+        if _spaced(entry.nfc):
+            self.warn(
+                "name_spacing",
+                f"{reference}: the name {entry.nfc!a} has white space at its start "
+                "or end; write the reference in double quotes: "
+                f"{quote(str(reference))}.",
+                entry.path,
+            )
 
     def leaves(self, reference: PathReference, entry: _Entry, real: str) -> bool:
         """Return whether a link leaves the root, with its warning."""

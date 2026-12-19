@@ -46,8 +46,17 @@ project unless the warning says it is left out.
        no such warning.
    * - ``mat.parse_error``
      - A file or a folder cannot be read; a name in a folder is not valid
-       UTF-8; two names in a folder differ only by Unicode form; or a file
-       cannot be classified or named. What cannot be read is left out.
+       UTF-8 or holds a control character, such as a tab or a line break,
+       which a page cannot write; on Windows, a name ends in ``.`` or a
+       space, which Windows cannot open by an ordinary path; two names in a
+       folder differ only by Unicode form; or a file cannot be classified or
+       named. What cannot be read is left out, and so is each such name.
+   * - ``mat.name_spacing``
+     - The name of a documented file or folder has white space at its start
+       or end. Sphinx strips that white space from a directive, so a page
+       must write the reference in double quotes, as in
+       ``" leading space/f.m"``; the warning gives the reference as a page
+       writes it.
    * - ``mat.link_cycle``
      - A link to its own folder or a folder above it. It is not followed.
    * - ``mat.outside_root``

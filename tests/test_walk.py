@@ -31,6 +31,7 @@ from sphinxcontrib.matlab.naming import (
     MatlabVersion,
     PathReference,
     placement,
+    quote,
 )
 from sphinxcontrib.matlab.walk import (
     DEFAULT_EXCLUDE,
@@ -42,6 +43,7 @@ from sphinxcontrib.matlab.walk import (
     Walked,
     is_within,
     normalize_pattern,
+    split_patterns,
     walk,
 )
 
@@ -210,6 +212,9 @@ def test_read_settings_take_the_declared_values(own, file_type, expected):
         ("a/../*/x", "*/x"),
         ("cafe\u0301.m", "caf\xe9.m"),
         ("README.*", "README.*"),
+        ('" leading space/*.m"', " leading space/*.m"),
+        ('"two  spaces/**"', "two  spaces/**"),
+        ('"say ""hi"".m"', 'say "hi".m'),
     ],
 )
 def test_normalize_pattern(pattern, expected):
@@ -236,6 +241,11 @@ def test_normalize_pattern(pattern, expected):
         ("a/..", "'a/..' names nothing below matlab_src_code_project_root."),
         ("//", "'//' must be relative to matlab_src_code_project_root."),
         ("./", "'./' names nothing below matlab_src_code_project_root."),
+        ('"a.m', "'\"a.m' must end with its closing double quote."),
+        ('"a.m"/b.m', "'\"a.m\"/b.m' must end with its closing double quote."),
+        ('""', "'\"\"' must end with its closing double quote."),
+        ('"a\nb.m"', "'\"a\\nb.m\"' must end with its closing double quote."),
+        ('"/a.m"', "'\"/a.m\"' must be relative to matlab_src_code_project_root."),
     ],
 )
 def test_normalize_pattern_refuses(pattern, message):
@@ -243,6 +253,25 @@ def test_normalize_pattern_refuses(pattern, message):
         normalize_pattern(pattern)
     assert str(raised.value) == message
     assert isinstance(raised.value, ValueError)
+
+
+# --- split_patterns ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('a.m, "x,y.m" ,utils/', ["a.m", '"x,y.m"', "utils/"]),
+        ("a.m\nb.m\r\nc.m\u2028d.m", ["a.m", "b.m", "c.m", "d.m"]),
+        ('"a\nb.m", c.m', ['"a\nb.m"', "c.m"]),
+        ('"say ""hi"", x.m",y.m', ['"say ""hi"", x.m"', "y.m"]),
+        ('" a.m " , ', ['" a.m "']),
+        (' "open, x.m  ', ['"open, x.m  ']),
+        (", ,\n", []),
+    ],
+)
+def test_split_patterns(text, expected):
+    assert split_patterns(text) == expected
 
 
 # --- Selection --------------------------------------------------------------
@@ -639,6 +668,117 @@ def test_a_name_that_is_not_utf_8(tmp_path):
             "its contents are not documented.",
         ],
     }
+
+
+def test_names_with_white_space(tmp_path):
+    make(
+        tmp_path,
+        " leading space/test.m",
+        "leading space/test.m",
+        "two  spaces/",
+        "two spaces/",
+        "\xa0nbsp/",
+        "ideographic\u3000/",
+        "en\u2000quad/",
+        " lead.m",
+        " lead.md",
+    )
+    found = run(tmp_path, sidecar_suffixes=SUFFIXES)
+    assert found["folders"] == [
+        "./",
+        " leading space/",
+        "en\u2002quad/",
+        "ideographic\u3000/",
+        "leading space/",
+        "two  spaces/",
+        "two spaces/",
+        "\xa0nbsp/",
+    ]
+    assert found["files"] == [
+        " lead.m",
+        " leading space/test.m",
+        "leading space/test.m",
+    ]
+    assert found["sidecars"] == [" lead.md"]
+    assert found["warnings"] == [
+        f"name_spacing {name.rstrip('/')}: {name}: the name {name.rstrip('/')!a} "
+        "has white space at its start or end; write the reference in double "
+        f'quotes: "{name}".'
+        for name in (
+            " lead.m",
+            " leading space/",
+            "ideographic\u3000/",
+            "\xa0nbsp/",
+            " lead.md",
+        )
+    ]
+    assert quote("en\u2002quad/") == '"en\u2002quad/"'
+
+
+def test_a_name_with_a_line_separator_is_left_out(tmp_path):
+    make(tmp_path, "a\u2028b.m", "c\u2029d/e.m", "f.m")
+    assert run(tmp_path) == {
+        "folders": ["./"],
+        "files": ["f.m"],
+        "sidecars": [],
+        "warnings": [
+            "parse_error .: ./: the name 'a\\u2028b.m' holds a control character, "
+            "which a page cannot write; it is not documented.",
+            "parse_error .: ./: the name 'c\\u2029d' holds a control character, "
+            "which a page cannot write; it is not documented.",
+        ],
+    }
+
+
+@pytest.mark.skipif(
+    os.name == "nt", reason="Windows refuses U+0001 to U+001F in a name"
+)
+def test_a_name_with_a_tab_or_a_line_break_is_left_out(tmp_path):
+    make(tmp_path, "a\tb.m", "sub/c\nd/e.m", "sub/f.m ", "sub/g. /h.m")
+    assert run(tmp_path) == {
+        "folders": ["./", "sub/", "sub/g. /"],
+        "files": ["sub/g. /h.m"],
+        "sidecars": [],
+        "warnings": [
+            "parse_error .: ./: the name 'a\\tb.m' holds a control character, "
+            "which a page cannot write; it is not documented.",
+            "parse_error sub: sub/: the name 'c\\nd' holds a control character, "
+            "which a page cannot write; it is not documented.",
+            "name_spacing sub/g. : sub/g. /: the name 'g. ' has white space at "
+            'its start or end; write the reference in double quotes: "sub/g. /".',
+        ],
+    }
+
+
+@pytest.mark.skipif(
+    os.name != "nt", reason="only Windows drops a final dot or space from a path"
+)
+def test_a_name_that_ends_in_a_dot_or_a_space_on_windows(tmp_path):
+    # Only an extended path makes such a name; an ordinary one would trim it.
+    def extended(name: str) -> str:
+        return "\\\\?\\" + str(tmp_path / name)
+
+    make(tmp_path, "lib/a.m")
+    os.mkdir(extended("lib."))
+    for name in ("lib.\\b.m", "f.m."):
+        with open(extended(name), "w"):
+            pass
+    try:
+        assert run(tmp_path) == {
+            "folders": ["./", "lib/"],
+            "files": ["lib/a.m"],
+            "sidecars": [],
+            "warnings": [
+                "parse_error .: ./: the name 'f.m.' ends in a dot or a space, which "
+                "Windows cannot open by an ordinary path; it is not documented.",
+                "parse_error .: ./: the name 'lib.' ends in a dot or a space, which "
+                "Windows cannot open by an ordinary path; it is not documented.",
+            ],
+        }
+    finally:
+        for name in ("lib.\\b.m", "f.m."):
+            os.remove(extended(name))
+        os.rmdir(extended("lib."))
 
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs os.mkfifo: not Windows")
