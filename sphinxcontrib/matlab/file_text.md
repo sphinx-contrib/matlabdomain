@@ -2,9 +2,11 @@
 
 ## Purpose
 
-Decodes the bytes of a **project** file to text the way MATLAB reads the file: a byte-order mark decides first, then the configured encoding, then a fallback. It never fails on the bytes: what cannot be decoded is decoded another way or replaced, and the result says which, where and why.
+Turns the bytes of a **project** file into text the way MATLAB reads the file. A byte-order mark decides the encoding first, then the configured encoding, then a fallback. The `.m` file type calls it for the text of a `.m` file, and `sidecars` for the text of a **sidecar doc**.
 
-It hides the decoding order and the names of the encodings. It words no warning; the caller does, from what `Decoded` reports.
+It never fails on the bytes. What cannot be decoded is decoded another way or replaced, and the result says which, where and why. The caller words the warning from that; this module words none.
+
+It hides the decoding order and the names of the encodings.
 
 ## Layer and imports
 
@@ -21,14 +23,16 @@ Layer 2.
 def decode(data: bytes, encoding: str | None = None) -> Decoded: ...
 ```
 
-Decodes `data`. `encoding` is the configured encoding of project files (`matlab_src_encoding`); `None` means that none is configured. The steps:
+`decode` returns the text of `data` in a `Decoded`, which also says how the text was decoded: clean, by the fallback, or with bytes replaced. It raises only `LookupError`, for an `encoding` that is not a text codec.
+
+`encoding` is the configured encoding of project files (`matlab_src_encoding`); `None` means that none is configured. The steps:
 
 1. A byte-order mark at the start decides the encoding, whatever `encoding` is, and is removed. The marks are tested in this order: UTF-32 LE, UTF-32 BE, UTF-8, UTF-16 LE, UTF-16 BE.
 2. Without a mark, `encoding` decodes the file; without `encoding`, UTF-8 does.
 3. When that fails and the encoding came from a mark or from `encoding`, the same encoding decodes again and each byte that cannot be decoded becomes U+FFFD. `idna` takes no error handler, and `punycode` refuses some bytes even with one; then every byte becomes U+FFFD.
 4. When that fails and nothing was configured and there was no mark, the fallback decodes the whole file: ISO-8859-1, or on Windows the system's ANSI code page (`mbcs`). This is what MATLAB does with a file that is not UTF-8. A file that mixes UTF-8 and another encoding is read in the fallback as a whole.
 
-One U+FEFF at the start of the decoded text is removed too. Line ends and NUL characters stay as they are.
+One U+FEFF at the start of the decoded text is removed too, so a file that starts with two UTF-8 marks loses both. Line ends and NUL characters stay as they are.
 
 ```python
 @dataclass(frozen=True)
@@ -42,7 +46,7 @@ class Decoded:
 ```
 
 - `text`: the decoded text.
-- `encoding`: a label, for a message, of the encoding of step 1 or 2. It is `UTF-8`, `UTF-16-LE`, `UTF-16-BE`, `UTF-32-LE` or `UTF-32-BE` for a mark, `UTF-8` when nothing is configured, and for a configured encoding the name Python knows the codec by, in upper case (`codecs.lookup(encoding).name.upper()`): `utf8` and `UTF_8` both give `UTF-8`.
+- `encoding`: a label, for a message, of the encoding of step 1 or 2. It is `UTF-8`, `UTF-16-LE`, `UTF-16-BE`, `UTF-32-LE` or `UTF-32-BE` for a mark, `UTF-8` when nothing is configured, and for a configured encoding the name Python knows the codec by, in upper case (`codecs.lookup(encoding).name.upper()`): `utf8` and `UTF_8` both give `UTF-8`, and `latin-1` gives `ISO8859-1`.
 - `fallback`: the label of the fallback when step 4 ran, `ISO-8859-1` or `Windows ANSI`; else `None`.
 - `replaced`: step 3 ran, so the text holds U+FFFD where bytes could not be decoded.
 - `line`: the line, from 1, of the first byte that `encoding` could not decode; `None` when it decoded everything. A line ends at LF, CRLF or a lone CR, as in MATLAB.
@@ -50,7 +54,13 @@ class Decoded:
 
 Before Python 3.13, `idna` and `punycode` fail with a plain `UnicodeError`, which has no position: `line` is then 1, and `reason` is the error's first argument (`IDNA does not round-trip`).
 
-So there are three outcomes. Clean: `line` is `None`, `fallback` is `None`, `replaced` is false. Fallback: `line` and `fallback` are set, `replaced` is false. Replaced: `line` is set, `replaced` is true, `fallback` is `None`.
+So there are three outcomes, told apart by `line`, `fallback` and `replaced`:
+
+| Outcome  | `line` | `fallback` | `replaced` | Example                                                                                                                      |
+| -------- | ------ | ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| clean    | `None` | `None`     | false      | `b"caf\xe9"` with `latin-1` configured: `"café"`, `encoding` is `ISO8859-1`.                                                 |
+| fallback | set    | set        | false      | `b"caf\xe9\n"` with nothing configured: `"café\n"`, `line` 1, `reason` `invalid continuation byte`, `fallback` `ISO-8859-1`. |
+| replaced | set    | `None`     | true       | A UTF-8 mark, then `b"x\n\xff\n"`: `"x\n\ufffd\n"`, `encoding` `UTF-8`, `line` 2, `reason` `invalid start byte`.             |
 
 ## Invariants
 
@@ -78,7 +88,7 @@ This module gives no warning. The caller words `mat.encoding` from `Decoded`, wi
 | fallback | `<reference> is not valid UTF-8 (line <line>: <reason>); decoded as <fallback> like MATLAB.`          |
 | replaced | `<reference> is not valid <encoding> (line <line>: <reason>); undecodable bytes are shown as U+FFFD.` |
 
-On `big-update` the second text showed the codec's name as Python spells it, `utf-8`, beside `UTF-8` in the first. Here `encoding` is a label with one spelling, so both say `UTF-8` (CHF-27).
+`encoding` is a label with one spelling, so both texts say `UTF-8` for UTF-8 (CHF-27).
 
 ## Scenarios
 
