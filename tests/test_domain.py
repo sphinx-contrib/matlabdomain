@@ -109,12 +109,7 @@ def warnings_of(app) -> list[str]:
     lines = [line for line in text.splitlines() if line.strip()]
     # Sphinx words the location of its own warnings with the system's
     # separator; the package's use / on every system.
-    return [
-        location.replace("\\", "/") + rest
-        for location, rest in (
-            line.partition(": WARNING")[::2] and _split(line) for line in lines
-        )
-    ]
+    return [location.replace("\\", "/") + rest for location, rest in map(_split, lines)]
 
 
 def _split(line: str) -> tuple[str, str]:
