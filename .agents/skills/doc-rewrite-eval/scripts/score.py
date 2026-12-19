@@ -1,7 +1,13 @@
 """Unblind a grader's reply and sum the grades per set and per page.
 
 Usage: uv run --no-project python -I score.py GRADES.json KEY.json --questions N \
-           [--keypoints KEYPOINTS.json]
+           [--keypoints KEYPOINTS.json --questions-file QUESTIONS.md] \
+           [--compare OLD,NEW]
+       uv run --no-project python -I score.py --questions N \
+           --questions-file QUESTIONS.md
+
+The second form only checks that QUESTIONS.md gives the key points of the questions
+1 to N, and prints how many each has. Run it before the questions are frozen.
 
 GRADES.json is the grader's reply: {"A": [{"q": 1, "grade": "right"}, ...], ...}.
 Any "totals" field in it is ignored; the sums are computed here. A set without
@@ -12,10 +18,22 @@ KEY.json maps labels to sets named <page>-r<N>, as blind.py writes it.
 KEYPOINTS.json, when given, is the grader's finer count: {"A": [{"q": 1,
 "stated": ["a", "c"], "missing": ["b"], "contradicted": []}, ...], ...}, with every
 key point of a question in exactly one of the three lists. "(a)", "a" and "A" are
-one key point. After the grades, the script then prints per page the share of key
-points stated and the key points contradicted. It stops when a set lacks an entry
-for a question, when a list is not a list of strings, when a key point is listed
-twice in one entry, or when the sets do not name the same key points for a question.
+one key point. QUESTIONS.md is the file the grader read. The script takes the key
+points of each question from it (a heading "## Q<n>", then list items that start
+with "(a)", "(b)", ...), so a key point that the grader left out of every set is
+seen. After the grades, the script then prints per page the share of key points
+stated and the key points contradicted. It stops when a set lacks an entry for a
+question, when a list is not a list of single letters, when a key point is listed
+twice in one entry, or when an entry does not name exactly the key points that
+QUESTIONS.md gives the question.
+
+--compare OLD,NEW names two pages, and may be given more than once. For each pair
+the script lists the questions that changed: those where every reader of one page
+scored above every reader of the other. With three readers a page, chance alone
+gives that for at most one question in ten; with fewer it is too likely, and the
+script lists nothing. It is listed for the grade and, with --keypoints, for each
+reader's share of key points stated.
+
 Last come notes, one line each, where a grade and its three lists disagree under the
 grader's rules (right: every key point stated; wrong: none stated, or any
 contradicted; partial: otherwise). Notes do not stop the script.
@@ -30,6 +48,10 @@ from pathlib import Path
 
 POINTS = {"right": 1.0, "partial": 0.5, "wrong": 0.0}
 LISTS = ("stated", "missing", "contradicted")
+MIN_READERS = 3
+SET_RE = re.compile(r".+-r\d+")
+QUESTION_RE = re.compile(r"^#+\s*Q(\d+)\b")
+POINT_RE = re.compile(r"^\s*[-*]\s*\**\(([A-Za-z])\)")
 
 # One key-point entry after the check: list name -> sorted key-point letters.
 Entry = dict[str, list[str]]
@@ -38,6 +60,44 @@ Entry = dict[str, list[str]]
 def page_of(set_name: str) -> str:
     """Return the page of a set: old-high-r2 is a set of the page old-high."""
     return set_name.rsplit("-r", 1)[0]
+
+
+def load(path: Path) -> dict:
+    """Return the JSON object of a file, or stop with the file's name."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"{path}: {error}") from error
+    if not isinstance(data, dict):
+        raise SystemExit(f"{path}: not a JSON object of labels")
+    return data
+
+
+def check_shape(data: dict, key: dict[str, str], name: str, fields: list[str]) -> None:
+    """Stop unless each label of the key has a list of rows with q and the fields."""
+    problems = []
+    for label in key:
+        rows = data.get(label, [])
+        if not isinstance(rows, list):
+            problems.append(f"{name}, set {label}: not a list of rows")
+            continue
+        problems.extend(
+            f"{name}, set {label}, row {number}: needs a whole number as "
+            f'"q", and {", ".join(fields)}'
+            for number, row in enumerate(rows, 1)
+            if not isinstance(row, dict)
+            or type(row.get("q")) is not int
+            or any(field not in row for field in fields)
+        )
+    if problems:
+        raise SystemExit("\n".join(problems))
+
+
+def check_key(key: dict[str, str], name: str) -> None:
+    """Stop unless every set of the key is named <page>-r<N>."""
+    bad = [str(s) for s in key.values() if not SET_RE.fullmatch(str(s))]
+    if bad:
+        raise SystemExit(f"{name}: not named <page>-r<N>: {', '.join(bad)}")
 
 
 def grade_problems(grades: dict, key: dict[str, str], wanted: list[int]) -> list[str]:
@@ -85,8 +145,12 @@ def entry_problems(row: dict) -> list[str]:
             problems.append(f'"{name}" is missing')
         elif not isinstance(value, list) or any(not isinstance(p, str) for p in value):
             problems.append(f'"{name}" is {json.dumps(value)}, not a list of strings')
-        elif any(not norm_point(p) for p in value):
-            problems.append(f'"{name}" has a key point without a letter')
+        else:
+            problems.extend(
+                f'"{name}" has {json.dumps(p)}, not the letter of a key point'
+                for p in value
+                if not re.fullmatch(r"[a-z]", norm_point(p))
+            )
     if problems:
         return problems
     where: dict[str, list[str]] = defaultdict(list)
@@ -105,35 +169,57 @@ def as_entry(row: dict) -> Entry:
     return {name: sorted(norm_point(p) for p in row[name]) for name in LISTS}
 
 
-def question_problems(by_label: dict[str, Entry], question: int) -> list[str]:
-    """Return a line when the sets name different key points, or none, for a question.
+def read_key_points(text: str) -> dict[int, list[str]]:
+    """Return the key-point letters of each question of a questions file.
 
-    The key points of an entry are the union of its three lists. The script learns
-    from them how many key points a question has, so every set must name the same.
+    A question starts at a heading "## Q<n>". A key point is a list item that starts
+    with its letter in parentheses, as prompts/questions-template.md has them.
     """
-    groups: dict[tuple[str, ...], list[str]] = defaultdict(list)
-    for label, entry in by_label.items():
-        points = tuple(sorted({p for name in LISTS for p in entry[name]}))
-        groups[points].append(label)
-    if len(groups) > 1:
-        parts = [
-            f"({', '.join(points) or 'none'}) in {', '.join(labels)}"
-            for points, labels in sorted(groups.items(), key=lambda g: -len(g[1]))
-        ]
-        return [
-            f"question {question}: key points differ between sets: " + "; ".join(parts)
-        ]
-    if () in groups:
-        return [f"question {question}: no key points in any set"]
-    return []
+    points: dict[int, list[str]] = {}
+    question = None
+    for line in text.splitlines():
+        heading = QUESTION_RE.match(line)
+        if heading:
+            question = int(heading[1])
+            points.setdefault(question, [])
+        elif question is not None and (item := POINT_RE.match(line)):
+            points[question].append(item[1].lower())
+    return points
+
+
+def file_problems(
+    expected: dict[int, list[str]], wanted: list[int], name: str
+) -> list[str]:
+    """Return what keeps a questions file from giving the key points of 1 to N."""
+    problems = []
+    if sorted(expected) != wanted:
+        problems.append(f"{name}: questions {sorted(expected)}, not {wanted}")
+    for question, points in sorted(expected.items()):
+        if not points:
+            problems.append(f"{name}: question {question} has no key points")
+        elif len(set(points)) != len(points):
+            problems.append(
+                f"{name}: question {question} names a key point twice: "
+                + ", ".join(points)
+            )
+    if problems:
+        problems.append(
+            f'{name}: a question is a heading "## Q<n>. ...", and a key point is a '
+            'list item "- (a) ..." below it; no other list item may start that way'
+        )
+    return problems
 
 
 def keypoint_problems(
-    keypoints: dict, key: dict[str, str], wanted: list[int]
+    keypoints: dict, key: dict[str, str], expected: dict[int, list[str]], name: str
 ) -> list[str]:
-    """Return one line for each gap in the key-point entries of the sets of the key."""
+    """Return one line for each gap in the key-point entries of the sets of the key.
+
+    An entry must name exactly the key points that the questions file gives its
+    question: the union of its three lists.
+    """
     problems = []
-    valid: dict[int, dict[str, Entry]] = defaultdict(dict)
+    wanted = sorted(expected)
     for label in key:
         rows = keypoints.get(label, [])
         found = sorted(r["q"] for r in rows)
@@ -143,11 +229,14 @@ def keypoint_problems(
             )
         for row in rows:
             bad = entry_problems(row)
+            if not bad and row["q"] in expected:
+                named = sorted({p for points in as_entry(row).values() for p in points})
+                if named != sorted(expected[row["q"]]):
+                    bad = [
+                        f"key points ({', '.join(named) or 'none'}), "
+                        f"but {name} has ({', '.join(sorted(expected[row['q']]))})"
+                    ]
             problems.extend(f"set {label}, question {row['q']}: {p}" for p in bad)
-            if not bad:
-                valid[row["q"]][label] = as_entry(row)
-    for question in wanted:
-        problems.extend(question_problems(valid[question], question))
     return problems
 
 
@@ -156,7 +245,11 @@ def percent(share: Fraction) -> int:
     return int(share * 100 + Fraction(1, 2))
 
 
-def print_keypoints(table: dict[str, dict[int, Entry]], key: dict[str, str]) -> None:
+def print_keypoints(
+    table: dict[str, dict[int, Entry]],
+    key: dict[str, str],
+    expected: dict[int, list[str]],
+) -> None:
     """Print per page the share of key points stated and the contradicted ones.
 
     A question's share is the mean over the page's sets of stated key points over
@@ -171,9 +264,9 @@ def print_keypoints(table: dict[str, dict[int, Entry]], key: dict[str, str]) -> 
         shares = []
         contradicted: list[str] = []
         total = 0
-        for question in sorted(table[labels[0]]):
+        for question in sorted(expected):
             entries = [table[label][question] for label in labels]
-            n_points = sum(len(entries[0][name]) for name in LISTS)
+            n_points = len(expected[question])
             n_stated = sum(len(e["stated"]) for e in entries)
             shares.append(Fraction(n_stated, n_points * len(entries)))
             counts = Counter(p for e in entries for p in e["contradicted"])
@@ -214,34 +307,158 @@ def print_notes(
                 )
 
 
+# Per page and question, one value for each reader of the page.
+Values = dict[str, dict[int, list[Fraction]]]
+
+
+def grade_values(grades: dict, key: dict[str, str]) -> Values:
+    """Return each reader's points for each question, page by page."""
+    values: Values = {}
+    for label, set_name in key.items():
+        page = values.setdefault(page_of(set_name), {})
+        for row in grades[label]:
+            points = Fraction(POINTS[row["grade"]])
+            page.setdefault(row["q"], []).append(points)
+    return values
+
+
+def share_values(
+    table: dict[str, dict[int, Entry]],
+    key: dict[str, str],
+    expected: dict[int, list[str]],
+) -> Values:
+    """Return each reader's share of key points stated for each question."""
+    values: Values = {}
+    for label, set_name in key.items():
+        page = values.setdefault(page_of(set_name), {})
+        for question, entry in table[label].items():
+            share = Fraction(len(entry["stated"]), len(expected[question]))
+            page.setdefault(question, []).append(share)
+    return values
+
+
+def changed(values: Values, old: str, new: str) -> str:
+    """Return the questions where every reader of one page is above the other's.
+
+    A question is better when the lowest value of the new page is above the highest
+    of the old page, and worse the other way round. Anything else is no change.
+    """
+    found = []
+    for question in sorted(values[old]):
+        before, after = values[old][question], values[new][question]
+        if min(after) > max(before):
+            found.append(f"Q{question} better")
+        elif max(after) < min(before):
+            found.append(f"Q{question} worse")
+    return "; ".join(found) or "none"
+
+
+def pairs_of(compare: list[str], key: dict[str, str]) -> list[tuple[str, str]]:
+    """Return the page pairs of --compare, or stop on a page that has no set."""
+    pages = {page_of(set_name) for set_name in key.values()}
+    pairs = []
+    for text in compare:
+        names = text.split(",")
+        if len(set(names)) != 2 or len(names) != 2 or not set(names) <= pages:  # noqa: PLR2004
+            raise SystemExit(
+                f"--compare {text}: give two different pages of "
+                + ", ".join(sorted(pages))
+            )
+        pairs.append((names[0], names[1]))
+    return pairs
+
+
+def print_changes(
+    pairs: list[tuple[str, str]], grades: Values, shares: Values | None
+) -> None:
+    """Print for each pair of pages the questions that changed."""
+    for old, new in pairs:
+        readers = {page: len(next(iter(grades[page].values()))) for page in (old, new)}
+        if min(readers.values()) < MIN_READERS:
+            counts = ", ".join(f"{page} has {n}" for page, n in readers.items())
+            print(
+                f"changed, {old} -> {new}: not listed, it takes {MIN_READERS} readers "
+                f"a page ({counts})"
+            )
+            continue
+        print(f"changed, {old} -> {new} (every reader of one page above the other's):")
+        print(f"  grade: {changed(grades, old, new)}")
+        if shares is not None:
+            print(f"  key points: {changed(shares, old, new)}")
+
+
+def check_questions(path: Path, wanted: list[int]) -> dict[int, list[str]]:
+    """Return the key points of the questions file, or stop on what it lacks."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as error:
+        raise SystemExit(f"{path}: {error}") from error
+    expected = read_key_points(text)
+    problems = file_problems(expected, wanted, path.name)
+    if problems:
+        raise SystemExit("\n".join(problems))
+    return expected
+
+
 def main() -> None:
     """Check that every grade and key-point entry is there, then print the sums."""
-    ap = argparse.ArgumentParser()
-    ap.add_argument("grades", type=Path)
-    ap.add_argument("key", type=Path)
-    ap.add_argument("--questions", required=True, type=int)
-    ap.add_argument("--keypoints", type=Path)
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("grades", type=Path, nargs="?", help="the grader's grades.json")
+    ap.add_argument("key", type=Path, nargs="?", help="the key that blind.py wrote")
+    ap.add_argument("--questions", required=True, type=int, help="how many questions")
+    ap.add_argument("--keypoints", type=Path, help="the grader's keypoints.json")
+    ap.add_argument(
+        "--questions-file",
+        type=Path,
+        help="the questions with their key points; alone, it is only checked",
+    )
+    ap.add_argument(
+        "--compare",
+        action="append",
+        default=[],
+        metavar="OLD,NEW",
+        help="list the questions that changed between two pages; may be repeated",
+    )
     args = ap.parse_args()
-    grades = json.loads(args.grades.read_text(encoding="utf-8"))
-    key = json.loads(args.key.read_text(encoding="utf-8"))
-    keypoints = None
-    if args.keypoints:
-        keypoints = json.loads(args.keypoints.read_text(encoding="utf-8"))
-
     wanted = list(range(1, args.questions + 1))
+    if args.grades is None and args.questions_file and not args.keypoints:
+        expected = check_questions(args.questions_file, wanted)
+        counts = [len(expected[q]) for q in wanted]
+        print(f"{args.questions_file.name}: key points per question: {counts}")
+        return
+    if args.key is None:
+        ap.error("give GRADES.json and KEY.json")
+    if (args.keypoints is None) != (args.questions_file is None):
+        ap.error("--keypoints and --questions-file go together")
+    grades = load(args.grades)
+    key = load(args.key)
+    check_key(key, str(args.key))
+    check_shape(grades, key, args.grades.name, ["grade"])
+    pairs = pairs_of(args.compare, key)
+
     problems = grade_problems(grades, key, wanted)
-    if keypoints is not None:
-        problems.extend(keypoint_problems(keypoints, key, wanted))
+    keypoints = expected = None
+    if args.keypoints:
+        expected = check_questions(args.questions_file, wanted)
+        keypoints = load(args.keypoints)
+        check_shape(keypoints, key, args.keypoints.name, [])
+        problems.extend(
+            keypoint_problems(keypoints, key, expected, args.questions_file.name)
+        )
     if problems:
         raise SystemExit("\n".join(problems))
 
     print_grades(grades, key)
-    if keypoints is not None:
+    table = shares = None
+    if keypoints is not None and expected is not None:
         table = {
             label: {row["q"]: as_entry(row) for row in keypoints[label]}
             for label in key
         }
-        print_keypoints(table, key)
+        print_keypoints(table, key, expected)
+        shares = share_values(table, key, expected)
+    print_changes(pairs, grade_values(grades, key), shares)
+    if table is not None:
         print_notes(grades, table, key)
 
 

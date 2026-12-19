@@ -5,10 +5,10 @@ You are grading answers to {N} questions about a document. Read exactly two file
 
 Write exactly two files, `grades.json` and `keypoints.json`, both in {OUT_DIR}. Do not open any other file or search the file system.
 
-For every set and every question, compare the answer with that question's key points only. First sort the key points: put each one, by its letter, in exactly one of three lists:
+For every set and every question, compare the answer with that question's key points only. First sort the key points: put each one, by its letter alone ("a", with no remark), in exactly one of three lists:
 
-- "stated": the answer states it (any wording; extra correct detail is fine).
-- "missing": the answer neither states it nor contradicts it.
+- "stated": the answer states all of it (any wording; extra correct detail is fine).
+- "missing": the answer states none of it or only a part of it, and does not contradict it.
 - "contradicted": the answer makes a claim that contradicts it, even if it also states it.
 
 Then the grade follows from the lists:

@@ -24,11 +24,19 @@ Keep a working folder in the scratchpad: `questions.md`, `pages/<label>/<file>` 
 
 Read the sources the user named, then write the **open questions**, 10 by default: the questions this reader would ask of the document. For each, write key points (a), (b), (c) and the source file that settles each one. Take the key points from the specs and the code, never from the page, so a wrong page scores wrong. Format: [prompts/questions-template.md](prompts/questions-template.md).
 
-Show the questions and stop. When the user approves, freeze them: `chmod a-w questions.md` and `sha256sum questions.md > questions.sha256`. Check the hash before every later reader or grader run.
+Show the questions and stop. When the user approves, check that `score.py` can read the key points, then freeze the questions:
 
-Then launch one fresh subagent with [prompts/sealed-questions.md](prompts/sealed-questions.md), with `{N}` set to the number of sealed questions. It writes that many more questions to `sealed/questions.md` and replies only that it is done. You write the page knowing the open questions, so the page can drift toward them; the **sealed questions** show whether it got better for a reader in general. Leave the file closed until step 6, and tell the user where it is and that you have not read it.
+```bash
+uv run --no-project python -I $SKILL/scripts/score.py --questions 10 --questions-file questions.md
+chmod a-w questions.md
+sha256sum questions.md > questions.sha256
+```
 
-Done when: the open questions are frozen and `sealed/questions.md` exists, unread by you.
+The first command prints how many key points it found for each question. Compare that with what you wrote, and fix the layout of the file if it differs or the command stops. Check the hash before every later reader or grader run.
+
+Then launch one fresh subagent with [prompts/sealed-questions.md](prompts/sealed-questions.md), with `{N}` set to the number of sealed questions. It writes that many more questions to `sealed/questions.md` and replies only that it is done. You write the page knowing the open questions, so the page can drift toward them; the **sealed questions** show whether it got better for a reader in general. Run the same check on `sealed/questions.md`, with the number of sealed questions: it prints only the numbers of key points, so the file stays unread. If it stops, ask the same subagent to correct the file. Leave the file closed until step 6, and tell the user where it is and that you have not read it.
+
+Done when: the open questions are frozen, `sealed/questions.md` exists, unread by you, and both files pass the check.
 
 ### 2. Baseline reader test
 
@@ -79,10 +87,10 @@ uv run --no-project python -I $SKILL/scripts/blind.py --answers answers --sets o
 Give the grader only `questions.md` and `grader/grader-input.json`, with [prompts/grader.md](prompts/grader.md), and fill in `{OUT_DIR}` with `grader`. It must not learn which set is which. For each answer it sorts the key points of the question into stated, missing and contradicted, and gives a **grade** that follows from them: right, partial or wrong. It writes `grader/keypoints.json` and `grader/grades.json`, and replies only "done". Then unblind:
 
 ```bash
-uv run --no-project python -I $SKILL/scripts/score.py grader/grades.json sealed/key.json --questions 10 --keypoints grader/keypoints.json
+uv run --no-project python -I $SKILL/scripts/score.py grader/grades.json sealed/key.json --questions 10 --keypoints grader/keypoints.json --questions-file questions.md --compare old,new
 ```
 
-Give `--questions` the number of questions in the grading; 10 is the default for the open questions.
+Give `--questions` the number of questions in the grading; 10 is the default for the open questions. Give `--questions-file` the file that the grader read: the script takes the key points of each question from it.
 
 `score.py` sums the per-question grades itself, because graders get their own totals wrong. With `--keypoints` it also prints the **key-point share** of each page. For one question, that is the key points stated out of all key points of the question, averaged over the page's readers. For the page, it is the mean of its questions. Each key point that a reader contradicted is listed below it, for example:
 
@@ -92,9 +100,11 @@ key points, old: 47% stated, 3 contradicted
   contradicted: Q2 (b) by 3 of 3 readers
 ```
 
-The script stops when a grade or a key-point entry is missing, when a key point is in two lists, or when the sets disagree on which key points a question has: ask the same grader for a corrected file. It prints a note, and does not stop, where a grade and its three lists disagree under the grader's rules: ask the same grader to settle each note, then run the script again. A note names the set beside its label: give the grader only the label and the question.
+With `--compare old,new` it lists the questions that **changed**, once by the grade and once by the key-point share: those where every reader of one page scored above every reader of the other. It lists them only for pages with at least 3 readers each.
 
-Now open `sealed/questions.md`, with the page final, and copy it to `grader-sealed/questions.md` for the grader. `score.py` wants the questions numbered from 1: if the sealed questions are numbered otherwise, renumber them in the copy for the grader and in what the readers get. Run 3 new readers on each page with the sealed questions, writing to `answers/old-sealed-r<N>.json` and `answers/new-sealed-r<N>.json`. Grade these six sets in a blind grading of their own, as above, with `grader-sealed` in place of `grader`, `sealed/key-sealed.json` in place of `sealed/key.json`, and `--questions 4`, the default number of sealed questions.
+The script stops when a grade or a key-point entry is missing, when a key point is in two lists, or when an entry does not name exactly the key points that the questions file gives its question: ask the same grader for a corrected file. It prints a note, and does not stop, where a grade and its three lists disagree under the grader's rules: ask the same grader to settle each note in both of its files, then run the script again. A note names the set beside its label: give the grader only the label and the question.
+
+Now open `sealed/questions.md`, with the page final, and copy it to `grader-sealed/questions.md` for the grader. `score.py` wants the questions numbered from 1: if the sealed questions are numbered otherwise, renumber them in the copy for the grader and in what the readers get. Run 3 new readers on each page with the sealed questions, writing to `answers/old-sealed-r<N>.json` and `answers/new-sealed-r<N>.json`. Grade these six sets in a blind grading of their own, as above, with `grader-sealed` in place of `grader`, `sealed/key-sealed.json` in place of `sealed/key.json`, `--questions 4` (the default number of sealed questions), `--questions-file grader-sealed/questions.md` and `--compare old-sealed,new-sealed`. Use the same seed: `blind.py` mixes the set names and the answers into it, so no two gradings get the same shuffle.
 
 Done when: both gradings have a grade and a key-point entry for every question of every set, `score.py` prints no note, and the per-page means and key-point shares are computed from them.
 
@@ -104,10 +114,10 @@ Show the user:
 
 - the mean grade per page on the open and on the sealed questions, and the per-question grades;
 - beside them, the key-point share per page and per question, on the open and on the sealed questions;
-- a verdict: **better**, **worse** or **no clear change**. It comes from the mean grade; the key-point share does not change it. A difference in mean grade under a tenth of the maximum (1 point of 10) is no clear change. A question counts as changed only when all three readers moved the same way. When the open questions improved and the sealed ones did not, say that the page was fitted to its questions. When nearly every answer is partial on both pages, say that the grade could not tell the pages apart and that the key-point share is the finer number;
+- a verdict: **better**, **worse** or **no clear change**. It comes from the mean grade on the open questions; the key-point share does not change it. A difference in mean grade under a tenth of the maximum (1 point of 10) is no clear change. A question counts as changed only when all three readers moved the same way: every reader of one page scored above every reader of the other, as `score.py --compare` lists it. Chance alone gives that for at most one question in ten, so a single changed question among 10 is weak evidence. When the open questions improved and the sealed ones did not, say that the page was fitted to its questions. When nearly every answer is partial on both pages, say that the grade could not tell the pages apart and that the key-point share is the finer number;
 - every contradicted key point, as a place where the page misleads its readers, with the reader wording;
 - the length and mean words read, as side information. They mostly show how long the page is and how early the answer comes, and a good worked example raises words read;
-- what regressed, with the reader wording that caused it;
+- what regressed, with the reader wording that caused it: each question that changed for the worse, by the grade or by the key-point share. When the two disagree on a question, report both;
 - the audit list in summary: counts per status, the lost items restored, the contradictions fixed;
 - every departure from the approved outline;
 - test and lint results;
@@ -119,7 +129,7 @@ Write the results into an evaluation report file the user can keep. Commit and p
 
 ## Comparing later versions
 
-When the user edits the page again and asks to rerun, snapshot it as a new label, run 3 fresh readers, and grade them together with the old page's answer sets in one new blind grading. The same answers can score half a point apart in two gradings, so compare pages only within one grading, and say so in the report. A fix that is not rerun is not measured: say that too.
+When the user edits the page again and asks to rerun, snapshot it as a new label, run 3 fresh readers, and grade them together with the old page's answer sets in one new blind grading. Give each grading a folder and a key file of its own, such as `grader-2` and `sealed/key-2.json`: `blind.py` will not replace the key of another grading. The same answers can score half a point apart in two gradings, so compare pages only within one grading, and say so in the report. A fix that is not rerun is not measured: say that too.
 
 Change the page for a regression only when a person would be misled too, not to win back a grade. Sealed questions are used up once you have read them and edited the page: have new ones written before the next comparison.
 
@@ -129,7 +139,7 @@ This check is an option, not part of a normal run. Use it when the user asks whe
 
 The default reader is weak and hurried on purpose. A reader at high effort pieces the answer together from scattered places, and so hides the damage the test is meant to catch.
 
-Rerun the open questions of one document once with Haiku at high effort: 3 readers on each page, writing to `answers/old-high-r<N>.json` and `answers/new-high-r<N>.json`. Grade them together with the default-effort sets in one new blind grading of 12 sets, because pages compare only within one grading. `score.py` takes the page of a set as everything before the last `-r`, so `old-high-r2` is a set of page `old-high`, and the output has four pages.
+Rerun the open questions of one document once with Haiku at high effort: 3 readers on each page, writing to `answers/old-high-r<N>.json` and `answers/new-high-r<N>.json`. Grade them together with the default-effort sets in one new blind grading of 12 sets, because pages compare only within one grading. `score.py` takes the page of a set as everything before the last `-r`, so `old-high-r2` is a set of page `old-high`, and the output has four pages. Give `--compare` twice: `--compare old,new --compare old-high,new-high`.
 
 If the gap between old and new is the same at both efforts, effort does not matter and the default stays. If it is not, report both gaps and keep the default until the user decides.
 
