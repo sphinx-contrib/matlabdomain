@@ -101,7 +101,7 @@ An **object** that a page of the documentation describes, by an **auto directive
 The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
 
 **Path reference**:
-An **object**'s identity: its path from the **project root**, with extension and `/` separators, each name as it is on disk in NFC, white space kept. **Members** follow after `.`, folders end in `/`, and the root is `./`. A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out.
+An **object**'s identity: its path from the **project root**, with extension and `/` separators, each name as it is on disk in NFC, white space kept. **Members** follow after `.`, folders end in `/`, and the root is `./`. A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out. On Windows, neither has one whose name ends in `.` or a space, which an ordinary path cannot reach.
 _Avoid_: dotted name, ref (in prose)
 
 **Quoted reference**:
