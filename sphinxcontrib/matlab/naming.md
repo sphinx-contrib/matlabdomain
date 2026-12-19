@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Every naming rule of the package, written once: the syntax of a **path reference**, how the folder layout gives a file its **MATLAB name**, when a file is not **callable** and why, identifiers and keywords, what changes with the **MATLAB version**, and the **anchor** of a reference.
+Every naming rule of the package, written once: the syntax of a **path reference** and of a **quoted reference**, how the folder layout gives a file its **MATLAB name**, when a file is not **callable** and why, identifiers and keywords, what changes with the **MATLAB version**, and the **anchor** of a reference.
 
 It is pure functions and frozen dataclasses over text. It reads no file and knows no project. It names no file type and no extension: the extensions and their member separators arrive as a `ReferenceSyntax`. No other module splits the text of a reference, looks at the first character of a folder's name or escapes an anchor.
 
@@ -104,7 +104,7 @@ A reference has one of five forms. `str` gives its text, the identity of the obj
 - `stem`, `extension`: the file's name before and from its last dot (`Odd.m.m` gives `Odd.m` and `.m`); `None` without a file. An extension holds one dot, so this needs no syntax.
 - `with_folder`, `with_file`: the folder or file of that name in this folder. `with_member`: the member of this file. They are how `walk`, `index`, `objects` and `domain` make a reference from names they already hold. They parse nothing and check no extension, so a sidecar doc and a hand-written object without a file get a reference too (`tools/written`).
 
-All text in a reference is Unicode NFC. Other modules make a reference with `parse_reference`, `namespace_reference`, `ROOT` and the `with_` methods, which normalize, and never with the constructor. A name is used as given otherwise: case and white space are kept, and a backslash is an ordinary character.
+All text in a reference is Unicode NFC. Other modules make a reference with `parse_reference`, `namespace_reference`, `ROOT` and the `with_` methods, which normalize, and never with the constructor. A name is used as given otherwise: case and white space are kept, and a backslash is an ordinary character (ADR 0004). A page writes a name with white space that it would drop or squeeze as a **quoted reference** (below). A name that holds a tab, a line break or another control character cannot be written on a page at all, since docutils turns a tab into spaces first; `walk` leaves such a file or folder out.
 
 ```python
 def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None: ...
@@ -162,6 +162,34 @@ def namespace_name(reference: PathReference) -> str | None: ...
 ```
 
 `a.b` gives `+a/+b`, and back. `namespace_reference` gives `None` when a part of the name is empty or holds `/`. `namespace_name` gives `None` for a reference that is no namespace reference. Neither checks identifiers.
+
+### Quoted references
+
+```python
+QUOTE = '"'
+
+
+def quote(text: str) -> str: ...
+def read_quoted(text: str) -> tuple[str, str] | None: ...
+```
+
+A page writes the text of a reference as it is, or in double quotes when reading it back as it is would give another text. The quotes are the one way to keep white space that Sphinx drops or squeezes: docutils strips a directive's argument and option values, and `XRefRole` makes each run of white space in a role's target one space. The rule is written here once, for the directives, the roles, `resolution`, `walk.normalize_pattern`, `sidecars` and the pages `scmd apidoc` writes.
+
+- `quote`: `text`, or `"`, the text with each `"` written `""`, and `"`. It quotes when the text has white space at its start or end, two white-space characters in a row, starts with `"`, `!`, `~` or `.` (the marks of a role, and a dot that a role reads), or holds `(`, `)`, `<`, `>` or `,` (a signature's arguments, a role's explicit target, a list split at commas). `./` is never quoted.
+- `read_quoted`: for a text that starts with `QUOTE`, the name between the quotes, with each `""` read as one `"`, and the text after the closing quote. It gives `None` when the closing quote is missing, when a line break (`\n`, `\r`, U+2028 or U+2029) comes before it, or when the name is empty: a quoted reference stays on one line. It takes the name exactly: no white space is stripped, and no `./`, `../` or `()` is read. The caller puts the name in NFC, as every text is. A text that does not start with `QUOTE` is no quoted reference, and `read_quoted` gives `None` for it.
+
+| Text                                             | `quote`                       | `read_quoted` of the result |
+| ------------------------------------------------ | ----------------------------- | --------------------------- |
+| `util/scale.m`, `my folder/f.m`, `./`            | unchanged                     | `None`: not quoted          |
+| `two  spaces/g2.m`                               | `"two  spaces/g2.m"`          | `('two  spaces/g2.m', '')`  |
+| ` lead/f.m`, `trail /f.m`                        | `" lead/f.m"`, `"trail /f.m"` | the text, `''`              |
+| `say "hi".m`                                     | `"say ""hi"".m"`              | `('say "hi".m', '')`        |
+| `~tmp.m`, `.hidden.m`, `old (copy)/f.m`, `a,b.m` | in quotes                     | the text, `''`              |
+
+| Text given to `read_quoted`                           | Result                         |
+| ----------------------------------------------------- | ------------------------------ |
+| `"two  sp/g2.m"(x) -> y`                              | `('two  sp/g2.m', '(x) -> y')` |
+| `"two  sp/g2.m`, `""`, `"a` and a line break and `b"` | `None`                         |
 
 ### The folder layout
 
@@ -275,6 +303,7 @@ def anchor(reference: PathReference) -> str: ...
 - `matlab_name` looks at the layout alone. It does not know whether a class folder holds a `classdef` (CHF-11).
 - A name that is an identifier at one version is one at every later version.
 - `MatlabVersion.parse(str(v)) == v`, and no parsed version is older than `OLDEST_VERSION`.
+- For every text `t` without a line break, `quote(t)` is `t` or `read_quoted(quote(t)) == (t, "")`. A text that `quote` leaves as it is reads back as itself in a directive's argument and in a role.
 - `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows, two of them set aside there). One row differs: `+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
 
 ## Errors and warnings
@@ -326,4 +355,4 @@ Rule 6 is reached only by a file in a private folder, in three cases: the file d
 | CH-ANCHORS-07               | `~20` for a space; a character that is not ASCII is kept in the anchor.                                                                 | Stays (CHF-21, wontfix).                                                                                                                                                                                                                                  |
 | CH-ANCHORS-08               | The file `Odd.m.m` and the method `m` of `Odd.m` have one text and one anchor.                                                          | Open (CHF-19): pinned behaviour `parse_reference` reads `Odd.m.m` as the member, so the file is never found by its text and only its `mat.not_callable` (stem `Odd.m`) shows; recommendation: keep the format, let `index` detect the collision and warn. |
 
-No scenario covers a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec, the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.
+No scenario covers a quoted reference, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec (the two tables of quoted references hold finding 5 of the agent review of #380), the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.

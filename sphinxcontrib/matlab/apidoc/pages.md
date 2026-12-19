@@ -101,7 +101,7 @@ What a `ListedFile` holds:
 
 | Field                     | Value                                                                                                                                                                                                                                                                                                                             |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ref`                     | the text of the file's **path reference**; the argument of the directive                                                                                                                                                                                                                                                          |
+| `ref`                     | `naming.quote` of the text of the file's **path reference**: the argument of the directive, quoted when the name needs it                                                                                                                                                                                                         |
 | `object_type`             | the name of its object type                                                                                                                                                                                                                                                                                                       |
 | `directive`               | `mat:auto` and that name: `mat:autofunction`, `mat:autoapplication`                                                                                                                                                                                                                                                               |
 | `options`                 | the options of the directive, each with the value `""`. `members` and `undoc-members` when the object type has `has_members`, then `show-inheritance` when its object class is `model.ClassObject` or derived from it; none otherwise. So an object with members is written with `:members:`, and no file is parsed to find them. |
@@ -110,7 +110,7 @@ What a `ListedFile` holds:
 | `private`                 | the record's `private`                                                                                                                                                                                                                                                                                                            |
 | `docname`                 | `None`, or the name of the file's own page (below)                                                                                                                                                                                                                                                                                |
 
-A `ListedSidecar` holds the text of the sidecar doc's reference (`ref`) and its file name (`name`).
+A `ListedSidecar` holds `naming.quote` of the text of the sidecar doc's reference (`ref`) and its file name (`name`).
 
 **Where a file goes.** The page folder of a file or sidecar doc is its folder, cut before the first class folder on the way from the project root (`naming.placement`). So a class folder gets no page, and what is in it or below it goes with the folder above. The namespace of a file or sidecar doc is `FolderRecord.namespace` of its page folder without the private folders at its end; `None` is the **global namespace**. So a `+` folder that gives no names (`+for/`) is in the global namespace.
 
@@ -178,7 +178,7 @@ A variable may be added; none is renamed or removed. `sidecar_section` is new ag
 
 - `build_pages` reads no file, gives nothing to a logger and keep nothing between calls. The same index, file types and options give an equal result.
 - The module names no object type, no file type and no extension. Every word it shows for an object type is a field of `ObjectType`; its own words are `Global` and `API reference`.
-- Every `directive` is `mat:auto` and the name of the file's object type, and every `ref` is the text of a reference of the index.
+- Every `directive` is `mat:auto` and the name of the file's object type, and every `ref` is `naming.quote` of the text of a reference of the index, so it reads back in a directive.
 - No two pages have one name, in any letter case, also when `tocfile` is a group's name, `-` and a number (`global-2`, `root-2`). Every name comes from `output_names`, which gets all references of a call at once and escapes a group's name that the root page or a split page would share.
 - Every listed file is on exactly one namespace or folder page, and with `separate` has exactly one page of its own. Every sidecar doc is on exactly one page, as an item or as a README.
 - No method file, no file without a classification and no file that is not `listed` is on a page. Without `options.private`, no file below a private folder is.

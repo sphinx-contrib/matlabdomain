@@ -97,8 +97,11 @@ An **object** that a page of the documentation describes, by an **auto directive
 The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
 
 **Path reference**:
-An **object**'s identity: its path from the **project root**, with extension and `/` separators. **Members** follow after `.`, folders end in `/`, and the root is `./`.
+An **object**'s identity: its path from the **project root**, with extension and `/` separators, each name as it is on disk in NFC, white space kept. **Members** follow after `.`, folders end in `/`, and the root is `./`. A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out.
 _Avoid_: dotted name, ref (in prose)
+
+**Quoted reference**:
+A **path reference** written in double quotes on a page, `"two  spaces/f.m"`, and taken exactly as written between them, `""` standing for one `"`. It keeps the white space that Sphinx strips from a directive and squeezes in a role.
 
 **MATLAB name**:
 The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unlike a **path reference**, it need not be unique.

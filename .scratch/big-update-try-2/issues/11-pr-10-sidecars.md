@@ -48,6 +48,7 @@ Status: ready-for-agent
 - [ ] The exclusion adds the same patterns in the same order for the same files, so an unchanged project does not make Sphinx read every page again.
 - [ ] The incremental and `-j` scenarios pass here, because their fixture has a sidecar page. 92 scenarios pass in all.
 - [ ] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
+- [ ] `mat:autosidecar:: " notes/intro.md"` renders the sidecar doc ` notes/intro.md` and not `notes/intro.md` (finding 5 of the agent review of #380).
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
 - [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.

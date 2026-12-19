@@ -29,7 +29,7 @@ class AutoSidecar(SphinxDirective):
 
 `.. mat:autosidecar:: <path reference>` renders one sidecar doc where it stands. It has no content.
 
-- The argument is the **path reference** of the sidecar doc from the **project root** (`util/notes.rst`, `+demo/guide.md`). It may hold spaces. It is stripped and put in Unicode NFC, and nothing else is done to it: it is not looked up by the lookup order, not relative to the **current folder**, and a file name alone finds nothing.
+- The argument is the **path reference** of the sidecar doc from the **project root** (`util/notes.rst`, `+demo/guide.md`). It may hold spaces. It is stripped; a **quoted reference** is read with `naming.read_quoted` and keeps the white space between its quotes, and one that does not read, or has text after its closing quote, finds nothing. Then it is put in Unicode NFC, and nothing else is done to it: it is not looked up by the lookup order, not relative to the **current folder**, and a file name alone finds nothing.
 - It names the sidecar doc of `ProjectIndex.sidecars` whose reference has exactly this text. The text is compared with the references' texts and is not parsed, because no file type has a sidecar doc's suffix.
 - `run` calls `records.note_lookup(page)` first, found or not (CHF-34, ready): the page asked the index, so it is read again when a sidecar doc is added or removed. On `big-update` the directive noted a dependency on the path it did not find, which missed a sidecar doc that stopped being one.
 - Found: the result of `render(self.state, self.lineno, reference, no_title=...)`.
