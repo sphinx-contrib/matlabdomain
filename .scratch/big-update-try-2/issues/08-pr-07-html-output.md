@@ -34,7 +34,7 @@ Status: ready-for-agent
 **Acceptance criteria:**
 
 - [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
-- [ ] The files of an incremental build equal those of a clean build, byte for byte.
+- [ ] The files of an incremental build equal those of a clean build, byte for byte, with the same builder and settings. After a change of builder or of `html_file_suffix` in one output folder, the files with the marker equal a clean build's, and Sphinx's own files are not counted (finding 2 of the agent review of #380, third round).
 - [ ] A file in the way of a file the build would write is an error, and nothing is written over.
 - [ ] With `matlab_stable_urls` off, an HTML build removes every file an earlier build wrote for the stable addresses.
 - [ ] A `singlehtml` build writes no stable address and removes those of an earlier build, as a build with `matlab_stable_urls` off does; the user docs of `matlab_stable_urls` say that only `html` and `dirhtml` write them (finding 2 of the agent review of #380).

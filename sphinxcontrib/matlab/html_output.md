@@ -171,7 +171,7 @@ A path that the build is about to write is **in the way** when it is a symbolic 
 3. One `os.walk` of `<outdir>/mat/`, and `owned_files.remove_owned(<the files found>, MARKER, keep=<the files of this build, the themed chooser pages included>, root=outdir)`. So the address of an object that is gone is removed, and a file there without the marker stays.
 4. The inventory.
 
-**Without stable addresses** (`matlab_stable_urls = False`, CHF-32, ready). In an HTML run that writes none, `finished` gives `remove_owned` every file below `<outdir>/mat/`, `<outdir>/404.html` and `<outdir>/_static/mat_urls.js`, with `MARKER` and `root=outdir`. The output then equals that of a clean build. On `big-update` only `mat/choosers.json` was removed, and a site copied from the folder served the old redirect files.
+**Without stable addresses** (`matlab_stable_urls = False`, CHF-32, ready). In an HTML run that writes none, `finished` gives `remove_owned` every file below `<outdir>/mat/`, `<outdir>/404.html` and `<outdir>/_static/mat_urls.js`, with `MARKER` and `root=outdir`. Then no file in the output folder carries `MARKER`, as after a clean build. Sphinx's own files, such as the pages of an earlier builder, are Sphinx's and stay. On `big-update` only `mat/choosers.json` was removed, and a site copied from the folder served the old redirect files.
 
 `finished` does nothing when the build ended with an exception.
 
@@ -205,7 +205,7 @@ Sphinx never removes the HTML of a page it no longer builds. In an HTML run, `up
 - It writes over, renames and removes only a file that carries `MARKER`, with two exceptions that are stated above: `objects.inv`, and the HTML and source copy of an API page that is gone. It never writes through a symbolic link.
 - Every file it writes carries `MARKER`, so a later build finds it.
 - After a build with stable addresses, the files below `mat/` that carry the marker are exactly those of this build. After an HTML build without them, no file in the output folder carries the marker.
-- The files of an incremental build equal those of a clean build of the same sources, byte for byte.
+- The files of an incremental build equal those of a clean build of the same sources, byte for byte, with the same builder and settings. After the builder or `html_file_suffix` changed in one output folder, only the files that carry `MARKER` are those of a clean build: the files of the table, and none when the build writes no stable addresses. Sphinx's own files from the earlier build, such as its pages, are Sphinx's to keep or remove.
 - A chooser page exists exactly for the names that `domain.name_objects` gives two or more objects, which is where `domain` links to one.
 - `ref_addresses` and `name_addresses` are called with the whole set, and with the same set in every callback of a build.
 - A file that is not changed is not written, so its time stamp stays.
