@@ -278,7 +278,7 @@ On failure it prints the rows to paste. Checks 1 to 3 run now; check 4 starts fo
 
 ## The import contract
 
-The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcontrib.matlab`. The layers contract uses `containers` and `exhaustive`, so a module in no layer fails, and it has no `ignore_imports`. Seven other contracts state these rules:
+The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcontrib.matlab`. The layers contract uses `containers` and `exhaustive`, so a module in no layer fails, and it has no `ignored_imports`. Seven other contracts state these rules:
 
 - Only the list of file types names a file type. The one other module that may is a file type's page module, which imports its own; no page module ships in 1.0, so that exception matches nothing yet and does not count as unused.
 - File types do not import each other.

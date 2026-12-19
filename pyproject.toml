@@ -28,7 +28,7 @@ test = [
     "pytest-randomly>=3.15",
     # tests/test_architecture.py reads the import graph that import-linter
     # checks; `uv run lint-imports` runs the contracts.
-    "import-linter>=2.17",
+    "import-linter>=2.18",
     # tests/test_wheel.py builds a wheel without build isolation.
     "setuptools>=77",
     "setuptools-scm>=8"
@@ -153,7 +153,7 @@ type = "layers"
 [[tool.importlinter.contracts]]
 allow_indirect_imports = true
 forbidden_modules = ["tree_sitter", "tree_sitter_matlab"]
-ignore_imports = [
+ignored_imports = [
     "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter",
     "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter_matlab"
 ]
@@ -189,19 +189,19 @@ forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
 # A file type's page module imports its own file type; check 4 of
 # tests/test_architecture.py (the Imports line of its spec) keeps it to its
 # own. No page module ships in 1.0, so the second line matches nothing yet.
-ignore_imports = [
+ignored_imports = [
     "sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**",
     "sphinxcontrib.matlab.filetype_pages.* -> sphinxcontrib.matlab.filetypes.**"
 ]
 name = "Only the list of file types names a file type"
 source_modules = ["sphinxcontrib.matlab.*"]
 type = "forbidden"
-unmatched_ignore_imports_alerting = "none"
+unmatched_ignored_imports_alerting = "none"
 
 [[tool.importlinter.contracts]]
 allow_indirect_imports = true
 forbidden_modules = ["subprocess"]
-# ignore_imports arrives with quickstart.write ("What waits" in
+# ignored_imports arrives with quickstart.write ("What waits" in
 # .scratch/big-update-try-2/module-map-notes.md).
 name = "Only quickstart.write runs other programs"
 source_modules = ["sphinxcontrib.matlab"]
