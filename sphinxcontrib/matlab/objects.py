@@ -1,0 +1,414 @@
+"""``objects``: the parse stage.
+
+A file's parsed object, on first request. An `ObjectStore` asks the file's
+file type to parse it, through the guard of `filetype`, and keeps the result
+for the build, in this process. It also does what needs more than one file:
+it puts the method files of a class folder into their class, finds a member
+by its path reference, and finds the base classes of a class and the members
+the class inherits from them.
+
+The module hides when a file is parsed and how often. It reads no file
+itself, writes nothing, and keeps nothing between builds.
+"""
+
+from collections.abc import Collection
+from dataclasses import dataclass, replace
+
+from sphinxcontrib.matlab.filetype import Failed, FileTypes, parse_file
+from sphinxcontrib.matlab.index import FileRecord, ProjectIndex
+from sphinxcontrib.matlab.model import (
+    METHOD,
+    STATIC_METHOD,
+    Attributes,
+    ClassObject,
+    EnumerationMember,
+    Event,
+    FunctionObject,
+    Method,
+    Object,
+    ProjectWarning,
+    access,
+)
+from sphinxcontrib.matlab.naming import PathReference, is_member_key
+
+
+@dataclass(frozen=True)
+class Loaded:
+    """The object of a project file, with what came with its parse.
+
+    Attributes
+    ----------
+    object : Object or None
+        The object; `None` exactly when the file has no classification.
+    warnings : tuple of ProjectWarning
+        The parse-stage warnings of every file in `files`, in that order, and
+        after them, for a class, those of putting its method files in.
+    files : tuple of PathReference
+        The files the object was made from, the file itself first.
+    """
+
+    object: Object | None
+    warnings: tuple[ProjectWarning, ...] = ()
+    files: tuple[PathReference, ...] = ()
+
+
+@dataclass(frozen=True)
+class Base:
+    """One base class of a class.
+
+    Attributes
+    ----------
+    name : str
+        The name after ``<``, as written.
+    reference : PathReference or None
+        The file of the project that defines the class; `None` when the
+        lookup of the name finds no class of the project, or several.
+    """
+
+    name: str
+    reference: PathReference | None = None
+
+
+@dataclass(frozen=True)
+class Inherited:
+    """A member that a class inherits.
+
+    Attributes
+    ----------
+    member : Object
+        The member, as its own class declares it.
+    owner : PathReference
+        The file of the class that declares it.
+    """
+
+    member: Object
+    owner: PathReference
+
+
+@dataclass(frozen=True)
+class Inheritance:
+    """What a class inherits from the project classes among its bases.
+
+    Attributes
+    ----------
+    members : tuple of Inherited
+        The inherited members, in the order the bases were walked.
+    classes : tuple of PathReference
+        The files of the base classes that were walked, in order.
+    """
+
+    members: tuple[Inherited, ...] = ()
+    classes: tuple[PathReference, ...] = ()
+
+
+class ObjectStore:
+    """The parsed objects of one build, in one process.
+
+    A file is parsed at most once, however it is reached. Each file is parsed
+    with the read settings it was classified with, those of the index.
+
+    Parameters
+    ----------
+    index : ProjectIndex
+        The index of the build.
+    file_types : FileTypes
+        The file types the index was built with.
+    """
+
+    def __init__(self, index: ProjectIndex, file_types: FileTypes) -> None:
+        self._index = index
+        self._file_types = file_types
+        self._loaded: dict[PathReference, Loaded] = {}
+        self._class_types = tuple(
+            object_type
+            for object_type in file_types.object_types()
+            if object_type.object_class is not None
+            and issubclass(object_type.object_class, ClassObject)
+        )
+
+    def get(self, reference: PathReference) -> Loaded:
+        """Return the object of a project file, parsing it on first request.
+
+        The class file of a class folder gets the method files of the folder
+        among its members. A later request returns the same `Loaded` and
+        reads nothing.
+
+        Parameters
+        ----------
+        reference : PathReference
+            The reference of a file record of the index.
+
+        Returns
+        -------
+        Loaded
+            The object, its warnings and the files it was made from. A file
+            that cannot be read or parsed gives the object without content
+            and one warning.
+
+        Raises
+        ------
+        KeyError
+            When the reference is no file of the index.
+        ValueError
+            When no file type of the store takes the file: the store was not
+            given the file types the index was built with.
+        """
+        loaded = self._loaded.get(reference)
+        if loaded is not None:
+            return loaded
+        record = self._index.files.get(reference)
+        if record is None:
+            raise KeyError(str(reference))
+        loaded = self._parse(record)
+        parsed = loaded.object
+        folder = self._index.folders[reference.folder]
+        if isinstance(parsed, ClassObject) and folder.class_file == reference:
+            loaded = self._with_method_files(record, parsed, loaded.warnings)
+        # Kept only once it is whole: a call that raised keeps nothing.
+        self._loaded[reference] = loaded
+        return loaded
+
+    def member(self, reference: PathReference) -> Object | None:
+        """Return the member that a member reference names.
+
+        Parameters
+        ----------
+        reference : PathReference
+            A member reference.
+
+        Returns
+        -------
+        Object or None
+            The member of the file's object whose key is the reference's,
+            compared exactly; `None` when the index has no such file, the
+            file has no classification, or its object has no such member.
+
+        Raises
+        ------
+        ValueError
+            When the reference has no member key.
+        """
+        key, file = reference.member, reference.parent
+        if key is None or file is None:
+            raise ValueError(f"{reference} names no member.")
+        if file not in self._index.files:
+            return None
+        return next(
+            (member for member in self._members(file) if member.key == key), None
+        )
+
+    def bases(self, class_reference: PathReference) -> tuple[Base, ...]:
+        """Return the base classes of a class, in the order it names them.
+
+        Parameters
+        ----------
+        class_reference : PathReference
+            The reference of a file record of the index.
+
+        Returns
+        -------
+        tuple of Base
+            One for each name after ``<``; none for an object that is no
+            class. A base has the file that the name finds from the folder of
+            the class, among the object types of classes.
+
+        Raises
+        ------
+        KeyError
+            When the reference is no file of the index.
+        """
+        parsed = self.get(class_reference).object
+        if not isinstance(parsed, ClassObject):
+            return ()
+        folder = class_reference.folder
+        found = (
+            self._index.find_file(name, folder, self._class_types, self._file_types)
+            for name in parsed.superclasses
+        )
+        return tuple(
+            Base(name, None if record is None else record.reference)
+            for name, record in zip(parsed.superclasses, found, strict=True)
+        )
+
+    def inherited(
+        self, class_reference: PathReference, stop: Collection[str] = ()
+    ) -> Inheritance:
+        """Return the members a class inherits from the project's classes.
+
+        The bases are walked depth-first, left to right: a base, then its
+        bases, then the next base. Each class is walked once. A base gives its
+        members whose key is not yet taken, so the first owner of a key wins;
+        the keys of the class's own members are taken first. A constructor, an
+        enumeration member and a private member are not inherited.
+
+        Parameters
+        ----------
+        class_reference : PathReference
+            The reference of a file record of the index.
+        stop : collection of str
+            A base whose file's stem or whose MATLAB name is among these is
+            not walked, nor its bases through it. One `str` is one name.
+
+        Returns
+        -------
+        Inheritance
+            The inherited members, each with the file of the class that
+            declares it, and the base classes that were walked.
+
+        Raises
+        ------
+        KeyError
+            When the reference is no file of the index.
+        """
+        if isinstance(stop, str):
+            stop = (stop,)
+        taken = {member.key for member in self._members(class_reference)}
+        walked = {class_reference}
+        members: list[Inherited] = []
+        classes: list[PathReference] = []
+        stack = [*reversed(self.bases(class_reference))]
+        while stack:
+            reference = stack.pop().reference
+            if (
+                reference is None
+                or reference in walked
+                or self._stopped(reference, stop)
+            ):
+                continue
+            walked.add(reference)
+            classes.append(reference)
+            for member in self._members(reference):
+                if (
+                    member.key in taken
+                    or member.key == reference.stem
+                    or isinstance(member, EnumerationMember)
+                    or access(member).level == "private"
+                ):
+                    continue
+                taken.add(member.key)
+                members.append(Inherited(member, reference))
+            stack.extend(reversed(self.bases(reference)))
+        return Inheritance(tuple(members), tuple(classes))
+
+    def _members(self, reference: PathReference) -> tuple[Object, ...]:
+        """Return the members of a file's object; none without an object."""
+        parsed = self.get(reference).object
+        return () if parsed is None else parsed.members
+
+    def _stopped(self, reference: PathReference, stop: Collection[str]) -> bool:
+        """Whether ``stop`` names the class of a file: its stem or MATLAB name."""
+        return (
+            reference.stem in stop or self._index.files[reference].matlab_name in stop
+        )
+
+    def _method_file(self, record: FileRecord) -> Loaded:
+        """Return the object of a method file, parsing it on first request."""
+        loaded = self._loaded.get(record.reference)
+        if loaded is None:
+            loaded = self._loaded[record.reference] = self._parse(record)
+        return loaded
+
+    def _parse(self, record: FileRecord) -> Loaded:
+        """Return the object of one file alone, from its file type's parse."""
+        reference = record.reference
+        if record.object_type is None:
+            return Loaded(None, (), (reference,))
+        file_type = self._file_types.for_file(reference.file or "")
+        if file_type is None:
+            raise ValueError(
+                f"No file type of the store takes {reference}; a store needs the "
+                "file types its index was built with."
+            )
+        result = parse_file(
+            file_type,
+            record.project_file(),
+            record.classified(self._file_types),
+            self._index.settings.read_settings(file_type),
+        )
+        if isinstance(result, Failed):
+            empty = self._file_types.object_type(record.object_type).empty()
+            return Loaded(empty, (result.warning,), (reference,))
+        return Loaded(result.object, result.warnings, (reference,))
+
+    def _with_method_files(
+        self,
+        record: FileRecord,
+        parsed: ClassObject,
+        warnings: tuple[ProjectWarning, ...],
+    ) -> Loaded:
+        """Return the class of a class folder with its method files put in.
+
+        A method file follows the members of the ``classdef`` file. One with
+        the key of such a member joins no class: the member stays, and an
+        event or an enumeration member gets one warning, as MATLAB refuses
+        that class.
+        """
+        reference = record.reference
+        declared = {
+            declaration.name: declaration.attributes
+            for declaration in parsed.declarations
+        }
+        members: dict[str, Object] = {member.key: member for member in parsed.members}
+        files = [reference]
+        parse_warnings = [*warnings]
+        clashes: list[ProjectWarning] = []
+        stems: set[str] = set()
+        for method_record in self._index.files_in(reference.folder):
+            key = method_record.reference.stem or ""
+            # A stem with white space at an end is no member key, so the file
+            # cannot be a member: it stays the function of its own reference.
+            # Of two method files with one stem, the first is the method.
+            if (
+                method_record.method_of != reference
+                or not is_member_key(key)
+                or key in stems
+            ):
+                continue
+            declared_member = members.get(key)
+            if declared_member is not None:
+                stems.add(key)
+                # MATLAB keeps a property beside a method file of its name, and
+                # runs a method of the classdef file instead of the file.
+                if isinstance(declared_member, Event | EnumerationMember):
+                    clashes.append(
+                        _clash(record, declared_member, method_record.reference)
+                    )
+                continue
+            loaded = self._method_file(method_record)
+            function = loaded.object
+            if not isinstance(function, FunctionObject):
+                continue
+            attributes = declared.get(key, Attributes())
+            members[key] = Method(
+                object_type=(
+                    STATIC_METHOD if attributes.get("Static") is True else METHOD
+                ),
+                key=key,
+                help_text=function.help_text,
+                help_line=function.help_line,
+                line=function.line,
+                signature=function.signature,
+                attributes=attributes,
+                file=method_record.reference,
+            )
+            stems.add(key)
+            files.append(method_record.reference)
+            parse_warnings.extend(loaded.warnings)
+        return Loaded(
+            replace(parsed, members=tuple(members.values())),
+            (*parse_warnings, *clashes),
+            tuple(files),
+        )
+
+
+def _clash(
+    record: FileRecord, member: Object, method_file: PathReference
+) -> ProjectWarning:
+    """Return the warning of a method file with the key of an event or enum member."""
+    at = "" if member.line is None else f" at line {member.line}"
+    message = (
+        f"{record.reference} declares '{member.key}'{at} and has the method file "
+        f"{method_file}, which MATLAB refuses; the method file is left out of "
+        "the class."
+    )
+    return ProjectWarning("invalid_matlab", message, record.path, member.line)
