@@ -265,7 +265,7 @@ flowchart TB
     folder_documenters -. "render" .-> documenters
 ```
 
-GitHub renders the `mermaid` block as it is; the docs build renders it with `sphinxcontrib-mermaid` and `myst-parser`.
+GitHub renders the `mermaid` block as it is.
 
 **The test checks the diagram; it does not generate it.** `tests/test_architecture.py` reads the layers contract in `pyproject.toml` and this diagram, and asserts:
 
