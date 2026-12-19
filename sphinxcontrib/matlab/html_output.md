@@ -45,12 +45,12 @@ def callbacks() -> Callbacks: ...
 
 ### Which build does what
 
-| Part                                                                              | Runs in                                                                                                                                           |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the pages to write again                                                          | every build, with every builder                                                                                                                   |
-| removing the HTML of API pages that are gone                                      | an HTML run: `config.Run.HTML in config.runs_of(builder)`                                                                                         |
-| the stable addresses: every file of the table below, the inventory, the "¶" links | a build with `domain.writes_stable_addresses(builder)`: an HTML run with `matlab_stable_urls` true, with `html` or `dirhtml` but not `singlehtml` |
-| removing the stable address files of an earlier build                             | an HTML run without stable addresses                                                                                                              |
+| Part                                                                              | Runs in                                                                                                                                      |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| the pages to write again                                                          | every build, with every builder                                                                                                              |
+| removing the HTML of API pages that are gone                                      | an HTML run: `config.Run.HTML in config.runs_of(builder)`                                                                                    |
+| the stable addresses: every file of the table below, the inventory, the "¶" links | a build with `domain.writes_stable_addresses(builder)`: an HTML run with `matlab_stable_urls` true, by the builder named `html` or `dirhtml` |
+| removing the stable address files of an earlier build                             | an HTML run without stable addresses                                                                                                         |
 
 Everything is written below `builder.outdir`. The module writes nowhere else.
 
