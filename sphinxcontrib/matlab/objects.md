@@ -81,11 +81,12 @@ The object of a project file. `reference` is the reference of a `FileRecord` of 
 
 A method whose key no member of the class has follows the members of the `classdef` file. When a member already has the key (a method with a body, an abstract signature, a property, an event or an enumeration member), the class is not valid MATLAB: MATLAB refuses a class that uses one name for two members (checked in R2026b). The method file then takes that member's place, the member is left out, and the class gets one `mat.invalid_matlab` warning (see Errors and warnings). The result is a new `ClassObject`; `files` holds the class file and then the method files, and `warnings` those of all of them. A class whose parse failed is the empty `ClassObject`, and gets its method files too. A method file whose parse failed gives a method without content, with the attributes of its declaration.
 
-Three method files are put into no class. Each stays the function that `get` gives for its own reference, is not in `files` of the class, and gets no warning here:
+Two method files are put into no class. Each stays the function that `get` gives for its own reference, is not parsed for the class, is not in `files` of the class, and gets no warning here:
 
 - A file whose stem is no member key (`naming.is_member_key`): `@Box/trail .m`, whose stem ends with a space. No reference can name it as a member. The index stage has reported it with `mat.not_callable`.
 - The second of two method files with one stem, which two file types can give (`run.m` and `run.toy`). The first in walk order is the method.
-- A record with `method_of` whose object is no `FunctionObject`. `index` gives `method_of` only to a function, so this is a stored index that does not fit the file types; the store does not rely on it.
+
+A record with `method_of` whose object is no `FunctionObject` is left out of the class too. `index` gives `method_of` only to a function, so only an index made by hand has such a record; the store does not rely on the index for it.
 
 `get` of a method file returns that file's own object, a `FunctionObject`, as its classification says. The method is a member of the class: its reference is `record.method_of.with_member(stem, separator)`. On `big-update` the file's reference gave the method object, with a link back to its class; here an object is always of the object class of its file's classification and knows no owner (`model.md`).
 
@@ -99,7 +100,7 @@ The caller gets the warnings and the files with `get(reference.parent)`, which r
 
 Both take the reference of a file record of the index, and raise the `KeyError` of `get` for any other.
 
-`bases`: the base classes of a class, one `Base` for each name in `ClassObject.superclasses`, in that order. `reference` is the file that `index.find_file` finds for the name, from the folder of the class, among the object types whose object class is `model.ClassObject` or derived from it: the lookup order of ADR 0004. It is `None` when the project has no such class (`handle`, a class of another project) or more than one. A reference whose object is no `ClassObject` has no bases.
+`bases`: the base classes of a class, one `Base` for each name in `ClassObject.superclasses`, in that order. `reference` is the file that `index.find_file` finds for the name, from the folder of the class, among the object types whose object class is `model.ClassObject` or derived from it: the lookup order of ADR 0004. It is `None` when that lookup finds no class of the project (`handle`, a class of another project) or several. A reference whose object is no `ClassObject` has no bases.
 
 `inherited`: the members a class inherits from the project classes among its bases, each with the reference of the class that declares it (decision 25).
 
@@ -107,7 +108,7 @@ Both take the reference of a file record of the index, and raise the `KeyError` 
 - The bases are walked depth-first, left to right as `superclasses` lists them: a base, then its bases, then the next base. The walk uses an explicit stack.
 - A base gives its members whose key is not yet taken, in their order. The first owner of a key wins.
 - Not inherited: the constructor (the member whose key is the stem of the base's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`. Such a member does not take its key: a later base's member of that key is inherited.
-- A base is not walked, nor its bases through it, when `stop` holds the stem of its file or its MATLAB name (`FileRecord.matlab_name`), or when its reference is `None`.
+- A base is not walked, nor its bases through it, when `stop` holds the stem of its file or its MATLAB name (`FileRecord.matlab_name`), or when its reference is `None`. A `stop` that is one `str` is one name.
 - Each class is walked once, the class itself included, so a diamond and a cycle of base classes end.
 - `Inheritance.classes`: the base classes that were walked, in order. The caller notes the files of each as rendered (`get(c).files`), so the page is read again when a base class changes.
 
@@ -128,13 +129,13 @@ The class documenter calls `inherited` only with `:inherited-members:` and `matl
 
 ## Errors and warnings
 
-| Condition                                                                 | Type         | Message                                                                                               |
-| ------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| `get`, `bases` or `inherited` of a reference that is no file of the index | `KeyError`   | the text of the reference                                                                             |
-| `get` of a file that no file type of the store takes                      | `ValueError` | `No file type of the store takes <reference>; a store needs the file types its index was built with.` |
-| `member` of a reference that has no member key                            | `ValueError` | `<reference> names no member.`                                                                        |
+| Condition                                                                  | Type         | Message                                                                                               |
+| -------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| `get`, `bases` or `inherited` of a reference that is no file of the index  | `KeyError`   | the text of the reference                                                                             |
+| `get` of a file with a classification that no file type of the store takes | `ValueError` | `No file type of the store takes <reference>; a store needs the file types its index was built with.` |
+| `member` of a reference that has no member key                             | `ValueError` | `<reference> names no member.`                                                                        |
 
-A store that was given other file types than its index was built with also raises the `KeyError` of `FileRecord.classified`, for an object type that none of them declares.
+A store that was given other file types than its index was built with also raises the `KeyError` of `FileRecord.classified`, for an object type that none of them declares. A `get` that raises keeps nothing: the next request for the reference raises again.
 
 One warning is the module's own, as `model.ProjectWarning` in `Loaded.warnings` of the class:
 

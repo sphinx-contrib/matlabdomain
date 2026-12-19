@@ -93,9 +93,9 @@ class Kit(Toy):
         if file.reference.stem == "unread":
             raise PermissionError(errno.EACCES, DENIED)
         first = file.path.read_text(encoding="utf-8").splitlines()[0]
-        kinds = {"function": FUNCTION, "class": CLASS}
-        if first in kinds:
-            return Classified(kinds[first])
+        first_lines = {"function": FUNCTION, "class": CLASS}
+        if first in first_lines:
+            return Classified(first_lines[first])
         return super().classify(file, settings)
 
     def name(
@@ -216,6 +216,9 @@ BOX = classdef(
     "methods (Access = private)",
     "tidy(box)",
     "end",
+    "methods (Static = false)",
+    "plain(box)",
+    "end",
 )
 PROJECT = {
     "f.m": m("function f(x)", "% F Help of f.", "end"),
@@ -227,6 +230,7 @@ PROJECT = {
     "@Box/extra.m": m("function extra(box)", "end"),
     "@Box/make.m": m("function made = make(n)", "% MAKE Make boxes.", "end"),
     "@Box/open.m": m("function open(box, how)", "% OPEN Open the box.", "end"),
+    "@Box/plain.m": m("function plain(box)", "end"),
     "@Box/tidy.m": m("function tidy(box)", "end"),
     "@Box/trail .m": m("function trail(box)", "end"),
     "@Box/private/helper.m": m("function helper(box)", "end"),
@@ -234,6 +238,8 @@ PROJECT = {
     "@Duo/run.m": m("function run(duo)", "end"),
     "@Duo/run.toy": "function\n",
     "@Kit/Kit.toy": "class\n-open\n-size\n",
+    "@Mix/Mix.m": classdef("Mix"),
+    "@Mix/run.toy": "function\n",
     "@Kit/open.toy": "function\n",
     "@Kit/part.toy": "gadget\n",
     "@OldStyle/display.m": m("function display(obj)", "end"),
@@ -248,6 +254,7 @@ BOX_FILES = [
     "@Box/extra.m",
     "@Box/make.m",
     "@Box/open.m",
+    "@Box/plain.m",
     "@Box/tidy.m",
 ]
 
@@ -374,14 +381,63 @@ def test_a_file_is_parsed_with_the_read_settings_of_the_index(tmp_path, own, col
     assert gadget.colour == colour
 
 
-def test_a_store_needs_the_file_types_of_its_index(project):
-    store = ObjectStore(project.index, FileTypes([MFileType()]))
-    with pytest.raises(ValueError, match="No file type of the store takes g") as raised:
-        store.get(ref("gadgets/g.toy"))
-    assert str(raised.value) == (
+class Bare(Toy):
+    """The made-up file type without its gadgets."""
+
+    object_types = (FUNCTION,)
+
+
+# Each row: the file types of a store that are not those of its index, a file,
+# and the error of each request for it.
+OTHER_FILE_TYPES = [
+    (
+        "no-file-type-takes-the-file",
+        lambda: [MFileType()],
+        "gadgets/g.toy",
+        ValueError,
         "No file type of the store takes gadgets/g.toy; a store needs the file "
-        "types its index was built with."
-    )
+        "types its index was built with.",
+    ),
+    # A class whose method file cannot be parsed is not kept without it.
+    (
+        "no-file-type-takes-a-method-file",
+        lambda: [MFileType()],
+        "@Kit/Kit.toy",
+        ValueError,
+        "No file type of the store takes @Kit/Kit.toy; a store needs the file "
+        "types its index was built with.",
+    ),
+    (
+        "a-method-file-of-an-m-class",
+        lambda: [MFileType()],
+        "@Mix/Mix.m",
+        ValueError,
+        "No file type of the store takes @Mix/run.toy; a store needs the file "
+        "types its index was built with.",
+    ),
+    # `FileRecord.classified` raises for an object type that none declares.
+    (
+        "no-file-type-declares-the-object-type",
+        lambda: [MFileType(), Bare()],
+        "gadgets/g.toy",
+        KeyError,
+        "'gadget'",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("file_types", "file", "error", "message"),
+    [pytest.param(*row[1:], id=row[0]) for row in OTHER_FILE_TYPES],
+)
+def test_a_store_needs_the_file_types_of_its_index(
+    project, file_types, file, error, message
+):
+    store = ObjectStore(project.index, FileTypes(file_types()))
+    for _ in range(2):
+        with pytest.raises(error) as raised:
+            store.get(ref(file))
+        assert str(raised.value) == message
 
 
 def test_two_stores_share_nothing(project):
@@ -403,6 +459,8 @@ METHOD_FILES = [
     ("extra", METHOD, Attributes()),
     ("make", STATIC_METHOD, STATIC),
     ("open", METHOD, Attributes()),
+    # Static = false: the attribute is given, and the method is not static.
+    ("plain", METHOD, Attributes((("Static", False),))),
     ("tidy", METHOD, PRIVATE),
 ]
 
@@ -411,7 +469,16 @@ def test_the_method_files_follow_the_members_of_the_classdef_file(project):
     """CH-CLASS-06: the files of ``private/`` are not among the methods."""
     loaded = project.get("@Box/Box.m")
     assert isinstance(loaded.object, ClassObject)
-    assert keys(loaded) == ["size", "Box", "bad", "extra", "make", "open", "tidy"]
+    assert keys(loaded) == [
+        "size",
+        "Box",
+        "bad",
+        "extra",
+        "make",
+        "open",
+        "plain",
+        "tidy",
+    ]
     assert texts(loaded.files) == BOX_FILES
     assert loaded.warnings == project.get("@Box/bad.m").warnings
     assert [warning.message for warning in loaded.warnings] == [
@@ -451,27 +518,31 @@ def test_a_method_has_the_help_text_the_signature_and_the_lines_of_its_file(proj
     assert [argument.name for argument in method.signature.inputs] == ["box", "how"]
 
 
+# Each row: a file, its own object type, and the class file of its folder.
 NOT_PUT_IN = [
     # A stem with white space at an end is no member key.
-    pytest.param("@Box/trail .m", "@Box/Box.m", id="stem-is-no-member-key"),
-    pytest.param("@Box/private/helper.m", "@Box/Box.m", id="private-folder"),
+    ("stem-is-no-member-key", "@Box/trail .m", FUNCTION, "@Box/Box.m"),
+    ("private-folder", "@Box/private/helper.m", FUNCTION, "@Box/Box.m"),
     # CHF-11, CH-NAMES-08, CH-FAULT-01: a class folder without a classdef.
-    pytest.param("@OldStyle/display.m", None, id="no-class-file"),
+    ("no-class-file", "@OldStyle/display.m", FUNCTION, None),
     # CH-ANCHORS-08: the file Odd.m.m is reached by its record's reference.
-    pytest.param("Odd.m.m", "Odd.m", id="reads-as-a-member"),
+    ("reads-as-a-member", "Odd.m.m", FUNCTION, "Odd.m"),
     # Of two method files with one stem, the first in walk order is the method.
-    pytest.param("@Duo/run.toy", "@Duo/Duo.m", id="second-of-one-stem"),
-    pytest.param("@Kit/part.toy", "@Kit/Kit.toy", id="not-a-function"),
+    ("second-of-one-stem", "@Duo/run.toy", FUNCTION, "@Duo/Duo.m"),
+    ("not-a-function", "@Kit/part.toy", GADGET, "@Kit/Kit.toy"),
 ]
 
 
-@pytest.mark.parametrize(("file", "class_file"), NOT_PUT_IN)
+@pytest.mark.parametrize(
+    ("file", "object_type", "class_file"),
+    [pytest.param(*row[1:], id=row[0]) for row in NOT_PUT_IN],
+)
 def test_a_file_that_is_no_method_file_stays_an_object_of_its_own(
-    project, file, class_file
+    project, file, object_type, class_file
 ):
     loaded = project.get(file)
     assert loaded.object is not None
-    assert loaded.object.object_type in (FUNCTION, GADGET)
+    assert loaded.object.object_type == object_type
     assert loaded.files == (ref(file),)
     if class_file is not None:
         assert ref(file) not in project.get(class_file).files
@@ -486,6 +557,8 @@ def test_the_first_of_two_method_files_with_one_stem_is_the_method(project):
     loaded = project.get("@Duo/Duo.m")
     assert texts(loaded.files) == ["@Duo/Duo.m", "@Duo/run.m"]
     assert loaded.warnings == ()
+    # The second is not parsed for its class: its stem tells.
+    assert project.parsed == ["@Duo/Duo.m", "@Duo/run.m"]
     (method,) = project.members("@Duo/Duo.m")
     assert isinstance(method, Method)
     assert (method.key, method.file) == ("run", ref("@Duo/run.m"))
@@ -620,7 +693,7 @@ def test_a_class_whose_parse_failed_gets_its_method_files_too(project):
     loaded = project.get("@Box/Box.m")
     assert isinstance(loaded.object, ClassObject)
     assert replace(loaded.object, members=()) == CLASS.empty()
-    assert keys(loaded) == ["bad", "extra", "make", "open", "tidy"]
+    assert keys(loaded) == ["bad", "extra", "make", "open", "plain", "tidy"]
     assert texts(loaded.files) == BOX_FILES
     assert [warning.message for warning in loaded.warnings] == [
         f"@Box/Box.m cannot be parsed (RuntimeError: no parse); {WITHOUT_CONTENT}",
@@ -726,6 +799,9 @@ HIERARCHY = {
         "Colour",
         *properties("code", attributes=" (SetAccess = private)"),
         *properties("unseen", attributes=" (GetAccess = private)"),
+        *properties("guarded", attributes=" (Access = protected)"),
+        *properties("tucked", attributes=" (Hidden)"),
+        *properties("lent", attributes=" (Access = ?Shade)"),
         "methods (Access = private)",
         "function mix(obj)",
         "end",
@@ -748,6 +824,12 @@ HIERARCHY = {
     "@Box/Box.m": classdef("Box", "methods", "function box = Box()", "end", "end"),
     "@Box/open.m": PROJECT["@Box/open.m"],
     "Sub.m": classdef("Sub < Box"),
+    "MA.m": classdef("MA", *properties("ma")),
+    "MB.m": classdef("MB", *properties("mb")),
+    "Mid.m": classdef("Mid < MA & MB", *properties("mid")),
+    "Deep.m": classdef("Deep < Mid"),
+    "fnbase.m": m("function fnbase()", "end"),
+    "UsesFunction.m": classdef("UsesFunction < fnbase"),
     "f.m": PROJECT["f.m"],
     "none.toy": "no gadget\n",
 }
@@ -769,6 +851,8 @@ BASES = [
     # Two files define Twin; from the folder of one of them, that one is found.
     ("UsesTwin.m", [("Twin", None)]),
     ("one/UsesNear.m", [("Twin", "one/Twin.m")]),
+    # Only a class is a base: the function fnbase.m is not found.
+    ("UsesFunction.m", [("fnbase", None)]),
     ("A.m", []),
     ("f.m", []),
     ("none.toy", []),
@@ -804,8 +888,18 @@ INHERITED = [
         "private-and-enumeration",
         "Shade.m",
         (),
-        [("code", "Colour.m"), ("Changed", "Colour.m")],
+        # Only a private member is left out: not a protected one, a hidden
+        # one or one that a list of classes may use.
+        [(key, "Colour.m") for key in ("code", "guarded", "tucked", "lent", "Changed")],
         ["Colour.m"],
+    ),
+    # Left to right below the first level too: MA before MB.
+    (
+        "two-bases-of-a-base",
+        "Deep.m",
+        (),
+        [("mid", "Mid.m"), ("ma", "MA.m"), ("mb", "MB.m")],
+        ["Mid.m", "MA.m", "MB.m"],
     ),
     ("stop-by-stem", "Bottom.m", ["Left"], [*RIGHT, *TOP], ["Right.m", "+zoo/Top.m"]),
     (
@@ -823,6 +917,9 @@ INHERITED = [
         ["Left.m", "Right.m"],
     ),
     ("stop-all", "Bottom.m", frozenset({"Left", "Right"}), [], []),
+    # One str is one name, not its characters: B is not in "AB".
+    ("stop-is-one-name", "C.m", "AB", [("b1", "B.m"), ("a1", "A.m")], ["B.m", "A.m"]),
+    ("stop-one-name", "C.m", "B", [], []),
     ("two-files-define-the-base", "UsesTwin.m", (), [], []),
     ("the-near-one", "one/UsesNear.m", (), [("t", "one/Twin.m")], ["one/Twin.m"]),
     ("method-file", "Sub.m", (), [("open", "@Box/Box.m")], ["@Box/Box.m"]),

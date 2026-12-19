@@ -61,7 +61,7 @@ class Base:
         The name after ``<``, as written.
     reference : PathReference or None
         The file of the project that defines the class; `None` when the
-        project has no such class, or more than one.
+        lookup of the name finds no class of the project, or several.
     """
 
     name: str
@@ -158,12 +158,13 @@ class ObjectStore:
         record = self._index.files.get(reference)
         if record is None:
             raise KeyError(str(reference))
-        loaded = self._own(record)
+        loaded = self._parse(record)
         parsed = loaded.object
         folder = self._index.folders[reference.folder]
         if isinstance(parsed, ClassObject) and folder.class_file == reference:
             loaded = self._with_method_files(record, parsed, loaded.warnings)
-            self._loaded[reference] = loaded
+        # Kept only once it is whole: a call that raised keeps nothing.
+        self._loaded[reference] = loaded
         return loaded
 
     def member(self, reference: PathReference) -> Object | None:
@@ -245,7 +246,7 @@ class ObjectStore:
             The reference of a file record of the index.
         stop : collection of str
             A base whose file's stem or whose MATLAB name is among these is
-            not walked, nor its bases through it.
+            not walked, nor its bases through it. One `str` is one name.
 
         Returns
         -------
@@ -258,6 +259,8 @@ class ObjectStore:
         KeyError
             When the reference is no file of the index.
         """
+        if isinstance(stop, str):
+            stop = (stop,)
         taken = {member.key for member in self._members(class_reference)}
         walked = {class_reference}
         members: list[Inherited] = []
@@ -297,8 +300,8 @@ class ObjectStore:
             reference.stem in stop or self._index.files[reference].matlab_name in stop
         )
 
-    def _own(self, record: FileRecord) -> Loaded:
-        """Return the object of one file alone, parsing it on first request."""
+    def _method_file(self, record: FileRecord) -> Loaded:
+        """Return the object of a method file, parsing it on first request."""
         loaded = self._loaded.get(record.reference)
         if loaded is None:
             loaded = self._loaded[record.reference] = self._parse(record)
@@ -352,13 +355,13 @@ class ObjectStore:
             # cannot be a member: it stays the function of its own reference.
             if method_record.method_of != reference or not is_member_key(key):
                 continue
-            loaded = self._own(method_record)
-            function = loaded.object
             replaced = members.get(key)
             # Of two method files with one stem, the first is the method.
-            if not isinstance(function, FunctionObject) or (
-                isinstance(replaced, Method) and replaced.file is not None
-            ):
+            if isinstance(replaced, Method) and replaced.file is not None:
+                continue
+            loaded = self._method_file(method_record)
+            function = loaded.object
+            if not isinstance(function, FunctionObject):
                 continue
             attributes = declared.get(key, Attributes())
             members[key] = Method(
