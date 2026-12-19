@@ -23,7 +23,7 @@ A path reference is the identity of every object: its path from the project root
 
 1. **It is parsed.** `parse_reference` finds the file `ClassBar.m`, the folders `target` and `+package` before it, and the member key `myMethod` after the separator.
 2. **It is placed.** `placement` says that `target` is a plain folder and `+package` a namespace folder.
-3. **It is named.** The plain folder `target` ends the namespace run, so `matlab_name` gives the file `package.ClassBar`. `member_name` gives the member `package.ClassBar.myMethod`.
+3. **It is named.** The name takes the unbroken row of namespace folders right above the file, here `+package`; the plain folder `target` ends that row (its **run**, see Names). So `matlab_name` gives the file `package.ClassBar`, and `member_name` gives the member `package.ClassBar.myMethod`.
 4. **It is anchored.** `anchor` gives `mat-target/+package/ClassBar.m.myMethod`: every character of this text is kept.
 
 Every function gives the same result for the same arguments, and every dataclass is frozen, hashable, picklable and compares by value (Invariants).
@@ -140,9 +140,9 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
 `parse_reference` gives the reference that `text` is, or `None`. It is a rule about the text alone: it does not know which files exist. It puts the text in NFC, splits it at `/` into segments, and the first of these steps that applies decides:
 
 1. `./` is the root.
-2. A segment is the file's name, the first such from the left:
-   - the last segment, when an extension of the syntax stands in it after at least one character and is followed by the end of the text, or by its separator and at least one more character. The leftmost such place counts; at one place, the syntax's order.
-   - an earlier segment, when it ends with an extension, after at least one character, and the text after it starts with that extension's separator and goes on.
+2. A segment is the file's name. The segments are tried from the left, so an earlier segment wins over the last one:
+   - an earlier segment is the file's name when it ends with an extension of the syntax, after at least one character, and the text after it starts with that extension's separator and goes on;
+   - the last segment is the file's name when an extension stands in it after at least one character and is followed by the end of the text, or by its separator and at least one more character. In the last segment, the extension can start at any character but the first. The leftmost start that fits counts, and at one start the extensions are tried in the syntax's order.
 
    The segments before it are the folders. What follows the separator, to the end of the text, is the member key. So a key holds `/` only after a separator that starts with `/`. A key does not end with `/`: this step does not apply to a text that ends with `/`, which step 3 reads as a folder.
 
@@ -182,7 +182,7 @@ def resolve_relative(text: str, current_folder: PathReference) -> str | None: ..
 
 The result is `None` for an empty text and when a `../` goes above the project root.
 
-A lookup calls it with `ROOT` and then with the current folder, and gives each result to `parse_reference`: these are the first two steps of the lookup order (ADR 0004), before MATLAB names.
+The **lookup order** of ADR 0004, which `resolution` runs, reads a text in four steps: as a path reference from the project root, then where it stands (from the current folder), then as a MATLAB name, and last as a folder path. A lookup calls `resolve_relative` with `ROOT` for the first step and with the current folder for the second, and gives each result to `parse_reference`.
 
 | Text          | From     | Result      |
 | ------------- | -------- | ----------- |
@@ -239,9 +239,9 @@ Two terms, as this module uses them:
 - **White space** is every character for which Python's `str.isspace` is true. That includes U+00A0 NO-BREAK SPACE and U+3000 IDEOGRAPHIC SPACE, which a role makes a plain space and a directive strips at the ends (Sphinx 8.0 to 9.1 alike).
 - **A line break** is every character at which `str.splitlines` splits, as docutils does: `\n`, `\r`, U+000B, U+000C, U+001C to U+001E, U+0085, U+2028 and U+2029.
 
-Every line break is white space, and every one but U+2028 and U+2029 is a control character, so `walk` leaves out a name that holds one. The white space a name from disk can hold is then of Unicode category `Zs`, and each such name can be written in quotes on one line.
+Every line break is white space. `walk` leaves out a name that holds a control character (Unicode category `Cc`, every line break but U+2028 and U+2029 among them) or U+2028 or U+2029. So the only white space a name from disk can hold is of category `Zs`, such as U+0020, U+00A0 and U+3000, and every such name can be written in quotes on one line.
 
-`quote` gives `text`, or `"`, the text with each `"` written `""`, and `"`. It quotes when:
+`quote` gives `text` unchanged, or the text with each `"` doubled and a `"` added at each end. It quotes when:
 
 - a name in the text, a part between `/`, has white space at its start or end (as `walk`'s `mat.name_spacing` warning asks);
 - the text has two white-space characters in a row, or a white-space character other than U+0020 SPACE;
@@ -313,7 +313,9 @@ def visible_from(reference: PathReference) -> PathReference: ...
 - `PlacedFolder.name` is the name without its `+` or `@`; `text` is the name as it is on disk.
 - `last`: the file's own folder; `None` at the root. `private`: one of the folders is a private folder.
 - `folder_namespace`: the MATLAB name of the namespace that the last folder is a folder of (`a.b` for `x/+a/+b/`). `None` when it is no namespace folder or gives no names (below).
-- `visible_from`: the folder that must be the **current folder** for the MATLAB names of the reference's folder to be found in the second step of the lookup order (ADR 0004). For a private folder it is the folder above. Otherwise it is the folders above the first class folder, without the namespace folders at their end.
+- `visible_from`: the folder that must be the **current folder** for the MATLAB names of the reference's folder to be found in the second step of the lookup order (see `resolve_relative`). It looks at the folders of the reference:
+  - when the last of them is a private folder, it is the folder above it;
+  - otherwise, take the folders up to the first class folder, not counting it, or all of them when there is no class folder; then drop the namespace folders at the end of what is left.
 
 | Folder                                            | `visible_from`   |
 | ------------------------------------------------- | ---------------- |
@@ -352,14 +354,14 @@ A folder **gives names** when it is:
 
 Only the file's own folder, its run and the class folders above it count. A plain folder ends a run, so `+a/x/f.m` is `f`.
 
-| The file's folder                                         | The file has a name when                                                                                                                                                                            | MATLAB name                                                                                               |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| a plain folder that gives names, no class folder above    | the stem is an identifier and no keyword                                                                                                                                                            | `<stem>`                                                                                                  |
-| a plain folder that gives names, below a class folder     | the same, and the file defines no class                                                                                                                                                             | `<stem>`                                                                                                  |
-| a namespace folder that gives names                       | the stem is an identifier and no keyword                                                                                                                                                            | `<run>.<stem>`                                                                                            |
-| a class folder that gives names; the file defines a class | the stem is the folder's name                                                                                                                                                                       | `<run>.<Class>`, or `<Class>`                                                                             |
-| the same; another file                                    | the stem is an identifier; a keyword is allowed                                                                                                                                                     | the class's name, `.` and the stem; `<stem>` alone when the stem is the folder's name and there is no run |
-| a private folder                                          | the file defines no class; the stem is an identifier and no keyword; the folder above is no private folder and gives names, where a plain folder below a class folder does not count at any version | `<stem>`                                                                                                  |
+| The file's folder                                         | The file has a name when                                                                                                                                                                                     | MATLAB name                                                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| a plain folder that gives names, no class folder above    | the stem is an identifier and no keyword                                                                                                                                                                     | `<stem>`                                                                                                  |
+| a plain folder that gives names, below a class folder     | the same, and the file defines no class                                                                                                                                                                      | `<stem>`                                                                                                  |
+| a namespace folder that gives names                       | the stem is an identifier and no keyword                                                                                                                                                                     | `<run>.<stem>`                                                                                            |
+| a class folder that gives names; the file defines a class | the stem is the folder's name                                                                                                                                                                                | `<run>.<Class>`, or `<Class>`                                                                             |
+| the same; another file                                    | the stem is an identifier; a keyword is allowed                                                                                                                                                              | the class's name, `.` and the stem; `<stem>` alone when the stem is the folder's name and there is no run |
+| a private folder                                          | the file defines no class; the stem is an identifier and no keyword; the folder above is no private folder and gives names. Here a plain folder below a class folder never gives names, whatever the version | `<stem>`                                                                                                  |
 
 Examples at R2026a:
 
@@ -394,7 +396,7 @@ An anchor is `mat-` and the text of the reference, in which every ASCII characte
 - A name that is an identifier at one version is one at every later version.
 - `MatlabVersion.parse(str(v)) == v`, and no parsed version is older than `OLDEST_VERSION`.
 - For every text `t` without a line break, `quote(t)` is `t` or `read_quoted(quote(t)) == (t, "")`. A text that `quote` leaves as it is reads back as itself in a directive's argument, and in a role when it holds no `\` and no `` ` ``. A role's text is reST interpreted text: docutils takes a backslash as an escape and a backquote as the role's end, and Sphinx's `SphinxRole` drops the escapes (`docutils.utils.unescape`), so `a\b.m` in a role reads `ab.m`, in quotes or not. Such a name is written in a role with a backslash before each `\` and `` ` `` (`a\\b.m`), which `quote` does not add. A directive's argument takes both as they are, while Sphinx's `strip_signature_backslash` is off, as it is by default.
-- `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows, two of them set aside there) on which files have a name and on the name, with two exceptions. A method file of a class folder gets its class's name in front, as the table above says: `@Class/helper.m` is `Class.helper` where MATLAB calls it `helper`. And `+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
+- `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows; two of them, the files of the class folder `@Outer/@Inner/`, were set aside there, and here they have no name) on which files have a name and on the name, with two exceptions. A method file of a class folder gets its class's name in front, as the table above says: `@Class/helper.m` is `Class.helper` where MATLAB calls it `helper`. And `+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
 - `matlab_name` agrees with the layouts checked in MATLAB R2026b Update 3 (2026-12-14):
   - with `+nm1/+for/scooby.m`, `nm1.for.scooby()` runs, so a keyword is allowed after the first name of a run;
   - with `+for/scooby.m`, `for.scooby()` is a syntax error ("Illegal use of reserved keyword") though `feval("for.scooby")` runs, so a run that starts with a keyword gives no callable name;
@@ -419,9 +421,9 @@ The `ValueError`s:
 
 The caller of `parse` puts the setting's name and a space in front: `matlab_version must look like …` and `matlab_version R2023b is older than …`.
 
-`not_callable_reason` gives one reason for each file that has no name: the first rule below that applies. Rules 1 to 3 are tried on each folder in turn; then rules 4 to 6 on the file. The folders start after the last plain folder with no class folder above it, or at the project root when there is none. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names):
+`not_callable_reason` gives one reason for each file that has no name: the first rule below that applies. Rules 1 to 3 are tried on each folder in turn; then rules 4 to 6 on the file. Rules 1 to 3 look only at the folders after the last plain folder that has no class folder above it, or at every folder when there is no such plain folder. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names). For example:
 
-- `+for/x/f.m` is `f`;
+- `+for/x/f.m` has the name `f`, so it gets no reason;
 - `+for/x/bad-name.m` gets rule 5, not rule 2;
 - `x/+for/f.m` gets rule 2.
 
