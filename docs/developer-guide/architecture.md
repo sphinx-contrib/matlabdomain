@@ -47,6 +47,8 @@ A file keeps its classification, and is not read for it again, while these are u
 
 A file that could not be read is always read again.
 
+Sphinx saves the environment only in a build that reads a page or writes one again. A build that does neither keeps the index of the last saved build, so a file that changed since then is classified again in every build until one is saved. The pages are the same either way: the comparison with the older index only finds more changes.
+
 ### Where a warning goes
 
 Every `mat.*` warning goes through `reporting` to Sphinx's logger. A module that does not import Sphinx returns its warnings as data (`model.ProjectWarning`), and a module above it gives them to `reporting`.
