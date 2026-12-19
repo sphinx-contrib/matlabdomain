@@ -37,6 +37,7 @@ Status: ready-for-agent
 - [ ] The reports are written in every case, also when the check fails.
 - [ ] If this PR slips past 1.0.0, CH-CONFIG-10 slips with it; the ticket of the release says so.
 - [ ] `-D 'matlab_api_check_files="x,y.m",utils/'` selects the file `x,y.m` and the folder `utils/`, and a quoted line of the file of `matlab_api_check_files_from` selects the name between its quotes (finding 5 of the agent review of #380, second round).
+- [ ] The user docs of `matlab_api_check_files` give the `-D` form of a name with a comma for a POSIX shell, PowerShell 7, Windows PowerShell 5.1 and `cmd.exe`, as api_check/builder.md has them, and point to `matlab_api_check_files_from`, where a comma needs no quotes; the Windows job runs the `cmd.exe` and PowerShell forms (finding 5 of the agent review of #380, third round).
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
 - [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
