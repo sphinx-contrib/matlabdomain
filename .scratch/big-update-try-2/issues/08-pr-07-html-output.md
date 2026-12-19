@@ -1,0 +1,48 @@
+# 08: PR 7: Stable addresses, chooser pages and the inventory
+
+**What to build:** An HTML build gives every described object a stable address, writes a chooser page for a MATLAB name that several objects have, points the inventory and the "¶" links to these addresses, and serves an old page address through a small script. It writes a page again when what it links to moved, and removes the HTML of an API page whose source is gone. It never writes over a file it did not write.
+
+Blocked by: 07 (PR 6).
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`html_output`](../../../sphinxcontrib/matlab/html_output.md).
+
+**Estimated package lines:** 730.
+
+**Characterization scenarios it brings over and makes pass:** CH-NAMES-10; CH-REFS-03; CH-ANCHORS-04, 05, 06; CH-FAULT-03, 04.
+
+**Wiring:** `extension.setup_with` connects the six callbacks.
+
+**Upstream issues it closes:** none.
+
+**Leaves red:** Nothing.
+
+**Ready issues it resolves:**
+
+- [CHF-32](../../characterization/issues/32-incr-stale-stable-addresses.md): Turning matlab_stable_urls off leaves the old stable-address files in the output
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [E2E-F1](../../characterization/issues/E2E-F1-shadowed-name-without-chooser-silent.md): With chooser pages on, a name of several objects without a chooser page stays text silently
+- [CHF-25](../../characterization/issues/25-fault-empty-file-kind.md): mat.empty_code_file says "documented as a script" while autofunction documents a function
+
+**Kept as pinned (`wontfix`):**
+
+- [CHF-21](../../characterization/issues/21-anchors-non-ascii-encoding.md): Non-ASCII folder names are encoded three different ways
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] The files this module writes or removes equal those of a clean build, byte for byte, with the same builder and settings; the HTML of a removed page that is no API page is Sphinx's and is not counted (fifth round). After a change of builder or of `html_file_suffix` in one output folder, the files with the marker equal a clean build's, and Sphinx's own files are not counted (finding 2 of the agent review of #380, third round).
+- [ ] A file in the way of a file the build would write is an error, and nothing is written over.
+- [ ] With `matlab_stable_urls` off, an HTML build removes every file an earlier build wrote for the stable addresses.
+- [ ] A `singlehtml` build writes no stable address and removes those of an earlier build, as a build with `matlab_stable_urls` off does; the user docs of `matlab_stable_urls` say that only `html` and `dirhtml` write them (finding 2 of the agent review of #380).
+- [ ] With `html_file_suffix = ".htm"` the stable addresses end in `.htm`, and with `html_link_suffix = ""` the links, the inventory and the script's redirect use no suffix; a build that changes the suffix removes the address files of the old one. The user docs of `matlab_stable_urls` say that the addresses follow both settings (finding 2 of the agent review of #380, third round).
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
+- [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.

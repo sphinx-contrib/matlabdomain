@@ -1,0 +1,147 @@
+# matlabdomain
+
+A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed.
+
+## Language
+
+### MATLAB code layout
+
+**Project**:
+The MATLAB code being documented: everything below the **project root**.
+_Avoid_: source directory, src dir
+
+**Project root**:
+The folder that every **path reference** is relative to.
+_Avoid_: source root, `matlab_src_dir`
+
+**File type**:
+A kind of MATLAB file the tool documents, known by its extensions: `.m`, `.mlapp`, and later Simulink (`.slx` and `.mdl`). No file type is privileged; `.m` is one of them.
+_Avoid_: handler, extension (for the concept)
+
+**Core**:
+The code that indexes and documents any project: layers 1 to 13 of the package, without the **file types** (`filetypes`, `filetype_pages`) and their list (`file_type_list`). It calls a file type only through the file-type contract and never names one. The tools, `scmd` and the API check, sit above it.
+_Avoid_: engine, framework
+
+**Project part**:
+The part of a **file type** that reads its files: it gives each file its **classification** and its names, and reads the **objects** in it. It does not use Sphinx, so the `scmd` tools use it too.
+
+**Page part**:
+The part of a **file type** that shows its **objects** on a page. A file type has one only when its objects hold something the tool's own pages do not show, as a Simulink model does.
+
+**Classification**:
+The **object type** a file's **file type** gives it: what the file defines (a function, a class, a script, an application). A file that cannot be read, or is not what its extension says, has none.
+_Avoid_: file kind
+
+**Namespace**:
+A group of MATLAB names formed by `+` folders: `+a/+b/Foo.m` is `Foo` in namespace `a.b`. One namespace can span several **namespace folders**.
+_Avoid_: package, module
+
+**Namespace folder**:
+One `+` folder, contributing its files to a **namespace**.
+_Avoid_: package folder
+
+**Class folder**:
+An `@Foo` folder that holds class `Foo`; its other files are the class's methods.
+
+**Private folder**:
+A `private/` folder whose files only code in its parent folder (or class) can call.
+
+**Plain folder**:
+Any folder that is not a **namespace folder**, **class folder** or **private folder**. Its files are in the **global namespace**.
+_Avoid_: module
+
+**Global namespace**:
+The top-level MATLAB names: those of files outside every **namespace folder**.
+
+**MATLAB version**:
+The MATLAB release whose naming and calling rules the tool applies.
+_Avoid_: MATLAB release (for the setting)
+
+**Callable**:
+Whether MATLAB, at the configured **MATLAB version**, can call a file by its **MATLAB name**. A file that is not callable is still documented, by **path reference**.
+
+**Precedence**:
+MATLAB's choice between several files of the same name. The tool deliberately does not model it; same-named files are all documented.
+_Avoid_: shadowing (as something the tool resolves)
+
+**Help text**:
+The comment block MATLAB's `help` shows for a file or **member**, written before or after its declaration.
+_Avoid_: docstring, help comment
+
+**Help-only file**:
+A file with **help text** and no code, such as `Contents.m`.
+
+**Sidecar doc**:
+A documentation file (reST or Markdown) kept next to the code it documents.
+_Avoid_: companion file
+
+### Objects and names
+
+**Object**:
+Anything documented: what a file defines, a **member**, a **folder object** or a **namespace object**.
+_Avoid_: entity, entry
+
+**Object type**:
+What an **object** is: `function`, `class`, `script`, `application`, `method`, `attribute` (a property or an enumeration member), `folder`, `namespace`. It names the object's directive and role, as in `mat:function`.
+_Avoid_: kind, file kind
+
+**Object class**:
+The Python class of a parsed **object**, such as the class for functions. Several **object types** may share one; each has one documenter, which renders every object of it.
+
+**Member**:
+An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class.
+
+**Auto directive**:
+A directive that documents an **object** from its file: `mat:autofunction`, `mat:autoclass`, `mat:autofolder`. It writes the directive of the **object type**, with the **help text** as content.
+
+**Described object**:
+An **object** that a page of the documentation describes, by an **auto directive** or by a directive written by hand. Only a described object can be linked to.
+
+**Shown name**:
+The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
+
+**Path reference**:
+An **object**'s identity: its path from the **project root**, with extension and `/` separators, each name as it is on disk in NFC, white space kept. **Members** follow after `.`, folders end in `/`, and the root is `./`. A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out. On Windows, neither has one whose name ends in `.` or a space, which an ordinary path cannot reach.
+_Avoid_: dotted name, ref (in prose)
+
+**Quoted reference**:
+A **path reference** written in double quotes on a page, `"two  spaces/f.m"`, and taken exactly as written between them, `""` standing for one `"`. It keeps the white space that Sphinx strips from a directive and squeezes in a role.
+
+**MATLAB name**:
+The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unlike a **path reference**, it need not be unique.
+_Avoid_: display name, qualified name, dotted name
+
+**Ambiguous name**:
+A **MATLAB name** shared by more than one documented **object**.
+
+**Current folder**:
+The folder that relative names on a page resolve against, as in MATLAB.
+
+**Folder object**:
+A documented folder. A **class folder** is not one; it is documented through its class.
+
+**Namespace object**:
+The one documented **object** for a **namespace**, covering all of its **namespace folders**.
+
+**Chosen description**:
+Of the pages that describe one **object**, the description that links, the inventory and the folder index use. Describing an object on two pages gives `mat.duplicate`.
+
+### Documentation output
+
+**Anchor**:
+An **object**'s id within a page: `mat-` followed by its escaped **path reference**. No two objects share one.
+
+**Stable address**:
+A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>` or `mat/ref/<path reference>`, each escaped for a file name, and a name too long for one shortened with a hash.
+_Avoid_: permalink
+
+**Chooser page**:
+The page at an **ambiguous name**'s **stable address**, listing every **object** that has the name.
+
+**API page**:
+A page that `scmd apidoc` writes from the **project**, as opposed to one a person writes.
+_Avoid_: autogenerated page
+
+**API check**:
+An audit of how completely and correctly a **project**'s **objects** are documented.
+_Avoid_: doc check, lint

@@ -1,0 +1,157 @@
+# `help_text`
+
+## Purpose
+
+**Help text** to reST lines. It takes the help text a parser gave an object and returns the lines a documenter writes, and for each line the line of the file it came from, so a problem docutils finds names the file and its line.
+
+Between the parsed text and docutils it does four things: it removes control characters, it removes the indentation the lines share, it links the names of a "See also" line and of the member lists of a class, and with `matlab_auto_link = "all"` it links the names of objects anywhere in the text. Everything else in a help text is reST as written. It also gives the summary of an object and finds section headings, which the **API check** needs. It is pure: it reads no file and returns its warnings and the names it looked up as data.
+
+## Layer and imports
+
+Layer 8.
+
+- Imports: `resolution`, `model`, `naming`; also only the standard library (`re`, `difflib`, `unicodedata`, `dataclasses`, `pathlib`).
+- Imports no Sphinx and no docutils.
+- Called by: `documenters`, `class_documenters` and `folder_documenters` (`render`, `follow`, `summary`), `api_check.rules` (`summary`, `has_section`).
+- Calls at run time: `HelpContext.member`, a callable the documenter passes in. It is `objects.ObjectStore.member`, which this module does not import.
+
+## Public interface
+
+### What `render` is given
+
+```python
+AUTO_LINK: tuple[str, ...]  # ("basic", "all")
+
+
+@dataclass(frozen=True)
+class Help:
+    text: str
+    line: int | None = None
+
+
+@dataclass(frozen=True)
+class Options:
+    auto_link: str | None = None
+    parentheses: bool = True
+    link_ambiguous: bool = False
+    tab_width: int = 8
+```
+
+- `Help`: a help text, its lines joined by `\n`, and the line of the file, from 1, of its first line: `Object.help_text` and `Object.help_line`. A documenter that writes only part of a help text, or the help text of a constructor below that of its class, makes a `Help` of that part with its own first line.
+- `Options.auto_link`: the value of `matlab_auto_link`: `None`, or one of `AUTO_LINK`.
+- `parentheses`: Sphinx's `add_function_parentheses`. `link_ambiguous`: the value of `matlab_link_shadowed_files_to_chooser_pages`. `tab_width`: the columns of a tab, docutils' `tab_width`.
+
+```python
+@dataclass(frozen=True, kw_only=True)
+class HelpContext:
+    reference: PathReference
+    lookup: Context
+    member: Callable[[PathReference], Object | None] | None = None
+    path: Path | None = None
+```
+
+- `reference`: the **path reference** of the object whose help text it is. A name that finds this object is not linked.
+- `lookup`: the `resolution.Context` every name is looked up with. The documenter sets `current_folder` to the folder of the object's file, `current_class` to the file of the class when the object is a class or a **member** of one, and `accepts` to the object types of the file types, so the name of a folder or a namespace is not linked.
+- `member`: gives the parsed member with that reference, or `None` when its file has no such member. With `member=None` no member is linked. A call can parse a file, so the documenter notes the file of every reference asked for as rendered.
+- `path`: the file the help text is in; it becomes the `path` of the warnings.
+
+### `render`
+
+```python
+@dataclass(frozen=True)
+class Rendered:
+    lines: tuple[str, ...]
+    line_of: tuple[int | None, ...]
+    looked_up: tuple[str, ...] = ()
+    warnings: tuple[ProjectWarning, ...] = ()
+
+
+def render(
+    help: Help, options: Options, names: NameTable, context: HelpContext
+) -> Rendered: ...
+```
+
+`names` is the name table of the project (`ProjectIndex.names`). `lines` are the reST lines; `line_of[i]` is the line of the file that `lines[i]` came from, or `None` when `help.line` is `None`. `looked_up` holds every text given to `resolution.resolve`, each once, in the order of first use; when it is not empty the documenter calls `page_records.note_lookup`. The steps, in this order:
+
+1. **Lines.** The text is split at `\n`. Every character of the Unicode category `Cc` other than a tab is removed from every line (CHF-26, ready); on `big-update` a NUL reached docutils, which also dropped the character after it.
+2. **Indentation.** Tabs become spaces up to the next multiple of `tab_width`. The first line loses its leading white space. The other lines lose the indentation that all non-blank ones of them share. Blank lines at the start and at the end are removed, and one empty line is added at the end. A text that is blank gives no lines. Line `i` of the text, from 0, has file line `help.line + i`; the added empty line has that of the last line.
+3. **"See also"**, when `auto_link` is not `None`. A line is a "See also" line when it starts, after white space, with `See also` in any case, with or without a colon. The lines after it continue it up to the next blank line or the next line without a word. MATLAB's `help` links the names of the same lines, and none after "See also" in the middle of a line. Each entry, split at commas, is looked up without a trailing `()`. An entry that links becomes a link with the entry as its text; an entry that does not becomes a literal (` ``entry`` `). An entry that ends in a backquote is left as written.
+4. **Member lists of a class**, when `auto_link` is not `None` and `context.reference` is `lookup.current_class`. A line that ends in ` Properties:` or ` Methods:` in any case starts a list, which ends at the next blank line. In it, a line whose first word is followed by ` -` becomes a list item (`* ` before the word); the word becomes a link when the class has a member of that key.
+5. **Names anywhere**, when `auto_link` is `"all"`. Outside literal blocks, a name is linked where it stands as a whole word: a run of letters, digits, `_` and dots between them. A run is looked up, whole, when the table has a row of that MATLAB name (`names.named`) or of the name before its last dot. A member of the current class is linked only where its key stands with `()` after it and its object type has `parentheses`. A name is not linked when the character before it is one of `` ` . + < @ * / | `` or a no-break space, or the character after it one of `` ` * / | `` or a no-break space, or when ` Properties:` or ` Methods:` follows it. A word that names no object today can name one after a file is added; the documenter's lookup of its own argument already makes the page be read again then.
+
+**What a name links to.** One rule serves steps 3 to 5. Step 3 tries its three parts in this order, and the first that gives an object decides; step 4 uses part 2 only; step 5 uses parts 1 and 3 for a run and part 2 as said there.
+
+1. `resolve(names, text, context.lookup)` gives a `Found` without `member` whose row has an object type: that object.
+2. `lookup.current_class` is set and `context.member` gives a member of that class with the key `text`: that member. Its reference is made with the `member_separator` of the class's row.
+3. `resolve` gives a `Found` with `member`, and `context.member(found.reference)` gives an object: that member of the other class.
+
+The link is `` :mat:<role>:`<text> <<reference>>` ``: the role is the `ObjectType.role` of the object found, never a typed-in name, and `()` follows the text when that type's `parentheses` and `options.parentheses` are both true. Where a link touches text that reST does not allow beside a role, `\ ` is put between them.
+
+An `Ambiguous` result gives no link and one `mat.ambiguous` warning for the name, at the first line it stands on. With `link_ambiguous` the name becomes a link with the role `resolution.ANY_ROLE` and the name as its target, and no warning is returned here: the role finds the **chooser page**, or reports the name itself when there is none (E2E-F1, ready).
+
+A literal block is the indented lines after a line that ends in `::` and a blank line; it ends at the first line that is not blank and not indented by two spaces.
+
+On `big-update` only classes and functions were linked (FT1-R11, ready: every object type is), a name was linked to itself (CHF-15, ready), and a word in a member list was linked whether or not the class had that member.
+
+### After other extensions changed the lines
+
+```python
+def follow(
+    before: Sequence[str], line_of: Sequence[int | None], after: Sequence[str]
+) -> tuple[int | None, ...]: ...
+```
+
+`autodoc-process-docstring` lets an extension such as napoleon rewrite the lines. `follow` gives the file line of each line of `after`, from the lines `before` the rewrite and their `line_of`. Lines are compared by their words, so a change of white space is no change. An unchanged line keeps its number, and a block replaced by one of the same length keeps its numbers line by line. In a block replaced by one of another length, each new line takes the number of the old line of the block whose words are most like its own, never an earlier one than the line before it took; a new line like none of them, and an added line, take the number of the line before. No result is `None` unless `line_of` holds `None` (LOC-4 and CHF-29, ready); on `big-update` every line of such a block got the block's first line, and a line could come out without a number.
+
+### For listings and the API check
+
+```python
+def summary(text: str) -> str: ...
+def has_section(
+    text: str, labels: Sequence[str], names: Collection[str] = ()
+) -> bool: ...
+```
+
+- `summary`: the first line of a help text, with control characters removed as in step 1 and white space removed at both ends; `""` when that line is blank. It is the one summary of an object: in a folder listing, in the summary of a class and in the API check's rule for a description. A help text whose first line is blank has no summary, as in MATLAB.
+- `has_section`: whether the help text has a line that starts a section with one of `labels`. The labels are regular expressions and are the caller's; the API check passes its built-in or configured ones, and this module holds none. A line starts a section when it is a label, in any case, followed by a colon, with at most a short qualifier between them (`Inputs (all optional):`), or when it is a label alone on its line. Two exceptions: a label in lower case alone on a line after a line of text is a word of that text unless the next line underlines it (three or more of `-`, `=` or `~`); and a label that is one of `names`, with text after its colon, is an entry of a list. `names` are the lower-case names of the object's arguments.
+
+## Invariants
+
+- `len(lines) == len(line_of)`. When `help.line` is given, no `line_of` is `None` and the numbers never decrease.
+- Steps 3 to 5 change a line in place; they add and remove no line. So `line_of` is decided by step 2 alone.
+- With `auto_link=None`, `render` calls neither `resolve` nor `context.member`, `looked_up` is empty and no warning is returned.
+- No line of the result holds a control character; a tab has become spaces.
+- A name is linked only when exactly one object is found for it. A name that finds `context.reference` is not linked.
+- No role name is written in this module except through `ObjectType.role` and `resolution.ANY_ROLE`.
+- Text this module wrote as a link is not searched again, and nothing inside a literal block is linked.
+- A reference whose text holds a backquote cannot stand in a role; its name is not linked.
+- `render(help, ...)` on the same arguments gives the same result; the result depends on no file, no config object and no earlier call.
+- When the first line of a help text is not blank, `summary` and the first line that `render` gives with `auto_link=None` have the same words, so a listing and a page agree.
+- The module names no file type, no extension and no object type. ` Properties:` and ` Methods:` are words of a help text, not object types.
+- No function recurses, and the module keeps nothing between calls.
+
+## Errors and warnings
+
+The module raises no exception of its own. A `ValueError` of `naming` or an exception of the callable passes through unchanged.
+
+| Condition                                                                  | Subtype         | Message                                                                                                | Location                                             |
+| -------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| a name in a help text finds several objects, and `link_ambiguous` is false | `mat.ambiguous` | `'<name>' in the docstring of <reference> matches several objects: <references>; use a path reference` | `context.path` and the first line the name stands on |
+
+`<reference>` is `context.reference` and `<references>` the candidates of the `Ambiguous`, in its order, joined by `, `. One warning is returned for a name, however often it stands in the text. The text is `big-update`'s and is kept as it is. The documenter gives the warnings to `reporting`.
+
+## Scenarios
+
+| Scenario         | What it shows of this module                                                                                                                                                    | Status                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-REFS-09       | `"basic"`: the entries of "See also" and the member lists of a class link, an unknown name becomes a literal. `"all"`: names anywhere link, also `Class.member` and `method()`. | Changes with FT1-R11 (ready): the script and the app link too. Changes with CHF-15 (ready): `tool` in its own help and a method's own name are not linked.                                                                               |
+| CH-REFS-10       | `mat:autoclass` of a function whose help says "See also sin".                                                                                                                   | Changes with FT1-R9 (ready): no crash. `render` needs no class: without `current_class` and `member` it links no member. Refusing the directive is the documenter's.                                                                     |
+| CH-ANCHORS-04    | With chooser pages on, "See also helper" for a name of two files becomes a link to the name, without a warning.                                                                 | As pinned.                                                                                                                                                                                                                               |
+| CH-ANCHORS-05    | With chooser pages off, the same name stays text and gives `mat.ambiguous` once, at the first line it stands on.                                                                | As pinned for the message and the line. The form of the location is `reporting`'s.                                                                                                                                                       |
+| CH-ANCHORS-06    | "See also h" in `a/` links to `a/private/h.m`; `g` in `c/`, where a public and a private `g.m` are seen.                                                                        | Changes with CHF-20 and E2E-F1 (ready): in `c/private/g.m` the name `g` finds that file, which is the object itself, so it is not linked; in `c/` the name gives `mat.ambiguous`, or with chooser pages on a link whose role reports it. |
+| CH-FAULT-05      | A NUL in a help text.                                                                                                                                                           | Changes with CHF-26 (ready): only the NUL is removed, so the page reads `FT_NUL help here.`.                                                                                                                                             |
+| CH-HELP-09       | With napoleon, problems in `Args:` and `Returns:` entries are reported at the `Args:` line and without a line.                                                                  | Changes with LOC-4 and CHF-29 (ready): `follow` gives each rewritten line the number of its own entry, and never none.                                                                                                                   |
+| CH-HELP-11       | A reST problem in a help text is reported with the line of the file: `line_of`.                                                                                                 | As pinned.                                                                                                                                                                                                                               |
+| CH-HELP-01 to 07 | The indentation of a help text and its first line, whatever place in the file it came from.                                                                                     | As pinned.                                                                                                                                                                                                                               |
+
+No scenario covers tabs, the continuation lines of "See also", a literal block, the characters that stop a link, `has_section` on its own, or `follow` with a line added or dropped. Unit tests with tables of help texts cover them; the rows of `has_section` are those of `big-update`'s tests of the API check's sections.

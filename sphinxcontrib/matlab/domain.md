@@ -1,0 +1,314 @@
+# `domain`
+
+## Purpose
+
+The Sphinx domain `mat`. It turns the **object types** of the file types and of the core into directives and roles, describes **objects** on pages, links a role to the object it names, and runs the index stage and the callbacks that keep an incremental and a `-j` build right.
+
+It is the one holder of a build's state: the project index and the page records are in `env.domaindata["mat"]`, the parsed objects are on the domain instance, and nothing is in a module-level variable. It hides how a signature is shown, where a text stands when it is looked up, what the text of a role becomes, when an **ambiguous name** links to its **chooser page**, and which Sphinx callback does what. The lookup order is `resolution`'s and the rules on the records are `page_records`'; this module calls them and words nothing of theirs.
+
+## Layer and imports
+
+Layer 9.
+
+- Imports: `config`, `page_records`, `objects`, `index`, `walk`, `resolution`, `reporting`, `filetype`, `model`, `output_names`, `naming`; also Sphinx and docutils.
+- The project settings are a `walk.ProjectSettings`. `domain` gets the value from `config.project_settings` and names the type in one type hint only; it calls nothing of `walk`.
+- Called by Sphinx: `builder-inited`, `env-get-outdated`, `env-updated`, `warn-missing-reference`, the domain's methods (`clear_doc`, `merge_domaindata`, `process_doc`, `resolve_xref`, `resolve_any_xref`, `get_objects`), the directives and the roles. `process_doc` and `warn-missing-reference` are not in the signed-off outline's list; the first finds the pages with links that no role of this module made, the second is how CHF-05 (ready) is met. There is no `env-before-read-docs` callback: nothing needs the pages a build reads, since `page_records.parse_warnings` takes none.
+- Called by: `extension` (`domain_class`, the four callbacks), and every module above for `of(env)`: `embedded`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder` and a file type's page module. They also call the functions of the last part of the interface.
+- Calls at run time what it does not import: the walk and the file types' `classify` and `name`, through `index.build`; the builder, for the address of a page. It calls no documenter, not `sidecars` and not `html_output`.
+
+## Public interface
+
+### The domain class and what is stored
+
+```python
+DATA_VERSION: int = 37
+
+
+def domain_class(file_types: FileTypes) -> type[Domain]: ...
+```
+
+`domain_class` returns a new class for one `setup()` call, with the name `mat`, the label `MATLAB` and `data_version = DATA_VERSION`. The class carries the file types; two calls give two classes that share nothing. Its object types are `file_types.object_types()` followed by `model.FOLDER`, `model.NAMESPACE` and `model.SIDECAR` where no file type declares them.
+
+`env.domaindata["mat"]` holds two things: `index`, the `ProjectIndex` of the last build Sphinx saved (`None` in a new environment), and `records`, the `PageRecords`. The domain instance holds, for this build and this process only: the `ObjectStore`, and the name table of the described objects, which it makes on the first lookup after reading. It also keeps the `Changes` of the index stage from `builder-inited` to `env-get-outdated`, because the stored index is replaced in between.
+
+`DATA_VERSION` rises by one with every change to a stored class. It starts above 36, the last number `big-update` used, so no environment of an earlier version is read; Sphinx discards an environment of another version and reads every page. A test keeps, beside `DATA_VERSION`, the fields of every dataclass reachable through the fields of `ProjectIndex` and `PageRecords`, and fails when the fields change and the number does not.
+
+### `of(env)`
+
+```python
+@dataclass(frozen=True)
+class Project:
+    file_types: FileTypes
+    settings: ProjectSettings
+    index: ProjectIndex
+    objects: ObjectStore
+    records: PageRecords
+
+
+def of(env: BuildEnvironment) -> Project: ...
+```
+
+Exactly these five things, read from the domain instance of `env`. `settings` is `config.project_settings(env.config, env.srcdir, file_types)`, which equals `index.settings`. It is valid from the end of the index stage on, in the main process and in a worker. `records` is the stored object itself: a caller notes into it and never replaces it.
+
+### Object types, directives and roles
+
+Every object type `T` with an object class gets the directive `mat:<T.name>`, an `ObjectDirective`; `extension.setup_with` puts a documenter's subclass in its place when the documenter brings one. `model.FOLDER` and `model.NAMESPACE` get `mat:folder` and `mat:namespace`, below. `model.SIDECAR` has no hand-written directive: `sidecars` describes it. `mat:currentfolder` is a directive without an object type.
+
+Every object type gets the role `:mat:<T.role>:`; two types may share one, and the role then finds objects of either. The domain's own roles are `obj` (`resolution.ANY_ROLE`), which finds every type, and `const` and `enum`, which have no object type: `resolution.role_accepts` gives them the empty set, so they link whatever the name finds, as the lenient rule below says. `big-update` has the two for pages written for 0.x.
+
+No word shown for a type is typed in here. Which field gives which word:
+
+| What is shown                                                                       | From                                                |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| the directive `mat:<name>`, the type of an inventory entry, `Described.object_type` | `name`                                              |
+| the role                                                                            | `role`                                              |
+| the type's word in Sphinx's search and in `Domain.object_types`                     | `label`, translated                                 |
+| the entry in the general index                                                      | `index_text`, translated; no entry when it is empty |
+| `()` after the name in a signature without arguments, and in the text of a link     | `parentheses`                                       |
+| the word before the name in a signature (`class `, `static `)                       | `prefix` and a space, when it is not empty          |
+| that the content of a description holds **members**                                 | `has_members`                                       |
+
+`section`, `noun` and `plural` are not used here. Whether an object type's objects are members is `ObjectType.member`, so a hand-written member directive outside its owner still gets a member's index text.
+
+### `ObjectDirective`
+
+```python
+class ObjectDirective(ObjectDescription[tuple[PathReference, str]]):
+    flags: ClassVar[tuple[str, ...]] = ()
+```
+
+The directive that describes one object, written by a person or by a documenter. Options: `:no-index:` (and `:noindex:`), `:annotation:`, `:reference:`, and one flag option for each name in `flags`. A subclass names its flags (`abstract`, `sealed`, `constant`, `dependent`, `read-only` are `class_documenters`'); each flag given is shown as `<flag> ` before the type's own word, in the order of `flags`.
+
+**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)`, then optionally `->` and a text. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
+
+**The object.** The directive decides the **path reference** and the **MATLAB name**.
+
+1. With `:reference:`, which every auto directive writes: that reference, read with `naming.read_quoted` when it starts with `"`, and then with `naming.parse_reference` and the file types' syntax. The name in the signature is the MATLAB name; a name that is the reference's text means the object has none.
+2. In the content of an object whose type has `has_members`: a member of it. The name loses the owner's MATLAB name and separator at its start; the rest is the member key. The reference is `owner.with_member(key, separator)`, unless `:reference:` gives another (an inherited member), and the MATLAB name is `naming.member_name`. The separator is the owner's file type's, and `.` for an owner without a file.
+3. Otherwise the name is looked up in the project index: `resolution.resolve` on `index.names(file_types)`, from where the text stands, accepting every object type of the file types. The page is noted with `note_lookup`, found or not. One file or one member of a file: its reference and MATLAB name. Several: `mat.ambiguous`, then as nothing. Nothing: an object without a file, with the reference `naming.written_reference(name, folder)`, where `folder` is the current folder, or `ROOT` without a current folder or in a current namespace; a quoted reference is given without its quotes. Its MATLAB name is the name, unless the name holds `/` or was quoted: such a name is a path, and the object has no MATLAB name and is shown by its path reference. `Manual` (MATLAB name `Manual`), `nmpkg.sub.written` (`nmpkg.sub.written`) and `tools/written` (none) are such references; they do not parse, as they have no extension. A name that `written_reference` cannot make (`a//b`, `tools/`, `../x` at the root) gives `mat.directive`, and the directive describes nothing.
+
+**The shown name** (CHF-08, ready) is the MATLAB name or the path reference, never a mix. On `big-update` the text was split at its last `/`, or else its last `.`, which cut `bad-name.m` into `bad-name.` and `m`.
+
+| The object                               | Before the name                                     | The name                          |
+| ---------------------------------------- | --------------------------------------------------- | --------------------------------- |
+| has a MATLAB name, and is no member      | the name up to and with its last `.`                | the rest                          |
+| is a member, outside its owner's content | the owner's MATLAB name and the separator           | the member key                    |
+| is a member, in its owner's content      | nothing                                             | the member key                    |
+| has no MATLAB name                       | the text of `reference.folder`; nothing at the root | the last segment of the reference |
+
+With `matlab_add_namespace_names = False` nothing stands before the name.
+
+**Anchor, record and index.** Unless `:no-index:` is given, the directive notes a `Described` with `naming.anchor(reference)`, the page and where the description is written (`written_at`, below). When `note_described` returns `True` it writes the anchor and the general index entry: `index_text % (name, owner)`, where the name is the MATLAB name, or the member key, and the owner is the path reference of the object's folder, or for a member the owner's MATLAB name. When it returns `False` it writes neither; `page_records.reconcile` reports the duplicate (CHF-18, ready).
+
+**Content.** Roles in the content stand in the folder of the object. The content of an object whose type has `has_members` also stands in that object as the current class. Both end with the directive.
+
+**Fields.** Parameters (`param`, `parameter`, `arg`, `argument`, `keyword`, `kwarg`, `kwparam`, with `type` or `paramtype`), variables (`var`, `ivar`, `cvar`, with `vartype`), exceptions (`raises`, `raise`, `exception`, `except`), the return value (`returns`, `return`) and its type (`rtype`). A type named in a field is an `obj` lookup that is marked as quiet: when it finds nothing, nothing warns.
+
+### Folders, namespaces and where a text stands
+
+`mat:folder`, `mat:namespace` and `mat:currentfolder` each take one argument. A folder argument is read in this order, and the page is noted with `note_lookup`:
+
+1. `.` or `./` is the **project root**.
+2. Otherwise `resolution.resolve` on `index.names(file_types)` with no current folder, accepting `model.FOLDER`: a path reference, with or without the `/` at its end, or the MATLAB name of a **namespace** with one folder.
+3. Several folders: `mat.ambiguous`. `mat:folder` then describes nothing and changes nothing (CHF-36, ready); `big-update` went on to describe a folder that does not exist. `mat:currentfolder` goes on as in 4.
+4. Nothing: the text with `/` added, as a folder the project does not have; a quoted reference without its quotes. A quoted folder argument that `naming.read_quoted` does not read, or that has text after its closing quote, gives `mat.directive` and is no folder.
+
+| Directive                       | What it describes                                                                                                                                                                    | What it sets for the text after it               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `mat:folder:: <folder>`         | a **folder object**. A **class folder** gives `mat.directive` and no object. Options `:synopsis:`, `:platform:`, `:deprecated:`, `:no-index:`.                                       | the current folder                               |
+| `mat:namespace:: <MATLAB name>` | the **namespace object**, with the reference `naming.namespace_reference(name)`. A name that `index.namespaces` does not have gives `mat.not_found` and no object. The same options. | the current namespace; none after a wrong name   |
+| `mat:currentfolder:: <folder>`  | nothing                                                                                                                                                                              | the current folder; `None` as argument clears it |
+
+A folder object is shown as `folder <path reference>`, or as `namespace <MATLAB name>` when it is the only folder of its namespace; a namespace object as `namespace <MATLAB name>`. The general index entry of a folder object is always `<path reference> (folder)` and that of a namespace object `<MATLAB name> (namespace)` (CHF-37, ready); `big-update` gave a namespace and its only folder the same entry. A folder object's `Described.matlab_name` is its namespace's name, or `None`.
+
+The **shown name** of a described object, in a link's title, the folder index and the inventory, is its MATLAB name, or its path reference when it has none. For a folder object it is the namespace's name only when the folder is the only one of its namespace, and its path reference otherwise.
+
+**Where a text stands.** A **current folder** and a current namespace are never both set: each of the three directives replaces what the last one set, as on `big-update`. They hold to the end of the page and are kept in `env.ref_context`, so Sphinx's `:any:` role carries them too (CHF-20, ready). The `resolution.Context` of a text is made in this order:
+
+1. `current_class`: the object with `has_members` whose content the text stands in.
+2. `current_folder`: the folder of the object whose help text the text is written in, which the source of its line tells (`help_source`); else the folder of the object whose content it stands in; else the current folder.
+3. `namespace`: the current namespace, only when 2 gave no folder.
+
+### Roles
+
+A role is read as Sphinx's `XRefRole` reads it: `!` in front makes no link, `Text <target>` gives an explicit text, and `~` in front shortens the shown text. After `!` and `~`, a target that starts with `"` is a **quoted reference**, and the role keeps it exactly as written: its `process_link` takes the target before `XRefRole`'s own, which makes each run of white space one space (Sphinx 8.0 to 9.2 alike). Any other target is read as `XRefRole` reads it. The node's target is the quoted text with its quotes; `resolution` reads it. The role stores the context on its node and notes its page with `records.note_link`. It is no lookup in the index: it is resolved when its page is written, and `page_records.pages_to_write` names the page when what it links to moved.
+
+| The text                                                                 | Looked up as                                                                            | Shown, without an explicit text                          |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `scale`, `geom.Circle.area`, `util/scale.m`, `util/`                     | as written                                                                              | as written                                               |
+| `./alpha/f.m`, `../beta/f.m`, `.`                                        | as written; `resolution` reads `./` and `../` from the root and from the current folder | as written (CHF-09, ready)                               |
+| `.area`: a dot that is not the start of `./` or `../` and is not alone   | `area` with `Context.by_suffix`                                                         | `area`                                                   |
+| `~alpha/f.m`, `~EdgeCls.m.grow`, `~lib/`, `~geom.Circle.area`            | the text without `~`                                                                    | the last part: `f.m`, `grow`, `lib`, `area`              |
+| `"two  spaces/f.m"`, `" lead/f.m"`, `~"two  spaces/f.m"`, `x <"a  b.m">` | the quoted reference, exactly                                                           | the name without quotes, or its last part after `~`; `x` |
+
+The last part of a text is, for a text that parses as a path reference, the member key, or the file's name, or the last folder's name without `/`; for any other text, what follows its last `.`. On `big-update` the title lost every leading dot, so `../beta/f.m` was shown as `/beta/f.m` (CHF-09).
+
+**Parentheses** (CHF-12, ready). With `add_function_parentheses`, a shown text without an explicit text ends in `()` when the link's target has an object type with `parentheses`. A text that gets no link, and one that links to a chooser page, ends in `()` when one of the role's own object types has it. `obj` and `:any:` add none. So `:mat:func:`geom.Circle`` shows `geom.Circle` and `:mat:class:`scale`` shows `scale()`; on `big-update` the role alone decided.
+
+**`:mat:sidecar:`** names a **sidecar doc** by its path reference from the project root. It links to the chosen description of the sidecar doc with exactly that text, on that page to the id the node carries (`reftargetid`, which `embedded` sets for a link with a fragment), and on the sidecar doc's own page to its section. A fragment that is a heading slug of MyST (`env.metadata[page]["myst_slugs"]`) becomes the heading's id. Without an explicit text it shows `Described.title`. The text is an `inline` node in both cases (CHF-17, ready).
+
+### Resolving
+
+`resolve_xref` and `resolve_any_xref` call `resolution.resolve` with the node's text and context on the name table of the described objects: `records.names(...)` with every object type and the file types' syntax, without the rows of sidecar docs, so `:mat:obj:` never finds one (CH-SIDECAR-01). A role's `accepts` is `resolution.role_accepts(role, object types)`; for `:any:` it is `None`.
+
+| Result                               | What the role becomes                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `Found`                              | a link to the page and anchor of `records.description(reference)`                                                        |
+| `NotFound` with a `Found` in `other` | the same link: the lenient rule. Its `()` follow the target (CHF-12).                                                    |
+| `Ambiguous`, also in `other`         | a link to the chooser page when the three conditions below hold; else text, with `mat.ambiguous` and `resolution.advice` |
+| `NotFound()`                         | `None`: Sphinx asks `missing-reference`, where `external` answers, and under `-n` warns `ref.<role>`                     |
+
+The title of a link is the target's shown name; for a folder object or namespace object it is followed by `: <synopsis>`, ` (deprecated)` and ` (<platform>)` where given. `resolve_any_xref` returns one result named `mat:<role of the target's type>`; for an ambiguous name it is the role of the first candidate's type.
+
+**The chooser page.** An ambiguous name links to it, without a warning, when all of these hold:
+
+1. `matlab_link_shadowed_files_to_chooser_pages` is true, and the candidates share one MATLAB name (`Ambiguous.matlab_name`).
+2. The build writes stable addresses: `writes_stable_addresses(builder)`.
+3. The name has a chooser page that lists every candidate: `name_objects(records)` has two or more objects for it, the candidates among them.
+
+The address is `output_names.address_uri(output_names.name_addresses(names, suffix=builder.out_suffix)[name], link_suffix=builder.link_suffix)`, relative to the page, with `names` the keys of `name_objects(records)`: the whole set, which `html_output` passes too. When 1 holds and 2 does not (a LaTeX or `singlehtml` build), the text stays text without a warning. When 1 and 2 hold and 3 does not, the role warns `mat.ambiguous` (E2E-F1, ready); `big-update` was silent.
+
+### The callbacks
+
+`extension.setup_with` connects them. The order on one event is the order it connects in; `big-update` gave a priority number only at `env-updated`.
+
+```python
+def index_stage(app: Sphinx) -> None: ...
+def outdated(
+    app: Sphinx,
+    env: BuildEnvironment,
+    added: set[str],
+    changed: set[str],
+    removed: set[str],
+) -> list[str]: ...
+def updated(app: Sphinx, env: BuildEnvironment) -> None: ...
+def excluded_target(app: Sphinx, domain: Domain, node: pending_xref) -> bool | None: ...
+```
+
+| Event                    | Function          | What it does, in order                                                                                                                                                                                                                                                                           | Order on the event                                                                         |
+| ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `builder-inited`         | `index_stage`     | `config.project_settings`; `index.build(settings, file_types, previous)` with the stored index as `previous`; `index.changes(previous, current)`, kept on the instance; `reporting.warn_all(current.warnings())`, in every build; stores the new index; a new `ObjectStore(current, file_types)` | after `config`'s check of the builder values, before `html_output` and `api_check.builder` |
+| `env-get-outdated`       | `outdated`        | returns `records.outdated(changes, index)`                                                                                                                                                                                                                                                       | before `html_output`                                                                       |
+| `env-updated`            | `updated`         | `reporting.warn_all(records.reconcile())`, then `reporting.warn_all(records.parse_warnings())`; returns nothing                                                                                                                                                                                  | alone; `big-update` had two callbacks, at 400 and 500                                      |
+| `warn-missing-reference` | `excluded_target` | for a `mat` node whose text is the reference of a file that `index.excluded` names and that exists below the project root: `mat.not_found`, and `True`, so Sphinx's own warning is left out. Otherwise `None`.                                                                                   | alone                                                                                      |
+
+The domain's methods:
+
+| Method                             | What it does                                                                                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clear_doc(page)`                  | `records.purge(page)`                                                                                                                                |
+| `merge_domaindata(pages, other)`   | `records.merge(pages, other["records"])`. The index is the same in every process and no parsed object comes back (module-map notes, flag F12).       |
+| `process_doc(env, page, document)` | `records.note_link(page)` when the document has an `:any:` role, which is Sphinx's, or a `mat` reference that no role made (a link `embedded` wrote) |
+| `resolve_xref`, `resolve_any_xref` | above                                                                                                                                                |
+| `get_objects()`                    | below                                                                                                                                                |
+
+The domain has no `check_consistency`: a duplicate between two workers is found by `reconcile`. It has no `get_full_qualified_name`: names of other projects are `external`'s.
+
+### The folder index, the inventory and the search
+
+The index `mat-folderindex` ("MATLAB Folder Index", short "folder index") lists every described folder object and namespace object: its shown name, linked to its anchor, with its synopsis, its platform and the word "Deprecated" where given. The rows are sorted by the lower-case text of the reference and grouped by the first letter of the shown name.
+
+`get_objects()` gives one entry for each of `records.described_objects()` that is no sidecar doc: the text of the path reference as its name, its shown name, `Described.object_type`, the page, the anchor, and the priority 0 for a folder object or namespace object and 1 for every other. Sphinx writes the inventory and the search index from these; `html_output` then replaces the addresses in the inventory by stable ones.
+
+### For the modules above
+
+```python
+@dataclass(frozen=True)
+class Lookup:
+    text: str
+    context: Context
+    quiet: bool
+
+
+def context(env: BuildEnvironment) -> Context: ...
+def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup: ...
+def help_source(path: Path, reference: PathReference) -> str: ...
+def source_file(source: str | None) -> Path | None: ...
+def warning_at(
+    subtype: str, message: str, source: str | None, line: int | None
+) -> ProjectWarning: ...
+def written_at(
+    env: BuildEnvironment, source: str | None, line: int | None
+) -> AbstractContextManager[None]: ...
+def writes_stable_addresses(builder: Builder) -> bool: ...
+def name_objects(records: PageRecords) -> dict[str, tuple[Described, ...]]: ...
+```
+
+- `context`: where a directive's argument stands at this point of the page, with no role and `accepts=None`. An auto directive looks its argument up with it.
+- `lookup_of`: what a `mat` reference node or an `:any:` node asks: its text without `~` and without the dot of the suffix form, its context, and whether it is quiet. `external` resolves the same lookup against an inventory.
+- `help_source`: the docutils source of a line of **help text**: `<path with />:docstring of <reference>`. It is the form the suite pins for a warning of docutils in help text (CH-HELP-11); the word in it is Python's, kept because users' tools read it. `embedded` writes it and a role reads it.
+- `source_file`: the file a docutils source names: the path itself, or the path part of a help-text source. `None` for no source and for one that is no absolute path.
+- `warning_at`: a `ProjectWarning` with the file of `source` and the line. A module that may not import `model` makes its page warnings with it.
+- `written_at`: until it ends, a description is recorded as written at this place and not at its own line. It takes effect when none is in force, or when `source` is a sidecar doc of the index; otherwise the outer one stays. An auto directive wraps what its documenter wrote in it, so a `mat.duplicate` names the directive a person wrote.
+- `writes_stable_addresses`: `matlab_stable_urls` is true, the build is an HTML run (`config.runs_of`), the builder's name is `html` or `dirhtml`, and its `out_suffix` **can name an address file**: at most 20 bytes, of the characters an address may hold (`A-Z a-z 0-9 _ . + @ - ~`), and not ending in `.`, so that an address file stays within 255 bytes, in its folder, and one file on every system (Windows drops a final `.` and reads `:` as the start of a data stream). The `link_suffix` is in no file name and has no limit. `html_output` warns once when only the `out_suffix` stands in the way. These two write each page to a file of its own on a web server, where a stable address leads to the page an object is on now. Any `html_file_suffix` and `html_link_suffix` will do: the address files take the builder's `out_suffix`, and links to them its `link_suffix`. Every other builder writes none, also one that derives from the `html` builder: `singlehtml` puts every page in one file, so no object moves, and its `get_target_uri` is `#document-<page>` without a file (Sphinx 8.0 to 9.1 alike), so an address would point to the output folder; the help builders `applehelp`, `devhelp`, `htmlhelp` and `qthelp` pack the pages for a help viewer and not for a web server; EPUB and the builders of other formats have no URLs. A builder of another extension under another name writes none either; the test is by name, so it does not change when Sphinx adds a builder.
+- `name_objects`: for each MATLAB name of a described object that is not private, the chosen descriptions with that name, sorted by reference text. The folders of a namespace whose namespace object is described are left out: the name is then the namespace's alone. A name with two or more has a chooser page. The set of references for `output_names.ref_addresses` is that of the addressed objects: every one of `records.described_objects()` that is no **sidecar doc**, which is what `get_objects()` lists (CH-ANCHORS-02 pins no address file for a sidecar doc).
+
+## Invariants
+
+- Nothing is kept in a module-level variable. Two domain classes of two `setup()` calls, and two environments, share no state.
+- `env.domaindata["mat"]` holds a `ProjectIndex` and a `PageRecords` and nothing else; no `ObjectType`, parsed object, node or callable is stored. The `ObjectStore`, the `Changes` and the name table are never stored and never merged.
+- The index stage runs once in every build, in the main process, before any page is read, and it alone gives the warnings of the index stage to `reporting`.
+- `mat.duplicate` and the parse-stage warnings are given once in a build, at `env-updated`, in the main process; a serial and a `-j` build give the same ones.
+- No directive and no role gives `mat.duplicate`; a directive writes an anchor exactly when `note_described` returns `True`, so no page has one id twice.
+- Every anchor is `naming.anchor(reference)`; a sidecar doc's is the id of its section.
+- A role never reads the index and never parses a file: it resolves against the described objects, when its page is written. A directive that asks the index notes a lookup, so its page is read again when what it finds can change.
+- A role and a directive at one place of a page get the same current folder, namespace and current class, and `:any:` gets what a role gets.
+- A text that is the path reference of a described object links to it from every place.
+- The shown text of a role without an explicit text is what was written, less `~`, the dot of the suffix form and the parts `~` drops, plus `()`.
+- The domain links to a chooser page only when `html_output` writes it: both read `writes_stable_addresses` and `name_objects`.
+- A warning of this module has the file and line of the role or directive, made by `warning_at`.
+- No function recurses.
+
+## Errors and warnings
+
+| Condition                                     | Type           | Message                                                                                  |
+| --------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------- |
+| `of(env)` before the index stage of the build | `RuntimeError` | `The MATLAB project is not indexed yet; domain.of(env) is valid from builder-inited on.` |
+
+This is a fault of the caller. A `ConfigError` of `config.project_settings` cannot reach the index stage, because `config` raised it at `config-inited`.
+
+Warnings, each given to `reporting.warn`:
+
+| Condition                                                                                                          | Subtype         | Message                                                                                                                    | Location      |
+| ------------------------------------------------------------------------------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| a role or `:any:` names an ambiguous name and gets no chooser link                                                 | `mat.ambiguous` | `resolution.advice(...)`                                                                                                   | the role      |
+| the name of a hand-written object directive, or a folder argument, finds several                                   | `mat.ambiguous` | `resolution.advice(...)`                                                                                                   | the directive |
+| the name of a hand-written object directive finds nothing and is no path (`naming.written_reference` gives `None`) | `mat.directive` | `<name> names no object of the project and cannot be the path of one; write a MATLAB name or a path such as tools/written` |
+| `mat:folder` is given a class folder                                                                               | `mat.directive` | `<reference> is a class folder; document its class instead`                                                                | the directive |
+| `mat:namespace` is given a name that is no namespace                                                               | `mat.not_found` | `'<name>' is not a namespace of the project; write the MATLAB name of a namespace (a.b for +a/+b/)`                        | the directive |
+| under `-n`, a role names a file that exists and that the patterns leave out                                        | `mat.not_found` | `'<text>' names <reference>, which matlab_src_include_patterns and matlab_src_exclude_patterns leave out of the project`   | the role      |
+
+`<name>` and `<text>` are quoted as Python's `repr` does. The last row is new (CHF-05, ready); the issue gives no text, so this one is proposed. A role or directive in help text has the path of the file and the line in the file. `reporting` words that as `<file>:<line>`. The suite pins `<file>:docstring of <reference>:<line>` for a `mat.*` warning in help text (CH-ANCHORS-05), as docutils words its own. **Decided:** a `mat.*` warning in help text reads `<file>:<line>`, the one form `reporting` words, like every other `mat.*` warning (CHF-22, ready); only docutils' and Sphinx's own warnings keep `docstring of <reference>`. CH-ANCHORS-05 changes by that.
+
+The domain also passes on, unchanged: the warnings of the index stage (`index.warnings()`), `mat.duplicate` and the parse-stage warnings (`page_records`). A target that is not found is Sphinx's `ref.<role>` warning under `-n`, and silent otherwise.
+
+## Scenarios
+
+| Scenario                                             | What it shows of this module                                                                                                                | Status                                                                                                                                                                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-REFS-01                                           | Every role, by MATLAB name and by path reference: address and text of each link; `const` and `enum`; `:mat:sidecar:` with and without text. | Changes with CHF-12 (ready): `:mat:func:` to a class shows no `()` and `:mat:class:` to a function shows them. Changes with CHF-17 (ready): the sidecar role's text is `inline` both times.                                           |
+| CH-REFS-02                                           | Short names after `mat:currentfolder` and `mat:namespace`, the suffix form, and roles in the content of a class.                            | As pinned.                                                                                                                                                                                                                            |
+| CH-REFS-03, CH-ANCHORS-05                            | A role and `:any:` to a name of two files: `mat.ambiguous`, text; by path a link.                                                           | As pinned.                                                                                                                                                                                                                            |
+| CH-REFS-04                                           | A namespace in two folders: roles by name warn until `mat:namespace` describes it.                                                          | Changes with E2E-F7 and CHF-16 (ready): the hints of `resolution.advice`.                                                                                                                                                             |
+| CH-REFS-05                                           | A target no page describes: `None`, so silent, or `ref.*` under `-n`.                                                                       | As pinned.                                                                                                                                                                                                                            |
+| CH-ANCHORS-01                                        | The anchors of every object type, the roles to them, the inventory entries.                                                                 | As pinned.                                                                                                                                                                                                                            |
+| CH-ANCHORS-04                                        | With the chooser option, a role and `:any:` link to `mat/name/helper.html` without a warning.                                               | As pinned.                                                                                                                                                                                                                            |
+| CH-ANCHORS-06                                        | A public and a private `g.m` in one folder, chooser option on.                                                                              | Changes with E2E-F1 and CHF-20 (ready): the role `g` in `c/` warns `mat.ambiguous`, and `:any:` gets the current folder.                                                                                                              |
+| CH-ANCHORS-08, CH-CLASS-11                           | A second description on one page.                                                                                                           | Changes with CHF-18 (ready): it writes no anchor and no index entry, and `reconcile` gives `mat.duplicate`. The `Odd.m.m` part is open (CHF-19): pinned behaviour: the method takes the anchor; recommendation: as `page_records.md`. |
+| CH-NAMES-01, CH-NAMES-03 to CH-NAMES-06, CH-NAMES-11 | Signatures, index entries, inventory entries and links of files, members and folders; `matlab_add_namespace_names = False`.                 | As pinned.                                                                                                                                                                                                                            |
+| CH-NAMES-02                                          | The same in a namespace; a hand-written object without a file; the only folder of `nmpkg.sub`.                                              | Changes with CHF-37 (ready): the folder's index entry is `+nmpkg/+sub/ (folder)`.                                                                                                                                                     |
+| CH-NAMES-07                                          | Path references in roles: `~`, explicit texts, `./`, `../`, from a current folder.                                                          | Changes with CHF-09 (ready): `./alpha/f.m` and `../beta/f.m` link and show as written.                                                                                                                                                |
+| CH-NAMES-08, CH-NAMES-10                             | The signature of a file MATLAB cannot call.                                                                                                 | Changes with CHF-08 (ready): the name is the whole file name (`bad-name.m`), after its folder.                                                                                                                                        |
+| CH-NSPACE-01, CH-NSPACE-02, CH-NSPACE-07             | The namespace object: signature, inventory entry, roles to it and to its members.                                                           | As pinned.                                                                                                                                                                                                                            |
+| CH-NSPACE-04                                         | `mat:folder` of a folder of a namespace, of its only folder, of an ambiguous name and of a class folder.                                    | Changes with CHF-36 (ready): the ambiguous name describes nothing. Changes with CHF-18 (ready): the second description of `x/+multi/` is a duplicate.                                                                                 |
+| CH-NSPACE-06                                         | A namespace and its only folder in the general index.                                                                                       | Changes with CHF-37 (ready): `geo (namespace)` and `+geo/ (folder)`.                                                                                                                                                                  |
+| CH-NSPACE-08                                         | Hand-written `mat:namespace` and `mat:currentfolder`, a wrong namespace name.                                                               | As pinned.                                                                                                                                                                                                                            |
+| CH-CONFIG-08                                         | Without a project root, hand-written `mat:function` and `mat:class` describe objects without a file, and roles link to them.                | As pinned. CHF-04 (ready) changes a text of the documenters.                                                                                                                                                                          |
+| CH-CONFIG-09                                         | A role to a file the patterns leave out.                                                                                                    | Changes with CHF-05 (ready): `mat.not_found` with the text above, in place of `ref.func`.                                                                                                                                             |
+| CH-FTYPE-01, CH-FTYPE-04                             | `:mat:func:` and `:mat:class:` to an app.                                                                                                   | Changes with CHF-12 (ready): the link stays and shows no `()`.                                                                                                                                                                        |
+| CH-FTYPE-03, CH-FTYPE-06                             | `:mat:func:` and `:mat:app:` each pick their type of two files with one name, `:mat:obj:` is ambiguous; an app in a namespace.              | As pinned.                                                                                                                                                                                                                            |
+| CH-SIDECAR-01, CH-SIDECAR-02                         | `:mat:sidecar:` by path reference, by file name alone, to its own page; `:mat:obj:` to a sidecar doc; no inventory entry.                   | Changes with CHF-17 (ready), as CH-REFS-01.                                                                                                                                                                                           |
+| CH-INCR-01 to CH-INCR-03                             | The index stage gives `Changes`, and `outdated` passes on what `page_records` names.                                                        | As pinned. CHF-34 (ready) changes a note that `sidecars` makes.                                                                                                                                                                       |
+| CH-INCR-06                                           | `-j 2` against a serial build: `merge_domaindata`, and the warnings of `env-updated` in the main process.                                   | As pinned.                                                                                                                                                                                                                            |
+
+No scenario has a file type with another member separator, an environment of another `DATA_VERSION`, `const` or `enum` to a function, or two domain classes in one process. Unit tests build small projects with the made-up file type of the test suite for these, and for each row of the tables of signatures, role texts and results, for a hand-written signature that finds nothing (`Manual`, `nmpkg.sub.written`, `tools/written`, `./x` and `../x` from `alpha/`, and `a//b`, which warns; finding 6 of the agent review of #380), for a role, a directive's signature, a folder argument and `:reference:` with the quoted references `"two  sp/g2.m"` and `" lead/f.m"` beside `two sp/g2.m` and `lead/f.m`, each linking or describing its own file (finding 5 of the agent review of #380), for a build that reads no page and writes none again after a file changed that no page rendered: the stored index stays that of the build before, the next build classifies the file again, and the pages equal a clean build's (finding 7 of the agent review of #380), and for `writes_stable_addresses` with the builders `html`, `dirhtml`, `singlehtml`, `htmlhelp`, `qthelp`, `epub`, `latex`, and a subclass of the `html` builder registered under another name (finding 2 of the agent review of #380 and its second round: only `html` and `dirhtml` write addresses), and `html` with `html_file_suffix = ".htm"`, which writes them, and with a suffix of 21 bytes or one holding `/`, which does not (third round), nor one holding `:` or ending in `.` (fourth round); they compare `of(env)` in a worker and in the main process, and hold the list of stored fields beside `DATA_VERSION`.

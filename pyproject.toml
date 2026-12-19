@@ -63,6 +63,8 @@ Homepage = "https://github.com/sphinx-contrib/matlabdomain"
 
 [tool.codespell]
 builtin = "clear,rare"
+# Test file names that are not ASCII, and their escaped forms in addresses.
+ignore-regex = "caf~C3~A9|(données|donn~C3~A9es)(/[a-z]+)?"
 ignore-words = ".github/codespell_ignore_words.txt"
 skip = "./.git"
 
@@ -98,6 +100,163 @@ source_pkgs = [
 [tool.doc8]
 allow-long-titles = true
 max-line-length = 88
+
+# The import-linter contract: the layers and rules of the architecture page
+# (docs/developer-guide/architecture.md, "The import contract"). tests/test_architecture.py
+# keeps the page's diagram in step with the layers contract. import-linter
+# itself runs from the foundation PR on.
+[tool.importlinter]
+include_external_packages = true
+root_packages = ["sphinxcontrib.matlab"]
+
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab"]
+exhaustive = true
+layers = [
+    "cli | extension",
+    "quickstart",
+    "api_check | apidoc | skills",
+    "command",
+    "folder_documenters | external | html_output",
+    "class_documenters | (filetype_pages)",
+    "documenters | sidecars",
+    "embedded",
+    "domain",
+    "page_records | help_text | config",
+    "objects",
+    "index | file_type_list",
+    "filetypes | resolution | reporting | walk",
+    "filetype",
+    "model",
+    "output_names | owned_files | file_text | container",
+    "naming | package_version"
+]
+name = "Layers: a module imports only from the layers below it"
+type = "layers"
+
+[[tool.importlinter.contracts]]
+allow_indirect_imports = true
+forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
+# A file type's page module imports its own file type; check 4 of
+# tests/test_architecture.py (the Imports line of its spec) keeps it to its
+# own. No page module ships in 1.0, so the second line matches nothing yet.
+ignore_imports = [
+    "sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**",
+    "sphinxcontrib.matlab.filetype_pages.* -> sphinxcontrib.matlab.filetypes.**"
+]
+name = "Only the list of file types names a file type"
+source_modules = ["sphinxcontrib.matlab.*"]
+type = "forbidden"
+unmatched_ignore_imports_alerting = "none"
+
+[[tool.importlinter.contracts]]
+modules = ["sphinxcontrib.matlab.filetypes.*"]
+name = "File types do not import each other"
+type = "independence"
+
+[[tool.importlinter.contracts]]
+allow_indirect_imports = true
+forbidden_modules = ["tree_sitter", "tree_sitter_matlab"]
+ignore_imports = [
+    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter",
+    "sphinxcontrib.matlab.filetypes.m.parser -> tree_sitter_matlab"
+]
+name = "Only the .m parser imports tree-sitter"
+source_modules = ["sphinxcontrib.matlab"]
+type = "forbidden"
+
+[[tool.importlinter.contracts]]
+forbidden_modules = ["sphinx", "docutils"]
+name = "The project model does not import Sphinx or docutils"
+source_modules = [
+    "sphinxcontrib.matlab.naming",
+    "sphinxcontrib.matlab.package_version",
+    "sphinxcontrib.matlab.output_names",
+    "sphinxcontrib.matlab.owned_files",
+    "sphinxcontrib.matlab.file_text",
+    "sphinxcontrib.matlab.container",
+    "sphinxcontrib.matlab.model",
+    "sphinxcontrib.matlab.filetype",
+    "sphinxcontrib.matlab.filetypes",
+    "sphinxcontrib.matlab.resolution",
+    "sphinxcontrib.matlab.walk",
+    "sphinxcontrib.matlab.index",
+    "sphinxcontrib.matlab.file_type_list",
+    "sphinxcontrib.matlab.objects",
+    "sphinxcontrib.matlab.page_records",
+    "sphinxcontrib.matlab.help_text",
+    "sphinxcontrib.matlab.apidoc.pages",
+    "sphinxcontrib.matlab.api_check.rules",
+    "sphinxcontrib.matlab.quickstart.detect",
+    "sphinxcontrib.matlab.quickstart.report"
+]
+type = "forbidden"
+
+[[tool.importlinter.contracts]]
+forbidden_modules = [
+    "sphinxcontrib.matlab.extension",
+    "sphinxcontrib.matlab.domain",
+    "sphinxcontrib.matlab.embedded",
+    "sphinxcontrib.matlab.documenters",
+    "sphinxcontrib.matlab.sidecars",
+    "sphinxcontrib.matlab.class_documenters",
+    "sphinxcontrib.matlab.folder_documenters",
+    "sphinxcontrib.matlab.external",
+    "sphinxcontrib.matlab.html_output",
+    "sphinxcontrib.matlab.api_check.builder"
+]
+name = "The commands import no page code"
+source_modules = [
+    "sphinxcontrib.matlab.cli",
+    "sphinxcontrib.matlab.command",
+    "sphinxcontrib.matlab.apidoc",
+    "sphinxcontrib.matlab.quickstart",
+    "sphinxcontrib.matlab.skills"
+]
+type = "forbidden"
+
+[[tool.importlinter.contracts]]
+allow_indirect_imports = true
+forbidden_modules = ["subprocess"]
+ignore_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
+name = "Only quickstart.write runs other programs"
+source_modules = ["sphinxcontrib.matlab"]
+type = "forbidden"
+
+[[tool.importlinter.contracts]]
+as_packages = false
+forbidden_modules = ["sphinxcontrib.matlab"]
+name = "No module imports the package root"
+source_modules = ["sphinxcontrib.matlab.**"]
+type = "forbidden"
+
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.filetypes.m"]
+exhaustive = true
+layers = ["file_type", "parser"]
+name = "filetypes.m: the file type over its parser"
+type = "layers"
+
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.api_check"]
+exhaustive = true
+layers = ["builder", "rules"]
+name = "api_check: the builder over the rules"
+type = "layers"
+
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.apidoc"]
+exhaustive = true
+layers = ["command", "pages"]
+name = "apidoc: the command over the page model"
+type = "layers"
+
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.quickstart"]
+exhaustive = true
+layers = ["command", "write | report", "detect"]
+name = "quickstart: the command over its parts"
+type = "layers"
 
 [tool.pyright]
 exclude = [

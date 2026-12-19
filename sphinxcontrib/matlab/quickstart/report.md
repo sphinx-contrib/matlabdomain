@@ -1,0 +1,162 @@
+# `quickstart.report`
+
+## Purpose
+
+The report of `scmd quickstart`: the facts of the **project**, the inventory of its index, the headings of its **help text**, the copyright blocks that run into help, and the next steps, as lines of text.
+
+It hides the wording, the order, the wrapping and the limits of the lists. It is pure: it takes what `quickstart.detect` found and what the run did, returns lines and prints nothing. Every word for an **object type** is a field of its `ObjectType`; the module types in no object type and no extension.
+
+## Layer and imports
+
+Layer 16, in the package `quickstart`, above `quickstart.detect` and beside `quickstart.write`; neither of the two imports the other (the contract "quickstart: the command over its parts").
+
+- Imports: `quickstart.detect`, `index`, `filetype`, `model`; also only the standard library (`textwrap`).
+- Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. So it does not import `command`, which imports Sphinx, and counts its three plain words itself (below).
+- From `index` it takes the type `ProjectIndex`, from `filetype` the type `FileTypes`, and from `model` the object types `NAMESPACE` and `SIDECAR`.
+- Called by: `quickstart.command`, which prints the lines on stdout.
+- Calls at run time: nothing that is passed in. Of the `FileTypes` it reads `object_types()`; it calls no file type.
+
+## Public interface
+
+```python
+LIMIT = 10
+WIDTH = 79
+
+
+@dataclass(frozen=True)
+class Report:
+    facts: Facts
+    index: ProjectIndex
+    survey: Survey
+    headings: Headings
+    suggestions: tuple[str, ...]
+    candidates: int
+    matlab_version: str
+    theme: str
+    markdown: bool
+    sidecars: bool
+    make: str  # "uv" or "plain"
+    api_pages: str  # "commit" or "generate"
+    docs: str
+    dry_run: bool
+    installed: bool
+
+
+def lines(report: Report, file_types: FileTypes) -> tuple[str, ...]: ...
+def section_lines(headings: Headings) -> tuple[str, ...]: ...
+```
+
+`Report` is everything the report shows. `facts`, `survey`, `headings` and `suggestions` are `quickstart.detect`'s. `candidates` is the number of Markdown files next to the code. `matlab_version`, `theme`, `markdown`, `sidecars`, `make` and `api_pages` are the answers of those names. `docs` is the docs folder relative to the **project root**, with `/`. `installed` says that the run added the docs dependencies with `uv add`.
+
+`lines` gives the report, one printed line per item, in four parts and then the next steps. It calls `detect.inventory(report.index)` once. `section_lines` gives what is shown before the question about `napoleon_custom_sections`.
+
+**Form.** A part starts with its title at the left edge. Each row below is one paragraph, wrapped at spaces to `WIDTH` columns; its first line is indented by two spaces and its other lines by four. A word is never broken, also not at a hyphen. A list shows at most `LIMIT` items, joined with `, `, and then `, and <n> more`.
+
+**Counting.** `<n> <word>`.
+
+- A file's object type: `ObjectType.noun` for 1 and `ObjectType.plural` for any other number: `1 class`, `2 classes`, `3 apps`. Namespaces are counted the same way, with `model.NAMESPACE`.
+- Sidecar docs: `model.SIDECAR.noun`, with `s` unless the number is 1: `2 sidecar docs`. `SIDECAR.plural` is the word of the **API check**'s summary, `sidecars`.
+- `file`, `folder` and `Markdown file`: with `s` unless the number is 1, as `command.counted` gives it. A test compares the two.
+
+On `big-update` the plural of `class` was a case in this module, and the other nouns took `s`.
+
+### `Project:`
+
+| Row                                                                                        | When                                                                                                      |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `<release> is named in <file> (<n>), <file> (<n>)`                                         | one for each of `facts.releases`, in their order                                                          |
+| `No MATLAB release is named in the CI files, matlab.toml or a README.`                     | no release is named                                                                                       |
+| `matlab_version: <matlab_version><note>`                                                   | always. `<note>` is ` (<facts.version_note>)` when there is a note and the answer is the detected version |
+| `uv project: yes, <facts.uv>` or `uv project: no`                                          | always                                                                                                    |
+| `matlabdomain is installed as: <requirement> (<form>)`                                     | always, from `facts.install`                                                                              |
+| `Git submodules, left out: <list>`                                                         | there are submodules                                                                                      |
+| `MATLAB project path (<source>): <n> folder(s)`                                            | there is a project path                                                                                   |
+| `Not on it, commented out in conf.py: <list>`                                              | there is a project path and there are suggestions                                                         |
+| `MATLAB project path: none read (matlab.toml, resources/project); no exclusions suggested` | there is no project path                                                                                  |
+| `Sidecar docs on: <n> Markdown file(s) next to the code`, or `off` for `on`                | `markdown` is true; `on` when `sidecars` is true                                                          |
+
+### `Inventory:`
+
+| Row                                                                                                                                                                          | When                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `<n> file(s) indexed<counts><unreadable><left out>; <n> namespace(s)`                                                                                                        | always                                                                                                            |
+| `<n> sidecar doc(s)`                                                                                                                                                         | the index has sidecar docs                                                                                        |
+| `Duplicate MATLAB names (<n>; exclude a copy, or keep both, listed by path):`                                                                                                | there are duplicates                                                                                              |
+| `<name>: <reference>, <reference>`                                                                                                                                           | one for each of the first `LIMIT` duplicates, indented by four spaces and then six; every file of a name is shown |
+| `and <n> more`                                                                                                                                                               | more than `LIMIT` duplicates; indented by four spaces                                                             |
+| `Not callable (<n>; documented by path): <list>`                                                                                                                             | there are such files                                                                                              |
+| `Not UTF-8 (<n>; they decode with a warning): <list>`                                                                                                                        | there are such files                                                                                              |
+| `HTML theme <theme>: suggested for a project of this size. furo renders the whole site tree on every page, and its build time grows with the square of the number of pages.` | more than `detect.LARGE_PROJECT_FILES` files, and `theme` is `detect.LARGE_PROJECT_THEME`                         |
+| `HTML theme furo renders the whole site tree on every page: with <n> file(s) the HTML build will be slow. <LARGE_PROJECT_THEME> is suggested for a project of this size.`    | more than `detect.LARGE_PROJECT_FILES` files, and `theme` is `detect.DEFAULT_THEME`                               |
+
+- `<counts>` is `: ` and the counts of `Inventory.counts`, joined with `, `, in the order of `file_types.object_types()`; an object type without a file is left out. With the shipped file types that is functions, classes, scripts, apps. It is empty when no file has a classification.
+- `<unreadable>` is `, <n> unreadable` and `<left out>` is `, <n> left out`; each is left out when its number is 0. A file without a classification is in one of the two and in no count of an object type (CHF-45). `left out` is the word of the warning that the index stage gives for such a file.
+
+### `Help headings:`
+
+| Row                                                                | When                                |
+| ------------------------------------------------------------------ | ----------------------------------- |
+| `In napoleon_custom_sections: <headings>`                          | `headings.used` is not empty        |
+| `Napoleon's own sections, no entry needed: <headings>`             | `headings.builtin` is not empty     |
+| `Napoleon cannot match them (rename them in the code): <headings>` | `headings.unmatchable` is not empty |
+| `In fewer than <SECTION_FILES> files, not used: <headings>`        | `headings.unused` is not empty      |
+| `none`                                                             | all four are empty                  |
+
+`<headings>` is a list of `<spelling> (<files>)`.
+
+### The copyright blocks
+
+When `survey.legal` is not empty, two paragraphs follow, the first with no indent and then two spaces, the second as a row:
+
+```text
+Copyright blocks that run into help (<n>; a blank line, not %, before such a
+  block ends the help there):
+  <reference>:<line>, <reference>:<line>
+```
+
+### `Next steps:`
+
+Numbered from 1. A step is a paragraph that starts with two spaces, the number, a dot and a space, and goes on indented by five spaces. Its commands follow, one per line, indented by seven spaces and not wrapped.
+
+| Step                                                                                                                                                  | Commands                             | When                                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `Run again without -n to write the files.`                                                                                                            |                                      | `dry_run`                                                                                                |
+| `Lock and install the docs dependencies<after>:`                                                                                                      | `uv lock`, `uv sync --group docs`    | `facts.uv` is not empty, or `make` is `uv`. `<after>` is `, after the commands above` unless `installed` |
+| `Install the docs dependencies (above).`                                                                                                              |                                      | otherwise                                                                                                |
+| `Write an introduction in <docs>/index.rst.`                                                                                                          |                                      | always                                                                                                   |
+| `Build in <docs>, with a warning for each link that does not resolve (on Windows: set SPHINXOPTS=-n, then make clean and make html):`                 | `make clean html SPHINXOPTS="-n"`    | always                                                                                                   |
+| `Fix or explain each warning: the Warnings page of the sphinxcontrib-matlabdomain docs lists the usual fixes. Then the strict build is the CI build:` | `make clean html SPHINXOPTS="-n -W"` | always                                                                                                   |
+| `Commit the API pages. In CI, this fails when they are out of date:`                                                                                  | `make apidoc-check`                  | `api_pages` is `commit`                                                                                  |
+| `The help-text audit; every rule is a warning at first:`                                                                                              | `make matlab-api-check`              | always                                                                                                   |
+
+### Before the question
+
+`section_lines`: `Help headings in <SECTION_FILES> or more files, and their variants:`, then for each of `headings.sections` two spaces and `detect.section_literal` of it. These lines are not wrapped.
+
+## Invariants
+
+- `lines` and `section_lines` read no file, print nothing and keep nothing between calls. The same arguments give the same lines.
+- No line is longer than `WIDTH` columns unless it holds one word that is longer, and no line ends in a space. The commands and the lines of `section_lines` are not wrapped.
+- The module names no object type, no file type and no extension. Every noun of an object type comes from `ObjectType.noun` or `ObjectType.plural`, so a file type's own object type is counted without a change here.
+- A file without a classification is counted as `unreadable` or `left out` and never under an object type's noun; the numbers of the first inventory row add up to the number of files.
+- The lines hold no colour code and no absolute path but the `requirement` of an editable install, which is the folder the package is installed from.
+- Every path in the report has `/`: the lists are `quickstart.detect`'s, and `docs` is given so.
+- Nothing here is recursive.
+
+## Errors and warnings
+
+The module raises nothing of its own and gives no warning. The warnings of a run (those of the index stage and of the **API pages**) are printed on stderr by `quickstart.command`; the report repeats none of them.
+
+## Scenarios
+
+The scenarios pass with `quickstart.command` (PR 19).
+
+| Scenario     | What it shows of this module                                                                                                                                                                                                                                        | Status                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-QSTART-01 | The whole report for a project with two named releases, a submodule, a project path with suggestions, sidecar docs on, `13 functions, 1 class, 2 scripts; 1 namespace`, `1 sidecar doc`, all four heading rows, one copyright block, and six next steps without uv. | As pinned.                                                                                                                                                                                                        |
+| CH-QSTART-02 | The same report in a dry run: the step `Run again without -n to write the files.` comes first, seven steps.                                                                                                                                                         | As pinned.                                                                                                                                                                                                        |
+| CH-QSTART-03 | The same report after `--force`.                                                                                                                                                                                                                                    | As pinned.                                                                                                                                                                                                        |
+| CH-QSTART-04 | No release named, the note after `matlab_version`, no project path, `Sidecar docs off`, the nouns `functions`, `classes`, `script`, `apps`, `namespaces`, two duplicate names, `Help headings:` with `none`.                                                        | Changes with CHF-45 (ready): the file that is no zip container is not an app; the row reads `10 files indexed: 4 functions, 2 classes, 1 script, 2 apps, 1 left out; 2 namespaces`. The duplicates are as pinned. |
+| CH-QSTART-06 | Two files without read permission.                                                                                                                                                                                                                                  | Changes with CHF-45 (ready): `9 files indexed: 3 functions, 2 classes, 1 script, 1 app, 2 unreadable; 2 namespaces`. Changes with CHF-46 (ready): `Duplicate MATLAB names (1; ...)` lists `helper` only.          |
+
+No scenario covers a uv project, `installed`, `api_pages` of `generate`, a list longer than `LIMIT`, more than `LIMIT` duplicates, the not-callable and encoding rows, an index without files, an editable install, the two rows about the theme, or `section_lines`. Unit tests give `lines` a `Report` made by hand for each row of the tables above, as `tests/test_quickstart.py` does on `big-update`, and the made-up file type of the test suite shows its own noun and plural in the first inventory row.

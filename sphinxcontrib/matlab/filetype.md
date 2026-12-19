@@ -1,0 +1,251 @@
+# `filetype`
+
+## Purpose
+
+The project part of the file-type contract (ADR 0003), the data it exchanges with the core, and the guard through which the core calls it.
+
+A **file type** reads its own files. The core never names one: it gets the file types of a build as one `FileTypes` value and calls each only through `classify_file`, `name_file` and `parse_file`. This module holds everything the core derives from the file types' declarations, so no other module asks a file type what it is.
+
+The page part of the contract (`Pages`) is in `documenters`, because it needs Sphinx and this module must not.
+
+## Layer and imports
+
+Layer 4.
+
+- Imports: `model`, `naming`.
+- Imports no Sphinx and no docutils.
+- Called by: `index` (`classify_file`, `name_file`), `objects` (`parse_file`), and every module that is handed a `FileTypes`: `walk`, `config`, `domain`, `sidecars`, `file_type_list`, the tools.
+- Calls at run time: the methods of the `FileType` objects it is given. They are the file types of layer 5, passed in by `setup()` or by a tool. A file type never calls back.
+
+## Public interface
+
+### What a file type declares
+
+```python
+class FileType(ABC):
+    extensions: tuple[str, ...]
+    object_types: tuple[ObjectType, ...]
+    member_separator: str
+    settings: tuple[Setting, ...] = ()
+
+    @abstractmethod
+    def classify(self, file: ProjectFile, settings: ReadSettings) -> Classified: ...
+
+    @abstractmethod
+    def name(
+        self, file: ProjectFile, classified: Classified, version: MatlabVersion
+    ) -> FileName: ...
+
+    @abstractmethod
+    def parse(
+        self, file: ProjectFile, classified: Classified, settings: ReadSettings
+    ) -> ParsedFile: ...
+```
+
+- `extensions`: the file names it takes, each a dot and lower-case letters or digits, such as `(".slx", ".mdl")`. A file is of this type when its name ends with one of them, compared exactly; `Foo.M` is no project file.
+- `object_types`: every **object type** its files and the **members** in them can have. It may use the core's (`model.FUNCTION`, `model.CLASS`, `model.SCRIPT`) or declare its own.
+- `member_separator`: what follows the file's name before a member, in a **path reference** and in a **MATLAB name**: `.` for `.m`. What comes after it is one member key.
+- `settings`: its own config values.
+- `classify`: the cheap stage. It reads as much of the file as it must and does not parse. It returns no object type, with a warning that says why, for a file that is not of its type after all.
+- `name`: the file's names. It reads no file. The shared rules are functions of `naming`.
+- `parse`: the full stage. It returns one object whose object type is `classified.object_type`, with its members.
+
+A file type keeps no state between calls. The same arguments and the same file content give the same result.
+
+A member key is one line of text, not empty, with no white space at either end. The file type makes it so.
+
+### The data
+
+All are frozen dataclasses that compare by value and can be pickled.
+
+```python
+@dataclass(frozen=True)
+class Setting:
+    name: str
+    default: object
+    types: tuple[type, ...]
+    check: Callable[[object], str | None] | None = None
+```
+
+One row for the config table. `name` starts with `matlab_`. `types` are the types a value may have; empty means any. `check` gets a value of the right type and returns the message for a bad one, without the setting's name: `config` puts the name in front. A change of the value makes Sphinx read every page again, because it changes what a file reads as. `config.table` refuses a name that the package's own table or its list of removed names already has.
+
+```python
+@dataclass(frozen=True)
+class ReadSettings:
+    encoding: str | None
+    version: MatlabVersion
+    own: tuple[tuple[str, object], ...] = ()
+
+    def value(self, name: str) -> object: ...
+```
+
+What a file type may know of the config: the encoding of project files (`None` when none is configured, which `file_text.decode` reads differently from a configured `utf-8`), the **MATLAB version**, and the values of its own `settings`, by name. `value` raises `KeyError` for a name the file type did not declare. Two `ReadSettings` that are equal read a file the same way; `index` relies on it.
+
+```python
+@dataclass(frozen=True)
+class ProjectFile:
+    path: Path
+    reference: PathReference
+    placement: Placement
+    siblings: tuple[str, ...] = ()
+```
+
+One file of the **project**: its absolute path, its path reference, the `naming.Placement` of its folder, and the names of the other files of its folder that have its stem (`foo.mexa64` beside `foo.m`), sorted. A folder of that name is not among them.
+
+```python
+@dataclass(frozen=True)
+class Classified:
+    object_type: ObjectType | None = None
+    listed: bool = True
+    folder_help: bool = False
+    help_only: bool = False
+    warnings: tuple[ProjectWarning, ...] = ()
+```
+
+The **classification** of a file and what else the cheap stage finds.
+
+- `object_type`: `None` when the file is not of this file type after all.
+- `listed`: folder listings and **API pages** show the file.
+- `folder_help`: the file holds the help text of its folder, as `Contents.m` does.
+- `help_only`: the file is a **help-only file**.
+
+```python
+@dataclass(frozen=True)
+class FileName:
+    matlab_name: str | None
+    callable: bool = True
+    not_callable_reason: str = ""
+    class_member: bool = False
+    warnings: tuple[ProjectWarning, ...] = ()
+```
+
+- `matlab_name`: `None` when no MATLAB code can name the file.
+- `callable`, `not_callable_reason`: whether the file is **callable** at the MATLAB version, and if not, why, in words for a warning.
+- `class_member`: by the layout alone, the file is a member of the class of its **class folder**. `name` reads no file, so whether the folder holds the class's file is for `index` and `objects`.
+- `warnings`: `mat.not_callable`, when this file type reports it.
+
+```python
+@dataclass(frozen=True)
+class ParsedFile:
+    object: Object
+    warnings: tuple[ProjectWarning, ...] = ()
+
+
+@dataclass(frozen=True)
+class Failed:
+    warning: ProjectWarning
+    unreadable: bool
+```
+
+`Failed` is what a guarded call returns in place of a file type's result. `unreadable` is true when the file could not be read (`OSError`), and false when the file type raised another exception or returned a wrong value.
+
+### The file types of one build
+
+```python
+class FileTypeError(ValueError): ...
+
+
+class FileTypes:
+    def __init__(self, file_types: Iterable[FileType]) -> None: ...
+    def __iter__(self) -> Iterator[FileType]: ...
+    def __len__(self) -> int: ...
+    def for_file(self, name: str) -> FileType | None: ...
+    def extensions(self) -> tuple[str, ...]: ...
+    def syntax(self) -> ReferenceSyntax: ...
+    def object_types(self) -> tuple[ObjectType, ...]: ...
+    def object_type(self, name: str) -> ObjectType: ...
+    def settings(self) -> tuple[Setting, ...]: ...
+```
+
+- The constructor keeps the order given and raises `FileTypeError` for a set that cannot work together (see Errors and warnings).
+- `for_file`: the file type of a file name, by its extension; `None` for any other name.
+- `extensions`: all extensions, in order. The walk takes the files with these and refuses a folder named like one.
+- `syntax`: for `naming.parse_reference`: each extension with its member separator.
+- `object_types`: every object type of every file type, each once, in order. One object type may be declared by several file types.
+- `object_type`: by name. Raises `KeyError`. A record kept between builds holds an object type's name, not the `ObjectType`, so stored data loads without a file type's module.
+- `settings`: all rows, in order.
+
+### The guard
+
+```python
+def classify_file(
+    file_type: FileType, file: ProjectFile, settings: ReadSettings
+) -> Classified | Failed: ...
+
+
+def name_file(
+    file_type: FileType,
+    file: ProjectFile,
+    classified: Classified,
+    version: MatlabVersion,
+) -> FileName | Failed: ...
+
+
+def parse_file(
+    file_type: FileType,
+    file: ProjectFile,
+    classified: Classified,
+    settings: ReadSettings,
+) -> ParsedFile | Failed: ...
+```
+
+Each calls the method of the same name and returns its result, or `Failed` when:
+
+- the method raises an `Exception`;
+- `classify` returns an object type that is not one of `file_type.object_types`;
+- `parse` returns an object whose object type is not `classified.object_type`;
+- the method returns a value of another type than it declares.
+
+`name_file` and `parse_file` are called only with a `Classified` that has an object type.
+
+The callers decide what a `Failed` means for the build:
+
+- `index`, after `classify_file` or `name_file`: the file has no classification. Folder listings and API pages leave it out. An unreadable file is read again in the next build.
+- `objects`, after `parse_file`: the file's object is `classified.object_type.empty()`, the object without content.
+
+## Invariants
+
+- No module but this one calls `classify`, `name` or `parse` of a file type.
+- A guarded call never raises an `Exception`. `KeyboardInterrupt` and `SystemExit` pass through.
+- A guarded call returns exactly one warning for a failure, and a file type's own warnings unchanged otherwise.
+- `FileTypes` is not changed after it is built, and nothing is registered anywhere when it is built or when a file type's module is imported.
+- This module names no file type and no extension.
+- Nothing here is recursive.
+
+## Errors and warnings
+
+`FileTypeError`, raised by `FileTypes(...)`. `extension.setup_with()` turns it into an `ExtensionError`; `cli` prints it and exits with 2.
+
+| Condition                                                  | Message                                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| an extension is not a dot and lower-case letters or digits | `<FileType>: the extension '<ext>' must be a dot and lower-case letters or digits.`    |
+| two file types take one extension                          | `<FileType> and <FileType> both take '<ext>' files.`                                   |
+| two object types that are not equal have one name          | `<FileType> and <FileType> declare different object types named '<name>'.`             |
+| a setting's name does not start with `matlab_`             | `<FileType>: the setting '<name>' must start with 'matlab_'.`                          |
+| two file types declare one setting name                    | `<FileType> and <FileType> both declare the setting '<name>'.`                         |
+| a member separator is empty or has white space             | `<FileType>: the member separator must be one or more characters without white space.` |
+
+Warnings, returned as data in `Failed`. The path is the file's; there is no line.
+
+| Condition                        | Subtype           | Message                                                                     |
+| -------------------------------- | ----------------- | --------------------------------------------------------------------------- |
+| `OSError` in a guarded call      | `mat.parse_error` | `<reference> cannot be read (<strerror>); <what follows>`                   |
+| another exception                | `mat.parse_error` | `<reference> cannot be parsed (<ExceptionType>: <message>); <what follows>` |
+| a wrong value from the file type | `mat.parse_error` | `<reference> cannot be parsed (<what was wrong>); <what follows>`           |
+
+`<what follows>` says what the stage does with the file. From `classify_file` and `name_file`: `it is left out of folder listings and API pages.` From `parse_file`: `it is documented without content.` So a build and `scmd apidoc` report a file that cannot be read with one text and one subtype.
+
+The second and third rows name Python things on purpose: they report a defect of the file type, not of the file. A file type reports a file that is malformed in a way it expects with a warning of its own, in words (CHF-22).
+
+On `big-update`, only a file that could not be read was caught at the index stage; another exception there stopped the build. Here the guard catches it.
+
+## Scenarios
+
+| Scenario          | What it shows of this module                                                                                     | Status                                                                                                                                                                                                                                      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-FAULT-06       | A file that cannot be read gives one `mat.parse_error`, is documented without content, and the build completes.  | Changes: the warning comes from the index stage and ends `it is left out of folder listings and API pages.`, and with CHF-22 (ready) it has the file as its location. The directive that names the file still documents it without content. |
+| CH-FTYPE-01 to 06 | A second file type, `.mlapp`, with an object type of its own, is indexed, named and parsed through the contract. | Changes with FT1-R8 (ready): a file type other than `.m` no longer gets `.m` behaviour, because naming and classification are its own `name` and `classify`.                                                                                |
+| CH-FTYPE-05       | A malformed file gives one `mat.parse_error` and is documented without content.                                  | Changes with CHF-22 (ready): the warning has a location, and it is worded by the file type, without Python exception names.                                                                                                                 |
+| CH-FAULT-01       | A whole corpus of project files goes through the three guarded calls with exactly the pinned warnings.           | As pinned.                                                                                                                                                                                                                                  |
+
+No scenario covers an exception inside a file type, a wrong value from one, or a `FileTypeError`. The made-up file type of the test suite does (module-map notes, "The proof"), with unit tests of the guard.

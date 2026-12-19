@@ -1,0 +1,69 @@
+# 10: PR 9: Folder and namespace listings
+
+**What to build:** `mat:autofolder` and `mat:autonamespace` describe a folder or a namespace and, with `:members:`, list its files, each rendered by the documenter of its object type. A namespace is listed across all of its folders. With this PR most fixtures build, because most document a folder.
+
+Blocked by: 08 (PR 7), 09 (PR 8). In the series it follows PR 8, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`folder_documenters`](../../../sphinxcontrib/matlab/folder_documenters.md).
+
+**Estimated package lines:** 250.
+
+**Characterization scenarios it brings over and makes pass:** CH-CLASS-01 to 11; CH-CLASSIFY-01 to 06; CH-NSPACE-01 to 08; CH-NAMES-01, 04, 05, 06, 07, 09, 11, 12; CH-CONFIG-07, 08, 09, 11; CH-FAULT-02, 05 to 09; CH-REFS-04.
+
+**Wiring:** `extension.setup_with` gives the documenters of every page part to `directives` and adds the two directives.
+
+**Upstream issues it closes:**
+
+- #272: Error when specifying non-existing module. A folder that does not exist gives a `mat.not_found` warning and no exception.
+
+**Leaves red:** Nothing.
+
+**Ready issues it resolves:**
+
+- [E2E-F3](../../characterization/issues/E2E-F3-members-warning-mentions-all.md): The :members: warning of a folder mentions `__all__`
+- [FT1-R10](../../characterization/issues/FT1-R10-folder-page-drops-same-name-files.md): A folder page lists one of several files with the same name, without a warning
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [CHF-04](../../characterization/issues/04-config-no-root-advice.md): Without a project root, mat.not_found does not mention matlab_src_code_project_root
+- [CHF-05](../../characterization/issues/05-config-excluded-file-warning.md): A role to an excluded file warns like a role to a typo
+- [CHF-08](../../characterization/issues/08-names-uncallable-root-signature.md): The signature of an uncallable file at the root splits at the dot of .m
+- [CHF-09](../../characterization/issues/09-names-relative-path-references.md): Relative path references lose a leading dot
+- [CHF-12](../../characterization/issues/12-refs-role-any-kind-fallback.md): A role that finds nothing of its own kind links an object of any kind
+- [CHF-24](../../characterization/issues/24-fault-classdef-syntax-errors.md): Syntax errors in a classdef are documented silently or lose the help
+- [CHF-36](../../characterization/issues/36-nspace-ambiguous-folder-still-documented.md): mat:folder of an ambiguous namespace name documents a folder that does not exist
+- [CHF-37](../../characterization/issues/37-nspace-duplicate-index-entries.md): A namespace and its only folder get the same index entry
+- [CHF-39](../../characterization/issues/39-class-empty-summary-headings.md): Excluding every member of a section leaves an empty summary heading
+- [CHF-40](../../characterization/issues/40-class-default-with-continuations.md): A property default with ... continuations is not shortened
+
+**Open issues it touches** (the spec keeps the pinned behaviour or states its choice, and gives a recommendation):
+
+- [CHF-10](../../characterization/issues/10-names-signatures-drop-outputs.md): Function signatures drop outputs, and arguments blocks are not documented
+- [CHF-11](../../characterization/issues/11-names-old-style-at-folders.md): Files in an @ folder without a classdef get dotted function names
+- [CHF-23](../../characterization/issues/23-help-script-block-comment.md): A block comment at the top of a script gives the whole block as help
+- [CHF-38](../../characterization/issues/38-nspace-member-order.md): Members are sorted case-sensitively
+
+**Kept as pinned (`wontfix`):**
+
+- [CHF-06](../../characterization/issues/06-config-explicit-encoding-mojibake.md): An explicit matlab_src_encoding decodes a UTF-8 file silently as mojibake
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] The module knows no documenter: a documenter of the made-up file type is used in a listing without a change here.
+- [ ] The cost of not keeping parsed objects between builds (module-map notes, flag F12) is measured on a gauntlet project: the time of a clean build, of a build after one edit and of a `-j` build, against `big-update`. The numbers are in the PR, with a recommendation.
+- [ ] 44 scenarios pass with this PR; 72 pass in all.
+- [ ] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
+- [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+**Notes:**
+
+- Several ready issues of lower modules become visible here for the first time, because their scenarios document a folder. They are listed as parts.

@@ -1,0 +1,46 @@
+# 15: PR 14: `scmd apidoc`
+
+**What to build:** `scmd apidoc` reads `conf.py`, writes the API pages of the project from templates, removes the pages it wrote earlier for folders that are gone, and leaves every other file alone. `--dry-run` prints what it would do. `scmd` itself exists, with `-h` and `-V`.
+
+Blocked by: 14 (PR 13).
+
+Status: ready-for-agent
+
+**Modules and their specs:** [`apidoc.command`](../../../sphinxcontrib/matlab/apidoc/command.md), [`cli`](../../../sphinxcontrib/matlab/cli.md).
+
+**Estimated package lines:** 390.
+
+**Characterization scenarios it brings over and makes pass:** CH-APIDOC-01 to 10.
+
+**Wiring:** `cli` knows `apidoc`; the other commands are added by their PRs.
+
+**Upstream issues it closes:**
+
+- #149: Does not recursively document folder/module. `scmd apidoc` writes a page for every folder and namespace below the project root.
+
+**Leaves red:** Nothing.
+
+**Ready issues of other PRs that it has a part in, or first shows:**
+
+- [CHF-22](../../characterization/issues/22-warnings-without-location.md): Several warnings name no file or line
+- [CHF-41](../../characterization/issues/41-apidoc-dupnames-path-titles.md): apidoc sections titled by path get dupnames
+- [CHF-45](../../characterization/issues/45-qstart-bad-mlapp-counted-as-app.md): quickstart counts a malformed or unreadable .mlapp as an app, without a warning
+
+**Open issues it touches** (the spec keeps the pinned behaviour or states its choice, and gives a recommendation):
+
+- [CHF-66](../../characterization/issues/66-apidoc-flat-root-toctree.md): The root page of scmd apidoc is one flat toctree of every page. The direction is decided (nested toctrees); the pattern is settled before PR 13.
+
+**Acceptance criteria:**
+
+- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [ ] The command writes only below the folder it is pointed at, and writes over or removes only a file that carries its marker.
+- [ ] A page whose content did not change is not written, so its time stamp stays.
+- [ ] Running the command twice changes nothing the second time.
+- [ ] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
+- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
+- [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
+- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
