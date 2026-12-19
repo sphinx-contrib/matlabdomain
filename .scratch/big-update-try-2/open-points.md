@@ -33,7 +33,7 @@ Four points the maintainer raised on 2026-12-13, after the three steps, and what
 Yes: each feature of the roadmap is an add or a small edit inside one module ([notes/roadmap-fit.md](notes/roadmap-fit.md)).
 
 - **Decided: the MATLAB code parser stays in the `.m` file type.** A live script (`.mlx`) or the code of an app (#132) may need it some day, and the design is adjusted then: the parser moves to the core and the tree-sitter contract follows. MATLAB Function blocks of Simulink are never read for help text.
-- **Known for later, no change now:** only the builders named `html` and `dirhtml` write stable addresses, so a builder of another name that wants them has no way to ask for it (`config.writes_stable_addresses`), which is decided for 1.0 (the agent review of #380); a new tool adds its rows to `config`; a second help format is a branch in `documenters`; a tool that runs another program needs a line in the `subprocess` contract.
+- **Known for later, no change now:** only the builders named `html` and `dirhtml` write stable addresses, so a builder of another name that wants them has no way to ask for it (`domain.writes_stable_addresses`), which is decided for 1.0 (the agent review of #380); a new tool adds its rows to `config`; a second help format is a branch in `documenters`; a tool that runs another program needs a line in the `subprocess` contract.
 - **The roadmap's "builder" that writes `arguments` comments into source files has to be an `scmd` command** (decision 20). The roadmap page says "file-type registry"; the design has none. Both are reworded when the page comes over.
 - **Done:** `spec.md` names the rest of the roadmap under "Out of Scope".
 
