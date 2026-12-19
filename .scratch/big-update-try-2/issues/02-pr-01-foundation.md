@@ -120,3 +120,222 @@ Status: ready-for-agent
 - Eighth round: `owned_files.remove_owned` also skips a path that is itself a link (a file symbolic link to a marked file), and `is_link`'s text leaves `walk` to follow a link inside the root as walk.md says; only a walk that removes prunes every link.
 - Ninth round: `owned_files.remove_owned` does not stat a path of `keep` that is a link or has a link between `root` and it (it matches nothing), and its invariant says `root` itself may be a link.
 - 2026-12-19: PR 0 (#380) merged into `1.0-rc`; merged into this branch as `ae5c1bf` (from `ticket-01-done`). Follow-up commits make the code meet the reviewed specs: `naming` (quoted references, `written_reference`), `config` (`runs_of` reads the builder class), `owned_files` (`is_link`, `remove_empty_folders`, nothing removed through a link, a `..` path read as given), `resolution` (quoted texts), `output_names` (the address suffix, rule 8, the case rule before the folder rule, a page number is 2 or more), `walk` (quoted patterns, `split_patterns`, refused names, `mat.name_spacing`). A name made only of escapes can still give two folders one address; `output_names.md`'s invariant states it as a condition.
+
+### 2026-12-19: history moved out of the PR 1 specs by the reader rewrite
+
+The rewrite of PR 1's module specs for a reader ([spec-rewrite.md](../spec-rewrite.md), "Move the history out") took out the remarks on what `big-update` did and on what the signed-off outline said; the signed-off outline is the module map as signed off, `git show 4570a31:docs/developer-guide/architecture.md`, section 2 ([module-map notes](../module-map-notes.md)). They are kept here verbatim, one part per spec, with the section each came from; text in square brackets is added, to say what a remark points at now that it stands apart.
+
+#### `sphinxcontrib/matlab/extension.md`
+
+From Scenarios:
+
+[Written 2026-12-13: the remark came with the first version of the spec, commit `14015ba`; the prototype it names is commit `fb46e2a` of 2026-12-12.] The prototype (module-map notes, flag F8) ran this arrangement on Sphinx 8.0 and 9.2: parts passed in by `setup()`, no registry, and the refusal of a file type without its page part.
+
+#### `sphinxcontrib/matlab/config.md`
+
+From Public interface:
+
+A name [starting with `matlab_` that is no row of the table, refused by `check_names`] is refused whatever its value; on `big-update` a removed name set to `None` passed, because removed names were registered values there, which is also why the hint [the `<hint>` of the unknown-name `ConfigError`] could name one (CHF-02).
+
+From Errors and warnings:
+
+Paths [in the `ConfigError`s of `project_settings`] are printed with `/` on every system; on `big-update` the root was printed as Python's `repr` of the system's path.
+
+#### `sphinxcontrib/matlab/container.md`
+
+From Errors and warnings:
+
+On `big-update` the zip library's exceptions passed through, so the warnings showed `BadZipFile` and a `KeyError`; here each is a `ContainerError` in words (CHF-22). On `big-update` XML nested deeper than 500 was refused, because the reader was recursive; here it is read.
+
+#### `sphinxcontrib/matlab/file_text.md`
+
+From Errors and warnings:
+
+On `big-update` the second text [the `.m` file type's `mat.encoding` text for replaced bytes] showed the codec's name as Python spells it, `utf-8`, beside `UTF-8` in the first [the text for the fallback]. Here `encoding` is a label with one spelling, so both say `UTF-8` (CHF-27).
+
+#### `sphinxcontrib/matlab/reporting.md`
+
+From Public interface:
+
+On `big-update` every producer typed the prefix [`PREFIX`, `[sphinxcontrib-matlabdomain]`, which `reporting` now adds] into its message and built the location itself, and a warning about a whole file had no location (CHF-22, ready).
+
+#### `sphinxcontrib/matlab/filetype.md`
+
+From Errors and warnings:
+
+On `big-update`, only a file that could not be read was caught at the index stage; another exception there stopped the build. Here the guard [the guard of `filetype`, through which the core calls a file type] catches it.
+
+#### `sphinxcontrib/matlab/model.md`
+
+From Public interface (Object types):
+
+`parentheses` is not in the signed-off outline. On `big-update` the domain decided it from typed-in names (`function`, `method`, the roles `func` and `meth`); CHF-12 (ready) decorates a link by the target's object type, so the type must say it.
+
+From Public interface (Object types):
+
+- The words [the nouns, plurals and labels in the table of object types] are those `big-update` shows. Where it shows none (the noun and plural of `data` and `staticmethod`, the label of `sidecar`), the table [of object types] gives the plain word.
+
+From Public interface (Parsed objects):
+
+On `big-update` the argument `opts` [a name-value argument, whose `opts.Name` lines are its fields] took the values of its last field and the other fields kept only their comment; here each field keeps its own, because documenting them needs each.
+
+From Public interface (Parsed objects):
+
+[`AttributeMember`] It is not in the signed-off outline; one object type has one object class, and `big-update` documents both as `attribute`.
+
+From Public interface (Parsed objects):
+
+[`Property.default`] on `big-update` the lines of a value continued with `...` were joined by runs of spaces.
+
+From Public interface (Access):
+
+On `big-update` the rule [that reads a member's access from its attributes] was written three times and differed for a value that is no level and no list: the API check took it as not public, the documenter and the inheritance as public. Here it is public.
+
+From Errors and warnings:
+
+On `big-update` nothing checked a parsed object; a second declaration of a name replaced the first. Here the file type decides which declaration it keeps.
+
+From Errors and warnings:
+
+On `big-update` a file's problems were triples `(subtype, message, row)` on the parsed object, the row from 0, the message without the path reference; the reference was put in front and the location was made when they were reported. [the table in model.md, Errors and warnings] These are the triples that exist there, and what the `ProjectWarning` of each holds:
+
+From Errors and warnings:
+
+On `big-update` a triple without a row was reported without any location.
+
+From Errors and warnings:
+
+The warnings that `big-update` gave to the logger where they arose are `ProjectWarning` values too: those of the walk, of naming (`mat.not_callable`), of the page records (`mat.duplicate`) and of the config.
+
+#### `sphinxcontrib/matlab/naming.md`
+
+From Public interface:
+
+On `big-update` the extensions came from a registry and the members were a list split at every dot; here the syntax is an argument and the rest is one key (ADR 0003; architecture page, "File types"). There a namespace reference was told by a second function and a folder name could be empty, `.` or `..`; here one function decides what a text is. For the two shipped file types every other text parses as it did.
+
+From Public interface:
+
+On `big-update` a `./` or `../` at the start [of a text, which `resolve_relative` now reads] was not read; CHF-09 (ready) asks the spec to say that it is.
+
+From Invariants:
+
+[`matlab_name` gives a method file of a class folder its class's name in front: `@Class/helper.m` is `Class.helper` where MATLAB calls it `helper`] (`big-update`'s `pseudo_package.pseudo_name`)
+
+From Errors and warnings:
+
+[The caller of `MatlabVersion.parse` puts the setting's name and a space in front of its `ValueError` text,] which gives `big-update`'s texts
+
+From Errors and warnings:
+
+On `big-update` no warning shows these reasons [the three cases of rule 6 of `not_callable_reason`, `MATLAB cannot form a name for it`, all for a file in a private folder], because a file below a private folder gets no `mat.not_callable`; the text [of rule 6] is kept so that every file without a name has a reason.
+
+#### `sphinxcontrib/matlab/walk.md`
+
+From Errors and warnings:
+
+- A real path [in the walk's warnings] is printed with `/` on every system; `big-update` printed it as the system writes it.
+
+From Errors and warnings:
+
+- Every warning [of the walk] has a path, so with CHF-22 (ready) every one has a location; on `big-update` none had. The issue names `mat.folder_name`; `model.md` reads it as every warning, and so does this spec.
+
+From Errors and warnings:
+
+- On `big-update` these warnings [the walk's] went to the logger as they were found, and a second mode of the walk recorded only sidecar docs. Here there is one walk: `sidecars` calls it at `config-inited` and drops the warnings, and `index` reports them.
+
+#### `sphinxcontrib/matlab/resolution.md`
+
+From Public interface (The table):
+
+The signed-off outline lists "private or not" as a field [of `Entry`, a row of the table]. It [`Entry.private`] is a property, because it follows from the reference and so cannot disagree with it.
+
+From Public interface (What a lookup is given):
+
+`current_class` and `by_suffix` are not in the signed-off outline. Both change what a text finds (CH-REFS-02), so they belong to the one rule.
+
+From Public interface (The lookup order):
+
+A path written without its extension is not found: `alpha/f` is no reference and no MATLAB name. The signed-off outline says it matches every file type's extension; `big-update` does that only for the names of a `:members:` option of a folder listing, which is `folder_documenters`' rule, and CH-NAMES-07 and CH-FTYPE-03 pin "not found" for roles and auto directives.
+
+From Public interface (The lookup order):
+
+On `big-update` the order was written three times. Roles tried the role's object types and then any; auto directives took any file and never narrowed by type; the lookup in an inventory narrowed by type only, had no folder-path step (CHF-13) and made a folder's namespace name by a rule of its own (G4-u). Here they are one rule on three tables [the project's, made by `index`; the objects the pages describe, made by `page_records`; another project's inventory, made by `external`].
+
+From Errors and warnings:
+
+The first two [hints of the `mat.ambiguous` text] are `big-update`'s. The last two are new: E2E-F7 and CHF-16 (ready) say the advice must not name what the user already wrote or did.
+
+[Note: in the reordered hint table, the old hints are "not all folders" and plain "all folders"; the new ones are the hint for the role of `model.NAMESPACE` and the hint for `namespace_listed`.]
+
+#### `sphinxcontrib/matlab/index.md`
+
+From Public interface (The index, `warnings`):
+
+[`warnings` holds the walk's warnings, then each file's classification warnings, then each file's `name_warnings`, each in walk order.] On `big-update` a file's classification warnings stood between the walk's, where the walk met the file; the texts are the same and one order is as good as the other, so the walk does not report positions.
+
+From Public interface (Building and comparing, "What is kept"):
+
+On `big-update` the rule [for keeping a file's record from the last build] was the stamp alone, a changed config dropped every record, and the MEX rule was a case in the core; the siblings and the read settings replace both (architecture page, "What is kept between builds").
+
+From Errors and warnings:
+
+On `big-update` the index stage gave each [warning of the index stage: the walk's, the guard's and the file types'] to the logger as it was found; here `domain` and the tools give `warnings()` to `reporting`.
+
+#### `sphinxcontrib/matlab/filetypes/m/parser.md`
+
+From Public interface (Help text):
+
+Five of these rules [the help-text rules of the parser spec, under Public interface, Help text] were checked with `help` in MATLAB R2026b Update 1 on 2026-12-13, and the maintainer decided the same day to follow MATLAB in each; the rules above [those help-text rules] are MATLAB's.
+
+- A method file of a **class folder** is a function file here, so its lead block wins. MATLAB does the same (CHF-31, `wontfix`): `big-update` was right.
+- One block between two members is the help text of the member below it only (CHF-28). On `big-update` it was the help text of both, because a block that started on the line below a member counted for that member too.
+- A script whose first comment is a `%{ ... %}` block gets `{`, as a function does (CHF-23). On `big-update` it got `{`, the block's lines and `}`.
+
+- A script's help text is a comment block with no code before it; blank lines may come first (CHF-67). On `big-update` it was the first comment block, also after code or on a line of code.
+- A comment on a line of a member over several lines other than its first is no one's help text (CHF-68). On `big-update` a comment on the member's last line was its help.
+
+Two more [help-text rules] were checked in MATLAB R2026b Update 3 on 2026-12-13, while the parser was built; the rules above [the help-text rules] follow MATLAB in both.
+
+- A comment on the line of a block's keyword (`properties % ...`) is no one's help text; the comment lines below it are the help text of the member below them (CHF-28). On `big-update` it was part of the help text of the first member of the block.
+- A comment on the declaration line followed by `%` alone gives no help text; MATLAB does not go on to the next block. `big-update` went on when the text was empty. This one is CHF-69 (ready): the maintainer chose to follow MATLAB.
+
+Two refinements of CHF-68 were checked in MATLAB R2026b Update 3 on 2026-12-14; the rules above [the help-text rules] follow MATLAB in both.
+
+- A comment on the first line of a member over several lines is its help, also inside brackets (`Rows = [1 2 % First.` / `3 4]`). After `...` the text is no comment (`Cols = [1 2 ... Cont.` / `3 4]` has no help).
+- A comment on a line where two members start is the help of the first only: `A = 1; B = 2 % Shared.` gives `A` its help and `B` none, and so do `E1, E2 % Both.` in an `events` block.
+
+From Public interface (A function):
+
+On `big-update` a default [of an `arguments` line] was kept only when it was a number or a name, the argument `opts` [of the `opts.Name` lines of an input block] took the values of its last field, and a block's attributes had no value.
+
+From Public interface (A class):
+
+On `big-update` they [a class's members, here in the order the file declares them] were grouped: properties, enumeration members, methods, events.
+
+On `big-update` the last [declaration of a key declared more than once] won within properties, methods, enumeration members or events, silently, and one name could be in two of them.
+
+From Public interface (Broken code):
+
+On `big-update` such a file [one whose declaration did not parse, such as a `classdef` without its final `end`] was an object without content.
+
+From Errors and warnings:
+
+The first two texts [of the parser's warnings: the dotted function name and the class named unlike its file] are `big-update`'s. The third [a key declared more than once] is new: there the earlier declaration was dropped without a word.
+
+#### `sphinxcontrib/matlab/filetypes/m/file_type.md`
+
+From Public interface:
+
+Because `siblings` is part of what `classify` is given, `index` classifies the file again when a MEX file comes or goes; on `big-update` this [the MEX rule: a help-only file is a function when a MEX file of its stem is beside it] was a case in the core.
+
+From Errors and warnings:
+
+- The texts [of the file type's warnings, in the table under Errors and warnings] are `big-update`'s, with these changes.
+  - `mat.encoding`: the second text [for replaced bytes] says `UTF-8`, not `utf-8` (CHF-27, ready).
+  - The disagreement [the `mat.invalid_matlab` text when `found` is not the classification] no longer names the parser, and it has a location (CHF-22, ready). It said `..., but tree-sitter parsed a <type>; the file may be invalid MATLAB.` Its last sentence is new: on `big-update` the file was documented as what the parser found.
+  - The two syntax-error texts are new (CHF-24, ready): on `big-update` a syntax error that left the declaration whole gave no warning.
+  - `mat.empty_code_file`, `mat.not_callable` and the disagreement had no location; here each has the file (CHF-22, ready).
+
+From Errors and warnings:
+
+- `mat.empty_code_file` and the classification agree: the file is a script (CHF-25, ready). That `mat:autofunction` no longer documents it as a function is the directive's check of the classification, in `documenters`.
