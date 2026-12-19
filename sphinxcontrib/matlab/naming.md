@@ -189,18 +189,19 @@ def quote(text: str) -> str: ...
 def read_quoted(text: str) -> tuple[str, str] | None: ...
 ```
 
-A page writes the text of a reference as it is, or in double quotes when reading it back as it is would give another text. The quotes are the one way to keep white space that Sphinx drops or squeezes: docutils strips a directive's argument and option values, and `XRefRole` makes each run of white space in a role's target one space. The rule is written here once, for the directives, the roles, `resolution`, `walk.normalize_pattern`, `sidecars` and the pages `scmd apidoc` writes.
+A page writes the text of a reference as it is, or in double quotes when reading it back as it is would give another text. The quotes are the one way to keep white space that Sphinx drops or squeezes: docutils strips a directive's argument and option values, and `XRefRole` makes each run of white space in a role's target one space. White space is every character for which Python's `str.isspace` is true: U+00A0 NO-BREAK SPACE and U+3000 IDEOGRAPHIC SPACE too, which a role makes a plain space and a directive strips at the ends (Sphinx 8.0 to 9.1 alike). The rule is written here once, for the directives, the roles, `resolution`, `walk.normalize_pattern`, `sidecars` and the pages `scmd apidoc` writes.
 
-- `quote`: `text`, or `"`, the text with each `"` written `""`, and `"`. It quotes when the text has white space at its start or end, two white-space characters in a row, starts with `"`, `!`, `~` or `.` (the marks of a role, and a dot that a role reads), or holds `(`, `)`, `<`, `>` or `,` (a signature's arguments, a role's explicit target, a list split at commas). `./` is never quoted.
+- `quote`: `text`, or `"`, the text with each `"` written `""`, and `"`. It quotes when the text has white space at its start or end, two white-space characters in a row, or a white-space character other than U+0020 SPACE; or when it starts with `"`, `!`, `~` or `.` (the marks of a role, and a dot that a role reads), or holds `(`, `)`, `<`, `>` or `,` (a signature's arguments, a role's explicit target, a list split at commas). `./` is never quoted.
 - `read_quoted`: for a text that starts with `QUOTE`, the name between the quotes, with each `""` read as one `"`, and the text after the closing quote. It gives `None` when the closing quote is missing, when a line break (`\n`, `\r`, U+2028 or U+2029) comes before it, or when the name is empty: a quoted reference stays on one line. It takes the name exactly: no white space is stripped, and no `./`, `../` or `()` is read. The caller puts the name in NFC, as every text is. A text that does not start with `QUOTE` is no quoted reference, and `read_quoted` gives `None` for it.
 
-| Text                                             | `quote`                       | `read_quoted` of the result |
-| ------------------------------------------------ | ----------------------------- | --------------------------- |
-| `util/scale.m`, `my folder/f.m`, `./`            | unchanged                     | `None`: not quoted          |
-| `two  spaces/g2.m`                               | `"two  spaces/g2.m"`          | `('two  spaces/g2.m', '')`  |
-| ` lead/f.m`, `trail /f.m`                        | `" lead/f.m"`, `"trail /f.m"` | the text, `''`              |
-| `say "hi".m`                                     | `"say ""hi"".m"`              | `('say "hi".m', '')`        |
-| `~tmp.m`, `.hidden.m`, `old (copy)/f.m`, `a,b.m` | in quotes                     | the text, `''`              |
+| Text                                                   | `quote`                       | `read_quoted` of the result |
+| ------------------------------------------------------ | ----------------------------- | --------------------------- |
+| `util/scale.m`, `my folder/f.m`, `./`                  | unchanged                     | `None`: not quoted          |
+| `two  spaces/g2.m`                                     | `"two  spaces/g2.m"`          | `('two  spaces/g2.m', '')`  |
+| ` lead/f.m`, `trail /f.m`                              | `" lead/f.m"`, `"trail /f.m"` | the text, `''`              |
+| `two`, U+00A0, `spaces/f.m`; `cjk`, U+3000, `name/f.m` | in quotes                     | the text, `''`              |
+| `say "hi".m`                                           | `"say ""hi"".m"`              | `('say "hi".m', '')`        |
+| `~tmp.m`, `.hidden.m`, `old (copy)/f.m`, `a,b.m`       | in quotes                     | the text, `''`              |
 
 | Text given to `read_quoted`                           | Result                         |
 | ----------------------------------------------------- | ------------------------------ |
