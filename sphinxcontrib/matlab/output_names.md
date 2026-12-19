@@ -158,6 +158,7 @@ True when the path of the URL `uri` holds `/mat/name/`, with a `/` put in front 
 - Two references with one text get one name: the method `m` of `Odd.m` and the file `Odd.m.m` (CHF-19).
 - No segment of a name is a Windows device name, ends in `.` or, for a folder, starts with `_`.
 - The same on every operating system. Nothing is read from disk and nothing is kept between calls.
+- The rules that make a stable address, from `ref_addresses` and `name_addresses`, cannot change after 1.0.0: the escapes, the sibling rules, rule 8's shortening and the layout of `mat/`. Published links and bookmarks point at the addresses, and a changed rule would break them without a warning, so a change needs a major release. The names of API pages, from `api_page_names` and `namespace_page_names`, are no stable addresses and are not bound by this.
 
 ## Errors and warnings
 
