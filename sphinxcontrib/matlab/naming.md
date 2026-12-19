@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Every naming rule of the package, written once: the syntax of a **path reference**, how the folder layout gives a file its **MATLAB name**, when a file is not **callable** and why, identifiers and keywords, what changes with the **MATLAB version**, and the **anchor** of a reference.
+Every naming rule of the package, written once: the syntax of a **path reference** and of a **quoted reference**, how the folder layout gives a file its **MATLAB name**, when a file is not **callable** and why, identifiers and keywords, what changes with the **MATLAB version**, and the **anchor** of a reference.
 
 It is pure functions and frozen dataclasses over text. It reads no file and knows no project. It names no file type and no extension: the extensions and their member separators arrive as a `ReferenceSyntax`. No other module splits the text of a reference, looks at the first character of a folder's name or escapes an anchor.
 
@@ -12,7 +12,7 @@ Layer 1.
 
 - Imports: none; also only the standard library (`dataclasses`, `enum`, `re`, `typing`, `unicodedata`).
 - Imports no Sphinx and no docutils.
-- Called by: `output_names`, `model`, `filetype`, the file types, `resolution`, `walk`, `index`, and every module above them that the module map lists with `naming` among its imports.
+- Called by: `output_names`, `model`, `filetype`, the file types, `resolution`, `walk`, `index`, and every module above them whose spec lists `naming` among its imports.
 - Calls at run time: nothing it does not import.
 
 ## Public interface
@@ -105,7 +105,7 @@ A reference has one of five forms. `str` gives its text, the identity of the obj
 - `folder`: the folder of a file or member; a folder, the root and a namespace reference give themselves.
 - `parent`: one step up: the file of a member, the folder of a file, the folder above a folder; `None` for the root and for a namespace reference.
 - `stem`, `extension`: the file's name before and from its last dot (`Odd.m.m` gives `Odd.m` and `.m`); `None` without a file. A file name without a dot, which `with_file` can make (`Manual`), is its own stem and has no extension (`None`). An extension holds one dot, so this needs no syntax.
-- `with_folder`, `with_file`: the folder or file of that name in this folder. `with_member`: the member of this file. They are how `walk`, `index`, `objects` and `domain` make a reference from names they already hold. They parse nothing and check no extension, so a sidecar doc and a hand-written object without a file get a reference too (`tools/written`).
+- `with_folder`, `with_file`: the folder or file of that name in this folder. `with_member`: the member of this file. They are how `walk`, `index` and `objects` make a reference from names they already hold. They parse nothing and check no extension, so a sidecar doc gets a reference too. A name holds no `/`; a hand-written object without a file gets its reference from `written_reference` (`tools/written`).
 
 `is_member_key` is the rule of a **member** key, written once: one line, not empty, no white space at either end, and no `/` at its end, because a text that ends with `/` is a folder. It takes the key as given. Its NFC form gives the same answer, so `with_member`, which checks the key after NFC, and `model`, which keeps a key as the file type wrote it, agree. `parse_reference` gives `None` for a text whose member key it refuses.
 
@@ -114,7 +114,7 @@ A reference has one of five forms. `str` gives its text, the identity of the obj
 | `myMethod`, `Inner.prop`, `Group/Gain`, `a b`, `/x`, `é`                    | yes             |
 | empty; ` x`, `x\t`, `x\n` (white space at an end); `a\nb`, `a\u2028b`; `x/` | no              |
 
-All text in a reference is Unicode NFC. Other modules make a reference with `parse_reference`, `namespace_reference`, `ROOT` and the `with_` methods, which normalize, and never with the constructor. A name is used as given otherwise: case and white space are kept, and a backslash is an ordinary character.
+All text in a reference is Unicode NFC. Other modules make a reference with `parse_reference`, `namespace_reference`, `ROOT` and the `with_` methods, which normalize, and never with the constructor. A name is used as given otherwise: case and white space are kept, and a backslash is an ordinary character (ADR 0004). A page writes a name with white space that it would drop or squeeze as a **quoted reference** (below). A name that holds a tab, a line break or another control character cannot be written on a page at all, since docutils turns a tab into spaces first; `walk` leaves such a file or folder out.
 
 ```python
 def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None: ...
@@ -148,7 +148,7 @@ The result is `None` when no step applies, when a folder name is empty, `.` or `
 | `lib.slx/Group/Gain`, when `.slx` has `/`                                                                     | file `lib.slx`, key `Group/Gain`                  |
 | `lib.slx/x/`, when `.slx` has `/`                                                                             | folders `lib.slx`, `x`                            |
 
-On `big-update` the extensions came from a registry and the members were a list split at every dot; here the syntax is an argument and the rest is one key (ADR 0003, module map section 3). There a namespace reference was told by a second function and a folder name could be empty, `.` or `..`; here one function decides what a text is. For the two shipped file types every other text parses as it did.
+On `big-update` the extensions came from a registry and the members were a list split at every dot; here the syntax is an argument and the rest is one key (ADR 0003; architecture page, "File types"). There a namespace reference was told by a second function and a folder name could be empty, `.` or `..`; here one function decides what a text is. For the two shipped file types every other text parses as it did.
 
 ```python
 def resolve_relative(text: str, current_folder: PathReference) -> str | None: ...
@@ -173,6 +173,51 @@ def namespace_name(reference: PathReference) -> str | None: ...
 ```
 
 `a.b` gives `+a/+b`, and back. `namespace_reference` gives `None` when a part of the name is empty or holds `/`. `namespace_name` gives `None` for a reference that is no namespace reference. Neither checks identifiers.
+
+```python
+def written_reference(text: str, folder: PathReference) -> PathReference | None: ...
+```
+
+The reference of an object that a person describes on a page and the project does not have: `domain` makes it when the name of a hand-written directive finds nothing. `text` is the name as the directive gives it, a quoted reference already read by `read_quoted`, in NFC. `resolve_relative(text, folder)` reads its `./` and `../`; the result is split at `/`, and each segment but the last is a folder, made with `with_folder`, and the last is the file, made with `with_file`. It is `None` when `resolve_relative` gives `None`, when the result ends with `/`, and when a segment is empty, `.` or `..`. It checks no extension, since the object has no file.
+
+| Text                     | From     | Result                          |
+| ------------------------ | -------- | ------------------------------- |
+| `Manual`                 | `./`     | the file `Manual`               |
+| `nmpkg.sub.written`      | `./`     | the file `nmpkg.sub.written`    |
+| `tools/written`          | `./`     | `tools/` and the file `written` |
+| `written`, `./written`   | `alpha/` | `alpha/written`                 |
+| `../x`                   | `alpha/` | `x`                             |
+| `two  sp/w`              | `./`     | `two  sp/` and the file `w`     |
+| `a//b`, `tools/`, `../x` | `./`     | `None`                          |
+
+### Quoted references
+
+```python
+QUOTE = '"'
+
+
+def quote(text: str) -> str: ...
+def read_quoted(text: str) -> tuple[str, str] | None: ...
+```
+
+A page writes the text of a reference as it is, or in double quotes when reading it back as it is would give another text. The quotes are the one way to keep white space that Sphinx drops or squeezes: docutils strips a directive's argument and option values, and `XRefRole` makes each run of white space in a role's target one space. White space is every character for which Python's `str.isspace` is true: U+00A0 NO-BREAK SPACE and U+3000 IDEOGRAPHIC SPACE too, which a role makes a plain space and a directive strips at the ends (Sphinx 8.0 to 9.1 alike). A line break is every character at which `str.splitlines` splits, as docutils does: `\n`, `\r`, U+000B, U+000C, U+001C to U+001E, U+0085, U+2028 and U+2029. Every line break is white space, and every one but U+2028 and U+2029 is a control character, so `walk` leaves out a name that holds one. The white space a name from disk can hold is then of Unicode category `Zs`, and each such name can be written in quotes on one line. The rule is written here once, for the directives, the roles, `resolution`, `walk.normalize_pattern`, `sidecars` and the pages `scmd apidoc` writes.
+
+- `quote`: `text`, or `"`, the text with each `"` written `""`, and `"`. It quotes when the text has white space at its start or end, two white-space characters in a row, or a white-space character other than U+0020 SPACE; or when it starts with `"`, `!`, `~` or `.` (the marks of a role, and a dot that a role reads), or holds `(`, `)`, `<`, `>` or `,` (a signature's arguments, a role's explicit target, a list split at commas). `./` is never quoted.
+- `read_quoted`: for a text that starts with `QUOTE`, the name between the quotes, with each `""` read as one `"`, and the text after the closing quote. It gives `None` when the closing quote is missing, when a line break comes before it, or when the name is empty: a quoted reference stays on one line. It takes the name exactly: no white space is stripped, and no `./`, `../` or `()` is read. The caller puts the name in NFC, as every text is. A text that does not start with `QUOTE` is no quoted reference, and `read_quoted` gives `None` for it.
+
+| Text                                                   | `quote`                       | `read_quoted` of the result |
+| ------------------------------------------------------ | ----------------------------- | --------------------------- |
+| `util/scale.m`, `my folder/f.m`, `./`                  | unchanged                     | `None`: not quoted          |
+| `two  spaces/g2.m`                                     | `"two  spaces/g2.m"`          | `('two  spaces/g2.m', '')`  |
+| ` lead/f.m`, `trail /f.m`                              | `" lead/f.m"`, `"trail /f.m"` | the text, `''`              |
+| `two`, U+00A0, `spaces/f.m`; `cjk`, U+3000, `name/f.m` | in quotes                     | the text, `''`              |
+| `say "hi".m`                                           | `"say ""hi"".m"`              | `('say "hi".m', '')`        |
+| `~tmp.m`, `.hidden.m`, `old (copy)/f.m`, `a,b.m`       | in quotes                     | the text, `''`              |
+
+| Text given to `read_quoted`                           | Result                         |
+| ----------------------------------------------------- | ------------------------------ |
+| `"two  sp/g2.m"(x) -> y`                              | `('two  sp/g2.m', '(x) -> y')` |
+| `"two  sp/g2.m`, `""`, `"a` and a line break and `b"` | `None`                         |
 
 ### The folder layout
 
@@ -274,6 +319,7 @@ def anchor(reference: PathReference) -> str: ...
 ## Invariants
 
 - Every function gives the same result for the same arguments. The module reads no file, no environment and no clock, and holds only constants.
+- The rule of `anchor`, with `ANCHOR_PREFIX`, cannot change after 1.0.0. A link with a fragment, `api/util.html#mat-util/scale.m`, is published as a stable address is, and the script finds its object through `mat/refs.js` by the anchor, so a changed rule would break such links without a warning; a change needs a major release, as for the rules of a stable address in output_names.md.
 - Every dataclass is frozen, hashable, picklable and compares by value.
 - The module names no file type and holds no extension.
 - Nothing here is recursive.
@@ -286,6 +332,7 @@ def anchor(reference: PathReference) -> str: ...
 - `matlab_name` looks at the layout alone. It does not know whether a class folder holds a `classdef` (CHF-11).
 - A name that is an identifier at one version is one at every later version.
 - `MatlabVersion.parse(str(v)) == v`, and no parsed version is older than `OLDEST_VERSION`.
+- For every text `t` without a line break, `quote(t)` is `t` or `read_quoted(quote(t)) == (t, "")`. A text that `quote` leaves as it is reads back as itself in a directive's argument and in a role.
 - `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows, two of them set aside there) on which files have a name and on the name, except that a method file of a class folder gets its class's name in front, as the table above says: `@Class/helper.m` is `Class.helper` where MATLAB calls it `helper` (`big-update`'s `pseudo_package.pseudo_name`). One row differs: `+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
 - `matlab_name` agrees with the layouts checked in MATLAB R2026b Update 3 (2026-12-14): with `+nm1/+for/scooby.m`, `nm1.for.scooby()` runs, so a keyword is allowed after the first name of a run; with `+for/scooby.m`, `for.scooby()` is a syntax error ("Illegal use of reserved keyword") though `feval("for.scooby")` runs, so a run that starts with a keyword gives no callable name; `+nm1/+end/@obj/obj.m` gives the class `nm1.end.obj`; a class `@while/while.m` fails to load; with `+for/x` on the path, `fx()` in `+for/x/fx.m` runs.
 
@@ -338,4 +385,4 @@ Rule 6 is reached only by a file in a private folder, in three cases: the file d
 | CH-ANCHORS-07               | `~20` for a space; a character that is not ASCII is kept in the anchor.                                                                 | Stays (CHF-21, wontfix).                                                                                                                                                                                                                                  |
 | CH-ANCHORS-08               | The file `Odd.m.m` and the method `m` of `Odd.m` have one text and one anchor.                                                          | Open (CHF-19): pinned behaviour `parse_reference` reads `Odd.m.m` as the member, so the file is never found by its text and only its `mat.not_callable` (stem `Odd.m`) shows; recommendation: keep the format, let `index` detect the collision and warn. |
 
-No scenario covers a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec, the layouts checked against MATLAB, and the made-up file type of the test suite (module map, section 3, "The proof"), whose separator is `/`.
+No scenario covers a quoted reference, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec (the table of `written_reference` holds finding 6 of the agent review of #380, and the two tables of quoted references finding 5), the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.

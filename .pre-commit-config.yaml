@@ -78,8 +78,8 @@ repos:
     -   id: ruff-format
 
     # The import contract of pyproject.toml ([tool.importlinter]): the layers
-    # and rules of docs/developer-guide/architecture.md, section 5. It reads
-    # the package from the checkout, so it needs no installation.
+    # and rules of docs/developer-guide/architecture.md, "The import contract".
+    # It reads the package from the checkout, so it needs no installation.
 -   repo: local
     hooks:
     -   id: lint-imports

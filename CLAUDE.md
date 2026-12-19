@@ -6,6 +6,10 @@
 
 ## Agent skills
 
+### Rewriting a document
+
+To rewrite a module spec or a docs page and measure the result, read `.agents/skills/doc-rewrite-eval/SKILL.md` and follow it. This copy is the one to use and to change for this repo.
+
 ### Issue tracker
 
 Issues and specs live as local markdown files under `.scratch/<feature>/`, committed with the repo. See `.agents/issue-tracker.md`.

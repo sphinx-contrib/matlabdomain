@@ -40,7 +40,11 @@ Status: ready-for-agent
 
 - [ ] Neither module imports page code; `apidoc.pages` imports no Sphinx at all.
 - [ ] The page model is built from the index alone and parses no file.
+- [ ] With `page_size = 1` and two pages in the global namespace and in the root folder, `tocfile` `global-2`, `root-2` and `index` each give pages whose names differ in lower case, and the root page has the name the user chose (finding 3 of the agent review of #380). `config` refuses no such value.
+- [ ] A file in ` leading space/` and one in `two  spaces/` get a `ref` in double quotes, and the pages built from them document those files and not `leading space/` or `two spaces/` (finding 5 of the agent review of #380).
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
+- [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.

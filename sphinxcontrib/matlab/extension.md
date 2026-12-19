@@ -25,7 +25,7 @@ def setup_with(
 ) -> dict[str, object]: ...
 ```
 
-- `pages`: the one list of the page parts the package ships: `(documenters.PAGES, class_documenters.PAGES)`. A new value on every call. The `.mlapp` file type has no page part: its object class is the core's `FileObject`. A file type with documenters of its own adds its page module's `PAGES` here, and its project part in `file_type_list`; these two lines are all the core changes for it.
+- `pages`: the one list of the page parts the package ships: `(documenters.PAGES, class_documenters.PAGES)`. A new value on every call. The `.mlapp` file type has no page part: its object class is the core's `FileObject`. A file type with documenters of its own adds its page module's `PAGES` here, and its project part in `file_type_list`; these two lines are all the wiring it needs, and the core does not change. The first page module also turns on its package in `pyproject.toml`, as the architecture page's "Adding a file type" says.
 - `setup`: `setup_with(app, file_type_list.file_types(), pages())`.
 - `setup_with`: registers everything for one application, in the order below, and returns the extension's metadata. Nothing is kept in a module: the file types reach the callbacks through the factory functions here and through the domain instance afterwards.
 
@@ -87,7 +87,7 @@ def setup(app):
     return extension.setup(app)
 ```
 
-It is above every layer. Importing `sphinxcontrib.matlab`, or any low module of it, loads no Sphinx extension code and no tree-sitter: the import of `extension` happens when Sphinx calls `setup`.
+It is above every layer, and no module imports it (a contract checks that). Importing `sphinxcontrib.matlab`, or any low module of it, loads no Sphinx extension code and no tree-sitter, only the version lookup: the import of `extension` happens when Sphinx calls `setup`.
 
 ### Before the page modules
 
@@ -137,4 +137,4 @@ Every scenario of the suite goes through `setup()`, so the module is covered by 
 | CH-INCR-06                   | A `-j 2` build: the metadata says reading and writing are parallel-safe.                                                                                                                          | As pinned.                                                                                             |
 | CH-CLASS-08                  | The callback of a page part (`check_inherited_members`) is connected like the core's own.                                                                                                         | As pinned.                                                                                             |
 
-No scenario shows a refusal, two applications in one process, or a file type with a page part of its own. The made-up file type of the test suite does: a small extension calls `setup_with` with the shipped parts plus its own, and one test for each row of the refusal table gives `setup_with` a part that is half there. The prototype (flag F8) ran this arrangement on Sphinx 8.0 and 9.2: parts passed in by `setup()`, no registry, and the refusal of a file type without its page part.
+No scenario shows a refusal, two applications in one process, or a file type with a page part of its own. The made-up file type of the test suite does: a small extension calls `setup_with` with the shipped parts plus its own, and one test for each row of the refusal table gives `setup_with` a part that is half there. The prototype (module-map notes, flag F8) ran this arrangement on Sphinx 8.0 and 9.2: parts passed in by `setup()`, no registry, and the refusal of a file type without its page part.

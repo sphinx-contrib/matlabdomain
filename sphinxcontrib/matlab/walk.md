@@ -10,9 +10,9 @@ It hides the file system from the modules above: links, link cycles, folders and
 
 Layer 5.
 
-- Imports: `filetype`, `model`, `naming`; also only the standard library (`os`, `stat`, `re`, `unicodedata`, `collections.abc`, `pathlib`, `dataclasses`).
+- Imports: `filetype`, `model`, `naming`, `owned_files` (`is_link`); also only the standard library (`os`, `stat`, `re`, `unicodedata`, `collections.abc`, `pathlib`, `dataclasses`).
 - Imports no Sphinx and no docutils.
-- Called by: `index` (`walk`), `sidecars` (`walk` at `config-inited`, `is_within`), `config` (`ProjectSettings`, `normalize_pattern`, `Selection`, the constants), `apidoc.command` (the type `ProjectSettings`), `domain` (the type `ProjectSettings`), `quickstart.command` (`ProjectSettings`, `walk`, `normalize_pattern`, `PatternError`, `DEFAULT_EXCLUDE`), and `api_check.builder` (`normalize_pattern`, `PatternError`, `Selection`).
+- Called by: `index` (`walk`), `sidecars` (`walk` at `config-inited`, `is_within`), `config` (`ProjectSettings`, `normalize_pattern`, `Selection`, the constants), `apidoc.command` (the type `ProjectSettings`), `domain` (the type `ProjectSettings`), `quickstart.command` (`ProjectSettings`, `walk`, `normalize_pattern`, `split_patterns`, `PatternError`, `DEFAULT_EXCLUDE`), and `api_check.builder` (`normalize_pattern`, `split_patterns`, `PatternError`, `Selection`).
 - Calls at run time: nothing it does not import. Of a `FileTypes` it uses `extensions()` and `for_file()` only, which read the declared extensions.
 
 ## Public interface
@@ -60,6 +60,7 @@ class PatternError(ValueError): ...
 
 
 def normalize_pattern(pattern: object) -> str: ...
+def split_patterns(text: str) -> list[str]: ...
 
 
 class Selection:
@@ -71,7 +72,8 @@ class Selection:
     def literal_folders(self) -> tuple[str, ...]: ...
 ```
 
-- `normalize_pattern`: one pattern as the walk matches it: relative to the project root, in Unicode NFC, with `/` separators, empty and `.` segments dropped and each `..` resolved against the segment before it. A `/` at the end is kept. It raises `PatternError` for a value that cannot be a pattern (see Errors and warnings). The caller puts the setting's name in front.
+- `normalize_pattern`: one pattern as the walk matches it. A pattern that starts with `"` is a **quoted reference** (`naming.read_quoted`): the name between the quotes, white space kept, with nothing after the closing quote; `*`, `?` and `[...]` keep their meaning in it. Then: relative to the project root, in Unicode NFC, with `/` separators, empty and `.` segments dropped and each `..` resolved against the segment before it. A `/` at the end is kept. It raises `PatternError` for a value that cannot be a pattern (see Errors and warnings). The caller puts the setting's name in front.
+- `split_patterns`: the patterns of a text that lists them, as `-D` gives a list and as `scmd quickstart` reads a reply. The text is split at each comma and line break outside double quotes; a quoted pattern is read as `naming.read_quoted` reads it, `""` included, so a comma or a line break between its quotes splits nothing. Each part loses the white space around it, outside its quotes, and empty parts are dropped. A part whose quote does not close is kept as it is, and `normalize_pattern` refuses it. `a.m, "x,y.m" ,utils/` gives `a.m`, `"x,y.m"` and `utils/`.
 - `Selection`: the include and exclude patterns of a project, each normalized with `normalize_pattern`, which raises `PatternError` for a value that cannot be a pattern. It matches the text of a path reference, with case, on every system.
 - `includes`: a file with this reference is selected: `walks` is true for every folder above it, an include pattern matches the reference and no exclude pattern does. It does not look at the disk, so it also tells why a file that exists is not in the project (CHF-05).
 - `matches`: an include pattern matches this text and no exclude pattern does. It does not ask about the folders above, so it serves a text that is no file's reference: a member's or a **sidecar doc**'s. The API check's ignore patterns use it.
@@ -127,17 +129,21 @@ def is_within(path: Path, folder: Path) -> bool: ...
 
 The entries of a folder are taken sorted by name, by code point, files and folders together; the warnings are in that order, a name that is not valid UTF-8 included, except that sidecar docs are tested last and the permission errors of a folder give one warning after all its entries. A subfolder is entered after all entries of its folder were taken, and is walked whole before the next one, so in `files` a folder's own files come before those of its subfolders. For each entry, the first rule that applies decides:
 
-1. A name that is not valid UTF-8: one warning; the entry is left out.
+1. A name that is not valid UTF-8: one warning; the entry is left out. A name that holds a control character (Unicode category `Cc`, a tab and a line break among them) or U+2028 or U+2029: one warning; the entry is left out, because no page can write its reference. On Windows only, a name that ends in `.` or a space: one warning; the entry is left out before it is opened or walked into, because an ordinary path drops that ending and reaches another entry (`lib.` reaches `lib`).
 2. An entry that cannot be examined. One that gives a permission error is counted, unless its name starts with `.`; the folder gets one warning for all of them. Another error (a broken link) leaves the entry out without a warning.
 3. A folder.
    - Left out without a warning: its name starts with `.`; it is `_build` in `source_folder`; `Selection.walks` is false for it.
    - Named like a file: its name, in lower case, ends with an extension of the file types or with one of `SIDECAR_SUFFIXES`, after at least one character. `mat.folder_name`; left out.
-   - A link (a symbolic link or a Windows junction) whose real path is outside the real path of the root: `mat.outside_root`; left out. One that points to its own folder or a folder above it on the walk: `mat.link_cycle`; left out. Folders are compared by identity, the `st_dev` and `st_ino` of `os.stat` (on Windows the file index), so as the file system compares them: a link `../A` to a folder `a` on a file system that ignores case is a cycle. `source_folder`, for `_build` and for sidecar docs, is found the same way; one that does not exist is none of the walk's folders. Any other link is followed, and what it holds is in the project under the link's name.
+   - A link (a symbolic link or a Windows junction, as `owned_files.is_link` tells) whose real path is outside the real path of the root: `mat.outside_root`; left out. One that points to its own folder or a folder above it on the walk: `mat.link_cycle`; left out. Folders are compared by identity, the `st_dev` and `st_ino` of `os.stat` (on Windows the file index), so as the file system compares them: a link `../A` to a folder `a` on a file system that ignores case is a cycle. `source_folder`, for `_build` and for sidecar docs, is found the same way; one that does not exist is none of the walk's folders. Any other link is followed, and what it holds is in the project under the link's name.
    - A name that differs from an earlier name of the same folder only by Unicode form: one warning; left out.
    - When it is entered: a folder that cannot be listed gets one warning and stays in `folders`, `unreadable`. A Sphinx output folder is left out whole, without a warning.
 4. A project file: a regular file (a link counts as what it points to) whose name, in NFC, `file_types.for_file` takes. It is taken when `Selection.includes` is true, it is no link that leaves the root (`mat.outside_root`) and no earlier name has its reference (one warning).
 5. A sidecar doc: another file whose name ends with one of `settings.sidecar_suffixes`, compared exactly. It is taken by the three tests of rule 4, unless its folder is a Sphinx source folder or below one: `source_folder`, when that is below the root and is not the root, or a folder with `sphinx_project`. The sidecar docs of a folder are tested after its other entries.
 6. Any other entry is not in the project: another file, and an entry that is neither a folder nor a regular file (a FIFO, a socket, a device).
+
+A folder, a project file or a sidecar doc that is taken, and whose name has white space at its start or end, gets one `mat.name_spacing` warning: it is documented, but a page must write its reference in double quotes, since Sphinx strips such white space from a directive. White space is as `naming` says: every character for which `str.isspace` is true, U+00A0 and U+3000 among them. A run of white space inside a name, or one white-space character other than a space, gets no warning; a role makes it one space, and `naming.quote` writes such a reference in quotes too. A file whose name has white space after its extension, such as `f.m `, has no extension of a file type: like any other file of no file type it is not taken, and it gets no warning.
+
+On Windows, a file or folder whose name ends in `.` or a space is not supported, and rule 1 leaves it out. Git for Windows refuses to check one out, and only an extended path (`\\?\`) can make one; an ordinary path drops a final `.` from a folder's name, and a final `.` or space from the last name, so reading it would read another entry. The walk tells it from the name `os.walk` gives and prunes such a folder before `os.walk` goes into it. `os.walk` has already asked for the entry's type by then (`is_dir()`, which may read the trimmed path); that tells nothing about the content and is harmless, since the name is dropped whatever type was read. No file of such a name is opened. On Linux and macOS such a name is walked as any other, and a final space gets `mat.name_spacing`.
 
 A Sphinx output folder is a folder other than the root that holds `.buildinfo` or `environment.pickle`, or both `objects.inv` and `searchindex.js`, or a folder `doctrees` or `.doctrees` with `environment.pickle` in it. Such folders hold copies of project files.
 
@@ -146,7 +152,7 @@ A Sphinx output folder is a folder other than the root that holds `.buildinfo` o
 - `walk` opens no file, writes nothing and gives nothing to a logger. It reads folder listings, `os.stat` and link targets.
 - The same tree and the same arguments give an equal `Walked`.
 - `folders`, `files` and `sidecars` are in walk order. Every folder but the root has its parent folder earlier in `folders`, and every file and sidecar doc has its folder there.
-- No two items of a `Walked` have the same reference, and every reference is NFC.
+- No two items of a `Walked` have the same reference, and every reference is NFC and holds no control character.
 - A file is in `files` only if `Selection.includes` is true for its reference. No file is both a project file and a sidecar doc.
 - The walk ends on every tree: a link is followed only when it points to none of the folders above it, compared by identity.
 - Nothing below a folder that was left out is in the result, and nothing outside the real path of the root.
@@ -159,25 +165,29 @@ A Sphinx output folder is a folder other than the root that holds `.buildinfo` o
 
 `PatternError`, raised by `normalize_pattern`. `config` puts `<setting>: ` in front and raises `ConfigError`.
 
-| Condition                                              | Message                                                    |
-| ------------------------------------------------------ | ---------------------------------------------------------- |
-| not a `str`, empty, or no glob pattern (`[z-a].m`)     | `<repr> is not a glob pattern.`                            |
-| holds a backslash                                      | `<repr> must use '/' as the separator.`                    |
-| starts with `/` or a drive                             | `<repr> must be relative to matlab_src_code_project_root.` |
-| a `..` that goes above the root, or follows a wildcard | `<repr> leaves matlab_src_code_project_root.`              |
-| nothing is left after normalizing                      | `<repr> names nothing below matlab_src_code_project_root.` |
+| Condition                                                  | Message                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------- |
+| not a `str`, empty, or no glob pattern (`[z-a].m`)         | `<repr> is not a glob pattern.`                            |
+| holds a backslash                                          | `<repr> must use '/' as the separator.`                    |
+| starts with `/` or a drive                                 | `<repr> must be relative to matlab_src_code_project_root.` |
+| a `..` that goes above the root, or follows a wildcard     | `<repr> leaves matlab_src_code_project_root.`              |
+| nothing is left after normalizing                          | `<repr> names nothing below matlab_src_code_project_root.` |
+| starts with `"` and is no quoted reference that ends there | `<repr> must end with its closing double quote.`           |
 
 `walk` raises nothing for what it finds on disk. Its warnings, as `model.ProjectWarning`:
 
-| Condition                                         | Subtype            | Message                                                                                                              | Path            |
-| ------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------- | --------------- |
-| a folder cannot be listed                         | `mat.parse_error`  | `<folder> cannot be read (<strerror>); its contents are not documented.`                                             | the folder      |
-| entries of a folder give a permission error       | `mat.parse_error`  | `<folder>: <n> of its entries cannot be accessed (<strerror of the first>); these are not documented.`               | the folder      |
-| a name is not valid UTF-8                         | `mat.parse_error`  | `<folder>: the name <bytes of the name, as repr> is not valid UTF-8; it is not documented.`                          | the folder      |
-| two names of a folder differ only by Unicode form | `mat.parse_error`  | `<reference>: the names <first> and <second> in its folder differ only by Unicode form; <second> is not documented.` | the first entry |
-| a link to its own folder or a folder above it     | `mat.link_cycle`   | `<folder> links to <real path>, a folder that contains it; the link is not followed.`                                | the link        |
-| a link that leaves the root                       | `mat.outside_root` | `<reference> links to <real path>, outside matlab_src_code_project_root; it is not documented.`                      | the link        |
-| a folder named like a file                        | `mat.folder_name`  | `<folder>: a folder must not be named like a <extension> file; its contents are not documented.`                     | the folder      |
+| Condition                                         | Subtype            | Message                                                                                                                                        | Path            |
+| ------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| a folder cannot be listed                         | `mat.parse_error`  | `<folder> cannot be read (<strerror>); its contents are not documented.`                                                                       | the folder      |
+| entries of a folder give a permission error       | `mat.parse_error`  | `<folder>: <n> of its entries cannot be accessed (<strerror of the first>); these are not documented.`                                         | the folder      |
+| a name is not valid UTF-8                         | `mat.parse_error`  | `<folder>: the name <bytes of the name, as repr> is not valid UTF-8; it is not documented.`                                                    | the folder      |
+| a name holds a control character                  | `mat.parse_error`  | `<folder>: the name <name, as ascii> holds a control character, which a page cannot write; it is not documented.`                              | the folder      |
+| on Windows, a name ends in `.` or a space         | `mat.parse_error`  | `<folder>: the name <name, as ascii> ends in a dot or a space, which Windows cannot open by an ordinary path; it is not documented.`           | the folder      |
+| a name has white space at its start or end        | `mat.name_spacing` | `<reference>: the name <name, as ascii> has white space at its start or end; write the reference in double quotes: <naming.quote(reference)>.` | the entry       |
+| two names of a folder differ only by Unicode form | `mat.parse_error`  | `<reference>: the names <first> and <second> in its folder differ only by Unicode form; <second> is not documented.`                           | the first entry |
+| a link to its own folder or a folder above it     | `mat.link_cycle`   | `<folder> links to <real path>, a folder that contains it; the link is not followed.`                                                          | the link        |
+| a link that leaves the root                       | `mat.outside_root` | `<reference> links to <real path>, outside matlab_src_code_project_root; it is not documented.`                                                | the link        |
+| a folder named like a file                        | `mat.folder_name`  | `<folder>: a folder must not be named like a <extension> file; its contents are not documented.`                                               | the folder      |
 
 - `<folder>` and `<reference>` are path references; the root is `./`. The two names of the Unicode row are written as Python's `ascii` does (`'cafe\u0301.m'`).
 - A real path is printed with `/` on every system; `big-update` printed it as the system writes it.
@@ -201,4 +211,4 @@ A Sphinx output folder is a folder other than the root that holds `.buildinfo` o
 | CH-INCR-05                 | A folder below the root with a `conf.py`: its `.rst` files are no sidecar docs, and the folder has `sphinx_project`.                                                                | As pinned for the walk. E2E-F6 and CHF-33 (ready) change what `index` and `sidecars` do with it.           |
 | CH-ANCHORS-07, CH-NAMES-06 | Folders named `données/`, `my folder/`, `+shapes/`, `@Box/` and `private/` keep their names in the references.                                                                      | As pinned.                                                                                                 |
 
-No scenario covers a Sphinx output folder or `_build` below the root, a Windows junction, a link between two sibling folders, an entry that gives a permission error, a broken link, a `..` in a pattern, `is_within`, or a root that is no folder. Unit tests on small trees cover them (the junction on Windows only), with the table that compares `Selection` with Sphinx's matcher and the table of `normalize_pattern`. The made-up file type of the test suite, with two extensions, shows that the walk takes its files without a change here.
+No scenario covers a Sphinx output folder or `_build` below the root, a Windows junction, a link between two sibling folders, an entry that gives a permission error, a broken link, a `..` in a pattern, `is_within`, or a root that is no folder. Unit tests on small trees cover them (the junction on Windows only), with the table that compares `Selection` with Sphinx's matcher and the table of `normalize_pattern`. For finding 5 of the agent review of #380 they also cover ` leading space/test.m` beside `leading space/test.m` and `two  spaces/` beside `two spaces/`, all four taken, with one `mat.name_spacing` for the first; a folder whose name starts with U+00A0 and one whose name ends with U+3000, each with one `mat.name_spacing`; a name with a tab and one with a line break, each left out with its warning, on Linux and macOS only, because Windows refuses U+0001 to U+001F in a name; one with U+2028, left out with its warning, on every system; a folder named with U+2000, whose reference holds U+2002 after NFC and is written in quotes; on Windows only, a folder `lib.` beside `lib/` and a file `f.m.` made with extended paths, each left out with its warning and neither read, while `lib/` is walked (finding 5 of the agent review of #380, fourth round); and the quoted patterns `" leading space/*.m"` and `"two  spaces/**"` in the table of `normalize_pattern`, and a table of `split_patterns` with the example above, a quoted pattern holding a line break, `""` in quotes, and a quote that does not close. The made-up file type of the test suite, with two extensions, shows that the walk takes its files without a change here.

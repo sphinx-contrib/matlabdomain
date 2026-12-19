@@ -48,10 +48,18 @@ Status: ready-for-agent
 
 - [ ] Every object type of the file types gets its directive and its role without a line in this module that names it.
 - [ ] The stored index is reused in the next build, and the index stage's warnings are reported in every build.
+- [ ] Three real builds with a counting file type: a file that no page renders changes before the second, which reads no page and writes none, so Sphinx saves no environment; the third build classifies that file again, and its pages equal a clean build's (finding 7 of the agent review of #380).
 - [ ] Parse warnings and `mat.duplicate` are reported once in every build, also with `-j 2` and for a page that was not read again.
+- [ ] A test that builds with `-j 2` asserts that `sphinx.util.parallel.parallel_available` is true on Linux and macOS. Sphinx builds `-j` serially on Windows, so the merge of worker data is tested on Linux and macOS only, and the Windows job shows that the same test passes serially.
 - [ ] The data version starts above the last one `big-update` used.
+- [ ] `writes_stable_addresses` is true for the builders named `html` and `dirhtml` only, not for `singlehtml`, the help builders (`applehelp`, `devhelp`, `htmlhelp`, `qthelp`), EPUB, LaTeX or a subclass of the `html` builder under another name; it is true for `html` with `html_file_suffix = ".htm"`, and a link to a chooser page then ends in the builder's `link_suffix`, and an ambiguous name in a `singlehtml` build stays text without a warning (finding 2 of the agent review of #380).
+- [ ] A hand-written signature that finds nothing gets its reference from `naming.written_reference`: `tools/written` is described with no MATLAB name, `Manual` and `nmpkg.sub.written` with their names, and `a//b` warns `mat.directive` and describes nothing (finding 6 of the agent review of #380).
+- [ ] A quoted reference keeps its white space in a role (also after `~` and as `Text <"...">`), a directive's signature, a folder argument and `:reference:`: `"two  sp/g2.m"`, `" lead/f.m"` and `two sp/g2.m` in quotes with U+00A0 for its space each link to or describe their own file beside `two sp/g2.m` and `lead/f.m`. The role reads the quotes in `process_link`, before `XRefRole` squeezes the white space (finding 5 of the agent review of #380).
+- [ ] The user docs of roles and directives say when a reference is written in double quotes (white space a page would lose, a leading `!`, `~` or `.`, and `(`, `)`, `<`, `>` or `,`), that `""` is one `"`, and that on Windows a name ending in `.` or a space is left out with a warning (finding 5 of the agent review of #380, second and fourth rounds).
 - [ ] No scenario passes with this PR alone, because every fixture page uses an auto directive; small builds in the tests cover the directives, the roles and the folder index.
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
+- [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.

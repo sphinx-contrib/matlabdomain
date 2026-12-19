@@ -69,6 +69,9 @@ Homepage = "https://github.com/sphinx-contrib/matlabdomain"
 
 [tool.codespell]
 builtin = "clear,rare"
+# Test file names that are not ASCII, and their escaped forms in addresses
+# and in Python strings.
+ignore-regex = "caf~C3~A9|caf\\\\+|(données|donn~C3~A9es)(/[a-z]+)?"
 ignore-words = ".github/codespell_ignore_words.txt"
 skip = "./.git"
 
@@ -99,12 +102,13 @@ allow-long-titles = true
 max-line-length = 88
 
 # The import-linter contract: the layers and rules of the architecture page
-# (docs/developer-guide/architecture.md, section 5). tests/test_architecture.py
+# (docs/developer-guide/architecture.md, "The import contract"). tests/test_architecture.py
 # keeps the page's diagram in step with the layers contract. A layer in
 # parentheses is optional: its module does not exist yet. Each PR of the 1.0
 # series removes the parentheses of the modules it brings, and adds each other
-# contract with the first module that contract names: the page's section 5
-# holds the contracts and lines that wait, and says when each arrives.
+# contract with the first module that contract names: "What waits" in
+# .scratch/big-update-try-2/module-map-notes.md holds the contracts and lines
+# that wait, and says when each arrives.
 [tool.importlinter]
 include_external_packages = true
 root_packages = ["sphinxcontrib.matlab"]
@@ -118,7 +122,7 @@ layers = [
     "(api_check) | (apidoc) | (skills)",
     "(command)",
     "(folder_documenters) | (external) | (html_output)",
-    "(class_documenters)",
+    "(class_documenters) | (filetype_pages)",
     "(documenters) | (sidecars)",
     "(embedded)",
     "(domain)",
@@ -157,8 +161,8 @@ name = "Only the .m parser imports tree-sitter"
 source_modules = ["sphinxcontrib.matlab"]
 type = "forbidden"
 
-# Each module of this list arrives with its module (architecture page,
-# section 5).
+# Each module of this list arrives with its module ("What waits" in
+# .scratch/big-update-try-2/module-map-notes.md).
 [[tool.importlinter.contracts]]
 forbidden_modules = ["sphinx", "docutils"]
 name = "The project model does not import Sphinx or docutils"
@@ -182,15 +186,23 @@ type = "forbidden"
 [[tool.importlinter.contracts]]
 allow_indirect_imports = true
 forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
-ignore_imports = ["sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**"]
+# A file type's page module imports its own file type; check 4 of
+# tests/test_architecture.py (the Imports line of its spec) keeps it to its
+# own. No page module ships in 1.0, so the second line matches nothing yet.
+ignore_imports = [
+    "sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**",
+    "sphinxcontrib.matlab.filetype_pages.* -> sphinxcontrib.matlab.filetypes.**"
+]
 name = "Only the list of file types names a file type"
 source_modules = ["sphinxcontrib.matlab.*"]
 type = "forbidden"
+unmatched_ignore_imports_alerting = "none"
 
 [[tool.importlinter.contracts]]
 allow_indirect_imports = true
 forbidden_modules = ["subprocess"]
-# ignore_imports arrives with quickstart.write (architecture page, section 5).
+# ignore_imports arrives with quickstart.write ("What waits" in
+# .scratch/big-update-try-2/module-map-notes.md).
 name = "Only quickstart.write runs other programs"
 source_modules = ["sphinxcontrib.matlab"]
 type = "forbidden"

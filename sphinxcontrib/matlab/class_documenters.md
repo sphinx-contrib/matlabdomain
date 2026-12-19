@@ -57,7 +57,7 @@ PAGES: Pages
 
 - `mat:automethod` documents a method and a static method and writes the member's own type, `mat:method` or `mat:staticmethod`. There is no `mat:autostaticmethod`. `MethodDirective` describes both types.
 - `mat:autoattribute` and `mat:autoenum` are one documenter. Each accepts a property and an enumeration member, since both have the object type `ATTRIBUTE`, and each writes `mat:attribute`. `big-update` has the same two names with the same reach.
-- The map's `AutoClass` and member directives are the classes `documenters.auto_directives` makes; the three directive classes here are the hand-written directives with their flags.
+- The signed-off outline's `AutoClass` and member directives are the classes `documenters.auto_directives` makes; the three directive classes here are the hand-written directives with their flags.
 - A member directive names its member as a class does a method: a MATLAB name or a path reference with the member key (`Cls.method`, `+pkg/Cls.m.method`), or the key alone in the content of its class. `documenters.find_object` reads it; a member the class inherits is not found this way.
 
 ### The class

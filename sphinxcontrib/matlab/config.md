@@ -25,7 +25,7 @@ Layer 8.
 ```python
 class Run(Enum):
     PAGES = "pages"  # every sphinx-build
-    HTML = "html"  # a build whose builder writes .html pages
+    HTML = "html"  # a build whose builder writes HTML pages
     API_CHECK = "api-check"  # sphinx-build -b matlab-api-check
     APIDOC = "apidoc"  # scmd apidoc
 
@@ -36,7 +36,7 @@ API_CHECK_BUILDER: str  # "matlab-api-check"
 def runs_of(builder: object) -> frozenset[Run]: ...
 ```
 
-`runs_of` gives the runs of a build from its builder: always `PAGES`; `HTML` when the builder's `format` is `"html"`, its `out_suffix` is `".html"` and its name does not start with `epub`; `API_CHECK` when its name is `API_CHECK_BUILDER`. It reads attributes only. `html_output` and `api_check.builder` use it, so the three agree on what an HTML build is.
+`runs_of` gives the runs of a build from its builder: always `PAGES`; `HTML` when the builder's `format` is `"html"`, its name does not start with `epub`, and its class's `out_suffix`, `type(builder).out_suffix`, is `".html"`. An HTML builder keeps `.html` on its class and takes `html_file_suffix` on the instance, so `html_file_suffix = ".htm"` is an HTML run too; a builder with a suffix of its own (`json`, `pickle`, `websupport`, and a serializing builder of another package) has it on its class and is not, whatever `html_file_suffix` says. EPUB has `.html` on its class and `.xhtml` on the instance, so the name rule stays; `API_CHECK` when its name is `API_CHECK_BUILDER`. It reads attributes only. `html_output` and `api_check.builder` use it, so the three agree on what an HTML build is.
 
 ```python
 @dataclass(frozen=True)
@@ -121,14 +121,14 @@ The core's rows. All but the last are checked at `config-inited`; `matlab_stable
 
 The rows of the **API check**. All have the rebuild `""` and the run api-check, and all are checked at `builder-inited`. The table checks what the value alone shows. Left to the tool: the rule names and severities of `matlab_api_check_rules` and the section names and labels of `matlab_api_check_section_labels` (`api_check.rules.config_messages`, reported by `api_check.builder` at `builder-inited` in every build); reading the file of `matlab_api_check_files_from`; and whether an entry selects a file.
 
-| Setting                             | Default | Types           | Check                                                                                               |
-| ----------------------------------- | ------- | --------------- | --------------------------------------------------------------------------------------------------- |
-| `matlab_api_check_rules`            | `{}`    | `dict`          | a `dict`                                                                                            |
-| `matlab_api_check_ignore_patterns`  | `[]`    | `list`, `tuple` | patterns                                                                                            |
-| `matlab_api_check_files`            | `None`  | `()`            | `None`, a list of patterns, or a `str` of them separated by commas or line breaks, as `-D` gives it |
-| `matlab_api_check_files_from`       | `None`  | `()`            | `None` or a `str` that is not empty                                                                 |
-| `matlab_api_check_ignore_unmatched` | `False` | `bool`          | exact type                                                                                          |
-| `matlab_api_check_section_labels`   | `{}`    | `dict`          | a `dict`                                                                                            |
+| Setting                             | Default | Types           | Check                                                                                                                     |
+| ----------------------------------- | ------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `matlab_api_check_rules`            | `{}`    | `dict`          | a `dict`                                                                                                                  |
+| `matlab_api_check_ignore_patterns`  | `[]`    | `list`, `tuple` | patterns                                                                                                                  |
+| `matlab_api_check_files`            | `None`  | `()`            | `None`, a list of patterns, or a `str` of them separated by commas or line breaks outside double quotes, as `-D` gives it |
+| `matlab_api_check_files_from`       | `None`  | `()`            | `None` or a `str` that is not empty                                                                                       |
+| `matlab_api_check_ignore_unmatched` | `False` | `bool`          | exact type                                                                                                                |
+| `matlab_api_check_section_labels`   | `{}`    | `dict`          | a `dict`                                                                                                                  |
 
 The rows of `scmd apidoc`. All have the rebuild `""`. `matlab_apidoc_output_dir` has the runs apidoc and html, because an HTML build removes the pages of API documents that are gone, and is checked at `builder-inited`; the others have the run apidoc and are checked at `config-inited`. Left to `apidoc.command`, because it needs the file system or holds only for the tool: the **project root** and the output folder are required, the output folder is not a file, and the template folder exists. The two values of `matlab_apidoc_group` are written here and are also what `apidoc.pages` accepts; a test keeps them equal.
 
@@ -310,4 +310,4 @@ Warnings, returned as `ProjectWarning("config", message)` without a path and a l
 | CH-APIDOC-02, 05, 06 | The `matlab_apidoc_*` rows: `scmd apidoc` reads the values and their defaults from `conf.py` through the table.                                                                                                                                                                                                          | As pinned.                                                                                                                                                                                                                                                                                                |
 | CH-APICHECK-02, 03   | The `matlab_api_check_*` rows: a `dict` of rules, lists of patterns, `matlab_api_check_files` as a `str` from `-D`, and `-D matlab_api_check_ignore_unmatched=1` as `True`.                                                                                                                                              | As pinned. CHF-42 (ready) changes the findings, not this module.                                                                                                                                                                                                                                          |
 
-No scenario covers a file type's row, a removed name given with `-D`, the error of `check_builder` in a builder that uses the value, the settings that do not fit each other, a link that leaves the project root, the conversion of lists to tuples, or the two-line form of Sphinx 8.0 and 8.1. Unit tests cover them: a table of values with the expected text for each run and the made-up file type of the test suite for the rows a file type brings. For the two-line form, `test_config_inited_stops_the_build` shows that the `ConfigError` reaches Sphinx as itself; no test pins Sphinx's own printing.
+No scenario covers a file type's row, a removed name given with `-D`, the error of `check_builder` in a builder that uses the value, the settings that do not fit each other, a link that leaves the project root, the conversion of lists to tuples, or the two-line form of Sphinx 8.0 and 8.1. Unit tests cover them: a table of values with the expected text for each run and the made-up file type of the test suite for the rows a file type brings. For the two-line form, `test_config_inited_stops_the_build` shows that the `ConfigError` reaches Sphinx as itself; no test pins Sphinx's own printing. A table of `runs_of` holds every builder Sphinx 8.0 and 9.x register, with `html_file_suffix` unset, `.htm`, `""` and `.fjson`: of the builders whose `format` is `html`, `json`, `pickle`, `websupport` and the EPUB builders are never an HTML run and the others always; a builder of another format (`latex`, `text`, `man`, `linkcheck` and the rest) never is (finding 2 of the agent review of #380, fourth and fifth rounds). A test double gives `out_suffix` on its class.

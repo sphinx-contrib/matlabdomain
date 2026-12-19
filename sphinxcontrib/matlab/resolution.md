@@ -13,7 +13,7 @@ Layer 5.
 - Imports: `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `unicodedata`).
 - Imports no Sphinx and no docutils, and names no file type and no extension.
 - Called by: `index` (makes the table of the project in `names`, calls `resolve` in `find_file`), `page_records` (makes the table of the objects the pages describe), `domain` (roles), `documenters` (the argument of an auto directive), `help_text` ("See also" and auto-link) and `external` (makes one table for each inventory).
-- Calls at run time: `naming.parse_reference`, `naming.resolve_relative`, `naming.placement`, `naming.visible_from` and `naming.is_member_key`.
+- Calls at run time: `naming.parse_reference`, `naming.resolve_relative`, `naming.placement`, `naming.visible_from`, `naming.is_member_key` and `naming.read_quoted`.
 
 ## Public interface
 
@@ -40,7 +40,7 @@ One row of a name table: something a lookup can find.
 - `member_separator`: not empty when the row's **members** are not rows themselves, so a lookup may go on into the row. It is the separator of the row's file type. Empty when the members are rows of their own, or when there are none.
 - `private`: `naming.placement(reference).private`. `is_folder`: the reference is the project root or a folder.
 
-The module map lists "private or not" as a field. It is a property, because it follows from the reference and so cannot disagree with it.
+The signed-off outline lists "private or not" as a field. It is a property, because it follows from the reference and so cannot disagree with it.
 
 ```python
 class NameTable:
@@ -95,7 +95,7 @@ class Context:
 - `accepts`: the object types the lookup may return. `None` accepts every row.
 - `by_suffix`: the role's text started with a dot (`.area`). The caller gives the text without the dot.
 
-`current_class` and `by_suffix` are not in the module map's outline. Both change what a text finds (CH-REFS-02), so they belong to the one rule.
+`current_class` and `by_suffix` are not in the signed-off outline. Both change what a text finds (CH-REFS-02), so they belong to the one rule.
 
 ### The result
 
@@ -138,7 +138,7 @@ def advice(ambiguous: Ambiguous) -> str: ...
 
 ### The lookup order
 
-The text is stripped of white space at both ends, put in Unicode NFC, and loses one `()` at its end. An empty text is `NotFound()`. The steps run in this order, and the first step that has a candidate decides: one candidate is `Found`, more are `Ambiguous`.
+The text is stripped of white space at both ends. When it then starts with `"`, it is a **quoted reference**: `naming.read_quoted` gives the name, which is taken exactly as written between the quotes, and the text after the closing quote must be empty or `()`; otherwise, and when `read_quoted` gives `None`, the result is `NotFound()`. Any other text loses one `()` at its end. Then the text is put in Unicode NFC. An empty text is `NotFound()`. A quoted reference goes through the same steps; since no MATLAB name holds white space, it finds a path. The steps run in this order, and the first step that has a candidate decides: one candidate is `Found`, more are `Ambiguous`.
 
 1. **A path reference from the project root.** The row for `naming.resolve_relative(text, ROOT)`.
 2. **Where the text stands.** Each part runs only when the context has what it needs.
@@ -169,14 +169,14 @@ The text is stripped of white space at both ends, put in Unicode NFC, and loses 
 | `external`                       | ignores it: a wrong role to another project is not found                                                    |
 | `index.find_file`                | ignores it: a base class must be a class                                                                    |
 
-A path written without its extension is not found: `alpha/f` is no reference and no MATLAB name. The module map says it matches every file type's extension; `big-update` does that only for the names of a `:members:` option of a folder listing, which is `folder_documenters`' rule, and CH-NAMES-07 and CH-FTYPE-03 pin "not found" for roles and auto directives.
+A path written without its extension is not found: `alpha/f` is no reference and no MATLAB name. The signed-off outline says it matches every file type's extension; `big-update` does that only for the names of a `:members:` option of a folder listing, which is `folder_documenters`' rule, and CH-NAMES-07 and CH-FTYPE-03 pin "not found" for roles and auto directives.
 
 On `big-update` the order was written three times. Roles tried the role's object types and then any; auto directives took any file and never narrowed by type; the lookup in an inventory narrowed by type only, had no folder-path step (CHF-13) and made a folder's namespace name by a rule of its own (G4-u). Here they are one rule on three tables.
 
 ## Invariants
 
 - `resolve` and `advice` are pure: the same table, text and context give the same result, and neither reads a file, logs or raises for any text.
-- A text that is the text of a row's reference finds that row, or the member it parses as, from every current folder and with every namespace, when `accepts` allows the row.
+- A text that is the text of a row's reference finds that row, or the member it parses as, from every current folder and with every namespace, when `accepts` allows the row. So does `naming.quote` of it, also when the reference has white space that the plain text loses (`naming` says which).
 - A row that is `private` is found by its reference, by its MATLAB name from the folder that sees it, or as a member of the current class, and by nothing else.
 - A `Found` without a member key never holds a row whose known object type is outside `accepts`; one with a member key only when `accepts` is `None` or holds an object type that is a member. `NotFound.other` is `None` when `accepts` is `None`.
 - `Ambiguous.candidates` has at least two members, no two with one reference, sorted by reference text. All come from one step.
@@ -229,4 +229,4 @@ The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None`
 | CH-ANCHORS-06                            | A public and a private `g.m` seen from one folder; names in the help text of a private file.                                                                                    | Changes with CHF-20 and E2E-F1 (ready): from `c/private/` the name `g` is the private file; from `c/` it is `Ambiguous`, which the caller always reports.                           |
 | CH-ANCHORS-08                            | The text `Odd.m.m`.                                                                                                                                                             | Open (CHF-19): pinned behaviour is that the text finds the method `m` of `Odd.m` and never the file `Odd.m.m`; recommendation is to keep that and let `index` warn about the file.  |
 
-No scenario has a member separator other than `.`, an ambiguous suffix, a row without an object type next to a file of the same name, or a current folder together with a namespace. Unit tests cover them on small tables made in the test, with the made-up file type of the test suite, and run one list of texts against a project table and a page table of the same project.
+No scenario has a member separator other than `.`, an ambiguous suffix, a row without an object type next to a file of the same name, or a current folder together with a namespace. Unit tests cover them on small tables made in the test, with the made-up file type of the test suite, and run one list of texts against a project table and a page table of the same project. For quoted references (finding 5 of the agent review of #380) the list holds `" leading space/test.m"`, `"two  spaces/test.m"` and `two spaces/test.m` in quotes with U+00A0 for its space, beside `leading space/test.m` and `two spaces/test.m`, each finding its own row, `"say ""hi"".m"`, a quoted text followed by `()`, and a quote that is not closed, which is `NotFound()`.

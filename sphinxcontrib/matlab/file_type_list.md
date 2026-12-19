@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The one list of the **file types** the package ships. It is the only module that imports a file type, so adding a file type is its own modules and one line here (ADR 0003). Both `setup()` and the `scmd` tools take their file types from this list, and it needs no Sphinx.
+The one list of the **file types** the package ships. It is outside the **core**, and the only module that imports a file type, so adding a file type is its own modules and one line here (ADR 0003). The one other module that may is the file type's own page module, `filetype_pages/<file type>.py`, which imports its own file type and no other; none ships in 1.0. Both `setup()` and the `scmd` tools take their file types from this list, and it needs no Sphinx.
 
 ## Layer and imports
 
@@ -29,7 +29,8 @@ A test, or another extension, that wants other file types does not change this l
 
 ## Invariants
 
-- No other module of the package imports `filetypes` or anything below it. An import-linter contract checks it.
+- No other module of the package imports `filetypes` or anything below it, except a file type's page module, which imports its own. The import-linter contract "Only the list of file types names a file type" checks the first part, and check 4 of `tests/test_architecture.py` (the Imports line of the page module's spec) keeps a page module to its own file type.
+- `filetypes` holds one module or package for each file type, and nothing else. `filetypes/__init__.py` is empty.
 - The module has one public name and no module-level state.
 - Importing the module registers nothing.
 - `file_types()` returns equal content on every call.
@@ -45,4 +46,4 @@ None of its own. `FileTypes(...)` raises `FileTypeError` for file types that can
 | CH-FTYPE-01 to 06                      | A build with the shipped list documents `.m` and `.mlapp` files. | As pinned, with the changes named in `filetype.md`. |
 | CH-APIDOC-01 to 10, CH-QSTART-01 to 06 | The tools get the same list as a build, through `cli`.           | As pinned.                                          |
 
-No scenario builds with another list. The made-up file type of the test suite does, through `extension.setup_with()` and through the tools' `main` (module map, section 3, "The proof").
+No scenario builds with another list. The made-up file type of the test suite does, through `extension.setup_with()` and through the tools' `main` (module-map notes, "The proof").

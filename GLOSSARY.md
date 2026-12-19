@@ -18,6 +18,10 @@ _Avoid_: source root, `matlab_src_dir`
 A kind of MATLAB file the tool documents, known by its extensions: `.m`, `.mlapp`, and later Simulink (`.slx` and `.mdl`). No file type is privileged; `.m` is one of them.
 _Avoid_: handler, extension (for the concept)
 
+**Core**:
+The code that indexes and documents any project: layers 1 to 13 of the package, without the **file types** (`filetypes`, `filetype_pages`) and their list (`file_type_list`). It calls a file type only through the file-type contract and never names one. The tools, `scmd` and the API check, sit above it.
+_Avoid_: engine, framework
+
 **Project part**:
 The part of a **file type** that reads its files: it gives each file its **classification** and its names, and reads the **objects** in it. It does not use Sphinx, so the `scmd` tools use it too.
 
@@ -103,8 +107,11 @@ An **object** that a page of the documentation describes, by an **auto directive
 The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
 
 **Path reference**:
-An **object**'s identity: its path from the **project root**, with extension and `/` separators. A **member** follows its file after the file type's member separator (`.` for `.m`) as one member key, folders end in `/`, and the root is `./`. A **namespace object**'s is its `+` folder names joined with `/`, without a `/` at the end (`+a/+b`).
+An **object**'s identity: its path from the **project root**, with extension and `/` separators, each name as it is on disk in NFC, white space kept. A **member** follows its file after the file type's member separator (`.` for `.m`) as one member key, folders end in `/`, and the root is `./`. A **namespace object**'s is its `+` folder names joined with `/`, without a `/` at the end (`+a/+b`). A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out. On Windows, neither has one whose name ends in `.` or a space, which an ordinary path cannot reach.
 _Avoid_: dotted name, ref (in prose)
+
+**Quoted reference**:
+A **path reference** written in double quotes on a page, `"two  spaces/f.m"`, and taken exactly as written between them, `""` standing for one `"`. It keeps the white space that Sphinx strips from a directive and squeezes in a role.
 
 **MATLAB name**:
 The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unlike a **path reference**, it need not be unique.
@@ -131,7 +138,7 @@ Of the pages that describe one **object**, the description that links, the inven
 An **object**'s id within a page: `mat-` followed by its escaped **path reference**. No two objects share one.
 
 **Stable address**:
-A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>` or `mat/ref/<path reference>`.
+A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>` or `mat/ref/<path reference>`, each escaped for a file name, and a name too long for one shortened with a hash.
 _Avoid_: permalink
 
 **Chooser page**:

@@ -101,7 +101,7 @@ What a `ListedFile` holds:
 
 | Field                     | Value                                                                                                                                                                                                                                                                                                                             |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ref`                     | the text of the file's **path reference**; the argument of the directive                                                                                                                                                                                                                                                          |
+| `ref`                     | `naming.quote` of the text of the file's **path reference**: the argument of the directive, quoted when the name needs it                                                                                                                                                                                                         |
 | `object_type`             | the name of its object type                                                                                                                                                                                                                                                                                                       |
 | `directive`               | `mat:auto` and that name: `mat:autofunction`, `mat:autoapplication`                                                                                                                                                                                                                                                               |
 | `options`                 | the options of the directive, each with the value `""`. `members` and `undoc-members` when the object type has `has_members`, then `show-inheritance` when its object class is `model.ClassObject` or derived from it; none otherwise. So an object with members is written with `:members:`, and no file is parsed to find them. |
@@ -110,7 +110,7 @@ What a `ListedFile` holds:
 | `private`                 | the record's `private`                                                                                                                                                                                                                                                                                                            |
 | `docname`                 | `None`, or the name of the file's own page (below)                                                                                                                                                                                                                                                                                |
 
-A `ListedSidecar` holds the text of the sidecar doc's reference (`ref`) and its file name (`name`).
+A `ListedSidecar` holds `naming.quote` of the text of the sidecar doc's reference (`ref`) and its file name (`name`).
 
 **Where a file goes.** The page folder of a file or sidecar doc is its folder, cut before the first class folder on the way from the project root (`naming.placement`). So a class folder gets no page, and what is in it or below it goes with the folder above. The namespace of a file or sidecar doc is `FolderRecord.namespace` of its page folder without the private folders at its end; `None` is the **global namespace**. So a `+` folder that gives no names (`+for/`) is in the global namespace.
 
@@ -132,7 +132,7 @@ A `ListedSidecar` holds the text of the sidecar doc's reference (`ref`) and its 
 
 - **Groups.** One for each page folder that has a listed file or a sidecar doc. A folder with nothing of its own gets no page. A private folder is a page folder like any other: it gets a page when `options.private` lists a file of it, and whenever it holds a sidecar doc.
 - **README.** The sidecar doc directly in the page folder whose stem is `readme` in any letter case, the first by `name`, is the folder's README. It is no item and gets no page; the folder's first page renders it as its introduction. A README in a class folder is an ordinary sidecar doc.
-- **Names.** One call, `output_names.api_page_names(references, sidecars, tocfile=options.tocfile)`: `references` are the page folders and, with `separate`, the listed files; `sidecars` are the sidecar docs that are no README. So `a/+p/` is `a/+p/index`, the root folder is `root`, a file is `a/+p/Cls.m` and a sidecar doc `a/guide-md`.
+- **Names.** One call, `output_names.api_page_names(references, sidecars, tocfile=options.tocfile)`: `references` are the page folders and, with `separate`, the listed files; `sidecars` are the sidecar docs that are no README. So `a/+p/` is `a/+p/index`, the root folder is `root` (or `~72oot` when `tocfile` is `root` or `root-<number>`, in any letter case), a file is `a/+p/Cls.m` and a sidecar doc `a/guide-md`.
 - **Titles.** `model.FOLDER.label`, a space and the folder's path reference: `folder +demo/`, `folder ./`. A namespace in two folders gets a page for each. Files with one name keep their titles and give no warning.
 - **Sidecar docs.** Each one that is no README gets a page of its own, from `SIDECAR_TEMPLATE`, with or without `separate`. Its `docname` on the folder page is relative to the output folder of that page (`guide-md`).
 - **With `separate`,** every listed file gets a page of its own, from `OBJECT_TEMPLATE`. Its `docname` on the folder page is relative to the output folder of that page: `Cls.m`, `@Shape/Shape.m`.
@@ -161,7 +161,7 @@ Open (CHF-66): this flat list is what `big-update` writes, and the scenarios pin
 | `sidecar_section`      | `model.SIDECAR.section`, the title of the section of sidecar docs                |
 | `separate`, `maxdepth` | the options                                                                      |
 
-`FOLDER_TEMPLATE`, one page of a folder, gets `docname` (`+demo/index`, `+demo/index-2`, `root`), `title`, `page`, `pages`, `first`, `last`, `sections`, `sidecars` (each with its `docname`), `sidecar_section`, `separate` and `maxdepth` as above, and:
+`FOLDER_TEMPLATE`, one page of a folder, gets `docname` (`+demo/index`, `+demo/index-2`, and `root` for the root folder, or `~72oot` as above), `title`, `page`, `pages`, `first`, `last`, `sections`, `sidecars` (each with its `docname`), `sidecar_section`, `separate` and `maxdepth` as above, and:
 
 | Variable  | Value                                                                                                      |
 | --------- | ---------------------------------------------------------------------------------------------------------- |
@@ -178,8 +178,8 @@ A variable may be added; none is renamed or removed. `sidecar_section` is new ag
 
 - `build_pages` reads no file, gives nothing to a logger and keep nothing between calls. The same index, file types and options give an equal result.
 - The module names no object type, no file type and no extension. Every word it shows for an object type is a field of `ObjectType`; its own words are `Global` and `API reference`.
-- Every `directive` is `mat:auto` and the name of the file's object type, and every `ref` is the text of a reference of the index.
-- No two pages have one name. Every name comes from `output_names`, which gets all references of a call at once.
+- Every `directive` is `mat:auto` and the name of the file's object type, and every `ref` is `naming.quote` of the text of a reference of the index, so it reads back in a directive.
+- No two pages have one name, in any letter case, also when `tocfile` is a group's name, `-` and a number (`global-2`, `root-2`). Every name comes from `output_names`, which gets all references of a call at once and escapes a group's name that the root page or a split page would share.
 - Every listed file is on exactly one namespace or folder page, and with `separate` has exactly one page of its own. Every sidecar doc is on exactly one page, as an item or as a README.
 - No method file, no file without a classification and no file that is not `listed` is on a page. Without `options.private`, no file below a private folder is.
 - Two files with one stem in one folder are both listed (FT1-R10): files are told apart by path reference.

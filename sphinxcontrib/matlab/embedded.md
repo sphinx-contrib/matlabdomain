@@ -11,7 +11,7 @@ Two things must hold for such text and are hidden here. A relative path in it (a
 Layer 10.
 
 - Imports: `domain`, `reporting`, `naming`; also docutils.
-- It needs four things of Sphinx that the map's line does not name: the node classes `pending_xref` and `download_reference` (`sphinx.addnodes`), and the two helpers that parse nested text with section titles and with the lines' own sources (`sphinx.util.nodes`, `sphinx.util.docutils`).
+- It needs four things of Sphinx that the signed-off outline's line does not name: the node classes `pending_xref` and `download_reference` (`sphinx.addnodes`), and the two helpers that parse nested text with section titles and with the lines' own sources (`sphinx.util.nodes`, `sphinx.util.docutils`).
 - Called by: `documenters` (the half of an auto directive's `run()` that parses what the documenter wrote; every auto directive goes through it), and `sidecars` (`render`), which notes each `Missing` in the page records for the API check.
 - Calls at run time what it does not import: the `ProjectIndex` and the project settings, through `domain.of(env)`; `env.relfn2path` and `env.note_dependency`; the caller's `parse`.
 
@@ -43,7 +43,7 @@ One text of one project file.
 - `line(i)`: the file line of line `i`; `i + 1` where `line_of` has `None`.
 - `lines_from`: the lines as a docutils `StringList` in which line `i` has `origin.source` and reports `origin.line(i)`. A documenter adds help text to its result with it, or gives `origin.source` and `origin.line(i) - 1` to `add_line`.
 
-`help_of` and `source` are not in the module map's outline. The pinned location of a warning in help text holds the object's reference (CH-HELP-11), so the origin must have it.
+`help_of` and `source` are not in the signed-off outline. The pinned location of a warning in help text holds the object's reference (CH-HELP-11), so the origin must have it.
 
 ### Parsing
 
@@ -79,7 +79,7 @@ def parse_into(
 ) -> Parsed: ...
 ```
 
-`parse_into` parses `lines` in the document of `state` and returns the nodes. The module map has `list[Node]` as the result; `Parsed` adds the targets that do not exist, which the **API check**'s rule `sidecar-links` reports.
+`parse_into` parses `lines` in the document of `state` and returns the nodes. The signed-off outline has `list[Node]` as the result; `Parsed` adds the targets that do not exist, which the **API check**'s rule `sidecar-links` reports.
 
 - `Parsed.refused`: the text was already being rendered, so nothing was parsed; the warning is given. A caller tells this from a text that is empty.
 - `lines`: what to parse. Each line carries its own source and line. A sidecar doc is `lines_from(text, origin)`. A documenter's result mixes lines of several files (the help text of a class, of its members, of a base class) with lines of the page (the content of the auto directive), so one origin could not describe it.
@@ -145,7 +145,7 @@ Sphinx notes an included file, an image and a download as dependencies of the pa
 - A node of the page's own lines is never changed, and a node whose path is already resolved is not changed again by an outer call.
 - The `path` and `line` of a `Missing`, and the file and line of a warning, belong to the same file.
 - After `parse_into` returns or raises, the reporter, the document's source and `env.relfn2path` are what they were; inside a nested call the outer call's rule is in force again once the inner one ends.
-- A text is being rendered at most once at a time on a page, so the depth of nesting is at most the number of help texts and sidecar docs of the project. The module itself has no recursive function: a nested call comes through docutils, from a directive in the text, and the refusal bounds it (flag F4).
+- A text is being rendered at most once at a time on a page, so the depth of nesting is at most the number of help texts and sidecar docs of the project. The module itself has no recursive function: a nested call comes through docutils, from a directive in the text, and the refusal bounds it (module-map notes, flag F4).
 - What is being rendered is kept in `env.temp_data`, which Sphinx empties for each page. Nothing is in a module-level variable and nothing is stored between builds.
 - The module writes no file and reads none but to see whether a target exists.
 - Nothing in embedded text is refused for what it is: project files are trusted, as pages are.

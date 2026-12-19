@@ -1,10 +1,10 @@
 """The project part of the made-up file type of the test suite.
 
-The architecture page, section 3, "The proof": a file type unlike ``.m``,
-built from outside the package through the public interface of `filetype` and
-`model` alone. It has two extensions, an object class of its own with members,
-the member separator ``/`` and a setting. The tests of `filetype` use it
-first; the walk, the index and ``setup_with`` use it later.
+"The proof" in the module-map notes (.scratch/big-update-try-2/): a file type
+unlike ``.m``, built from outside the package through the public interface of
+`filetype` and `model` alone. It has two extensions, an object class of its own
+with members, the member separator ``/`` and a setting. The tests of `filetype`
+use it first; the walk, the index and ``setup_with`` use it later.
 
 A gadget file starts with the line ``gadget``. The lines after it, up to the
 first line that starts with ``-``, are its help text. Each line that starts

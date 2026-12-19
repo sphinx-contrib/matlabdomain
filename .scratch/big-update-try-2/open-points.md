@@ -1,6 +1,6 @@
 # Open points of the design
 
-What the design session of 2026-12-13 left for the maintainer: what he accepted for now, what is still open, four points he raised afterwards, the smaller choices the specs made, and what was not verified. The decisions themselves are in [decisions.md](decisions.md), the [module map](../../docs/developer-guide/architecture.md) (section 8) and the module specs; this file only says which of them still wait for a word from him.
+What the design session of 2026-12-13 left for the maintainer: what he accepted for now, what is still open, four points he raised afterwards, the smaller choices the specs made, and what was not verified. The decisions themselves are in [decisions.md](decisions.md), the [module-map notes](module-map-notes.md) and the module specs; this file only says which of them still wait for a word from him.
 
 ## Accepted for now
 
@@ -17,6 +17,7 @@ The maintainer accepted these on 2026-12-13, "for now". The specs state them; no
 
 ## Still open
 
+- **The approval for the merge into `master`.** Since 2026-12-17 the ruleset of `1.0-rc` requires no approval (decision 33). `master` keeps its required approval. Jason settles how the last merge gets it when the series is there.
 - **Issues 10, 11, 19 and 38** say `needs-triage`. Each spec that cites one gives the issue's recommendation. None blocks a PR before the one named in its ticket.
 - **Issue 66** says `needs-triage`: nested toctrees in `scmd apidoc`. The direction is decided; the pattern for deep and for wide levels is settled before PR 13 (below).
 - **The upstream issues in the tickets** are not verified (see below).
@@ -30,7 +31,7 @@ Four points the maintainer raised on 2026-12-13, after the three steps, and what
 Yes: each feature of the roadmap is an add or a small edit inside one module ([notes/roadmap-fit.md](notes/roadmap-fit.md)).
 
 - **Decided: the MATLAB code parser stays in the `.m` file type.** A live script (`.mlx`) or the code of an app (#132) may need it some day, and the design is adjusted then: the parser moves to the core and the tree-sitter contract follows. MATLAB Function blocks of Simulink are never read for help text.
-- **Known for later, no change now:** a builder that wants no stable addresses needs a way to say so (`domain`); a new tool adds its rows to `config`; a second help format is a branch in `documenters`; a tool that runs another program needs a line in the `subprocess` contract.
+- **Known for later, no change now:** only the builders named `html` and `dirhtml` write stable addresses, so a builder of another name that wants them has no way to ask for it (`domain.writes_stable_addresses`), which is decided for 1.0 (the agent review of #380); a new tool adds its rows to `config`; a second help format is a branch in `documenters`; a tool that runs another program needs a line in the `subprocess` contract.
 - **The roadmap's "builder" that writes `arguments` comments into source files has to be an `scmd` command** (decision 20). The roadmap page says "file-type registry"; the design has none. Both are reworded when the page comes over.
 - **Done:** `spec.md` names the rest of the roadmap under "Out of Scope".
 
@@ -86,8 +87,8 @@ Each is stated in the spec named. None was put to the maintainer one by one.
 
 The checks were throwaway scripts and are not in the repository. What they compared, so that it can be done again after an edit:
 
-- Each spec has the six sections of decision 14, and its "Imports" line equals the map's and names only lower layers.
-- A skeleton package with those imports and the contract of the map's section 5 passes import-linter: 12 contracts kept.
+- Each spec has the six sections of decision 14, and its "Imports" line equals the signed-off outline's and names only lower layers.
+- A skeleton package with those imports and the import contract passes import-linter: 12 contracts kept.
 - Each of the 136 scenarios is cited by a spec and is in exactly one ticket. Each of the 65 issues is cited by a spec; each of the 53 `ready-for-agent` issues is resolved by exactly one ticket. Issue 66 came after these checks; the two apidoc specs and tickets 14 and 15 cite it.
 
 From PR 0 on the architecture test checks the diagram against the contract, and from PR 1 on import-linter checks the code.

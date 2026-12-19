@@ -6,7 +6,7 @@ The parse stage: a file's parsed **object**, on first request. An `ObjectStore` 
 
 It also does what needs more than one file. It puts the method files of a **class folder** into their class, finds a **member** by its **path reference** in any object, and finds the base classes of a class and the members a class inherits from them.
 
-It hides when a file is parsed and how often. The modules above ask for an object by reference and get it with the warnings of its parse; they never call a file type. Nothing parsed is kept between builds (module map, flag F12).
+It hides when a file is parsed and how often. The modules above ask for an object by reference and get it with the warnings of its parse; they never call a file type. Nothing parsed is kept between builds (module-map notes, flag F12).
 
 ## Layer and imports
 
@@ -135,7 +135,7 @@ It follows the parser's rule for a key declared twice in one file, where the las
 
 Every other warning in `Loaded.warnings` is, unchanged, a file type's own parse-stage warning or the one `mat.parse_error` of a `Failed` (see `filetype.md` and the file types' specs). A base class that is not found gives no warning: most classes derive from classes outside the project.
 
-On `big-update` parsed objects and their warnings were stored in the domain data, by path and stamp, and collected from `-j` workers. Here the warnings go to the page records and no object is stored (flag F12).
+On `big-update` parsed objects and their warnings were stored in the domain data, by path and stamp, and collected from `-j` workers. Here the warnings go to the page records and no object is stored (module-map notes, flag F12).
 
 ## Scenarios
 
@@ -147,7 +147,7 @@ On `big-update` parsed objects and their warnings were stored in the domain data
 | CH-CLASS-01              | The bases of a class in order: `handle` has no reference, a class of the project has one.                                                                                                                         | As pinned.                                                                                                                                                                                  |
 | CH-CLASS-07              | A diamond `Bottom < Left & Right`, both `< zoo.Top`: the inherited members, their owners depth-first with the first owner winning, and `Top` walked once.                                                         | As pinned.                                                                                                                                                                                  |
 | CH-FAULT-06              | A file that cannot be read is not parsed again: `Loaded.object` is `None`, with no second warning, and the directive documents it without content.                                                                | As pinned.                                                                                                                                                                                  |
-| CH-INCR-01               | After an edit, the page that is read again gets its objects from a new store; the output equals a clean build.                                                                                                    | As pinned. No scenario pins that an object is kept between builds (flag F12).                                                                                                               |
+| CH-INCR-01               | After an edit, the page that is read again gets its objects from a new store; the output equals a clean build.                                                                                                    | As pinned. No scenario pins that an object is kept between builds (module-map notes, flag F12).                                                                                             |
 | CH-INCR-06               | In a `-j 2` build each worker parses with its own store; the pages and the warnings equal a serial build's.                                                                                                       | As pinned.                                                                                                                                                                                  |
 | CH-NAMES-08, CH-FAULT-01 | `@OldStyle/` has no classdef: `get` of each of its files gives a function of its own, and no class gets a method.                                                                                                 | Open (CHF-11): pinned behaviour as stated; recommendation: document such a folder as a class with its files as methods, which would make a class object here from the function files alone. |
 | CH-ANCHORS-08            | The text `Odd.m.m` parses as the member `m` of `Odd.m`, which `member` finds; the file `Odd.m.m` is reached by `get` with its record's reference.                                                                 | Open (CHF-19): pinned behaviour as stated; recommendation: keep the reference format and let `index` warn. Nothing changes here.                                                            |

@@ -45,12 +45,12 @@ def callbacks() -> Callbacks: ...
 
 ### Which build does what
 
-| Part                                                                              | Runs in                                                                                            |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| the pages to write again                                                          | every build, with every builder                                                                    |
-| removing the HTML of API pages that are gone                                      | an HTML run: `config.Run.HTML in config.runs_of(builder)`                                          |
-| the stable addresses: every file of the table below, the inventory, the "¶" links | a build with `domain.writes_stable_addresses(builder)`: an HTML run with `matlab_stable_urls` true |
-| removing the stable address files of an earlier build                             | an HTML run without stable addresses                                                               |
+| Part                                                                              | Runs in                                                                                                                                      |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| the pages to write again                                                          | every build, with every builder                                                                                                              |
+| removing the HTML of API pages that are gone                                      | an HTML run: `config.Run.HTML in config.runs_of(builder)`                                                                                    |
+| the stable addresses: every file of the table below, the inventory, the "¶" links | a build with `domain.writes_stable_addresses(builder)`: an HTML run with `matlab_stable_urls` true, by the builder named `html` or `dirhtml` |
+| removing the stable address files of an earlier build                             | an HTML run without stable addresses                                                                                                         |
 
 Everything is written below `builder.outdir`. The module writes nowhere else.
 
@@ -58,11 +58,12 @@ Everything is written below `builder.outdir`. The module writes nowhere else.
 
 The **addressed objects** are the described objects that the domain's `get_objects()` lists: the **chosen description** of every object that is no **sidecar doc**. `get_objects()` gives the shown name of each, and `records.described_objects()` the description with the same reference text. So the module names no object type: which objects have an address is `domain`'s rule.
 
-- The address of an object: `output_names.ref_addresses(references)[reference]`, with the references of all addressed objects: `mat/ref/util/scale.m.html`, and `mat/ref/util/index.html` for a folder.
-- The address of a MATLAB name: `output_names.name_addresses(names)[name]`, with `names` the keys of `domain.name_objects(records)`: `mat/name/geom.Circle.html`. A file in a **private folder** and a file MATLAB cannot call have no such address.
-- Both functions get the whole set and never a part of it, because one name's escaping depends on the others. `domain` passes the same set of names, so a link to a chooser page and the page agree.
+- The suffixes: an address from `output_names` has no suffix. Its file is the address and the builder's `out_suffix`, which `html_file_suffix` sets, and its URL is `output_names.address_uri(address, link_suffix=builder.link_suffix)`, which `html_link_suffix` sets. Both are `.html` by default, and the examples of this spec use it. Every call below passes `suffix=builder.out_suffix`. `404.html` keeps its name with any suffix, because a host looks for that name.
+- The address of an object: `output_names.ref_addresses(references, suffix=...)[reference]`, with the references of all addressed objects: `mat/ref/util/scale.m`, in the file `mat/ref/util/scale.m.html`, and `mat/ref/util/index` for a folder.
+- The address of a MATLAB name: `output_names.name_addresses(names, suffix=...)[name]`, with `names` the keys of `domain.name_objects(records)`: `mat/name/geom.Circle`, in the file `mat/name/geom.Circle.html`. A file in a **private folder** and a file MATLAB cannot call have no such address.
+- Both functions get the whole set and never a part of it, because one name's escaping depends on the others. Rule 8 of `output_names` keeps every name of an address within the 255 bytes a system allows, however long the reference or the MATLAB name. `domain` passes the same set of names, so a link to a chooser page and the page agree.
 - A name with one object leads to that object. A name with two or more has a chooser page. The folders of a **namespace** share the namespace's name unless its **namespace object** is described, which is `name_objects`' rule.
-- The **target** of an object, as seen from a file `f`: the relative address from `f` to `builder.get_target_uri(page)`, then `#` and the anchor with every character quoted but letters, digits and `/+-._~:@!$()*,=`.
+- The **target** of an object, as seen from an address `a`: the relative address from the URL of `a`, `output_names.address_uri(a, link_suffix=...)`, to `builder.get_target_uri(page)`, as Sphinx relates its own pages, since a browser resolves a link from the URL and not from the file: with `html_link_suffix = "/"` the redirect file `mat/ref/util/scale.m.html` is served at `mat/ref/util/scale.m/`, and Sphinx's own page `sub/page.html` links `../../other/` (Sphinx 8.0 to 9.1 alike); then `#` and the anchor with every character quoted but letters, digits and `/+-._~:@!$()*,=`.
 
 The addresses are worked out from the page records when they are needed and are equal in every process of a `-j` build.
 
@@ -93,7 +94,7 @@ The script is written before any page, so the pages of a clean build load it wit
 </head><body><p><a href="<target>"><shown name></a></p></body></html>
 ```
 
-**`mat/refs.js`.** One object in JSON with sorted keys and ASCII escapes. A key is an anchor without `mat-`, which is the text of the reference. A value is the object's address below `mat/ref/` without `.html`, or the empty text when that equals the key.
+**`mat/refs.js`.** One object in JSON with sorted keys and ASCII escapes. A key is an anchor without `mat-`, which is the text of the reference. A value is the object's address below `mat/ref/`, or the empty text when that equals the key.
 
 ```text
 /* sphinxcontrib-matlabdomain stable address */
@@ -113,7 +114,7 @@ window.matStableRefs = {"données/fonction.m": "donn~C3~A9es/fonction.m", "tools
 </section>
 ```
 
-The page is **themed** when the builder writes the page `mat/name/x` to `<outdir>/mat/name/x.html` at the address `mat/name/x.html`, as the `html` builder does. `collect_pages` then gives Sphinx `("mat/name/<name>", {"title": name, "body": body}, "page.html")`. For another builder (`dirhtml`, `singlehtml`), `finished` writes a plain file: the doctype, the marker line, a head with the character set, the viewport, the name as title and a small style of its own, and this body.
+The page is **themed** when the builder writes the page `mat/name/x` to `<outdir>/mat/name/x<out_suffix>` at the address `mat/name/x<link_suffix>`, as the `html` builder does with any suffix. `collect_pages` then gives Sphinx `("mat/name/<name>", {"title": name, "body": body}, "page.html")`. For another builder (`dirhtml`), `finished` writes a plain file: the doctype, the marker line, a head with the character set, the viewport, the name as title and a small style of its own, and this body.
 
 **`mat/choosers.json`.** Written when the chooser pages are themed, also when there are none. It is JSON with an indent of 1, sorted keys and a line end.
 
@@ -130,7 +131,7 @@ It holds nothing that differs between an incremental and a clean build. The them
 
 Sphinx before 8.2 does not collect pages in a build that writes none. So `updated` adds the root document to the pages to write when the chooser pages are themed and not current. When `collect_pages` did not run in a build, `finished` keeps the themed pages if they are current and writes plain ones if not.
 
-**`404.html`.** Written unless a `404.html` is there that is not this module's; then the project's own page stays, without an error. It has the doctype, the marker line, the title "Page not found", a small style, the script in the page itself, and this body, where `<root page>` is `builder.get_target_uri(root_doc)`:
+**`404.html`.** Written unless a `404.html` is there that is not this module's; then the project's own page stays, without an error. A `404.html` that is a link (`owned_files.is_link` of its `os.lstat`) counts as the project's own: it stays, is not read and gives no error, so its target, which may be outside the output folder, is never opened. It has the doctype, the marker line, the title "Page not found", a small style, the script in the page itself, and this body, where `<root page>` is `builder.get_target_uri(root_doc)`:
 
 ```html
 <h1>Page not found</h1>
@@ -142,7 +143,7 @@ Sphinx before 8.2 does not collect pages in a build that writes none. So `update
 1. It acts when the page has the element `sphinxcontrib-matlabdomain-home`, or when the fragment starts with `mat-` and the page has no element with that id.
 2. It looks for the site's root: the `data-content_root` of the page, then the page's folder and each folder above it. The root is the first of them where `mat/refs.js` loads and defines `window.matStableRefs`.
 3. It points the start link of the 404 page to the root and its `data-page`.
-4. When the list has the fragment without `mat-`, it opens `mat/ref/<value or key>.html` below the root with `location.replace`. It does not do so twice within 10 seconds for one fragment (kept in `sessionStorage`), so a stale address cannot make a loop.
+4. When the list has the fragment without `mat-`, it opens `mat/ref/<value or key><link suffix>` below the root with `location.replace`; the build writes its `link_suffix` into the script. It does not do so twice within 10 seconds for one fragment (kept in `sessionStorage`), so a stale address cannot make a loop.
 
 **The inventory.** `finished` reads `objects.inv`, which Sphinx has written by then, and writes it back when it changed, with the same header and compression.
 
@@ -155,22 +156,25 @@ Sphinx before 8.2 does not collect pages in a build that writes none. So `update
 
 ### Ownership
 
-A path that the build is about to write is **in the way** when it is a symbolic link, or a file that is not this module's. That is an error, and nothing is written over. It is checked:
+A path that the build is about to write is **in the way** when it is a symbolic link, or a file that is not this module's. A path is in the way too when it, or a folder between `<outdir>` and it, is a link as `owned_files.is_link` tells, a symbolic link or a junction, since the file would be written through it; the link's path is the one reported. `<outdir>` itself may be a link: where the output goes is the user's choice. So a `_static/` that is a link is in the way at `builder-inited`, since `_static/mat_urls.js` would be written through it. That is an error, and nothing is written over. It is checked:
 
-- at `builder-inited` for `_static/mat_urls.js`, `mat/refs.js` and `mat/choosers.json`, so the build stops before it writes a page;
-- at `html-collect-pages` for the output file of each chooser page;
-- at `build-finished` for every file, before the first is written.
+- at `builder-inited` for `<outdir>/mat` itself, `_static/mat_urls.js`, `mat/refs.js` and `mat/choosers.json`, so the build stops before it reads a source or walks `mat/`;
+- at `updated`, before the clearing, for each path below `mat/` that this build writes and the folders between `<outdir>` and it, found with `os.lstat` alone, so a link deeper than `mat/`, such as a junction at `mat/ref/util` or one named `mat/ref/util/scale.m.html`, stops the build before any page is written, before the clearing and before any path through the link is stat'ed or read (ninth round);
+- at `html-collect-pages` for the output file of each chooser page, after the stale files were cleared (below);
+- at `build-finished` for every file and the folders between `<outdir>` and it, before the first is written; the last guard.
 
 `404.html` is the exception stated above. `mat/choosers.json` also counts as this module's when it is no JSON, as an interrupted write leaves it. `objects.inv` is Sphinx's and has no marker.
+
+**Clearing first.** In a build with stable addresses, `updated` (`env-get-updated`) first gives `owned_files.remove_owned` every file below `<outdir>/mat/` found with `os.walk`, with `MARKER`, `keep=<every path below mat/ that this build writes>` and `root=outdir`. `remove_owned` keeps a path that is the same file as one of `keep`, so a file whose name differs from a new path only in case stays on a file system that ignores case, for `rename_case`; it removes the rest and the folders they leave empty. Then `owned_files.remove_empty_folders(<outdir>/mat, root=outdir)` removes every folder below `mat/` that is empty, also one that was empty before: it holds nothing to keep, and an empty folder `SCALE.M.HTM/` would stand in the way of the file `scale.m.htm` as a full one does. Every `os.walk` of `mat/` in this module prunes each folder for which `owned_files.is_link` is true, and none starts when `<outdir>/mat` is itself a link: in a build with stable addresses the build has then stopped at `builder-inited` with the error of a path in the way, and without them the files below it are left. `owned_files` removes nothing reached through a link either, and no path of `keep` has a link below `<outdir>`, since `updated` has checked them first; so nothing outside the output folder is touched, read or walked. So a stale file or folder of an earlier build, such as a folder `SCALE.M.HTM/` where this build writes the file `scale.m.htm`, is gone before it can stand in the way. A folder that still holds a file without the marker stays, and is in the way. `updated` runs in every build of every supported Sphinx, in the main process, before any page, any themed chooser page and `finished`; `html-collect-pages` would not do, because Sphinx before 8.2 does not collect pages in a build that writes none, and `finished` would then rename and write before the sweep of step 3. The set of addresses is final there, as `updated` already needs it to tell whether the chooser pages are current. `mat/refs.js` and `mat/choosers.json`, which the `builder-inited` check covers, are directly in `mat/`, where no address is, so the clearing cannot be what removes their blocker; `keep` holds them.
 
 `finished` writes in this order:
 
 1. One call `owned_files.rename_case(outdir, <all paths>, MARKER)`, so a file whose name changed only in case gets the new spelling on a file system that ignores case. A path in `failed` gives the warning below and is not written.
 2. `owned_files.write_if_changed(path, text, MARKER)` for each file. A file that holds the same bytes keeps its time stamp. An `OSError` gives the warning below, and the build goes on.
-3. One `os.walk` of `<outdir>/mat/`, and `owned_files.remove_owned(<the files found>, MARKER, keep=<the files of this build, the themed chooser pages included>, root=outdir)`. So the address of an object that is gone is removed, and a file there without the marker stays.
+3. One `os.walk` of `<outdir>/mat/`, and `owned_files.remove_owned(<the files found>, MARKER, keep=<the files of this build, the themed chooser pages included>, root=outdir)`. After the clearing in `updated` it finds nothing in a whole build; it is the last guard. A file there without the marker stays.
 4. The inventory.
 
-**Without stable addresses** (`matlab_stable_urls = False`, CHF-32, ready). In an HTML run that writes none, `finished` gives `remove_owned` every file below `<outdir>/mat/`, `<outdir>/404.html` and `<outdir>/_static/mat_urls.js`, with `MARKER` and `root=outdir`. The output then equals that of a clean build. On `big-update` only `mat/choosers.json` was removed, and a site copied from the folder served the old redirect files.
+**Without stable addresses** (`matlab_stable_urls = False`, CHF-32, ready). In an HTML run that writes none, `finished` gives `remove_owned` every file below `<outdir>/mat/`, `<outdir>/404.html` and `<outdir>/_static/mat_urls.js`, with `MARKER` and `root=outdir`. Then no file in the output folder carries `MARKER`, as after a clean build, except a file reached through a link below the output folder: the walk does not go into one, and a `mat/` that is itself a link is not walked at all. Sphinx's own files, such as the pages of an earlier builder, are Sphinx's and stay. On `big-update` only `mat/choosers.json` was removed, and a site copied from the folder served the old redirect files.
 
 `finished` does nothing when the build ended with an exception.
 
@@ -201,10 +205,10 @@ Sphinx never removes the HTML of a page it no longer builds. In an HTML run, `up
 ## Invariants
 
 - The module writes, renames and removes only below the builder's output folder.
-- It writes over, renames and removes only a file that carries `MARKER`, with two exceptions that are stated above: `objects.inv`, and the HTML and source copy of an API page that is gone. It never writes through a symbolic link.
+- It writes over, renames and removes only a file that carries `MARKER`, with two exceptions that are stated above: `objects.inv`, and the HTML and source copy of an API page that is gone. It never writes through a link below the output folder, a symbolic link or a Windows junction as `owned_files.is_link` tells, and never walks into or removes one; the output folder itself may be a link, as the user's choice of place.
 - Every file it writes carries `MARKER`, so a later build finds it.
-- After a build with stable addresses, the files below `mat/` that carry the marker are exactly those of this build. After an HTML build without them, no file in the output folder carries the marker.
-- The files of an incremental build equal those of a clean build of the same sources, byte for byte.
+- After a successful build with stable addresses, the files below `mat/` that carry the marker are exactly those of this build. After a successful HTML run without them, no file in the output folder carries the marker. In both, a file reached through a link below the output folder is the exception: it is not reached and stays, such as one below a link in `mat/` that no path of the build goes through, or below a `mat/` that is a link when the setting is off, which may be the user's own. A build that is no HTML run (EPUB, LaTeX, `json`) touches none of them, so the marked files of an earlier HTML build in the same output folder stay.
+- The files this module writes or removes equal those of a clean build of the same sources, byte for byte, with the same builder and settings: the files of the table, and the HTML of an API page that is gone. Sphinx never removes the HTML of another page it no longer builds, so after `old.rst` is removed `old.html` stays in an incremental build and not in a clean one; that file is Sphinx's. After a successful HTML run whose builder or `html_file_suffix` differs from the build before it in the same output folder, only the files that carry `MARKER` are those of a clean build: the files of the table, and none when the build writes no stable addresses. Sphinx's own files from the earlier build, its pages and `objects.inv` among them, are Sphinx's to keep or remove.
 - A chooser page exists exactly for the names that `domain.name_objects` gives two or more objects, which is where `domain` links to one.
 - `ref_addresses` and `name_addresses` are called with the whole set, and with the same set in every callback of a build.
 - A file that is not changed is not written, so its time stamp stays.
@@ -223,9 +227,10 @@ Sphinx never removes the HTML of a page it no longer builds. In an HTML run, `up
 
 The error is raised through `config.bad_value(config.table(file_types), "matlab_stable_urls", message, config.runs_of(builder))`, so it leaves the build as every error of a setting does. `<path>` is the absolute path with `/`; `big-update` printed it as Python writes a text, with `\\` on Windows.
 
-| Condition                                                  | Subtype          | Message                                       | Location |
-| ---------------------------------------------------------- | ---------------- | --------------------------------------------- | -------- |
-| a file cannot be written or given its spelling (`OSError`) | `mat.stable_url` | `cannot write <path>: <the system's message>` | none     |
+| Condition                                                                                                                                                                                  | Subtype          | Message                                                                                                             | Location |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------- | -------- |
+| a file cannot be written or given its spelling (`OSError`)                                                                                                                                 | `mat.stable_url` | `cannot write <path>: <the system's message>`                                                                       | none     |
+| at `builder-inited`, `matlab_stable_urls` is true and the build is an HTML run of `html` or `dirhtml`, but its `out_suffix` cannot name an address file (`domain.writes_stable_addresses`) | `mat.stable_url` | `no stable addresses: html_file_suffix <repr> must be at most 20 bytes of A-Z a-z 0-9 _ . + @ - ~ and not end in .` | none     |
 
 The warning is made with `domain.warning_at` without a source and given to `reporting.warn`. It can come at `builder-inited`, for the script, and at `build-finished`. An `OSError` while a file is removed passes through.
 
@@ -245,4 +250,4 @@ The warning is made with `domain.warning_at` without a source and given to `repo
 | CH-INCR-06                                                       | A `-j 2` build gives the same HTML pages and inventory as a serial one.                                                                                             | As pinned.                                                                                                                                                                          |
 | CH-INCR-07                                                       | After the API check and a `text` build on one doctree folder, the HTML build reads nothing and writes every page.                                                   | As pinned.                                                                                                                                                                          |
 
-No scenario has a file in the way, a file that cannot be written, a `dirhtml` build with a plain chooser page, a change in case only, a build after which the chooser pages are current, a `404.html` of the project's own, or an API page that is gone: the scenarios of `scmd apidoc` (CH-APIDOC-04) end before a build. Unit tests cover the formats on a page records object built by hand, and the inventory on a small `objects.inv`. Tests with a real build in a temporary folder cover each row of "Which build does what", each place where a file is in the way, the removal of stale files in both cases, and an API page removed between two builds, with a hand-written page beside it that stays.
+No scenario has a file in the way, a file that cannot be written, a `dirhtml` build with a plain chooser page, a change in case only, a build after which the chooser pages are current, a `404.html` of the project's own, or an API page that is gone: the scenarios of `scmd apidoc` (CH-APIDOC-04) end before a build. Unit tests cover the formats on a page records object built by hand, and the inventory on a small `objects.inv`. Tests with a real build in a temporary folder cover each row of "Which build does what", a `singlehtml` build among them, which writes no file of the table and removes those of an earlier build, an `html` build with `html_file_suffix = ".htm"` and `html_link_suffix = ""`, whose address files end in `.htm`, whose links and inventory items have no suffix, and which removes the `.html` address files of an earlier build in the same output folder; two builds that differ only in `html_link_suffix`, after which the redirect files, the chooser pages, `mat/choosers.json` and the script follow the new link suffix; and a suffix of 21 bytes, which gives the warning above and no address (finding 2 of the agent review of #380, third round), and from its fourth round: a build with `html_link_suffix = "/"` whose redirect files lead to the target from their URL, a folder `SCALE.M.HTM/` of an earlier build where the build writes `scale.m.htm`, which is cleared before the write, also in a second build that writes no page on Sphinx 8.0, and an EPUB build after an HTML build, which leaves the marked files, and an empty folder `SCALE.M.HTM/`, which the clearing removes (fifth round), and a junction and a symbolic link below `mat/` to an empty folder outside the output folder, which the clearing leaves, with the folder they point to (sixth round; the junction on Windows only), and `mat/` itself as such a link, which stops the build at `builder-inited` with stable addresses and is not walked without them, and a junction or a symbolic link at `mat/ref/<folder>` to a folder outside, which gives the error of a path in the way at `updated`, before any page is written and before any path through it is stat'ed (eighth and ninth rounds), and a junction named as a file of the build, `mat/ref/util/scale.m.html`, which gives it there too (tenth round), and a symbolic link `404.html` to a marked file outside the output folder, which stays and whose target is not opened, and an unused such link in `mat/`, whose marked file stays, and `_static/` as a link, which stops the build at `builder-inited` (ninth round), each place where a file is in the way, the removal of stale files in both cases, and an API page removed between two builds, with a hand-written page beside it that stays.

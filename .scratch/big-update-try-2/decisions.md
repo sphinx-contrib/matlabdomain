@@ -27,7 +27,7 @@ The settled decisions for restarting the 1.0 work. The reasons for the hardest-t
 12. Modules form acyclic layers, counting every import (also inside functions and under `TYPE_CHECKING`) and every run-time call. Sphinx event callbacks are connected only in `setup()`. No recursion: loops with an explicit stack, `os.walk` with pruning, the tree-sitter cursor and query API. The layer order is an import-linter contract in `pyproject.toml`, run in pre-commit and CI, starting from the contracts of commit `b8bf8fb` (ADR 0002).
 13. `.m` is one file type among many. One file-type contract in a low layer; the file types are listed in one module of their own, and `setup()` passes the list in; no global registry and no registration on import. A file type has a project part and, when it brings its own kind of object, a page part (ADR 0003).
 14. Each module `x.py` has a spec `x.md` beside it, left out of the wheel. Sections: purpose; layer and allowed imports; public interface; invariants; errors and warnings; the end-to-end scenarios that cover it. What has a spec section is public; helpers start with `_` and have none. The first `.md` brings in the Markdown formatter deferred by #377.
-15. The code is one package, `sphinxcontrib/matlab/`. Its `__init__.py` holds `setup()`, which calls `extension.setup`. The module map gives the options that were weighed. The extension name `sphinxcontrib.matlab` stays.
+15. The code is one package, `sphinxcontrib/matlab/`. Its `__init__.py` holds `setup()`, which calls `extension.setup`. The [module-map notes](module-map-notes.md) give the options that were weighed. The extension name `sphinxcontrib.matlab` stays.
 
 ## Python practice
 
@@ -50,3 +50,10 @@ The settled decisions for restarting the 1.0 work. The reasons for the hardest-t
 29. Support: Python 3.11 to 3.15 and Sphinx 8.0 or later; Linux and Windows on x86-64, macOS on arm64; case-insensitive file systems best effort. CI tests every supported Python on all three systems, plus the oldest dependencies on 3.11 and the last Sphinx 8 release on 3.12. The next Python prerelease (3.16) and Sphinx dev (on 3.15) run as experimental jobs: they may fail without failing CI, and their coverage is not counted.
 30. `scmd apidoc` is a command that reads `conf.py`, not a build hook.
 31. The docs build strictly, also with `-j`. LF line endings through `.gitattributes`. Breaking changes are listed in `CHANGES.rst`; 1.0.0 is proposed when the work is done.
+
+## Review and release (2026-12-17)
+
+32. The other maintainers have 20 minutes for a PR. The description opens with a path of at most four stops to what matters most ([review.md](review.md)).
+33. Agents review each PR in full, on another system and in another harness than it was written in, with a model of another vendor, and prove each finding ([review-prompt.md](review-prompt.md)). Then Jason reviews it in full and merges. `1.0-rc` requires no approval of another maintainer; reviews are welcome, also after the merge. The reports and their answers stay on the PR as the public record.
+34. Each PR rewrites the specs of its modules with the skill `doc-rewrite-eval`, which has a copy in `.agents/skills/` ([spec-rewrite.md](spec-rewrite.md)).
+35. PR 22, the last one, removes what does not last, such as every mention of `big-update`, and prepares 1.0.0 ([ticket 25](issues/25-pr-22-polish-for-1.0.0.md)).

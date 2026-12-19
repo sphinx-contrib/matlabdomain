@@ -31,7 +31,10 @@ Status: ready-for-agent
 - [ ] A lookup in an inventory gives what `resolution.resolve` gives on the same rows; one test compares them.
 - [ ] Inventories of a 0.x project and of a 1.0 project are both read.
 - [ ] The core is complete with this PR: 104 scenarios pass.
+- [ ] An inventory item whose name does not parse gets its reference from `naming.written_reference`, and one that gives `None` too (`a//b`) is left out, with no exception (finding 6 of the agent review of #380).
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
+- [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
