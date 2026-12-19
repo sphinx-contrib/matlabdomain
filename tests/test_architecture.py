@@ -138,12 +138,19 @@ def check_rows(diagram: Diagram, layers: list[list[str]]) -> list[str]:
     """Check 1: the rows hold the contract's layers and are drawn as rows.
 
     The default layout of mermaid 12 ignores `direction TB`; `dagre` does not.
+    Two rows with one id are one node to mermaid, and check 2 would read the
+    arrow between them as a row arrow to the next row.
     """
+    ids = [row.id for row in diagram.rows]
     problems = [
+        f"two rows have the id {row_id}"
+        for row_id in sorted({row_id for row_id in ids if ids.count(row_id) > 1})
+    ]
+    problems.extend(
         f"row {row.id} says 'direction {row.direction}', not 'direction TB'"
         for row in diagram.rows
         if row.direction != "TB"
-    ]
+    )
     if diagram.layout != "dagre":
         problems.append(f"the layout is {diagram.layout!r}, not 'dagre'")
     rows = [sorted(row.modules) for row in diagram.rows]
@@ -235,6 +242,13 @@ BROKEN = [
         "L01 says 'direction LR'",
     ),
     ("layout", '"dagre"', '"elk"', 1, "the layout is 'elk'"),
+    (
+        "duplicate-row-id",
+        'subgraph L02["2"]',
+        'subgraph L01["2"]',
+        1,
+        "two rows have the id L01",
+    ),
     (
         "module-in-wrong-row",
         "        top\n",

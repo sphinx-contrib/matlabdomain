@@ -85,3 +85,8 @@ Status: ready-for-agent
 - This is the one large PR, by decisions 4 and 8. Nothing in it can be seen end to end before commit 10.
 - The line counts in every ticket are `big-update`'s for the matching code; the new code will be longer.
 - Five open issues touch the parser and the index. Each spec states the pinned behaviour and a recommendation; issues 23 and 28 are specified as MATLAB R2026b behaves, which changes the snapshot, so their status must be set before commit 5.
+
+## Comments
+
+- 2026-12-18: the agent review of PR 0 (#380) changed what PR 1 must do. Each line below names the finding and the commit on `big-update-try-2`.
+- Finding 8: `check_rows` in `tests/test_architecture.py` reports two rows with one id; the mutation row `duplicate-row-id` of `BROKEN` holds it. PR 1's copy of the test has the same gap and takes the change.

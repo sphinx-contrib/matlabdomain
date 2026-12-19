@@ -266,7 +266,7 @@ GitHub renders the `mermaid` block as it is; the docs build renders it with `sph
 
 **The test checks the diagram; it does not generate it.** `tests/test_architecture.py` reads the layers contract in `pyproject.toml` and this diagram, and asserts:
 
-1. the rows of the diagram, top to bottom, hold the modules of the contract's layers, each row says `direction TB`, and the first line sets the `dagre` layout;
+1. the rows of the diagram have unique ids, and top to bottom hold the modules of the contract's layers; each row says `direction TB`, and the first line sets the `dagre` layout;
 2. the row arrows link each row to the next one and nothing else;
 3. an outside caller points only to `cli` or `extension`, and a dashed arrow goes from a higher row to a lower one;
 4. each module imports only the package modules that the Imports line of its spec lists; import-linter's own graph gives its direct imports.
