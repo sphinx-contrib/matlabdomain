@@ -74,8 +74,9 @@ The name is looked up in the project, as a role's text is (below):
   without a file.
 * When it finds nothing, it describes an object without a file. A name
   without ``/``, such as ``Manual`` or ``nmpkg.sub.written``, is its MATLAB
-  name. A name with ``/``, such as ``tools/written``, is a path: the object
-  has no MATLAB name and is shown by that path. ``./`` and ``../`` are read
+  name. A name with ``/``, such as ``tools/written``, or with an extension,
+  such as ``other.m``, is a path: the object has no MATLAB name and is shown
+  by that path. ``./`` and ``../`` are read
   from the current folder (below). A name that cannot be a path, such as
   ``a//b``, warns ``mat.directive``, and nothing is described.
 
@@ -220,7 +221,9 @@ usually a path reference. With
 :confval:`matlab_link_shadowed_files_to_chooser_pages`, a MATLAB name of
 several described files links to its chooser page instead, a page that
 lists them, in the builds that write stable addresses (``html`` and
-``dirhtml``, see :confval:`matlab_stable_urls`). Other builds, such as
+``dirhtml``, see :confval:`matlab_stable_urls`). The chooser pages
+themselves are written by a later part of 1.0; until then such a link
+leads to a page that is not there. Other builds, such as
 ``singlehtml`` and LaTeX, show the text without a warning. A name without a
 chooser page, such as the name of a private file, still warns.
 

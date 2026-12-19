@@ -70,6 +70,13 @@ hand. Breaking changes:
   described on two pages does; the second description gets no anchor and no
   index entry.
 * ``mat:folder`` of a name of several folders describes nothing.
+* Under ``-n``, a role to a file that :confval:`matlab_src_include_patterns`
+  and :confval:`matlab_src_exclude_patterns` leave out warns
+  ``mat.not_found`` and says so, in place of Sphinx's ``ref.func``: a
+  ``suppress_warnings`` entry for ``ref.func`` no longer hides it.
+* A name in a hand-written signature that finds nothing and ends in an
+  extension, such as ``other.m``, is a path, as a name with ``/`` is: the
+  object has no MATLAB name and shows its path.
 * With :confval:`matlab_link_shadowed_files_to_chooser_pages`, a name of
   several objects that has no chooser page, such as a file beside a private
   file of its name, warns ``mat.ambiguous`` instead of staying text

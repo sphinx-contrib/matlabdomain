@@ -165,13 +165,17 @@ def of(env: BuildEnvironment) -> Project:
     RuntimeError
         Before the index stage of the build.
     """
+    return _stage(env).project
+
+
+def _stage(env: BuildEnvironment) -> _Stage:
     stage = _domain(env).stage
     if stage is None:
         raise RuntimeError(
             "The MATLAB project is not indexed yet; domain.of(env) is valid from "
             "builder-inited on."
         )
-    return stage.project
+    return stage
 
 
 # --- Where a text stands ----------------------------------------------------
@@ -576,6 +580,12 @@ class _Object:
     """The owner whose content the directive stands in, for a member of it."""
 
 
+def _unquoted(text: str) -> str:
+    """Return a quoted reference without its quotes; any other text as it is."""
+    quoted = read_quoted(text) if text.startswith(QUOTE) else None
+    return text if quoted is None else quoted[0]
+
+
 def _separator(reference: PathReference, file_types: FileTypes) -> str:
     """Return the member separator of a file; ``.`` for a file of no file type."""
     file_type = file_types.for_file(reference.file or "")
@@ -636,7 +646,6 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
         if self.names:
             reference = self.names[0][0]
             context[_OBJECT_FOLDER] = None if reference.namespace else reference.folder
-            context[_CLASS] = context[_OWNER] = None
 
     def after_content(self) -> None:
         """Bring back what the text around the directive stood in."""
@@ -803,9 +812,7 @@ class ObjectDirective(_Description):
 
     def _given_reference(self, text: str) -> PathReference:
         syntax = self._project().file_types.syntax()
-        if text.startswith(QUOTE):
-            quoted = read_quoted(text)
-            text = text if quoted is None else quoted[0]
+        text = _unquoted(text)
         reference = parse_reference(text, syntax) or written_reference(text, ROOT)
         if reference is None:
             _warn_at("directive", _NO_PATH.format(name=text), self._location())
@@ -850,7 +857,11 @@ class ObjectDirective(_Description):
             message = _NO_PATH.format(name=signature.text)
             _warn_at("directive", message, self._location())
             raise ValueError(signature.text)
-        path = signature.quoted or "/" in signature.text
+        path = (
+            signature.quoted
+            or "/" in signature.text
+            or signature.text.endswith(syntax.extensions)
+        )
         return _Object(reference, None if path else signature.text)
 
     def add_target_and_index(
@@ -933,7 +944,7 @@ def _folder_argument(
     """Read a folder argument; warn when it names several or cannot be one."""
     project = of(env)
     project.records.note_lookup(env.docname)
-    text = unicodedata.normalize("NFC", text.strip())
+    text = text.strip()
     if text in (".", "./"):
         return _Folder(ROOT)
     name = text
@@ -1111,7 +1122,6 @@ class _MatXRefRole(XRefRole):
                 env, refnode, has_explicit_title, title, target
             )
         refnode.attributes.update(env.ref_context)
-        of(env).records.note_link(env.docname)
         if has_explicit_title:
             return title, target
         shown = self._shown(env, title)
@@ -1121,10 +1131,7 @@ class _MatXRefRole(XRefRole):
     def _shown(self, env: BuildEnvironment, title: str) -> str:
         """Return the text a role shows without an explicit text."""
         short = title.startswith("~")
-        text = title.removeprefix("~")
-        if text.startswith(QUOTE):
-            quoted = read_quoted(text)
-            text = text if quoted is None else quoted[0]
+        text = _unquoted(title.removeprefix("~"))
         if not short:
             return text
         return _last_part(text, of(env).file_types.syntax())
@@ -1213,6 +1220,7 @@ class _MatlabDomain(Domain):
         super().__init__(env)
         self.stage: _Stage | None = None
         self._table: NameTable | None = None
+        self._chosen: dict[PathReference, Described] = {}
         self._names: dict[str, tuple[Described, ...]] | None = None
 
     @property
@@ -1258,6 +1266,10 @@ class _MatlabDomain(Domain):
             self._table = NameTable(
                 (entry for entry in entries if entry.object_type != SIDECAR), syntax
             )
+            self._chosen = {
+                described.reference: described
+                for described in self.records.described_objects()
+            }
         return self._table
 
     def _name_objects(self) -> dict[str, tuple[Described, ...]]:
@@ -1274,8 +1286,7 @@ class _MatlabDomain(Domain):
         contnode: Element,
         decorated: bool,
     ) -> Element:
-        described = self.records.description(found.reference)
-        assert described is not None  # every row of the table is described
+        described = self._chosen[found.reference]
         title = node.get(_TITLE)
         if decorated and title is not None:
             object_type = found.entry.object_type
@@ -1403,11 +1414,7 @@ class _MatlabDomain(Domain):
         node: pending_xref,
         contnode: Element,
     ) -> nodes.reference | None:
-        text = lookup_of(env, node).text
-        if text.startswith(QUOTE):
-            quoted = read_quoted(text)
-            text = text if quoted is None else quoted[0]
-        text = unicodedata.normalize("NFC", text)
+        text = unicodedata.normalize("NFC", _unquoted(lookup_of(env, node).text))
         described = next(
             (
                 chosen
@@ -1529,8 +1536,7 @@ def outdated(
     removed: set[str],  # noqa: ARG001 - Sphinx reads these pages anyway
 ) -> list[str]:
     """``env-get-outdated``: the pages to read again for the project's changes."""
-    stage = _domain(env).stage
-    assert stage is not None  # the index stage ran at builder-inited
+    stage = _stage(env)
     return sorted(stage.project.records.outdated(stage.changes, stage.project.index))
 
 
@@ -1565,10 +1571,7 @@ def excluded_target(
         return True
     project = of(app.env)
     root = project.settings.root
-    text = lookup_of(app.env, node).text
-    if text.startswith(QUOTE):
-        quoted = read_quoted(text)
-        text = text if quoted is None else quoted[0]
+    text = _unquoted(lookup_of(app.env, node).text)
     relative = resolve_relative(text, ROOT)
     reference = (
         None
