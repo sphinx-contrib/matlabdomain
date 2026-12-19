@@ -64,3 +64,7 @@ Status: ready-for-agent
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+## Comments
+
+- 2026-12-19: work is on the branch `1.0-pr-04-domain`, from `1.0-pr-03-page-records`. [lessons.md](../loop/lessons.md) gets the lessons of PR 2 (#384), whose thread came after PR 3 started, and of PR 3 (#385).

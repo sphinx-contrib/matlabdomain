@@ -4,7 +4,7 @@
 
 Blocked by: 02 (PR 1).
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`objects`](../../../sphinxcontrib/matlab/objects.md).
 
@@ -46,3 +46,4 @@ Status: ready-for-agent
   - On `get` of a method file: on `big-update` the file's reference gave the method object, with a link back to its class; here an object is always of the object class of its file's classification and knows no owner (`model.md`).
   - On a method file with the key of a member of the `classdef` file: on `big-update` a method file replaced a method of its name without a word, and a property or event of that name stayed beside it.
   - On the warnings: on `big-update` parsed objects and their warnings were stored in the domain data, by path and stamp, and collected from `-j` workers. Here the warnings go to the page records and no object is stored (module-map notes, flag F12).
+- 2026-12-19: merged into `1.0-rc` as c1953c3: https://github.com/sphinx-contrib/matlabdomain/pull/384. Its agent review had one finding, closed in round 2: a method file beside a `classdef` member of its name (229a56e).
