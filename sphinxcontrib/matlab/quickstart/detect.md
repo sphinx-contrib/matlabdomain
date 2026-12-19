@@ -153,7 +153,7 @@ def suggested_theme(files: int) -> str: ...
 - `files`: all files of the index. `counts`: for each **object type** name, the files classified so.
 - `unreadable`: the files whose record says `unreadable`. `left_out`: the other files without a classification, such as a file that is not what its extension says. Neither is in `counts` (CHF-45).
 - `namespaces`: the number of `index.namespaces`. `sidecars`: the number of `index.sidecars`.
-- `duplicates`: each **MATLAB name** that two or more files have, with the texts of their path references, sorted; the names are sorted. Only a file that has a classification, is `listed`, has a MATLAB name and is no `class_member` counts. So a file that cannot be read is no duplicate of another (CHF-46), though the index still names it.
+- `duplicates`: each **MATLAB name** that two or more files have, with the texts of their path references, sorted; the names are sorted. Only a file that has a classification, is `listed`, has a MATLAB name and has no `method_of` (is no method file) counts. So a file that cannot be read is no duplicate of another (CHF-46), though the index still names it.
 - `not_callable`: the references of the files with a `mat.not_callable` warning in `name_warnings`, sorted.
 - `encoding`: the references of the files with a `mat.encoding` warning in `warnings`, sorted.
 

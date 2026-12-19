@@ -42,6 +42,7 @@ Status: ready-for-agent
 - [ ] `help_text` imports no Sphinx and no docutils.
 - [ ] A text that is already being rendered is refused with a warning, so nesting ends.
 - [ ] The user guide says that "See also" is read at the start of a line only; it said anywhere in a line.
+- [ ] `help_text.md` no longer says a reference with a backquote cannot stand in a role: escaped with a backslash, it can. The tests check names that hold a backslash or a backquote, written into roles (M3 of PR 1's merge of PR 0, accepted 2026-12-19).
 - [ ] No scenario passes with this PR alone; unit tests cover both modules until PR 6.
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.

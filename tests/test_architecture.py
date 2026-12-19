@@ -1,24 +1,26 @@
 """The diagram of the architecture page agrees with the import contract.
 
-These are checks 1 to 3 of the architecture page, section "The diagram". They
-read two text files, ``docs/developer-guide/architecture.md`` and
+These are the checks of the architecture page, section "The diagram". Checks 1
+to 3 read two text files, ``docs/developer-guide/architecture.md`` and
 ``pyproject.toml``, and no code. The test checks the diagram; it does not write
 it. When the rows disagree with the contract, the message holds the rows the
-contract implies, ready to paste into the page.
+contract implies, ready to paste into the page. Check 4 compares the imports of
+each module, from import-linter's graph, with the Imports line of the spec
+beside it.
 """
 
 import json
 import re
+import tomllib
 from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
 
+import grimp
 import pytest
 
-# tomllib arrives in Python 3.11, the floor of 1.0; 0.x still runs on 3.10.
-tomllib = pytest.importorskip("tomllib")
-
 ROOT = Path(__file__).resolve().parent.parent
+PACKAGE = "sphinxcontrib.matlab"
 PAGE = ROOT / "docs" / "developer-guide" / "architecture.md"
 PYPROJECT = ROOT / "pyproject.toml"
 LAYERS_CONTRACT = "Layers: a module imports only from the layers below it"
@@ -356,3 +358,105 @@ def test_the_page_has_one_mermaid_block(blocks):
     page = "```mermaid\nflowchart TB\n```\n" * blocks
     with pytest.raises(ValueError, match=f"has {blocks} mermaid blocks"):
         page_diagram(page)
+
+
+def spec_imports(spec: str) -> set[str]:
+    """Return the package modules that the Imports line of a spec lists.
+
+    They are the names in backticks before the first ``;``, which starts what
+    the module imports from outside the package. ``none`` lists nothing.
+    """
+    for line in spec.splitlines():
+        if line.startswith("- Imports:"):
+            listed = line.removeprefix("- Imports:").split(";")[0]
+            return set(re.findall(r"`([\w.]+)`", listed))
+    raise ValueError("the spec has no line '- Imports: ...'")
+
+
+def package_imports() -> dict[str, set[str]]:
+    """Return each module of the package with the package modules it imports.
+
+    Names are relative to the package: ``naming``, ``filetypes.m.parser``. A
+    package (a folder with ``__init__.py``) has no spec and is left out.
+    """
+    graph = grimp.build_graph(PACKAGE)
+    prefix = f"{PACKAGE}."
+    folder = ROOT.joinpath(*PACKAGE.split("."))
+    return {
+        module.removeprefix(prefix): {
+            imported.removeprefix(prefix)
+            for imported in graph.find_modules_directly_imported_by(module)
+            if imported.startswith(prefix)
+        }
+        for module in graph.modules
+        if module.startswith(prefix)
+        and not folder.joinpath(*module.removeprefix(prefix).split(".")).is_dir()
+    }
+
+
+def check_spec_imports(
+    imports: dict[str, set[str]], specs: dict[str, str]
+) -> list[str]:
+    """Check 4: each module imports only what the Imports line of its spec lists."""
+    problems = []
+    for module, imported in sorted(imports.items()):
+        if module not in specs:
+            path = module.replace(".", "/")
+            problems.append(f"{module} has no spec beside it ({path}.md)")
+            continue
+        if extra := imported - spec_imports(specs[module]):
+            problems.append(
+                f"{module} imports {', '.join(sorted(extra))}, which the "
+                "Imports line of its spec does not list"
+            )
+    return problems
+
+
+def test_each_module_imports_only_what_its_spec_lists():
+    imports = package_imports()
+    assert "package_version" in imports
+    folder = ROOT.joinpath(*PACKAGE.split("."))
+    specs = {
+        module: spec.read_text(encoding="utf-8")
+        for module in imports
+        if (spec := folder.joinpath(*module.split(".")).with_suffix(".md")).is_file()
+    }
+    assert check_spec_imports(imports, specs) == []
+
+
+@pytest.mark.parametrize(
+    ("line", "modules"),
+    [
+        pytest.param("- Imports: none.", set(), id="none"),
+        pytest.param(
+            "- Imports: none; also the standard library (`codecs`).",
+            set(),
+            id="none-also",
+        ),
+        pytest.param("- Imports: `command`.", {"command"}, id="one"),
+        pytest.param(
+            "- Imports: `quickstart.detect`, `owned_files`; also `sphinx.util`",
+            {"quickstart.detect", "owned_files"},
+            id="dotted-and-also",
+        ),
+    ],
+)
+def test_the_imports_line_of_a_spec_is_read(line, modules):
+    assert spec_imports(f"# `x`\n\n## Layer and imports\n\n{line}\n") == modules
+
+
+def test_a_spec_without_an_imports_line_is_refused():
+    with pytest.raises(ValueError, match="no line '- Imports"):
+        spec_imports("# `x`\n")
+
+
+def test_check_4_finds_an_import_the_spec_does_not_list_and_a_missing_spec():
+    imports = {"walk": {"naming", "model", "index"}, "naming": set(), "stray": set()}
+    specs = {
+        "walk": "- Imports: `filetype`, `model`, `naming`; also `os`.",
+        "naming": "- Imports: none.",
+    }
+    assert check_spec_imports(imports, specs) == [
+        "stray has no spec beside it (stray.md)",
+        "walk imports index, which the Imports line of its spec does not list",
+    ]

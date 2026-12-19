@@ -36,7 +36,8 @@ jobs:
       run: uv build
     - name: Install the wheel without the checkout
       run: |
-        # tree-sitter<0.23 has no wheels for the newest Python.
+        # tree-sitter 0.27.0 has wheels for Python 3.11 to 3.15 only; 3.16
+        # would build it from source.
         uv venv --python 3.12 "$RUNNER_TEMP/smoke"
         uv pip install --python "$RUNNER_TEMP/smoke" dist/*.whl
         cd "$RUNNER_TEMP"

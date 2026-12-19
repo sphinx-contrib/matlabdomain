@@ -1,0 +1,69 @@
+Warnings
+========
+
+Every warning of the extension starts with ``[sphinxcontrib-matlabdomain]``
+and has the type ``mat`` and one of the subtypes below. Sphinx prints the
+type at the end, as in ``[mat.not_callable]``. Hide one subtype with
+``suppress_warnings = ["mat.<subtype>"]`` in ``conf.py``, or all with
+``"mat"``.
+
+A warning about a file or a folder has its absolute path, with ``/`` on
+every system, and a line as its location: the line of the problem, or 1
+for a whole file or folder. For example::
+
+   /home/me/project/src/1bad.m:1: WARNING: [sphinxcontrib-matlabdomain]
+   1bad.m is not callable in MATLAB R2026a (its name '1bad' is not a valid
+   MATLAB identifier); it is documented by its path reference.
+   [mat.not_callable]
+
+Sphinx prints that on one line. A file the warning is about is still in the
+project unless the warning says it is left out.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Subtype
+     - When
+   * - ``mat.config``
+     - A wrong value of a setting that only another kind of build uses,
+       such as :confval:`matlab_stable_urls` in a build that is not HTML.
+       The build ignores the value. It has no location. A value of a type
+       that Sphinx itself warns about gets Sphinx's warning instead.
+   * - ``mat.encoding``
+     - A file is not valid UTF-8 and is read as MATLAB reads it, or holds
+       bytes that :confval:`matlab_src_encoding` cannot decode. The line is
+       the first line with such bytes.
+   * - ``mat.empty_code_file``
+     - A ``.m`` file holds nothing but white space. It is a script.
+   * - ``mat.invalid_matlab``
+     - A ``.m`` file holds NUL bytes; it may be a binary file.
+   * - ``mat.not_callable``
+     - MATLAB cannot call a file by its name at :confval:`matlab_version`:
+       the name is no valid identifier, is a keyword or is too long, or the
+       file's place makes it uncallable. The warning gives the reason. The
+       file is documented by its path. A file below a private folder gets
+       no such warning.
+   * - ``mat.parse_error``
+     - A file or a folder cannot be read; a name in a folder is not valid
+       UTF-8 or holds a control character, such as a tab or a line break,
+       which a page cannot write; on Windows, a name ends in ``.`` or a
+       space, which Windows cannot open by an ordinary path; two names in a
+       folder differ only by Unicode form; or a file cannot be classified or
+       named. What cannot be read is left out, and so is each such name.
+   * - ``mat.name_spacing``
+     - The name of a documented file or folder has white space at its start
+       or end. Sphinx strips that white space from a directive, so a page
+       must write the reference in double quotes, as in
+       ``" leading space/f.m"``; the warning gives the reference as a page
+       writes it.
+   * - ``mat.link_cycle``
+     - A link to its own folder or a folder above it. It is not followed.
+   * - ``mat.outside_root``
+     - A link that leads outside :confval:`matlab_src_code_project_root`.
+       It is left out.
+   * - ``mat.folder_name``
+     - A folder is named like a ``.m`` file, such as ``tools.m``. Its
+       contents are left out. This one is an error, printed with
+       ``ERROR:``, and ``suppress_warnings`` does not hide it. The build
+       goes on.

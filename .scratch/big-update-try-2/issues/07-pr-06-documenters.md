@@ -37,15 +37,16 @@ Status: ready-for-agent
 
 **Ready issues of other PRs that it has a part in, or first shows:**
 
+- [CHF-23](../../characterization/issues/23-help-script-block-comment.md): A block comment at the top of a script gives the whole block as help
 - [CHF-29](../../characterization/issues/29-help-napoleon-no-line.md): With napoleon, a problem in a Returns: section has no line at all
 - [CHF-30](../../characterization/issues/30-help-include-image-path.md): An image in an included help file is written into the page with a source-relative path
+- [CHF-67](../../characterization/issues/67-help-script-comment-after-code.md): A comment block after code is a script's help
 - [E2E-F4](../../characterization/issues/E2E-F4-help-include-resolves-from-page.md): An included file in help text resolves images and nested includes from the page
 - [LOC-4](../../characterization/issues/LOC-4-napoleon-section-line.md): A warning inside a napoleon Args:/Returns: section names the section's first line
 
 **Open issues it touches** (the spec keeps the pinned behaviour or states its choice, and gives a recommendation):
 
 - [CHF-10](../../characterization/issues/10-names-signatures-drop-outputs.md): Function signatures drop outputs, and arguments blocks are not documented
-- [CHF-23](../../characterization/issues/23-help-script-block-comment.md): A block comment at the top of a script gives the whole block as help
 
 **Acceptance criteria:**
 

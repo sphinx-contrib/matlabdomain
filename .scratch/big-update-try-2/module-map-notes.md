@@ -117,7 +117,7 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 
 - The root is `sphinxcontrib.matlab`, not `sphinxcontrib`, so only this package is analysed. This needs the one-package layout ("Package layout: the options weighed").
 - The layers contract uses `containers` and `exhaustive`: a module that is in no layer fails the check.
-- It has no `ignore_imports`. `b8bf8fb` needed them for upward imports that exist on `big-update`.
+- It has no `ignored_imports`. `b8bf8fb` needed them for upward imports that exist on `big-update`.
 - Seven more contracts state rules of the [architecture page](../../docs/developer-guide/architecture.md), and four state the order inside the packages.
 
 **Checked.** I ran this with import-linter 2.17 on a skeleton of the package in which each module holds only the imports its spec lists.
@@ -127,7 +127,67 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 - Adding Simulink to the skeleton as the architecture page's "File types" says keeps every contract. Two contracts arrive with it: "only the extension names a file type's pages", and the order inside its package.
 - The table of "PR sequence", and the commits of the foundation PR, bring no module before a module it imports.
 
-**How it starts.** import-linter cannot run in PR 0: until the foundation PR, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract in `pyproject.toml` for review, and the diagram test reads its layers from there. The foundation PR turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only the first module: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the lists of the "project model" and "commands" contracts grow with their modules. The ticket of each PR says which lines change.
+**How it starts.** import-linter cannot run in PR 0: until the foundation PR, `sphinxcontrib.matlab` is a module, and a root must be a package. PR 0 puts the contract in `pyproject.toml` for review, and the diagram test reads its layers from there. The foundation PR turns the check on in pre-commit and CI, with every layer that does not exist yet in parentheses (import-linter's optional layers; run on a tree with only the first module: kept). Each PR removes the parentheses of its modules. A contract other than the layers contract cannot name a module that does not exist, so each arrives with the first module it names, and the lists of the "project model" and "commands" contracts grow with their modules. Until then it waits below. A contract whose `ignored_imports` alone names a missing module runs from the foundation PR on without that line, which comes with the module. The ticket of each PR says which lines change.
+
+**What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 10. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
+
+- The "project model" contract's `source_modules` gains each of its modules with that module: `objects`, `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
+- With `command` (PR 13), the commands contract, whose two lists grow with their modules.
+- With `apidoc.command` (PR 14), `api_check.builder` (PR 16) and `quickstart.command` (PR 19), the order inside each package.
+- With `quickstart.write` (PR 18), the `subprocess` contract gains `ignored_imports`.
+
+```toml
+# subprocess contract, PR 18
+ignored_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
+
+# PR 13, each list with its modules
+[[tool.importlinter.contracts]]
+forbidden_modules = [
+    "sphinxcontrib.matlab.extension",
+    "sphinxcontrib.matlab.domain",
+    "sphinxcontrib.matlab.embedded",
+    "sphinxcontrib.matlab.documenters",
+    "sphinxcontrib.matlab.sidecars",
+    "sphinxcontrib.matlab.class_documenters",
+    "sphinxcontrib.matlab.folder_documenters",
+    "sphinxcontrib.matlab.external",
+    "sphinxcontrib.matlab.html_output",
+    "sphinxcontrib.matlab.api_check.builder"
+]
+name = "The commands import no page code"
+source_modules = [
+    "sphinxcontrib.matlab.cli",
+    "sphinxcontrib.matlab.command",
+    "sphinxcontrib.matlab.apidoc",
+    "sphinxcontrib.matlab.quickstart",
+    "sphinxcontrib.matlab.skills"
+]
+type = "forbidden"
+
+# PR 16
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.api_check"]
+exhaustive = true
+layers = ["builder", "rules"]
+name = "api_check: the builder over the rules"
+type = "layers"
+
+# PR 14
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.apidoc"]
+exhaustive = true
+layers = ["command", "pages"]
+name = "apidoc: the command over the page model"
+type = "layers"
+
+# PR 19
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.quickstart"]
+exhaustive = true
+layers = ["command", "write | report", "detect"]
+name = "quickstart: the command over its parts"
+type = "layers"
+```
 
 `tests/test_import_directions.py` and the `archi` tox environment of `big-update` are not carried over; this contract and the diagram test replace them.
 
@@ -259,7 +319,7 @@ The module map as signed off gave each module an "Imports" line and an "Interfac
 5. **`ObjectType` has four more fields** (`model`): `parentheses`, `has_members`, `member`, `prefix`. `model.access(member)` is the one rule for who may use a member.
 6. **The guard returns `Failed`** (`filetype`), and its message ends by stage: `it is left out of folder listings and API pages.` after `classify` or `name`, `it is documented without content.` after `parse`. `scmd apidoc` reports the index stage's warnings as they are.
 7. **A file is always documented as its classification** (`filetypes.m.file_type`). `function = 1;` is a function without content, with `mat.invalid_matlab`, not a script.
-8. **Help text positions follow MATLAB R2026b** where an issue asked (`filetypes.m.parser`): a block between two members belongs to the member below (CHF-28); a script that starts with `%{ ... %}` gets `{` (CHF-23); a method file takes the block before `function` (CHF-31, as pinned).
+8. **Help text positions follow MATLAB R2026b** where an issue asked (`filetypes.m.parser`): a block between two members belongs to the member below (CHF-28); a script that starts with `%{ ... %}` gets `{` (CHF-23); a script's help has no code before it (CHF-67); a comment on the line of a member over several lines is no help (CHF-68); a method file takes the block before `function` (CHF-31, as pinned).
 9. **Control characters are removed in `help_text`**, for every file type (CHF-26).
 10. **A documenter declares its auto directives** (`documenters`): `autos: tuple[Auto, ...]`, each with the object types it accepts and the one it writes. `AutoDirective` and `auto_directives(...)` take the place of one directive class per object type. An inner documenter gets the options the outer one hands on.
 11. **A listing shows no sidecar doc** (`folder_documenters`; CH-SIDECAR-01), and a documenter that wants one writes a `mat:autosidecar` line.
@@ -305,7 +365,7 @@ The module map as signed off gave each module an "Imports" line and an "Interfac
 - **Member:** an object inside the object a file defines, not only of a class.
 - Not changed yet: "Members follow after `.`" under **Path reference**. It is true for `.m`; Simulink's blocks would follow after `/`.
 
-**F7. Eight open issues touch specs, and none has to be triaged first.** CHF-10, 11, 19, 38 and 66 are `needs-triage`; CHF-23, 28 and 31 are `needs-info`. None moves a module or an edge. Each spec states the behaviour the suite pins and the issue's recommendation, and marks the issue open. Two of them reach the foundation PR, so its specs keep the later choice inside a module:
+**F7. Eight open issues touch specs, and none has to be triaged first.** CHF-10, 11, 19, 38 and 66 are `needs-triage`; CHF-23, 28 and 31 are `needs-info`. (On 2026-12-13, after the design, the maintainer made 23 and 28 `ready-for-agent` and 31 `wontfix`.) None moves a module or an edge. Each spec states the behaviour the suite pins and the issue's recommendation, and marks the issue open. Two of them reach the foundation PR, so its specs keep the later choice inside a module:
 
 - **CHF-19** (a method and a file with one path reference, `Odd.m.m`). `parse_reference` stays a rule about the text alone. The index knows the files, so a collision is detected there, whatever is decided about it.
 - **CHF-11** (an `@` folder without a classdef). The index keeps a record for every class folder, with or without a classdef. If such a folder becomes a class later, that is a change in the `.m` file type, `index` and `objects`, not in the contract.

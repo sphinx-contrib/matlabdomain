@@ -1,0 +1,878 @@
+"""``index``: the records, the lookups and what is kept, by its spec ``index.md``.
+
+One made-up project in ``tmp_path`` holds ``.m`` files and gadget files of
+the made-up file type of the test suite, so the index works beside ``.m``. The
+gadget files are taken by `Counting`, the made-up file type with a count of
+the files it classifies and two faults of its own: ``locked.toy`` cannot be
+read while its stem is in `Counting.locked`, and the name of ``broken.toy``
+raises.
+"""
+
+import errno
+import os
+import pickle
+import subprocess
+import sys
+import tempfile
+import unicodedata
+from collections.abc import Callable
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from toy_file_type import COLOUR, FUNCTION, GADGET, PART, Toy
+
+from sphinxcontrib.matlab.filetype import (
+    Classified,
+    FileName,
+    FileTypes,
+    ProjectFile,
+    ReadSettings,
+)
+from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+from sphinxcontrib.matlab.index import (
+    Changes,
+    FileRecord,
+    FolderRecord,
+    NamespaceRecord,
+    ProjectIndex,
+    SidecarRecord,
+    Stamp,
+    build,
+    changes,
+)
+from sphinxcontrib.matlab.model import CLASS, FOLDER, METHOD, ObjectType
+from sphinxcontrib.matlab.naming import (
+    ROOT,
+    MatlabVersion,
+    PathReference,
+    parse_reference,
+    placement,
+)
+from sphinxcontrib.matlab.walk import ProjectSettings
+
+
+class Counting(Toy):
+    """The made-up file type, counting what it classifies, with two faults."""
+
+    def __init__(self, object_types: tuple[ObjectType, ...] = Toy.object_types):
+        self.object_types = object_types
+        self.classified: list[str] = []
+        self.locked = {"locked"}
+
+    def classify(self, file: ProjectFile, settings: ReadSettings) -> Classified:
+        """Count the file; one in `locked` cannot be read; `FUNCTION` for no gadget."""
+        self.classified.append(str(file.reference))
+        if file.reference.stem in self.locked:
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+        result = super().classify(file, settings)
+        if result.object_type is None or result.object_type in self.object_types:
+            return result
+        return replace(result, object_type=FUNCTION)
+
+    def name(
+        self, file: ProjectFile, classified: Classified, version: MatlabVersion
+    ) -> FileName:
+        """Raise for ``broken``."""
+        if file.reference.stem == "broken":
+            raise RuntimeError("no name")
+        return super().name(file, classified, version)
+
+
+GADGET_TEXT = b"gadget\nA gadget.\n"
+CLASS_TEXT = b"classdef %s\nend\n"
+FUNCTION_TEXT = b"function %s\nend\n"
+PROJECT: dict[str, bytes] = {
+    "Odd.m": b"classdef Odd\nmethods\nfunction m(obj)\nend\nend\nend\n",
+    "Odd.m.m": FUNCTION_TEXT % b"odd",
+    "x.m/": b"",
+    "@Box/Box.m": CLASS_TEXT % b"Box",
+    "@Box/open.m": FUNCTION_TEXT % b"open",
+    "@Box/private/helper.m": FUNCTION_TEXT % b"helper",
+    "@OldStyle/display.m": FUNCTION_TEXT % b"display",
+    "a/+pkg/f.m": FUNCTION_TEXT % b"f",
+    "b/+pkg/Contents.m": b"% Contents of pkg.\n",
+    "b/+pkg/thing.m": FUNCTION_TEXT % b"thing",
+    "b/+pkg/thing.toy": GADGET_TEXT,
+    "b/+pkg/+sub/h.m": FUNCTION_TEXT % b"h",
+    "gadgets/bad.toy": b"\xff",
+    "gadgets/broken.toy": GADGET_TEXT,
+    "gadgets/g.toy": GADGET_TEXT,
+    "gadgets/locked.toy": GADGET_TEXT,
+    "gadgets/none.toy": b"no gadget\n",
+    "tools/2bad.m": FUNCTION_TEXT % b"bad",
+    "tools/notes.md": b"# Notes\n",
+    "tools/private/p.m": FUNCTION_TEXT % b"p",
+}
+try:
+    b"\xff".decode("utf-8")
+except UnicodeDecodeError as error:
+    DECODE_ERROR = f"UnicodeDecodeError: {error}"
+LEFT_OUT = "it is left out of folder listings and API pages."
+# Windows has no mode that stops the owner from listing or examining, and
+# root lists whatever the mode says.
+CAN_DENY = os.name != "nt" and os.geteuid() != 0
+NEEDS_DENY = pytest.mark.skipif(
+    not CAN_DENY, reason="needs a mode that denies access: not Windows, not root"
+)
+NFD = "cafe\u0301"
+NFC = unicodedata.normalize("NFC", NFD)
+
+
+def _renames_by_unicode_form() -> bool:
+    """Return whether a name can change only in its Unicode form."""
+    with tempfile.TemporaryDirectory() as folder:
+        (Path(folder) / NFD).touch()
+        (Path(folder) / NFD).rename(Path(folder) / NFC)
+        return os.listdir(folder) == [NFC]
+
+
+# macOS takes names that differ only by Unicode form as one.
+NEEDS_FORMS = pytest.mark.skipif(
+    not _renames_by_unicode_form(),
+    reason="needs a file system that keeps the Unicode form of a name",
+)
+
+
+def ref(text: str) -> PathReference:
+    """Return the reference of a folder (``a/``) or file (``a/b.m``) text."""
+    if text == "./":
+        return ROOT
+    reference = ROOT
+    *folders, last = text.split("/")
+    for name in folders:
+        reference = reference.with_folder(name)
+    return reference.with_file(last) if last else reference
+
+
+def make(root: Path, files: dict[str, bytes]) -> None:
+    """Write each file below ``root``; a name that ends in ``/`` is a folder."""
+    for name, data in files.items():
+        path = root / name
+        if name.endswith("/"):
+            path.mkdir(parents=True, exist_ok=True)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+
+
+def settings_of(root: Path | None, **settings) -> ProjectSettings:
+    return ProjectSettings(root, sidecar_suffixes=(".md",), **settings)
+
+
+class Project:
+    """The made-up project, its file types and its index."""
+
+    def __init__(self, root: Path) -> None:
+        make(root, PROJECT)
+        self.root = root
+        self.toy = Counting()
+        self.file_types = FileTypes([MFileType(), self.toy])
+        self.index = build(settings_of(root), self.file_types)
+
+    def again(self, previous: ProjectIndex | None = None, **settings) -> ProjectIndex:
+        """Build again, counting afresh."""
+        self.toy.classified.clear()
+        return build(settings_of(self.root, **settings), self.file_types, previous)
+
+
+@pytest.fixture
+def project(tmp_path) -> Project:
+    return Project(tmp_path / "project")
+
+
+def texts(references) -> list[str]:
+    return [str(reference) for reference in references]
+
+
+# --- The records ------------------------------------------------------------
+
+
+def test_the_records_compare_by_value_and_can_be_pickled(project):
+    index = project.index
+    assert pickle.loads(pickle.dumps(index)) == index
+    for records in (index.files, index.folders, index.namespaces, index.sidecars):
+        for record in records.values():
+            assert pickle.loads(pickle.dumps(record)) == record
+            assert replace(record) == record
+
+
+def test_an_index_loads_in_a_process_without_the_file_types(project):
+    """The stored index names no file type's module (index.md, Invariants)."""
+    code = (
+        "import pickle, sys\n"
+        "index = pickle.loads(sys.stdin.buffer.read())\n"
+        "print(len(index.files), sorted(m for m in sys.modules\n"
+        "    if m.startswith(('sphinxcontrib.matlab.filetypes', 'toy_file_type'))))\n"
+    )
+    loaded = subprocess.run(
+        [sys.executable, "-c", code],
+        input=pickle.dumps(project.index),
+        capture_output=True,
+        check=True,
+    )
+    assert loaded.stdout.decode().split() == [str(len(project.index.files)), "[]"]
+
+
+@pytest.mark.parametrize("root", [None, "missing"])
+def test_settings_without_a_project_root_give_an_index_without_records(tmp_path, root):
+    """CH-CONFIG-08: no project root, or one that is no folder."""
+    settings = settings_of(None if root is None else tmp_path / root)
+    index = build(settings, FileTypes([MFileType()]))
+    assert index == ProjectIndex(settings, {}, {}, {}, {})
+    assert index.warnings() == ()
+
+
+GADGETS_FOLDER = ref("gadgets/")
+# Each row: a file, then the fields of its record that are not the default.
+FILES = [
+    ("Odd.m", {"object_type": "class", "listed": True, "matlab_name": "Odd"}),
+    (
+        "Odd.m.m",
+        # CHF-19: the text of the reference is that of the method m of Odd.m.
+        {
+            "object_type": "function",
+            "listed": True,
+            "not_callable_reason": "its name 'Odd.m' is not a valid MATLAB identifier",
+            "reads_as_member": True,
+        },
+    ),
+    ("@Box/Box.m", {"object_type": "class", "listed": True, "matlab_name": "Box"}),
+    (
+        "@Box/open.m",
+        {
+            "object_type": "function",
+            "listed": True,
+            "matlab_name": "Box.open",
+            "class_member": True,
+            "method_of": ref("@Box/Box.m"),
+        },
+    ),
+    (
+        # CH-NAMES-05: a file in a private folder of a class folder is no
+        # method file.
+        "@Box/private/helper.m",
+        {
+            "object_type": "function",
+            "listed": True,
+            "matlab_name": "helper",
+            "private": True,
+            "visible_from": ref("@Box/"),
+        },
+    ),
+    (
+        # CHF-11: a class folder without a classdef has no method files.
+        "@OldStyle/display.m",
+        {
+            "object_type": "function",
+            "listed": True,
+            "matlab_name": "OldStyle.display",
+            "class_member": True,
+        },
+    ),
+    (
+        "b/+pkg/Contents.m",
+        {
+            "object_type": "script",
+            "folder_help": True,
+            "help_only": True,
+            "matlab_name": "pkg.Contents",
+            "visible_from": ref("b/"),
+        },
+    ),
+    (
+        "b/+pkg/thing.m",
+        {
+            "siblings": ("thing.toy",),
+            "object_type": "function",
+            "listed": True,
+            "matlab_name": "pkg.thing",
+            "visible_from": ref("b/"),
+        },
+    ),
+    (
+        # FT1-R8: the file type names its own files, here by the stem alone.
+        "b/+pkg/thing.toy",
+        {
+            "siblings": ("thing.m",),
+            "object_type": "gadget",
+            "listed": True,
+            "matlab_name": "thing",
+            "visible_from": ref("b/"),
+        },
+    ),
+    (
+        "gadgets/g.toy",
+        {
+            "object_type": "gadget",
+            "listed": True,
+            "matlab_name": "g",
+            "visible_from": GADGETS_FOLDER,
+        },
+    ),
+    (
+        "tools/private/p.m",
+        {
+            "object_type": "function",
+            "listed": True,
+            "matlab_name": "p",
+            "private": True,
+            "visible_from": ref("tools/"),
+        },
+    ),
+    # No classification: named by the layout alone, no mat.not_callable.
+    ("gadgets/none.toy", {"matlab_name": "none", "visible_from": GADGETS_FOLDER}),
+    ("gadgets/bad.toy", {"matlab_name": "bad", "visible_from": GADGETS_FOLDER}),
+    (
+        "gadgets/locked.toy",
+        {"unreadable": True, "matlab_name": "locked", "visible_from": GADGETS_FOLDER},
+    ),
+    ("gadgets/broken.toy", {"matlab_name": "broken", "visible_from": GADGETS_FOLDER}),
+]
+
+
+@pytest.mark.parametrize(("text", "fields"), FILES, ids=[row[0] for row in FILES])
+def test_a_file_record(project, text, fields):
+    record = project.index.files[ref(text)]
+    fields = {
+        "member_separator": "/" if text.endswith(".toy") else ".",
+        "callable": fields.get("matlab_name") is not None,
+    } | fields
+    status = record.path.stat()
+    assert record == FileRecord(
+        ref(text),
+        project.root / text,
+        Stamp(status.st_mtime_ns, status.st_size),
+        warnings=record.warnings,
+        name_warnings=record.name_warnings,
+        **fields,
+    )
+
+
+def test_reads_as_member_is_exactly_a_reference_that_parses_otherwise(project):
+    syntax = project.file_types.syntax()
+    for reference, record in project.index.files.items():
+        parsed = parse_reference(str(reference), syntax)
+        assert record.reads_as_member is (parsed != reference)
+        assert record.reference == reference
+
+
+def test_a_file_record_gives_what_parse_file_needs(project):
+    record = project.index.files[ref("@Box/Box.m")]
+    file = record.project_file()
+    assert file == ProjectFile(record.path, record.reference, placement(ref("@Box/")))
+    assert record.classified(project.file_types) == Classified(CLASS)
+    sibling = project.index.files[ref("b/+pkg/thing.m")].project_file()
+    assert sibling.siblings == ("thing.toy",)
+
+
+def test_a_record_without_a_classification_gives_none(project):
+    record = project.index.files[ref("gadgets/none.toy")]
+    with pytest.raises(
+        ValueError, match=r"^gadgets/none\.toy has no classification\.$"
+    ):
+        record.classified(project.file_types)
+
+
+# Each row: a folder, then the fields of its record that are not the default.
+FOLDERS = [
+    ("./", {}),
+    ("@Box/", {"class_file": ref("@Box/Box.m")}),
+    ("@Box/private/", {"private": True, "visible_from": ref("@Box/")}),
+    ("@OldStyle/", {}),
+    ("a/", {"visible_from": ref("a/")}),
+    ("a/+pkg/", {"namespace": "pkg", "visible_from": ref("a/")}),
+    (
+        "b/+pkg/",
+        {
+            "namespace": "pkg",
+            "visible_from": ref("b/"),
+            "help_file": ref("b/+pkg/Contents.m"),
+        },
+    ),
+    ("b/+pkg/+sub/", {"namespace": "pkg.sub", "visible_from": ref("b/")}),
+    ("tools/private/", {"private": True, "visible_from": ref("tools/")}),
+]
+
+
+@pytest.mark.parametrize(("text", "fields"), FOLDERS, ids=[row[0] for row in FOLDERS])
+def test_a_folder_record(project, text, fields):
+    reference = ref(text)
+    record = project.index.folders[reference]
+    path = project.root / text if text != "./" else project.root
+    assert record == FolderRecord(reference, path, **fields)
+
+
+def test_a_class_folder_without_a_class_file(tmp_path):
+    """A file of the folder's stem defines no class, or has no classification."""
+    make(tmp_path, {"@Gizmo/Gizmo.toy": GADGET_TEXT, "@Thing/Thing.toy": b"no\n"})
+    index = build(ProjectSettings(tmp_path), FileTypes([MFileType(), Toy()]))
+    assert index.folders[ref("@Gizmo/")].class_file is None
+    assert index.folders[ref("@Thing/")].class_file is None
+    assert index.files[ref("@Gizmo/Gizmo.toy")].object_type == "gadget"
+
+
+def test_sphinx_project_is_the_walks(tmp_path):
+    make(tmp_path, {"docs/conf.py": b"", "docs/f.m": FUNCTION_TEXT % b"f"})
+    index = build(ProjectSettings(tmp_path), FileTypes([MFileType()]))
+    assert index.folders[ref("docs/")].sphinx_project
+    assert not index.folders[ROOT].sphinx_project
+
+
+@NEEDS_DENY
+def test_unreadable_is_the_walks(tmp_path):
+    """CH-FAULT-06, CH-APICHECK-06: a folder that cannot be read keeps its record."""
+    make(
+        tmp_path, {"a/locked/f.m": FUNCTION_TEXT % b"f", "a/z.m": FUNCTION_TEXT % b"z"}
+    )
+    locked = tmp_path / "a/locked"
+    mode = locked.stat().st_mode
+    locked.chmod(0)
+    try:
+        index = build(ProjectSettings(tmp_path), FileTypes([MFileType()]))
+    finally:
+        locked.chmod(mode)
+    assert index.folders[ref("a/locked/")].unreadable
+    assert not index.folders[ref("a/")].unreadable
+    assert ref("a/locked/f.m") not in index.files
+    reason = os.strerror(errno.EACCES)
+    assert [(w.subtype, w.message, w.path) for w in index.warnings()] == [
+        (
+            "parse_error",
+            f"a/locked/ cannot be read ({reason}); its contents are not documented.",
+            locked,
+        )
+    ]
+
+
+def test_the_records_are_in_walk_order_and_keyed_by_reference(project):
+    index = project.index
+    assert texts(index.folders) == [
+        "./", "@Box/", "@Box/private/", "@OldStyle/", "a/", "a/+pkg/",
+        "b/", "b/+pkg/", "b/+pkg/+sub/", "gadgets/", "tools/", "tools/private/",
+    ]  # fmt: skip
+    assert texts(index.files)[:4] == ["Odd.m", "Odd.m.m", "@Box/Box.m", "@Box/open.m"]
+    for records in (index.files, index.folders, index.sidecars):
+        assert all(key == record.reference for key, record in records.items())
+    assert all(
+        record.reference.folder in index.folders for record in index.files.values()
+    )
+
+
+def test_namespaces(project):
+    """CH-NSPACE-02, 08: one record for a namespace in two folders."""
+    namespaces = project.index.namespaces
+    assert list(namespaces) == ["pkg", "pkg.sub"]
+    assert namespaces["pkg"] == NamespaceRecord(
+        PathReference(("+pkg",), namespace=True),
+        "pkg",
+        (ref("a/+pkg/"), ref("b/+pkg/")),
+    )
+    assert namespaces["pkg.sub"].folders == (ref("b/+pkg/+sub/"),)
+
+
+def test_sidecar_docs_and_stamps(project):
+    index = project.index
+    notes = ref("tools/notes.md")
+    status = (project.root / "tools/notes.md").stat()
+    stamp = Stamp(status.st_mtime_ns, status.st_size)
+    assert index.sidecars == {
+        notes: SidecarRecord(notes, project.root / "tools/notes.md", stamp)
+    }
+    assert index.stamp(notes) == stamp
+    assert index.stamp(ref("Odd.m")) == index.files[ref("Odd.m")].stamp
+    assert index.stamp(ref("tools/")) is None
+    assert index.stamp(ref("nosuch.m")) is None
+
+
+# Each row: a folder, then what is directly in it: files, folders, sidecars.
+CONTENTS = [
+    ("./", ["Odd.m", "Odd.m.m"], ["@Box/", "@OldStyle/", "a/", "b/"], []),
+    # FT1-R10: both files of one stem.
+    ("b/+pkg/", ["b/+pkg/Contents.m", "b/+pkg/thing.m", "b/+pkg/thing.toy"],
+     ["b/+pkg/+sub/"], []),
+    ("tools/", ["tools/2bad.m"], ["tools/private/"], ["tools/notes.md"]),
+    ("gadgets/", [f"gadgets/{n}.toy" for n in ("bad", "broken", "g", "locked", "none")],
+     [], []),
+    ("nosuch/", [], [], []),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("folder", "files", "folders", "sidecars"), CONTENTS)
+def test_what_is_directly_in_a_folder(project, folder, files, folders, sidecars):
+    index = project.index
+    if folder == "./":
+        folders = [*folders, "gadgets/", "tools/"]
+    assert texts(r.reference for r in index.files_in(ref(folder))) == files
+    assert texts(r.reference for r in index.folders_in(ref(folder))) == folders
+    assert texts(r.reference for r in index.sidecars_in(ref(folder))) == sidecars
+
+
+@pytest.mark.parametrize(
+    ("reference", "excluded"),
+    [
+        ("Odd.m", False),
+        ("README.m", True),
+        ("scratch/f.m", True),
+        ("tools/f.m", False),
+        ("tools/old/f.m", True),
+    ],
+)
+def test_excluded_asks_the_patterns_alone(tmp_path, reference, excluded):
+    """CH-CONFIG-09: no record, and `excluded` says why (CHF-05)."""
+    make(tmp_path, {reference: FUNCTION_TEXT % b"f"})
+    settings = ProjectSettings(
+        tmp_path, exclude=("README.*", "scratch/", "tools/old/**")
+    )
+    index = build(settings, FileTypes([MFileType()]))
+    assert (ref(reference) in index.files) is not excluded
+    assert index.excluded(ref(reference)) is excluded
+    # Again: the second call asks the selection kept from the first.
+    assert index.excluded(ref(reference)) is excluded
+
+
+# --- The warnings -----------------------------------------------------------
+
+
+def test_the_warnings_in_their_order(project):
+    """CH-FAULT-08, CH-NAMES-08: the walk's, the classification's, the names'."""
+    strerror = os.strerror(errno.EACCES)
+    assert [
+        (w.subtype, w.message, w.path, w.line) for w in project.index.warnings()
+    ] == [
+        (
+            "folder_name",
+            "x.m/: a folder must not be named like a .m file; its contents are "
+            "not documented.",
+            project.root / "x.m",
+            None,
+        ),
+        (
+            "parse_error",
+            f"gadgets/bad.toy cannot be parsed ({DECODE_ERROR}); {LEFT_OUT}",
+            project.root / "gadgets/bad.toy",
+            None,
+        ),
+        (
+            "parse_error",
+            f"gadgets/broken.toy cannot be parsed (RuntimeError: no name); {LEFT_OUT}",
+            project.root / "gadgets/broken.toy",
+            None,
+        ),
+        (
+            "parse_error",
+            f"gadgets/locked.toy cannot be read ({strerror}); {LEFT_OUT}",
+            project.root / "gadgets/locked.toy",
+            None,
+        ),
+        (
+            "toy",
+            "gadgets/none.toy is no gadget",
+            project.root / "gadgets/none.toy",
+            1,
+        ),
+        (
+            "not_callable",
+            project.index.files[ref("Odd.m.m")].name_warnings[0].message,
+            project.root / "Odd.m.m",
+            None,
+        ),
+        (
+            "not_callable",
+            project.index.files[ref("tools/2bad.m")].name_warnings[0].message,
+            project.root / "tools/2bad.m",
+            None,
+        ),
+    ]
+
+
+def test_the_warnings_of_a_second_build_are_those_of_the_first(project):
+    again = project.again(project.index)
+    assert again.warnings() == project.index.warnings()
+
+
+# --- The names --------------------------------------------------------------
+
+
+def test_the_name_table(project):
+    """CH-NAMES-04: a method file's entry has no MATLAB name."""
+    table = project.index.names(project.file_types)
+    assert [entry.reference for entry in table] == [
+        *project.index.folders,
+        *project.index.files,
+    ]
+    assert table.syntax == project.file_types.syntax()
+    rows = {str(entry.reference): entry for entry in table}
+    assert rows["b/+pkg/"].matlab_name == "pkg"
+    assert rows["b/+pkg/"].object_type is FOLDER
+    assert rows["@Box/open.m"].matlab_name is None
+    # CHF-11: without a class file, a class member is a function by its name.
+    assert rows["@OldStyle/display.m"].matlab_name == "OldStyle.display"
+    assert rows["@Box/Box.m"].object_type == CLASS
+    assert rows["gadgets/g.toy"].object_type == GADGET
+    assert rows["gadgets/g.toy"].member_separator == "/"
+    assert rows["gadgets/none.toy"].object_type is None
+    assert rows["gadgets/none.toy"].matlab_name == "none"
+
+
+def test_the_name_table_is_kept_for_its_file_types_and_not_stored(project):
+    index = project.index
+    table = index.names(project.file_types)
+    assert index.names(project.file_types) is table
+    other = FileTypes([MFileType(), Counting()])
+    assert index.names(other) is not table
+    loaded = pickle.loads(pickle.dumps(index))
+    assert loaded == index
+    assert loaded.names(project.file_types) is not table
+
+
+# Each row: the text, the current folder, the object types, the file or None.
+FIND = [
+    ("Box", "./", (CLASS,), "@Box/Box.m"),
+    ("Box.open", "./", (FUNCTION,), None),  # a method file is found as a member
+    ("OldStyle.display", "./", (FUNCTION,), "@OldStyle/display.m"),
+    ("pkg.thing", "./", (FUNCTION,), "b/+pkg/thing.m"),
+    ("p", "tools/", (FUNCTION,), "tools/private/p.m"),
+    ("p", "./", (FUNCTION,), None),
+    ("Box", "./", (FUNCTION,), None),
+    ("thing", "./", (GADGET,), "b/+pkg/thing.toy"),
+    ("b/+pkg/", "./", (FOLDER,), None),  # a folder
+    ("Odd.m.m", "./", (METHOD, FUNCTION), None),  # CH-ANCHORS-08: the method
+    ("nosuch", "./", (FUNCTION,), None),
+]
+
+
+@pytest.mark.parametrize(("text", "folder", "accepts", "expected"), FIND)
+def test_find_file(project, text, folder, accepts, expected):
+    found = project.index.find_file(text, ref(folder), accepts, project.file_types)
+    if found is not None:
+        found = str(found.reference)
+    assert found == expected
+
+
+def test_find_file_finds_nothing_among_several(tmp_path):
+    make(tmp_path, {"a/+p/f.m": FUNCTION_TEXT % b"f", "b/+p/f.m": FUNCTION_TEXT % b"f"})
+    file_types = FileTypes([MFileType()])
+    index = build(ProjectSettings(tmp_path), file_types)
+    assert index.find_file("p.f", ROOT, (FUNCTION,), file_types) is None
+    assert index.find_file("a/+p/f.m", ROOT, (FUNCTION,), file_types) is not None
+
+
+def test_file_types_without_the_object_type_of_a_record(project):
+    """The errors row: no `ObjectType` of the record's name gives `KeyError`."""
+    m_only = FileTypes([MFileType()])
+    with pytest.raises(KeyError):
+        project.index.files[ref("gadgets/g.toy")].classified(m_only)
+    with pytest.raises(KeyError):
+        project.index.names(m_only)
+
+
+# --- What is kept between builds --------------------------------------------
+
+GADGETS = [
+    "b/+pkg/thing.toy",
+    "gadgets/bad.toy",
+    "gadgets/broken.toy",
+    "gadgets/g.toy",
+    "gadgets/locked.toy",
+    "gadgets/none.toy",
+]
+
+
+def test_an_unchanged_project_is_read_again_only_where_it_could_not_be(project):
+    """Only the unreadable file is classified again, and the index is equal."""
+    assert project.toy.classified == GADGETS
+    again = project.again(project.index)
+    assert project.toy.classified == ["gadgets/locked.toy"]
+    assert again == project.index
+
+
+def _touch(root: Path) -> None:
+    (root / "gadgets/g.toy").write_bytes(GADGET_TEXT + b"More.\n")
+
+
+def _sibling(root: Path) -> None:
+    (root / "gadgets/g.mexa64").write_bytes(b"")
+
+
+def _retouch(root: Path) -> None:
+    path = root / "gadgets/g.toy"
+    status = path.stat()
+    os.utime(path, ns=(status.st_atime_ns, status.st_mtime_ns + 10**9))
+
+
+# Each row: what changes, then the gadget files classified again besides the
+# unreadable one.
+KEPT: list[tuple[str, Callable[[Path], None] | None, dict, list[str]]] = [
+    ("a new stamp", _touch, {}, ["gadgets/g.toy"]),
+    ("a new mtime", _retouch, {}, ["gadgets/g.toy"]),
+    ("a new sibling", _sibling, {}, ["gadgets/g.toy"]),
+    ("its own setting", None, {"own": ((COLOUR.name, "blue"),)}, GADGETS),
+    ("the encoding", None, {"encoding": "latin-1"}, GADGETS),
+    ("the version", None, {"version": MatlabVersion(2025, "b")}, GADGETS),
+    ("a setting of no file type", None, {"own": (("matlab_other", 1),)}, []),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("change", "settings", "classified"),
+    [(row[1], row[2], row[3]) for row in KEPT],
+    ids=[row[0] for row in KEPT],
+)
+def test_what_makes_a_file_classified_again(project, change, settings, classified):
+    if change is not None:
+        change(project.root)
+    project.again(project.index, **settings)
+    expected = sorted({*classified, "gadgets/locked.toy"})
+    assert sorted(project.toy.classified) == expected
+
+
+def test_another_project_root_or_none_keeps_nothing(project, tmp_path):
+    copy = tmp_path / "copy"
+    make(copy, PROJECT)
+    project.toy.classified.clear()
+    build(settings_of(copy), project.file_types, project.index)
+    assert len(project.toy.classified) == len(GADGETS)
+    project.again()
+    assert len(project.toy.classified) == len(GADGETS)
+
+
+@NEEDS_FORMS
+def test_another_path_keeps_nothing(project):
+    """A name changed only in Unicode form: the same reference, another path."""
+    make(project.root, {f"gadgets/{NFD}.toy": GADGET_TEXT})
+    previous = project.again(project.index)
+    (project.root / f"gadgets/{NFD}.toy").rename(project.root / f"gadgets/{NFC}.toy")
+    current = project.again(previous)
+    reference = ref(f"gadgets/{NFC}.toy")
+    assert current.files[reference].stamp == previous.files[reference].stamp
+    assert current.files[reference].path != previous.files[reference].path
+    assert project.toy.classified == [f"gadgets/{NFC}.toy", "gadgets/locked.toy"]
+
+
+def test_an_object_type_no_longer_declared_is_classified_again(project):
+    """The gadgets are no gadgets for a file type that declares none.
+
+    ``broken.toy`` lost its classification to its name, so it is kept.
+    """
+    project.toy.object_types = (PART, FUNCTION)
+    file_types = FileTypes([MFileType(), project.toy])
+    project.toy.classified.clear()
+    index = build(settings_of(project.root), file_types, project.index)
+    assert project.toy.classified == [
+        "b/+pkg/thing.toy",
+        "gadgets/g.toy",
+        "gadgets/locked.toy",
+    ]
+    assert index.files[ref("gadgets/g.toy")].object_type == "function"
+
+
+def test_a_kept_failure_keeps_its_warning(project):
+    """After a `Failed` the record is kept, with no classification, until a change."""
+    again = project.again(project.index)
+    for text in ("gadgets/bad.toy", "gadgets/broken.toy"):
+        assert again.files[ref(text)] == project.index.files[ref(text)]
+        assert again.files[ref(text)].object_type is None
+        assert not again.files[ref(text)].listed
+
+
+# --- Comparing --------------------------------------------------------------
+
+
+def _add(root: Path) -> None:
+    make(root, {"new/f.m": FUNCTION_TEXT % b"f", "tools/more.md": b""})
+
+
+def _remove(root: Path) -> None:
+    (root / "tools/2bad.m").unlink()
+    (root / "tools/notes.md").unlink()
+
+
+def _retype(root: Path) -> None:
+    (root / "gadgets/g.toy").write_bytes(b"no gadget at all\n")
+
+
+def _edit_sidecar(root: Path) -> None:
+    (root / "tools/notes.md").write_bytes(b"# Notes, longer\n")
+
+
+def _conf(root: Path) -> None:
+    (root / "tools/conf.py").write_bytes(b"")
+
+
+# Each row: what changes, then the fields of `Changes` that are not empty.
+CHANGES = [
+    ("nothing", None, {}),
+    ("an edit (CH-INCR-01)", _touch, {"files_changed": {"gadgets/g.toy"}}),
+    (
+        "added (CH-INCR-02)",
+        _add,
+        {
+            "files_added": {"new/f.m"},
+            "folders_added": {"new/"},
+            "sidecars_added": {"tools/more.md"},
+        },
+    ),
+    (
+        "removed (CH-INCR-03)",
+        _remove,
+        {"files_removed": {"tools/2bad.m"}, "sidecars_removed": {"tools/notes.md"}},
+    ),
+    (
+        "retyped",
+        _retype,
+        {"files_changed": {"gadgets/g.toy"}, "files_retyped": {"gadgets/g.toy"}},
+    ),
+    ("a sidecar doc edited", _edit_sidecar, {"sidecars_changed": {"tools/notes.md"}}),
+    # CH-INCR-05, E2E-F6: the sidecar doc is none any more.
+    (
+        "a conf.py beside a sidecar doc",
+        _conf,
+        {"sidecars_removed": {"tools/notes.md"}},
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("change", "fields"), [row[1:] for row in CHANGES], ids=[row[0] for row in CHANGES]
+)
+def test_changes(project, change, fields):
+    if change is not None:
+        change(project.root)
+    current = project.again(project.index)
+    found = changes(project.index, current)
+    assert found == Changes(
+        **{name: frozenset(map(ref, v)) for name, v in fields.items()}
+    )
+    lookups = set(fields) - {"files_changed", "sidecars_changed"}
+    assert found.affects_lookups is bool(lookups)
+
+
+def test_a_file_that_became_readable_is_retyped(project):
+    project.toy.locked.clear()
+    current = project.again(project.index)
+    locked = ref("gadgets/locked.toy")
+    assert current.files[locked].object_type == GADGET.name
+    assert not current.files[locked].unreadable
+    found = changes(project.index, current)
+    assert found == Changes(files_retyped=frozenset({locked}))
+    assert found.affects_lookups
+
+
+def test_changes_from_none_or_another_root_add_everything(project, tmp_path):
+    index = project.index
+    everything = Changes(
+        files_added=frozenset(index.files),
+        folders_added=frozenset(index.folders),
+        sidecars_added=frozenset(index.sidecars),
+    )
+    assert changes(None, index) == everything
+    other = build(settings_of(tmp_path / "missing"), project.file_types)
+    assert changes(other, index) == everything
+    assert changes(index, other) == Changes(
+        files_removed=everything.files_added,
+        folders_removed=everything.folders_added,
+        sidecars_removed=everything.sidecars_added,
+    )
+    assert everything.affects_lookups
+    assert not Changes().affects_lookups

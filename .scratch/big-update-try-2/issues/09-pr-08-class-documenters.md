@@ -49,12 +49,15 @@ Status: ready-for-agent
 
 - [CHF-18](../../characterization/issues/18-anchors-duplicate-on-one-page.md): An object described twice on one page gives no mat.duplicate
 - [CHF-24](../../characterization/issues/24-fault-classdef-syntax-errors.md): Syntax errors in a classdef are documented silently or lose the help
+- [CHF-28](../../characterization/issues/28-help-block-between-properties.md): One comment block between two properties documents both
 - [FT1-R9](../../characterization/issues/FT1-R9-autoclass-of-function-crashes.md): mat:autoclass of a function with "See also" and auto-linking stops the build
 
 **Open issues it touches** (the spec keeps the pinned behaviour or states its choice, and gives a recommendation):
 
 - [CHF-19](../../characterization/issues/19-anchors-method-and-file-share-reference.md): A method and a file can share one path reference
-- [CHF-28](../../characterization/issues/28-help-block-between-properties.md): One comment block between two properties documents both
+
+**Kept as pinned (`wontfix`):**
+
 - [CHF-31](../../characterization/issues/31-help-method-file-lead-block.md): A method file takes the help block before its function line
 
 **Acceptance criteria:**
