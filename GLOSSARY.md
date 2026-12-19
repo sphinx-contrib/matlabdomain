@@ -132,6 +132,9 @@ The one documented **object** for a **namespace**, covering all of its **namespa
 **Chosen description**:
 Of the pages that describe one **object**, the description that links, the inventory and the folder index use. Describing an object on two pages gives `mat.duplicate`.
 
+**Parse-stage warning**:
+A warning that a file type or `objects` gives while it parses a file, as opposed to a warning of the index stage. It is reported in every build while a page holds the file as rendered.
+
 ### Documentation output
 
 **Anchor**:
@@ -143,6 +146,12 @@ _Avoid_: permalink
 
 **Chooser page**:
 The page at an **ambiguous name**'s **stable address**, listing every **object** that has the name.
+
+**Page records**:
+What the package keeps of each page between builds: the **objects** it describes, the files it rendered, and whether it looked a name up or links to objects. From them it says which pages to read again and which to write again.
+
+**In step**:
+An output (one builder writing into one folder) is in step with the doctrees when no page was read or removed since it last wrote. One that is not writes every page.
 
 **API page**:
 A page that `scmd apidoc` writes from the **project**, as opposed to one a person writes.
