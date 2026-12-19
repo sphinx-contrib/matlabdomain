@@ -43,3 +43,4 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-19: work is on the branch `1.0-pr-03-page-records`, from `1.0-pr-02-objects`. The agent review of PR 2 (#384) had no thread yet when this PR started (its user pass found nothing, its contract pass was running), so [lessons.md](../loop/lessons.md) gets no line from it. It gets the three of PR 1 (#381), whose threads came after PR 2 started.
+- 2026-12-19: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/385, from `1.0-pr-03-page-records` into `1.0-pr-02-objects`.
