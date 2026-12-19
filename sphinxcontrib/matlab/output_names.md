@@ -10,7 +10,7 @@ The module hides those rules. `domain` links to **chooser pages**, `html_output`
 
 Layer 2.
 
-- Imports: `naming`; also the standard library (`urllib.parse`, `collections.abc`, `dataclasses`).
+- Imports: `naming`; also the standard library (`hashlib`, `urllib.parse`, `collections.abc`, `dataclasses`).
 - Imports no Sphinx and no docutils.
 - Called by: `domain`, `external`, `html_output`, `apidoc.pages`.
 - Calls at run time: nothing that is passed in.
@@ -97,7 +97,7 @@ def namespace_page_names(
 ) -> dict[str | None, str]: ...
 ```
 
-The names of the pages of namespace grouping, all at the top of the output folder. `None` is the **global namespace**; its page is `global`, which no namespace can be called. A **namespace** `a.b` is that name escaped as one segment: `a.b`. Then, in this order: names that are equal in lower case each get every upper-case ASCII letter escaped, as in rule 6; a name gets its first character escaped when, in lower case, `tocfile` is the name or the name, `-` and a number, or the name is in `taken`. `taken` holds the lower-case names of other pages at the top, the pages of single files. With `tocfile = "global"`, the global namespace's page is `~67lobal`; with `tocfile = "global-2"` it is `~67lobal` too, so the pages of a split global namespace are `~67lobal` and `~67lobal-2`, and `global-2` is the root page alone. The rule does not look at the page size, so a name stays the same when a namespace grows to a second page.
+The names of the pages of namespace grouping, all at the top of the output folder. `None` is the **global namespace**; its page is `global`, which no namespace can be called. A **namespace** `a.b` is that name escaped as one segment: `a.b`. Then, in this order: names that are equal in lower case each get every upper-case ASCII letter escaped, as in rule 6; a name gets its first character escaped when, in lower case, `tocfile` is the name or the name, `-` and a number, or the name is in `taken`. Last, rule 8 shortens a name longer than 180 characters, the names being siblings. `taken` holds the lower-case names of other pages at the top, the pages of single files. With `tocfile = "global"`, the global namespace's page is `~67lobal`; with `tocfile = "global-2"` it is `~67lobal` too, so the pages of a split global namespace are `~67lobal` and `~67lobal-2`, and `global-2` is the root page alone. The rule does not look at the page size, so a name stays the same when a namespace grows to a second page.
 
 ```python
 def ranged_page_name(name: str, number: int) -> str: ...

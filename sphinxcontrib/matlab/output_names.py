@@ -7,8 +7,9 @@ of rules for names that would collide in a folder. It is pure: it reads no
 file and gives the same names on every system.
 """
 
+import hashlib
 import urllib.parse
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
 from sphinxcontrib.matlab.naming import ROOT, PathReference
@@ -22,6 +23,10 @@ _DEVICES = frozenset(
     | {f"{name}{digit}" for name in ("COM", "LPT") for digit in range(10)}
 )
 _ESCAPE_LENGTH = 3  # "~XX"
+_LONGEST = 180  # the longest segment that rule 8 leaves as it is
+_KEPT = 160  # the characters that rule 8 keeps of a longer one
+_SHORT_DIGITS = 16  # the hex digits of a shortened segment's hash
+_FULL_DIGITS = 64  # ... where 16 would leave it equal to a sibling
 _FOLDER = "folder"
 _PAGE = "page"
 _OWN_PAGE = "index"
@@ -46,10 +51,19 @@ def _escape_first(name: str) -> str:
     return _escape_char(name[0]) + name[1:]
 
 
-def _escape_segment(segment: str) -> str:
-    """Return a segment escaped by steps 1 to 3 of the rules."""
+def _is_device(name: str) -> bool:
+    """Return whether a name up to its first ``.`` is a Windows device name."""
+    return name.partition(".")[0].upper() in _DEVICES
+
+
+def _escape_segment(segment: str, suffix: str = "") -> str:
+    """Return a segment escaped by steps 1 to 3 of the rules.
+
+    Step 2 tests the segment alone and with ``suffix``, the suffix of its
+    file, after it, since a suffix without a ``.`` joins the segment.
+    """
     name = "".join(char if char in _SAFE else _escape_char(char) for char in segment)
-    if name.partition(".")[0].upper() in _DEVICES:
+    if _is_device(name) or _is_device(name + suffix):
         name = _escape_first(name)
     if name.endswith("."):
         name = name[:-1] + _escape_char(".")
@@ -72,6 +86,60 @@ def _escape_upper(name: str) -> str:
         parts.append(_escape_char(char) if "A" <= char <= "Z" else char)
         start += 1
     return "".join(parts)
+
+
+def _is_page_or_split(name: str, page: str) -> bool:
+    """Return whether ``name`` is ``page`` or ``page``, ``-`` and a number."""
+    head, dash, number = name.rpartition("-")
+    return name == page or (
+        bool(dash) and head == page and number.isascii() and number.isdigit()
+    )
+
+
+def _cut(name: str, digits: int) -> str:
+    """Return a long name shortened by rule 8, with ``digits`` of its hash.
+
+    It keeps the first 160 characters, or 158 or 159 where the 160th would
+    end inside an escape ``~XX``. Every ``~`` that rules 1 to 7 write starts
+    an escape, so a ``~`` at either place starts the escape that would be
+    split.
+    """
+    split = name.find("~", _KEPT - _ESCAPE_LENGTH + 1, _KEPT)
+    kept = name[: _KEPT if split < 0 else split]
+    digest = hashlib.sha256(name.encode("utf-8")).hexdigest().upper()
+    return f"{kept}~~{digest[:digits]}"
+
+
+def _shortened(names: Sequence[str], suffixes: Sequence[str]) -> list[str]:
+    """Return the names of one folder with rule 8 applied to the long ones.
+
+    Parameters
+    ----------
+    names : sequence of str
+        The siblings' names as rules 1 to 7 left them.
+    suffixes : sequence of str
+        The suffix of each sibling's file-system name, ``""`` for a folder.
+
+    Returns
+    -------
+    list of str
+        The names in the same order. A long one gets 16 hex digits of its
+        hash, or all 64 where its file-system name would still equal another
+        in lower case.
+    """
+    short = [
+        _cut(name, _SHORT_DIGITS) if len(name) > _LONGEST else name for name in names
+    ]
+    count: dict[str, int] = {}
+    for name, suffix in zip(short, suffixes, strict=True):
+        lower = (name + suffix).lower()
+        count[lower] = count.get(lower, 0) + 1
+    return [
+        _cut(name, _FULL_DIGITS)
+        if len(name) > _LONGEST and count[(cut + suffix).lower()] > 1
+        else cut
+        for name, cut, suffix in zip(names, short, suffixes, strict=True)
+    ]
 
 
 # --- The sibling rules ------------------------------------------------------
@@ -127,7 +195,7 @@ def _entry(reference: PathReference) -> _Entry:
 def _sibling_names(
     kids: Collection[_Key], suffix: str, own: str
 ) -> tuple[dict[_Key, str], list[list[_Key]]]:
-    """Name the siblings of one output folder by rules 1 to 7.
+    """Name the siblings of one output folder by rules 1 to 8.
 
     Parameters
     ----------
@@ -136,7 +204,7 @@ def _sibling_names(
     suffix : str
         The suffix of a page's file.
     own : str
-        The file of the folder's own page.
+        The name of the folder's own page, without the suffix.
 
     Returns
     -------
@@ -145,10 +213,11 @@ def _sibling_names(
     """
     names: dict[_Key, str] = {}
     for kind, segment in kids:
+        if kind == _PAGE:
+            names[kind, segment] = _escape_segment(segment, suffix)
+            continue
         name = _escape_segment(segment)
-        if kind == _FOLDER and name.startswith("_"):
-            name = _escape_first(name)
-        names[kind, segment] = name
+        names[kind, segment] = _escape_first(name) if name.startswith("_") else name
 
     def file_name(key: _Key) -> str:
         return names[key] + suffix if key[0] == _PAGE else names[key]
@@ -159,10 +228,12 @@ def _sibling_names(
         page = page_files.get(names[key]) if key[0] == _FOLDER else None
         if page is not None:
             groups.append([key, page])
-            base, _, last = names[key].rpartition(".")
-            names[key] = f"{base}{_escape_char('.')}{last}"
+            base, dot, last = names[key].rpartition(".")
+            names[key] = (
+                f"{base}{_escape_char('.')}{last}" if dot else _escape_first(last)
+            )
 
-    own_lower = own.lower()
+    own_lower = (own + suffix).lower()
     by_lower: dict[str, list[_Key]] = {}
     for key in names:
         by_lower.setdefault(file_name(key).lower(), []).append(key)
@@ -171,10 +242,19 @@ def _sibling_names(
             for key in keys:
                 names[key] = _escape_upper(names[key])
             groups.append(keys)
+    suffix_lower = suffix.lower()
     for key in names:
-        if file_name(key).lower() == own_lower:
+        lower = file_name(key).lower()
+        page = lower[: len(lower) - len(suffix_lower)]
+        if lower.endswith(suffix_lower) and _is_page_or_split(page, own.lower()):
             names[key] = _escape_first(names[key])
-    return names, groups
+
+    keys = list(names)
+    short = _shortened(
+        [names[key] for key in keys],
+        [suffix if key[0] == _PAGE else "" for key in keys],
+    )
+    return dict(zip(keys, short, strict=True)), groups
 
 
 class _Tree:
@@ -194,7 +274,7 @@ class _Tree:
         self._names: dict[tuple[tuple[str, ...], str, str], str] = {}
         groups: list[tuple[tuple[str, ...], set[str]]] = []
         for parent, siblings in kids.items():
-            own = (top_page if not parent else _OWN_PAGE) + suffix
+            own = top_page if not parent else _OWN_PAGE
             names, found = _sibling_names(siblings, suffix, own)
             self._names.update({(parent, *key): name for key, name in names.items()})
             groups.extend(
@@ -286,7 +366,7 @@ def api_page_names(
     tree = _Tree(entries.values(), ".rst", tocfile)
     names = {reference: tree.path(entry) for reference, entry in entries.items()}
     if root is not None:
-        is_root = tocfile.lower() == _ROOT_PAGE
+        is_root = _is_page_or_split(tocfile.lower(), _ROOT_PAGE)
         names[ROOT] = _escape_first(_ROOT_PAGE) if is_root else _ROOT_PAGE
     return PageNames(names, tree.collisions)
 
@@ -312,7 +392,8 @@ def namespace_page_names(
     -------
     dict of str or None to str
         The name of each namespace's page: ``global`` for the global
-        namespace, ``a.b`` for the namespace ``a.b``.
+        namespace, ``a.b`` for the namespace ``a.b``. A name longer than
+        180 characters is shortened by rule 8.
     """
     escaped = {
         namespace: _GLOBAL_PAGE if namespace is None else _escape_segment(namespace)
@@ -321,15 +402,21 @@ def namespace_page_names(
     by_lower: dict[str, list[str | None]] = {}
     for namespace, name in escaped.items():
         by_lower.setdefault(name.lower(), []).append(namespace)
-    reserved = {tocfile.lower(), *(name.lower() for name in taken)}
+    reserved = {name.lower() for name in taken}
+    toc = tocfile.lower()
     names = {}
     for group in by_lower.values():
         for namespace in group:
             name = escaped[namespace]
             if len(group) > 1:
                 name = _escape_upper(name)
-            names[namespace] = _escape_first(name) if name.lower() in reserved else name
-    return names
+            lower = name.lower()
+            if lower in reserved or _is_page_or_split(toc, lower):
+                name = _escape_first(name)
+            names[namespace] = name
+    keys = list(names)
+    short = _shortened([names[key] for key in keys], [""] * len(keys))
+    return dict(zip(keys, short, strict=True))
 
 
 def ranged_page_name(name: str, number: int) -> str:
@@ -353,65 +440,78 @@ def ranged_page_name(name: str, number: int) -> str:
 # --- Stable addresses -------------------------------------------------------
 
 
-def ref_addresses(references: Iterable[PathReference]) -> dict[PathReference, str]:
-    """Return the address file of each reference, below the HTML output.
+def ref_addresses(
+    references: Iterable[PathReference], *, suffix: str
+) -> dict[PathReference, str]:
+    """Return the address of each reference, below the HTML output.
 
     Parameters
     ----------
     references : iterable of PathReference
         Every reference of the build that gets an address; every caller passes
         the same set.
+    suffix : str
+        The suffix of an address file, the builder's ``out_suffix``. The
+        sibling rules compare file names, so it is an input though it is not
+        in the result.
 
     Returns
     -------
     dict of PathReference to str
-        ``mat/ref/<folders>/<last segment>.html``; a folder's is
-        ``mat/ref/<folders>/index.html``.
+        ``mat/ref/<folders>/<last segment>``; a folder's is
+        ``mat/ref/<folders>/index``. Its file is the address and ``suffix``.
     """
     entries = {reference: _entry(reference) for reference in references}
-    tree = _Tree(entries.values(), ".html", _OWN_PAGE)
+    tree = _Tree(entries.values(), suffix, _OWN_PAGE)
     return {
-        reference: f"{STABLE_FOLDER}/ref/{tree.path(entry)}.html"
+        reference: f"{STABLE_FOLDER}/ref/{tree.path(entry)}"
         for reference, entry in entries.items()
     }
 
 
-def name_addresses(names: Iterable[str]) -> dict[str, str]:
-    """Return the address file of each MATLAB name, below the HTML output.
+def name_addresses(names: Iterable[str], *, suffix: str) -> dict[str, str]:
+    """Return the address of each MATLAB name, below the HTML output.
 
     Parameters
     ----------
     names : iterable of str
         Every MATLAB name of the build that gets an address; every caller
         passes the same set.
+    suffix : str
+        The suffix of an address file, the builder's ``out_suffix``.
 
     Returns
     -------
     dict of str to str
-        ``mat/name/<name>.html``, the name escaped as one segment.
+        ``mat/name/<name>``, the name escaped as one segment. Its file is the
+        address and ``suffix``.
     """
     entries = {name: _Entry((), name) for name in names}
-    tree = _Tree(entries.values(), ".html", _OWN_PAGE)
+    tree = _Tree(entries.values(), suffix, _OWN_PAGE)
     return {
-        name: f"{STABLE_FOLDER}/name/{tree.path(entry)}.html"
+        name: f"{STABLE_FOLDER}/name/{tree.path(entry)}"
         for name, entry in entries.items()
     }
 
 
-def address_uri(address: str) -> str:
-    """Return an address as a relative URL: ``+`` and ``@`` are quoted.
+def address_uri(address: str, *, link_suffix: str) -> str:
+    """Return an address as a relative URL, as Sphinx builds a page's.
 
     Parameters
     ----------
     address : str
         An address of `ref_addresses` or `name_addresses`.
+    link_suffix : str
+        The builder's ``link_suffix``, which ``html_link_suffix`` sets; it
+        is not quoted.
 
     Returns
     -------
     str
-        ``urllib.parse.quote(address)``.
+        ``urllib.parse.quote(address) + link_suffix``: of the characters an
+        address can hold, only ``+`` and ``@`` change.
     """
-    return urllib.parse.quote(address)
+    return urllib.parse.quote(address) + link_suffix
 
 
 def is_name_address(uri: str) -> bool:

@@ -1,5 +1,6 @@
 """``output_names``: the tables and invariants of its spec, ``output_names.md``."""
 
+import hashlib
 import random
 import re
 
@@ -92,7 +93,118 @@ def pages(texts, sidecars=(), **options):
     ],
 )
 def test_a_segment_is_escaped(segment, escaped):
-    assert name_addresses([segment]) == {segment: f"mat/name/{escaped}.html"}
+    assert name_addresses([segment], suffix=".html") == {segment: f"mat/name/{escaped}"}
+
+
+@pytest.mark.parametrize(
+    ("segment", "suffix", "escaped"),
+    [
+        # The last segment of an address is tested alone and with the suffix.
+        ("nu", "l", "~6Eu"),
+        ("nu", ".html", "nu"),
+        ("co", "n", "~63o"),
+        ("NUL", "_x", "~4EUL"),
+        ("NUL", ".html", "~4EUL"),
+        ("NUL", "", "~4EUL"),
+    ],
+)
+def test_a_device_name_is_tested_with_the_suffix(segment, suffix, escaped):
+    assert name_addresses([segment], suffix=suffix) == {segment: f"mat/name/{escaped}"}
+    reference = file_in(f"a/{segment}")
+    assert ref_addresses([reference], suffix=suffix) == {
+        reference: f"mat/ref/a/{escaped}"
+    }
+
+
+def shortened(kept: str, whole: str, digits: int = 16) -> str:
+    """Return ``kept``, ``~~`` and the first hex digits of the hash of ``whole``."""
+    digest = hashlib.sha256(whole.encode("utf-8")).hexdigest().upper()
+    return f"{kept}~~{digest[:digits]}"
+
+
+CJK = "\u6f22" * 30  # each is 3 bytes in UTF-8, so 9 characters escaped
+LONG_NAME = "n" * 2048
+LONG_KEY = "k" * 2048
+
+# Rule 8. Each row: the references, the MATLAB names, and the addresses of
+# both with the suffix `.html`.
+LONG = [
+    pytest.param(
+        [file_in("a" * 180)], [], {"a" * 180: "mat/ref/" + "a" * 180}, id="180"
+    ),
+    pytest.param(
+        [file_in("a" * 181)],
+        [],
+        {"a" * 181: "mat/ref/" + shortened("a" * 160, "a" * 181)},
+        id="181",
+    ),
+    pytest.param(
+        [file_in("ab" + "\xe9" * 60)],
+        [],
+        {
+            "ab" + "\xe9" * 60: "mat/ref/"
+            + shortened("ab" + "~C3~A9" * 26, "ab" + "~C3~A9" * 60)
+        },
+        id="cut-at-158",
+    ),
+    pytest.param(
+        [file_in("\xe9" * 60)],
+        [],
+        {"\xe9" * 60: "mat/ref/" + shortened("~C3~A9" * 26 + "~C3", "~C3~A9" * 60)},
+        id="cut-at-159",
+    ),
+    pytest.param(
+        [],
+        ["\xe9" * 50 + ".m"],
+        {"\xe9" * 50 + ".m": "mat/name/" + "~C3~A9" * 26 + "~C3~~B75E63AE74B069C2"},
+        id="the-example",
+    ),
+    pytest.param(
+        [],
+        [LONG_NAME],
+        {LONG_NAME: "mat/name/" + shortened("n" * 160, LONG_NAME)},
+        id="matlab-name",
+    ),
+    pytest.param(
+        [file_in("Cls.m").with_member(LONG_KEY, ".")],
+        [],
+        {
+            f"Cls.m.{LONG_KEY}": "mat/ref/"
+            + shortened(f"Cls.m.{LONG_KEY}"[:160], f"Cls.m.{LONG_KEY}")
+        },
+        id="member-key",
+    ),
+    pytest.param(
+        [ROOT.with_folder(CJK)],
+        [],
+        {
+            f"{CJK}/": "mat/ref/"
+            + shortened("~E6~BC~A2" * 17 + "~E6~BC", "~E6~BC~A2" * 30)
+            + "/index"
+        },
+        id="cjk-folder",
+    ),
+    pytest.param(
+        [],
+        ["Ab" * 50, "aB" * 50],
+        {
+            "Ab" * 50: "mat/name/" + shortened(("~41b" * 50)[:160], "~41b" * 50),
+            "aB" * 50: "mat/name/" + shortened(("a~42" * 50)[:160], "a~42" * 50),
+        },
+        id="lengthened-by-rule-6",
+    ),
+]
+
+
+@pytest.mark.parametrize(("references", "names", "expected"), LONG)
+def test_a_long_segment_is_shortened(references, names, expected):
+    addresses = {
+        **ref_addresses(references, suffix=".html"),
+        **name_addresses(names, suffix=".html"),
+    }
+    assert {str(key): address for key, address in addresses.items()} == expected
+    segments = [part for address in addresses.values() for part in address.split("/")]
+    assert max(len(segment) for segment in segments) <= 180
 
 
 # --- API pages --------------------------------------------------------------
@@ -240,6 +352,30 @@ SIBLINGS = [
         id="root-beside-a-tocfile-root",
     ),
     pytest.param(
+        ["./"],
+        [],
+        {"tocfile": "root-2"},
+        {"./": "~72oot"},
+        [],
+        id="root-beside-a-split-tocfile-root",
+    ),
+    pytest.param(
+        ["./"], [], {"tocfile": "api-2"}, {"./": "root"}, [], id="root-beside-api-2"
+    ),
+    pytest.param(
+        ["index-2.rst/", "a/index-12.rst/", "a/index-x.rst/", "index-.rst/"],
+        [],
+        {},
+        {
+            "index-2.rst/": "~69ndex-2.rst/index",
+            "a/index-12.rst/": "a/~69ndex-12.rst/index",
+            "a/index-x.rst/": "a/index-x.rst/index",
+            "index-.rst/": "index-.rst/index",
+        },
+        [],
+        id="rule-7-split-own-page",
+    ),
+    pytest.param(
         ["./", "a/", "b/x.m"],
         [],
         {"tocfile": "contents"},
@@ -307,6 +443,28 @@ def test_a_name_changes_only_when_it_or_a_folder_of_it_collides():
         ),
         pytest.param([None], {"tocfile": "global"}, {None: "~67lobal"}, id="tocfile"),
         pytest.param(
+            [None, "a"],
+            {"tocfile": "global-2"},
+            {None: "~67lobal", "a": "a"},
+            id="tocfile-split",
+        ),
+        pytest.param(
+            [None], {"tocfile": "GLOBAL-2"}, {None: "~67lobal"}, id="tocfile-split-case"
+        ),
+        pytest.param(
+            [None], {"tocfile": "api-2"}, {None: "global"}, id="tocfile-api-2"
+        ),
+        pytest.param(
+            ["n" * 200],
+            {},
+            {
+                "n" * 200: "n" * 160
+                + "~~"
+                + hashlib.sha256(b"n" * 200).hexdigest()[:16].upper()
+            },
+            id="long",
+        ),
+        pytest.param(
             ["Shapes", "shapes", "Other"],
             {},
             {"Shapes": "~53hapes", "shapes": "shapes", "Other": "Other"},
@@ -356,26 +514,26 @@ def test_a_ranged_page_name(name, number, expected):
 # --- Stable addresses -------------------------------------------------------
 
 ADDRESSES = [
-    (ref("tools/"), "mat/ref/tools/index.html"),
-    (ref("+shapes"), "mat/ref/+shapes.html"),
-    (ref("+shapes/"), "mat/ref/+shapes/index.html"),
-    (ref("+shapes/Circle.m"), "mat/ref/+shapes/Circle.m.html"),
-    (ref("+shapes/Circle.m.area"), "mat/ref/+shapes/Circle.m.area.html"),
-    (ref("+a/+b"), "mat/ref/+a/+b.html"),
-    (ref("my folder/spaced.m"), "mat/ref/my~20folder/spaced.m.html"),
-    (ref("données/"), "mat/ref/donn~C3~A9es/index.html"),
-    (file_in("café.m"), "mat/ref/caf~C3~A9.m.html"),
-    (file_in("Manual"), "mat/ref/~4Danual.html"),
-    (file_in("manual"), "mat/ref/manual.html"),
-    (ref("lib.slx/Group/Gain"), "mat/ref/lib.slx~2FGroup~2FGain.html"),
-    (ROOT, "mat/ref/index.html"),
-    (file_in("index"), "mat/ref/~69ndex.html"),
-    (ref("_util/x.m"), "mat/ref/~5Futil/x.m.html"),
+    (ref("tools/"), "mat/ref/tools/index"),
+    (ref("+shapes"), "mat/ref/+shapes"),
+    (ref("+shapes/"), "mat/ref/+shapes/index"),
+    (ref("+shapes/Circle.m"), "mat/ref/+shapes/Circle.m"),
+    (ref("+shapes/Circle.m.area"), "mat/ref/+shapes/Circle.m.area"),
+    (ref("+a/+b"), "mat/ref/+a/+b"),
+    (ref("my folder/spaced.m"), "mat/ref/my~20folder/spaced.m"),
+    (ref("données/"), "mat/ref/donn~C3~A9es/index"),
+    (file_in("café.m"), "mat/ref/caf~C3~A9.m"),
+    (file_in("Manual"), "mat/ref/~4Danual"),
+    (file_in("manual"), "mat/ref/manual"),
+    (ref("lib.slx/Group/Gain"), "mat/ref/lib.slx~2FGroup~2FGain"),
+    (ROOT, "mat/ref/index"),
+    (file_in("index"), "mat/ref/~69ndex"),
+    (ref("_util/x.m"), "mat/ref/~5Futil/x.m"),
 ]
 
 
 def test_the_addresses_of_references():
-    addresses = ref_addresses([reference for reference, _ in ADDRESSES])
+    addresses = ref_addresses([reference for reference, _ in ADDRESSES], suffix=".html")
     assert addresses == dict(ADDRESSES)
 
 
@@ -384,40 +542,98 @@ def test_a_method_and_a_file_with_one_text_get_one_address():
     method = file_in("Odd.m").with_member("m", ".")
     file = file_in("Odd.m.m")
     assert method != file
-    assert ref_addresses([method, file]) == {
-        method: "mat/ref/Odd.m.m.html",
-        file: "mat/ref/Odd.m.m.html",
+    assert ref_addresses([method, file], suffix=".html") == {
+        method: "mat/ref/Odd.m.m",
+        file: "mat/ref/Odd.m.m",
     }
+
+
+# One set of references with each suffix: the sibling rules compare files.
+SUFFIX_SET = ["x", "x.htm/", "x.html/", "+shapes", "+shapes/Circle.m"]
+
+
+@pytest.mark.parametrize(
+    ("suffix", "expected"),
+    [
+        (
+            ".html",
+            [
+                "mat/ref/x",
+                "mat/ref/x.htm/index",
+                "mat/ref/x~2Ehtml/index",
+                "mat/ref/+shapes",
+                "mat/ref/+shapes/Circle.m",
+            ],
+        ),
+        (
+            ".htm",
+            [
+                "mat/ref/x",
+                "mat/ref/x~2Ehtm/index",
+                "mat/ref/x.html/index",
+                "mat/ref/+shapes",
+                "mat/ref/+shapes/Circle.m",
+            ],
+        ),
+        (
+            "",
+            [
+                "mat/ref/x",
+                "mat/ref/x.htm/index",
+                "mat/ref/x.html/index",
+                "mat/ref/+shapes",
+                "mat/ref/~2Bshapes/Circle.m",
+            ],
+        ),
+        (
+            "_x",
+            [
+                "mat/ref/x",
+                "mat/ref/x.htm/index",
+                "mat/ref/x.html/index",
+                "mat/ref/+shapes",
+                "mat/ref/+shapes/Circle.m",
+            ],
+        ),
+    ],
+)
+def test_the_suffix_takes_part_in_the_sibling_rules(suffix, expected):
+    references = [file_in("x"), *(ref(text) for text in SUFFIX_SET[1:])]
+    assert list(ref_addresses(references, suffix=suffix).values()) == expected
 
 
 @pytest.mark.parametrize(
     ("names", "expected"),
     [
-        (["shapes.Circle.area"], ["mat/name/shapes.Circle.area.html"]),
-        (["helper"], ["mat/name/helper.html"]),
-        (["index"], ["mat/name/~69ndex.html"]),
-        (["Index"], ["mat/name/~49ndex.html"]),
+        (["shapes.Circle.area"], ["mat/name/shapes.Circle.area"]),
+        (["helper"], ["mat/name/helper"]),
+        (["index"], ["mat/name/~69ndex"]),
+        (["Index"], ["mat/name/~49ndex"]),
+        (["index-3"], ["mat/name/~69ndex-3"]),
         (
             ["Foo", "foo", "bar"],
-            ["mat/name/~46oo.html", "mat/name/foo.html", "mat/name/bar.html"],
+            ["mat/name/~46oo", "mat/name/foo", "mat/name/bar"],
         ),
     ],
 )
 def test_the_addresses_of_names(names, expected):
-    assert name_addresses(names) == dict(zip(names, expected, strict=True))
+    addresses = name_addresses(names, suffix=".html")
+    assert addresses == dict(zip(names, expected, strict=True))
     assert all(address.startswith(f"{STABLE_FOLDER}/name/") for address in expected)
 
 
 @pytest.mark.parametrize(
-    ("address", "uri"),
+    ("address", "link_suffix", "uri"),
     [
-        ("mat/ref/+shapes/Circle.m.html", "mat/ref/%2Bshapes/Circle.m.html"),
-        ("mat/ref/@Box/index.html", "mat/ref/%40Box/index.html"),
-        ("mat/ref/my~20folder/a_b-c.d.html", "mat/ref/my~20folder/a_b-c.d.html"),
+        ("mat/ref/+shapes/Circle.m", ".html", "mat/ref/%2Bshapes/Circle.m.html"),
+        ("mat/ref/@Box/index", ".html", "mat/ref/%40Box/index.html"),
+        ("mat/ref/my~20folder/a_b-c.d", ".html", "mat/ref/my~20folder/a_b-c.d.html"),
+        ("mat/name/helper", "", "mat/name/helper"),
+        ("mat/ref/+shapes", "?v=2", "mat/ref/%2Bshapes?v=2"),
     ],
 )
-def test_the_uri_of_an_address(address, uri):
-    assert address_uri(address) == uri
+def test_the_uri_of_an_address(address, link_suffix, uri):
+    assert address_uri(address, link_suffix=link_suffix) == uri
 
 
 @pytest.mark.parametrize(
@@ -439,6 +655,9 @@ def test_a_name_address_is_recognized(uri, expected):
 # --- The invariants, over random references ---------------------------------
 
 TOKENS = ["a", "A", "b", "B", "_", ".", "~", " ", "é", "aux", "Aux", "index", "x.rst"]
+# Long tokens, which rule 8 shortens: escaped, or with rule 6, they pass 180.
+TOKENS += ["é" * 25, "Q" * 70, "q" * 70, "-2"]
+SUFFIXES = [".html", ".htm", "", "_x"]
 NAME_CHARACTERS = re.compile(r"[A-Za-z0-9_.+@~/-]*")
 
 
@@ -477,6 +696,7 @@ def check_invariants(names: dict, suffix: str, own: str, top: str = "index"):
     texts: dict[str, str] = {}
     for reference, name in names.items():
         assert NAME_CHARACTERS.fullmatch(name), name
+        assert max(len(segment) for segment in name.split("/")) <= 226, name
         assert texts.setdefault(name, str(reference)) == str(reference)
     files = {name + suffix for name in names.values()}
     folders = {name.rpartition("/")[0] for name in names.values()} - {""}
@@ -507,29 +727,27 @@ def test_the_invariants_of_api_page_names(seed):
 def test_the_invariants_of_ref_addresses(seed):
     rng = random.Random(seed)
     references = random_references(rng, members=True)
-    addresses = ref_addresses(references)
+    suffix = SUFFIXES[seed % len(SUFFIXES)]
+    addresses = ref_addresses(references, suffix=suffix)
     assert set(addresses) == set(references)
     prefix = "mat/ref/"
     assert all(address.startswith(prefix) for address in addresses.values())
-    names = {
-        key: address.removeprefix(prefix).removesuffix(".html")
-        for key, address in addresses.items()
-    }
-    check_invariants(names, ".html", "index")
+    names = {key: address.removeprefix(prefix) for key, address in addresses.items()}
+    check_invariants(names, suffix, "index")
     rng.shuffle(references)
-    assert ref_addresses(references) == addresses
+    assert ref_addresses(references, suffix=suffix) == addresses
 
 
 @pytest.mark.parametrize("seed", range(10))
 def test_the_invariants_of_name_addresses(seed):
     rng = random.Random(seed)
     matlab_names = [random_name(rng) for _ in range(rng.randint(1, 30))]
-    addresses = name_addresses(matlab_names)
+    suffix = SUFFIXES[seed % len(SUFFIXES)]
+    addresses = name_addresses(matlab_names, suffix=suffix)
     assert set(addresses) == set(matlab_names)
     names = {
-        name: address.removeprefix("mat/name/").removesuffix(".html")
-        for name, address in addresses.items()
+        name: address.removeprefix("mat/name/") for name, address in addresses.items()
     }
-    check_invariants(names, ".html", "index")
+    check_invariants(names, suffix, "index")
     rng.shuffle(matlab_names)
-    assert name_addresses(matlab_names) == addresses
+    assert name_addresses(matlab_names, suffix=suffix) == addresses
