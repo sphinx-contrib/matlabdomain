@@ -175,6 +175,9 @@ def _link_fields(described: Iterable[Described]) -> list[tuple[object, ...]]:
             description.object_type,
             description.matlab_name,
             description.title,
+            description.synopsis,
+            description.platform,
+            description.deprecated,
         )
         for description in described
     ]

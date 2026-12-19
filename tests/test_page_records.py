@@ -854,8 +854,9 @@ def test_an_output_not_in_step_writes_every_page():
 def test_an_output_in_step_writes_nothing_when_no_link_can_change():
     records = written()
     before = records.described_objects()
-    records.note_described(replace(described("f.m", "a"), synopsis="Changed."))
-    assert records.pages_to_write(HTML, ["a", "b", "c"], before, changed=False) == set()
+    records.purge("a")
+    records.note_described(described("f.m", "a", line=7))
+    assert records.pages_to_write(HTML, ["a", "b", "c"], before, changed=True) == set()
     assert records.in_step == {HTML}
 
 
@@ -868,6 +869,9 @@ def test_an_output_in_step_writes_nothing_when_no_link_can_change():
         pytest.param(lambda d: replace(d, object_type=CLASS.name), id="object-type"),
         pytest.param(lambda d: replace(d, matlab_name="other"), id="matlab-name"),
         pytest.param(lambda d: replace(d, title="Other"), id="title"),
+        pytest.param(lambda d: replace(d, synopsis="New."), id="synopsis"),
+        pytest.param(lambda d: replace(d, platform="Windows"), id="platform"),
+        pytest.param(lambda d: replace(d, deprecated=True), id="deprecated"),
     ],
 )
 def test_an_output_in_step_writes_the_linking_pages_when_a_link_can_change(change):

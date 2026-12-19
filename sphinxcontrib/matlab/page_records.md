@@ -98,7 +98,7 @@ class PageRecords:
 - `object_type`: the name of its **object type** (`ObjectType.name`), never the `ObjectType`, so the data loads without a file type's module.
 - `page`, `anchor`: the page and the id on it that a link goes to. The caller gives the anchor: `naming.anchor(reference)` for an object, the id of its section for a sidecar doc.
 - `path`, `line`: where the description is written: the absolute path of the file (the page's source, a file it includes, or the sidecar doc) and the line of the directive. For content an auto directive made, they are those of the outermost auto directive on the page. `line` is `None` when it is not known.
-- `title`: the title of a sidecar doc, which a link to it shows. `synopsis`, `platform`, `deprecated`: the options of a folder object or a namespace object, for the folder index. All four are empty for other objects.
+- `title`: the title of a sidecar doc, which a link to it shows. `synopsis`, `platform`, `deprecated`: the options of a folder object or a namespace object, for the folder index and the title of a link to it. All four are empty for other objects.
 
 **`RenderedFile`** is a project file or sidecar doc that a page rendered: the `index.Stamp` it had then, and the parse-stage warnings of that file.
 
@@ -238,7 +238,7 @@ It runs at `env-updated`, in the main process, in every build. A page that was n
 It gives the pages an output must write again besides those Sphinx names itself, and brings `in_step` up to date. `pages` are all pages of the project, `before` is what `described_objects()` gave before reading, and `changed` says that a page was read or removed in this build.
 
 1. When `output` is not in `in_step`, the result is every page: another builder changed the doctrees since this output was written.
-2. Otherwise, when the described objects differ from `before` in reference, page, anchor, object type, MATLAB name or title, the result is the pages in `linking`: a link on them may go elsewhere now.
+2. Otherwise, when the described objects differ from `before` in reference, page, anchor, object type, MATLAB name, title, synopsis, platform or deprecated, the result is the pages in `linking`: a link on them may go elsewhere now, or show another title. The title of a link to a folder object or a namespace object shows its synopsis, platform and deprecated (`domain.md`, "Resolving"). Only `path` and `line` change no link.
 3. Otherwise the result is empty.
 
 Then, when `changed` is true, `in_step` is emptied; then `output` is added to it.

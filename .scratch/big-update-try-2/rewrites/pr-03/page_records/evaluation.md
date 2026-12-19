@@ -64,3 +64,7 @@ It found faults of wording in the first draft, all fixed before the readers saw 
 - No outline stop and no stop at the end, as spec-rewrite.md sets it for the series. The six sections and their order are unchanged.
 - The page was looked at as GitHub renders it, at `f2d1e21`: the sixteen headings, the five code blocks and the four tables read as meant, and the link to "While a page is read" goes to its section. The two wide tables are those of the old page.
 - Tests and linters at the rewrite: `uv run pytest` 2486 passed, 14 skipped; every pre-commit hook passes, and pyright with `--pythonplatform Windows` finds nothing in the new files.
+
+## After the review
+
+Round 1 of the agent review found key point (b) of open question 6 wrong. It says that a change of the synopsis writes no page, but the title of a link to a folder object or a namespace object shows its synopsis, platform and deprecated (`domain.md`, "Resolving"), so those changes must write the linking pages again. The code and the spec are fixed. The frozen questions stay as they were measured, so the hash still holds. The grades of question 6 above were taken against the wrong key point and were not taken again.
