@@ -22,6 +22,7 @@ from sphinxcontrib.matlab.model import (
     Attributes,
     ClassObject,
     EnumerationMember,
+    Event,
     FunctionObject,
     Method,
     Object,
@@ -337,8 +338,10 @@ class ObjectStore:
     ) -> Loaded:
         """Return the class of a class folder with its method files put in.
 
-        A method file takes the place of a member of the ``classdef`` file
-        that has its key, with one warning; any other follows the members.
+        A method file follows the members of the ``classdef`` file. One with
+        the key of such a member joins no class: the member stays, and an
+        event or an enumeration member gets one warning, as MATLAB refuses
+        that class.
         """
         reference = record.reference
         declared = {
@@ -349,15 +352,27 @@ class ObjectStore:
         files = [reference]
         parse_warnings = [*warnings]
         clashes: list[ProjectWarning] = []
+        stems: set[str] = set()
         for method_record in self._index.files_in(reference.folder):
             key = method_record.reference.stem or ""
             # A stem with white space at an end is no member key, so the file
             # cannot be a member: it stays the function of its own reference.
-            if method_record.method_of != reference or not is_member_key(key):
-                continue
-            replaced = members.get(key)
             # Of two method files with one stem, the first is the method.
-            if isinstance(replaced, Method) and replaced.file is not None:
+            if (
+                method_record.method_of != reference
+                or not is_member_key(key)
+                or key in stems
+            ):
+                continue
+            declared_member = members.get(key)
+            if declared_member is not None:
+                stems.add(key)
+                # MATLAB keeps a property beside a method file of its name, and
+                # runs a method of the classdef file instead of the file.
+                if isinstance(declared_member, Event | EnumerationMember):
+                    clashes.append(
+                        _clash(record, declared_member, method_record.reference)
+                    )
                 continue
             loaded = self._method_file(method_record)
             function = loaded.object
@@ -376,21 +391,24 @@ class ObjectStore:
                 attributes=attributes,
                 file=method_record.reference,
             )
+            stems.add(key)
             files.append(method_record.reference)
             parse_warnings.extend(loaded.warnings)
-            if replaced is not None:
-                at = "" if replaced.line is None else f" at line {replaced.line}"
-                message = (
-                    f"{reference} declares '{key}'{at} and has the method file "
-                    f"{method_record.reference}; the method file is documented."
-                )
-                clashes.append(
-                    ProjectWarning(
-                        "invalid_matlab", message, record.path, replaced.line
-                    )
-                )
         return Loaded(
             replace(parsed, members=tuple(members.values())),
             (*parse_warnings, *clashes),
             tuple(files),
         )
+
+
+def _clash(
+    record: FileRecord, member: Object, method_file: PathReference
+) -> ProjectWarning:
+    """Return the warning of a method file with the key of an event or enum member."""
+    at = "" if member.line is None else f" at line {member.line}"
+    message = (
+        f"{record.reference} declares '{member.key}'{at} and has the method file "
+        f"{method_file}, which MATLAB refuses; the method file is left out of "
+        "the class."
+    )
+    return ProjectWarning("invalid_matlab", message, record.path, member.line)
