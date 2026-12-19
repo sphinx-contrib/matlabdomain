@@ -125,7 +125,7 @@ Of the pages that describe one **object**, the description that links, the inven
 An **object**'s id within a page: `mat-` followed by its escaped **path reference**. No two objects share one.
 
 **Stable address**:
-A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>` or `mat/ref/<path reference>`.
+A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>` or `mat/ref/<path reference>`, each escaped for a file name, and a name too long for one shortened with a hash.
 _Avoid_: permalink
 
 **Chooser page**:

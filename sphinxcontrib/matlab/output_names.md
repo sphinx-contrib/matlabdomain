@@ -46,6 +46,17 @@ It takes a parsed `naming.PathReference` and splits no text. It reads the fields
 6. Siblings whose file-system names (a folder's name, a page's file) are equal in lower case (`str.lower`), to each other or to the file of the folder's own page, each get every upper-case ASCII letter escaped: `Utils/` and `utils/` are `~55tils/` and `utils/`.
 7. A sibling that still equals, in lower case, the file of the folder's own page or of a split page of it (the own page's name, `-` and a number: `index-2`) gets its first character escaped: `index` is `~69ndex`, and a folder `index-2.rst/` is `~69ndex-2.rst/`, because the second page of its folder's own page is `index-2.rst`.
 
+**Long names.** Escaping can make a name three to nine times longer: `é` is `~C3~A9`, and rule 6 makes each upper-case letter three characters. A file system holds at most 255 bytes in one name, on Linux, macOS and Windows alike, and MATLAB allows names of 2048 characters. So, as the last step, after rules 4 to 7:
+
+8. A segment longer than 180 characters keeps its first 160 characters, or 159 or 158 where the 160th would end inside an escape `~XX`, and gets `~~` and the first 16 hex digits, upper case, of the SHA-256 of the whole segment as rules 1 to 7 left it, in UTF-8. Siblings whose results are still equal in lower case get all 64 hex digits instead. A segment is at most 178 characters then, or 226, so a file name with its suffix and a split page's `-<number>` stays below 255 bytes.
+
+`~~` never comes from rules 1 to 7, which write `~` only before two hex digits, so a shortened segment is told from any other. A split page's `-<number>` is added to the shortened name. The rule bounds one name; a deep folder tree can still make a whole path longer than a system allows.
+
+| Segment                                                           | After rule 8                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| at most 180 characters                                            | unchanged                                                           |
+| `é` 50 times and `.m`: `~C3~A9` 50 times and `.m`, 302 characters | `~C3~A9` 26 times, `~C3`, then `~~B75E63AE74B069C2`: 177 characters |
+
 ### API pages
 
 ```python
@@ -136,8 +147,8 @@ True when the path of the URL `uri` holds `/mat/name/`, with a `/` put in front 
 
 ## Invariants
 
-- A name holds only `A-Z a-z 0-9 _ . + @ - ~` and `/`. Each is safe in a file name on every supported system, in a URL path and in an HTML id.
-- Inputs with different texts get different names. Escaping a segment can be undone, because `~` is escaped.
+- A name holds only `A-Z a-z 0-9 _ . + @ - ~` and `/`. Each is safe in a file name on every supported system, in a URL path and in an HTML id. No segment is longer than 226 characters, so a file name stays within the 255 bytes a system allows for one name. The length of a whole path is not bounded.
+- Inputs with different texts get different names: escaping keeps them apart, and a shortened segment differs from its siblings by its hash, all 64 digits of it where 16 are not enough. Escaping a segment that rule 8 did not shorten can be undone, because `~` is escaped; a shortened one cannot. No caller undoes an escape: `mat/refs.js` and the inventory map an anchor or a name to its address.
 - Among the names that the sibling rules give in one result, no two files are equal in lower case, and no output folder is equal in lower case to a file.
 - A result has exactly the inputs as keys and does not depend on their order.
 - A name depends on the text of its reference and on the references it collides with, and on nothing else. A reference keeps its name when others are added, unless it or one of its folders collides with one of them.
@@ -169,4 +180,4 @@ This module raises no exception of its own and gives no warning. `ranged_page_na
 | CH-APIDOC-02                 | Folder grouping: pages that mirror the folder tree, `donn~C3~A9es/index`, `my~20folder/index`, the root folder's `root`; one page per file, `my~20folder/nm_spaced.m`. | As pinned.                                                                                                                                                                                                                     |
 | CH-APIDOC-05                 | Split pages `global-2` to `global-4`; with `tocfile = "global"` the global namespace's page is `~67lobal`.                                                             | As pinned.                                                                                                                                                                                                                     |
 
-No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. The table rows for finding 3 of the agent review of #380: `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants.
+No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. The table rows for finding 3 of the agent review of #380: `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants. For rule 8 (finding 4 of the agent review of #380) the table has a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case, which rule 6 lengthens before rule 8 shortens them; the property test draws long names too and checks that no segment passes 226 characters.

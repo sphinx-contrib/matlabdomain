@@ -60,7 +60,7 @@ The **addressed objects** are the described objects that the domain's `get_objec
 
 - The address of an object: `output_names.ref_addresses(references)[reference]`, with the references of all addressed objects: `mat/ref/util/scale.m.html`, and `mat/ref/util/index.html` for a folder.
 - The address of a MATLAB name: `output_names.name_addresses(names)[name]`, with `names` the keys of `domain.name_objects(records)`: `mat/name/geom.Circle.html`. A file in a **private folder** and a file MATLAB cannot call have no such address.
-- Both functions get the whole set and never a part of it, because one name's escaping depends on the others. `domain` passes the same set of names, so a link to a chooser page and the page agree.
+- Both functions get the whole set and never a part of it, because one name's escaping depends on the others. Rule 8 of `output_names` keeps every name of an address within the 255 bytes a system allows, however long the reference or the MATLAB name. `domain` passes the same set of names, so a link to a chooser page and the page agree.
 - A name with one object leads to that object. A name with two or more has a chooser page. The folders of a **namespace** share the namespace's name unless its **namespace object** is described, which is `name_objects`' rule.
 - The **target** of an object, as seen from a file `f`: the relative address from `f` to `builder.get_target_uri(page)`, then `#` and the anchor with every character quoted but letters, digits and `/+-._~:@!$()*,=`.
 
