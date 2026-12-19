@@ -7,6 +7,7 @@ type, and the table of the objects its pages describe, whose members are rows.
 One list of texts runs against both.
 """
 
+import itertools
 import unicodedata
 from dataclasses import replace
 
@@ -29,6 +30,7 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     ReferenceSyntax,
     parse_reference,
+    quote,
 )
 from sphinxcontrib.matlab.resolution import (
     ANY_ROLE,
@@ -101,6 +103,18 @@ FILES = [
     ("@EdgeBox/EdgeBox.m", "EdgeBox", CLASS),
     ("@EdgeBox/private/", None, FOLDER),
     ("@EdgeBox/private/edge.m", "edge", FUNCTION),
+    # Names that only a quoted reference writes as they are (finding 5 of #380).
+    (" leading space/", None, FOLDER),
+    (" leading space/test.m", "test", FUNCTION),
+    ("leading space/", None, FOLDER),
+    ("leading space/test.m", "test", FUNCTION),
+    ("two  spaces/", None, FOLDER),
+    ("two  spaces/test.m", "test", FUNCTION),
+    ("two\u00a0spaces/", None, FOLDER),
+    ("two\u00a0spaces/test.m", "test", FUNCTION),
+    ("two spaces/", None, FOLDER),
+    ("two spaces/test.m", "test", FUNCTION),
+    ('say "hi".m', None, SCRIPT),
 ]
 
 # What the pages describe beyond the files: members, a namespace object and an
@@ -247,6 +261,19 @@ LOOKUPS = [
     ("", NONE, "-", "-"),
     ("nothing", NONE, "-", "-"),
     ("F", NONE, "-", "-"),
+    # A quoted reference: the name as written, then nothing or one ().
+    ('" leading space/test.m"', NONE, *2 * (" leading space/test.m",)),
+    ("leading space/test.m", NONE, *2 * ("leading space/test.m",)),
+    ('"two  spaces/test.m"', NONE, *2 * ("two  spaces/test.m",)),
+    ('"two\u00a0spaces/test.m"', NONE, *2 * ("two\u00a0spaces/test.m",)),
+    ("two spaces/test.m", NONE, *2 * ("two spaces/test.m",)),
+    ('"say ""hi"".m"', NONE, *2 * ('say "hi".m',)),
+    (' "f.m"() ', NONE, "f.m", "f.m"),
+    ('"f()"', NONE, "-", "-"),
+    ('"f.m"()()', NONE, "-", "-"),
+    ('"f.m" x', NONE, "-", "-"),
+    ('"f.m', NONE, "-", "-"),
+    ('"f.m', Context(accepts=accepts("func")), "-", "-"),
     # accepts: strict, with the any-type result in NotFound.other (CHF-12,
     # FT1-R8); a row without a type only with accepts=None.
     ("thing", Context(accepts=accepts("func")), "thing.m", "thing.m"),
@@ -485,14 +512,16 @@ def test_the_text_of_a_rows_reference_finds_it_from_everywhere(table, context):
             if entry.object_type is None
             else [None, frozenset({entry.object_type})]
         )
-        for accepted in types:
-            text = str(entry.reference)
+        text = str(entry.reference)
+        # The plain text loses white space at its ends; the quoted one keeps it.
+        texts = {quote(text)} | ({text} if text == text.strip() else set())
+        for accepted, written in itertools.product(types, texts):
             found = resolve(
-                table, text, Context(**{**vars(context), "accepts": accepted})
+                table, written, Context(**{**vars(context), "accepts": accepted})
             )
-            assert isinstance(found, Found), text
+            assert isinstance(found, Found), written
             parsed = parse_reference(text, SYNTAX)
-            assert found.entry == entry or found.reference == parsed, text
+            assert found.entry == entry or found.reference == parsed, written
 
 
 @pytest.mark.parametrize("table", [PROJECT, PAGES], ids=["project", "pages"])
@@ -577,6 +606,10 @@ def test_every_result_keeps_the_invariants_of_its_kind():
         "gizmo.toy/",
         "gizmo.toy//x",
         "./../f.m",
+        '"',
+        '""',
+        '"a\nb"',
+        '"x"y"',
     ],
 )
 @pytest.mark.parametrize("table", [PROJECT, PAGES], ids=["project", "pages"])

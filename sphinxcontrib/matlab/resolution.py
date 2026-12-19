@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from sphinxcontrib.matlab.model import NAMESPACE, ObjectType
 from sphinxcontrib.matlab.naming import (
+    QUOTE,
     ROOT,
     FolderKind,
     PathReference,
@@ -21,6 +22,7 @@ from sphinxcontrib.matlab.naming import (
     is_member_key,
     parse_reference,
     placement,
+    read_quoted,
     resolve_relative,
     visible_from,
 )
@@ -448,8 +450,21 @@ def _lookup(
 
 
 def _lookup_text(text: str) -> str:
-    """Strip the text, put it in NFC and take one ``()`` off its end."""
-    return unicodedata.normalize("NFC", text.strip()).removesuffix("()")
+    """Return the text the lookup steps search for; empty when none.
+
+    The text is stripped. A quoted reference gives its name as written, when
+    only nothing or ``()`` follows the closing quote; any other text loses one
+    ``()`` at its end. The result is put in NFC.
+    """
+    text = text.strip()
+    if text.startswith(QUOTE):
+        quoted = read_quoted(text)
+        if quoted is None or quoted[1] not in {"", "()"}:
+            return ""
+        text = quoted[0]
+    else:
+        text = text.removesuffix("()")
+    return unicodedata.normalize("NFC", text)
 
 
 def resolve(
