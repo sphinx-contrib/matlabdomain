@@ -360,6 +360,14 @@ SIBLINGS = [
         id="rule-7-keeps-the-escapes-at-the-start",
     ),
     pytest.param(
+        ["f" * 181 + ".m"],
+        [],
+        {"tocfile": shortened("f" * 160, "f" * 181 + ".m")},
+        {"f" * 181 + ".m": shortened("~66" + "f" * 157, "~66" + "f" * 180 + ".m")},
+        [],
+        id="rule-7-tests-the-shortened-name",
+    ),
+    pytest.param(
         ["./"],
         [],
         {"tocfile": "ROOT"},
@@ -527,6 +535,43 @@ def test_a_name_changes_only_when_it_or_a_folder_of_it_collides():
             {"taken": {"cls", "util"}},
             {"cls": "~63ls", "Util": "~55til", "keep": "keep"},
             id="taken",
+        ),
+        pytest.param(
+            ["p" * 181],
+            {"tocfile": shortened("p" * 160, "p" * 181)},
+            {"p" * 181: shortened("~70" + "p" * 157, "~70" + "p" * 180)},
+            id="tocfile-tests-the-shortened-name",
+        ),
+        pytest.param(
+            # The page of the file p...p.m at the top, as api_page_names names it.
+            ["p" * 180 + ".m"],
+            {"taken": {shortened("p" * 160, "p" * 180 + ".m").lower()}},
+            {"p" * 180 + ".m": shortened("~70" + "p" * 157, "~70" + "p" * 179 + ".m")},
+            id="taken-tests-the-shortened-name",
+        ),
+        pytest.param(
+            # The page of the file x.m at the top, with this tocfile.
+            ["x.m"],
+            {"tocfile": "x.m", "taken": {"~78.m"}},
+            {"x.m": "~78~2Em"},
+            id="tocfile-then-taken",
+        ),
+        pytest.param(
+            # The pages of the file p...p.m at the top: the tocfile, and the
+            # file's page beside a tocfile of that name.
+            ["p" * 180 + ".m"],
+            {
+                "tocfile": shortened("p" * 160, "p" * 180 + ".m"),
+                "taken": {
+                    shortened("~70" + "p" * 157, "~70" + "p" * 179 + ".m").lower()
+                },
+            },
+            {
+                "p" * 180 + ".m": shortened(
+                    "~70~70" + "p" * 154, "~70~70" + "p" * 178 + ".m"
+                )
+            },
+            id="tocfile-then-taken-shortened",
         ),
         pytest.param(["a", "a"], {}, {"a": "a"}, id="repeated"),
     ],

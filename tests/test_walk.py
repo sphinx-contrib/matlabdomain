@@ -11,6 +11,7 @@ import errno
 import os
 import pickle
 import subprocess
+import sys
 import tempfile
 import unicodedata
 from collections.abc import Callable
@@ -786,8 +787,10 @@ def test_a_name_that_ends_in_a_dot_or_a_space_on_windows(tmp_path):
         os.rmdir(extended("lib."))
 
 
-@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs os.mkfifo: not Windows")
+@pytest.mark.skipif(sys.platform == "win32", reason="needs os.mkfifo: not Windows")
 def test_an_entry_that_is_no_file_and_no_folder_is_not_in_the_project(tmp_path):
+    # pyright on Windows knows no os.mkfifo; this assert tells it the platform.
+    assert sys.platform != "win32"
     make(tmp_path, "f.m")
     os.mkfifo(tmp_path / "f.mexa64")
     os.mkfifo(tmp_path / "g.m")
