@@ -270,27 +270,80 @@ def warning_lines(app) -> list[str]:
     return text.splitlines()
 
 
+# Every builder Sphinx 8.0 and 9.x register, with the coverage and doctest
+# builders of its own extensions. An HTML builder keeps ".html" on its class
+# and takes html_file_suffix on the instance; json and pickle have a suffix of
+# their own on the class; EPUB has ".html" on its class and is no HTML run.
+HTML_BUILDERS = ["html", "dirhtml", "singlehtml", "applehelp", "devhelp"]
+HTML_BUILDERS += ["htmlhelp", "qthelp"]
+OTHER_BUILDERS = ["json", "pickle", "epub", "changes", "coverage", "doctest"]
+OTHER_BUILDERS += ["dummy", "gettext", "latex", "linkcheck", "man", "pseudoxml"]
+OTHER_BUILDERS += ["texinfo", "text", "xml"]
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [None, ".htm", "", ".fjson"],
+    ids=["suffix-unset", "suffix-htm", "suffix-empty", "suffix-fjson"],
+)
 @pytest.mark.parametrize(
     ("buildername", "runs"),
     [
-        pytest.param("html", {Run.PAGES, Run.HTML}, id="html"),
-        pytest.param("dirhtml", {Run.PAGES, Run.HTML}, id="dirhtml"),
-        pytest.param("singlehtml", {Run.PAGES, Run.HTML}, id="singlehtml"),
-        pytest.param("epub", {Run.PAGES}, id="epub"),
-        pytest.param("text", {Run.PAGES}, id="text"),
-        pytest.param("latex", {Run.PAGES}, id="latex"),
+        *(pytest.param(name, {Run.PAGES, Run.HTML}, id=name) for name in HTML_BUILDERS),
+        *(pytest.param(name, {Run.PAGES}, id=name) for name in OTHER_BUILDERS),
     ],
 )
-def test_the_runs_of_a_builder(make_app, tmp_path, buildername, runs):
-    app = build_app(make_app, tmp_path, buildername=buildername)
+def test_the_runs_of_a_builder(make_app, tmp_path, buildername, runs, suffix):
+    conf = "extensions = ['sphinx.ext.coverage', 'sphinx.ext.doctest']\n"
+    conf += "applehelp_bundle_id = 'org.example.docs'\n"
+    if suffix is not None:
+        conf += f"html_file_suffix = {suffix!r}\n"
+    app = build_app(make_app, tmp_path, conf, buildername)
     assert runs_of(app.builder) == runs
 
 
-def test_the_runs_of_the_api_check_builder():
-    # The builder arrives with the API check; runs_of reads attributes only.
-    builder = SimpleNamespace(name=API_CHECK_BUILDER, format="", out_suffix="")
-    assert runs_of(builder) == {Run.PAGES, Run.API_CHECK}
-    assert runs_of(object()) == {Run.PAGES}
+class SerializingBuilder:
+    """A serializing builder of another package, such as ``websupport``.
+
+    Its suffix is on its class; ``html_file_suffix = ".html"`` sets the
+    instance's.
+    """
+
+    name = "websupport"
+    format = "html"
+    out_suffix = ".fpickle"
+
+    def __init__(self):
+        self.out_suffix = ".html"
+
+
+class OtherHtmlBuilder:
+    """An HTML builder of another package, with ``html_file_suffix = ".htm"``."""
+
+    name = "other"
+    format = "html"
+    out_suffix = ".html"
+
+    def __init__(self):
+        self.out_suffix = ".htm"
+
+
+@pytest.mark.parametrize(
+    ("builder", "runs"),
+    [
+        # The builder arrives with the API check; runs_of reads attributes only.
+        pytest.param(
+            SimpleNamespace(name=API_CHECK_BUILDER, format="", out_suffix=""),
+            {Run.PAGES, Run.API_CHECK},
+            id="api-check",
+        ),
+        pytest.param(object(), {Run.PAGES}, id="no-attributes"),
+        pytest.param(SerializingBuilder(), {Run.PAGES}, id="serializing"),
+        pytest.param(OtherHtmlBuilder(), {Run.PAGES, Run.HTML}, id="other-html"),
+    ],
+)
+def test_the_runs_of_a_builder_of_another_package(builder, runs):
+    assert runs_of(builder) == runs
 
 
 def test_register_gives_each_caller_its_own_default():

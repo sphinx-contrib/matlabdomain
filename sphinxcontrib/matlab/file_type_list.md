@@ -30,7 +30,7 @@ A test, or another extension, that wants other file types does not change this l
 ## Invariants
 
 - No other module of the package imports `filetypes` or anything below it, except a file type's page module, which imports its own. The import-linter contract "Only the list of file types names a file type" checks the first part, and check 4 of `tests/test_architecture.py` (the Imports line of the page module's spec) keeps a page module to its own file type.
-- `filetypes` holds one module or package for each file type, and nothing else. `filetypes/__init__.py` is empty.
+- `filetypes` holds one module or package for each file type, and nothing else. `filetypes/__init__.py` holds a docstring and nothing else.
 - The module has one public name and no module-level state.
 - Importing the module registers nothing.
 - `file_types()` returns equal content on every call.

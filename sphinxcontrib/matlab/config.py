@@ -77,21 +77,24 @@ def runs_of(builder: object) -> frozenset[Run]:
     Parameters
     ----------
     builder : object
-        The builder; only its attributes ``name``, ``format`` and
-        ``out_suffix`` are read.
+        The builder; only its attributes ``name`` and ``format`` and its
+        class's ``out_suffix`` are read.
 
     Returns
     -------
     frozenset of Run
-        Always `Run.PAGES`; `Run.HTML` when the builder writes ``.html``
-        pages and is no EPUB builder; `Run.API_CHECK` for the builder of the
-        API check.
+        Always `Run.PAGES`; `Run.HTML` when the builder writes HTML pages:
+        its ``format`` is ``"html"``, its name does not start with ``epub``
+        and its class's ``out_suffix`` is ``".html"``. The class's, because
+        ``html_file_suffix`` changes only the instance's, while a builder
+        with a suffix of its own, such as ``json``, has it on its class.
+        `Run.API_CHECK` for the builder of the API check.
     """
     name = getattr(builder, "name", "")
     runs = {Run.PAGES}
     if (
         getattr(builder, "format", None) == "html"
-        and getattr(builder, "out_suffix", None) == ".html"
+        and getattr(type(builder), "out_suffix", None) == ".html"
         and not name.startswith("epub")
     ):
         runs.add(Run.HTML)
