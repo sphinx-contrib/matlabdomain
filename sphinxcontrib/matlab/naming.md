@@ -102,7 +102,7 @@ A reference has one of five forms. `str` gives its text, the identity of the obj
 - `folder`: the folder of a file or member; a folder, the root and a namespace reference give themselves.
 - `parent`: one step up: the file of a member, the folder of a file, the folder above a folder; `None` for the root and for a namespace reference.
 - `stem`, `extension`: the file's name before and from its last dot (`Odd.m.m` gives `Odd.m` and `.m`); `None` without a file. An extension holds one dot, so this needs no syntax.
-- `with_folder`, `with_file`: the folder or file of that name in this folder. `with_member`: the member of this file. They are how `walk`, `index`, `objects` and `domain` make a reference from names they already hold. They parse nothing and check no extension, so a sidecar doc and a hand-written object without a file get a reference too (`tools/written`).
+- `with_folder`, `with_file`: the folder or file of that name in this folder. `with_member`: the member of this file. They are how `walk`, `index` and `objects` make a reference from names they already hold. They parse nothing and check no extension, so a sidecar doc gets a reference too. A name holds no `/`; a hand-written object without a file gets its reference from `written_reference` (`tools/written`).
 
 All text in a reference is Unicode NFC. Other modules make a reference with `parse_reference`, `namespace_reference`, `ROOT` and the `with_` methods, which normalize, and never with the constructor. A name is used as given otherwise: case and white space are kept, and a backslash is an ordinary character (ADR 0004). A page writes a name with white space that it would drop or squeeze as a **quoted reference** (below). A name that holds a tab, a line break or another control character cannot be written on a page at all, since docutils turns a tab into spaces first; `walk` leaves such a file or folder out.
 
@@ -162,6 +162,22 @@ def namespace_name(reference: PathReference) -> str | None: ...
 ```
 
 `a.b` gives `+a/+b`, and back. `namespace_reference` gives `None` when a part of the name is empty or holds `/`. `namespace_name` gives `None` for a reference that is no namespace reference. Neither checks identifiers.
+
+```python
+def written_reference(text: str, folder: PathReference) -> PathReference | None: ...
+```
+
+The reference of an object that a person describes on a page and the project does not have: `domain` makes it when the name of a hand-written directive finds nothing. `text` is the name as the directive gives it, a quoted reference already read by `read_quoted`, in NFC. `resolve_relative(text, folder)` reads its `./` and `../`; the result is split at `/`, and each segment but the last is a folder, made with `with_folder`, and the last is the file, made with `with_file`. It is `None` when `resolve_relative` gives `None`, when the result ends with `/`, and when a segment is empty, `.` or `..`. It checks no extension, since the object has no file.
+
+| Text                     | From     | Result                          |
+| ------------------------ | -------- | ------------------------------- |
+| `Manual`                 | `./`     | the file `Manual`               |
+| `nmpkg.sub.written`      | `./`     | the file `nmpkg.sub.written`    |
+| `tools/written`          | `./`     | `tools/` and the file `written` |
+| `written`, `./written`   | `alpha/` | `alpha/written`                 |
+| `../x`                   | `alpha/` | `x`                             |
+| `two  sp/w`              | `./`     | `two  sp/` and the file `w`     |
+| `a//b`, `tools/`, `../x` | `./`     | `None`                          |
 
 ### Quoted references
 
@@ -355,4 +371,4 @@ Rule 6 is reached only by a file in a private folder, in three cases: the file d
 | CH-ANCHORS-07               | `~20` for a space; a character that is not ASCII is kept in the anchor.                                                                 | Stays (CHF-21, wontfix).                                                                                                                                                                                                                                  |
 | CH-ANCHORS-08               | The file `Odd.m.m` and the method `m` of `Odd.m` have one text and one anchor.                                                          | Open (CHF-19): pinned behaviour `parse_reference` reads `Odd.m.m` as the member, so the file is never found by its text and only its `mat.not_callable` (stem `Odd.m`) shows; recommendation: keep the format, let `index` detect the collision and warn. |
 
-No scenario covers a quoted reference, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec (the two tables of quoted references hold finding 5 of the agent review of #380), the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.
+No scenario covers a quoted reference, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec (the table of `written_reference` holds finding 6 of the agent review of #380, and the two tables of quoted references finding 5), the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.
