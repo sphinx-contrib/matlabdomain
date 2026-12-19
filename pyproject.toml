@@ -287,6 +287,11 @@ select = [
 max-complexity = 15
 
 [tool.ruff.lint.per-file-ignores]
+# TEMPORARY: the review loop comes from 1.0-rc, which allows a summary of more
+# than one line (D205) and still supports Python 3.10, whose fromisoformat
+# needs the "Z" replaced (FURB162). It runs from a checkout of 1.0-rc, never
+# from a PR's branch. PR 22 removes the loop and this entry.
+".scratch/big-update-try-2/loop/*" = ["D205", "FURB162"]
 # Pytest passes fixtures by parameter name, used in the body or not (ARG001),
 # and test doubles keep the signature of the method they replace (ARG002).
 # Test names say what they test (D1). Tests compare with literal expected
