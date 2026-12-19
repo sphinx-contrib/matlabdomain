@@ -107,7 +107,7 @@ The steps:
 3. A page's file is `output_dir/<name>.rst`. On Windows, a path longer than 259 characters gives a warning, and the page is still written.
 4. One call `owned_files.rename_case(output_dir, <all page files>, API_PAGE_MARKER, force=force, dry_run=dry_run)`. A path in its `kept` gives a warning and is in `kept`, not written. A path in its `failed` is raised as `OSError`.
 5. Each other page, in the order of the names: `owned_files.write_if_changed(file, text, API_PAGE_MARKER, force=force, dry_run=dry_run)`. `CREATED`, `UPDATED` and `UNCHANGED` fill the fields of those names. `KEPT` gives a warning and is in `kept`.
-6. With `remove_old`, when `output_dir` is a folder: one `os.walk` over it, top down, names sorted, not entering a folder whose name starts with `.` or `_`, nor one for which `owned_files.is_link` is true, so a junction or a symbolic link in the output folder leads nothing outside it to be removed. The files whose names end in `.rst` go to one call `owned_files.remove_owned(files, API_PAGE_MARKER, keep=<all page files>, root=output_dir, dry_run=dry_run)`.
+6. With `remove_old`, when `output_dir` is a folder: one `os.walk` over it, top down, names sorted, not entering a folder whose name starts with `.` or `_`, nor one for which `owned_files.is_link` is true, so a junction or a symbolic link in the output folder leads nothing outside it to be removed; `output_dir` itself may be a link, as the user's choice. The files whose names end in `.rst` go to one call `owned_files.remove_owned(files, API_PAGE_MARKER, keep=<all page files>, root=output_dir, dry_run=dry_run)`.
 
 ### Templates and text
 
