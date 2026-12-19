@@ -7,7 +7,9 @@ that nothing is renamed, so the renaming lines are covered by those runs.
 
 import os
 import re
+import subprocess
 import tempfile
+from contextlib import suppress
 from pathlib import Path
 
 import pytest
@@ -17,7 +19,9 @@ from sphinxcontrib.matlab.owned_files import (
     CaseRenames,
     Marker,
     Outcome,
+    is_link,
     is_owned,
+    remove_empty_folders,
     remove_owned,
     rename_case,
     write_if_changed,
@@ -38,6 +42,26 @@ CAN_DENY = os.name != "nt" and os.geteuid() != 0
 NEEDS_DENY = pytest.mark.skipif(
     not CAN_DENY, reason="needs a mode that denies access: not Windows, not root"
 )
+
+
+def _can_link() -> bool:
+    """Return whether a symbolic link can be made in a temporary folder."""
+    works = False
+    with tempfile.TemporaryDirectory() as folder, suppress(OSError):
+        (Path(folder) / "link").symlink_to(folder, target_is_directory=True)
+        works = True
+    return works
+
+
+# Windows makes a symbolic link only with a right that not every account has.
+NEEDS_LINK = pytest.mark.skipif(
+    not _can_link(), reason="needs the right to make a symbolic link"
+)
+NEEDS_JUNCTION = pytest.mark.skipif(os.name != "nt", reason="needs a Windows junction")
+LINK_KINDS = [
+    pytest.param("symbolic", marks=NEEDS_LINK, id="symbolic-link"),
+    pytest.param("junction", marks=NEEDS_JUNCTION, id="junction"),
+]
 
 MARK = Marker("<!-- mine -->")
 ANYWHERE = Marker("mine", anywhere=True)
@@ -343,6 +367,43 @@ def test_a_rename_that_fails_is_in_failed(tmp_path):
     assert tree(tmp_path) == {"a/": b"", "a/Foo.rst": b"x"}
 
 
+def link(path: Path, target: Path, kind: str = "symbolic") -> None:
+    """Make ``path`` a link of ``kind`` to ``target``: a junction is a folder's."""
+    if kind == "symbolic":
+        path.symlink_to(target, target_is_directory=target.is_dir())
+    else:
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(path), str(target)],
+            check=True,
+            capture_output=True,
+        )
+
+
+# --- is_link ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("folder", False),
+        ("file", False),
+        pytest.param("folder link", True, marks=NEEDS_LINK),
+        pytest.param("file link", True, marks=NEEDS_LINK),
+        pytest.param("junction", True, marks=NEEDS_JUNCTION),
+    ],
+)
+def test_a_link_is_a_symbolic_link_or_a_junction(tmp_path, name, expected):
+    make(tmp_path, {"file": b""})
+    (tmp_path / "folder").mkdir()
+    if name == "folder link":
+        link(tmp_path / name, tmp_path / "folder")
+    elif name == "file link":
+        link(tmp_path / name, tmp_path / "file")
+    elif name == "junction":
+        link(tmp_path / name, tmp_path / "folder", "junction")
+    assert is_link(os.lstat(tmp_path / name)) is expected
+
+
 # --- remove_owned -----------------------------------------------------------
 
 
@@ -428,3 +489,132 @@ def test_a_file_that_cannot_be_read_passes_its_error_on_removal(tmp_path):
             remove_owned([tmp_path / "f.html"], ANYWHERE, root=tmp_path)
     finally:
         (tmp_path / "f.html").chmod(0o600)
+
+
+# --- remove_empty_folders ---------------------------------------------------
+
+
+EMPTY_FOLDERS = [
+    pytest.param(["f.txt", "a/g.txt"], ".", [], id="no-empty-folder"),
+    pytest.param(
+        ["a/b/c/", "a/d/", "e/f.txt"],
+        ".",
+        ["a/d", "a/b/c", "a/b", "a"],
+        id="deepest-first",
+    ),
+    pytest.param(["a/b/", "c/"], "a", ["a/b"], id="folder-below-root"),
+]
+
+
+@pytest.mark.parametrize("dry_run", [False, True], ids=["remove", "dry-run"])
+@pytest.mark.parametrize(("made", "folder", "removed"), EMPTY_FOLDERS)
+def test_empty_folders_are_removed(tmp_path, made, folder, removed, dry_run):
+    for name in made:
+        if name.endswith("/"):
+            (tmp_path / name).mkdir(parents=True)
+        else:
+            make(tmp_path, {name: b""})
+    before = tree(tmp_path)
+    result = remove_empty_folders(tmp_path / folder, root=tmp_path, dry_run=dry_run)
+    assert [path.relative_to(tmp_path).as_posix() for path in result] == removed
+    gone = {f"{name}/" for name in removed}
+    assert tree(tmp_path) == (
+        before if dry_run else {k: v for k, v in before.items() if k not in gone}
+    )
+
+
+# --- Links: nothing reached through one is removed --------------------------
+
+
+def linked_tree(tmp_path: Path, kind: str) -> Path:
+    """Make ``out/`` with a file, an empty folder and a link to ``outside/``.
+
+    ``outside/`` holds a marked file, an empty folder and a folder that holds
+    only an empty folder. The result is ``out``.
+    """
+    root = tmp_path / "out"
+    make(tmp_path, {"outside/f.html": b"mine", "out/a/f.html": b"mine"})
+    (tmp_path / "outside" / "empty").mkdir()
+    (tmp_path / "outside" / "deep" / "er").mkdir(parents=True)
+    (root / "b" / "c").mkdir(parents=True)
+    link(root / "link", tmp_path / "outside", kind)
+    return root
+
+
+OUTSIDE = {"deep/": b"", "deep/er/": b"", "empty/": b"", "f.html": b"mine"}
+
+
+@pytest.mark.parametrize("kind", LINK_KINDS)
+def test_nothing_is_removed_through_a_link(tmp_path, kind):
+    root = linked_tree(tmp_path, kind)
+    paths = [root / "link" / "f.html", root / "a" / "f.html"]
+    assert remove_owned(paths, ANYWHERE, root=root) == (root / "a" / "f.html",)
+    assert remove_empty_folders(root, root=root) == (root / "b" / "c", root / "b")
+    assert sorted(os.listdir(root)) == ["link"]
+    assert is_link(os.lstat(root / "link"))
+    assert tree(tmp_path / "outside") == OUTSIDE
+
+
+@pytest.mark.parametrize("kind", LINK_KINDS)
+@pytest.mark.parametrize(
+    ("folder", "root", "removed"),
+    [
+        pytest.param("out/link", "out", [], id="folder-a-link"),
+        pytest.param("out/link/deep", "out", [], id="link-above-folder"),
+        pytest.param(
+            "out/link",
+            "out/link",
+            ["out/link/empty", "out/link/deep/er", "out/link/deep"],
+            id="root-a-link",
+        ),
+    ],
+)
+def test_empty_folders_through_a_link_below_the_root_stay(
+    tmp_path, kind, folder, root, removed
+):
+    linked_tree(tmp_path, kind)
+    result = remove_empty_folders(tmp_path / folder, root=tmp_path / root)
+    assert [path.relative_to(tmp_path).as_posix() for path in result] == removed
+    after = OUTSIDE if not removed else {"f.html": b"mine"}
+    assert tree(tmp_path / "outside") == after
+
+
+@pytest.mark.parametrize("kind", LINK_KINDS)
+def test_a_link_may_be_the_root_of_a_removal(tmp_path, kind):
+    root = linked_tree(tmp_path, kind) / "link"
+    path = root / "f.html"
+    assert remove_owned([path], ANYWHERE, root=root) == (path,)
+    assert tree(tmp_path / "outside") == {
+        k: v for k, v in OUTSIDE.items() if k != "f.html"
+    }
+
+
+@NEEDS_LINK
+def test_a_file_link_to_a_marked_file_is_not_removed(tmp_path):
+    make(tmp_path, {"outside/f.html": b"mine"})
+    root = tmp_path / "out"
+    root.mkdir()
+    link(root / "f.html", tmp_path / "outside" / "f.html")
+    assert remove_owned([root / "f.html"], ANYWHERE, root=root) == ()
+    assert (root / "f.html").is_symlink()
+    assert tree(tmp_path / "outside") == {"f.html": b"mine"}
+
+
+@pytest.mark.parametrize("kind", LINK_KINDS)
+def test_a_kept_path_through_a_link_matches_nothing(tmp_path, kind):
+    root = linked_tree(tmp_path, kind)
+    path = tmp_path / "outside" / "f.html"
+    keep = [root / "link" / "f.html"]
+    options = {"root": root, "dry_run": True}
+    assert remove_owned([path], ANYWHERE, keep=keep, **options) == (path,)
+    assert remove_owned([path], ANYWHERE, keep=[path], **options) == ()
+
+
+@NEEDS_LINK
+def test_a_kept_link_matches_nothing(tmp_path):
+    make(tmp_path, {"out/f.html": b"mine"})
+    root = tmp_path / "out"
+    link(root / "alias.html", root / "f.html")
+    path = root / "f.html"
+    keep = [root / "alias.html"]
+    assert remove_owned([path], ANYWHERE, keep=keep, root=root, dry_run=True) == (path,)

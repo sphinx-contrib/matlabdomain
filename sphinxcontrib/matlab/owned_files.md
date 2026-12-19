@@ -134,10 +134,10 @@ The caller finds the candidates: it walks its folder with `os.walk`, prunes what
 
 ## Errors and warnings
 
-| Condition                                                                                                           | Type         | Message                                                          |
-| ------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
-| `write_if_changed` gets a `marker` and a `text` that does not carry it; `<path>` with `/` on every system           | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
-| `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing | `OSError`    | the system's; it passes through                                  |
+| Condition                                                                                                                                                          | Type         | Message                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | ---------------------------------------------------------------- |
+| `write_if_changed` gets a `marker` and a `text` that does not carry it; `<path>` with `/` on every system                                                          | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
+| `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing; `remove_empty_folders` cannot remove a folder | `OSError`    | the system's; it passes through                                  |
 
 `rename_case` raises no `OSError`; it reports the path in `failed`.
 
