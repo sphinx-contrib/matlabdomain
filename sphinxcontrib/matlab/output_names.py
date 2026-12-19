@@ -47,8 +47,18 @@ def _escape_char(char: str) -> str:
 
 
 def _escape_first(name: str) -> str:
-    """Return ``name`` with its first character escaped."""
-    return _escape_char(name[0]) + name[1:]
+    """Return ``name`` with its first character outside an escape escaped.
+
+    The escapes ``~XX`` at its start stay, since escaping the ``~`` of one
+    would give the escape of a ``~`` that the text has. In a name made only
+    of escapes, the ``~`` of the first one is escaped.
+    """
+    start = 0
+    while name.startswith("~", start):
+        start += _ESCAPE_LENGTH
+    if start >= len(name):
+        start = 0
+    return name[:start] + _escape_char(name[start]) + name[start + 1 :]
 
 
 def _is_device(name: str) -> bool:
@@ -89,11 +99,14 @@ def _escape_upper(name: str) -> str:
 
 
 def _is_page_or_split(name: str, page: str) -> bool:
-    """Return whether ``name`` is ``page`` or ``page``, ``-`` and a number."""
+    """Return whether ``name`` is ``page`` or the name of a later page of it.
+
+    That is ``page``, ``-`` and a number of 2 or more without a leading zero,
+    as `ranged_page_name` makes it.
+    """
     head, dash, number = name.rpartition("-")
-    return name == page or (
-        bool(dash) and head == page and number.isascii() and number.isdigit()
-    )
+    is_number = number.isascii() and number.isdigit() and not number.startswith("0")
+    return name == page or (bool(dash) and head == page and is_number and number != "1")
 
 
 def _cut(name: str, digits: int) -> str:
@@ -134,6 +147,9 @@ def _shortened(names: Sequence[str], suffixes: Sequence[str]) -> list[str]:
     for name, suffix in zip(short, suffixes, strict=True):
         lower = (name + suffix).lower()
         count[lower] = count.get(lower, 0) + 1
+    # All 64 digits are taken only when two long siblings that rules 1 to 7
+    # keep apart share the first 16 hex digits (64 bits) of their SHA-256. No
+    # test can make such a pair without faking hashlib, so none runs this.
     return [
         _cut(name, _FULL_DIGITS)
         if len(name) > _LONGEST and count[(cut + suffix).lower()] > 1
@@ -223,16 +239,6 @@ def _sibling_names(
         return names[key] + suffix if key[0] == _PAGE else names[key]
 
     groups: list[list[_Key]] = []
-    page_files = {file_name(key): key for key in names if key[0] == _PAGE}
-    for key in names:
-        page = page_files.get(names[key]) if key[0] == _FOLDER else None
-        if page is not None:
-            groups.append([key, page])
-            base, dot, last = names[key].rpartition(".")
-            names[key] = (
-                f"{base}{_escape_char('.')}{last}" if dot else _escape_first(last)
-            )
-
     own_lower = (own + suffix).lower()
     by_lower: dict[str, list[_Key]] = {}
     for key in names:
@@ -242,6 +248,16 @@ def _sibling_names(
             for key in keys:
                 names[key] = _escape_upper(names[key])
             groups.append(keys)
+
+    page_files = {file_name(key): key for key in names if key[0] == _PAGE}
+    for key in names:
+        page = page_files.get(names[key]) if key[0] == _FOLDER else None
+        if page is not None:
+            groups.append([key, page])
+            base, dot, last = names[key].rpartition(".")
+            names[key] = (
+                f"{base}{_escape_char('.')}{last}" if dot else _escape_first(last)
+            )
     suffix_lower = suffix.lower()
     for key in names:
         lower = file_name(key).lower()

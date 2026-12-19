@@ -191,7 +191,7 @@ LONG = [
             "Ab" * 50: "mat/name/" + shortened(("~41b" * 50)[:160], "~41b" * 50),
             "aB" * 50: "mat/name/" + shortened(("a~42" * 50)[:160], "a~42" * 50),
         },
-        id="lengthened-by-rule-6",
+        id="lengthened-by-rule-5",
     ),
 ]
 
@@ -270,7 +270,7 @@ SIBLINGS = [
         {},
         {"guide-md.rst/": "guide-md~2Erst/index", "guide.md": "guide-md"},
         [("", ("guide-md.rst/", "guide.md"))],
-        id="rule-5-folder-named-like-a-page-file",
+        id="rule-6-folder-named-like-a-page-file",
     ),
     pytest.param(
         ["Utils/", "utils/", "Utils/x.m"],
@@ -282,7 +282,7 @@ SIBLINGS = [
             "Utils/x.m": "~55tils/x.m",
         },
         [("", ("Utils/", "utils/"))],
-        id="rule-6-folders",
+        id="rule-5-folders",
     ),
     pytest.param(
         ["Cls.m", "cls.m.rst/"],
@@ -290,7 +290,7 @@ SIBLINGS = [
         {},
         {"Cls.m": "~43ls.m", "cls.m.rst/": "cls.m.rst/index"},
         [("", ("Cls.m", "cls.m.rst/"))],
-        id="rule-6-page-and-folder",
+        id="rule-5-page-and-folder",
     ),
     pytest.param(
         ["Guide-md.rst/"],
@@ -298,7 +298,15 @@ SIBLINGS = [
         {},
         {"Guide-md.rst/": "~47uide-md.rst/index", "guide.md": "guide-md"},
         [("", ("Guide-md.rst/", "guide.md"))],
-        id="rule-6-not-rule-5",
+        id="rule-5-not-rule-6",
+    ),
+    pytest.param(
+        ["Guide-md.rst/"],
+        ["Guide.md"],
+        {},
+        {"Guide-md.rst/": "~47uide-md~2Erst/index", "Guide.md": "~47uide-md"},
+        [("", ("Guide-md.rst/", "Guide.md"))],
+        id="rule-5-before-rule-6",
     ),
     pytest.param(
         ["my folder/A.m", "my folder/a.m"],
@@ -306,7 +314,7 @@ SIBLINGS = [
         {},
         {"my folder/A.m": "my~20folder/~41.m", "my folder/a.m": "my~20folder/a.m"},
         [("my~20folder", ("A.m", "a.m"))],
-        id="rule-6-in-an-escaped-folder",
+        id="rule-5-in-an-escaped-folder",
     ),
     pytest.param(
         ["Données/", "données/"],
@@ -314,7 +322,7 @@ SIBLINGS = [
         {},
         {"Données/": "~44onn~C3~A9es/index", "données/": "donn~C3~A9es/index"},
         [("", ("Données/", "données/"))],
-        id="rule-6-keeps-the-hex-digits",
+        id="rule-5-keeps-the-hex-digits",
     ),
     pytest.param(
         ["a/index.rst/"],
@@ -330,7 +338,7 @@ SIBLINGS = [
         {},
         {"Index.rst/": "~49ndex.rst/index"},
         [("", ("Index.rst/",))],
-        id="rule-6-own-page",
+        id="rule-5-own-page",
     ),
     pytest.param(
         ["contents.rst/", "a/contents.rst/"],
@@ -342,6 +350,14 @@ SIBLINGS = [
         },
         [("", ("contents.rst/",))],
         id="rule-7-tocfile-at-the-top",
+    ),
+    pytest.param(
+        ["~x.m", "~7Ex.m"],
+        [],
+        {"tocfile": "~7Ex.m"},
+        {"~x.m": "~7E~78.m", "~7Ex.m": "~7E7Ex.m"},
+        [("", ("~x.m",))],
+        id="rule-7-keeps-the-escapes-at-the-start",
     ),
     pytest.param(
         ["./"],
@@ -363,10 +379,25 @@ SIBLINGS = [
         ["./"], [], {"tocfile": "api-2"}, {"./": "root"}, [], id="root-beside-api-2"
     ),
     pytest.param(
-        ["index-2.rst/", "a/index-12.rst/", "a/index-x.rst/", "index-.rst/"],
+        ["./"], [], {"tocfile": "root-1"}, {"./": "root"}, [], id="root-beside-root-1"
+    ),
+    pytest.param(
+        ["./"], [], {"tocfile": "root-02"}, {"./": "root"}, [], id="root-beside-root-02"
+    ),
+    pytest.param(
+        [
+            "index-2.rst/",
+            "a/index-12.rst/",
+            "a/index-x.rst/",
+            "index-.rst/",
+            "index-1.rst/",
+            "index-01.rst/",
+        ],
         [],
         {},
         {
+            "index-1.rst/": "index-1.rst/index",
+            "index-01.rst/": "index-01.rst/index",
             "index-2.rst/": "~69ndex-2.rst/index",
             "a/index-12.rst/": "a/~69ndex-12.rst/index",
             "a/index-x.rst/": "a/index-x.rst/index",
@@ -453,6 +484,12 @@ def test_a_name_changes_only_when_it_or_a_folder_of_it_collides():
         ),
         pytest.param(
             [None], {"tocfile": "api-2"}, {None: "global"}, id="tocfile-api-2"
+        ),
+        pytest.param(
+            [None], {"tocfile": "global-1"}, {None: "global"}, id="tocfile-global-1"
+        ),
+        pytest.param(
+            [None], {"tocfile": "global-02"}, {None: "global"}, id="tocfile-global-02"
         ),
         pytest.param(
             ["n" * 200],
@@ -602,6 +639,41 @@ def test_the_suffix_takes_part_in_the_sibling_rules(suffix, expected):
     assert list(ref_addresses(references, suffix=suffix).values()) == expected
 
 
+# Rule 6 without a `.`: files without an extension, with the suffix "".
+@pytest.mark.parametrize(
+    ("files", "folders", "expected"),
+    [
+        pytest.param(
+            ["+geom"],
+            ["+geom/"],
+            ["mat/ref/+geom", "mat/ref/~2Bgeom/index"],
+            id="+geom",
+        ),
+        pytest.param(
+            ["nul"],
+            ["nul/", "~6Eul/"],
+            ["mat/ref/~6Eul", "mat/ref/~6E~75l/index", "mat/ref/~7E6Eul/index"],
+            id="escapes-at-the-start-stay",
+        ),
+        pytest.param(
+            ["Ab"],
+            ["Ab/", "aB/"],
+            ["mat/ref/~41b", "mat/ref/~41~62/index", "mat/ref/a~42/index"],
+            id="after-rule-5",
+        ),
+        pytest.param(
+            ["A"],
+            ["A/", "~41/"],
+            ["mat/ref/~41", "mat/ref/~7E41/index", "mat/ref/~7E41/index"],
+            id="only-escapes",
+        ),
+    ],
+)
+def test_a_folder_named_like_a_page_without_a_dot(files, folders, expected):
+    references = [*map(file_in, files), *(ref(text) for text in folders)]
+    assert list(ref_addresses(references, suffix="").values()) == expected
+
+
 @pytest.mark.parametrize(
     ("names", "expected"),
     [
@@ -655,7 +727,7 @@ def test_a_name_address_is_recognized(uri, expected):
 # --- The invariants, over random references ---------------------------------
 
 TOKENS = ["a", "A", "b", "B", "_", ".", "~", " ", "é", "aux", "Aux", "index", "x.rst"]
-# Long tokens, which rule 8 shortens: escaped, or with rule 6, they pass 180.
+# Long tokens, which rule 8 shortens: escaped, or with rule 5, they pass 180.
 TOKENS += ["é" * 25, "Q" * 70, "q" * 70, "-2"]
 SUFFIXES = [".html", ".htm", "", "_x"]
 NAME_CHARACTERS = re.compile(r"[A-Za-z0-9_.+@~/-]*")
