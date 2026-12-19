@@ -39,10 +39,10 @@ It takes a parsed `naming.PathReference` and splits no text. It reads the fields
 | `COM10`, `auxiliary`                    | unchanged                                    |
 | `x.`, `nul.`                            | `x~2E`, `~6Eul~2E`                           |
 
-**Siblings.** The names form a tree of output folders: each folder name is a folder in the output, and each last segment is a page in its folder. Every output folder also has a page of its own, named below. A page's file is its name with the suffix of the output: `.rst` for API pages, and for addresses the `suffix` the caller gives, the builder's `out_suffix` (`.html` unless `html_file_suffix` says otherwise). In each output folder, after the segments are escaped, these rules run in this order:
+**Siblings.** The names form a tree of output folders: each folder name is a folder in the output, and each last segment is a page in its folder. Every output folder also has a page of its own, named below. A page's file is its name with the suffix of the output: `.rst` for API pages, and for addresses the `suffix` the caller gives, the builder's `out_suffix` (`.html` unless `html_file_suffix` says otherwise), which may be empty or have no `.`. In each output folder, after the segments are escaped, these rules run in this order:
 
 4. A folder whose name starts with `_` gets that `_` escaped: `_util/` is `~5Futil/`. A page keeps it.
-5. A folder named exactly like the file of a sibling page gets its last `.` escaped: beside the page `guide-md`, the folder `guide-md.rst/` is `guide-md~2Erst/`.
+5. A folder named exactly like the file of a sibling page gets its last `.` escaped: beside the page `guide-md`, the folder `guide-md.rst/` is `guide-md~2Erst/`. A folder name without a `.`, which a suffix without one makes possible, gets its first character escaped instead: with the suffix `""`, the folder `+geom/` beside the page `+geom` is `~2Bgeom/`.
 6. Siblings whose file-system names (a folder's name, a page's file) are equal in lower case (`str.lower`), to each other or to the file of the folder's own page, each get every upper-case ASCII letter escaped: `Utils/` and `utils/` are `~55tils/` and `utils/`.
 7. A sibling that still equals, in lower case, the file of the folder's own page or of a split page of it (the own page's name, `-` and a number: `index-2`) gets its first character escaped: `index` is `~69ndex`, and a folder `index-2.rst/` is `~69ndex-2.rst/`, because the second page of its folder's own page is `index-2.rst`.
 
@@ -119,27 +119,28 @@ def ref_addresses(
 def name_addresses(names: Iterable[str], *, suffix: str) -> dict[str, str]: ...
 ```
 
-The address file of each reference and of each MATLAB name: a path below the HTML output folder, with `/`, ending in `suffix`, the builder's `out_suffix`. The sibling rules compare file names, so the suffix is an input: with `.htm`, a folder `x.htm/` beside a page `x` is escaped, and a folder `x.html/` is not. The examples use `.html`.
+The address of each reference and of each MATLAB name: a page name below the HTML output folder, with `/` and no suffix, as `api_page_names` gives one. Its file is the address and `suffix`, the builder's `out_suffix`; its URL is `address_uri`. The sibling rules compare file names, so the suffix is an input though it is not in the result: with `.htm`, a folder `x.htm/` beside a page `x` is escaped, and a folder `x.html/` is not.
 
-- A reference is `mat/ref/<folders>/<last segment>.html`. A folder is `mat/ref/<folders>/index.html`, and the root folder `mat/ref/index.html`. The own page of every output folder is `index`.
-- A name is `mat/name/<name>.html`, the name as one segment. The names are siblings in one folder whose own page is `index`.
+- A reference is `mat/ref/<folders>/<last segment>`. A folder is `mat/ref/<folders>/index`, and the root folder `mat/ref/index`. The own page of every output folder is `index`.
+- A name is `mat/name/<name>`, the name as one segment. The names are siblings in one folder whose own page is `index`.
 - The sibling rules need all references, or all names, of the build at once. So these take the whole set, and every caller passes the same set: the **objects** the pages describe.
 
-| Reference or name                 | Address                                        |
-| --------------------------------- | ---------------------------------------------- |
-| `tools/`                          | `mat/ref/tools/index.html`                     |
-| `+shapes` (a namespace reference) | `mat/ref/+shapes.html`                         |
-| `+shapes/Circle.m.area`           | `mat/ref/+shapes/Circle.m.area.html`           |
-| `my folder/spaced.m`              | `mat/ref/my~20folder/spaced.m.html`            |
-| `Manual` beside `manual`          | `mat/ref/~4Danual.html`, `mat/ref/manual.html` |
-| the name `shapes.Circle.area`     | `mat/name/shapes.Circle.area.html`             |
-| the name `index`                  | `mat/name/~69ndex.html`                        |
+| Reference or name                                         | Address, with the suffix `.html`                       |
+| --------------------------------------------------------- | ------------------------------------------------------ |
+| `tools/`                                                  | `mat/ref/tools/index`                                  |
+| `+shapes` (a namespace reference)                         | `mat/ref/+shapes`                                      |
+| `+shapes/Circle.m.area`                                   | `mat/ref/+shapes/Circle.m.area`                        |
+| `my folder/spaced.m`                                      | `mat/ref/my~20folder/spaced.m`                         |
+| `Manual` beside `manual`                                  | `mat/ref/~4Danual`, `mat/ref/manual`                   |
+| the name `shapes.Circle.area`                             | `mat/name/shapes.Circle.area`                          |
+| the name `index`                                          | `mat/name/~69ndex`                                     |
+| `+shapes` beside `+shapes/Circle.m`, with the suffix `""` | `mat/ref/+shapes`, and the folder `mat/ref/~2Bshapes/` |
 
 ```python
-def address_uri(address: str, *, suffix: str, link_suffix: str) -> str: ...
+def address_uri(address: str, *, link_suffix: str) -> str: ...
 ```
 
-The address as a relative URL, for an inventory and for links: the address with its `suffix` replaced by `link_suffix`, the builder's `link_suffix` (which `html_link_suffix` sets, and which is `out_suffix` by default), then `urllib.parse.quote`. With `link_suffix = ""`, `mat/name/helper.html` is linked as `mat/name/helper`. Of the characters an address can hold, only `+` and `@` change, to `%2B` and `%40`: `mat/ref/%2Bshapes/Circle.m.html`.
+The address as a relative URL, for an inventory and for links, built as Sphinx's `get_target_uri` builds a page's: `urllib.parse.quote(address) + link_suffix`, where `link_suffix` is the builder's (which `html_link_suffix` sets, and which is `out_suffix` by default). The suffix is not quoted. Of the characters an address can hold, only `+` and `@` change, to `%2B` and `%40`: `mat/ref/%2Bshapes/Circle.m.html` with `.html`, and `mat/name/helper` with `""`.
 
 ```python
 def is_name_address(uri: str) -> bool: ...
@@ -182,4 +183,4 @@ This module raises no exception of its own and gives no warning. `ranged_page_na
 | CH-APIDOC-02                 | Folder grouping: pages that mirror the folder tree, `donn~C3~A9es/index`, `my~20folder/index`, the root folder's `root`; one page per file, `my~20folder/nm_spaced.m`. | As pinned.                                                                                                                                                                                                                     |
 | CH-APIDOC-05                 | Split pages `global-2` to `global-4`; with `tocfile = "global"` the global namespace's page is `~67lobal`.                                                             | As pinned.                                                                                                                                                                                                                     |
 
-No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. The table rows for finding 3 of the agent review of #380: `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants. For the suffix (finding 2 of the agent review of #380, third round) the table has the addresses of one set with `.html` and with `.htm`, the folder `x.htm/` beside the page `x` with each, and `address_uri` with `link_suffix` `".html"`, `".htm"` and `""`. For rule 8 (finding 4 of the agent review of #380) the table has a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case, which rule 6 lengthens before rule 8 shortens them; the property test draws long names too and checks that no segment passes 226 characters.
+No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. The table rows for finding 3 of the agent review of #380: `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants. For the suffix (finding 2 of the agent review of #380, third round) the table has the addresses of one set with `.html`, `.htm`, `""` and `_x`, the folder `x.htm/` beside the page `x` with the first two, a namespace object beside its folder with the last two, and `address_uri` with `link_suffix` `".html"`, `""` and `"?v=2"`, which stays unquoted. For rule 8 (finding 4 of the agent review of #380) the table has a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case, which rule 6 lengthens before rule 8 shortens them; the property test draws long names too and checks that no segment passes 226 characters.
