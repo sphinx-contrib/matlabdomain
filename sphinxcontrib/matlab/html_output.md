@@ -45,12 +45,12 @@ def callbacks() -> Callbacks: ...
 
 ### Which build does what
 
-| Part                                                                              | Runs in                                                                                            |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| the pages to write again                                                          | every build, with every builder                                                                    |
-| removing the HTML of API pages that are gone                                      | an HTML run: `config.Run.HTML in config.runs_of(builder)`                                          |
-| the stable addresses: every file of the table below, the inventory, the "¶" links | a build with `domain.writes_stable_addresses(builder)`: an HTML run with `matlab_stable_urls` true |
-| removing the stable address files of an earlier build                             | an HTML run without stable addresses                                                               |
+| Part                                                                              | Runs in                                                                                                                                           |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the pages to write again                                                          | every build, with every builder                                                                                                                   |
+| removing the HTML of API pages that are gone                                      | an HTML run: `config.Run.HTML in config.runs_of(builder)`                                                                                         |
+| the stable addresses: every file of the table below, the inventory, the "¶" links | a build with `domain.writes_stable_addresses(builder)`: an HTML run with `matlab_stable_urls` true, with `html` or `dirhtml` but not `singlehtml` |
+| removing the stable address files of an earlier build                             | an HTML run without stable addresses                                                                                                              |
 
 Everything is written below `builder.outdir`. The module writes nowhere else.
 
@@ -113,7 +113,7 @@ window.matStableRefs = {"données/fonction.m": "donn~C3~A9es/fonction.m", "tools
 </section>
 ```
 
-The page is **themed** when the builder writes the page `mat/name/x` to `<outdir>/mat/name/x.html` at the address `mat/name/x.html`, as the `html` builder does. `collect_pages` then gives Sphinx `("mat/name/<name>", {"title": name, "body": body}, "page.html")`. For another builder (`dirhtml`, `singlehtml`), `finished` writes a plain file: the doctype, the marker line, a head with the character set, the viewport, the name as title and a small style of its own, and this body.
+The page is **themed** when the builder writes the page `mat/name/x` to `<outdir>/mat/name/x.html` at the address `mat/name/x.html`, as the `html` builder does. `collect_pages` then gives Sphinx `("mat/name/<name>", {"title": name, "body": body}, "page.html")`. For another builder (`dirhtml`), `finished` writes a plain file: the doctype, the marker line, a head with the character set, the viewport, the name as title and a small style of its own, and this body.
 
 **`mat/choosers.json`.** Written when the chooser pages are themed, also when there are none. It is JSON with an indent of 1, sorted keys and a line end.
 
@@ -245,4 +245,4 @@ The warning is made with `domain.warning_at` without a source and given to `repo
 | CH-INCR-06                                                       | A `-j 2` build gives the same HTML pages and inventory as a serial one.                                                                                             | As pinned.                                                                                                                                                                          |
 | CH-INCR-07                                                       | After the API check and a `text` build on one doctree folder, the HTML build reads nothing and writes every page.                                                   | As pinned.                                                                                                                                                                          |
 
-No scenario has a file in the way, a file that cannot be written, a `dirhtml` build with a plain chooser page, a change in case only, a build after which the chooser pages are current, a `404.html` of the project's own, or an API page that is gone: the scenarios of `scmd apidoc` (CH-APIDOC-04) end before a build. Unit tests cover the formats on a page records object built by hand, and the inventory on a small `objects.inv`. Tests with a real build in a temporary folder cover each row of "Which build does what", each place where a file is in the way, the removal of stale files in both cases, and an API page removed between two builds, with a hand-written page beside it that stays.
+No scenario has a file in the way, a file that cannot be written, a `dirhtml` build with a plain chooser page, a change in case only, a build after which the chooser pages are current, a `404.html` of the project's own, or an API page that is gone: the scenarios of `scmd apidoc` (CH-APIDOC-04) end before a build. Unit tests cover the formats on a page records object built by hand, and the inventory on a small `objects.inv`. Tests with a real build in a temporary folder cover each row of "Which build does what", a `singlehtml` build among them, which writes no file of the table and removes those of an earlier build, each place where a file is in the way, the removal of stale files in both cases, and an API page removed between two builds, with a hand-written page beside it that stays.

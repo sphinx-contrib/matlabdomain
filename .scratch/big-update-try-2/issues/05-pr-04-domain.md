@@ -49,6 +49,7 @@ Status: ready-for-agent
 - [ ] The stored index is reused in the next build, and the index stage's warnings are reported in every build.
 - [ ] Parse warnings and `mat.duplicate` are reported once in every build, also with `-j 2` and for a page that was not read again.
 - [ ] The data version starts above the last one `big-update` used.
+- [ ] `writes_stable_addresses` is true for `html` and `dirhtml` only, not for `singlehtml`, EPUB or LaTeX, and an ambiguous name in a `singlehtml` build stays text without a warning (finding 2 of the agent review of #380).
 - [ ] No scenario passes with this PR alone, because every fixture page uses an auto directive; small builds in the tests cover the directives, the roles and the folder index.
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.

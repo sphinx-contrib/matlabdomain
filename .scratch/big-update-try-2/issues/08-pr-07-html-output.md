@@ -37,6 +37,7 @@ Status: ready-for-agent
 - [ ] The files of an incremental build equal those of a clean build, byte for byte.
 - [ ] A file in the way of a file the build would write is an error, and nothing is written over.
 - [ ] With `matlab_stable_urls` off, an HTML build removes every file an earlier build wrote for the stable addresses.
+- [ ] A `singlehtml` build writes no stable address and removes those of an earlier build, as a build with `matlab_stable_urls` off does; the user docs of `matlab_stable_urls` say that only `html` and `dirhtml` write them (finding 2 of the agent review of #380).
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
 - [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
