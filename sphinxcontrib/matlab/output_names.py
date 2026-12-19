@@ -258,19 +258,24 @@ def _sibling_names(
             names[key] = (
                 f"{base}{_escape_char('.')}{last}" if dot else _escape_first(last)
             )
+    keys = list(names)
+    suffixes = [suffix if key[0] == _PAGE else "" for key in keys]
+
+    def shortened() -> dict[_Key, str]:
+        short = _shortened([names[key] for key in keys], suffixes)
+        return dict(zip(keys, short, strict=True))
+
+    # Rule 7 tests the file as rule 8 leaves it, since that is the file
+    # written: a long name is never the own page's, but its shortened form
+    # can be. It escapes the name before the cut, which rule 8 then cuts anew.
     suffix_lower = suffix.lower()
-    for key in names:
-        lower = file_name(key).lower()
+    short = shortened()
+    for key, key_suffix in zip(keys, suffixes, strict=True):
+        lower = (short[key] + key_suffix).lower()
         page = lower[: len(lower) - len(suffix_lower)]
         if lower.endswith(suffix_lower) and _is_page_or_split(page, own.lower()):
             names[key] = _escape_first(names[key])
-
-    keys = list(names)
-    short = _shortened(
-        [names[key] for key in keys],
-        [suffix if key[0] == _PAGE else "" for key in keys],
-    )
-    return dict(zip(keys, short, strict=True)), groups
+    return shortened(), groups
 
 
 class _Tree:
@@ -424,15 +429,20 @@ def namespace_page_names(
     for group in by_lower.values():
         for namespace in group:
             name = escaped[namespace]
-            if len(group) > 1:
-                name = _escape_upper(name)
-            lower = name.lower()
-            if lower in reserved or _is_page_or_split(toc, lower):
-                name = _escape_first(name)
-            names[namespace] = name
+            names[namespace] = _escape_upper(name) if len(group) > 1 else name
     keys = list(names)
-    short = _shortened([names[key] for key in keys], [""] * len(keys))
-    return dict(zip(keys, short, strict=True))
+
+    def shortened() -> dict[str | None, str]:
+        short = _shortened([names[key] for key in keys], [""] * len(keys))
+        return dict(zip(keys, short, strict=True))
+
+    # The reservations test a name as rule 8 leaves it, as `taken` holds them.
+    short = shortened()
+    for key in keys:
+        lower = short[key].lower()
+        if lower in reserved or _is_page_or_split(toc, lower):
+            names[key] = _escape_first(names[key])
+    return shortened()
 
 
 def ranged_page_name(name: str, number: int) -> str:
