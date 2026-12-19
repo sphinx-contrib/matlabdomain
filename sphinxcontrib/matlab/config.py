@@ -495,8 +495,8 @@ def check_names(config: "Config", table: Table) -> None:
     Raises
     ------
     ConfigError
-        First for the unknown names, all in one error, then for the removed
-        names.
+        One error: for all the unknown names when there are any, otherwise
+        for the removed names.
     """
     given = set(config.overrides)
     # Sphinx has no public view of the names conf.py set.
