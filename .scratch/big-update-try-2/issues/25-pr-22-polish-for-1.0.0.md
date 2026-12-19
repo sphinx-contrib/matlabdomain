@@ -31,7 +31,7 @@ Then clean up:
 - [ ] `git grep -n "big-update"` finds nothing. This covers the specs, their Scenarios tables, the architecture page, the ADRs, comments, `CLAUDE.md` and `.pre-commit-config.yaml`.
 - [ ] ADRs 0002 to 0004 give their reasons without the branch. ADR 0001 is about how the series landed and not about the package: it is removed, and its number is not used again.
 - [ ] No text outside `CHANGES.rst` names a PR of the series, "the foundation PR", "the signed-off outline", the prototype, a decision number, a flag (`F4`) or an issue ID (`CHF-...`, `E2E-...`). Where the reason matters, the sentence gives the reason.
-- [ ] No link leads to a file that is gone, and no `TEMPORARY` mark, optional layer in the import contract, unused ignore or waiting note is left.
+- [ ] No link leads to a file that is gone, and no `TEMPORARY` mark, optional layer in the import contract, unused ignore or waiting note is left. Two stay, because no page module ships in 1.0: the layer `(filetype_pages)` and the exception `filetype_pages.* -> filetypes.**` of "Only the list of file types names a file type".
 - [ ] The "Current work" section of `CLAUDE.md` is gone. The rest of `.agents/` describes how the repository works after the release.
 
 Then make it ready:

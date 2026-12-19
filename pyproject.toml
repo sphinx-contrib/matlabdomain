@@ -118,7 +118,7 @@ layers = [
     "api_check | apidoc | skills",
     "command",
     "folder_documenters | external | html_output",
-    "class_documenters",
+    "class_documenters | (filetype_pages)",
     "documenters | sidecars",
     "embedded",
     "domain",
@@ -137,10 +137,17 @@ type = "layers"
 [[tool.importlinter.contracts]]
 allow_indirect_imports = true
 forbidden_modules = ["sphinxcontrib.matlab.filetypes"]
-ignore_imports = ["sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**"]
+# A file type's page module imports its own file type; check 4 of
+# tests/test_architecture.py (the Imports line of its spec) keeps it to its
+# own. No page module ships in 1.0, so the second line matches nothing yet.
+ignore_imports = [
+    "sphinxcontrib.matlab.file_type_list -> sphinxcontrib.matlab.filetypes.**",
+    "sphinxcontrib.matlab.filetype_pages.* -> sphinxcontrib.matlab.filetypes.**"
+]
 name = "Only the list of file types names a file type"
 source_modules = ["sphinxcontrib.matlab.*"]
 type = "forbidden"
+unmatched_ignore_imports_alerting = "none"
 
 [[tool.importlinter.contracts]]
 modules = ["sphinxcontrib.matlab.filetypes.*"]

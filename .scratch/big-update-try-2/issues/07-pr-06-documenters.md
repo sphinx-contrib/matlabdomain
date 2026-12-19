@@ -52,6 +52,7 @@ Status: ready-for-agent
 - [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
 - [ ] The page part of the file-type contract is here: `Pages`, `Callback` and the base documenter that a file type's documenter derives from.
 - [ ] A documenter of the made-up file type of the test suite is run alone, and each refusal of `setup_with` has a test.
+- [ ] A file type's page module can import its own file type (finding 1 of the agent review of #380). A test builds an empty copy of the package from the layers contract in a temporary folder, with the package `filetype_pages` turned on as the architecture page's "Adding a file type" says and one page module `filetype_pages/<x>.py`, and runs import-linter on it: the page module's import of `filetypes.<x>` passes; `class_documenters` or `documenters` importing a file type, the page module importing a module of layer 13, and a command importing the page module each break one contract. Check 4 of the diagram test refuses the page module's import of another file type.
 - [ ] No documenter of the package is in Sphinx's documenter registry.
 - [ ] Each help line in a page has the source and the line of its file.
 - [ ] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.

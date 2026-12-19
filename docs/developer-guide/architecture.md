@@ -89,7 +89,7 @@ Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or t
 | 15    | `api_check`, `apidoc`, `skills`                         | Tools.                                                                                                                                |
 | 14    | `command`                                               | What the `scmd` commands share.                                                                                                       |
 | 13    | `folder_documenters`, `external`, `html_output`         | Folder and namespace pages; other projects; what an HTML build writes besides pages.                                                  |
-| 12    | `class_documenters`                                     | Auto directives for classes and their members. A file type's own page module goes in this layer.                                      |
+| 12    | `class_documenters`, `filetype_pages`                   | Auto directives for classes and their members. A file type's own page module, in `filetype_pages`.                                    |
 | 11    | `documenters`, `sidecars`                               | Auto directives for files (functions, scripts, plain files) and the page part of the contract; sidecar docs.                          |
 | 10    | `embedded`                                              | Project text rendered into a page.                                                                                                    |
 | 9     | `domain`                                                | The Sphinx domain `mat`.                                                                                                              |
@@ -131,7 +131,7 @@ Every file type, `.m` included, plugs in through one contract; the core never na
 
 **The project part** is a `FileType` (`filetype`, layer 4). It reads files and imports no Sphinx, so `scmd` uses it too. It declares its `extensions`, its `object_types`, its `member_separator` and its `settings`, whose names start with `matlab_`. `classify` reads as little as it must and gives the object type, `name` gives the MATLAB name, and `parse` gives the object with its members. A project part imports only layers 1 to 4 and its own parser library, keeps no state and imports no other file type.
 
-**The page part** is needed when a file type's objects are of a class the core does not render. It is a `Pages` value (`documenters`): the documenters, and the callbacks Sphinx must call for these objects. The core's own documenters come the same way, as `documenters.PAGES` and `class_documenters.PAGES`. A page module lives in layer 12 and imports its file type and the core up to layer 11.
+**The page part** is needed when a file type's objects are of a class the core does not render. It is a `Pages` value (`documenters`): the documenters, and the callbacks Sphinx must call for these objects. The core's own documenters come the same way, as `documenters.PAGES` and `class_documenters.PAGES`. A page module is `filetype_pages/<file type>.py`, in layer 12. It imports its own file type and the core up to layer 11, and no other file type or page module; the Imports line of its spec says so, and check 4 of the diagram test holds it.
 
 **The guard.** The core calls a file type only through `classify_file`, `name_file` and `parse_file` of `filetype`.
 
@@ -154,7 +154,7 @@ Every file type, `.m` included, plugs in through one contract; the core never na
 - two documenters for one object class;
 - an object type whose object class no documenter renders.
 
-**Adding a file type** is its own modules and one line in `file_type_list.file_types()`. If its objects need pages of their own, it adds a page module and one line in `extension.pages()`. No other module changes. Simulink is not in 1.0 (decision 7), but the contract must be ready for it. A made-up file type in the tests, built from outside the package, proves it.
+**Adding a file type** is its own modules and one line in `file_type_list.file_types()`. If its objects need pages of their own, it adds a page module in `filetype_pages/` and one line in `extension.pages()`. No other module changes. The first page module also turns on its package in `pyproject.toml`: the layer `(filetype_pages)` loses its parentheses and the package joins "The commands import no page code", which import-linter refuses for a package that does not exist. Simulink is not in 1.0 (decision 7), but the contract must be ready for it. A made-up file type in the tests, built from outside the package, proves it.
 
 ## The diagram
 
@@ -194,6 +194,7 @@ flowchart TB
     subgraph L12["12"]
         direction TB
         class_documenters
+        filetype_pages
     end
     subgraph L11["11"]
         direction TB
@@ -277,7 +278,7 @@ On failure it prints the rows to paste. Checks 1 to 3 run now; check 4 starts fo
 
 The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcontrib.matlab`. The layers contract uses `containers` and `exhaustive`, so a module in no layer fails, and it has no `ignore_imports`. Seven other contracts state these rules:
 
-- Only the list of file types names a file type.
+- Only the list of file types names a file type. The one other module that may is a file type's page module, which imports its own; no page module ships in 1.0, so that exception matches nothing yet and does not count as unused.
 - File types do not import each other.
 - Only the `.m` parser imports tree-sitter.
 - The project model does not import Sphinx or docutils.
@@ -287,7 +288,7 @@ The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcont
 
 Four more set the order inside the packages.
 
-From the foundation PR on, import-linter runs in pre-commit and CI. A layer whose modules do not exist yet is in parentheses (optional) until its PR.
+From the foundation PR on, import-linter runs in pre-commit and CI. A layer whose modules do not exist yet is in parentheses (optional) until its PR. `(filetype_pages)` stays optional in 1.0, because no page module ships.
 
 ## Package layout
 

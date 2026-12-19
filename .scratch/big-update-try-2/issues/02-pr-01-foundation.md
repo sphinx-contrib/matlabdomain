@@ -88,5 +88,6 @@ Status: ready-for-agent
 
 ## Comments
 
-- 2026-12-18: the agent review of PR 0 (#380) changed what PR 1 must do. Each line below names the finding and the commit on `big-update-try-2`.
+- 2026-12-18: the agent review of PR 0 (#380) changed what PR 1 must do. Each line below names a finding; its commit on `big-update-try-2` says "Finding <n>" in its message.
 - Finding 8: `check_rows` in `tests/test_architecture.py` reports two rows with one id; the mutation row `duplicate-row-id` of `BROKEN` holds it. PR 1's copy of the test has the same gap and takes the change.
+- Finding 1: the layers contract has `(filetype_pages)` in layer 12, and "Only the list of file types names a file type" has the exception `filetype_pages.* -> filetypes.**` with `unmatched_ignore_imports_alerting = "none"`. PR 1's `pyproject.toml` takes both; both pass with no page module.
