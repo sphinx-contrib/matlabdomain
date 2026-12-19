@@ -160,6 +160,9 @@ Then three steps run, in this order:
 - A name gets its first character escaped when, in lower case, the name as rule 8 leaves it:
   - is `tocfile`, or `tocfile` is that name, `-` and a number of 2 or more without a leading zero; or
   - is in `taken`.
+
+  The test runs again on the escaped name, until no name is reserved, since an escape can land on the other reservation: with `tocfile = "x.m"`, the page of the file `x.m` at the top is `~78.m`, so the namespace `x.m` is first `~78.m`, which is in `taken`, and then `~78~2Em`.
+
 - Rule 8 shortens a name longer than 180 characters, the names being siblings.
 
 `taken` holds the lower-case names of other pages at the top, the pages of single files, as `api_page_names` gives them: shortened where they are long. So the test looks at a name as rule 8 leaves it, too: the namespace `p…p.m` and the file `p…p.m` at the top, each of 182 characters, would otherwise get one page. With `tocfile = "global"`, the global namespace's page is `~67lobal`. With `tocfile = "global-2"` it is `~67lobal` too, so the pages of a split global namespace are `~67lobal` and `~67lobal-2`, and `global-2` is the `tocfile` page alone. The rule does not look at the page size, so a name stays the same when a namespace grows to a second page.
@@ -262,4 +265,4 @@ No scenario covers device names, a leading `_`, a folder named like a page's fil
 - The suffix in the sibling rules and in URLs (Finding 2, third round): the addresses of one set with `.html`, `.htm`, `""` and `_x`; the folder `x.htm/` beside the page `x` with the first two; a namespace object beside its folder with the last two; and `address_uri` with `link_suffix` `".html"`, `""` and `"?v=2"`, which stays unquoted.
 - The suffix in rule 2's device test (Finding 2, fifth and sixth rounds): the name `nu` with the suffixes `l` and `.html`, and `co` with the suffix `n`; `NUL` with the suffixes `_x`, `.html` and `""`, each `~4EUL`.
 - Long names, rule 8 (Finding 4): a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case, which rule 5 lengthens before rule 8 shortens them. The property test draws long names too and checks that no segment passes 226 characters.
-- Long names and the reservations (Finding 1 of the contract pass of #381): a page at the top whose shortened name is `tocfile`, and a namespace whose shortened name is `tocfile` or in `taken`, the page of a file with the namespace's text.
+- Long names and the reservations (Finding 1 of the contract pass of #381): a page at the top whose shortened name is `tocfile`, and a namespace whose shortened name is `tocfile` or in `taken`, the page of a file with the namespace's text. In its second round: a namespace that both reservations hit, where the escape for `tocfile` lands on the page in `taken`, with a short name and with a long one.

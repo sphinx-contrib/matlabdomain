@@ -436,13 +436,19 @@ def namespace_page_names(
         short = _shortened([names[key] for key in keys], [""] * len(keys))
         return dict(zip(keys, short, strict=True))
 
-    # The reservations test a name as rule 8 leaves it, as `taken` holds them.
+    def is_reserved(name: str) -> bool:
+        lower = name.lower()
+        return lower in reserved or _is_page_or_split(toc, lower)
+
+    # The reservations test a name as rule 8 leaves it, as `taken` holds them,
+    # and test it again after each escape, which can land on the other one.
+    # Each escape gives a new name, so the loop ends.
     short = shortened()
-    for key in keys:
-        lower = short[key].lower()
-        if lower in reserved or _is_page_or_split(toc, lower):
+    while clashes := [key for key in keys if is_reserved(short[key])]:
+        for key in clashes:
             names[key] = _escape_first(names[key])
-    return shortened()
+        short = shortened()
+    return short
 
 
 def ranged_page_name(name: str, number: int) -> str:
