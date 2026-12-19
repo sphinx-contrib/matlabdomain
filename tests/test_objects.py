@@ -1,0 +1,976 @@
+"""``objects``: the parse stage, by its spec ``objects.md``.
+
+Made-up projects in ``tmp_path`` hold ``.m`` files and files of `Kit`, the
+made-up file type of the test suite with functions and classes of its own, so
+the store works beside ``.m``. Both file types count the files they parse.
+"""
+
+import errno
+import os
+import sys
+from dataclasses import FrozenInstanceError, replace
+from pathlib import Path
+
+import pytest
+from toy_file_type import COLOUR, GADGET, Gadget, Part, Toy
+
+from sphinxcontrib.matlab.filetype import (
+    Classified,
+    FileName,
+    FileTypes,
+    ParsedFile,
+    ProjectFile,
+    ReadSettings,
+)
+from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+from sphinxcontrib.matlab.index import build
+from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
+    CLASS,
+    FUNCTION,
+    METHOD,
+    STATIC_METHOD,
+    Attributes,
+    ClassObject,
+    FunctionObject,
+    Method,
+    Object,
+    ProjectWarning,
+    Property,
+)
+from sphinxcontrib.matlab.naming import (
+    ROOT,
+    FolderKind,
+    MatlabVersion,
+    PathReference,
+    parse_reference,
+)
+from sphinxcontrib.matlab.objects import (
+    Base,
+    Inheritance,
+    Inherited,
+    Loaded,
+    ObjectStore,
+)
+from sphinxcontrib.matlab.walk import ProjectSettings
+
+DENIED = os.strerror(errno.EACCES)
+WITHOUT_CONTENT = "it is documented without content."
+
+
+class CountingM(MFileType):
+    """``.m`` files, counting each parse; the parse of a stem in `failing` raises."""
+
+    def __init__(self, parsed: list[str]) -> None:
+        self.parsed = parsed
+        self.failing: set[str | None] = set()
+
+    def parse(
+        self, file: ProjectFile, classified: Classified, settings: ReadSettings
+    ) -> ParsedFile:
+        self.parsed.append(str(file.reference))
+        if file.reference.stem in self.failing:
+            raise RuntimeError("no parse")
+        return super().parse(file, classified, settings)
+
+
+class Kit(Toy):
+    """The made-up file type with functions and classes, counting each parse.
+
+    A file whose first line is ``function`` is a function, and a member of the
+    class of its class folder. One whose first line is ``class`` is a class:
+    each line ``<Name`` names a base class and each line ``-key`` a property,
+    which has no line. ``unread`` cannot be read when it is classified, and
+    ``locked`` cannot be read when it is parsed.
+    """
+
+    object_types = (*Toy.object_types, CLASS, ATTRIBUTE)
+
+    def __init__(self, parsed: list[str]) -> None:
+        self.parsed = parsed
+
+    def classify(self, file: ProjectFile, settings: ReadSettings) -> Classified:
+        if file.reference.stem == "unread":
+            raise PermissionError(errno.EACCES, DENIED)
+        first = file.path.read_text(encoding="utf-8").splitlines()[0]
+        first_lines = {"function": FUNCTION, "class": CLASS}
+        if first in first_lines:
+            return Classified(first_lines[first])
+        return super().classify(file, settings)
+
+    def name(
+        self, file: ProjectFile, classified: Classified, version: MatlabVersion
+    ) -> FileName:
+        last = file.placement.last
+        member = (
+            classified.object_type == FUNCTION
+            and last is not None
+            and last.kind is FolderKind.CLASS
+        )
+        return replace(super().name(file, classified, version), class_member=member)
+
+    def parse(
+        self, file: ProjectFile, classified: Classified, settings: ReadSettings
+    ) -> ParsedFile:
+        self.parsed.append(str(file.reference))
+        if file.reference.stem == "locked":
+            raise PermissionError(errno.EACCES, DENIED)
+        if classified.object_type == FUNCTION:
+            function = FunctionObject(object_type=FUNCTION, help_text="A toy function.")
+            return ParsedFile(function)
+        if classified.object_type == CLASS:
+            lines = file.path.read_text(encoding="utf-8").splitlines()
+            return ParsedFile(
+                ClassObject(
+                    object_type=CLASS,
+                    members=tuple(
+                        Property(object_type=ATTRIBUTE, key=line[1:])
+                        for line in lines
+                        if line.startswith("-")
+                    ),
+                    superclasses=tuple(
+                        line[1:] for line in lines if line.startswith("<")
+                    ),
+                )
+            )
+        return super().parse(file, classified, settings)
+
+
+def m(*lines: str) -> str:
+    """Return the text of a ``.m`` file."""
+    return "\n".join(lines) + "\n"
+
+
+def classdef(first: str, *body: str) -> str:
+    """Return the text of a ``classdef`` file from its first line and its blocks."""
+    return m(f"classdef {first}", *body, "end")
+
+
+def properties(*names: str, attributes: str = "") -> tuple[str, ...]:
+    return (f"properties{attributes}", *names, "end")
+
+
+def ref(text: str) -> PathReference:
+    """Return the reference of a folder (``a/``) or file (``a/b.m``) text."""
+    reference = ROOT
+    *folders, last = text.split("/")
+    for name in folders:
+        reference = reference.with_folder(name)
+    return reference.with_file(last) if last else reference
+
+
+def texts(references) -> list[str]:
+    return [str(reference) for reference in references]
+
+
+def keys(loaded: Loaded) -> list[str]:
+    assert loaded.object is not None
+    return [member.key for member in loaded.object.members]
+
+
+class Project:
+    """A made-up project with its file types, its index and one store."""
+
+    def __init__(self, root: Path, files: dict[str, str], **settings) -> None:
+        for name, text in files.items():
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+        self.root = root
+        self.parsed: list[str] = []
+        self.m = CountingM(self.parsed)
+        self.file_types = FileTypes([self.m, Kit(self.parsed)])
+        self.index = build(ProjectSettings(root, **settings), self.file_types)
+        self.store = ObjectStore(self.index, self.file_types)
+
+    def get(self, text: str) -> Loaded:
+        return self.store.get(ref(text))
+
+    def member_reference(self, text: str) -> PathReference:
+        reference = parse_reference(text, self.file_types.syntax())
+        assert reference is not None
+        return reference
+
+    def member_of(self, file: str, key: str) -> Object:
+        found = [member for member in self.members(file) if member.key == key]
+        assert len(found) == 1
+        return found[0]
+
+    def members(self, file: str) -> tuple[Object, ...]:
+        parsed = self.get(file).object
+        assert parsed is not None
+        return parsed.members
+
+
+BOX = classdef(
+    "Box",
+    *properties("size"),
+    "methods",
+    "function box = Box()",
+    "end",
+    "open(box, how)",
+    "end",
+    "methods (Static)",
+    "made = make(n)",
+    "end",
+    "methods (Access = private)",
+    "tidy(box)",
+    "end",
+    "methods (Static = false)",
+    "plain(box)",
+    "end",
+)
+PROJECT = {
+    "f.m": m("function f(x)", "% F Help of f.", "end"),
+    "Odd.m": classdef("Odd", "methods", "function m(obj)", "end", "end"),
+    "Odd.m.m": m("function odd()", "end"),
+    "Sub.m": classdef("Sub < Box"),
+    "@Box/Box.m": BOX,
+    "@Box/bad.m": m("function bad(box)", "x = (1;", "end"),
+    "@Box/extra.m": m("function extra(box)", "end"),
+    "@Box/make.m": m("function made = make(n)", "% MAKE Make boxes.", "end"),
+    "@Box/open.m": m("function open(box, how)", "% OPEN Open the box.", "end"),
+    "@Box/plain.m": m("function plain(box)", "end"),
+    "@Box/tidy.m": m("function tidy(box)", "end"),
+    "@Box/trail .m": m("function trail(box)", "end"),
+    "@Box/private/helper.m": m("function helper(box)", "end"),
+    "@Duo/Duo.m": classdef("Duo"),
+    "@Duo/run.m": m("function run(duo)", "end"),
+    "@Duo/run.toy": "function\n",
+    "@Kit/Kit.toy": "class\n-open\n-size\n",
+    "@Mix/Mix.m": classdef("Mix"),
+    "@Mix/run.toy": "function\n",
+    "@Kit/open.toy": "function\n",
+    "@Kit/part.toy": "gadget\n",
+    "@OldStyle/display.m": m("function display(obj)", "end"),
+    "gadgets/g.toy": "gadget\nA gadget.\n-Group/Gain\n-Knob\n",
+    "gadgets/locked.toy": "gadget\n",
+    "gadgets/none.toy": "no gadget\n",
+    "gadgets/unread.toy": "gadget\n",
+}
+BOX_FILES = [
+    "@Box/Box.m",
+    "@Box/bad.m",
+    "@Box/extra.m",
+    "@Box/make.m",
+    "@Box/open.m",
+    "@Box/plain.m",
+    "@Box/tidy.m",
+]
+
+
+@pytest.fixture
+def project(tmp_path) -> Project:
+    return Project(tmp_path / "project", PROJECT)
+
+
+# --- The results ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "value", [Loaded(None), Base("handle"), Inherited(Object(), ROOT), Inheritance()]
+)
+def test_a_result_is_frozen_and_compares_by_value(value):
+    assert replace(value) == value
+    with pytest.raises(FrozenInstanceError):
+        value.files = ()
+
+
+def test_the_defaults_of_the_results():
+    assert Loaded(None) == Loaded(None, (), ())
+    assert Base("handle") == Base("handle", None)
+    assert Inheritance() == Inheritance((), ())
+
+
+# --- get ---------------------------------------------------------------------
+
+
+def test_a_file_is_parsed_on_the_first_request(project):
+    assert project.parsed == []
+    loaded = project.get("f.m")
+    assert isinstance(loaded.object, FunctionObject)
+    assert loaded.object.object_type is FUNCTION
+    assert loaded.object.help_text == "F Help of f."
+    assert (loaded.warnings, loaded.files) == ((), (ref("f.m"),))
+    assert project.parsed == ["f.m"]
+
+
+@pytest.mark.parametrize(
+    "file",
+    [
+        pytest.param("gadgets/none.toy", id="its-file-type-gave-none"),
+        # CH-FAULT-06: the index stage has reported it; no second warning.
+        pytest.param("gadgets/unread.toy", id="it-could-not-be-read"),
+    ],
+)
+def test_a_file_without_a_classification_is_not_parsed(project, file):
+    assert project.index.files[ref(file)].object_type is None
+    assert project.get(file) == Loaded(None, (), (ref(file),))
+    assert project.parsed == []
+
+
+FAILED = [
+    ("cannot-be-read", "gadgets/locked.toy", GADGET, f"cannot be read ({DENIED})"),
+    ("raises", "f.m", FUNCTION, "cannot be parsed (RuntimeError: no parse)"),
+]
+
+
+@pytest.mark.parametrize(
+    ("file", "object_type", "problem"),
+    [pytest.param(*row[1:], id=row[0]) for row in FAILED],
+)
+def test_a_failed_parse_gives_the_object_without_content_and_one_warning(
+    project, file, object_type, problem
+):
+    project.m.failing = {"f"}
+    warning = ProjectWarning(
+        "parse_error", f"{file} {problem}; {WITHOUT_CONTENT}", project.root / file
+    )
+    assert project.get(file) == Loaded(object_type.empty(), (warning,), (ref(file),))
+
+
+NO_FILES = [
+    pytest.param(ref("missing.m"), id="no-such-file"),
+    pytest.param(ref("@Box/"), id="a-folder"),
+    pytest.param(ref("Odd.m").with_member("m", "."), id="a-member"),
+]
+
+
+@pytest.mark.parametrize("reference", NO_FILES)
+@pytest.mark.parametrize("method", ["get", "bases", "inherited"])
+def test_a_reference_that_is_no_file_of_the_index_is_a_key_error(
+    project, method, reference
+):
+    with pytest.raises(KeyError) as raised:
+        getattr(project.store, method)(reference)
+    assert raised.value.args == (str(reference),)
+
+
+@pytest.mark.parametrize("file", ["f.m", "@Box/Box.m", "gadgets/none.toy"])
+def test_a_later_request_returns_the_same_loaded_and_reads_nothing(project, file):
+    first = project.get(file)
+    parsed = list(project.parsed)
+    assert project.get(file) is first
+    assert project.parsed == parsed
+
+
+REQUESTS = [
+    lambda project: project.get("@Box/Box.m"),
+    lambda project: project.get("@Box/open.m"),
+    lambda project: project.store.member(ref("@Box/Box.m").with_member("make", ".")),
+    lambda project: project.store.bases(ref("Sub.m")),
+    lambda project: project.store.inherited(ref("Sub.m")),
+]
+
+
+@pytest.mark.parametrize("first", range(len(REQUESTS)))
+def test_a_store_parses_a_file_once_however_it_is_reached(project, first):
+    for request in (*REQUESTS[first:], *REQUESTS[:first]) * 2:
+        request(project)
+    assert sorted(project.parsed) == sorted([*BOX_FILES, "Sub.m"])
+
+
+@pytest.mark.parametrize(
+    ("own", "colour"),
+    [((), "red"), (((COLOUR.name, "blue"),), "blue")],
+)
+def test_a_file_is_parsed_with_the_read_settings_of_the_index(tmp_path, own, colour):
+    project = Project(tmp_path, {"g.toy": "gadget\n"}, own=own)
+    gadget = project.get("g.toy").object
+    assert isinstance(gadget, Gadget)
+    assert gadget.colour == colour
+
+
+class Bare(Toy):
+    """The made-up file type without its gadgets."""
+
+    object_types = (FUNCTION,)
+
+
+# Each row: the file types of a store that are not those of its index, a file,
+# and the error of each request for it.
+OTHER_FILE_TYPES = [
+    (
+        "no-file-type-takes-the-file",
+        lambda: [MFileType()],
+        "gadgets/g.toy",
+        ValueError,
+        "No file type of the store takes gadgets/g.toy; a store needs the file "
+        "types its index was built with.",
+    ),
+    # A class whose method file cannot be parsed is not kept without it.
+    (
+        "no-file-type-takes-a-method-file",
+        lambda: [MFileType()],
+        "@Kit/Kit.toy",
+        ValueError,
+        "No file type of the store takes @Kit/Kit.toy; a store needs the file "
+        "types its index was built with.",
+    ),
+    (
+        "a-method-file-of-an-m-class",
+        lambda: [MFileType()],
+        "@Mix/Mix.m",
+        ValueError,
+        "No file type of the store takes @Mix/run.toy; a store needs the file "
+        "types its index was built with.",
+    ),
+    # `FileRecord.classified` raises for an object type that none declares.
+    (
+        "no-file-type-declares-the-object-type",
+        lambda: [MFileType(), Bare()],
+        "gadgets/g.toy",
+        KeyError,
+        "'gadget'",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("file_types", "file", "error", "message"),
+    [pytest.param(*row[1:], id=row[0]) for row in OTHER_FILE_TYPES],
+)
+def test_a_store_needs_the_file_types_of_its_index(
+    project, file_types, file, error, message
+):
+    store = ObjectStore(project.index, FileTypes(file_types()))
+    for _ in range(2):
+        with pytest.raises(error) as raised:
+            store.get(ref(file))
+        assert str(raised.value) == message
+
+
+def test_two_stores_share_nothing(project):
+    other = ObjectStore(project.index, project.file_types)
+    first, second = project.get("f.m"), other.get(ref("f.m"))
+    assert first == second
+    assert first is not second
+    assert project.parsed == ["f.m", "f.m"]
+
+
+# --- The class of a class folder --------------------------------------------
+
+STATIC = Attributes((("Static", True),))
+PRIVATE = Attributes((("Access", "private"),))
+# Each row: the stem of a method file of @Box, the object type and the
+# attributes of its method.
+METHOD_FILES = [
+    ("bad", METHOD, Attributes()),
+    ("extra", METHOD, Attributes()),
+    ("make", STATIC_METHOD, STATIC),
+    ("open", METHOD, Attributes()),
+    # Static = false: the attribute is given, and the method is not static.
+    ("plain", METHOD, Attributes((("Static", False),))),
+    ("tidy", METHOD, PRIVATE),
+]
+
+
+def test_the_method_files_follow_the_members_of_the_classdef_file(project):
+    """CH-CLASS-06: the files of ``private/`` are not among the methods."""
+    loaded = project.get("@Box/Box.m")
+    assert isinstance(loaded.object, ClassObject)
+    assert keys(loaded) == [
+        "size",
+        "Box",
+        "bad",
+        "extra",
+        "make",
+        "open",
+        "plain",
+        "tidy",
+    ]
+    assert texts(loaded.files) == BOX_FILES
+    assert loaded.warnings == project.get("@Box/bad.m").warnings
+    assert [warning.message for warning in loaded.warnings] == [
+        "@Box/bad.m has a syntax error at line 2; it is documented as far as it "
+        "could be read."
+    ]
+
+
+@pytest.mark.parametrize(("stem", "object_type", "attributes"), METHOD_FILES)
+def test_a_method_file_gives_one_method(project, stem, object_type, attributes):
+    """CH-NAMES-04: the attributes are those of the declaration, or none."""
+    file = ref(f"@Box/{stem}.m")
+    function = project.store.get(file).object
+    assert isinstance(function, FunctionObject)
+    assert function.object_type is FUNCTION
+    assert project.member_of("@Box/Box.m", stem) == Method(
+        object_type=object_type,
+        key=stem,
+        help_text=function.help_text,
+        help_line=function.help_line,
+        line=function.line,
+        signature=function.signature,
+        attributes=attributes,
+        file=file,
+    )
+
+
+def test_a_method_has_the_help_text_the_signature_and_the_lines_of_its_file(project):
+    """CH-HELP-04: the help text is the one its file's parse gave."""
+    method = project.member_of("@Box/Box.m", "open")
+    assert isinstance(method, Method)
+    assert (method.help_text, method.help_line, method.line) == (
+        "OPEN Open the box.",
+        2,
+        1,
+    )
+    assert [argument.name for argument in method.signature.inputs] == ["box", "how"]
+
+
+# Each row: a file, its own object type, and the class file of its folder.
+NOT_PUT_IN = [
+    # A stem with white space at an end is no member key.
+    ("stem-is-no-member-key", "@Box/trail .m", FUNCTION, "@Box/Box.m"),
+    ("private-folder", "@Box/private/helper.m", FUNCTION, "@Box/Box.m"),
+    # CHF-11, CH-NAMES-08, CH-FAULT-01: a class folder without a classdef.
+    ("no-class-file", "@OldStyle/display.m", FUNCTION, None),
+    # CH-ANCHORS-08: the file Odd.m.m is reached by its record's reference.
+    ("reads-as-a-member", "Odd.m.m", FUNCTION, "Odd.m"),
+    # Of two method files with one stem, the first in walk order is the method.
+    ("second-of-one-stem", "@Duo/run.toy", FUNCTION, "@Duo/Duo.m"),
+    ("not-a-function", "@Kit/part.toy", GADGET, "@Kit/Kit.toy"),
+]
+
+
+@pytest.mark.parametrize(
+    ("file", "object_type", "class_file"),
+    [pytest.param(*row[1:], id=row[0]) for row in NOT_PUT_IN],
+)
+def test_a_file_that_is_no_method_file_stays_an_object_of_its_own(
+    project, file, object_type, class_file
+):
+    loaded = project.get(file)
+    assert loaded.object is not None
+    assert loaded.object.object_type == object_type
+    assert loaded.files == (ref(file),)
+    if class_file is not None:
+        assert ref(file) not in project.get(class_file).files
+        methods = [m for m in project.members(class_file) if isinstance(m, Method)]
+        assert ref(file) not in [method.file for method in methods]
+
+
+def test_the_first_of_two_method_files_with_one_stem_is_the_method(project):
+    duo = ref("@Duo/Duo.m")
+    for file in ("@Duo/run.m", "@Duo/run.toy"):
+        assert project.index.files[ref(file)].method_of == duo
+    loaded = project.get("@Duo/Duo.m")
+    assert texts(loaded.files) == ["@Duo/Duo.m", "@Duo/run.m"]
+    assert loaded.warnings == ()
+    # The second is not parsed for its class: its stem tells.
+    assert project.parsed == ["@Duo/Duo.m", "@Duo/run.m"]
+    (method,) = project.members("@Duo/Duo.m")
+    assert isinstance(method, Method)
+    assert (method.key, method.file) == ("run", ref("@Duo/run.m"))
+
+
+def test_a_record_named_as_a_method_file_that_is_no_function_is_left_out(project):
+    """The index names only functions; a store does not rely on it."""
+    part = ref("@Kit/part.toy")
+    record = replace(project.index.files[part], method_of=ref("@Kit/Kit.toy"))
+    index = replace(project.index, files={**project.index.files, part: record})
+    loaded = ObjectStore(index, project.file_types).get(ref("@Kit/Kit.toy"))
+    assert loaded == project.get("@Kit/Kit.toy")
+    assert texts(loaded.files) == ["@Kit/Kit.toy", "@Kit/open.toy"]
+
+
+def clash(key: str, line: int | None, class_file: str, method_file: str) -> str:
+    at = "" if line is None else f" at line {line}"
+    return (
+        f"{class_file} declares '{key}'{at} and has the method file {method_file}; "
+        "the method file is documented."
+    )
+
+
+# Each row: the blocks of the classdef file, the keys of the class in order,
+# and the line of the member that the method file @Box/open.m replaces.
+CLASHES = [
+    (
+        "method-with-a-body",
+        ("methods", "function a(box)", "end", "function open(box)", "end", "end"),
+        ["a", "open", "extra"],
+        5,
+    ),
+    (
+        "abstract-signature",
+        ("methods (Abstract)", "open(box)", "end", *properties("z")),
+        ["open", "z", "extra"],
+        3,
+    ),
+    ("property", properties("a", "open", "z"), ["a", "open", "z", "extra"], 4),
+    ("event", ("events", "open", "end"), ["open", "extra"], 3),
+    (
+        "enumeration-member",
+        ("enumeration", "open", "last", "end"),
+        ["open", "last", "extra"],
+        3,
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("body", "order", "line"), [pytest.param(*row[1:], id=row[0]) for row in CLASHES]
+)
+def test_a_method_file_takes_the_place_of_a_member_with_its_key(
+    tmp_path, body, order, line
+):
+    files = {
+        "@Box/Box.m": classdef("Box", *body),
+        "@Box/extra.m": PROJECT["@Box/extra.m"],
+        "@Box/open.m": PROJECT["@Box/open.m"],
+    }
+    project = Project(tmp_path, files)
+    loaded = project.get("@Box/Box.m")
+    assert keys(loaded) == order
+    method = project.member_of("@Box/Box.m", "open")
+    assert isinstance(method, Method)
+    assert (method.file, method.help_text) == (
+        ref("@Box/open.m"),
+        "OPEN Open the box.",
+    )
+    assert loaded.warnings == (
+        ProjectWarning(
+            "invalid_matlab",
+            clash("open", line, "@Box/Box.m", "@Box/open.m"),
+            tmp_path / "@Box" / "Box.m",
+            line,
+        ),
+    )
+
+
+def test_a_member_without_a_line_gives_a_warning_without_a_line(project):
+    loaded = project.get("@Kit/Kit.toy")
+    assert keys(loaded) == ["open", "size"]
+    assert texts(loaded.files) == ["@Kit/Kit.toy", "@Kit/open.toy"]
+    assert project.member_of("@Kit/Kit.toy", "open") == Method(
+        object_type=METHOD,
+        key="open",
+        help_text="A toy function.",
+        file=ref("@Kit/open.toy"),
+    )
+    message = clash("open", None, "@Kit/Kit.toy", "@Kit/open.toy")
+    assert message == (
+        "@Kit/Kit.toy declares 'open' and has the method file @Kit/open.toy; the "
+        "method file is documented."
+    )
+    assert loaded.warnings == (
+        ProjectWarning("invalid_matlab", message, project.root / "@Kit" / "Kit.toy"),
+    )
+
+
+def test_the_warnings_are_those_of_the_files_in_order_and_then_the_clashes(tmp_path):
+    files = {
+        "@Box/Box.m": classdef("Box", *properties("open", "p", "p")),
+        "@Box/bad.m": PROJECT["@Box/bad.m"],
+        "@Box/open.m": PROJECT["@Box/open.m"],
+    }
+    loaded = Project(tmp_path, files).get("@Box/Box.m")
+    assert [
+        (warning.path, warning.line, warning.message) for warning in loaded.warnings
+    ] == [
+        (
+            tmp_path / "@Box" / "Box.m",
+            4,
+            "@Box/Box.m declares 'p' more than once (lines 4 and 5); the "
+            "declaration at line 5 is documented.",
+        ),
+        (
+            tmp_path / "@Box" / "bad.m",
+            2,
+            "@Box/bad.m has a syntax error at line 2; it is documented as far as "
+            "it could be read.",
+        ),
+        (
+            tmp_path / "@Box" / "Box.m",
+            3,
+            clash("open", 3, "@Box/Box.m", "@Box/open.m"),
+        ),
+    ]
+
+
+def test_a_class_whose_parse_failed_gets_its_method_files_too(project):
+    project.m.failing = {"Box"}
+    loaded = project.get("@Box/Box.m")
+    assert isinstance(loaded.object, ClassObject)
+    assert replace(loaded.object, members=()) == CLASS.empty()
+    assert keys(loaded) == ["bad", "extra", "make", "open", "plain", "tidy"]
+    assert texts(loaded.files) == BOX_FILES
+    assert [warning.message for warning in loaded.warnings] == [
+        f"@Box/Box.m cannot be parsed (RuntimeError: no parse); {WITHOUT_CONTENT}",
+        "@Box/bad.m has a syntax error at line 2; it is documented as far as it "
+        "could be read.",
+    ]
+    # Without the classdef file no method is declared, so none is static.
+    for member in loaded.object.members:
+        assert isinstance(member, Method)
+        assert (member.object_type, member.attributes) == (METHOD, Attributes())
+
+
+def test_a_method_file_whose_parse_failed_is_a_method_without_content(project):
+    project.m.failing = {"make"}
+    loaded = project.get("@Box/Box.m")
+    assert project.member_of("@Box/Box.m", "make") == Method(
+        object_type=STATIC_METHOD,
+        key="make",
+        attributes=STATIC,
+        file=ref("@Box/make.m"),
+    )
+    assert texts(loaded.files) == BOX_FILES
+    assert loaded.warnings[1] == ProjectWarning(
+        "parse_error",
+        f"@Box/make.m cannot be parsed (RuntimeError: no parse); {WITHOUT_CONTENT}",
+        project.root / "@Box" / "make.m",
+    )
+
+
+# --- member ------------------------------------------------------------------
+
+# Each row: the text of a member reference, and the class and the file of the
+# member it names; `None` for none.
+MEMBERS = [
+    # CH-ANCHORS-08: the text is the member m of Odd.m, not the file Odd.m.m.
+    ("Odd.m.m", Method, "Odd.m"),
+    ("@Box/Box.m.size", Property, "@Box/Box.m"),
+    ("@Box/Box.m.open", Method, "@Box/Box.m"),
+    # The made-up file type: an object class of its own, the separator "/".
+    ("gadgets/g.toy/Knob", Part, "gadgets/g.toy"),
+    ("gadgets/g.toy/Group/Gain", Part, "gadgets/g.toy"),
+    ("gadgets/g.toy/knob", None, None),
+    ("@Box/Box.m.Open", None, None),
+    ("@Box/Box.m.helper", None, None),
+    ("f.m.x", None, None),
+    ("missing.m.x", None, None),
+    ("gadgets/none.toy/x", None, None),
+]
+
+
+@pytest.mark.parametrize(("text", "member_class", "file"), MEMBERS)
+def test_a_member_is_found_by_its_reference(project, text, member_class, file):
+    reference = project.member_reference(text)
+    found = project.store.member(reference)
+    if member_class is None:
+        assert found is None
+    else:
+        assert type(found) is member_class
+        assert found is project.member_of(file, str(reference.member))
+
+
+@pytest.mark.parametrize("text", ["f.m", "@Box/", "./"])
+def test_a_reference_without_a_member_key_is_a_value_error(project, text):
+    with pytest.raises(ValueError, match="names no member") as raised:
+        project.store.member(ref(text) if text != "./" else ROOT)
+    assert str(raised.value) == f"{text} names no member."
+
+
+# --- bases and inherited -----------------------------------------------------
+
+HIERARCHY = {
+    "+zoo/Top.m": classdef(
+        "Top < handle",
+        *properties("a", "shared"),
+        "methods",
+        "function obj = Top()",
+        "end",
+        "function feed(obj)",
+        "end",
+        "end",
+        "events",
+        "Fed",
+        "end",
+    ),
+    "Left.m": classdef(
+        "Left < zoo.Top",
+        *properties("b"),
+        *properties("secret", attributes=" (Access = private)"),
+        "methods",
+        "function obj = Left()",
+        "end",
+        "end",
+    ),
+    "Right.m": classdef("Right < zoo.Top", *properties("b", "c", "secret")),
+    "Bottom.m": classdef("Bottom < Left & Right", *properties("shared")),
+    "A.m": classdef("A", *properties("a1")),
+    "B.m": classdef("B < A", *properties("b1")),
+    "C.m": classdef("C < B", *properties("c1")),
+    "P.m": classdef("P < Q", *properties("p1")),
+    "Q.m": classdef("Q < P", *properties("q1", "p1")),
+    "S.m": classdef("S < S", *properties("s1")),
+    "Colour.m": classdef(
+        "Colour",
+        *properties("code", attributes=" (SetAccess = private)"),
+        *properties("unseen", attributes=" (GetAccess = private)"),
+        *properties("guarded", attributes=" (Access = protected)"),
+        *properties("tucked", attributes=" (Hidden)"),
+        *properties("lent", attributes=" (Access = ?Shade)"),
+        "methods (Access = private)",
+        "function mix(obj)",
+        "end",
+        "end",
+        "events",
+        "Changed",
+        "end",
+        "events (ListenAccess = private)",
+        "Quiet",
+        "end",
+        "enumeration",
+        "Red, Green",
+        "end",
+    ),
+    "Shade.m": classdef("Shade < Colour & missing.Base & handle"),
+    "one/Twin.m": classdef("Twin", *properties("t")),
+    "one/UsesNear.m": classdef("UsesNear < Twin"),
+    "two/Twin.m": classdef("Twin", *properties("t")),
+    "UsesTwin.m": classdef("UsesTwin < Twin"),
+    "@Box/Box.m": classdef("Box", "methods", "function box = Box()", "end", "end"),
+    "@Box/open.m": PROJECT["@Box/open.m"],
+    "Sub.m": classdef("Sub < Box"),
+    "MA.m": classdef("MA", *properties("ma")),
+    "MB.m": classdef("MB", *properties("mb")),
+    "Mid.m": classdef("Mid < MA & MB", *properties("mid")),
+    "Deep.m": classdef("Deep < Mid"),
+    "fnbase.m": m("function fnbase()", "end"),
+    "UsesFunction.m": classdef("UsesFunction < fnbase"),
+    "f.m": PROJECT["f.m"],
+    "none.toy": "no gadget\n",
+}
+
+
+@pytest.fixture
+def hierarchy(tmp_path) -> Project:
+    return Project(tmp_path / "project", HIERARCHY)
+
+
+# Each row: a file, and each of its bases with the file that defines it.
+BASES = [
+    ("Bottom.m", [("Left", "Left.m"), ("Right", "Right.m")]),
+    ("Left.m", [("zoo.Top", "+zoo/Top.m")]),
+    # CH-CLASS-01: handle is no class of the project.
+    ("+zoo/Top.m", [("handle", None)]),
+    ("Shade.m", [("Colour", "Colour.m"), ("missing.Base", None), ("handle", None)]),
+    ("S.m", [("S", "S.m")]),
+    # Two files define Twin; from the folder of one of them, that one is found.
+    ("UsesTwin.m", [("Twin", None)]),
+    ("one/UsesNear.m", [("Twin", "one/Twin.m")]),
+    # Only a class is a base: the function fnbase.m is not found.
+    ("UsesFunction.m", [("fnbase", None)]),
+    ("A.m", []),
+    ("f.m", []),
+    ("none.toy", []),
+]
+
+
+@pytest.mark.parametrize(("file", "bases"), BASES)
+def test_the_bases_of_a_class_in_order(hierarchy, file, bases):
+    assert hierarchy.store.bases(ref(file)) == tuple(
+        Base(name, None if found is None else ref(found)) for name, found in bases
+    )
+
+
+TOP = [("a", "+zoo/Top.m"), ("feed", "+zoo/Top.m"), ("Fed", "+zoo/Top.m")]
+RIGHT = [("b", "Right.m"), ("c", "Right.m"), ("secret", "Right.m")]
+# Each row: a file, the stop names, the inherited keys with their owners, and
+# the classes walked.
+INHERITED = [
+    # CH-CLASS-07: Left before its base Top, then Right; Top is walked once.
+    # `shared` is the class's own, `b` is Left's first, and Left's `secret`
+    # is private, so Right's is inherited.
+    (
+        "diamond",
+        "Bottom.m",
+        (),
+        [("b", "Left.m"), *TOP, *RIGHT[1:]],
+        ["Left.m", "+zoo/Top.m", "Right.m"],
+    ),
+    ("chain", "C.m", (), [("b1", "B.m"), ("a1", "A.m")], ["B.m", "A.m"]),
+    ("cycle", "P.m", (), [("q1", "Q.m")], ["Q.m"]),
+    ("its-own-base", "S.m", (), [], []),
+    (
+        "private-and-enumeration",
+        "Shade.m",
+        (),
+        # Only a private member is left out: not a protected one, a hidden
+        # one or one that a list of classes may use.
+        [(key, "Colour.m") for key in ("code", "guarded", "tucked", "lent", "Changed")],
+        ["Colour.m"],
+    ),
+    # Left to right below the first level too: MA before MB.
+    (
+        "two-bases-of-a-base",
+        "Deep.m",
+        (),
+        [("mid", "Mid.m"), ("ma", "MA.m"), ("mb", "MB.m")],
+        ["Mid.m", "MA.m", "MB.m"],
+    ),
+    ("stop-by-stem", "Bottom.m", ["Left"], [*RIGHT, *TOP], ["Right.m", "+zoo/Top.m"]),
+    (
+        "stop-by-matlab-name",
+        "Bottom.m",
+        {"zoo.Top"},
+        [("b", "Left.m"), *RIGHT[1:]],
+        ["Left.m", "Right.m"],
+    ),
+    (
+        "stop-by-stem-in-a-namespace",
+        "Bottom.m",
+        ("Top", "Other"),
+        [("b", "Left.m"), *RIGHT[1:]],
+        ["Left.m", "Right.m"],
+    ),
+    ("stop-all", "Bottom.m", frozenset({"Left", "Right"}), [], []),
+    # One str is one name, not its characters: B is not in "AB".
+    ("stop-is-one-name", "C.m", "AB", [("b1", "B.m"), ("a1", "A.m")], ["B.m", "A.m"]),
+    ("stop-one-name", "C.m", "B", [], []),
+    ("two-files-define-the-base", "UsesTwin.m", (), [], []),
+    ("the-near-one", "one/UsesNear.m", (), [("t", "one/Twin.m")], ["one/Twin.m"]),
+    ("method-file", "Sub.m", (), [("open", "@Box/Box.m")], ["@Box/Box.m"]),
+    ("no-bases", "A.m", (), [], []),
+    ("function", "f.m", (), [], []),
+    ("no-classification", "none.toy", (), [], []),
+]
+
+
+@pytest.mark.parametrize(
+    ("file", "stop", "members", "classes"),
+    [pytest.param(*row[1:], id=row[0]) for row in INHERITED],
+)
+def test_the_inherited_members_with_their_owners(
+    hierarchy, file, stop, members, classes
+):
+    inheritance = hierarchy.store.inherited(ref(file), stop)
+    assert [
+        (inherited.member.key, str(inherited.owner))
+        for inherited in inheritance.members
+    ] == members
+    assert texts(inheritance.classes) == classes
+    for inherited in inheritance.members:
+        owner = str(inherited.owner)
+        assert inherited.member is hierarchy.member_of(owner, inherited.member.key)
+
+
+def test_stop_defaults_to_nothing(hierarchy):
+    bottom = ref("Bottom.m")
+    assert hierarchy.store.inherited(bottom) == hierarchy.store.inherited(bottom, ())
+
+
+def test_an_inherited_method_of_a_method_file_names_its_file(hierarchy):
+    (inherited,) = hierarchy.store.inherited(ref("Sub.m")).members
+    assert isinstance(inherited.member, Method)
+    assert inherited.member.file == ref("@Box/open.m")
+    assert hierarchy.get("@Box/Box.m").files == (ref("@Box/Box.m"), ref("@Box/open.m"))
+
+
+def test_a_chain_deeper_than_the_recursion_limit_is_walked(tmp_path):
+    """The walk keeps a stack of its own (objects.md, Invariants)."""
+    depth = sys.getrecursionlimit() + 50
+    files = {"D0.toy": "class\n-p0\n"}
+    for number in range(1, depth + 1):
+        files[f"D{number}.toy"] = f"class\n<D{number - 1}\n-p{number}\n"
+    project = Project(tmp_path, files)
+    inheritance = project.store.inherited(ref(f"D{depth}.toy"))
+    assert texts(inheritance.classes) == [
+        f"D{number}.toy" for number in reversed(range(depth))
+    ]
+    assert [inherited.member.key for inherited in inheritance.members] == [
+        f"p{number}" for number in reversed(range(depth))
+    ]
+    assert len(project.parsed) == depth + 1
