@@ -141,7 +141,7 @@ The default reader is weak and hurried on purpose. A reader at high effort piece
 
 Rerun the open questions of one document once with Haiku at high effort: 3 readers on each page, writing to `answers/old-high-r<N>.json` and `answers/new-high-r<N>.json`. Grade them together with the default-effort sets in one new blind grading of 12 sets, because pages compare only within one grading. `score.py` takes the page of a set as everything before the last `-r`, so `old-high-r2` is a set of page `old-high`, and the output has four pages. Give `--compare` twice: `--compare old,new --compare old-high,new-high`.
 
-If the gap between old and new is the same at both efforts, effort does not matter and the default stays. If it is not, report both gaps and keep the default until the user decides.
+Report both gaps: the mean grade of the new page minus that of the old page, at each effort. The gaps are the same when they differ by under a tenth of the maximum, as for the verdict. Then effort does not matter and the default stays. If they are not the same, say so and keep the default until the user decides.
 
 ## Gotchas
 
