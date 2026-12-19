@@ -10,7 +10,7 @@ From that data it answers five questions with pure rules: which pages must be re
 
 Layer 8.
 
-- Imports: `index`, `resolution`, `model`, `naming`; also only the standard library (`dataclasses`, `pathlib`).
+- Imports: `index`, `resolution`, `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `pathlib`).
 - Imports no Sphinx and no docutils.
 - Called by: `domain`, which holds one `PageRecords` in `env.domaindata["mat"]` and calls `purge` (`clear_doc`), `merge` (`merge_domaindata`), `outdated` (`env-get-outdated`), `reconcile` and `parse_warnings` (`env-updated`), `names`, `described_objects` and `description` (roles, `get_objects`, the folder index), `note_described`, `note_lookup` and `note_link` (directives and roles); the documenters and `sidecars`, through `domain.of(env)` (`note_rendered`, `note_lookup`, `note_described`, and `sidecars` also `note_missing`); `html_output` (`pages_to_write`, `replace_output_pages`); `api_check.builder` (`rendered`, `missing_targets`).
 - Calls at run time: nothing it does not import. Of a `ProjectIndex` it reads `stamp()` and the `unreadable` flag of a file's record; of a `Changes`, `affects_lookups`.
@@ -83,7 +83,7 @@ class PageRecords:
     output_pages: dict[Output, frozenset[str]]
 ```
 
-Every field has an empty default. The first five are per page: the descriptions of a page in the order they were noted, the files it rendered, whether it looked a name up, whether it links to MATLAB objects, and the missing targets of the sidecar docs it rendered. The last two are per output. Callers change the data only through the methods below; the fields are named because `Described`, `RenderedFile`, `Output`, `MissingTarget` and `PageRecords` are the stored classes of this module, listed with exactly these fields beside `domain.DATA_VERSION` (decision 27). `Stamp`, `ProjectWarning` and `PathReference` are stored inside them and are listed by their own modules.
+Every field has an empty default. The first five are per page: the descriptions of a page in the order they were noted, the files it rendered, whether it looked a name up, whether it links to MATLAB objects, and the missing targets of the sidecar docs it rendered. The last two are per output. Callers change the data only through the methods below; the fields are named because `Described`, `RenderedFile`, `Output`, `MissingTarget` and `PageRecords` are the stored classes of this module, listed with exactly these fields beside `domain.DATA_VERSION` (decision 27), in `tests/test_stored_data.py`, which reads the version from the spec of `domain` until that module is built. `Stamp`, `ProjectWarning` and `PathReference` are stored inside them and are listed by their own modules.
 
 ### While a page is read
 
@@ -99,12 +99,13 @@ def note_rendered(
 def note_lookup(self, page: str) -> None: ...
 def note_link(self, page: str) -> None: ...
 def note_missing(self, page: str, missing: MissingTarget) -> None: ...
+def missing_targets(self) -> tuple[MissingTarget, ...]: ...
 ```
 
 - `note_described` adds a description to its page. It returns `True` when the page had no description of that object yet; the directive then writes the anchor and the index entry. With `False` the directive writes neither, so a page never has one id twice.
 - `note_rendered`: the page shows something of the content of this project file or sidecar doc. `stamp` is `index.stamp(reference)` and `warnings` are the warnings of `objects.Loaded.warnings` whose `path` is this file. A second note for the same page and file replaces the stamp and adds the warnings it does not have yet.
 - `note_lookup`: the page asked the project index for something while it was read. Called by a documenter for its argument and when its **help text** looked names up (`help_text.Rendered.looked_up`), by `mat:autosidecar` for its argument, and by a hand-written directive that finds its file, folder or namespace in the index.
-- `note_missing`: a sidecar doc that the page rendered has a link or an image without a target. `missing_targets()` gives all of them, sorted by the text of the sidecar doc's reference, then by path and line; `api_check.builder` reads them, and with `rendered` it knows which pages rendered a sidecar doc.
+- `note_missing`: a sidecar doc that the page rendered has a link or an image without a target. `missing_targets()` gives all of them, each once however many pages rendered the sidecar doc, sorted by the text of the sidecar doc's reference, then by path and line, then by target and image; `api_check.builder` reads them, and with `rendered` it knows which pages rendered a sidecar doc.
 - `note_link`: the page has a role of the `mat` domain or an `:any:` role. A role is resolved against the described objects when its page is written, not against the index when it is read, so it is no lookup.
 
 Two contracts on the callers keep `outdated` exact. A documenter notes as rendered every file whose parsed content it used: each of `Loaded.files`, the files of inherited members, and a file whose members the help text asked for. A documenter that lists the files of a folder or a namespace (`:members:`) notes as rendered every project file directly in it, the files it leaves out included, because whether a file is listed can change with its content.
@@ -128,7 +129,7 @@ def names(
 ) -> NameTable: ...
 ```
 
-Two descriptions are of one object when the texts of their references are equal, which is when their anchors are equal (`naming.anchor`). Of the descriptions of one object, links, the inventory and the folder index use one, the **chosen description**: the first one noted on the last page, in the order of the page names. For a sidecar doc it is the first one on the first page.
+Two descriptions are of one object when the texts of their references are equal, which is when their anchors are equal (`naming.anchor`). Of the descriptions of one object, links, the inventory and the folder index use one, the **chosen description**: the first one noted on the last page, in the order of the page names. For a sidecar doc it is the first one on the first page; an object is taken as a sidecar doc when its first description, on the first page, is of one.
 
 - `described_objects`: the chosen description of every object, sorted by the text of the reference.
 - `description`: the chosen description of the object with that reference text, or `None`.
@@ -170,11 +171,11 @@ Rule 3 reads every page with a lookup again, not only those whose names the chan
 **`reconcile`** returns one `mat.duplicate` for every description that is not the first of its object: on its page, or among the pages. It runs at `env-updated`, in the main process, in every build, so the warning stays until one description is removed.
 
 - A second or later description on a page names the first one on that page.
-- The first description on a page names the first description on the page before it, in the order of the page names, among the pages that describe the object. Folder objects, namespace objects and sidecar docs are left out of this rule: describing one on several pages is no duplicate.
+- The first description on a page names the first description on the page before it, in the order of the page names, among the pages that describe the object. Folder objects, namespace objects and sidecar docs are left out of this rule: describing one on several pages is no duplicate. The object type that decides it is that of the later description.
 
 The warnings are sorted by path, line and reference text.
 
-**`parse_warnings`** returns the parse-stage warnings of every file that any page holds as rendered, each file once, the files sorted by the text of their references. It runs at `env-updated`, in the main process, in every build. A page that was not read again still holds its files' warnings, so a warning stays until its cause is gone; a `-j` build gives the same list, because the workers' notes come back through `merge` before it runs.
+**`parse_warnings`** returns the parse-stage warnings of every file that any page holds as rendered, each file once, the files sorted by the text of their references (two references with one text by their parts). A file's warnings are those its pages hold, each once, in the order of the page names. It runs at `env-updated`, in the main process, in every build. A page that was not read again still holds its files' warnings, so a warning stays until its cause is gone; a `-j` build gives the same list, because the workers' notes come back through `merge` before it runs.
 
 **`pages_to_write`** gives the pages an output must write again besides those Sphinx names itself, and brings `in_step` up to date. `pages` are all pages of the project, `before` is what `described_objects()` gave before reading, and `changed` says that a page was read or removed in this build.
 
