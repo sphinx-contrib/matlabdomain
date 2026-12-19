@@ -132,7 +132,7 @@ A `ListedSidecar` holds `naming.quote` of the text of the sidecar doc's referenc
 
 - **Groups.** One for each page folder that has a listed file or a sidecar doc. A folder with nothing of its own gets no page. A private folder is a page folder like any other: it gets a page when `options.private` lists a file of it, and whenever it holds a sidecar doc.
 - **README.** The sidecar doc directly in the page folder whose stem is `readme` in any letter case, the first by `name`, is the folder's README. It is no item and gets no page; the folder's first page renders it as its introduction. A README in a class folder is an ordinary sidecar doc.
-- **Names.** One call, `output_names.api_page_names(references, sidecars, tocfile=options.tocfile)`: `references` are the page folders and, with `separate`, the listed files; `sidecars` are the sidecar docs that are no README. So `a/+p/` is `a/+p/index`, the root folder is `root`, a file is `a/+p/Cls.m` and a sidecar doc `a/guide-md`.
+- **Names.** One call, `output_names.api_page_names(references, sidecars, tocfile=options.tocfile)`: `references` are the page folders and, with `separate`, the listed files; `sidecars` are the sidecar docs that are no README. So `a/+p/` is `a/+p/index`, the root folder is `root` (or `~72oot` when `tocfile` is `root` or `root-<number>`, in any letter case), a file is `a/+p/Cls.m` and a sidecar doc `a/guide-md`.
 - **Titles.** `model.FOLDER.label`, a space and the folder's path reference: `folder +demo/`, `folder ./`. A namespace in two folders gets a page for each. Files with one name keep their titles and give no warning.
 - **Sidecar docs.** Each one that is no README gets a page of its own, from `SIDECAR_TEMPLATE`, with or without `separate`. Its `docname` on the folder page is relative to the output folder of that page (`guide-md`).
 - **With `separate`,** every listed file gets a page of its own, from `OBJECT_TEMPLATE`. Its `docname` on the folder page is relative to the output folder of that page: `Cls.m`, `@Shape/Shape.m`.
@@ -161,7 +161,7 @@ Open (CHF-66): this flat list is what `big-update` writes, and the scenarios pin
 | `sidecar_section`      | `model.SIDECAR.section`, the title of the section of sidecar docs                |
 | `separate`, `maxdepth` | the options                                                                      |
 
-`FOLDER_TEMPLATE`, one page of a folder, gets `docname` (`+demo/index`, `+demo/index-2`, `root`), `title`, `page`, `pages`, `first`, `last`, `sections`, `sidecars` (each with its `docname`), `sidecar_section`, `separate` and `maxdepth` as above, and:
+`FOLDER_TEMPLATE`, one page of a folder, gets `docname` (`+demo/index`, `+demo/index-2`, and `root` for the root folder, or `~72oot` as above), `title`, `page`, `pages`, `first`, `last`, `sections`, `sidecars` (each with its `docname`), `sidecar_section`, `separate` and `maxdepth` as above, and:
 
 | Variable  | Value                                                                                                      |
 | --------- | ---------------------------------------------------------------------------------------------------------- |
