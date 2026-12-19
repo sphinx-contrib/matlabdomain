@@ -49,6 +49,7 @@ Status: ready-for-agent
 - [ ] The stored index is reused in the next build, and the index stage's warnings are reported in every build.
 - [ ] Three real builds with a counting file type: a file that no page renders changes before the second, which reads no page and writes none, so Sphinx saves no environment; the third build classifies that file again, and its pages equal a clean build's (finding 7 of the agent review of #380).
 - [ ] Parse warnings and `mat.duplicate` are reported once in every build, also with `-j 2` and for a page that was not read again.
+- [ ] A test that builds with `-j 2` asserts that `sphinx.util.parallel.parallel_available` is true on Linux and macOS. Sphinx builds `-j` serially on Windows, so the merge of worker data is tested on Linux and macOS only, and the Windows job shows that the same test passes serially.
 - [ ] The data version starts above the last one `big-update` used.
 - [ ] `writes_stable_addresses` is true for `html` and `dirhtml` only, not for `singlehtml`, EPUB or LaTeX, and an ambiguous name in a `singlehtml` build stays text without a warning (finding 2 of the agent review of #380).
 - [ ] A hand-written signature that finds nothing gets its reference from `naming.written_reference`: `tools/written` is described with no MATLAB name, `Manual` and `nmpkg.sub.written` with their names, and `a//b` warns `mat.directive` and describes nothing (finding 6 of the agent review of #380).
