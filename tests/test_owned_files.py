@@ -473,7 +473,8 @@ def test_a_file_outside_the_root_leaves_its_folders(tmp_path):
 
 def test_a_kept_file_is_the_same_file_by_any_name(tmp_path):
     make(tmp_path, {"a/f.html": b"mine", "a/G.html": b"mine"})
-    keep = [tmp_path / "a" / ".." / "a" / "f.html", tmp_path / "a" / "g.html"]
+    os.link(tmp_path / "a" / "f.html", tmp_path / "a" / "hard.html")
+    keep = [tmp_path / "a" / "hard.html", tmp_path / "a" / "g.html"]
     paths = [tmp_path / "a" / "f.html", tmp_path / "a" / "G.html"]
     removed = remove_owned(paths, ANYWHERE, keep=keep, root=tmp_path, dry_run=True)
     # On a file system that ignores case, g.html is G.html.
@@ -500,7 +501,13 @@ EMPTY_FOLDERS = [
         ["a/b/c/", "a/d/", "e/f.txt"],
         ".",
         ["a/d", "a/b/c", "a/b", "a"],
-        id="deepest-first",
+        id="each-before-the-folder-above-it",
+    ),
+    pytest.param(
+        ["a/b/c/", "z/y/"],
+        ".",
+        ["z/y", "z", "a/b/c", "a/b", "a"],
+        id="a-fixed-order",
     ),
     pytest.param(["a/b/", "c/"], "a", ["a/b"], id="folder-below-root"),
 ]
@@ -521,6 +528,24 @@ def test_empty_folders_are_removed(tmp_path, made, folder, removed, dry_run):
     assert tree(tmp_path) == (
         before if dry_run else {k: v for k, v in before.items() if k not in gone}
     )
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        pytest.param(".", id="folder-above-root"),
+        pytest.param("other", id="folder-beside-root"),
+        pytest.param("out/..", id="folder-dots-above-root"),
+    ],
+)
+def test_empty_folders_are_removed_only_below_the_root(tmp_path, folder):
+    (tmp_path / "out").mkdir()
+    (tmp_path / "other").mkdir()
+    root = tmp_path / "out"
+    message = f"The folder {(tmp_path / folder).as_posix()} is not {root.as_posix()}"
+    with pytest.raises(ValueError, match=re.escape(f"{message} or a folder below it.")):
+        remove_empty_folders(tmp_path / folder, root=root)
+    assert tree(tmp_path) == {"out/": b"", "other/": b""}
 
 
 # --- Links: nothing reached through one is removed --------------------------
@@ -561,6 +586,8 @@ def test_nothing_is_removed_through_a_link(tmp_path, kind):
     [
         pytest.param("out/link", "out", [], id="folder-a-link"),
         pytest.param("out/link/deep", "out", [], id="link-above-folder"),
+        pytest.param("out/link/../out/b", "out", [], id="dots-after-a-link"),
+        pytest.param("out/b/c/..", "out", [], id="dots-after-a-folder"),
         pytest.param(
             "out/link",
             "out/link",
@@ -577,6 +604,25 @@ def test_empty_folders_through_a_link_below_the_root_stay(
     assert [path.relative_to(tmp_path).as_posix() for path in result] == removed
     after = OUTSIDE if not removed else {"f.html": b"mine"}
     assert tree(tmp_path / "outside") == after
+
+
+# ``out/link/..`` is ``outside/..`` to the system but ``out`` by its text alone.
+@pytest.mark.parametrize("kind", LINK_KINDS)
+@pytest.mark.parametrize(
+    ("path", "removed"),
+    [
+        pytest.param("out/link/../out/a/f.html", False, id="dots-after-a-link"),
+        pytest.param("out/../out/a/f.html", False, id="dots-after-the-root"),
+        pytest.param("outside/../out/a/f.html", True, id="dots-above-the-root"),
+    ],
+)
+def test_a_path_with_dots_below_the_root_is_skipped(tmp_path, kind, path, removed):
+    root = linked_tree(tmp_path, kind)
+    expected = (tmp_path / path,) if removed else ()
+    assert remove_owned([tmp_path / path], ANYWHERE, root=root) == expected
+    assert (root / "a" / "f.html").exists() is not removed
+    assert (root / "a").exists() is not removed
+    assert tree(tmp_path / "outside") == OUTSIDE
 
 
 @pytest.mark.parametrize("kind", LINK_KINDS)

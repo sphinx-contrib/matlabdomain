@@ -297,21 +297,28 @@ def rename_case(
 
 
 def _through_link(path: Path, top: Path) -> bool:
-    """Return whether ``path`` is a link or has a link in a folder below ``top``.
+    """Return whether ``path`` may be reached through a link below ``top``.
 
-    ``top`` is an absolute path and is not looked at: it may be a link. A part
-    that cannot be looked at, such as a missing one, is no link.
+    It is when ``path`` is a link, has a link in a folder below ``top``, or
+    has a ``..`` part that steps up from ``top`` or a folder below it: a
+    ``..`` can step back out of a link, so below ``top`` a path must be
+    spelled without one. Each part is looked at as it is given. ``top`` is an
+    absolute path and is not looked at: it may be a link. A part that cannot
+    be looked at, such as a missing one, is no link.
     """
-    current = Path(os.path.abspath(path))
-    while True:
-        try:
-            if is_link(os.lstat(current)):
+    given = path.absolute()
+    for current in (given, *given.parents):
+        if current.name == "..":
+            above = Path(os.path.abspath(current.parent))
+            if above == top or top in above.parents:
                 return True
-        except OSError:
-            pass
-        current = current.parent
-        if top not in current.parents:
-            return False
+        elif top in Path(os.path.abspath(current)).parents:
+            try:
+                if is_link(os.lstat(current)):
+                    return True
+            except OSError:
+                pass
+    return False
 
 
 def _identity(path: Path) -> tuple[int, int] | str:
@@ -341,8 +348,9 @@ def remove_owned(
     After a removal, the file's folder and the folders above it are removed
     while they are empty, up to ``root``, which stays. No link is removed and
     nothing reached through one: a path that is a link, or has a link in a
-    folder between ``root`` and it, is skipped. So the folders above a removed
-    file, up to ``root``, are no links, and their removal meets none.
+    folder between ``root`` and it, is skipped, and so is a path with a ``..``
+    part in ``root`` or below it. So the folders above a removed file, up to
+    ``root``, are no links, and their removal meets none.
 
     Parameters
     ----------
@@ -352,8 +360,8 @@ def remove_owned(
         A file must carry it to be removed.
     keep : iterable of Path
         Files that stay, compared as files: the case of a name does not
-        matter. One that is a link, or has a link in a folder between
-        ``root`` and it, is not looked at and matches nothing.
+        matter. One that is skipped as a path is, is not looked at and
+        matches nothing.
     root : Path
         The folder the candidates are below. It may be a link itself.
     dry_run : bool
@@ -396,7 +404,9 @@ def remove_owned(
 def remove_empty_folders(
     folder: Path, *, root: Path, dry_run: bool = False
 ) -> tuple[Path, ...]:
-    """Remove every empty folder below ``folder``, deepest first.
+    """Remove every empty folder below ``folder``.
+
+    Each folder is removed before the folder above it, in a fixed order.
 
     A folder that holds only empty folders is empty too, also one that was
     empty before. The walk enters no link and removes none, and a link is an
@@ -405,8 +415,9 @@ def remove_empty_folders(
     Parameters
     ----------
     folder : Path
-        The folder to clear of empty folders. When it is a link, or a link
-        stands in a folder between ``root`` and it, nothing is removed.
+        The folder to clear of empty folders: ``root`` or a folder below it.
+        When it is skipped as a path of `remove_owned` is, nothing is
+        removed.
     root : Path
         The folder that bounds the links that are looked at, as for
         `remove_owned`. It may be a link itself.
@@ -416,15 +427,24 @@ def remove_empty_folders(
     Returns
     -------
     tuple of Path
-        The removed folders, below ``folder`` as it was given, deepest first.
+        The removed folders, below ``folder`` as it was given, in the order
+        removed.
 
     Raises
     ------
+    ValueError
+        When ``folder`` is not ``root`` or a folder below it.
     OSError
         When a folder cannot be removed.
     """
     top = Path(os.path.abspath(root))
-    if Path(os.path.abspath(folder)) != top and _through_link(folder, top):
+    place = Path(os.path.abspath(folder))
+    if place != top and top not in place.parents:
+        raise ValueError(
+            f"The folder {folder.as_posix()} is not {root.as_posix()} "
+            "or a folder below it."
+        )
+    if _through_link(folder, top):
         return ()
     # Each folder walked, top down: whether it holds something that stays (a
     # file or a link) and the folders below it that are walked.
