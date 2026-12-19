@@ -249,10 +249,7 @@ LOOKUPS = [
     ("sub", IN_ALPHA, "alpha/sub/", "alpha/sub/"),
     ("sub", NONE, "-", "-"),
     ("+pkg", NONE, "+pkg/", "+pkg"),
-    # Step 5: a suffix, only when the role's text started with a dot.
-    ("area", Context(by_suffix=True), "-", "App.m.area | C.m.area"),
-    ("Lid", Context(by_suffix=True), "+Box/Lid.m", "+Box/Lid.m"),
-    ("run", Context(by_suffix=True), "-", "-"),
+    # No suffix step (CHF-71): a member key alone finds no member.
     ("area", NONE, "-", "-"),
     # The text: white space, one (), an empty text (CH-REFS-05).
     ("  f()  ", NONE, "f.m", "f.m"),
@@ -303,12 +300,11 @@ def test_the_lookup_order_on_the_project_and_its_pages(text, context, project, p
 
 def test_an_ambiguous_result_has_the_name_the_candidates_share():
     by_name = resolve(PROJECT, "g", Context(current_folder=ref("alpha/"), role="func"))
-    by_suffix = resolve(PAGES, "area", Context(by_suffix=True))
+    by_path = resolve(PROJECT, "./g.m", Context(current_folder=ref("alpha/")))
     assert isinstance(by_name, Ambiguous)
     assert (by_name.text, by_name.matlab_name, by_name.role) == ("g", "g", "func")
     assert not by_name.namespace_listed
-    assert isinstance(by_suffix, Ambiguous)
-    assert (by_suffix.text, by_suffix.matlab_name) == (".area", None)
+    assert not isinstance(by_path, Ambiguous)
 
 
 def test_namespace_listed_needs_a_namespace_object_of_the_folders_name():
@@ -341,10 +337,6 @@ ADVICE = [
         resolve(PROJECT, "g", IN_ALPHA),
         "'g' matches several objects: alpha/g.m, alpha/private/g.m; "
         "use a path reference",
-    ),
-    (
-        resolve(PAGES, "area", Context(by_suffix=True)),
-        "'.area' matches several objects: App.m.area, C.m.area; use a path reference",
     ),
     (
         _folders(),
@@ -500,7 +492,7 @@ def test_a_found_member_has_the_reference_made_with_its_rows_separator():
 # --- The invariants -----------------------------------------------------------
 
 CONTEXTS = [NONE, AT_ROOT, IN_ALPHA, IN_PRIVATE, IN_EDGEBOX, IN_PKG, IN_C]
-CONTEXTS += [Context(current_folder=ref("+pkg/"), namespace="Box", by_suffix=True)]
+CONTEXTS += [Context(current_folder=ref("+pkg/"), namespace="Box")]
 
 
 @pytest.mark.parametrize("table", [PROJECT, PAGES], ids=["project", "pages"])
@@ -619,7 +611,6 @@ def test_any_text_gives_a_result_and_the_same_one_twice(table, text):
         namespace="pkg",
         current_class=ref("C.m"),
         accepts=accepts("func"),
-        by_suffix=True,
     )
     assert resolve(table, text, context) == resolve(table, text, context)
 
