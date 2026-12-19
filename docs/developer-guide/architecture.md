@@ -106,7 +106,7 @@ Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or t
 
 **The project model runs without Sphinx.** Layers 1 to 7, except `reporting`, do not import Sphinx or docutils. Nor do `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect` and `quickstart.report`. So the `scmd` tools can index and parse a project without a Sphinx application.
 
-**The core and the tools.** The core is layers 1 to 13 and the tools sit above it, so the core cannot import a tool. `extension` gives Sphinx the core and the API check's builder; `cli` gives `scmd` its commands; neither imports the other. `config` imports no tool, though its table lists the tools' `matlab_*` names too, so every run must know every name.
+**The core and the tools.** The core and the file types are layers 1 to 13, and the tools sit above them, so neither can import a tool. The core is those layers without the file types, their page modules and `file_type_list` (the glossary's **Core**). `extension` gives Sphinx the core and the API check's builder; `cli` gives `scmd` its commands; neither imports the other. `config` imports no tool, though its table lists the tools' `matlab_*` names too, so every run must know every name.
 
 **The package root.** `sphinxcontrib/matlab/__init__.py` holds `__version__` and a `setup(app)` that imports `extension` only when Sphinx calls it. So importing a low module loads only the version lookup.
 
