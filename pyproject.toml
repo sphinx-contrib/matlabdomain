@@ -126,7 +126,7 @@ layers = [
     "(documenters) | (sidecars)",
     "(embedded)",
     "(domain)",
-    "(page_records) | (help_text) | config",
+    "page_records | (help_text) | config",
     "objects",
     "index | file_type_list",
     "filetypes | resolution | reporting | walk",
@@ -179,6 +179,7 @@ source_modules = [
     "sphinxcontrib.matlab.output_names",
     "sphinxcontrib.matlab.owned_files",
     "sphinxcontrib.matlab.package_version",
+    "sphinxcontrib.matlab.page_records",
     "sphinxcontrib.matlab.resolution",
     "sphinxcontrib.matlab.walk"
 ]

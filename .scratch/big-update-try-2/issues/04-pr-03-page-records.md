@@ -39,3 +39,11 @@ Status: ready-for-agent
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+
+## Comments
+
+- 2026-12-19: work is on the branch `1.0-pr-03-page-records`, from `1.0-pr-02-objects`. The agent review of PR 2 (#384) had no thread yet when this PR started (its user pass found nothing, its contract pass was running), so [lessons.md](../loop/lessons.md) gets no line from it. It gets the three of PR 1 (#381), whose threads came after PR 2 started.
+- 2026-12-19: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/385, from `1.0-pr-03-page-records` into `1.0-pr-02-objects`.
+- 2026-12-19: the rewrite of `page_records.md` moved its remark on `big-update` here (spec-rewrite.md, "Move the history out"); the Scenarios table keeps its notes of the pinned behaviour.
+  - On the warnings of `reconcile` and `parse_warnings`: on `big-update` a duplicate was reported only in a build that read one of its two pages, and a parse-stage warning only in a build that read a page rendering its file.
+- 2026-12-19: found on the way, for PR 4's `domain`: `domain.md` resolves roles on "`records.names(...)` ... without the rows of sidecar docs", while `page_records.names` gives a row for every chosen description, sidecar docs included, as its spec says. `domain` has to leave those rows out when it makes the table (a `NameTable` cannot be filtered after it is made), or `names` takes the object types to leave out. `page_records` is not changed for it.
