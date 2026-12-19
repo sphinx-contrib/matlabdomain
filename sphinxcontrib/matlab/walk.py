@@ -198,7 +198,9 @@ def split_patterns(text: str) -> list[str]:
     The text is split at each comma and line break outside double quotes, as
     ``-D`` gives a list and as ``scmd quickstart`` reads a reply. A quoted
     pattern is read as `naming.read_quoted` reads it, ``""`` included, so a
-    comma or a line break between its quotes splits nothing.
+    comma or a line break between its quotes splits nothing. A quote opens
+    only where a part starts, after the white space before it; a ``"``
+    elsewhere is a literal character, as `normalize_pattern` reads it.
 
     Parameters
     ----------
@@ -215,12 +217,24 @@ def split_patterns(text: str) -> list[str]:
     parts: list[str] = []
     start = 0
     quoted = False
+    # only white space so far in this part, so a quote opens here
+    leading = True
+    # where the last quote closed; a quote right after it is ``""``
+    closed = -2
     for position, char in enumerate(text):
-        if char == QUOTE:
-            quoted = not quoted
-        elif not quoted and (char == "," or _line_break(char)):
+        if quoted:
+            if char == QUOTE:
+                quoted = False
+                closed = position
+        elif char == QUOTE and (leading or closed == position - 1):
+            quoted = True
+            leading = False
+        elif char == "," or _line_break(char):
             parts.append(text[start:position].strip())
             start = position + 1
+            leading = True
+        elif not char.isspace():
+            leading = False
     rest = text[start:]
     # the white space at the end of an open quote is inside it
     parts.append(rest.lstrip() if quoted else rest.strip())
@@ -595,6 +609,7 @@ class _Walk:
     def unreadable(self, error: OSError) -> None:
         folder = self.pending.pop(error.filename)
         self.folders.append(WalkedFolder(folder.path, folder.reference, True))
+        self.folder_spacing(folder)
         self.warn(
             "parse_error",
             f"{folder.reference} cannot be read ({_reason(error)}); its contents "
@@ -610,6 +625,7 @@ class _Walk:
         self.folders.append(
             WalkedFolder(folder.path, folder.reference, sphinx_project=sphinx_project)
         )
+        self.folder_spacing(folder)
         documentation = folder.documentation or sphinx_project
         entries, denied = self.examine(folder, names)
         files = [
@@ -715,7 +731,6 @@ class _Walk:
                 return False
         if self.twin(reference, entry, seen):
             return False
-        self.spacing(reference, entry)
         path = os.path.join(os.fspath(folder.path), entry.name)
         self.pending[path] = _Folder(
             Path(path),
@@ -769,18 +784,27 @@ class _Walk:
             return False
         if self.twin(reference, entry, seen):
             return False
-        self.spacing(reference, entry)
+        self.spacing(reference, entry.nfc, entry.path)
         return True
 
-    def spacing(self, reference: PathReference, entry: _Entry) -> None:
+    def folder_spacing(self, folder: _Folder) -> None:
+        """Warn of a taken folder with white space at its name's start or end.
+
+        A folder is taken once it is entered and is no Sphinx output folder,
+        so its warning starts its own.
+        """
+        if folder.reference != ROOT:
+            self.spacing(folder.reference, folder.reference.folders[-1], folder.path)
+
+    def spacing(self, reference: PathReference, name: str, path: Path) -> None:
         """Warn of a taken name with white space at its start or end."""
-        if _spaced(entry.nfc):
+        if _spaced(name):
             self.warn(
                 "name_spacing",
-                f"{reference}: the name {entry.nfc!a} has white space at its start "
+                f"{reference}: the name {name!a} has white space at its start "
                 "or end; write the reference in double quotes: "
                 f"{quote(str(reference))}.",
-                entry.path,
+                path,
             )
 
     def leaves(self, reference: PathReference, entry: _Entry, real: str) -> bool:

@@ -268,6 +268,9 @@ def test_normalize_pattern_refuses(pattern, message):
         ('" a.m " , ', ['" a.m "']),
         (' "open, x.m  ', ['"open, x.m  ']),
         (", ,\n", []),
+        ('a"b,c"d,e', ['a"b', 'c"d', "e"]),
+        ('x.m,  "a, b.m" ,c.m', ["x.m", '"a, b.m"', "c.m"]),
+        ('"a" "b,c"', ['"a" "b', 'c"']),
     ],
 )
 def test_split_patterns(text, expected):
@@ -586,6 +589,7 @@ def test_a_sphinx_source_folder_holds_no_sidecar_docs(
                 "dot/.doctrees/environment.pickle",
                 "empty/doctrees/",
                 "folder/environment.pickle/",
+                " spaced html/.buildinfo",
             ],
             {},
             ["./", "empty/", "empty/doctrees/", "one/"],
@@ -704,12 +708,13 @@ def test_names_with_white_space(tmp_path):
         f"name_spacing {name.rstrip('/')}: {name}: the name {name.rstrip('/')!a} "
         "has white space at its start or end; write the reference in double "
         f'quotes: "{name}".'
+        # a folder's warning starts its own, after its parent's entries
         for name in (
             " lead.m",
+            " lead.md",
             " leading space/",
             "ideographic\u3000/",
             "\xa0nbsp/",
-            " lead.md",
         )
     ]
     assert quote("en\u2002quad/") == '"en\u2002quad/"'
@@ -889,16 +894,22 @@ def _deny(changed: list[tuple[Path, int]], path: Path, mode: int) -> None:
 
 @NEEDS_DENY
 def test_a_folder_that_cannot_be_listed(tmp_path, restore_modes):
-    make(tmp_path, "a/locked/f.m", "a/z.m", "b.m")
+    make(tmp_path, "a/locked/f.m", "a/ shut /g.m", "a/z.m", "b.m")
     _deny(restore_modes, tmp_path / "a/locked", 0)
+    _deny(restore_modes, tmp_path / "a/ shut ", 0)
     reason = os.strerror(errno.EACCES)
     assert run(tmp_path) == {
-        "folders": ["./", "a/", "a/locked/!"],
+        "folders": ["./", "a/", "a/ shut /!", "a/locked/!"],
         "files": ["b.m", "a/z.m"],
         "sidecars": [],
         "warnings": [
+            # an unreadable folder is taken, so its name still gets the warning
+            "name_spacing a/ shut : a/ shut /: the name ' shut ' has white space "
+            'at its start or end; write the reference in double quotes: "a/ shut /".',
+            f"parse_error a/ shut : a/ shut / cannot be read ({reason}); its "
+            "contents are not documented.",
             f"parse_error a/locked: a/locked/ cannot be read ({reason}); its "
-            "contents are not documented."
+            "contents are not documented.",
         ],
     }
 
