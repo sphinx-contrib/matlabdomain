@@ -6,7 +6,7 @@ Each PR of the series rewrites the specs of the modules it builds, after the cod
 
 - **Reader:** a maintainer who knows Sphinx and Python but not this module. The result should read like the [architecture page](../../docs/developer-guide/architecture.md).
 - **Sources:** the module's code and tests, the ticket, the decisions and the ADRs.
-- **Questions:** 6 open and 3 sealed for each spec, so `--questions 6` and `--questions 3`.
+- **Numbers of questions:** 6 open and 3 sealed for each spec, in place of the skill's defaults of 10 and 4, so `--questions 6` and `--questions 3`.
 - **Who approves the questions:** a fresh agent, as [below](#approving-the-questions). The maintainer is not asked.
 - **No outline stop:** the six sections of a spec are fixed (decision 14).
 - **No stop at the end:** the skill's last step asks the user to read the rendered page. In the series the maintainer reads the specs when he reviews the PR. Do not wait for that.
@@ -36,4 +36,4 @@ Then freeze the questions as the skill says. Copy `questions.md` and `questions.
 - **Move the history out.** Remarks on what `big-update` did, and on what the signed-off outline said, go to the ticket's `## Comments`. They stay in the spec only in the Scenarios table, where they explain a changed snapshot, until PR 22 removes them.
 - **Keep the contract exact:** the six sections and their order, the `- Imports:` line (the architecture test reads it), signatures, names, numbers, warning texts, scenario and issue IDs, and every must, should and may.
 
-Commit each rewrite alone, as `docs(specs): rewrite the spec of <module>`, so its diff can be read apart from the code. The PR gives the verdict of the skill for each measured spec in one line.
+Commit each rewrite alone, as `docs(specs): rewrite the spec of <module>`, so its diff can be read apart from the code. The PR gives, in one line for each measured spec, the verdict of the skill and the key-point share on the open and on the sealed questions, old → new.
