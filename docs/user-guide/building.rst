@@ -4,8 +4,9 @@ Loading the extension
 .. note::
 
    This is a pre-release. A build checks the settings and reads the
-   project, but no page is documented yet: there are no directives and no
-   roles. They arrive in later parts of 1.0.
+   project, and pages can describe objects and link to them with
+   :doc:`directives-and-roles` written by hand. The auto directives arrive
+   in later parts of 1.0.
 
 Add the extension to ``conf.py`` and name the folder of the MATLAB code:
 

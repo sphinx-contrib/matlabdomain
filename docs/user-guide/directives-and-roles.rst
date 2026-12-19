@@ -1,0 +1,267 @@
+Directives and roles
+====================
+
+.. note::
+
+   This is a pre-release. The directives and roles below are those you write
+   by hand. The auto directives, which read the help text of a file, arrive
+   in later parts of 1.0.
+
+The extension adds the Sphinx domain ``mat``. Its directives describe MATLAB
+objects on a page, and its roles link to them. Every object has a **path
+reference**: its path from :confval:`matlab_src_code_project_root`, with
+``/`` and the file's extension, such as ``+geom/Circle.m``. A member follows
+its file: ``+geom/Circle.m.area``. A folder ends in ``/``: ``tools/``. Most
+objects also have a **MATLAB name**, the name MATLAB calls them by, such as
+``geom.Circle``. A page may use either.
+
+Describing an object
+--------------------
+
+Each kind of object has its directive:
+
+=============================  ==============================================
+Directive                      Describes
+=============================  ==============================================
+``mat:function``               a function file
+``mat:class``                  a class; its content may hold its members
+``mat:method``                 a method
+``mat:staticmethod``           a static method
+``mat:attribute``              a property or an enumeration member
+``mat:event``                  an event
+``mat:script``                 a script
+``mat:data``                   a script documented as data
+``mat:folder``                 a folder (below)
+``mat:namespace``              a namespace (below)
+=============================  ==============================================
+
+A file type of another extension brings a directive for each kind of object
+it adds.
+
+.. code-block:: rst
+
+   .. mat:function:: scale(x, [factor]) -> y
+
+      Scales ``x``.
+
+      :param x: The values.
+      :type x: double
+      :returns: The scaled values.
+
+   .. mat:class:: geom.Circle
+
+      A circle.
+
+      .. mat:method:: area(obj)
+
+         The area.
+
+      .. mat:attribute:: r
+
+         The radius.
+
+The signature is a name, then optionally the arguments in ``(...)``, where
+arguments in ``[...]`` are optional, then optionally ``->`` and what it
+returns. A member in the content of its class may be written with its key
+alone (``area``) or with the class's name in front (``geom.Circle.area``).
+
+The name is looked up in the project, as a role's text is (below):
+
+* When it finds one file, or one member of a file, the directive describes
+  it: ``geom.Circle`` describes ``+geom/Circle.m``, and so does
+  ``+geom/Circle.m``.
+* When it finds several, it warns ``mat.ambiguous`` and describes an object
+  without a file.
+* When it finds nothing, it describes an object without a file. A name
+  without ``/``, such as ``Manual`` or ``nmpkg.sub.written``, is its MATLAB
+  name. A name with ``/``, such as ``tools/written``, is a path: the object
+  has no MATLAB name and is shown by that path. ``./`` and ``../`` are read
+  from the current folder (below). A name that cannot be a path, such as
+  ``a//b``, warns ``mat.directive``, and nothing is described.
+
+The options of every object directive:
+
+``:no-index:``
+   Shows the description without an anchor, an index entry or an entry in
+   the inventory, so links go to another description of the object.
+
+``:annotation:``
+   A text shown after the signature.
+
+``:reference:``
+   The path reference of the object. The signature then gives the MATLAB
+   name that is shown; a signature that is the path reference itself means
+   the object has no MATLAB name.
+
+An object should be described once in the whole project. A second
+description of it, on the same page or another, warns ``mat.duplicate``
+in every build until one of them has ``:no-index:`` or is removed; links go
+to the first description on the last page, by page name. A folder and a
+namespace may be described on several pages.
+
+The signature shows the MATLAB name, with its namespace in front unless
+:confval:`matlab_add_namespace_names` is ``False``. An object without a
+MATLAB name, such as ``bad-name.m``, which MATLAB cannot call, shows its
+path reference.
+
+Fields
+~~~~~~
+
+The content of a description may hold the fields of Sphinx: ``:param x:``
+(also ``:parameter:``, ``:arg:``, ``:argument:``, ``:keyword:``,
+``:kwarg:``, ``:kwparam:``) with ``:type x:``, ``:var x:`` (also
+``:ivar:``, ``:cvar:``) with ``:vartype x:``, ``:raises:`` (also
+``:raise:``, ``:exception:``, ``:except:``), ``:returns:`` and ``:rtype:``.
+A type links to the object of its name; a type that no page describes,
+such as ``double``, stays text without a warning.
+
+Folders and namespaces
+----------------------
+
+``mat:folder``
+   Describes a folder: a path such as ``tools/`` or ``tools``, ``.`` for the
+   project root, or the MATLAB name of a namespace that has one folder. The
+   only folder of a namespace is shown as ``namespace <name>``. A name of
+   several folders warns ``mat.ambiguous`` and describes nothing. A class
+   folder, such as ``@Box``, warns ``mat.directive``: describe its class
+   instead.
+
+``mat:namespace``
+   Describes a namespace by its MATLAB name, such as ``geom`` for
+   ``+geom/`` or ``a.b`` for ``+a/+b/``, however many folders it has. A name
+   that is no namespace of the project warns ``mat.not_found``.
+
+``mat:currentfolder``
+   Describes nothing, and sets the current folder; ``None`` clears it.
+
+Both describing directives take the options ``:synopsis:``, ``:platform:``,
+``:deprecated:`` and ``:no-index:``. A link to the folder or namespace shows
+them in its title, and the folder index lists them.
+
+Where a text stands
+~~~~~~~~~~~~~~~~~~~
+
+``mat:folder`` and ``mat:currentfolder`` make a folder the **current
+folder**, and ``mat:namespace`` makes a namespace the current namespace,
+until the next of the three or the end of the page. Each replaces what the
+one before set. After ``.. mat:currentfolder:: alpha``, the text ``f`` finds
+``alpha/f.m`` before any other ``f.m``, and ``./f.m`` is ``alpha/f.m``.
+After ``.. mat:namespace:: geom``, ``Circle`` finds ``geom.Circle``.
+
+The content of a description stands in the folder of its object, and the
+content of a class in the class: there ``area`` finds the class's member.
+
+The folder index
+~~~~~~~~~~~~~~~~
+
+The index ``mat-folderindex``, "MATLAB Folder Index", lists every described
+folder and namespace, with its synopsis, its platform and "Deprecated".
+Link to it with ``:ref:`mat-folderindex```.
+
+Linking to an object
+--------------------
+
+Each kind of object has its role: ``:mat:func:``, ``:mat:class:``,
+``:mat:meth:``, ``:mat:attr:``, ``:mat:event:``, ``:mat:scpt:``,
+``:mat:data:``, ``:mat:folder:``, ``:mat:namespace:``, and
+``:mat:sidecar:`` for a sidecar doc. ``:mat:obj:`` links to an object of
+any kind, as Sphinx's ``:any:`` does; ``:mat:const:`` and ``:mat:enum:``
+are kept for pages written for 0.x and link to whatever the name finds.
+
+The text of a role is found in this order:
+
+#. a path reference from the project root: ``+geom/Circle.m``,
+   ``tools/scale.m``, ``tools/``;
+#. where the text stands: a member of the current class, a path from the
+   current folder (``./f.m``, ``../beta/f.m``), a name in the current
+   namespace, and a name that the current folder sees, its ``private/``
+   folder included;
+#. a MATLAB name: ``geom.Circle``, ``geom.Circle.area``, ``scale``;
+#. a folder path without its ``/``: ``tools``.
+
+The first step that finds something decides. A role links to the
+description of what it finds, wherever in the project that is. A role
+looks among the described objects only: a file that no page describes is
+not linked.
+
+A role of one kind looks for objects of its kind first. When it finds none,
+it links to an object of another kind, as Sphinx's Python domain does.
+
+The text of a role
+~~~~~~~~~~~~~~~~~~
+
+=====================================  ======================================
+Written                                Shown
+=====================================  ======================================
+``:mat:func:`scale```                  ``scale()``
+``:mat:func:`tools/scale.m```          ``tools/scale.m()``
+``:mat:func:`~tools/scale.m```         ``scale.m()``
+``:mat:meth:`~geom.Circle.area```      ``area()``
+``:mat:folder:`~tools/```              ``tools``
+``:mat:func:`Scaling <scale>```        ``Scaling``
+``:mat:func:`!scale```                 ``scale()``, without a link
+=====================================  ======================================
+
+``~`` shows the last part: the member's key, the file's name or the
+folder's name. ``!`` makes no link. With ``add_function_parentheses`` (the
+default), the text of a function or a method ends in ``()``: a link to a
+class shows none, whatever the role; ``:mat:obj:`` and ``:any:`` add none.
+
+A text that starts with a dot and not with ``./`` or ``../``, such as
+``.area``, is no reference: it warns ``mat.not_found``. Write the MATLAB
+name, or a path from the current folder.
+
+A name of several objects
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When a text finds several objects, the role stays text and warns
+``mat.ambiguous``, with the objects it found and what to write instead:
+usually a path reference. With
+:confval:`matlab_link_shadowed_files_to_chooser_pages`, a MATLAB name of
+several described files links to its chooser page instead, a page that
+lists them, in the builds that write stable addresses (``html`` and
+``dirhtml``, see :confval:`matlab_stable_urls`). Other builds, such as
+``singlehtml`` and LaTeX, show the text without a warning. A name without a
+chooser page, such as the name of a private file, still warns.
+
+Under ``-n``, a role that finds nothing gives Sphinx's own warning, such as
+``[ref.func]``; a role to a file that
+:confval:`matlab_src_include_patterns` and
+:confval:`matlab_src_exclude_patterns` leave out gives ``mat.not_found``
+and says so. Without ``-n`` such a role stays text without a warning.
+
+Quoted references
+-----------------
+
+Sphinx strips white space from the start and end of a directive's argument
+and of a role's text, and makes each run of white space in a role's target
+one space. A name that has such white space, or that would be read as
+something else, is written in double quotes, in a role, in a signature, in
+a folder argument and in ``:reference:``:
+
+.. code-block:: rst
+
+   :mat:func:`"two  spaces/f.m"`
+   .. mat:function:: " lead/f.m"
+
+Write a reference in double quotes when a name in it has white space at its
+start or end, when it holds two white-space characters in a row or one other
+than a plain space (such as a no-break space), when it starts with ``!``,
+``~`` or ``.``, or when it holds ``(``, ``)``, ``<``, ``>``, ``,`` or ``"``.
+In the quotes, ``""`` stands for one ``"``. ``~`` and an explicit text work
+with quotes as without: ``:mat:func:`~"two  spaces/f.m"``` and
+``:mat:func:`text <"two  spaces/f.m">```. The ``mat.name_spacing`` warning
+gives the reference as a page writes it.
+
+On Windows a name that ends in ``.`` or a space cannot be opened by an
+ordinary path: the file or folder is left out with a ``mat.parse_error``
+warning.
+
+What is read again
+------------------
+
+A build reads a page again when a file it shows changed, or when the page
+looked a name up (a hand-written signature, a folder argument) and a file,
+folder or sidecar doc was added, removed or became another kind of object.
+Every warning of the project, ``mat.duplicate`` included, is given in every
+build, also for a page that was not read again.

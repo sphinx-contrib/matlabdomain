@@ -19,10 +19,15 @@ sphinxcontrib-matlabdomain -- Sphinx domain for auto-documenting MATLAB
 .. note::
 
    This is a pre-release of 1.0, and the rest of this file still describes
-   0.x. Its settings, directives and roles do not work here: a build
-   documents no page yet, and ``matlab_src_dir`` is removed. To set up a
-   build with this version, follow `Loading the extension
-   <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/building.rst>`_,
+   0.x. Its settings, auto directives and module directives do not work
+   here: ``matlab_src_dir`` is removed, no auto directive exists yet, and
+   ``mat:module``, ``mat:currentmodule`` and ``:mat:mod:`` are replaced by
+   ``mat:folder``, ``mat:namespace``, ``mat:currentfolder``,
+   ``:mat:folder:`` and ``:mat:namespace:``. To set up a build with this
+   version, follow `Loading the extension
+   <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/building.rst>`_
+   and `Directives and roles
+   <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/directives-and-roles.rst>`_,
    and see the breaking changes in `the release notes
    <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/CHANGES.rst>`_.
    This file is rewritten for 1.0.0.
