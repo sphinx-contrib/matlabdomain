@@ -136,15 +136,12 @@ class MissingTarget:
 
 
 def _reference_key(reference: PathReference) -> tuple[object, ...]:
-    """Sort by the text of a reference; equal texts by their parts."""
-    return (
-        str(reference),
-        reference.folders,
-        reference.file or "",
-        reference.member or "",
-        reference.separator,
-        reference.namespace,
-    )
+    """Sort by the text of a reference; equal texts by their parts.
+
+    Two references with one text differ in their folders or their file: the
+    method ``run`` of ``f.m`` and the file ``f.m.run``.
+    """
+    return (str(reference), reference.folders, reference.file or "")
 
 
 def _place_key(path: Path, line: int | None) -> tuple[str, int]:
@@ -168,7 +165,7 @@ def _duplicate(later: Described, other: Described) -> ProjectWarning:
     )
 
 
-def _compared(described: Iterable[Described]) -> list[tuple[object, ...]]:
+def _link_fields(described: Iterable[Described]) -> list[tuple[object, ...]]:
     """Return what a link depends on, for `PageRecords.pages_to_write`."""
     return [
         (
@@ -483,7 +480,7 @@ class PageRecords:
         """
         if output not in self.in_step:
             result = set(pages)
-        elif _compared(self.described_objects()) != _compared(before):
+        elif _link_fields(self.described_objects()) != _link_fields(before):
             result = set(self.linking)
         else:
             result = set()

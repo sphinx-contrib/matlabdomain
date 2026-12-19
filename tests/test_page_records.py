@@ -282,6 +282,7 @@ def test_missing_targets_are_sorted_and_each_once():
     records.note_missing("one", missing("b.md", "z", 2))
     included = replace(missing("b.md", "w", 1), path=SRC / "a-part.md")
     records.note_missing("one", included)
+    records.note_missing("one", replace(image, target="z"))
     assert [
         (str(m.sidecar), m.path.name, m.line, m.target)
         for m in records.missing_targets()
@@ -291,7 +292,9 @@ def test_missing_targets_are_sorted_and_each_once():
         ("b.md", "b.md", None, "y"),
         ("b.md", "b.md", 2, "pic.png"),
         ("b.md", "b.md", 2, "z"),
+        ("b.md", "b.md", 2, "z"),
     ]
+    assert [m.image for m in records.missing_targets()][-2:] == [False, True]
     assert image in records.missing_targets()
 
 
@@ -416,6 +419,25 @@ def test_the_chosen_description_of_a_sidecar_doc_is_the_first_on_the_first_page(
     assert records.description(ref("guide.md")) == guide
 
 
+@pytest.mark.parametrize(
+    ("first", "last", "chosen"),
+    [
+        pytest.param(SIDECAR.name, FUNCTION.name, "a", id="first-is-a-sidecar-doc"),
+        pytest.param(FUNCTION.name, SIDECAR.name, "b", id="last-is-a-sidecar-doc"),
+    ],
+)
+def test_the_first_description_decides_whether_an_object_is_a_sidecar_doc(
+    first, last, chosen
+):
+    records = noted(
+        described("guide.md", "a", 1, first), described("guide.md", "b", 1, last)
+    )
+    found = records.description(ref("guide.md"))
+    assert found is not None
+    assert found.page == chosen
+    assert records.described_objects() == (found,)
+
+
 def test_the_chosen_description_does_not_depend_on_the_order_of_the_notes():
     notes = [
         described("f.m", "b", 4),
@@ -442,9 +464,7 @@ def test_names_gives_one_entry_for_each_chosen_description():
         described("old.m", "a", object_type="gone"),
     )
     syntax = FileTypes([MFileType()]).syntax()
-    table = records.names(
-        [FUNCTION, CLASS, METHOD, replace(FUNCTION, label="2")], syntax
-    )
+    table = records.names([FUNCTION, CLASS, METHOD], syntax)
     assert table.syntax == syntax
     assert [
         (str(e.reference), e.matlab_name, e.object_type, e.member_separator)
@@ -510,8 +530,9 @@ def pages(project: Project) -> PageRecords:
     """Return the pages of the table of ``outdated``.
 
     ``f`` renders f.m; ``listing`` lists tools/ with a lookup and renders
-    both its files; ``sidecar`` renders guide.md with a lookup; ``roles`` only
-    links; ``g`` renders g.m with a lookup.
+    both its files, as a listing notes a file it leaves out too; ``sidecar``
+    renders guide.md with a lookup; ``roles`` only links; ``g`` renders g.m
+    with a lookup.
     """
     records = PageRecords()
     for page, files, lookup in [
@@ -555,7 +576,7 @@ def test_a_first_build_reads_the_pages_with_a_lookup(project):
         pytest.param(
             lambda p: p.write("tools/k.m", "function k\n% K, edited.\nend\n"),
             {"listing"},
-            id="content-of-a-listed-file",
+            id="content-of-a-file-a-listing-may-leave-out",
         ),
         pytest.param(
             lambda p: p.write("guide.md", "# Guide, edited\n"),
@@ -604,14 +625,6 @@ def test_the_table_of_outdated(project, change, expected):
     change(project)
     project.rebuild()
     assert project.outdated(records) == expected
-
-
-def test_a_listing_is_read_again_when_a_file_it_leaves_out_changes(project):
-    """The listing noted k.m as rendered though it may leave it out."""
-    records = pages(project)
-    project.write("tools/k.m", "function k\n% K help, now listed.\nend\n")
-    project.rebuild()
-    assert "listing" in project.outdated(records)
 
 
 def test_a_page_that_rendered_an_unreadable_file_is_read_in_every_build(project):
@@ -707,6 +720,23 @@ def test_a_folder_a_namespace_or_a_sidecar_doc_may_be_on_several_pages(
     ]
 
 
+@pytest.mark.parametrize(
+    ("first", "later", "duplicates"),
+    [
+        pytest.param(FOLDER.name, FUNCTION.name, 1, id="later-is-no-folder"),
+        pytest.param(FUNCTION.name, FOLDER.name, 0, id="later-is-a-folder"),
+    ],
+)
+def test_the_later_description_decides_whether_two_pages_are_a_duplicate(
+    first, later, duplicates
+):
+    records = noted(
+        replace(described("f.m", "a", 1), object_type=first),
+        replace(described("f.m", "b", 1), object_type=later),
+    )
+    assert len(records.reconcile()) == duplicates
+
+
 def test_a_member_described_again_on_the_page_of_its_class():
     """CH-CLASS-11: ``mat:autoattribute`` after ``mat:autoclass``."""
     member = described("Shape.m.Width", "shape", 3, "attribute")
@@ -788,8 +818,8 @@ def test_files_with_one_reference_text_are_sorted_by_their_parts():
     method = ref("f.m.run")
     file = ROOT.with_file("f.m.run")
     records = PageRecords()
-    records.note_rendered("a", method, STAMP, [warning("method")])
     records.note_rendered("a", file, STAMP, [warning("file")])
+    records.note_rendered("a", method, STAMP, [warning("method")])
     assert [w.message for w in records.parse_warnings()] == ["method", "file"]
 
 
