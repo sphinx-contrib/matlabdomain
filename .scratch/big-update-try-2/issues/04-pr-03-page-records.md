@@ -4,7 +4,7 @@
 
 Blocked by: 02 (PR 1). In the series it follows PR 2, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`page_records`](../../../sphinxcontrib/matlab/page_records.md).
 
@@ -47,3 +47,4 @@ Status: ready-for-agent
 - 2026-12-19: the rewrite of `page_records.md` moved its remark on `big-update` here (spec-rewrite.md, "Move the history out"); the Scenarios table keeps its notes of the pinned behaviour.
   - On the warnings of `reconcile` and `parse_warnings`: on `big-update` a duplicate was reported only in a build that read one of its two pages, and a parse-stage warning only in a build that read a page rendering its file.
 - 2026-12-19: found on the way, for PR 4's `domain`: `domain.md` resolves roles on "`records.names(...)` ... without the rows of sidecar docs", while `page_records.names` gives a row for every chosen description, sidecar docs included, as its spec says. `domain` has to leave those rows out when it makes the table (a `NameTable` cannot be filtered after it is made), or `names` takes the object types to leave out. `page_records` is not changed for it.
+- 2026-12-19: merged into `1.0-rc` as eaf0c7b: https://github.com/sphinx-contrib/matlabdomain/pull/385. Its agent review had one finding, closed in round 2: the link titles of a folder's synopsis, platform and deprecation (9dba872).
