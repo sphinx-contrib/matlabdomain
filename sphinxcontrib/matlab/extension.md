@@ -25,7 +25,7 @@ def setup_with(
 ) -> dict[str, object]: ...
 ```
 
-- `pages`: the one list of the page parts the package ships: `(documenters.PAGES, class_documenters.PAGES)`. A new value on every call. The `.mlapp` file type has no page part: its object class is the core's `FileObject`. A file type with documenters of its own adds its page module's `PAGES` here, and its project part in `file_type_list`; these two lines are all that changes outside the file type, and the core does not change.
+- `pages`: the one list of the page parts the package ships: `(documenters.PAGES, class_documenters.PAGES)`. A new value on every call. The `.mlapp` file type has no page part: its object class is the core's `FileObject`. A file type with documenters of its own adds its page module's `PAGES` here, and its project part in `file_type_list`; these two lines are all the wiring it needs, and the core does not change. The first page module also turns on its package in `pyproject.toml`, as the architecture page's "Adding a file type" says.
 - `setup`: `setup_with(app, file_type_list.file_types(), pages())`.
 - `setup_with`: registers everything for one application, in the order below, and returns the extension's metadata. Nothing is kept in a module: the file types reach the callbacks through the factory functions here and through the domain instance afterwards.
 
