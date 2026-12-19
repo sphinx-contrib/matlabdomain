@@ -110,7 +110,7 @@ def remove_owned(
 ) -> tuple[Path, ...]: ...
 ```
 
-Removes each of `paths` that carries `marker` and is not one of `keep`, and returns the removed paths in the order given. A path is one of `keep` when both are the same file: the same device and file number, so the case of a name does not matter; on a file system without file numbers, the same path after `os.path.normcase`. After a removal, the file's folder and the folders above it are removed while they are empty, up to `root`, which stays. No link is removed and nothing reached through one: a path that is itself a link (`is_link` of its `os.lstat`), or that has a link in a folder between `root` and it, is skipped, also when a marked file can be read through it, and the removal of emptied folders stops at a link, which is never removed. With `dry_run` nothing is removed and the result is the same.
+Removes each of `paths` that carries `marker` and is not one of `keep`, and returns the removed paths in the order given. A path is one of `keep` when both are the same file: the same device and file number, so the case of a name does not matter; on a file system without file numbers, the same path after `os.path.normcase`. A path of `keep` that is a link, or has a link in a folder between `root` and it, is not stat'ed and matches nothing. After a removal, the file's folder and the folders above it are removed while they are empty, up to `root`, which stays. No link is removed and nothing reached through one: a path that is itself a link (`is_link` of its `os.lstat`), or that has a link in a folder between `root` and it, is skipped, also when a marked file can be read through it, and the removal of emptied folders stops at a link, which is never removed. With `dry_run` nothing is removed and the result is the same.
 
 ```python
 def remove_empty_folders(
@@ -128,7 +128,7 @@ The caller finds the candidates: it walks its folder with `os.walk`, prunes what
 - `write_if_changed` with a `marker` refuses a `text` that does not carry it. So what the package wrote, it can find and remove later.
 - A second `write_if_changed` with the same arguments returns `UNCHANGED` and leaves the file's time stamp.
 - With `dry_run`, no function changes anything on disk, and each returns what it would return without it.
-- `write_if_changed` touches `path` and makes the folders above it. `rename_case` renames only below `root`. `remove_owned` removes only paths it was given and empty folders below `root`, and `remove_empty_folders` only empty folders below `folder`. Neither removes anything reached through a link, nor a link. Nothing else is written, renamed or removed.
+- `write_if_changed` touches `path` and makes the folders above it. `rename_case` renames only below `root`. `remove_owned` removes only paths it was given and empty folders below `root`, and `remove_empty_folders` only empty folders below `folder`. Neither removes anything reached through a link below `root`, nor such a link; `root` itself may be a link. Nothing else is written, renamed or removed.
 - `rename_case` lists each folder at most once. Only `remove_empty_folders` walks a folder tree, with `os.walk`, pruning links; nothing is recursive.
 - Nothing is kept between calls, and the module names no tool, page or address beyond the text of `API_PAGE_MARKER`.
 
