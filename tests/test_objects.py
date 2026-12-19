@@ -27,11 +27,14 @@ from sphinxcontrib.matlab.index import build
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
     CLASS,
+    EVENT,
     FUNCTION,
     METHOD,
     STATIC_METHOD,
     Attributes,
     ClassObject,
+    EnumerationMember,
+    Event,
     FunctionObject,
     Method,
     Object,
@@ -79,12 +82,12 @@ class Kit(Toy):
 
     A file whose first line is ``function`` is a function, and a member of the
     class of its class folder. One whose first line is ``class`` is a class:
-    each line ``<Name`` names a base class and each line ``-key`` a property,
-    which has no line. ``unread`` cannot be read when it is classified, and
-    ``locked`` cannot be read when it is parsed.
+    each line ``<Name`` names a base class, each line ``-key`` a property and
+    each line ``!key`` an event, which have no line. ``unread`` cannot be read
+    when it is classified, and ``locked`` cannot be read when it is parsed.
     """
 
-    object_types = (*Toy.object_types, CLASS, ATTRIBUTE)
+    object_types = (*Toy.object_types, CLASS, ATTRIBUTE, EVENT)
 
     def __init__(self, parsed: list[str]) -> None:
         self.parsed = parsed
@@ -125,8 +128,10 @@ class Kit(Toy):
                     object_type=CLASS,
                     members=tuple(
                         Property(object_type=ATTRIBUTE, key=line[1:])
-                        for line in lines
                         if line.startswith("-")
+                        else Event(object_type=EVENT, key=line[1:])
+                        for line in lines
+                        if line[:1] in ("-", "!")
                     ),
                     superclasses=tuple(
                         line[1:] for line in lines if line.startswith("<")
@@ -571,48 +576,60 @@ def test_a_record_named_as_a_method_file_that_is_no_function_is_left_out(project
     index = replace(project.index, files={**project.index.files, part: record})
     loaded = ObjectStore(index, project.file_types).get(ref("@Kit/Kit.toy"))
     assert loaded == project.get("@Kit/Kit.toy")
-    assert texts(loaded.files) == ["@Kit/Kit.toy", "@Kit/open.toy"]
+    assert texts(loaded.files) == ["@Kit/Kit.toy"]
 
 
 def clash(key: str, line: int | None, class_file: str, method_file: str) -> str:
     at = "" if line is None else f" at line {line}"
     return (
-        f"{class_file} declares '{key}'{at} and has the method file {method_file}; "
-        "the method file is documented."
+        f"{class_file} declares '{key}'{at} and has the method file {method_file}, "
+        "which MATLAB refuses; the method file is left out of the class."
     )
 
 
 # Each row: the blocks of the classdef file, the keys of the class in order,
-# and the line of the member that the method file @Box/open.m replaces.
+# the class of the member `open` that stays, and the line of the warning, if
+# MATLAB refuses the class (R2026b). MATLAB keeps a property beside the method
+# file, and runs the classdef file's method instead of the file.
 CLASHES = [
     (
         "method-with-a-body",
         ("methods", "function a(box)", "end", "function open(box)", "end", "end"),
         ["a", "open", "extra"],
-        5,
+        Method,
+        None,
     ),
     (
         "abstract-signature",
         ("methods (Abstract)", "open(box)", "end", *properties("z")),
         ["open", "z", "extra"],
-        3,
+        Method,
+        None,
     ),
-    ("property", properties("a", "open", "z"), ["a", "open", "z", "extra"], 4),
-    ("event", ("events", "open", "end"), ["open", "extra"], 3),
+    (
+        "property",
+        properties("a", "open", "z"),
+        ["a", "open", "z", "extra"],
+        Property,
+        None,
+    ),
+    ("event", ("events", "open", "end"), ["open", "extra"], Event, 3),
     (
         "enumeration-member",
         ("enumeration", "open", "last", "end"),
         ["open", "last", "extra"],
+        EnumerationMember,
         3,
     ),
 ]
 
 
 @pytest.mark.parametrize(
-    ("body", "order", "line"), [pytest.param(*row[1:], id=row[0]) for row in CLASHES]
+    ("body", "order", "member_class", "line"),
+    [pytest.param(*row[1:], id=row[0]) for row in CLASHES],
 )
-def test_a_method_file_takes_the_place_of_a_member_with_its_key(
-    tmp_path, body, order, line
+def test_a_member_of_the_classdef_file_stays_beside_a_method_file_with_its_key(
+    tmp_path, body, order, member_class, line
 ):
     files = {
         "@Box/Box.m": classdef("Box", *body),
@@ -622,45 +639,65 @@ def test_a_method_file_takes_the_place_of_a_member_with_its_key(
     project = Project(tmp_path, files)
     loaded = project.get("@Box/Box.m")
     assert keys(loaded) == order
-    method = project.member_of("@Box/Box.m", "open")
-    assert isinstance(method, Method)
-    assert (method.file, method.help_text) == (
-        ref("@Box/open.m"),
-        "OPEN Open the box.",
+    member = project.member_of("@Box/Box.m", "open")
+    assert type(member) is member_class
+    assert getattr(member, "file", None) is None
+    # The method file joins no class, is not parsed for it, and stays the
+    # function of its own reference.
+    assert texts(loaded.files) == ["@Box/Box.m", "@Box/extra.m"]
+    assert project.parsed == ["@Box/Box.m", "@Box/extra.m"]
+    function = project.get("@Box/open.m").object
+    assert isinstance(function, FunctionObject)
+    assert function.help_text == "OPEN Open the box."
+    expected = (
+        ()
+        if line is None
+        else (
+            ProjectWarning(
+                "invalid_matlab",
+                clash("open", line, "@Box/Box.m", "@Box/open.m"),
+                tmp_path / "@Box" / "Box.m",
+                line,
+            ),
+        )
     )
-    assert loaded.warnings == (
-        ProjectWarning(
-            "invalid_matlab",
-            clash("open", line, "@Box/Box.m", "@Box/open.m"),
-            tmp_path / "@Box" / "Box.m",
-            line,
-        ),
-    )
+    assert loaded.warnings == expected
 
 
-def test_a_member_without_a_line_gives_a_warning_without_a_line(project):
+def test_a_member_of_another_file_type_stays_beside_a_method_file(project):
     loaded = project.get("@Kit/Kit.toy")
     assert keys(loaded) == ["open", "size"]
-    assert texts(loaded.files) == ["@Kit/Kit.toy", "@Kit/open.toy"]
-    assert project.member_of("@Kit/Kit.toy", "open") == Method(
-        object_type=METHOD,
-        key="open",
-        help_text="A toy function.",
-        file=ref("@Kit/open.toy"),
+    assert texts(loaded.files) == ["@Kit/Kit.toy"]
+    assert project.member_of("@Kit/Kit.toy", "open") == Property(
+        object_type=ATTRIBUTE, key="open"
     )
-    message = clash("open", None, "@Kit/Kit.toy", "@Kit/open.toy")
+    assert loaded.warnings == ()
+
+
+def test_a_member_without_a_line_gives_a_warning_without_a_line(tmp_path):
+    files = {
+        "@Kit/Kit.toy": "class\n!open\n",
+        "@Kit/open.toy": "function\n",
+        "@Kit/second.m": m("function second(kit)", "end"),
+        "@Kit/open.m": m("function open(kit)", "end"),
+    }
+    project = Project(tmp_path, files)
+    loaded = project.get("@Kit/Kit.toy")
+    assert keys(loaded) == ["open", "second"]
+    message = clash("open", None, "@Kit/Kit.toy", "@Kit/open.m")
     assert message == (
-        "@Kit/Kit.toy declares 'open' and has the method file @Kit/open.toy; the "
-        "method file is documented."
+        "@Kit/Kit.toy declares 'open' and has the method file @Kit/open.m, which "
+        "MATLAB refuses; the method file is left out of the class."
     )
+    # One warning for the key, though two method files have it.
     assert loaded.warnings == (
-        ProjectWarning("invalid_matlab", message, project.root / "@Kit" / "Kit.toy"),
+        ProjectWarning("invalid_matlab", message, tmp_path / "@Kit" / "Kit.toy"),
     )
 
 
 def test_the_warnings_are_those_of_the_files_in_order_and_then_the_clashes(tmp_path):
     files = {
-        "@Box/Box.m": classdef("Box", *properties("open", "p", "p")),
+        "@Box/Box.m": classdef("Box", "events", "open", "end", *properties("p", "p")),
         "@Box/bad.m": PROJECT["@Box/bad.m"],
         "@Box/open.m": PROJECT["@Box/open.m"],
     }
@@ -670,9 +707,9 @@ def test_the_warnings_are_those_of_the_files_in_order_and_then_the_clashes(tmp_p
     ] == [
         (
             tmp_path / "@Box" / "Box.m",
-            4,
-            "@Box/Box.m declares 'p' more than once (lines 4 and 5); the "
-            "declaration at line 5 is documented.",
+            6,
+            "@Box/Box.m declares 'p' more than once (lines 6 and 7); the "
+            "declaration at line 7 is documented.",
         ),
         (
             tmp_path / "@Box" / "bad.m",

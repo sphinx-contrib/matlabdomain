@@ -129,14 +129,15 @@ For example, take this class folder:
 
 The rules for the cases beside the plain one:
 
-- **A method file with the key of a member of the `classdef` file.** The member can be a method with a body, an abstract signature, a property, an event or an enumeration member. Such a class is not valid MATLAB: MATLAB refuses a class that uses one name for two members (checked in R2026b). The method file takes that member's place, the member is left out, and the class gets one `mat.invalid_matlab` warning (see Errors and warnings).
+- **A method file with the key of a member of the `classdef` file.** The member stays, and the method file joins no class (below). So does MATLAB, checked in R2026b: it runs a method with a body in the `classdef` file instead of the file, keeps an abstract signature abstract, and keeps a property beside the method of the file. A model object has one member for a key (`model.md`), so the class documents the property, and the method is the function of its own file. MATLAB refuses a class with an event or an enumeration member of that key, and then the class gets one `mat.invalid_matlab` warning (see Errors and warnings).
 - **A class whose parse failed** is the empty `ClassObject`, and gets its method files too.
 - **A method file whose parse failed** gives a method without content, with the attributes of its declaration.
 
-Two method files are put into no class. Each stays the function that `get` gives for its own reference, is not parsed for the class, is not in `files` of the class, and gets no warning here:
+Three method files are put into no class. Each stays the function that `get` gives for its own reference, is not parsed for the class, and is not in `files` of the class. Only the third can get a warning here:
 
 - A file whose stem is no member key (`naming.is_member_key`): `@Box/trail .m`, whose stem ends with a space. No reference can name it as a member. The index stage has reported it with `mat.not_callable`.
 - The second of two method files with one stem, which two file types can give (`run.m` and `run.toy`). The first in walk order is the method.
+- A file with the key of a member of the `classdef` file, as above. Of two such files with one stem, the first in walk order gets the warning.
 
 A record with `method_of` whose object is no `FunctionObject` is left out of the class too. `index` gives `method_of` only to a function, so only an index made by hand has such a record; the store does not rely on the index for it.
 
@@ -204,11 +205,11 @@ A store that was given other file types than its index was built with also raise
 
 Warnings are data, a `model.ProjectWarning` in `Loaded.warnings`; the module reports none itself. One warning is the module's own, in the warnings of the class:
 
-| Condition                                                          | Subtype              | Message                                                                                                                   | Location                                                  |
-| ------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| a method file has the key of a member the `classdef` file declares | `mat.invalid_matlab` | `<class reference> declares '<key>' at line <n> and has the method file <file reference>; the method file is documented.` | the class file, line `<n>` of the member that is left out |
+| Condition                                                                                   | Subtype              | Message                                                                                                                                                    | Location                                 |
+| ------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| a method file has the key of an event or an enumeration member the `classdef` file declares | `mat.invalid_matlab` | `<class reference> declares '<key>' at line <n> and has the method file <file reference>, which MATLAB refuses; the method file is left out of the class.` | the class file, line `<n>` of the member |
 
-A member without a line gives the message without ` at line <n>`, and a warning without a line. The rule follows the parser's rule for a key declared twice in one file, where the last declaration is documented (`filetypes/m/parser.md`).
+A member without a line gives the message without ` at line <n>`, and a warning without a line. A key declared twice in one file is another case: MATLAB refuses it, and the parser documents the last declaration (`filetypes/m/parser.md`).
 
 Every other warning in `Loaded.warnings` is, unchanged, a file type's own parse-stage warning or the one `mat.parse_error` of a `Failed` (see `filetype.md` and the file types' specs). A base class that is not found gives no warning: most classes derive from classes outside the project.
 
@@ -232,6 +233,6 @@ The warnings go to the page records, and no object is stored (module-map notes, 
 The module arrives before any page (PR 2), so no scenario passes with it alone. Unit tests cover it until PR 9, in `tests/test_objects.py`:
 
 - a counting file type shows one parse per file and store;
-- small class folders show the method files, a key that a method file shares with a method, a property, an event and an enumeration member of the `classdef` file, each with its warning, and a class or a method file whose parse fails;
+- small class folders show the method files, a key that a method file shares with a method, an abstract signature, a property, an event and an enumeration member of the `classdef` file, the last two with their warning, and a class or a method file whose parse fails;
 - a table of class hierarchies (a chain, a diamond, a cycle, a private member, a stopped base, a base that two files define) shows `bases` and `inherited`, and a chain deeper than Python's recursion limit shows the stack;
 - the made-up file type of the test suite shows `member` on an object class of its own with the separator `/`.
