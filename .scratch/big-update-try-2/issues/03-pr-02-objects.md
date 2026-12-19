@@ -39,3 +39,4 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-19: work is on the branch `1.0-pr-02-objects`, from `1.0-pr-01-foundation`. The agent review of PR 1 (#381) had no thread yet when this PR started, so [lessons.md](../loop/lessons.md) gets no line from it.
+- 2026-12-19: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/384, from `1.0-pr-02-objects` into `1.0-pr-01-foundation`.
