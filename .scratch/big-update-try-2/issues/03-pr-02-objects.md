@@ -40,3 +40,5 @@ Status: ready-for-agent
 
 - 2026-12-19: work is on the branch `1.0-pr-02-objects`, from `1.0-pr-01-foundation`. The agent review of PR 1 (#381) had no thread yet when this PR started, so [lessons.md](../loop/lessons.md) gets no line from it.
 - 2026-12-19: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/384, from `1.0-pr-02-objects` into `1.0-pr-01-foundation`.
+- 2026-12-19: found on the way, for PR 1's `filetype`: `classify_file` accepts an object type that has no object class (`ObjectType.object_class` is `None`) as a classification. No parse of such a file can pass the guard, and `ObjectStore.get` then raises `ValueError` from `ObjectType.empty()`, against its invariant that a file raises nothing. `filetype` should return `Failed` for such a classification; `objects` is not changed for it.
+- 2026-12-19: found on the way, for the maintainer: what a class folder or a namespace folder sees as the current folder of a lookup. It is in [open-points.md](../open-points.md), "Still open".
