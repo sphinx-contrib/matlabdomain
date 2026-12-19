@@ -277,7 +277,7 @@ The guard's warnings are returned as data, in `Failed`. The path is the file's; 
 The placeholders:
 
 - `<FileType>` is the name of the file type's class. In a `FileTypeError`, when two different classes of the set have that name, each is named by its module and qualified name (`toy_file_type.Toy and test_filetype.Toy both take '.toy' files.`). Two instances of one class count as one file type.
-- `<strerror>` is the `OSError`'s `strerror`, or its text when it has none, or its type's name when it has neither.
+- `<strerror>` is the `OSError`'s `strerror`, or its text when it has none or reading it raises, or its type's name when it has neither.
 - `<message>` is the exception's text. Without one, or when making it raises, the parentheses hold `<ExceptionType>` alone.
 - `<what follows>` says what the stage does with the file. From `classify_file` and `name_file`: `it is left out of folder listings and API pages.` From `parse_file`: `it is documented without content.` So a build and `scmd apidoc` report a file that cannot be read with one text and one subtype.
 - `<what was wrong>` names the method and what it returned:

@@ -517,12 +517,20 @@ def _text(error: BaseException) -> str:
         return ""
 
 
+def _strerror(error: OSError) -> str:
+    """Return the ``strerror`` of an error; ``""`` when it is not text or raises."""
+    try:
+        strerror = error.strerror
+    except Exception:
+        return ""
+    return strerror if isinstance(strerror, str) else ""
+
+
 def _raised(error: Exception, file: ProjectFile, follows: str) -> Failed:
     """Return the failure of a file type's method that raised ``error``."""
     name = type(error).__name__
     if isinstance(error, OSError):
-        strerror = error.strerror if isinstance(error.strerror, str) else ""
-        reason = strerror or _text(error) or name
+        reason = _strerror(error) or _text(error) or name
         return _failed(file, f"cannot be read ({reason})", follows, unreadable=True)
     text = _text(error)
     exception = f"{name}: {text}" if text else name

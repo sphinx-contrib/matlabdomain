@@ -393,6 +393,15 @@ class UnprintableOSError(Unprintable, OSError):
     """An `OSError` whose text cannot be made."""
 
 
+class StrerrorRaisesOSError(OSError):
+    """An `OSError` whose ``strerror`` cannot be read."""
+
+    @property
+    def strerror(self) -> str:  # pyright: ignore[reportIncompatibleVariableOverride]: the broken class
+        """Raise, as a broken exception class of a file type may."""
+        raise RuntimeError
+
+
 # Wrong values for the fields of a result. They are typed `Any`, because a file
 # type that returns them breaks its declared types, which is what the rows test.
 A_LIST: Any = [A_WARNING]
@@ -589,6 +598,13 @@ FAILURES = [
         "cannot be read (UnprintableOSError)",
         True,
         id="classify-os-error-without-text-whose-str-raises",
+    ),
+    pytest.param(
+        NAME,
+        raising(StrerrorRaisesOSError(5, "Not read")),
+        "cannot be read ([Errno 5] Not read)",
+        True,
+        id="name-os-error-whose-strerror-raises",
     ),
 ]
 
