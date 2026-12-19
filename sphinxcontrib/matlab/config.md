@@ -24,7 +24,7 @@ Layer 8.
 ```python
 class Run(Enum):
     PAGES = "pages"  # every sphinx-build
-    HTML = "html"  # a build whose builder writes .html pages
+    HTML = "html"  # a build whose builder writes HTML pages, with any suffix
     API_CHECK = "api-check"  # sphinx-build -b matlab-api-check
     APIDOC = "apidoc"  # scmd apidoc
 
@@ -35,7 +35,7 @@ API_CHECK_BUILDER: str  # "matlab-api-check"
 def runs_of(builder: object) -> frozenset[Run]: ...
 ```
 
-`runs_of` gives the runs of a build from its builder: always `PAGES`; `HTML` when the builder's `format` is `"html"`, its `out_suffix` is `".html"` and its name does not start with `epub`; `API_CHECK` when its name is `API_CHECK_BUILDER`. It reads attributes only. `html_output` and `api_check.builder` use it, so the three agree on what an HTML build is.
+`runs_of` gives the runs of a build from its builder: always `PAGES`; `HTML` when the builder's `format` is `"html"`, its name is not `json` or `pickle` (the builders of `sphinxcontrib-serializinghtml`, which write `.fjson` and `.fpickle` files) and does not start with `epub`, whatever its `out_suffix`, so `html_file_suffix = ".htm"` is an HTML run too; `API_CHECK` when its name is `API_CHECK_BUILDER`. It reads attributes only. `html_output` and `api_check.builder` use it, so the three agree on what an HTML build is.
 
 ```python
 @dataclass(frozen=True)

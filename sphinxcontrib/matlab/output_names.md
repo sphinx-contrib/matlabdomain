@@ -39,7 +39,7 @@ It takes a parsed `naming.PathReference` and splits no text. It reads the fields
 | `COM10`, `auxiliary`                    | unchanged                                    |
 | `x.`, `nul.`                            | `x~2E`, `~6Eul~2E`                           |
 
-**Siblings.** The names form a tree of output folders: each folder name is a folder in the output, and each last segment is a page in its folder. Every output folder also has a page of its own, named below. A page's file is its name with the suffix of the output: `.rst` for API pages, `.html` for addresses. In each output folder, after the segments are escaped, these rules run in this order:
+**Siblings.** The names form a tree of output folders: each folder name is a folder in the output, and each last segment is a page in its folder. Every output folder also has a page of its own, named below. A page's file is its name with the suffix of the output: `.rst` for API pages, and for addresses the `suffix` the caller gives, the builder's `out_suffix` (`.html` unless `html_file_suffix` says otherwise). In each output folder, after the segments are escaped, these rules run in this order:
 
 4. A folder whose name starts with `_` gets that `_` escaped: `_util/` is `~5Futil/`. A page keeps it.
 5. A folder named exactly like the file of a sibling page gets its last `.` escaped: beside the page `guide-md`, the folder `guide-md.rst/` is `guide-md~2Erst/`.
@@ -48,7 +48,7 @@ It takes a parsed `naming.PathReference` and splits no text. It reads the fields
 
 **Long names.** Escaping can make a name three to nine times longer: `é` is `~C3~A9`, and rule 6 makes each upper-case letter three characters. A file system holds at most 255 bytes in one name, on Linux, macOS and Windows alike, and MATLAB allows names of 2048 characters. So, as the last step, after rules 4 to 7:
 
-8. A segment longer than 180 characters keeps its first 160 characters, or 159 or 158 where the 160th would end inside an escape `~XX`, and gets `~~` and the first 16 hex digits, upper case, of the SHA-256 of the whole segment as rules 1 to 7 left it, in UTF-8. Siblings whose results are still equal in lower case get all 64 hex digits instead. A segment is at most 178 characters then, or 226, so a file name with its suffix and a split page's `-<number>` stays below 255 bytes.
+8. A segment longer than 180 characters keeps its first 160 characters, or 159 or 158 where the 160th would end inside an escape `~XX`, and gets `~~` and the first 16 hex digits, upper case, of the SHA-256 of the whole segment as rules 1 to 7 left it, in UTF-8. Siblings whose results are still equal in lower case get all 64 hex digits instead. A segment is at most 178 characters then, or 226, so a file name with its suffix and a split page's `-<number>` stays below 255 bytes for a suffix of up to 20 bytes.
 
 `~~` never comes from rules 1 to 7, which write `~` only before two hex digits, so a shortened segment is told from any other. A split page's `-<number>` is added to the shortened name. The rule bounds one name; a deep folder tree can still make a whole path longer than a system allows.
 
@@ -111,13 +111,15 @@ The name of one page of a split page: `name` for `number` 1, `<name>-<number>` f
 STABLE_FOLDER = "mat"
 
 
-def ref_addresses(references: Iterable[PathReference]) -> dict[PathReference, str]: ...
+def ref_addresses(
+    references: Iterable[PathReference], *, suffix: str
+) -> dict[PathReference, str]: ...
 
 
-def name_addresses(names: Iterable[str]) -> dict[str, str]: ...
+def name_addresses(names: Iterable[str], *, suffix: str) -> dict[str, str]: ...
 ```
 
-The address file of each reference and of each MATLAB name: a path below the HTML output folder, with `/`.
+The address file of each reference and of each MATLAB name: a path below the HTML output folder, with `/`, ending in `suffix`, the builder's `out_suffix`. The sibling rules compare file names, so the suffix is an input: with `.htm`, a folder `x.htm/` beside a page `x` is escaped, and a folder `x.html/` is not. The examples use `.html`.
 
 - A reference is `mat/ref/<folders>/<last segment>.html`. A folder is `mat/ref/<folders>/index.html`, and the root folder `mat/ref/index.html`. The own page of every output folder is `index`.
 - A name is `mat/name/<name>.html`, the name as one segment. The names are siblings in one folder whose own page is `index`.
@@ -134,10 +136,10 @@ The address file of each reference and of each MATLAB name: a path below the HTM
 | the name `index`                  | `mat/name/~69ndex.html`                        |
 
 ```python
-def address_uri(address: str) -> str: ...
+def address_uri(address: str, *, suffix: str, link_suffix: str) -> str: ...
 ```
 
-The address as a relative URL, for an inventory and for links: `urllib.parse.quote(address)`. Of the characters an address can hold, only `+` and `@` change, to `%2B` and `%40`: `mat/ref/%2Bshapes/Circle.m.html`.
+The address as a relative URL, for an inventory and for links: the address with its `suffix` replaced by `link_suffix`, the builder's `link_suffix` (which `html_link_suffix` sets, and which is `out_suffix` by default), then `urllib.parse.quote`. With `link_suffix = ""`, `mat/name/helper.html` is linked as `mat/name/helper`. Of the characters an address can hold, only `+` and `@` change, to `%2B` and `%40`: `mat/ref/%2Bshapes/Circle.m.html`.
 
 ```python
 def is_name_address(uri: str) -> bool: ...
@@ -147,7 +149,7 @@ True when the path of the URL `uri` holds `/mat/name/`, with a `/` put in front 
 
 ## Invariants
 
-- A name holds only `A-Z a-z 0-9 _ . + @ - ~` and `/`. Each is safe in a file name on every supported system, in a URL path and in an HTML id. No segment is longer than 226 characters, so a file name stays within the 255 bytes a system allows for one name. The length of a whole path is not bounded.
+- A name holds only `A-Z a-z 0-9 _ . + @ - ~` and `/`. Each is safe in a file name on every supported system, in a URL path and in an HTML id. No segment is longer than 226 characters, so a file name stays within the 255 bytes a system allows for one name, for a suffix of up to 20 bytes. The length of a whole path is not bounded.
 - Inputs with different texts get different names: escaping keeps them apart, and a shortened segment differs from its siblings by its hash, all 64 digits of it where 16 are not enough. Escaping a segment that rule 8 did not shorten can be undone, because `~` is escaped; a shortened one cannot. No caller undoes an escape: `mat/refs.js` and the inventory map an anchor or a name to its address.
 - Among the names that the sibling rules give in one result, no two files are equal in lower case, and no output folder is equal in lower case to a file.
 - A result has exactly the inputs as keys and does not depend on their order.
@@ -180,4 +182,4 @@ This module raises no exception of its own and gives no warning. `ranged_page_na
 | CH-APIDOC-02                 | Folder grouping: pages that mirror the folder tree, `donn~C3~A9es/index`, `my~20folder/index`, the root folder's `root`; one page per file, `my~20folder/nm_spaced.m`. | As pinned.                                                                                                                                                                                                                     |
 | CH-APIDOC-05                 | Split pages `global-2` to `global-4`; with `tocfile = "global"` the global namespace's page is `~67lobal`.                                                             | As pinned.                                                                                                                                                                                                                     |
 
-No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. The table rows for finding 3 of the agent review of #380: `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants. For rule 8 (finding 4 of the agent review of #380) the table has a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case, which rule 6 lengthens before rule 8 shortens them; the property test draws long names too and checks that no segment passes 226 characters.
+No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. The table rows for finding 3 of the agent review of #380: `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants. For the suffix (finding 2 of the agent review of #380, third round) the table has the addresses of one set with `.html` and with `.htm`, the folder `x.htm/` beside the page `x` with each, and `address_uri` with `link_suffix` `".html"`, `".htm"` and `""`. For rule 8 (finding 4 of the agent review of #380) the table has a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case, which rule 6 lengthens before rule 8 shortens them; the property test draws long names too and checks that no segment passes 226 characters.

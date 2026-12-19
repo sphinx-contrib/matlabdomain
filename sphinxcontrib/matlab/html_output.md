@@ -58,8 +58,9 @@ Everything is written below `builder.outdir`. The module writes nowhere else.
 
 The **addressed objects** are the described objects that the domain's `get_objects()` lists: the **chosen description** of every object that is no **sidecar doc**. `get_objects()` gives the shown name of each, and `records.described_objects()` the description with the same reference text. So the module names no object type: which objects have an address is `domain`'s rule.
 
-- The address of an object: `output_names.ref_addresses(references)[reference]`, with the references of all addressed objects: `mat/ref/util/scale.m.html`, and `mat/ref/util/index.html` for a folder.
-- The address of a MATLAB name: `output_names.name_addresses(names)[name]`, with `names` the keys of `domain.name_objects(records)`: `mat/name/geom.Circle.html`. A file in a **private folder** and a file MATLAB cannot call have no such address.
+- The suffixes: an address file ends in the builder's `out_suffix`, which `html_file_suffix` sets, and a link to it in the builder's `link_suffix`, which `html_link_suffix` sets; both are `.html` by default, and the examples of this spec use it. Every call below passes `suffix=builder.out_suffix`, and every `address_uri` also `link_suffix=builder.link_suffix`. `404.html` keeps its name with any suffix, because a host looks for that name.
+- The address of an object: `output_names.ref_addresses(references, suffix=...)[reference]`, with the references of all addressed objects: `mat/ref/util/scale.m.html`, and `mat/ref/util/index.html` for a folder.
+- The address of a MATLAB name: `output_names.name_addresses(names, suffix=...)[name]`, with `names` the keys of `domain.name_objects(records)`: `mat/name/geom.Circle.html`. A file in a **private folder** and a file MATLAB cannot call have no such address.
 - Both functions get the whole set and never a part of it, because one name's escaping depends on the others. Rule 8 of `output_names` keeps every name of an address within the 255 bytes a system allows, however long the reference or the MATLAB name. `domain` passes the same set of names, so a link to a chooser page and the page agree.
 - A name with one object leads to that object. A name with two or more has a chooser page. The folders of a **namespace** share the namespace's name unless its **namespace object** is described, which is `name_objects`' rule.
 - The **target** of an object, as seen from a file `f`: the relative address from `f` to `builder.get_target_uri(page)`, then `#` and the anchor with every character quoted but letters, digits and `/+-._~:@!$()*,=`.
@@ -93,7 +94,7 @@ The script is written before any page, so the pages of a clean build load it wit
 </head><body><p><a href="<target>"><shown name></a></p></body></html>
 ```
 
-**`mat/refs.js`.** One object in JSON with sorted keys and ASCII escapes. A key is an anchor without `mat-`, which is the text of the reference. A value is the object's address below `mat/ref/` without `.html`, or the empty text when that equals the key.
+**`mat/refs.js`.** One object in JSON with sorted keys and ASCII escapes. A key is an anchor without `mat-`, which is the text of the reference. A value is the object's address below `mat/ref/` without its suffix, or the empty text when that equals the key.
 
 ```text
 /* sphinxcontrib-matlabdomain stable address */
@@ -113,7 +114,7 @@ window.matStableRefs = {"données/fonction.m": "donn~C3~A9es/fonction.m", "tools
 </section>
 ```
 
-The page is **themed** when the builder writes the page `mat/name/x` to `<outdir>/mat/name/x.html` at the address `mat/name/x.html`, as the `html` builder does. `collect_pages` then gives Sphinx `("mat/name/<name>", {"title": name, "body": body}, "page.html")`. For another builder (`dirhtml`), `finished` writes a plain file: the doctype, the marker line, a head with the character set, the viewport, the name as title and a small style of its own, and this body.
+The page is **themed** when the builder writes the page `mat/name/x` to `<outdir>/mat/name/x<out_suffix>` at the address `mat/name/x<link_suffix>`, as the `html` builder does with any suffix. `collect_pages` then gives Sphinx `("mat/name/<name>", {"title": name, "body": body}, "page.html")`. For another builder (`dirhtml`), `finished` writes a plain file: the doctype, the marker line, a head with the character set, the viewport, the name as title and a small style of its own, and this body.
 
 **`mat/choosers.json`.** Written when the chooser pages are themed, also when there are none. It is JSON with an indent of 1, sorted keys and a line end.
 
@@ -142,7 +143,7 @@ Sphinx before 8.2 does not collect pages in a build that writes none. So `update
 1. It acts when the page has the element `sphinxcontrib-matlabdomain-home`, or when the fragment starts with `mat-` and the page has no element with that id.
 2. It looks for the site's root: the `data-content_root` of the page, then the page's folder and each folder above it. The root is the first of them where `mat/refs.js` loads and defines `window.matStableRefs`.
 3. It points the start link of the 404 page to the root and its `data-page`.
-4. When the list has the fragment without `mat-`, it opens `mat/ref/<value or key>.html` below the root with `location.replace`. It does not do so twice within 10 seconds for one fragment (kept in `sessionStorage`), so a stale address cannot make a loop.
+4. When the list has the fragment without `mat-`, it opens `mat/ref/<value or key><link suffix>` below the root with `location.replace`; the build writes its `link_suffix` into the script. It does not do so twice within 10 seconds for one fragment (kept in `sessionStorage`), so a stale address cannot make a loop.
 
 **The inventory.** `finished` reads `objects.inv`, which Sphinx has written by then, and writes it back when it changed, with the same header and compression.
 
@@ -245,4 +246,4 @@ The warning is made with `domain.warning_at` without a source and given to `repo
 | CH-INCR-06                                                       | A `-j 2` build gives the same HTML pages and inventory as a serial one.                                                                                             | As pinned.                                                                                                                                                                          |
 | CH-INCR-07                                                       | After the API check and a `text` build on one doctree folder, the HTML build reads nothing and writes every page.                                                   | As pinned.                                                                                                                                                                          |
 
-No scenario has a file in the way, a file that cannot be written, a `dirhtml` build with a plain chooser page, a change in case only, a build after which the chooser pages are current, a `404.html` of the project's own, or an API page that is gone: the scenarios of `scmd apidoc` (CH-APIDOC-04) end before a build. Unit tests cover the formats on a page records object built by hand, and the inventory on a small `objects.inv`. Tests with a real build in a temporary folder cover each row of "Which build does what", a `singlehtml` build among them, which writes no file of the table and removes those of an earlier build, each place where a file is in the way, the removal of stale files in both cases, and an API page removed between two builds, with a hand-written page beside it that stays.
+No scenario has a file in the way, a file that cannot be written, a `dirhtml` build with a plain chooser page, a change in case only, a build after which the chooser pages are current, a `404.html` of the project's own, or an API page that is gone: the scenarios of `scmd apidoc` (CH-APIDOC-04) end before a build. Unit tests cover the formats on a page records object built by hand, and the inventory on a small `objects.inv`. Tests with a real build in a temporary folder cover each row of "Which build does what", a `singlehtml` build among them, which writes no file of the table and removes those of an earlier build, an `html` build with `html_file_suffix = ".htm"` and `html_link_suffix = ""`, whose address files end in `.htm`, whose links and inventory items have no suffix, and which removes the `.html` address files of an earlier build in the same output folder (finding 2 of the agent review of #380, third round), each place where a file is in the way, the removal of stale files in both cases, and an API page removed between two builds, with a hand-written page beside it that stays.
