@@ -31,6 +31,7 @@ Status: ready-for-agent
 - [ ] A first build of the written docs folder succeeds without a warning of the package on each fixture.
 - [ ] The index is built once in a run and the API pages are written from that index.
 - [ ] The `theme` question comes after the index is built, with `detect.suggested_theme` as its default.
+- [ ] An `exclude` reply `"x,y"/, build/` excludes the folders `x,y/` and `build/` (finding 5 of the agent review of #380, second round).
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
 - [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.

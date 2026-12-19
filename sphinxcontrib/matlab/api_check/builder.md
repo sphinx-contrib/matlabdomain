@@ -11,7 +11,7 @@ It hides where each value that `rules` asks for comes from: the index, the parse
 Layer 15, in the package `api_check`, above `api_check.rules` (the contract "api_check: the builder over the rules").
 
 - Imports: `api_check.rules`, `domain`, `objects`, `index`, `walk`, `config`, `reporting`, `model`, `naming`; also Sphinx's builders (`sphinx.builders`) and `sphinx.util.logging`, for one line at info level. The type hints name `sphinx.application.Sphinx` and `docutils.nodes.document`.
-- `walk` is not in the signed-off outline's line. It is here for `normalize_pattern`, `PatternError` and `Selection`: `config` checks the patterns of the check with `walk.normalize_pattern`, so the matching is `walk`'s too, not Sphinx's `Matcher`.
+- `walk` is not in the signed-off outline's line. It is here for `normalize_pattern`, `split_patterns`, `PatternError` and `Selection`: `config` checks the patterns of the check with `walk.normalize_pattern`, so the matching is `walk`'s too, not Sphinx's `Matcher`.
 - It imports neither `sidecars` nor `embedded`: what a `mat:autosidecar` rendered and which targets are missing reach it through the page records.
 - Called by Sphinx: the builder (`sphinx-build -b matlab-api-check`); `builder-inited`, in every build; `build-finished`.
 - Called by: `extension.setup_with`, which adds `ApiCheckBuilder`, connects `check_config` to `builder-inited` after the callbacks of `config`, `domain` and `html_output`, and connects `set_status` to `build-finished`.
@@ -69,8 +69,8 @@ It runs in every build, whatever the builder, after the index stage, so `domain.
 
 **The selection.** It is `None` when `matlab_api_check_files` and `matlab_api_check_files_from` are both `None`. Otherwise it is these entries, each as `walk.normalize_pattern` returns it, without duplicates, the first of two equal ones kept:
 
-- of `matlab_api_check_files`: the items of a list or tuple; a `str`, which is what `-D matlab_api_check_files=a.m,utils/` gives, is split at commas and line breaks, each part without the white space around it, and empty parts are dropped;
-- then the lines of the file that `matlab_api_check_files_from` names, each without the white space around it, blank lines dropped. A comma does not separate entries in the file. The file is read as UTF-8, a BOM dropped. A relative path is relative to the working folder, not to the Sphinx source folder, because the value is given on the command line (`-D matlab_api_check_files_from=changed.txt`).
+- of `matlab_api_check_files`: the items of a list or tuple; a `str`, which is what `-D matlab_api_check_files=a.m,utils/` gives, is split by `walk.split_patterns`: at commas and line breaks outside double quotes, each part without the white space around it, and empty parts dropped. A name with a comma is written in quotes: `-D 'matlab_api_check_files="x,y.m",utils/'`;
+- then the lines of the file that `matlab_api_check_files_from` names, each without the white space around it, blank lines dropped. A comma does not separate entries in the file. A line may be a quoted reference, which `walk.normalize_pattern` reads. The file is read as UTF-8, a BOM dropped. A relative path is relative to the working folder, not to the Sphinx source folder, because the value is given on the command line (`-D matlab_api_check_files_from=changed.txt`).
 
 `[]`, an empty `str` and an empty file give a selection without entries: no file is selected. `-D matlab_api_check_ignore_unmatched=1` arrives as `True`; the config table sees to that.
 

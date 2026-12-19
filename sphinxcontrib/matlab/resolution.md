@@ -176,7 +176,7 @@ On `big-update` the order was written three times. Roles tried the role's object
 ## Invariants
 
 - `resolve` and `advice` are pure: the same table, text and context give the same result, and neither reads a file, logs or raises for any text.
-- A text that is the text of a row's reference finds that row, or the member it parses as, from every current folder and with every namespace, when `accepts` allows the row. So does `naming.quote` of it, also when the reference has white space at an end or a run of it, which the plain text loses.
+- A text that is the text of a row's reference finds that row, or the member it parses as, from every current folder and with every namespace, when `accepts` allows the row. So does `naming.quote` of it, also when the reference has white space that the plain text loses (`naming` says which).
 - A row that is `private` is found by its reference, by its MATLAB name from the folder that sees it, or as a member of the current class, and by nothing else.
 - `Found` never holds a row whose known object type is outside `accepts`. `NotFound.other` is `None` when `accepts` is `None`.
 - `Ambiguous.candidates` has at least two members, no two with one reference, sorted by reference text. All come from one step.

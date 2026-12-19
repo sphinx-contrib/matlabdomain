@@ -36,6 +36,7 @@ Status: ready-for-agent
 - [ ] Anything that could not be read fails the check with exit code 1, also a folder.
 - [ ] The reports are written in every case, also when the check fails.
 - [ ] If this PR slips past 1.0.0, CH-CONFIG-10 slips with it; the ticket of the release says so.
+- [ ] `-D 'matlab_api_check_files="x,y.m",utils/'` selects the file `x,y.m` and the folder `utils/`, and a quoted line of the file of `matlab_api_check_files_from` selects the name between its quotes (finding 5 of the agent review of #380, second round).
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
 - [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.

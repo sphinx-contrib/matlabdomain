@@ -120,14 +120,14 @@ The core's rows. All but the last are checked at `config-inited`; `matlab_stable
 
 The rows of the **API check**. All have the rebuild `""` and the run api-check, and all are checked at `builder-inited`. The table checks what the value alone shows. Left to the tool: the rule names and severities of `matlab_api_check_rules` and the section names and labels of `matlab_api_check_section_labels` (`api_check.rules.config_messages`, reported by `api_check.builder` at `builder-inited` in every build); reading the file of `matlab_api_check_files_from`; and whether an entry selects a file.
 
-| Setting                             | Default | Types           | Check                                                                                               |
-| ----------------------------------- | ------- | --------------- | --------------------------------------------------------------------------------------------------- |
-| `matlab_api_check_rules`            | `{}`    | `dict`          | a `dict`                                                                                            |
-| `matlab_api_check_ignore_patterns`  | `[]`    | `list`, `tuple` | patterns                                                                                            |
-| `matlab_api_check_files`            | `None`  | `()`            | `None`, a list of patterns, or a `str` of them separated by commas or line breaks, as `-D` gives it |
-| `matlab_api_check_files_from`       | `None`  | `()`            | `None` or a `str` that is not empty                                                                 |
-| `matlab_api_check_ignore_unmatched` | `False` | `bool`          | exact type                                                                                          |
-| `matlab_api_check_section_labels`   | `{}`    | `dict`          | a `dict`                                                                                            |
+| Setting                             | Default | Types           | Check                                                                                                                     |
+| ----------------------------------- | ------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `matlab_api_check_rules`            | `{}`    | `dict`          | a `dict`                                                                                                                  |
+| `matlab_api_check_ignore_patterns`  | `[]`    | `list`, `tuple` | patterns                                                                                                                  |
+| `matlab_api_check_files`            | `None`  | `()`            | `None`, a list of patterns, or a `str` of them separated by commas or line breaks outside double quotes, as `-D` gives it |
+| `matlab_api_check_files_from`       | `None`  | `()`            | `None` or a `str` that is not empty                                                                                       |
+| `matlab_api_check_ignore_unmatched` | `False` | `bool`          | exact type                                                                                                                |
+| `matlab_api_check_section_labels`   | `{}`    | `dict`          | a `dict`                                                                                                                  |
 
 The rows of `scmd apidoc`. All have the rebuild `""`. `matlab_apidoc_output_dir` has the runs apidoc and html, because an HTML build removes the pages of API documents that are gone, and is checked at `builder-inited`; the others have the run apidoc and are checked at `config-inited`. Left to `apidoc.command`, because it needs the file system or holds only for the tool: the **project root** and the output folder are required, the output folder is not a file, and the template folder exists. The two values of `matlab_apidoc_group` are written here and are also what `apidoc.pages` accepts; a test keeps them equal.
 
