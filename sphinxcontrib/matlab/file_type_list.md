@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The one list of the **file types** the package ships. It is the only module of the core that imports a file type, so adding a file type is its own modules and one line here (ADR 0003). The one other module that may is the file type's own page module, `filetype_pages/<file type>.py`, which imports its own file type and no other; none ships in 1.0. Both `setup()` and the `scmd` tools take their file types from this list, and it needs no Sphinx.
+The one list of the **file types** the package ships. It is outside the **core**, and the only module that imports a file type, so adding a file type is its own modules and one line here (ADR 0003). The one other module that may is the file type's own page module, `filetype_pages/<file type>.py`, which imports its own file type and no other; none ships in 1.0. Both `setup()` and the `scmd` tools take their file types from this list, and it needs no Sphinx.
 
 ## Layer and imports
 
