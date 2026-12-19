@@ -28,6 +28,7 @@ Move first what must last:
 Then clean up:
 
 - [ ] `.scratch/big-update-try-2/` and `.scratch/characterization/` are removed. They stay in the git history.
+- [ ] `.github/workflows/pr-1.0.0-rc.yml` is removed, and the comments of `pr-master.yml` and `tests.yml` no longer name it. For the maintainer, after the merge: delete the `review:` labels.
 - [ ] `git grep -n "big-update"` finds nothing. This covers the specs, their Scenarios tables, the architecture page, the ADRs, comments, `CLAUDE.md` and `.pre-commit-config.yaml`.
 - [ ] ADRs 0002 to 0004 give their reasons without the branch. ADR 0001 is about how the series landed and not about the package: it is removed, and its number is not used again.
 - [ ] No text outside `CHANGES.rst` names a PR of the series, "the foundation PR", "the signed-off outline", the prototype, a decision number, a flag (`F4`) or an issue ID (`CHF-...`, `E2E-...`). Where the reason matters, the sentence gives the reason.
