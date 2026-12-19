@@ -39,3 +39,7 @@ Status: ready-for-agent
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+
+## Comments
+
+- 2026-12-19: work is on the branch `1.0-pr-03-page-records`, from `1.0-pr-02-objects`. The agent review of PR 2 (#384) had no thread yet when this PR started (its user pass found nothing, its contract pass was running), so [lessons.md](../loop/lessons.md) gets no line from it. It gets the three of PR 1 (#381), whose threads came after PR 2 started.
