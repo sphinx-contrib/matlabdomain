@@ -12,7 +12,7 @@ It hides when a file is parsed and how often. The modules above ask for an objec
 
 Layer 7.
 
-- Imports: `index`, `filetype`, `model`, `naming`; also only the standard library (`dataclasses`).
+- Imports: `index`, `filetype`, `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`).
 - Imports no Sphinx and no docutils.
 - Called by: `domain`, which makes one `ObjectStore` at `builder-inited` and holds it on the domain instance; `documenters`, `class_documenters` and `folder_documenters`, through `domain.of(env)`; `api_check.builder`.
 - Calls at run time: `parse` of each file type, only through `filetype.parse_file`. It finds a base class through `ProjectIndex.find_file`, which calls `resolution`; this module does not import `resolution`.
