@@ -68,7 +68,7 @@ The object of a project file. `reference` is the reference of a `FileRecord` of 
 - A file without a **classification** is not parsed. The result is `Loaded(None, (), (reference,))`: the index stage has reported the file, and the directive that names it documents the empty object of its own object type.
 - Any other file is parsed on the first request: `filetype.parse_file` with the file type of its name, `record.project_file()`, `record.classified(file_types)` and the read settings. A `ParsedFile` gives its object and its warnings. A `Failed` gives `classified.object_type.empty()` and its one warning.
 - Later requests for the same reference return the same `Loaded` and read nothing.
-- `warnings`: the parse-stage warnings of every file in `files`, in that order, and for a class those of putting its method files in. The caller notes them in the page records, by the `path` of each warning; `domain` reports them once per file at `env-updated`.
+- `warnings`: the parse-stage warnings of every file in `files`, in that order, and after them, for a class, those of putting its method files in, in the order of the method files. The caller notes them in the page records, by the `path` of each warning; `domain` reports them once per file at `env-updated`.
 - `files`: the files the object was made from, the file itself first. The caller notes each as rendered, with its stamp from the index, so the page is read again when any of them changes.
 
 **The class of a class folder.** When the record is its folder's `class_file` and the object is a `model.ClassObject`, the method files of the folder are put into the class: the records whose `method_of` is this reference, in walk order. Each is parsed as its own file, by `get`, and its `FunctionObject` gives one `model.Method`:
@@ -79,7 +79,13 @@ The object of a project file. `reference` is the reference of a `FileRecord` of 
 - `object_type`: `model.STATIC_METHOD` when those attributes give `Static` as true, else `model.METHOD`.
 - `file`: the reference of the method file.
 
-A method whose key no member of the class has follows the members of the `classdef` file. When a member already has the key (a method with a body, an abstract signature, a property, an event or an enumeration member), the class is not valid MATLAB: MATLAB refuses a class that uses one name for two members (checked in R2026b). The method file then takes that member's place, the member is left out, and the class gets one `mat.invalid_matlab` warning (see Errors and warnings). The result is a new `ClassObject`; `files` holds the class file and then the method files, and `warnings` those of all of them. A class whose parse failed is the empty `ClassObject`, and gets its method files too.
+A method whose key no member of the class has follows the members of the `classdef` file. When a member already has the key (a method with a body, an abstract signature, a property, an event or an enumeration member), the class is not valid MATLAB: MATLAB refuses a class that uses one name for two members (checked in R2026b). The method file then takes that member's place, the member is left out, and the class gets one `mat.invalid_matlab` warning (see Errors and warnings). The result is a new `ClassObject`; `files` holds the class file and then the method files, and `warnings` those of all of them. A class whose parse failed is the empty `ClassObject`, and gets its method files too. A method file whose parse failed gives a method without content, with the attributes of its declaration.
+
+Three method files are put into no class. Each stays the function that `get` gives for its own reference, is not in `files` of the class, and gets no warning here:
+
+- A file whose stem is no member key (`naming.is_member_key`): `@Box/trail .m`, whose stem ends with a space. No reference can name it as a member. The index stage has reported it with `mat.not_callable`.
+- The second of two method files with one stem, which two file types can give (`run.m` and `run.toy`). The first in walk order is the method.
+- A record with `method_of` whose object is no `FunctionObject`. `index` gives `method_of` only to a function, so this is a stored index that does not fit the file types; the store does not rely on it.
 
 `get` of a method file returns that file's own object, a `FunctionObject`, as its classification says. The method is a member of the class: its reference is `record.method_of.with_member(stem, separator)`. On `big-update` the file's reference gave the method object, with a link back to its class; here an object is always of the object class of its file's classification and knows no owner (`model.md`).
 
@@ -91,6 +97,8 @@ The caller gets the warnings and the files with `get(reference.parent)`, which r
 
 ### `bases` and `inherited`
 
+Both take the reference of a file record of the index, and raise the `KeyError` of `get` for any other.
+
 `bases`: the base classes of a class, one `Base` for each name in `ClassObject.superclasses`, in that order. `reference` is the file that `index.find_file` finds for the name, from the folder of the class, among the object types whose object class is `model.ClassObject` or derived from it: the lookup order of ADR 0004. It is `None` when the project has no such class (`handle`, a class of another project) or more than one. A reference whose object is no `ClassObject` has no bases.
 
 `inherited`: the members a class inherits from the project classes among its bases, each with the reference of the class that declares it (decision 25).
@@ -98,8 +106,8 @@ The caller gets the warnings and the files with `get(reference.parent)`, which r
 - The keys of the class's own members are taken first; none of them is inherited.
 - The bases are walked depth-first, left to right as `superclasses` lists them: a base, then its bases, then the next base. The walk uses an explicit stack.
 - A base gives its members whose key is not yet taken, in their order. The first owner of a key wins.
-- Not inherited: the constructor (the member whose key is the stem of the base's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`.
-- A base is not walked, nor its bases through it, when `stop` holds the stem of its file or its MATLAB name, or when its reference is `None`.
+- Not inherited: the constructor (the member whose key is the stem of the base's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`. Such a member does not take its key: a later base's member of that key is inherited.
+- A base is not walked, nor its bases through it, when `stop` holds the stem of its file or its MATLAB name (`FileRecord.matlab_name`), or when its reference is `None`.
 - Each class is walked once, the class itself included, so a diamond and a cycle of base classes end.
 - `Inheritance.classes`: the base classes that were walked, in order. The caller notes the files of each as rendered (`get(c).files`), so the page is read again when a base class changes.
 
@@ -120,10 +128,13 @@ The class documenter calls `inherited` only with `:inherited-members:` and `matl
 
 ## Errors and warnings
 
-| Condition                                         | Type         | Message                        |
-| ------------------------------------------------- | ------------ | ------------------------------ |
-| `get` of a reference that is no file of the index | `KeyError`   | the text of the reference      |
-| `member` of a reference that has no member key    | `ValueError` | `<reference> names no member.` |
+| Condition                                                                 | Type         | Message                                                                                               |
+| ------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| `get`, `bases` or `inherited` of a reference that is no file of the index | `KeyError`   | the text of the reference                                                                             |
+| `get` of a file that no file type of the store takes                      | `ValueError` | `No file type of the store takes <reference>; a store needs the file types its index was built with.` |
+| `member` of a reference that has no member key                            | `ValueError` | `<reference> names no member.`                                                                        |
+
+A store that was given other file types than its index was built with also raises the `KeyError` of `FileRecord.classified`, for an object type that none of them declares.
 
 One warning is the module's own, as `model.ProjectWarning` in `Loaded.warnings` of the class:
 
@@ -131,7 +142,7 @@ One warning is the module's own, as `model.ProjectWarning` in `Loaded.warnings` 
 | ------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | a method file has the key of a member the `classdef` file declares | `mat.invalid_matlab` | `<class reference> declares '<key>' at line <n> and has the method file <file reference>; the method file is documented.` | the class file, line `<n>` of the member that is left out |
 
-It follows the parser's rule for a key declared twice in one file, where the last declaration is documented (`filetypes/m/parser.md`). On `big-update` a method file replaced a method of its name without a word, and a property or event of that name stayed beside it.
+A member without a line gives the message without ` at line <n>`, and a warning without a line. It follows the parser's rule for a key declared twice in one file, where the last declaration is documented (`filetypes/m/parser.md`). On `big-update` a method file replaced a method of its name without a word, and a property or event of that name stayed beside it.
 
 Every other warning in `Loaded.warnings` is, unchanged, a file type's own parse-stage warning or the one `mat.parse_error` of a `Failed` (see `filetype.md` and the file types' specs). A base class that is not found gives no warning: most classes derive from classes outside the project.
 
@@ -152,4 +163,4 @@ On `big-update` parsed objects and their warnings were stored in the domain data
 | CH-NAMES-08, CH-FAULT-01 | `@OldStyle/` has no classdef: `get` of each of its files gives a function of its own, and no class gets a method.                                                                                                 | Open (CHF-11): pinned behaviour as stated; recommendation: document such a folder as a class with its files as methods, which would make a class object here from the function files alone. |
 | CH-ANCHORS-08            | The text `Odd.m.m` parses as the member `m` of `Odd.m`, which `member` finds; the file `Odd.m.m` is reached by `get` with its record's reference.                                                                 | Open (CHF-19): pinned behaviour as stated; recommendation: keep the reference format and let `index` warn. Nothing changes here.                                                            |
 
-The module arrives before any page (PR 2), so no scenario passes with it alone. Unit tests cover it until PR 9: a counting file type shows one parse per file and store; small class folders show the method files, a key that a method file shares with a method, a property, an event and an enumeration member of the `classdef` file, each with its warning, and a class or a method file whose parse fails; a table of class hierarchies (a chain, a diamond, a cycle, a private member, a stopped base, a base that two files define) shows `bases` and `inherited`; and the made-up file type of the test suite shows `member` on an object class of its own with the separator `/`.
+The module arrives before any page (PR 2), so no scenario passes with it alone. Unit tests cover it until PR 9: a counting file type shows one parse per file and store; small class folders show the method files, a key that a method file shares with a method, a property, an event and an enumeration member of the `classdef` file, each with its warning, and a class or a method file whose parse fails; a table of class hierarchies (a chain, a diamond, a cycle, a private member, a stopped base, a base that two files define) shows `bases` and `inherited`, and a chain deeper than Python's recursion limit shows the stack; and the made-up file type of the test suite shows `member` on an object class of its own with the separator `/`.
