@@ -8,7 +8,7 @@ Four modules call it. Each gets the same name for the same thing here, so they n
 
 - `apidoc.pages` names the API pages it generates, and reports each name collision as a warning.
 - `html_output` writes the address files.
-- `domain` links to the **chooser page** of a MATLAB name.
+- `domain` links to the **chooser page** of a MATLAB name, the page that lists every object that has the name.
 - `external` tells another project's chooser items from its objects, with `is_name_address` alone.
 
 The module hides the rules. It is pure: it reads no file, keeps nothing between calls and gives the same names on every system. The rules that make a stable address cannot change after 1.0.0, because published links point at the addresses.
@@ -22,7 +22,7 @@ Layer 2.
 - Called by: `domain`, `external`, `html_output`, `apidoc.pages`.
 - Calls at run time: nothing that is passed in.
 
-It takes a parsed `naming.PathReference` and splits no text. It reads the fields `folders`, `file`, `member`, `separator` and `namespace` of one, and `stem` and `extension` of a sidecar doc's.
+It takes a parsed `naming.PathReference` and splits no text. It reads the fields `folders`, `file`, `member`, `separator` and `namespace` of one, and `stem` and `extension` of a **sidecar doc**'s, a Markdown or reST file kept next to the code, which gets an API page of its own (see API pages).
 
 ## Public interface
 
@@ -44,7 +44,12 @@ So the folders and the last segment are the reference's text, and two references
 **Escaping.** A segment is escaped in three steps.
 
 1. The characters `A-Z a-z 0-9 _ . + @ -` stay. Every other character, `~` included, becomes `~XX` for each byte of its UTF-8 form, with upper-case hex digits. `/` in a member key or a name is such a character. A lone surrogate, which a file name that is not UTF-8 gives on Linux, takes the bytes of Python's `surrogatepass`, so escaping never fails.
-2. If the result up to its first `.` is a Windows device name in any letter case (`CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9`, `LPT0` to `LPT9`), its first character is escaped. A page's segment is tested twice: alone, and as its file name, the segment with the suffix after it, because a suffix without a `.` joins the segment. The first character is escaped when either is a device. So a stable address, which has no suffix, holds no device name, and neither does its file: with the suffix `l`, the name `nu` is `~6Eu`, since `nul` is a device; with `.html` it stays `nu`; and `NUL` is `~4EUL` with every suffix, `_x` included. An API page's suffix, `.rst`, starts with a `.`, so for it the second test changes nothing.
+2. If the result up to its first `.` is a Windows device name in any letter case (`CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9`, `LPT0` to `LPT9`), its first character is escaped. A folder's segment is tested once, alone. A page's segment is tested twice, and its first character is escaped when either test finds a device:
+   - the segment alone: `NUL` is `~4EUL` with every suffix, `_x` included;
+   - the page's file name, the segment with the suffix after it, because a suffix without a `.` joins the segment: with the suffix `l`, the name `nu` is `~6Eu`, since `nul` is a device; with `.html` it stays `nu`.
+
+   So neither a stable address (the name, without a suffix) nor its file (with the suffix) is a device name. An API page's suffix, `.rst`, starts with a `.`, so for it the second test changes nothing.
+
 3. A `.` at the end is escaped.
 
 | Segment                                 | Escaped                                      |
@@ -68,8 +73,14 @@ A sibling's **file-system name** is a folder's name or a page's file. In each ou
 
 4. A folder whose name starts with `_` gets that `_` escaped: `_util/` is `~5Futil/`. A page keeps it.
 5. Siblings whose file-system names are equal in lower case (`str.lower`), to each other or to the file of the folder's own page, each get every upper-case ASCII letter escaped: `Utils/` and `utils/` are `~55tils/` and `utils/`. The hex digits of an escape that is there already stay: `Données/` is `~44onn~C3~A9es/`.
-6. A folder named exactly like the file of a sibling page, after rule 5, gets its last `.` escaped: beside the page `guide-md`, the folder `guide-md.rst/` is `guide-md~2Erst/`. A folder name without a `.`, which a suffix without one makes possible, gets its first character outside an escape `~XX` escaped instead. With the suffix `""`, the folder `+geom/` beside the page `+geom` is `~2Bgeom/`. The folder `nul/` beside the page `nul`, both `~6Eul` by rule 2, is `~6E~75l/`, apart from a folder `~6Eul/`, which is `~7E6Eul/`. Rule 5 runs first, so the folder and the page have no upper-case letter left, and rule 6 escapes a character that no other rule escapes at that place. In a name made only of escapes, the `~` of the first one is escaped (see the invariants).
-7. A sibling that still equals, in lower case, the file of the folder's own page or of a split page of it gets its first character outside an escape escaped, as in rule 6. A split page's name is the own page's name, `-` and a number of 2 or more without a leading zero, as `ranged_page_name` makes it: `index-2`, not `index-1` or `index-02`. So `index` is `~69ndex`, and a folder `index-2.rst/` is `~69ndex-2.rst/`, because the second page of its folder's own page is `index-2.rst`. With the `tocfile` `~7Ex.m`, the page of `~x.m`, `~7Ex.m` by rule 1, is `~7E~78.m`, apart from the page of `~7Ex.m`, which is `~7E7Ex.m`.
+6. A folder named exactly like the file of a sibling page, after rule 5, gets one character escaped:
+   - a name with a `.`: its last `.`. Beside the page `guide-md`, the folder `guide-md.rst/` is `guide-md~2Erst/`.
+   - a name without a `.`, which a suffix without one makes possible: its first character outside an escape `~XX`. With the suffix `""`, the folder `+geom/` beside the page `+geom` is `~2Bgeom/`, and the folder `nul/` beside the page `nul` (both `~6Eul` by rule 2) is `~6E~75l/`. The `~` of `~6E` stays, because escaping it would give `~7E6Eul/`, which rule 1 makes of a folder named `~6Eul/`.
+   - a name made only of escapes: the `~` of the first one (see the invariants).
+
+   Rule 5 runs first, so the folder and the page have no upper-case letter left, and rule 6 escapes a character that no other rule escapes at that place.
+
+7. A sibling that still equals, in lower case, the file of the folder's own page or of a split page of it gets its first character outside an escape escaped, as in rule 6. A split page's name is the own page's name, `-` and a number of 2 or more without a leading zero, as `ranged_page_name` makes it: `index-2`, not `index-1` or `index-02`. So a page `index` is `~69ndex`, and a folder `index-2.rst/` is `~69ndex-2.rst/`, because the file of the second page of its folder's own page is `index-2.rst`. At the top, the own page is `tocfile` (see API pages). With the `tocfile` `~7Ex.m`, the page of the file `~x.m` is `~7Ex.m` by rule 1, the same as `tocfile`, so rule 7 makes it `~7E~78.m`. The `~` of `~7E` stays, because escaping it would give `~7E7Ex.m`, which rule 1 makes of a file named `~7Ex.m`.
 
 For example, in one output folder of API pages, with the suffix `.rst` and the own page `index`:
 
@@ -85,9 +96,11 @@ For example, in one output folder of API pages, with the suffix `.rst` and the o
 
 Rules 5 and 6 report what they find: every row but the first and the last gives a `Collision`.
 
+The `.rst` folders in rules 6 and 7 and in this table show how the rules work, but `walk` leaves such folders out of a project (see the invariants). So for API pages rule 6 never runs, and rule 7 changes only a page at the top that clashes with `tocfile` or a split page of it. The folder cases matter for addresses, whose suffix is not one that `walk` refuses: `x.htm/` beside the page `x` with the suffix `.htm`, `+shapes/` beside the page `+shapes` with `""`.
+
 **Long names.** Escaping can make a name three to nine times longer: `é` is `~C3~A9`, and rule 5 makes each upper-case letter three characters. A file system holds at most 255 bytes in one name, on Linux, macOS and Windows alike, and MATLAB allows names of 2048 characters. So, as the last step, after rules 4 to 7:
 
-8. A segment longer than 180 characters keeps its first 160 characters, or 159 or 158 where the 160th would end inside an escape `~XX`, and gets `~~` and the first 16 hex digits, upper case, of the SHA-256 of the whole segment as rules 1 to 7 left it, in UTF-8. Siblings whose results are still equal in lower case get all 64 hex digits instead. A segment is at most 178 characters then, or 226, so a file name with its suffix and a split page's `-<number>` stays below 255 bytes for a suffix of up to 20 bytes.
+8. A segment longer than 180 characters keeps its first 160 characters, or 159 or 158 where the 160th would end inside an escape `~XX`, and gets `~~` and the first 16 hex digits, upper case, of the SHA-256 of the whole segment as rules 1 to 7 left it, in UTF-8. Siblings whose results are still equal in lower case get all 64 hex digits instead. A shortened segment is at most 178 characters (160, `~~` and 16 digits), or 226 with 64 digits, all ASCII. So a file name stays within 255 bytes for a suffix of up to 20 bytes: 226 and 20 leave 9 bytes for a split page's `-<number>`.
 
 `~~` never comes from rules 1 to 7, which write `~` only before two hex digits, so a shortened segment is told from any other. Rule 8 shortens every segment alike: a folder name, the whole last segment of a page (a file, a member with its file and separator, a namespace reference's last folder, a sidecar doc's page), a MATLAB name and the name of a namespace page. A split page's `-<number>` is added to the shortened name. The rule bounds one name; a deep folder tree can still make a whole path longer than a system allows.
 
@@ -122,10 +135,10 @@ def api_page_names(
 The names of pages that mirror the folder tree, for folder grouping and for one page per file. A name is a Sphinx document name relative to the output folder: `/` between parts, no suffix.
 
 - A folder `a/+p/` is `a/+p/index`. A file `a/+p/Cls.m` is `a/+p/Cls.m`.
-- A **sidecar doc** `a/guide.md` is the page `a/guide-md`: its `stem`, `-`, and its `extension` without the dot, so the name keeps no suffix that a toctree would drop. That name is its last segment.
-- An output folder's own page is `index`; at the top it is `tocfile`.
-- The root folder `./` is `root`. It is `~72oot` when `tocfile` in lower case is `root`, or `root`, `-` and a number of 2 or more without a leading zero (`root-2`): the root folder's pages are `root`, `root-2` and on, and the root page keeps the name the user chose. The root folder takes no part in the sibling rules.
-- `collisions`: one entry for each group that rule 5 or 6 finds, sorted. A group of rule 5 may be one name that equals the file of its folder's own page: `index.rst/`, which rule 7 then changes. `folder` is the output folder, `""` at the top. `names` are the group's names as they are in the project, sorted, a folder's with `/` at its end.
+- A sidecar doc `a/guide.md` is the page `a/guide-md`: its `stem`, `-`, and its `extension` without the dot, so the name keeps no suffix that a toctree would drop. That name is its last segment.
+- An output folder's own page is `index`; at the top it is `tocfile`, the name the user sets in `matlab_apidoc_tocfile`.
+- The root folder `./` is `root`, and when it is split, `root-2`, `root-3` and on. These clash with `tocfile` when `tocfile`, in lower case, is `root`, or `root`, `-` and a number of 2 or more without a leading zero. Then the root folder is `~72oot`, and the `tocfile` page keeps the name the user chose. The root folder takes no part in the sibling rules.
+- `collisions`: one entry for each group that rule 5 or 6 finds, sorted. A group of rule 5 may be one name that equals the file of its folder's own page, such as a page at the top that clashes with `tocfile` (the page of `~x.m` in rule 7); rule 7 then changes it. `folder` is the output folder, `""` at the top. `names` are the group's names as they are in the project, sorted, a folder's with `/` at its end.
 
 ```python
 def namespace_page_names(
@@ -141,15 +154,15 @@ The names of the pages of namespace grouping, all at the top of the output folde
 - `None` is the **global namespace**. Its page is `global`, which no namespace can be called.
 - A **namespace** `a.b` is that name escaped as one segment: `a.b`.
 
-Then, in this order:
+Then three steps run, in this order:
 
-1. Names that are equal in lower case each get every upper-case ASCII letter escaped, as in rule 5.
-2. A name gets its first character escaped when, in lower case:
-   - `tocfile` is the name, or the name, `-` and a number of 2 or more without a leading zero; or
-   - the name is in `taken`.
-3. Rule 8 shortens a name longer than 180 characters, the names being siblings.
+- Names that are equal in lower case each get every upper-case ASCII letter escaped, as in rule 5 of the sibling rules.
+- A name gets its first character escaped when, in lower case:
+  - `tocfile` is the name, or the name, `-` and a number of 2 or more without a leading zero; or
+  - the name is in `taken`.
+- Rule 8 shortens a name longer than 180 characters, the names being siblings.
 
-`taken` holds the lower-case names of other pages at the top, the pages of single files. With `tocfile = "global"`, the global namespace's page is `~67lobal`. With `tocfile = "global-2"` it is `~67lobal` too, so the pages of a split global namespace are `~67lobal` and `~67lobal-2`, and `global-2` is the root page alone. The rule does not look at the page size, so a name stays the same when a namespace grows to a second page.
+`taken` holds the lower-case names of other pages at the top, the pages of single files. With `tocfile = "global"`, the global namespace's page is `~67lobal`. With `tocfile = "global-2"` it is `~67lobal` too, so the pages of a split global namespace are `~67lobal` and `~67lobal-2`, and `global-2` is the `tocfile` page alone. The rule does not look at the page size, so a name stays the same when a namespace grows to a second page.
 
 ```python
 def ranged_page_name(name: str, number: int) -> str: ...
@@ -205,6 +218,7 @@ True when the path of the URL `uri` holds `/mat/name/`, with a `/` put in front 
 - A name holds only `A-Z a-z 0-9 _ . + @ - ~` and `/`. Each is safe in a file name on every supported system, in a URL path and in an HTML id. No segment is longer than 226 characters, so a file name stays within the 255 bytes a system allows for one name, for a suffix of up to 20 bytes. The length of a whole path is not bounded.
 - Inputs with different texts get different names: escaping keeps them apart, and a shortened segment differs from its siblings by its hash, all 64 digits of it where 16 are not enough. This holds when:
   - every file has the extension of a file type and every sidecar doc a suffix, as the project's files do. Otherwise, for API pages, a file named `root` at the top would share the root folder's `root`, and a file `a/guide-md` the page of the sidecar doc `a/guide.md`;
+  - no folder is named like a file of a file type or a sidecar doc (`.md`, `.rst`), in any letter case, as `walk` ensures. Otherwise, for API pages, a folder `root.rst/` at the top would share the root folder's file `root.rst`;
   - `tocfile` holds a character outside the escapes `~XX`;
   - no name is made only of escapes after rules 1 to 5. Rules 6 and 7 escape the `~` of the first escape of such a name, and another name can already be the result. With the suffix `""`, take a file `A` without an extension beside the folders `A/` and `~41/`: rule 1 makes the folder `~41/` into `~7E41/`; rule 5 makes the page `A` and the folder `A/` both `~41`; then rule 6 makes that folder `~7E41/` too.
 
@@ -224,7 +238,7 @@ This module raises no exception of its own and gives no warning. `ranged_page_na
 
 `apidoc.pages` reports each `Collision` as one `mat.apidoc` warning; its spec holds the texts, one for a group of names and one for a single name that equals its folder's own page. For stable addresses the same rules run and nothing is reported.
 
-`~XX` is the form for file names, and `address_uri` the form for URLs. The **anchor** of an object, `naming.anchor`, has a third form, which keeps characters that are not ASCII. The three are meant to differ (CHF-21).
+`~XX` is the form for file names, and `address_uri` the form for URLs: it quotes an address, so only `+` and `@` change and `donn~C3~A9es` stays as it is. The **anchor** of an object, `naming.anchor`, has a third form, which keeps characters that are not ASCII. The three are meant to differ (CHF-21).
 
 ## Scenarios
 
@@ -244,7 +258,7 @@ This module raises no exception of its own and gives no warning. `ranged_page_na
 
 No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants. The table also has the rows that the agent review of #380 asked for:
 
-- Finding 3: `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`.
-- Finding 2, third round, for the suffix: the addresses of one set with `.html`, `.htm`, `""` and `_x`; the folder `x.htm/` beside the page `x` with the first two; a namespace object beside its folder with the last two; and `address_uri` with `link_suffix` `".html"`, `""` and `"?v=2"`, which stays unquoted.
-- Finding 2, fifth round: the name `nu` with the suffixes `l` and `.html`, and `co` with the suffix `n`. Sixth round: `NUL` with the suffixes `_x`, `.html` and `""`, each `~4EUL`.
-- Finding 4, for rule 8: a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case, which rule 5 lengthens before rule 8 shortens them. The property test draws long names too and checks that no segment passes 226 characters.
+- A `tocfile` that names a split page (Finding 3): `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`.
+- The suffix in the sibling rules and in URLs (Finding 2, third round): the addresses of one set with `.html`, `.htm`, `""` and `_x`; the folder `x.htm/` beside the page `x` with the first two; a namespace object beside its folder with the last two; and `address_uri` with `link_suffix` `".html"`, `""` and `"?v=2"`, which stays unquoted.
+- The suffix in rule 2's device test (Finding 2, fifth and sixth rounds): the name `nu` with the suffixes `l` and `.html`, and `co` with the suffix `n`; `NUL` with the suffixes `_x`, `.html` and `""`, each `~4EUL`.
+- Long names, rule 8 (Finding 4): a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case, which rule 5 lengthens before rule 8 shortens them. The property test draws long names too and checks that no segment passes 226 characters.
