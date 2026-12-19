@@ -1,12 +1,66 @@
 Release notes
 =============
 
-0.23.0 (Unreleased)
--------------------
+1.0.0 (Unreleased)
+------------------
 
-* Drop support for Python <=3.9.
-* Drop support for Sphinx <=6.x.
-* Use treesitter for parsing.
+1.0 is built anew as a series of pull requests; until the series is merged,
+the extension documents nothing. Breaking changes:
+
+* Python 3.11 or later and Sphinx 8.0 or later are required.
+* The 0.x modules are removed: ``sphinxcontrib.mat_directives``,
+  ``sphinxcontrib.mat_documenters``, ``sphinxcontrib.mat_lexer``,
+  ``sphinxcontrib.mat_tree_sitter_parser`` and ``sphinxcontrib.mat_types``.
+  ``sphinxcontrib.matlab`` is now a package; the extension keeps its name.
+* MATLAB code is read with tree-sitter. Its two distributions are pinned
+  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.4.
+* ``matlab_src_dir`` is removed. Set ``matlab_src_code_project_root`` (a
+  relative path is relative to the Sphinx source folder) and select files
+  with ``matlab_src_include_patterns`` and ``matlab_src_exclude_patterns``.
+* ``matlab_keep_package_prefix`` is removed: objects are referenced by path,
+  which keeps ``+``, and signatures show MATLAB names, without ``+``.
+* ``matlab_short_links`` is removed: signatures show MATLAB names by
+  default.
+* A removed name in ``conf.py`` or given with ``-D`` stops the build with an
+  error that says what to use instead. So does any other ``matlab_*`` name
+  that is not a setting of the extension, with the closest name as a
+  hint; a helper variable in ``conf.py`` must not start with ``matlab_``.
+* Every ``matlab_*`` value is checked when the build starts. A wrong value
+  of a setting the build uses stops it with an error that names the setting
+  and what it must be. A ``True`` or ``False`` setting accepts nothing
+  else: ``0`` and ``"yes"`` are errors.
+* ``matlab_show_property_default_value`` and ``matlab_show_property_specs``
+  are ``True`` by default.
+* With ``matlab_src_encoding = None`` (the default), a file that is not valid
+  UTF-8 is read as MATLAB reads it: as ISO-8859-1, or on Windows in the
+  system's ANSI code page, with a ``mat.encoding`` warning.
+* Help text is found where MATLAB R2026b finds it: a comment block between
+  two members is the help of the member below it; a script that starts with
+  a ``%{ ... %}`` block has ``{`` as its help; a comment block after code is
+  no help of a script; a comment on the last line of a member written over
+  several lines is not its help; and a ``%`` line after a comment on the
+  declaration line ends the search for help: there is none, and the next
+  comment block is not used.
+
+New settings, described in :doc:`reference/configuration`:
+
+* :confval:`matlab_src_code_project_root`,
+  :confval:`matlab_src_include_patterns`,
+  :confval:`matlab_src_exclude_patterns`,
+  :confval:`matlab_src_sidecar_suffixes`, :confval:`matlab_version`,
+  :confval:`matlab_add_namespace_names`, :confval:`matlab_inherited_members`,
+  :confval:`matlab_external_names`,
+  :confval:`matlab_link_shadowed_files_to_chooser_pages` and
+  :confval:`matlab_stable_urls`.
+
+Fixed:
+
+* Fixed `Issue 264`_. ``setup()`` returns the version of the package.
+* Fixed `Issue 339`_. No Sphinx 11 deprecation warning; the extension does
+  not use ``self.env.app``.
+
+.. _Issue 264: https://github.com/sphinx-contrib/matlabdomain/issues/264
+.. _Issue 339: https://github.com/sphinx-contrib/matlabdomain/issues/339
 
 .. _PR 232: https://github.com/sphinx-contrib/matlabdomain/pull/253
 
@@ -285,7 +339,9 @@ Release notes
 * Only Sphinx >= 4.0.0 is now supported.
 * Only Python >= 3.6 is supported.
 * Fixed numerous warnings due to `deprecated Sphinx API`_.
-  * Use ``sphinx.ext.autodoc.directive.DocumenterBridge.record_dependencies`` instead of ``sphinx.ext.autodoc.directive.DocumenterBridge.filename_set``.
+
+  * Use ``sphinx.ext.autodoc.directive.DocumenterBridge.record_dependencies``
+    instead of ``sphinx.ext.autodoc.directive.DocumenterBridge.filename_set``.
   * Use ``str.rpartition()`` instead of ``sphinx.util.rpartition()``
   * Remove use of ``sphinx.util.force_decode()``.
   * Use ``inspect.getmembers()`` instead of ``sphinx.util.inspect.safe_getmembers()``.
@@ -305,7 +361,7 @@ Release notes
 -------------------
 
 * Fixed `Issue 117 <https://github.com/sphinx-contrib/matlabdomain/issues/117>`_.
-  Parsing errors due to `"..."`.  Fix `MatObject::_remove_line_continuations`
+  Parsing errors due to ``"..."``.  Fix ``MatObject::_remove_line_continuations``
   to take MATLAB strings into account.
 
 
@@ -313,8 +369,8 @@ Release notes
 -------------------
 
 * Fixed `Issue 116 <https://github.com/sphinx-contrib/matlabdomain/issues/116>`_.
-  Failure on parfor statements in class methods. Fix `MatFunction` class to
-  also take `parfor` into account when counting `end`.
+  Failure on parfor statements in class methods. Fix ``MatFunction`` class to
+  also take ``parfor`` into account when counting ``end``.
 
 
 0.11.5 (2021-01-05)
@@ -434,12 +490,12 @@ Release notes
   Matlab parsing "seems" to hang if code contains a bunch of "%" consecutively.
   Thanks to GulyasGergelyR for reporting and providing a much better solution.
 * Fixed `Issue 86 <https://github.com/sphinx-contrib/matlabdomain/issues/86>`_.
-  Handles the ``DeprecationWarning: `formatargspec` is deprecated since Python
-  3.5. Use `signature` and the `Signature` object directly.``
+  Handles the ``DeprecationWarning: formatargspec is deprecated since Python
+  3.5. Use signature and the Signature object directly.``
 * Fixed `Issue 87 <https://github.com/sphinx-contrib/matlabdomain/issues/87>`_.
   Strings in double quotes are not parsed correctly by pygments.
 * Closed `Issue 82 <https://github.com/sphinx-contrib/matlabdomain/issues/82>`_.
-  Instead of renaming getter and setter functions to `get_whatever`, they are
+  Instead of renaming getter and setter functions to ``get_whatever``, they are
   not documented anymore. This is in line with MATLAB documentation
   https://se.mathworks.com/help/matlab/matlab_oop/property-access-methods.html,
   as these functions cannot be called directly.

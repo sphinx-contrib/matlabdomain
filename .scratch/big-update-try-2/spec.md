@@ -176,4 +176,4 @@ Maintaining the package:
 - The tickets name 28 open upstream issues that the series closes, each in the PR after which a user can build its reproducer, and four upstream PRs it supersedes. The list rests on `big-update`'s regression tests for upstream issues and its change log; no reproducer was built again for this spec.
 - Tickets 23 and 24 are outside the series: a page of the user guide for large projects and one on publishing a site. They are documentation, bring no scenario, and can be done after 1.0.0.
 - Each ticket's "Blocked by" names the tickets that really gate it. The series itself is linear: every PR is stacked on the one before.
-- MATLAB R2026b was used to settle where MATLAB takes help text from. The results are comments on issues 23, 28 and 31, whose status is still the maintainer's to set.
+- MATLAB R2026b was used to settle where MATLAB takes help text from. The results are comments on issues 23, 28 and 31. The maintainer set their status on 2026-12-13: 23 and 28 follow MATLAB, 31 is `wontfix`; issues 67 and 68, found in the same checks, follow MATLAB too.

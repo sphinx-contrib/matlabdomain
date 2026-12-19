@@ -20,6 +20,9 @@ Status: ready-for-agent
 
 - [CHF-11](../../characterization/issues/11-names-old-style-at-folders.md): Files in an @ folder without a classdef get dotted function names
 - [CHF-19](../../characterization/issues/19-anchors-method-and-file-share-reference.md): A method and a file can share one path reference
+
+**Kept as pinned (`wontfix`):**
+
 - [CHF-31](../../characterization/issues/31-help-method-file-lead-block.md): A method file takes the help block before its function line
 
 **Acceptance criteria:**

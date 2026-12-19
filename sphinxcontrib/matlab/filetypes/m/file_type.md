@@ -2,7 +2,13 @@
 
 ## Purpose
 
-The `.m` **file type**: the project part of the file-type contract for MATLAB code files. It gives a file its **classification** from the first line of code, its names from the folder layout, and its parsed **object** from `filetypes.m.parser`.
+Reads MATLAB code files for the core. It is the `.m` **file type**, the **project part** of the file-type contract: `file_type_list` makes its one instance, and `index` and `objects` call it, always through the guarded calls of `filetype`. For each `.m` file it gives:
+
+- the **classification**, `FUNCTION`, `CLASS` or `SCRIPT`, from the first line of code, without parsing;
+- the names, from the folder layout;
+- the parsed **object**, from `filetypes.m.parser`.
+
+It promises that every `.m` file that can be read is one of the three object types, and that a file that is not valid MATLAB is still documented, with a warning that says what is wrong. A malformed file raises nothing; in a build the only exception is `OSError`, for a file that cannot be read.
 
 It holds every rule that is about `.m` files and about nothing else: what the first line of code decides, what a **help-only file** is, the MEX rule, the files MATLAB reads by name, and what is said when a file is not valid MATLAB. It words every warning about a `.m` file, except the three the parser gives. No core module knows any of this.
 
@@ -16,6 +22,8 @@ Layer 5. It is the upper of the two modules of the package `filetypes.m`.
 - Calls at run time: nothing that is passed in. It never calls up.
 
 ## Public interface
+
+`MFileType` is the module's only public name. It takes no argument and holds nothing. `classify` and `name` run in the index stage and never call the parser; `parse` runs in the parse stage. Each method returns its warnings as data.
 
 ```python
 class MFileType(FileType):
@@ -42,22 +50,40 @@ class MFileType(FileType):
     ) -> ParsedFile: ...
 ```
 
-`MFileType()` takes no argument and holds nothing. It is the module's only public name.
-
 - `object_types`: all are `model`'s. A file is a `FUNCTION`, a `CLASS` or a `SCRIPT`. `METHOD`, `STATIC_METHOD`, `ATTRIBUTE` and `EVENT` are the types of the **members** of a class. `DATA` is declared because a page may document a script as data; no file has it as its classification.
 - `settings`: the `.m` file type has no config value of its own. The encoding and the **MATLAB version** are the core's and reach it in `ReadSettings`; what a page shows of a class is the documenters'.
 
 ### `classify`
 
-Reads the whole file once, decodes it with `file_text.decode(data, settings.encoding)`, and looks at the text line by line. It does not call the parser.
+Reads the whole file once, decodes it with `file_text.decode(data, settings.encoding)`, and finds the first line of code. That line gives the classification. `classify` does not call the parser.
 
-**The first line of code.** Every U+FEFF is ignored. A line ends at LF, CRLF or a lone CR, and is looked at without the white space at its ends. Skipped are:
+**The first line of code.** The text is looked at line by line:
+
+- A line ends at LF, CRLF or a lone CR, and is looked at without the white space at its ends.
+- White space is MATLAB's: space, tab, form feed and vertical tab, and the line ends. Other Unicode spaces, such as U+00A0, are invalid characters in MATLAB R2026b, so they are code.
+- `file_text.decode` removes the leading byte-order mark. A U+FEFF other than the leading mark is code, as U+00A0 is.
+
+Skipped are:
 
 - an empty line;
 - a line that starts with `%`;
-- a block comment: from a line that is exactly `%{` to the next line that is exactly `%}`, both included, or to the end of the file when there is none. `%{ note` is a line that starts with `%`, not the start of a block.
+- a block comment: from a line that is exactly `%{` to the line that is exactly `%}` and closes it, both included, or to the end of the file when there is none. Block comments nest, as in MATLAB and in the parser: a `%{` line inside a block opens one more, which its own `%}` closes. `%{ note` is a line that starts with `%`, not the start of a block.
 
-The first line that is left is the first line of code.
+The first line that is left is the first line of code. In this file it is line 9, so the file is a function:
+
+```matlab
+% AREA  The area of a circle.
+%{
+function notes
+  %{
+  nested
+  %}
+%}
+
+function a = area(r)
+```
+
+Line 1 is a comment. Lines 2 to 7 are one block comment, with a second nested in it; line 3 is inside the block, so it is not code. Line 8 is empty.
 
 | The first line of code                                                                      | Classification |
 | ------------------------------------------------------------------------------------------- | -------------- |
@@ -71,9 +97,17 @@ So a script with local functions is a script, and `function = 1;` is a function 
 
 **A help-only file** has no line of code and at least one character other than white space: comments and nothing else. `help_only` is true for it. A file without any such character is empty, not help-only; it is a script and gets `mat.empty_code_file`.
 
-**The MEX rule.** A help-only file is a function when `file.siblings` holds its stem followed by `.mexw64`, `.mexa64`, `.mexmaci64`, `.mexmaca64`, `.mexw32`, `.mexglx`, `.mexmaci` or `.mexmac`, compared exactly (`siblings` holds files only): MATLAB runs the MEX file and shows the help of the `.m` file. Without one it is a script. No other file is touched by the rule. Because `siblings` is part of what `classify` is given, `index` classifies the file again when a MEX file comes or goes; on `big-update` this was a case in the core.
+**The MEX rule.** A help-only file is a function when `file.siblings` holds its stem followed by `.mexw64`, `.mexa64`, `.mexmaci64`, `.mexmaca64`, `.mexw32`, `.mexglx`, `.mexmaci` or `.mexmac`, compared exactly (`siblings` holds files only). MATLAB runs the MEX file and shows the help of the `.m` file. Without one it is a script. So `area.m` that holds only comments is a function beside `area.mexa64`, and its help text is those comments; alone, it is a script.
 
-**Files MATLAB reads by name.** `listed` is false for a file whose stem, compared without letter case, is `Contents`, `slblocks`, `sl_customization`, `pathdef`, `matlabrc` or `rtwmakecfg`. Such a file is indexed, classified from its content like any other, and documented when a directive names it. Folder listings and **API pages** leave it out, and it never gets `mat.invalid_matlab`, `mat.empty_code_file` or `mat.not_callable`, at any stage. `folder_help` is true for `Contents` alone.
+No other file is touched by the rule. Because `siblings` is part of what `classify` is given, `index` classifies the file again when a MEX file comes or goes.
+
+**Files MATLAB reads by name.** `listed` is false for a file whose stem, compared without letter case, is `Contents`, `slblocks`, `sl_customization`, `pathdef`, `matlabrc` or `rtwmakecfg`. Such a file:
+
+- is indexed, classified from its content like any other, and documented when a directive names it;
+- is left out of folder listings and **API pages**;
+- never gets `mat.invalid_matlab`, `mat.empty_code_file` or `mat.not_callable`, at any stage. It can get `mat.encoding`.
+
+`folder_help` is true for `Contents` alone.
 
 ### `name`
 
@@ -81,7 +115,7 @@ Reads no file. With `is_class` true when the classification is `CLASS`:
 
 - `matlab_name`: `naming.matlab_name(file.placement, file.reference.stem, version, is_class=...)`.
 - `callable`: that name is not `None`. `not_callable_reason`: `naming.not_callable_reason(...)` with the same arguments, or `""`.
-- `class_member`: the classification is `FUNCTION`, the file's own folder is a **class folder**, and the stem is not the folder's name. This is the layout alone: `name` cannot know whether the folder holds a `classdef`, so `objects` makes the file a method only when it does (CHF-11, open).
+- `class_member`: the classification is `FUNCTION`, the file's own folder is a **class folder**, and the stem is not the folder's name. This is the layout alone: `name` cannot know whether the folder holds a `classdef`, so whether the file is a method is for `index` and `objects` (CHF-11, open).
 - `warnings`: one `mat.not_callable` for a file that is not **callable**, unless `file.placement.private` is true or `classified.listed` is false.
 
 A function named unlike its file, and a class named unlike its file, are named by the file.
@@ -95,9 +129,18 @@ It adds one warning to the parser's when the file is not valid MATLAB as a whole
 - the parser's `found` is not `None` and is not the classification: the first line of code and the code disagree;
 - otherwise, the parser's `syntax_error` is true.
 
-One file gets one of the two, at the parser's `error_line` when that is known.
+One file gets one of the two, at the parser's `error_line` when that is known. For example, `demo.m` holding `function = 1;` is classified a function, and the parser finds a script. `parse` returns a function object and this warning, at line 1:
 
-`parse` returns no warning at all when `classified.listed` is false, or when the text holds a NUL character: `classify` has reported that file, and what the parser makes of it adds nothing. A decoding problem is reported by `classify` only.
+```text
+demo.m: its first line of code makes it a function, but the file reads as a script; the file may be invalid MATLAB. It is documented as a function.
+```
+
+`parse` returns no warning at all, not even the parser's, when:
+
+- `classified.listed` is false;
+- the text holds a NUL character: `classify` has reported that file, and what the parser makes of it adds nothing.
+
+A decoding problem is reported by `classify` only.
 
 ## Invariants
 
@@ -117,10 +160,11 @@ One file gets one of the two, at the parser's `error_line` when that is known.
 
 Exceptions. The file type catches none; the guard of `filetype` does.
 
-| Condition                                         | Type          | What follows                                                                                      |
-| ------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------- |
-| the file cannot be read, in `classify` or `parse` | `OSError`     | the guard's `mat.parse_error`, `<reference> cannot be read (<strerror>); ...` (see `filetype.md`) |
-| `settings.encoding` names no text codec           | `LookupError` | does not happen in a build: `config` refuses the value with a `ConfigError`                       |
+| Condition                                              | Type          | What follows                                                                                                                                                       |
+| ------------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| the file cannot be read, in `classify` or `parse`      | `OSError`     | the guard's `mat.parse_error`, `<reference> cannot be read (<strerror>); ...` (see `filetype.md`)                                                                  |
+| `settings.encoding` names no text codec                | `LookupError` | does not happen in a build: `config` refuses the value with a `ConfigError`                                                                                        |
+| `parse` is given a `classified` without an object type | `ValueError`  | `<reference>: the .m file type parses a classified file, and this one has no object type.`; the core never does this, and inside the guard it is `mat.parse_error` |
 
 The `.m` file type gives no `mat.parse_error` of its own. A file that is malformed is reported in words by the warnings below, and is still documented. The guard is left with what was not expected: a file that cannot be read, and a defect of this code.
 
@@ -139,12 +183,8 @@ Warnings, returned as data. The path is always the file's; "none" means `line` i
 | `parse`    | the parser's three                                    | `mat.invalid_matlab`  | see `parser.md`: a dotted function name, a class named unlike its file, a key declared twice                                                                       | the parser's          |
 
 - `<label>` is `ObjectType.label`: function, class, script. `<version>` is `str(version)`. `<encoding>`, `<fallback>`, `<reason>` are `Decoded`'s.
-- The texts are `big-update`'s, with these changes.
-  - `mat.encoding`: the second text says `UTF-8`, not `utf-8` (CHF-27, ready).
-  - The disagreement no longer names the parser, and it has a location (CHF-22, ready). It said `..., but tree-sitter parsed a <type>; the file may be invalid MATLAB.` Its last sentence is new: on `big-update` the file was documented as what the parser found.
-  - The two syntax-error texts are new (CHF-24, ready): on `big-update` a syntax error that left the declaration whole gave no warning.
-  - `mat.empty_code_file`, `mat.not_callable` and the disagreement had no location; here each has the file (CHF-22, ready).
-- `mat.empty_code_file` and the classification agree: the file is a script (CHF-25, ready). That `mat:autofunction` no longer documents it as a function is the directive's check of the classification, in `documenters`.
+- `mat.empty_code_file`, `mat.not_callable` and the disagreement have the file as their location (CHF-22, ready); the disagreement does not name the parser. The two syntax-error texts are CHF-24's (ready). The second `mat.encoding` text names the encoding by its `Decoded` label, so a configured UTF-8 reads `UTF-8`, not `utf-8` (CHF-27, ready).
+- `mat.empty_code_file` and the classification agree: the file is a script (CHF-25, ready). `mat:autofunction` does not document it as a function: the directive checks the classification, in `documenters`.
 
 ## Scenarios
 
@@ -171,4 +211,4 @@ Warnings, returned as data. The path is always the file's; "none" means `line` i
 | CH-APICHECK-04             | An invalid `classdef` file with its `mat.invalid_matlab`.                                                                                                            | Changes with CHF-24 (ready): it is checked as a class, as far as it could be read, not as a script without help.                                                                                                                                                                          |
 | CH-APIDOC-08, CH-QSTART-04 | `thing.m` gets the MATLAB name `thing` from this file type's `name`.                                                                                                 | Changes with FT1-R8 (ready): the `.m` naming rule names `.m` files only; whether `thing.mlapp` shares the name is that file type's rule.                                                                                                                                                  |
 
-No scenario covers a MEX file that comes or goes between builds, a file below a private folder that has no MATLAB name, the MEX extensions other than `.mexa64`, `rtwmakecfg.m`, an unlisted file that is empty or invalid, a syntax error in a file whose code agrees with its first line (other than CH-FAULT-02), or a file that changes between `classify` and `parse`. Unit tests do: a table of first lines for `classify`, a table of sibling names for the MEX rule, a table of names for `listed`, and a table of files for the warnings of `parse`, with the parser real. The module arrives in the foundation PR, so these tests also cover the scenarios above until the first page scenario passes (PR 6).
+No scenario covers a MEX file that comes or goes between builds, a file below a private folder that has no MATLAB name, the MEX extensions other than `.mexa64`, `rtwmakecfg.m`, an unlisted file that is empty or invalid, a syntax error in a file whose code agrees with its first line (other than CH-FAULT-02), or a file that changes between `classify` and `parse`. Such a file is rare, and its warnings are accepted as they are: a NUL character that appears only after `classify` gives no warning at all. Unit tests do: a table of first lines for `classify`, a table of sibling names for the MEX rule, a table of names for `listed`, and a table of files for the warnings of `parse`, with the parser real. The module arrives in the foundation PR, so these tests also cover the scenarios above until the first page scenario passes (PR 6).

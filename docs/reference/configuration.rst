@@ -1,0 +1,194 @@
+Configuration values
+====================
+
+The values the extension adds to ``conf.py``. Every name in ``conf.py`` that
+starts with ``matlab_``, and every ``matlab_*`` name given with ``-D``, must
+be one of them. Any other one stops the build with a ``ConfigError`` that
+names it and, when one is close, the closest name. Give helper variables
+another name, such as ``_matlab_root``.
+
+Each value is checked when the build starts. A wrong value stops the build
+with a ``ConfigError`` that names the value and what it must be. A value
+that only another kind of build uses gives a ``mat.config`` warning instead,
+and the build goes on without it. A value of a type that Sphinx itself warns
+about gets Sphinx's warning instead. A ``True`` or ``False`` value accepts
+nothing else: ``0`` and ``"yes"`` are errors, while ``-D name=0`` and
+``-D name=1`` give ``False`` and ``True``. ``-D name=yes`` is refused by
+Sphinx itself, which prints the error in its crash report; it is not a crash
+of the extension. :doc:`../user-guide/building` shows how Sphinx prints these
+errors.
+
+The project
+-----------
+
+These values say which files are the project and how they are read.
+
+.. confval:: matlab_src_code_project_root
+   :type: ``str`` or ``None``
+   :default: ``None``
+
+   The folder of the MATLAB code. Every path is relative to it. A relative
+   path is relative to the Sphinx source folder. A folder that does not
+   exist is an error. ``None`` indexes no file.
+
+.. confval:: matlab_src_include_patterns
+   :type: ``list`` of ``str``
+   :default: ``["**/*"]``
+
+   Glob patterns, relative to :confval:`matlab_src_code_project_root`, of
+   the files of the project. A file is in the project when one of them
+   matches its path. Patterns use ``/`` on every system and match by the
+   rules of Sphinx's ``exclude_patterns``: ``*`` matches within one name,
+   ``**`` across folders, and a pattern that starts with ``**/`` also
+   matches without it. They match with case on every system. A pattern
+   that leaves the project root is an error. Setting it needs
+   :confval:`matlab_src_code_project_root`.
+
+.. confval:: matlab_src_exclude_patterns
+   :type: ``list`` of ``str``
+   :default: ``["README.*", "CHANGES.*", "CHANGELOG.*", "LICENSE.*", "CONTRIBUTING.*", "CODE_OF_CONDUCT.*", "SECURITY.*"]``
+
+   Glob patterns of files and folders to leave out, with the rules of
+   :confval:`matlab_src_include_patterns`. An excluded folder is not
+   walked. The default leaves out the project's own files at the root; a
+   list of your own replaces it. Setting it to another list than the
+   default or ``[]`` needs :confval:`matlab_src_code_project_root`.
+
+   Whatever the patterns, the build leaves out folders whose name starts
+   with ``.``, the ``_build`` folder of the Sphinx source folder, and
+   folders that Sphinx wrote output to.
+
+.. confval:: matlab_src_sidecar_suffixes
+   :type: ``list`` of ``str``
+   :default: ``[]``
+
+   The suffixes of sidecar docs, documentation files kept next to the code:
+   ``".md"``, ``".rst"`` or both. ``[]``: the project has none. They follow
+   the include and exclude patterns. Setting it needs
+   :confval:`matlab_src_code_project_root`, and the project root must not
+   be the Sphinx source folder. The build finds sidecar docs; no page shows
+   them yet.
+
+.. confval:: matlab_src_encoding
+   :type: ``str`` or ``None``
+   :default: ``None``
+
+   The text encoding of the MATLAB files, a codec name Python knows. A
+   byte-order mark decides first. ``None`` reads a file as UTF-8, and a file
+   that is not valid UTF-8 the way MATLAB does: as ISO-8859-1, or on
+   Windows in the system's ANSI code page, with a ``mat.encoding`` warning.
+   With an encoding set, bytes that cannot be decoded are shown as U+FFFD,
+   with a ``mat.encoding`` warning; the encoding is used for every file
+   without a byte-order mark, a UTF-8 file included.
+
+.. confval:: matlab_version
+   :type: ``str``
+   :default: ``"R2026a"``
+
+   The MATLAB release the code is for, written ``R`` and a year and ``a``
+   or ``b``; R2024a or newer. It sets the naming rules that changed between
+   releases: the longest name MATLAB accepts (63 characters before R2025a,
+   2048 from R2025a) and whether a file in a subfolder of a class folder is
+   callable (only before R2026a).
+
+The pages
+---------
+
+These values are checked by every build. They have no effect yet: no page
+is documented in this pre-release.
+
+.. confval:: matlab_show_property_default_value
+   :type: ``bool``
+   :default: ``True``
+
+   Show a property's default value after its name.
+
+.. confval:: matlab_show_property_specs
+   :type: ``bool``
+   :default: ``True``
+
+   Show a property's size, class and validators after its name.
+
+.. confval:: matlab_auto_link
+   :type: ``None``, ``"basic"`` or ``"all"``
+   :default: ``None``
+
+   Turn names in help text into links: ``"basic"`` in "See also" lines and
+   the lists of class help, ``"all"`` everywhere. ``None``: no links.
+
+.. confval:: matlab_class_signature
+   :type: ``bool``
+   :default: ``False``
+
+   Show the constructor's arguments in the signature of a class.
+
+.. confval:: matlab_add_namespace_names
+   :type: ``bool``
+   :default: ``True``
+
+   Show the namespace before a name in signatures (``shapes.Circle``).
+
+.. confval:: matlab_inherited_members
+   :type: ``bool``
+   :default: ``False``
+
+   Let the ``:inherited-members:`` option document the members a class
+   inherits.
+
+.. confval:: matlab_external_names
+   :type: ``list`` of ``str``
+   :default: the five regular expressions below
+
+   Regular expressions of names that the project does not document, such
+   as MATLAB's own classes. Each entry must be a ``str`` that compiles.
+
+   .. code-block:: python
+
+      [
+          r"handle|dynamicprops",
+          r"(matlab|Simulink|event|meta)\..+",
+          r"double|single|u?int(8|16|32|64)|logical|char|string|cell|struct",
+          r"function_handle|table|timetable|datetime|duration|calendarDuration",
+          r"categorical|containers\.Map|dictionary|MException|missing|timeseries",
+      ]
+
+.. confval:: matlab_link_shadowed_files_to_chooser_pages
+   :type: ``bool``
+   :default: ``False``
+
+   Link a name that several files share to a page that lists them.
+
+The HTML output
+---------------
+
+.. confval:: matlab_stable_urls
+   :type: ``bool``
+   :default: ``True``
+
+   Write a stable address for every documented object. Only HTML builds use
+   it: another build gives a ``mat.config`` warning for a wrong value. A
+   value of a type that Sphinx itself warns about gets Sphinx's warning
+   instead. It has no effect yet.
+
+Removed values
+--------------
+
+These 0.x values are gone. Each stops the build with an error that says
+what to do instead.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Value
+     - Instead
+   * - ``matlab_src_dir``
+     - Set :confval:`matlab_src_code_project_root`, relative to the Sphinx
+       source folder, and select files with
+       :confval:`matlab_src_include_patterns` and
+       :confval:`matlab_src_exclude_patterns`.
+   * - ``matlab_keep_package_prefix``
+     - Nothing: objects are referenced by path, which keeps ``+``, and
+       signatures show MATLAB names, without ``+``.
+   * - ``matlab_short_links``
+     - Nothing: signatures show MATLAB names by default.

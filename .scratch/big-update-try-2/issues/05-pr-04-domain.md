@@ -23,6 +23,7 @@ Status: ready-for-agent
 - [CHF-05](../../characterization/issues/05-config-excluded-file-warning.md): A role to an excluded file warns like a role to a typo
 - [CHF-08](../../characterization/issues/08-names-uncallable-root-signature.md): The signature of an uncallable file at the root splits at the dot of .m
 - [CHF-09](../../characterization/issues/09-names-relative-path-references.md): Relative path references lose a leading dot
+- [CHF-71](../../characterization/issues/71-refs-leading-dot-suffix-form.md): A reference with a leading dot resolves by name suffix; it becomes an error with advice (decided 2026-12-14)
 - [CHF-12](../../characterization/issues/12-refs-role-any-kind-fallback.md): A role that finds nothing of its own kind links an object of any kind
 - [CHF-16](../../characterization/issues/16-refs-ambiguous-advice-namespace-documented.md): mat.ambiguous advises mat:namespace when the namespace is already documented
 - [CHF-17](../../characterization/issues/17-refs-sidecar-role-text-style.md): :mat:sidecar: renders its default title as inline and explicit text as literal

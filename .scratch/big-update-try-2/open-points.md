@@ -6,7 +6,7 @@ What the design session of 2026-12-13 left for the maintainer: what he accepted 
 
 The maintainer accepted these on 2026-12-13, "for now". The specs state them; nothing else changed.
 
-1. The specs of issues 23 and 28 follow what MATLAB R2026b does, which changes their snapshots. Issue 31 stays as pinned. The MATLAB results are comments on the three issue files.
+1. The specs of issues 23 and 28 follow what MATLAB R2026b does, which changes their snapshots. Issue 31 stays as pinned. The MATLAB results are comments on the three issue files. Settled on 2026-12-13, after the design: 23 and 28 are `ready-for-agent`, 31 is `wontfix`, and two more differences from MATLAB found in the same checks follow MATLAB too, as the ready issues 67 and 68.
 2. `matlab_src_dir = None` is an error. Every unknown `matlab_*` name is refused, also one that another extension registered (`config`).
 3. The package offers no `DEFAULT_EXTERNAL_NAMES` to import. The `conf.py` that `scmd quickstart` writes lists the default expressions in a comment (`quickstart.write`).
 4. CHF-44: anything unreadable fails the API check with exit status 1. CH-APICHECK-06 pins 0 (`api_check.rules`).
@@ -18,8 +18,6 @@ The maintainer accepted these on 2026-12-13, "for now". The specs state them; no
 ## Still open
 
 - **The approval for the merge into `master`.** Since 2026-12-17 the ruleset of `1.0-rc` requires no approval (decision 33). `master` keeps its required approval. Jason settles how the last merge gets it when the series is there.
-
-- **Issues 23 and 28** say `needs-info`. They need a status before the parser commit of PR 1 (foundation commit 5). Issue 31 says `needs-info` too; MATLAB R2026b confirms what is pinned. The issues asked for R2025b; only R2026b was at hand.
 - **Issues 10, 11, 19 and 38** say `needs-triage`. Each spec that cites one gives the issue's recommendation. None blocks a PR before the one named in its ticket.
 - **Issue 66** says `needs-triage`: nested toctrees in `scmd apidoc`. The direction is decided; the pattern for deep and for wide levels is settled before PR 13 (below).
 - **The upstream issues in the tickets** are not verified (see below).
@@ -69,7 +67,7 @@ Each is stated in the spec named. None was put to the maintainer one by one.
 - `external`: E2E-F8 holds for the plain role too. The namespace name of a folder follows MATLAB's rules (G4-u).
 - `model`: an `Access` value that is neither a level nor a list is public. On `big-update` the API check called it not public.
 - `container`: no depth limit for XML. `big-update` had 500; the reader does not recurse.
-- `filetypes.m.parser`: help after the code of a script is kept as pinned, though MATLAB shows none.
+- `filetypes.m.parser`: help after the code of a script follows MATLAB, which shows none (CHF-67, decided 2026-12-13).
 - `filetypes.mlapp`: an app in a class folder that does not carry the folder's name has no MATLAB name (checked in R2026b).
 - `apidoc.command`: a template that fails ends with exit status 2, a write that fails with 1. With `separate`, page names that collide are warned about. The template field `kind` of an item is `object_type`; the page's `kind` stays.
 - `api_check.rules`: the JSON key `kind` stays, with the value `property`. A finding from an included file has no `file` key (E2E-F5).

@@ -80,7 +80,7 @@ Three rules hold for every layer.
 - **Calls go down.** A function calls its own module, the modules it imports, and the parts `setup()` gave its module. Those parts lie lower too: `index` and `objects` call the file types (layer 5), and `folder_documenters` calls the documenters (layers 11 and 12). A part is called only through a contract defined at or below its caller, never looked up in a registry.
 - **Sphinx comes in through `setup()` only.** Sphinx and docutils call the package only through what `setup()` gave them: event callbacks, the domain, directives, roles, a post-transform and the builder. The lowest module that can hold each one defines it, and only `extension.setup_with()` connects it.
 
-Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or the tree-sitter cursor and query API. Re-entry through Sphinx and docutils is bounded (flag F4 of the [module-map notes](../../.scratch/big-update-try-2/module-map-notes.md)).
+Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or the tree-sitter cursor and query API. Re-entry through Sphinx and docutils is bounded (flag F4 of the [module-map notes](https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/.scratch/big-update-try-2/module-map-notes.md)).
 
 **Parts are passed in, never stored.** A module that needs parts has one function that takes them: `domain.domain_class(file_types)`, `config.checks(file_types)`, `sidecars.exclusion(file_types)`, `folder_documenters.directives(documenters)`. `setup_with()` calls each once. A callback reaches the file types, the index and the parsed objects through `domain.of(env)`, never through a module-level variable. The `config-inited` callbacks run before a domain instance exists; they get the file types from `setup_with()`.
 
@@ -138,7 +138,7 @@ Every file type, `.m` included, plugs in through one contract; the core never na
 **The guard.** The core calls a file type only through `classify_file`, `name_file` and `parse_file` of `filetype`.
 
 - A file that cannot be read, or an exception in `classify` or `name`, gives one `mat.parse_error`, and the file has no classification. Folder listings and API pages leave it out.
-- An exception in `parse`, or an object whose object type is not the classified one, gives one `mat.parse_error`, and the object is documented without content.
+- An exception in `parse`, or a result that breaks the contract (`filetype.md` lists the checks), gives one `mat.parse_error`, and the object is documented without content.
 
 **What the core derives** from the parts:
 
@@ -265,7 +265,7 @@ flowchart TB
     folder_documenters -. "render" .-> documenters
 ```
 
-GitHub renders the `mermaid` block as it is.
+GitHub renders the `mermaid` block as it is, and the docs build renders it with `sphinxcontrib-mermaid` and `myst-parser`.
 
 **The test checks the diagram; it does not generate it.** `tests/test_architecture.py` reads the layers contract in `pyproject.toml` and this diagram, and asserts:
 
@@ -278,7 +278,7 @@ On failure it prints the rows to paste. Checks 1 to 3 run now; check 4 starts fo
 
 ## The import contract
 
-The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcontrib.matlab`. The layers contract uses `containers` and `exhaustive`, so a module in no layer fails, and it has no `ignore_imports`. Seven other contracts state these rules:
+The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcontrib.matlab`. The layers contract uses `containers` and `exhaustive`, so a module in no layer fails, and it has no `ignored_imports`. Seven other contracts state these rules:
 
 - Only the list of file types names a file type. The one other module that may is a file type's page module, which imports its own; no page module ships in 1.0, so that exception matches nothing yet and does not count as unused.
 - File types do not import each other.
@@ -296,4 +296,4 @@ From the foundation PR on, import-linter runs in pre-commit and CI. A layer whos
 
 The code is one package, `sphinxcontrib/matlab/` (decision 15), so import-linter analyses only this package. The specs must stay out of the wheel (decision 14), and the skill folders' `.md` files must stay in; from the foundation PR on, a wheel test checks both.
 
-The [module-map notes](../../.scratch/big-update-try-2/module-map-notes.md) hold the line counts, PR sequence, layouts weighed, flags and prototype.
+The [module-map notes](https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/.scratch/big-update-try-2/module-map-notes.md) hold the line counts, PR sequence, layouts weighed, flags and prototype.

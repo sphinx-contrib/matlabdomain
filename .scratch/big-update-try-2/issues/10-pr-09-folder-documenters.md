@@ -32,17 +32,18 @@ Status: ready-for-agent
 - [CHF-08](../../characterization/issues/08-names-uncallable-root-signature.md): The signature of an uncallable file at the root splits at the dot of .m
 - [CHF-09](../../characterization/issues/09-names-relative-path-references.md): Relative path references lose a leading dot
 - [CHF-12](../../characterization/issues/12-refs-role-any-kind-fallback.md): A role that finds nothing of its own kind links an object of any kind
+- [CHF-23](../../characterization/issues/23-help-script-block-comment.md): A block comment at the top of a script gives the whole block as help
 - [CHF-24](../../characterization/issues/24-fault-classdef-syntax-errors.md): Syntax errors in a classdef are documented silently or lose the help
 - [CHF-36](../../characterization/issues/36-nspace-ambiguous-folder-still-documented.md): mat:folder of an ambiguous namespace name documents a folder that does not exist
 - [CHF-37](../../characterization/issues/37-nspace-duplicate-index-entries.md): A namespace and its only folder get the same index entry
 - [CHF-39](../../characterization/issues/39-class-empty-summary-headings.md): Excluding every member of a section leaves an empty summary heading
 - [CHF-40](../../characterization/issues/40-class-default-with-continuations.md): A property default with ... continuations is not shortened
+- [CHF-68](../../characterization/issues/68-help-comment-on-multiline-member.md): A comment on the last line of a member over several lines is its help
 
 **Open issues it touches** (the spec keeps the pinned behaviour or states its choice, and gives a recommendation):
 
 - [CHF-10](../../characterization/issues/10-names-signatures-drop-outputs.md): Function signatures drop outputs, and arguments blocks are not documented
 - [CHF-11](../../characterization/issues/11-names-old-style-at-folders.md): Files in an @ folder without a classdef get dotted function names
-- [CHF-23](../../characterization/issues/23-help-script-block-comment.md): A block comment at the top of a script gives the whole block as help
 - [CHF-38](../../characterization/issues/38-nspace-member-order.md): Members are sorted case-sensitively
 
 **Kept as pinned (`wontfix`):**

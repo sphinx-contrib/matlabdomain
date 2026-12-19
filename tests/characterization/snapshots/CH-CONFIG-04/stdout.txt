@@ -1,0 +1,3 @@
+Running Sphinx v<sphinx-version>
+loading translations [en]... done
+making output directory... done

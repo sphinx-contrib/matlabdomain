@@ -30,14 +30,28 @@ or with pip 25.1 or later:
     pre-commit install
 
 
+The import contract of ``pyproject.toml`` (``[tool.importlinter]``) keeps
+the layers of ``docs/developer-guide/architecture.md``; pre-commit runs it,
+and so does:
+
+.. code-block:: bash
+
+    uv run lint-imports
+
+
 Testing
 -------
 
-Test can be run directly with pytest:
+Test can be run directly with pytest, which also reports the line and
+branch coverage:
 
 .. code-block:: bash
 
     uv run pytest
+
+The gate is 100% line and branch coverage of the package and the tests, over
+the test jobs of every system together: the combined coverage report of the
+pull request workflow fails under it.
 
 Or via tox, configured in ``pyproject.toml``. tox creates its environments
 with uv (``tox-uv``):
@@ -57,7 +71,10 @@ with uv (``tox-uv``):
 
     # the oldest dependencies: uv resolves each direct dependency to the
     # lowest version that pyproject.toml allows
-    tox run -e py310-sphinxmin
+    tox run -e py311-sphinxmin
+
+    # the last Sphinx 8 release
+    tox run -e py312-sphinx8
 
     # the pre-commit checks
     tox run -e lint
@@ -65,9 +82,10 @@ with uv (``tox-uv``):
 Writing tests
 """""""""""""
 
-If you need to add tests,
-it may be easier to make use of some of the fixtures in ``tests/conftest.py``
-that can build dummy doc and check the generated output.
+``tests/conftest.py`` gives every test plain output (``NO_COLOR``) and a
+temporary folder of its own (``tempfile.tempdir``), and Sphinx's test
+fixtures such as ``make_app``. A deprecation warning raised by the package's
+own code fails the suite (``filterwarnings`` in ``pyproject.toml``).
 
 PR Structure
 ------------

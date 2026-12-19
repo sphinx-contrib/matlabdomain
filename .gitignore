@@ -5,7 +5,6 @@ __pycache__
 *.pyc
 sphinxcontrib_matlabdomain.egg-info/
 .tox/
-tests/test_docs/_build/
 .cache/
 .pytest_cache/
 .vscode/
@@ -13,4 +12,5 @@ _build
 htmlcov
 .coverage
 coverage.xml
-build/
+# Anchored: a fixture folder named build must stay visible.
+/build/

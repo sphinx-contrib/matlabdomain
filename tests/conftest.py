@@ -1,113 +1,22 @@
-"""Fixtures common to all tests."""
+"""Set-up shared by every test."""
 
-import shutil
-from pathlib import Path
+import tempfile
 
 import pytest
 
-# needed for sphinx testing
-# import once in the pytest config
-# so it does not need to be imported in every test file
-from sphinx.testing.fixtures import make_app, test_params  # noqa: F401
+# Sphinx's test fixtures (make_app, ...) for every test file.
+pytest_plugins = ["sphinx.testing.fixtures"]
 
 
-@pytest.fixture()
-def rootdir() -> Path:
-    return Path(__file__).parent
+@pytest.fixture(autouse=True)
+def _shared_setup(monkeypatch, tmp_path):
+    """Give every test plain output and a temporary folder of its own.
 
-
-@pytest.fixture()
-def dir_test_data(rootdir) -> Path:
-    return rootdir / "test_data"
-
-
-@pytest.fixture
-def app(make_app, srcdir: Path, confdict: dict):  # noqa: F811
-    """Run sphinx build on a source directory \
-       and yield an initialize SphinxTestApp instance.
-
-    Does some clean up after the test is run.
-
-    srcdir: Path to the source directory
-
-    confdict: configuration dictionary to override that of the conf.py
+    ``NO_COLOR``: tests compare the output of ``sphinx-build`` and ``scmd`` as
+    plain text, whatever the terminal or CI asks for (CI sets
+    ``FORCE_COLOR``). ``tempfile.tempdir``: a temporary file that the code
+    under test makes lands in the test's own folder, where the test can see
+    it, and nothing is left in the system's temporary folder.
     """
-    app = make_app(srcdir=srcdir, confoverrides=confdict)
-    app.builder.build_all()
-
-    yield app
-
-    if (srcdir / "_build").exists():
-        shutil.rmtree(srcdir / "_build")
-
-
-@pytest.fixture
-def srcdir(rootdir):
-    """Return default srcdir to pass when running the 'app' fixture.
-
-    If you need a different srcdir you can create a new fixture
-    in a test module:
-    the fixture defined in the same module as the test
-    will take priority over the one defined in conftest.py.
-
-    .. code-block:: python
-
-        @pytest.fixture
-        def srcdir(rootdir):
-            return rootdir / "roots" / "test_classfolder"
-
-
-        def test_something(app): ...
-
-    """
-    return rootdir / "roots" / "test_autodoc"
-
-
-@pytest.fixture
-def confdict() -> dict:
-    """Return default confdict to pass when running the 'app' fixture.
-
-    If you need a different confdict you can create a new fixture
-    in a test module:
-    the fixture defined in the same module as the test
-    will take priority over the one defined in conftest.py.
-
-    .. code-block:: python
-
-        @pytest.fixture
-        def confdict():
-        return {
-            "matlab_keep_package_prefix": True,
-        }
-
-        def test_something(app, confdict):
-            ...
-
-    If you need to test several confdict in the same test
-    you can parametrize things.
-
-    .. code-block:: python
-
-        @pytest.fixture
-        def confdict(matlab_keep_package_prefix):
-            return {"matlab_keep_package_prefix": matlab_keep_package_prefix}
-
-
-        @pytest.mark.parametrize("matlab_keep_package_prefix", [True, False])
-        def test_something(app, confdict, matlab_keep_package_prefix): ...
-
-
-    or you can also do
-
-    .. code-block:: python
-
-        @pytest.mark.parametrize(
-            "confdict",
-            [
-                {"matlab_short_links": True, "matlab_auto_link": "basic"},
-                {"matlab_short_links": True, "matlab_auto_link": "all"},
-            ],
-        )
-        def test_something(app, confdict): ...
-    """
-    return {}
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
