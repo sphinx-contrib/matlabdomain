@@ -1,0 +1,20 @@
+{
+  "work_dir": "C:/rl",
+  "repo_dir": "C:/src/matlabdomain",
+  "env_file": "C:/rl/loop.env",
+  "agent": [
+    "copilot",
+    "-p", "Use a Sol xHigh subagent for all of the work. {prompt}",
+    "--model", "THE-MODEL-ID-OF-COPILOT-FUSION",
+    "--reasoning-effort", "high",
+    "--allow-all",
+    "--no-ask-user",
+    "--deny-tool=shell(gh:*)",
+    "--deny-tool=shell(git push)",
+    "--deny-tool=shell(git commit)",
+    "--share", "{output}/session.md"
+  ],
+  "agent_timeout_minutes": 180,
+  "matlab_projects": ["C:/data/a-matlab-project"],
+  "private": ["a-name-that-must-not-be-posted"]
+}
