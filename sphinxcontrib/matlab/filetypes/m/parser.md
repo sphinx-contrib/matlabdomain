@@ -2,9 +2,11 @@
 
 ## Purpose
 
-Reads the text of a `.m` file with tree-sitter and returns what the file defines as a `model` object: a function, a class with its **members**, or a script, each with its **help text** and its lines. With it come what the code reads as, whether it has a syntax error and where, and the warnings that only the code can give.
+`filetypes.m.parser` turns the text of one `.m` file into a `model` object: a function, a class with its **members**, or a script, each with its **help text** and its line numbers. Its only caller is `filetypes.m.file_type`, in the parse stage. With the object it returns what the code reads as, whether the code has a syntax error and on which line, and the warnings that only the code can give.
 
-It hides tree-sitter: the grammar, the queries, the shape of the tree and its error nodes. It is the only module that imports tree-sitter, and no tree-sitter object leaves it. It reads no file and gives no **classification**: `filetypes.m.file_type` reads and decodes the file, says what to read it as, and compares.
+It promises three things. It raises nothing for any text read as a function, a class or a script. It reads broken code as far as it parsed. And it hides tree-sitter: the grammar, the queries, the shape of the tree and its error nodes. It is the only module that imports tree-sitter, and no tree-sitter object leaves it.
+
+It reads no file and gives no **classification**. `filetypes.m.file_type` reads and decodes the file, says what to read it as, and compares that with what the code reads as.
 
 ## Layer and imports
 
@@ -17,6 +19,8 @@ Layer 5. It is the lower of the two modules of the package `filetypes.m`.
 - Calls at run time: nothing that is passed in.
 
 ## Public interface
+
+`filetypes.m.file_type` calls `parse` with a file's decoded text and the object type the index stage gave the file. `parse` always returns an object of that type, whatever the code holds, and says beside it what the code reads as (`found`) and where it is broken. The file type compares `found` with the object type and words the syntax error; the parser reports neither.
 
 ```python
 def parse(
@@ -47,13 +51,28 @@ A line ends at LF, CRLF or a lone CR, as in MATLAB. Every line number is counted
 
 ### What the code reads as
 
-The declaration is the first node of the tree that is neither a comment nor a line continuation. `found` is `CLASS` when it is a `classdef`, `FUNCTION` when it is a function definition, `SCRIPT` when it is anything else, an error node included, and `None` when there is none: the text holds no statement, only white space, comments, line continuations and the separators `;` and `,`.
+The declaration is the first node of the tree that is neither a comment nor a line continuation. `found` says what it is:
+
+- `CLASS`: a `classdef`.
+- `FUNCTION`: a function definition.
+- `SCRIPT`: anything else, an error node included.
+- `None`: there is none. The text holds no statement, only white space, comments, line continuations and the separators `;` and `,`.
+
+| The text                                  | `found`    |
+| ----------------------------------------- | ---------- |
+| `% Help.` / `classdef Dial` / `end`       | `CLASS`    |
+| `function y = f(x)` / `end`               | `FUNCTION` |
+| `x = 1;`                                  | `SCRIPT`   |
+| `% Help.` / `@@@` / `classdef Dial` / ... | `SCRIPT`   |
+| `% Help.` / `;,`                          | `None`     |
+
+The object depends on `object_type` and on the declaration:
 
 - `SCRIPT`: a `ScriptObject` with help text and no line.
 - `FUNCTION`, when `found` is `FUNCTION`: a `FunctionObject` read from the declaration. Local functions after it and nested functions in it are not in the model.
 - `CLASS`, when `found` is `CLASS`: a `ClassObject` read from the declaration. Functions after the `classdef` are not in the model.
-- `FUNCTION` or `CLASS`, when `found` is `None`: the object has the help text a script would have, and nothing else. This is the help-only file beside a MEX file.
-- `FUNCTION` or `CLASS`, when `found` is something else: the object has the help text of a comment block before the first code, and what "Broken code" below reads.
+- `FUNCTION` or `CLASS`, when the declaration is an error node: the object is read from that node, as "Broken code" below says.
+- `FUNCTION` or `CLASS`, in any other case: the object has the help text a script would have, and nothing else. That is the case when `found` is `None`, the help-only file beside a MEX file; when the declaration is another statement; and when it is a definition of the other kind (a `classdef` read as a function).
 
 ### Help text
 
@@ -75,29 +94,30 @@ A block gives its lines in one of two ways:
 | a script                                                                                                    | the first comment block of the file, when no code stands before it | its `%` lines |
 | a property, an enumeration member, an event, an abstract method's signature, a line of an `arguments` block | the member rule                                                    | all lines     |
 
-- **The lead block** is the first comment block of the file, when it stands before the declaration. Blank lines and further comment blocks may lie between. When there is one, nothing after the declaration is looked at, also when the lead block gives no text.
+- **The lead block** is the first comment block of the file, when it stands before the declaration. Blank lines and further comment blocks may lie between. When there is one, nothing after the declaration is looked at, also when the lead block gives no text. A script's help text is its lead block too: blank lines may come first, but no code.
 - **The block after**, for a function or method, is the first comment block that stands directly in its body, before the first statement; blank lines and `arguments` blocks may come before it. For a class it is the comment block that follows the `classdef` line, before the first block of members; blank lines may come before it. A comment after the first statement, or inside a nested function, is never help text.
 - A block after that starts on a line of code, which is the declaration line or the `end` of an `arguments` block, gives its lines without the first: a comment on the declaration line is not help text. When no line is left, the comment block that follows it is the block after; when a line is left that gives no text, there is no help text.
 - **The member rule.** The comment block right before the member counts when it ends on the line above the member; its first line is left out when that line stands on a line of code, the last line of the member before or the line of the block's keyword (`properties % ...`): it is that member's help, or no one's. The comment that follows code on the member's first line counts too, that comment alone, also when it stands inside the member (`Rows = [1 2 % First.` over two lines); the text after `...` is no comment. When two members start on one line, it counts for the first only. A comment on a later line of a member over several lines is no one's help. When the block before gives text, it wins. A comment on the lines below a member is never its help: it belongs to the member below it, or to none.
 
-Five of these rules were checked with `help` in MATLAB R2026b Update 1 on 2026-12-13, and the maintainer decided the same day to follow MATLAB in each; the rules above are MATLAB's.
+The member rule on one `properties` block, with the help text each member gets:
 
-- A method file of a **class folder** is a function file here, so its lead block wins. MATLAB does the same (CHF-31, `wontfix`): `big-update` was right.
-- One block between two members is the help text of the member below it only (CHF-28). On `big-update` it was the help text of both, because a block that started on the line below a member counted for that member too.
-- A script whose first comment is a `%{ ... %}` block gets `{`, as a function does (CHF-23). On `big-update` it got `{`, the block's lines and `}`.
+```matlab
+properties % No one's help: the line of the block's keyword.
+    % Help of Speed.
+    Speed = 1
+    % Help of Gain, not of Speed.
+    Gain = 2 % Not read: the block above gives text.
+    Rows = [1 2 % Help of Rows.
+            3 4] % No one's help: a later line of Rows.
+    A = 1; B = 2 % Help of A; B has none.
+end
+```
 
-- A script's help text is a comment block with no code before it; blank lines may come first (CHF-67). On `big-update` it was the first comment block, also after code or on a line of code.
-- A comment on a line of a member over several lines other than its first is no one's help text (CHF-68). On `big-update` a comment on the member's last line was its help.
+The same holds in other blocks: `E1, E2 % Both.` in an `events` block gives `E1` the help text `Both.` and `E2` none. After `...` the text is no comment, so `Cols = [1 2 ... Cont.` over two lines has no help text.
 
-Two more were checked in MATLAB R2026b Update 3 on 2026-12-13, while the parser was built; the rules above follow MATLAB in both.
+A method file of a **class folder** is a function file here, so its lead block wins (CHF-31, `wontfix`).
 
-- A comment on the line of a block's keyword (`properties % ...`) is no one's help text; the comment lines below it are the help text of the member below them (CHF-28). On `big-update` it was part of the help text of the first member of the block.
-- A comment on the declaration line followed by `%` alone gives no help text; MATLAB does not go on to the next block. `big-update` went on when the text was empty. This one is CHF-69 (ready): the maintainer chose to follow MATLAB.
-
-Two refinements of CHF-68 were checked in MATLAB R2026b Update 3 on 2026-12-14; the rules above follow MATLAB in both.
-
-- A comment on the first line of a member over several lines is its help, also inside brackets (`Rows = [1 2 % First.` / `3 4]`). After `...` the text is no comment (`Cols = [1 2 ... Cont.` / `3 4]` has no help).
-- A comment on a line where two members start is the help of the first only: `A = 1; B = 2 % Shared.` gives `A` its help and `B` none, and so do `E1, E2 % Both.` in an `events` block.
+These rules follow what `help` shows in MATLAB R2026b; they were checked in Update 1 and Update 3, and the maintainer chose to follow MATLAB in each: the `%{ ... %}` block of a script (CHF-23), one block between two members and the comment on a block's keyword line (CHF-28), the method file (CHF-31), a script's help after code (CHF-67), a comment on a member over several lines (CHF-68) and a declaration-line comment followed by `%` alone (CHF-69, ready).
 
 ### A function
 
@@ -110,36 +130,36 @@ Two refinements of CHF-68 were checked in MATLAB R2026b Update 3 on 2026-12-14; 
 - `default`, here and for a property, is the source text after `=`. Each of its lines loses the white space at both ends; `...` and the rest of its line are not part of it, nor is a comment; each line break stays as `\n`, but an empty line at its start or end is left out (CHF-40, ready).
 - The attributes of an `arguments` block (`Input`, `Output`, `Repeating`) are `True`.
 
-On `big-update` a default was kept only when it was a number or a name, the argument `opts` took the values of its last field, and a block's attributes had no value. The model holds what is declared, because either answer to CHF-10 needs it.
+The model holds what is declared, because either answer to CHF-10 needs it.
 
 ### A class
 
 `ClassObject`:
 
 - `line`: the line of `classdef`. `attributes`: those in the parentheses after `classdef`. `superclasses`: the names after `<`, as written (`pkg.Base`), in order.
-- `members`: in the order the file declares them. On `big-update` they were grouped: properties, enumeration members, methods, events.
+- `members`: in the order the file declares them.
 - A `properties` block gives a `Property` for each line: key, `line`, the block's `attributes`, `size`, `type`, `validators`, `default`, help text. The old size words after `@` and the type give a size too (`A@double scalar`): `scalar` is `("1", "1")`, `vector` is `(":", "1")`, `matrix` is `(":", ":")`.
 - A `methods` block gives a `Method` for each function in it, with the block's `attributes`. A function named `get.<Name>` or `set.<Name>`, or with any other name that holds a dot (a converter, `pkg.Other`), is not a member (decision 25).
 - A signature without a body in a `methods` block gives a `MethodDeclaration` in `declarations`, with the block's attributes and its name as written (`get.Value`); a name is kept once: the last, at its own place. When the block's `Abstract` is true it also gives a `Method`, with outputs, inputs and help text by the member rule.
 - A `Method` has the object type `STATIC_METHOD` when its block's `Static` is true, else `METHOD`. Its `file` is `None`.
 - An `enumeration` block gives an `EnumerationMember` for each line: key, `line`, `arguments` (the source text of each argument: `("1", "0", "0")` for `Red (1, 0, 0)`), help text.
 - An `events` block gives an `Event` for each name, with the block's `attributes`, `line` and help text.
-- A key that is declared more than once is kept once: the last declaration in the file, at its own place among the members. Each earlier one gives a warning. On `big-update` the last won within properties, methods, enumeration members or events, silently, and one name could be in two of them.
+- A key that is declared more than once is kept once: the last declaration in the file, at its own place among the members. Each earlier one gives a warning.
 
 ### Attributes
 
 `Attributes` holds each name as written, in source order; a name written twice is kept once: the last, at its own place. An attribute whose name could not be read is left out.
 
-| Written                                                 | Value                                                             |
-| ------------------------------------------------------- | ----------------------------------------------------------------- |
-| `Name`, and the name is a logical attribute             | `True`                                                            |
-| `Name`, any other name (`Test`, `TestMethodSetup`)      | `None`                                                            |
-| `~Name`                                                 | `False`                                                           |
-| `Name = true`, `Name = false`                           | `True`, `False`                                                   |
-| `Name = 1`, `Name = 0`, another decimal number          | whether it is not zero                                            |
-| `Name = ~<value>`                                       | the opposite, when the value is logical; else the text as written |
-| `Name = {?A, ?B}`, `Name = {'a', 'b'}`                  | a tuple, one text per element                                     |
-| anything else: `private`, `'private'`, `?Friend`, `0x1` | the text as written, quotes kept                                  |
+| Written                                                 | Value                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `Name`, and the name is a logical attribute             | `True`                                                                                                  |
+| `Name`, any other name (`Test`, `TestMethodSetup`)      | `None`                                                                                                  |
+| `~Name`                                                 | `False`                                                                                                 |
+| `Name = true`, `Name = false`                           | `True`, `False`                                                                                         |
+| `Name = 1`, `Name = 0`, another decimal number          | whether it is not zero                                                                                  |
+| `Name = ~<value>`                                       | the opposite, when the value is `true`, `false` or a decimal number; else the text as written, with `~` |
+| `Name = {?A, ?B}`, `Name = {'a', 'b'}`                  | a tuple, one text per element                                                                           |
+| anything else: `private`, `'private'`, `?Friend`, `0x1` | the text as written, quotes kept                                                                        |
 
 The logical attributes are `AbortSet`, `Abstract`, `ClassSetupParameter`, `Constant`, `ConstructOnLoad`, `Dependent`, `DiscreteState`, `GetObservable`, `HandleCompatible`, `Hidden`, `MethodSetupParameter`, `NonCopyable`, `Nontunable`, `PartialMatchPriority`, `Sealed`, `SetObservable`, `Static`, `Transient`, and for an `arguments` block `Input`, `Output` and `Repeating`.
 
@@ -148,13 +168,13 @@ The logical attributes are `AbortSet`, `Abstract`, `ClassSetupParameter`, `Const
 tree-sitter gives a tree for any text; where it could not read the code, the tree holds error nodes. The parser raises nothing for any text, and it drops no more than the broken part (CHF-24, ready):
 
 - A part that parsed is read by the rules above, wherever it stands: a class with garbage in a `methods` block keeps its help text and its other members. Inside a declaration, a block of members or an `arguments` block, the children of an error node are read in its place, as if they stood there. Only whole nodes are read, and recovery adds no name: a member, an argument line or a method that shares a line with an error node outside it is a fragment of the break and gives nothing. So `b char` on the line after `@@@ (` in an `arguments` block gives no argument `char`, and `pkg.Conv(o)` without a body, which tree-sitter does not read as a signature, gives no declaration `pkg` or `Conv`.
-- When the declaration itself did not parse and the first code is an error node, that node's children are read as the declaration's would be: for a class, the name, the superclasses, the block after and the blocks of members; for a function, the name, the outputs, the inputs, the `arguments` blocks and the block after. A `classdef` without its final `end` so keeps its help text and its members. On `big-update` such a file was an object without content.
+- When the declaration itself did not parse and the first code is an error node, that node's children are read as the declaration's would be: for a class, the name, the superclasses, the block after and the blocks of members; for a function, the name, the outputs, the inputs, the `arguments` blocks and the block after. A `classdef` without its final `end` so keeps its help text and its members.
 - A member or argument whose name could not be read is left out.
 - `syntax_error` is true when the tree holds an error node or a missing node. `error_line` is the line where the break starts: the earliest line of an error node or a missing node, not counting an error node that wraps the file from its first code to its end. It is `None` when there is no other: the place is then not known.
 
 ### What is kept between calls
 
-The grammar (`tree_sitter.Language`) and the compiled queries are made on the first call of `parse` in a process and kept for the life of the process, in the cache of one private function of this module. Importing the module compiles nothing, so the index stage, which does not parse, never pays for it.
+The first call of `parse` in a process makes the grammar (`tree_sitter.Language`) and the compiled queries. They are kept for the life of the process, in the cache of one private function of this module. Importing the module compiles nothing, so the index stage, which does not parse, never pays for it.
 
 This is not build state. The kept values are made from the grammar and from query text that is constant in this module. They depend on no **project**, no config, no file and no earlier call; a result is the same with a cold cache and a warm one. They are never stored, pickled or handed to another module, and each worker of a `-j` build makes its own.
 
@@ -189,7 +209,7 @@ Warnings, returned as data. The path is the file's.
 | read as a class, and the declared name is not the file's stem; letter case counts | `mat.invalid_matlab` | `<reference> declares the class <Name>, but its file is <file name>; MATLAB requires a classdef file to be named after its class. It is documented under its file name.` | of `classdef`           |
 | a member key is declared again later in the class                                 | `mat.invalid_matlab` | `<reference> declares '<key>' more than once (lines <a> and <b>); the declaration at line <b> is documented.`                                                            | `<a>`, the one left out |
 
-- The first two texts are `big-update`'s. The third is new: there the earlier declaration was dropped without a word. `<b>` is the line of the last declaration of the key.
+- `<b>` is the line of the last declaration of the key.
 - A function named unlike its file is valid MATLAB and gives no warning.
 - A syntax error and a disagreement between `found` and `object_type` are reported by the file type, from `found`, `syntax_error` and `error_line`.
 
