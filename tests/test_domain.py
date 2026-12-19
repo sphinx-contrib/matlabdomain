@@ -105,7 +105,22 @@ def warnings_of(app) -> list[str]:
     """Return the warnings of an application, with ``SRC`` for its source folder."""
     text = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue())
     text = text.replace(Path(app.srcdir).as_posix(), "SRC")
-    return [line for line in text.splitlines() if line.strip()]
+    text = text.replace(str(Path(app.srcdir)), "SRC")
+    lines = [line for line in text.splitlines() if line.strip()]
+    # Sphinx words the location of its own warnings with the system's
+    # separator; the package's use / on every system.
+    return [
+        location.replace("\\", "/") + rest
+        for location, rest in (
+            line.partition(": WARNING")[::2] and _split(line) for line in lines
+        )
+    ]
+
+
+def _split(line: str) -> tuple[str, str]:
+    """Split a warning line into its location and the rest."""
+    location, found, rest = line.partition(": WARNING")
+    return (location, found + rest) if found else ("", line)
 
 
 def signatures(app, page="index") -> list[str]:
