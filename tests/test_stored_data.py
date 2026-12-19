@@ -6,22 +6,15 @@ with. So the version rises with every change to a stored class: every
 dataclass and enum reachable through the fields of `ProjectIndex` and
 `PageRecords`. This test lists their fields beside the version they belong to,
 and fails when the fields change and the version does not.
-
-Until ``domain`` is built (PR 4), the version is the one its spec gives.
 """
 
 import dataclasses
 import enum
-import re
 import typing
-from pathlib import Path
 
+from sphinxcontrib.matlab.domain import DATA_VERSION
 from sphinxcontrib.matlab.index import ProjectIndex
 from sphinxcontrib.matlab.page_records import PageRecords
-
-DOMAIN_SPEC = Path(__file__).resolve().parent.parent / (
-    "sphinxcontrib/matlab/domain.md"
-)
 
 # The data version these fields belong to. When a field changes, raise the
 # data version and write the new fields and version here.
@@ -140,23 +133,12 @@ def stored_fields(*roots: type) -> dict[str, tuple[str, ...]]:
     return dict(sorted(found.items()))
 
 
-def data_version() -> int:
-    """Return ``DATA_VERSION`` as the spec of ``domain`` gives it."""
-    found = re.search(
-        r"^DATA_VERSION: int = (\d+)$",
-        DOMAIN_SPEC.read_text(encoding="utf-8"),
-        re.MULTILINE,
-    )
-    assert found is not None
-    return int(found[1])
-
-
 def test_the_stored_fields_are_those_of_the_data_version():
     assert stored_fields(ProjectIndex, PageRecords) == STORED_FIELDS, (
         "A stored class changed: raise DATA_VERSION, then write the new fields "
         "and version in this test."
     )
-    assert data_version() == STORED_AT
+    assert DATA_VERSION == STORED_AT
 
 
 class _Colour(enum.Enum):

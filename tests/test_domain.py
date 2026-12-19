@@ -1,0 +1,1275 @@
+"""``domain``: the directives, roles and callbacks of the domain ``mat``.
+
+Every test builds a small project with Sphinx's test application. The pages
+use hand-written directives only; the auto directives arrive with the
+documenters. ``domain_probe`` stands in for the modules above ``domain``.
+The project has ``.m`` files and gadget files of the made-up file type of the
+test suite, whose member separator is ``/``.
+"""
+
+import inspect
+import os
+import re
+import sys
+from pathlib import Path
+
+import pytest
+from docutils import nodes
+from sphinx import addnodes
+from sphinx.builders.html import StandaloneHTMLBuilder
+from sphinx.util.parallel import parallel_available
+from toy_file_type import Toy
+
+from sphinxcontrib.matlab import domain
+from sphinxcontrib.matlab.filetype import FileTypes
+from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+from sphinxcontrib.matlab.model import FOLDER, NAMESPACE
+from sphinxcontrib.matlab.naming import ROOT, PathReference
+from sphinxcontrib.matlab.page_records import Described, PageRecords
+
+FUNCTION = "function {name}\nend\n"
+
+PROJECT = {
+    "tools/scale.m": "function y = scale(x)\n% SCALE Scale it.\ny = x;\nend\n",
+    "+geom/Circle.m": (
+        "classdef Circle\n% CIRCLE A circle.\nproperties\nr = 1\nend\n"
+        "methods\nfunction a = area(obj)\na = obj.r;\nend\nend\nend\n"
+    ),
+    "+geom/+sub/inner.m": FUNCTION.format(name="inner"),
+    "alpha/f.m": FUNCTION.format(name="f"),
+    "alpha/sub/deep.m": FUNCTION.format(name="deep"),
+    "beta/f.m": FUNCTION.format(name="f"),
+    "c/g.m": FUNCTION.format(name="g"),
+    "c/private/g.m": FUNCTION.format(name="g"),
+    "bad-name.m": FUNCTION.format(name="bad"),
+    "x/+multi/a.m": FUNCTION.format(name="a"),
+    "y/+multi/b.m": FUNCTION.format(name="b"),
+    "@Box/Box.m": "classdef Box\nend\n",
+    "two  sp/g2.m": FUNCTION.format(name="g2"),
+    "two sp/g2.m": FUNCTION.format(name="g2"),
+    "two\u00a0sp/g2.m": FUNCTION.format(name="g2"),
+    " lead/f.m": FUNCTION.format(name="f"),
+    "lead/f.m": FUNCTION.format(name="f"),
+    "excluded/hidden.m": FUNCTION.format(name="hidden"),
+    "gizmo.toy": "gadget\nA gizmo.\n- Lid\n- Group/Gain\n",
+    "thing.m": FUNCTION.format(name="thing"),
+    "thing.toy": "gadget\n",
+}
+
+CONF = """\
+import sys
+sys.path.insert(0, {tests!r})
+from sphinxcontrib.matlab import extension
+from sphinxcontrib.matlab.filetype import FileTypes
+from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+from toy_file_type import Toy
+import domain_probe
+matlab_src_code_project_root = 'code'
+matlab_src_exclude_patterns = ['excluded/*']
+FILE_TYPES = FileTypes([MFileType(), Toy()])
+AFTER = []
+{extra}
+def setup(app):
+    domain_probe.setup(app)
+    metadata = extension.setup_with(app, FILE_TYPES)
+    for step in AFTER:
+        step(app)
+    return metadata
+"""
+
+TESTS = str(Path(__file__).resolve().parent)
+
+
+def write(source: Path, pages: dict[str, str], conf: str = "", files=None) -> None:
+    """Write a project, its pages and a conf.py that sets it up."""
+    for name, text in (PROJECT if files is None else files).items():
+        target = source / "code" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    for name, text in pages.items():
+        (source / f"{name}.rst").write_text(text, encoding="utf-8")
+    (source / "conf.py").write_text(
+        CONF.format(tests=TESTS, extra=conf), encoding="utf-8"
+    )
+
+
+def build(make_app, source: Path, pages, conf="", buildername="html", **kwargs):
+    """Write the project and build it; return the application."""
+    write(source, pages if isinstance(pages, dict) else {"index": pages}, conf)
+    app = make_app(buildername, srcdir=source, **kwargs)
+    app.build()
+    return app
+
+
+def warnings_of(app) -> list[str]:
+    """Return the warnings of an application, with ``SRC`` for its source folder."""
+    text = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue())
+    text = text.replace(Path(app.srcdir).as_posix(), "SRC")
+    return [line for line in text.splitlines() if line.strip()]
+
+
+def signatures(app, page="index") -> list[str]:
+    """Return ``<anchor or -> <text>`` of each signature of a page, in order."""
+    doctree = app.env.get_doctree(page)
+    return [
+        f"{node['ids'][0] if node['ids'] else '-'} {node.astext()}"
+        for node in doctree.findall(addnodes.desc_signature)
+    ]
+
+
+def entries(app, page="index") -> list[str]:
+    """Return the general index entries of a page."""
+    doctree = app.env.get_doctree(page)
+    return [
+        f"{entry[1]} -> {entry[2]}"
+        for node in doctree.findall(addnodes.index)
+        for entry in node["entries"]
+    ]
+
+
+def resolved(app, page: str) -> nodes.document:
+    """Return the doctree of a page with its references resolved."""
+    resolve = app.env.get_and_resolve_doctree
+    tags = (
+        {"tags": app.builder.tags}
+        if "tags" in inspect.signature(resolve).parameters
+        else {}
+    )
+    return resolve(page, app.builder, **tags)
+
+
+def items(app, page="index") -> list[str]:
+    """Return what each item of the page's bullet list became.
+
+    ``<text> -> <target> | <title>``, ``<text> -> -`` when it is no link.
+    """
+    doctree = resolved(app, page)
+    result = []
+    for item in doctree.findall(nodes.list_item):
+        found = next(iter(item.findall(nodes.reference)), None)
+        if found is None:
+            result.append(f"{item.astext()} -> -")
+            continue
+        target = found.get("refuri") or f"#{found.get('refid')}"
+        title = found.get("reftitle", "")
+        result.append(f"{found.astext()} -> {target} | {title}")
+    return result
+
+
+def bullets(*roles: str) -> str:
+    """Return a bullet list with one role in each item."""
+    return "".join(f"* {role}\n" for role in roles)
+
+
+# --- The domain class -------------------------------------------------------
+
+
+def test_the_domain_class_has_a_directive_and_a_role_for_every_object_type():
+    made = domain.domain_class(FileTypes([MFileType(), Toy()]))
+    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 37)
+    assert sorted(made.directives) == [
+        "attribute",
+        "class",
+        "currentfolder",
+        "data",
+        "event",
+        "folder",
+        "function",
+        "gadget",
+        "method",
+        "namespace",
+        "part",
+        "script",
+        "staticmethod",
+    ]
+    assert sorted(made.roles) == [
+        "attr",
+        "class",
+        "const",
+        "data",
+        "enum",
+        "event",
+        "folder",
+        "func",
+        "gadget",
+        "meth",
+        "namespace",
+        "obj",
+        "part",
+        "scpt",
+        "sidecar",
+    ]
+    assert made.object_types["gadget"].roles == ("gadget", "obj")
+    assert list(made.object_types)[-3:] == ["folder", "namespace", "sidecar"]
+    assert made.initial_data == {"index": None, "records": PageRecords()}
+
+
+def test_two_domain_classes_share_nothing():
+    first = domain.domain_class(FileTypes([MFileType()]))
+    second = domain.domain_class(FileTypes([MFileType(), Toy()]))
+    assert first is not second
+    assert first.initial_data["records"] is not second.initial_data["records"]
+    assert first.roles["func"] is not second.roles["func"]
+    assert "gadget" not in first.directives
+    assert "gadget" in second.directives
+
+
+def test_of_is_valid_from_the_index_stage_on(make_app, tmp_path):
+    app = build(make_app, tmp_path / "docs", "Title\n=====\n")
+    project = domain.of(app.env)
+    assert project.index is app.env.domaindata["mat"]["index"]
+    assert project.records is app.env.domaindata["mat"]["records"]
+    assert project.settings == project.index.settings
+    app.env.domains["mat"].stage = None
+    message = (
+        "The MATLAB project is not indexed yet; domain.of(env) is valid from "
+        "builder-inited on."
+    )
+    with pytest.raises(RuntimeError, match=f"^{re.escape(message)}$"):
+        domain.of(app.env)
+
+
+# --- Signatures -------------------------------------------------------------
+
+# Each block of a page, with the signatures it shows: "<anchor> <text>", or
+# "- <text>" for a signature that describes nothing.
+SIGNATURES = [
+    (".. mat:function:: scale(x, [y])", ["mat-tools/scale.m scale(x, [y])"]),
+    (
+        ".. mat:class:: geom.Circle\n\n   .. mat:method:: area(obj)\n"
+        "   .. mat:attribute:: geom.Circle.r",
+        [
+            "mat-+geom/Circle.m class geom.Circle",
+            "mat-+geom/Circle.m.area area(obj)",
+            "mat-+geom/Circle.m.r r",
+        ],
+    ),
+    # A member outside its owner: the owner's MATLAB name before its key.
+    (".. mat:method:: geom.Circle.area", ["- geom.Circle.area()"]),
+    # CHF-08: the whole file name of a file MATLAB cannot call.
+    (".. mat:function:: bad-name.m", ["mat-bad-name.m bad-name.m()"]),
+    # A hand-written signature that finds nothing (finding 6 of #380).
+    (".. mat:function:: Manual", ["mat-Manual Manual()"]),
+    (
+        ".. mat:function:: nmpkg.sub.written",
+        ["mat-nmpkg.sub.written nmpkg.sub.written()"],
+    ),
+    (".. mat:function:: tools/written", ["mat-tools/written tools/written()"]),
+    (".. mat:function:: a//b", ["- a//b"]),
+    # Quoted references keep their white space (finding 5 of #380).
+    ('.. mat:function:: "two  sp/g2.m"', ["mat-two~20~20sp/g2.m g2()"]),
+    ('.. mat:function:: " lead/f.m"', ["mat-~20lead/f.m f()"]),
+    (".. mat:function:: lead/f.m", ["mat-lead/f.m f()"]),
+    (".. mat:function:: two sp/g2.m", ["mat-two~20sp/g2.m g2()"]),
+    ('.. mat:function:: "two\u00a0sp/g2.m"', ["mat-two\u00a0sp/g2.m g2()"]),
+    # Several: mat.ambiguous, then an object without a file.
+    (".. mat:function:: f", ["mat-f f()"]),
+    # The made-up file type: its members follow "/".
+    (
+        ".. mat:gadget:: gizmo\n\n   .. mat:part:: Lid\n"
+        "   .. mat:part:: gizmo/Group/Gain",
+        [
+            "mat-gizmo.toy gizmo",
+            "mat-gizmo.toy/Lid Lid",
+            "mat-gizmo.toy/Group/Gain Group/Gain",
+        ],
+    ),
+    (".. mat:part:: gizmo.toy/Lid", ["- gizmo/Lid"]),
+    # An owner without a file: its members follow ".".
+    (
+        ".. mat:class:: Manual2\n\n   .. mat:method:: run",
+        ["mat-Manual2 class Manual2", "mat-Manual2.run run()"],
+    ),
+    # :reference: gives the object; the signature gives the MATLAB name.
+    (".. mat:script:: shown\n   :reference: thing.m", ["mat-thing.m shown"]),
+    (".. mat:data:: thing.toy\n   :reference: thing.toy", ["mat-thing.toy thing.toy"]),
+    (
+        '.. mat:function:: odd\n   :reference: " lead/f.m"',
+        ["- odd()"],
+    ),
+    (".. mat:function:: gone\n   :reference: a//b", ["- gone"]),
+    (
+        ".. mat:function:: inner\n   :reference: +geom/+sub/inner.m\n"
+        "   :annotation: = 1",
+        ["mat-+geom/+sub/inner.m inner() = 1"],
+    ),
+    (".. mat:function:: alpha/f.m -> y", ["mat-alpha/f.m f() -> y"]),
+    (".. mat:function:: beta/f.m\n   :no-index:", ["- f()"]),
+    ('.. mat:function:: "unclosed', ['- "unclosed']),
+    (".. mat:function:: c/g.m(]", ["- c/g.m(]"]),
+    (".. mat:function:: (x)", ["- (x)"]),
+    (".. mat:function:: c/g.m([a, b], c])", ["mat-c/g.m g([a, b], c)"]),
+    (
+        ".. mat:function:: c/private/g.m(a[, b[, c]])",
+        ["mat-c/private/g.m g(a, [b, [c]])"],
+    ),
+    (
+        ".. mat:function:: thing.m(a], [b)\n   :no-index:\n\n"
+        "   :param a: The value.\n   :type a: double",
+        ["- thing(a, [b])"],
+    ),
+    # An owner without a MATLAB name; a member key that is none.
+    (
+        ".. mat:class:: tools/Thing\n\n   .. mat:method:: run\n   .. mat:method:: bad/",
+        ["mat-tools/Thing class tools/Thing", "mat-tools/Thing.run run()", "- bad/"],
+    ),
+    (".. mat:gadget:: gizmo.toy/Group/Gain\n   :no-index:", ["- gizmo/Group/Gain"]),
+    # From a current folder, ./ and ../ are read from it.
+    (
+        ".. mat:currentfolder:: alpha\n.. mat:function:: ./x\n"
+        ".. mat:function:: ../x\n.. mat:function:: ../../x",
+        ["mat-alpha/x alpha/x()", "mat-x x()", "- ../../x"],
+    ),
+]
+
+
+def test_a_signature_shows_its_object(make_app, tmp_path):
+    page = "Title\n=====\n\n" + "\n\n".join(block for block, _ in SIGNATURES)
+    app = build(make_app, tmp_path / "docs", page)
+    assert signatures(app) == [line for _, lines in SIGNATURES for line in lines]
+    assert [line for line in warnings_of(app) if "index.rst" in line] == [
+        "SRC/index.rst:21: WARNING: [sphinxcontrib-matlabdomain] 'a//b' names no "
+        "object of the project and cannot be the path of one; write a MATLAB name "
+        "or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:33: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
+        "reference [mat.ambiguous]",
+        "SRC/index.rst:55: WARNING: [sphinxcontrib-matlabdomain] 'a//b' names no "
+        "object of the project and cannot be the path of one; write a MATLAB name "
+        "or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:67: WARNING: [sphinxcontrib-matlabdomain] '\"unclosed' names "
+        "no object of the project and cannot be the path of one; write a MATLAB "
+        "name or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:69: WARNING: [sphinxcontrib-matlabdomain] 'c/g.m(]' names no "
+        "object of the project and cannot be the path of one; write a MATLAB name "
+        "or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:71: WARNING: [sphinxcontrib-matlabdomain] '(x)' names no "
+        "object of the project and cannot be the path of one; write a MATLAB name "
+        "or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:86: WARNING: [sphinxcontrib-matlabdomain] 'bad/' names no "
+        "object of the project and cannot be the path of one; write a MATLAB name "
+        "or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:94: WARNING: [sphinxcontrib-matlabdomain] '../../x' names no "
+        "object of the project and cannot be the path of one; write a MATLAB name "
+        "or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
+        "description of +geom/Circle.m.area, other instance in SRC/index.rst:8, use "
+        ":no-index: for one of them [mat.duplicate]",
+        "SRC/index.rst:40: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
+        "description of gizmo.toy/Lid, other instance in SRC/index.rst:37, use "
+        ":no-index: for one of them [mat.duplicate]",
+        "SRC/index.rst:52: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
+        "description of  lead/f.m, other instance in SRC/index.rst:25, use "
+        ":no-index: for one of them [mat.duplicate]",
+    ]
+    # The name and the owner: a member's key and its owner's MATLAB name.
+    assert entries(app) == [
+        "scale() (function in tools/) -> mat-tools/scale.m",
+        "geom.Circle (class in +geom/) -> mat-+geom/Circle.m",
+        "area() (geom.Circle method) -> mat-+geom/Circle.m.area",
+        "r (geom.Circle attribute) -> mat-+geom/Circle.m.r",
+        "bad-name.m() (function in ./) -> mat-bad-name.m",
+        "Manual() (function in ./) -> mat-Manual",
+        "nmpkg.sub.written() (function in ./) -> mat-nmpkg.sub.written",
+        "tools/written() (function in tools/) -> mat-tools/written",
+        "g2() (function in two  sp/) -> mat-two~20~20sp/g2.m",
+        "f() (function in  lead/) -> mat-~20lead/f.m",
+        "f() (function in lead/) -> mat-lead/f.m",
+        "g2() (function in two sp/) -> mat-two~20sp/g2.m",
+        "g2() (function in two\u00a0sp/) -> mat-two\u00a0sp/g2.m",
+        "f() (function in ./) -> mat-f",
+        "gizmo (gadget in ./) -> mat-gizmo.toy",
+        "Lid (gizmo part) -> mat-gizmo.toy/Lid",
+        "Group/Gain (gizmo part) -> mat-gizmo.toy/Group/Gain",
+        "Manual2 (class in ./) -> mat-Manual2",
+        "run() (Manual2 method) -> mat-Manual2.run",
+        "thing.toy (data in ./) -> mat-thing.toy",
+        "inner() (function in +geom/+sub/) -> mat-+geom/+sub/inner.m",
+        "f() (function in alpha/) -> mat-alpha/f.m",
+        "g() (function in c/) -> mat-c/g.m",
+        "g() (function in c/private/) -> mat-c/private/g.m",
+        "tools/Thing (class in tools/) -> mat-tools/Thing",
+        "run() (tools/Thing method) -> mat-tools/Thing.run",
+        "alpha/x() (function in alpha/) -> mat-alpha/x",
+        "x() (function in ./) -> mat-x",
+    ]
+
+
+# --- Roles ------------------------------------------------------------------
+
+DESCRIBED = """\
+Title
+=====
+
+.. mat:function:: tools/scale.m
+.. mat:class:: geom.Circle
+
+   .. mat:method:: area(obj)
+   .. mat:attribute:: r
+
+   * :mat:meth:`area`
+   * :mat:attr:`r`
+   * :mat:meth:`geom.Circle.area`
+
+.. mat:function:: alpha/f.m
+.. mat:function:: beta/f.m
+.. mat:function:: alpha/sub/deep.m
+.. mat:function:: "two  sp/g2.m"
+.. mat:function:: two sp/g2.m
+.. mat:function:: " lead/f.m"
+.. mat:function:: lead/f.m
+.. mat:function:: "two\u00a0sp/g2.m"
+.. mat:function:: bad-name.m
+.. mat:folder:: tools
+   :synopsis: Tools.
+   :platform: Linux
+   :deprecated:
+.. mat:folder:: alpha
+.. mat:gadget:: gizmo
+
+   .. mat:part:: Lid
+.. mat:function:: c/g.m
+.. mat:function:: c/private/g.m
+.. mat:folder:: x/+multi
+.. mat:folder:: y/+multi
+.. mat:function:: thing.m
+.. mat:gadget:: thing.toy
+
+.. mat:currentfolder:: None
+
+"""
+
+# Each role, alone in an item, from the root: what it shows, where it goes
+# and the title of the link.
+ROLES = [
+    # The text table of the spec: shown as written.
+    (":mat:func:`scale`", "scale() -> #mat-tools/scale.m | scale"),
+    (":mat:func:`tools/scale.m`", "tools/scale.m() -> #mat-tools/scale.m | scale"),
+    (
+        ":mat:folder:`tools/`",
+        "tools/ -> #mat-tools/ | tools/: Tools. (deprecated) (Linux)",
+    ),
+    (
+        ":mat:folder:`tools`",
+        "tools -> #mat-tools/ | tools/: Tools. (deprecated) (Linux)",
+    ),
+    (":mat:folder:`alpha`", "alpha -> #mat-alpha/ | alpha/"),
+    (
+        ":mat:meth:`geom.Circle.area`",
+        "geom.Circle.area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+    ),
+    (":mat:func:`./alpha/f.m`", "./alpha/f.m() -> #mat-alpha/f.m | f"),
+    # ~ shows the last part.
+    (":mat:func:`~tools/scale.m`", "scale.m() -> #mat-tools/scale.m | scale"),
+    (
+        ":mat:meth:`~+geom/Circle.m.area`",
+        "area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+    ),
+    (
+        ":mat:folder:`~tools/`",
+        "tools -> #mat-tools/ | tools/: Tools. (deprecated) (Linux)",
+    ),
+    (
+        ":mat:meth:`~geom.Circle.area`",
+        "area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+    ),
+    (":mat:part:`~gizmo.toy/Lid`", "Lid -> #mat-gizmo.toy/Lid | gizmo/Lid"),
+    (":mat:func:`~./`", ".() -> -"),
+    (":mat:folder:`~../`", ".. -> -"),
+    # CHF-12: () follow the target; obj and :any: add none.
+    (":mat:func:`geom.Circle`", "geom.Circle -> #mat-+geom/Circle.m | geom.Circle"),
+    (":mat:class:`scale`", "scale() -> #mat-tools/scale.m | scale"),
+    (":mat:obj:`scale`", "scale -> #mat-tools/scale.m | scale"),
+    (":any:`scale`", "scale -> #mat-tools/scale.m | scale"),
+    (":mat:const:`scale`", "scale() -> #mat-tools/scale.m | scale"),
+    (":mat:enum:`geom.Circle`", "geom.Circle -> #mat-+geom/Circle.m | geom.Circle"),
+    (":mat:func:`Text <scale>`", "Text -> #mat-tools/scale.m | scale"),
+    (":mat:func:`scale()`", "scale() -> #mat-tools/scale.m | scale"),
+    # Quoted references keep their white space (finding 5 of #380).
+    (':mat:func:`"two  sp/g2.m"`', "two  sp/g2.m() -> #mat-two~20~20sp/g2.m | g2"),
+    (':mat:func:`" lead/f.m"`', " lead/f.m() -> #mat-~20lead/f.m | f"),
+    (':mat:func:`~"two  sp/g2.m"`', "g2.m() -> #mat-two~20~20sp/g2.m | g2"),
+    (':mat:func:`x <"two  sp/g2.m">`', "x -> #mat-two~20~20sp/g2.m | g2"),
+    (":mat:func:`two sp/g2.m`", "two sp/g2.m() -> #mat-two~20sp/g2.m | g2"),
+    (":mat:func:`lead/f.m`", "lead/f.m() -> #mat-lead/f.m | f"),
+    (
+        ':mat:func:`"two\u00a0sp/g2.m"`',
+        "two\u00a0sp/g2.m() -> #mat-two\u00a0sp/g2.m | g2",
+    ),
+    (':mat:func:`"unclosed`', '"unclosed() -> -'),
+    # Without a quote, white space is one space, as in Sphinx.
+    (":mat:func:`two  sp/g2.m`", "two  sp/g2.m() -> #mat-two~20sp/g2.m | g2"),
+    # CHF-71: a leading dot is an error.
+    (":mat:func:`.area`", ".area() -> -"),
+    (":any:`.area`", ".area -> -"),
+    # Several: text, with the advice.
+    (":mat:func:`f`", "f() -> -"),
+    (":mat:obj:`thing`", "thing -> -"),
+    (":mat:folder:`multi`", "multi -> -"),
+    (":mat:namespace:`multi`", "multi -> -"),
+    (":any:`f`", "f -> -"),
+    # A role picks its own type among several.
+    (":mat:func:`thing`", "thing() -> #mat-thing.m | thing"),
+    (":mat:gadget:`thing`", "thing -> #mat-thing.toy | thing"),
+    # Nothing: text, silent without -n.
+    (":mat:func:`nothing`", "nothing() -> -"),
+    # ! makes no link.
+    (":mat:func:`!scale`", "scale() -> -"),
+    (":mat:func:`!~tools/scale.m`", "scale.m() -> -"),
+    (":mat:class:`!scale`", "scale -> -"),
+    (":mat:func:`!x <scale>`", "x <scale> -> -"),
+    (":mat:func:`bad-name.m`", "bad-name.m() -> #mat-bad-name.m | bad-name.m"),
+    (":mat:gadget:`gizmo`", "gizmo -> #mat-gizmo.toy | gizmo"),
+    (":mat:part:`gizmo/Lid`", "gizmo/Lid -> #mat-gizmo.toy/Lid | gizmo/Lid"),
+]
+
+# Roles after a directive that sets where the text stands.
+WHERE = [
+    (".. mat:currentfolder:: alpha", ":mat:func:`f`", "f() -> #mat-alpha/f.m | f"),
+    (
+        ".. mat:currentfolder:: alpha",
+        ":mat:func:`./f.m`",
+        "./f.m() -> #mat-alpha/f.m | f",
+    ),
+    (
+        ".. mat:currentfolder:: alpha",
+        ":mat:func:`../beta/f.m`",
+        "../beta/f.m() -> #mat-beta/f.m | f",
+    ),
+    (
+        ".. mat:currentfolder:: alpha",
+        ":mat:func:`~../beta/f.m`",
+        "f.m() -> #mat-beta/f.m | f",
+    ),
+    (
+        ".. mat:currentfolder:: alpha",
+        ":mat:func:`sub/deep.m`",
+        "sub/deep.m() -> #mat-alpha/sub/deep.m | deep",
+    ),
+    # CHF-20: :any: gets the current folder too.
+    (".. mat:currentfolder:: alpha", ":any:`f`", "f -> #mat-alpha/f.m | f"),
+    (".. mat:currentfolder:: c", ":mat:func:`g`", "g() -> -"),
+    (
+        ".. mat:namespace:: geom",
+        ":mat:class:`Circle`",
+        "Circle -> #mat-+geom/Circle.m | geom.Circle",
+    ),
+    (
+        ".. mat:namespace:: geom\n   :no-index:",
+        ":any:`Circle`",
+        "Circle -> #mat-+geom/Circle.m | geom.Circle",
+    ),
+    (".. mat:currentfolder:: None", ":mat:class:`Circle`", "Circle -> -"),
+    (
+        ".. mat:folder:: alpha\n   :no-index:",
+        ":mat:func:`f`",
+        "f() -> #mat-alpha/f.m | f",
+    ),
+]
+
+WHERE_PAGE = "".join(f"{directive}\n\n* {role}\n\n" for directive, role, _ in WHERE)
+
+
+def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
+    page = DESCRIBED + bullets(*(role for role, _ in ROLES)) + "\n" + WHERE_PAGE
+    app = build(make_app, tmp_path / "docs", page)
+    warnings = [line for line in warnings_of(app) if "index.rst" in line]
+    assert items(app) == [
+        "area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+        "r -> #mat-+geom/Circle.m.r | geom.Circle.r",
+        "geom.Circle.area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+        *(shown for _, shown in ROLES),
+        *(shown for _, _, shown in WHERE),
+    ]
+    assert warnings == [
+        "SRC/index.rst:71: WARNING: [sphinxcontrib-matlabdomain] '.area' is no "
+        "reference: a leading dot is not supported; write the MATLAB name, or a "
+        "path from the current folder that starts with ./ [mat.not_found]",
+        "SRC/index.rst:72: WARNING: 'any' reference target not found: .area [ref.any]",
+        "SRC/index.rst:73: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
+        "reference [mat.ambiguous]",
+        "SRC/index.rst:74: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
+        "several objects: thing.m, thing.toy; use a path reference [mat.ambiguous]",
+        # E2E-F7: the advice does not name the role that was written.
+        "SRC/index.rst:75: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
+        "several objects: x/+multi/, y/+multi/; use a path reference for one "
+        "folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
+        "whole namespace [mat.ambiguous]",
+        "SRC/index.rst:76: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
+        "several objects: x/+multi/, y/+multi/; use a path reference for one "
+        "folder, or document the namespace with mat:namespace or mat:autonamespace "
+        "[mat.ambiguous]",
+        "SRC/index.rst:77: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
+        "reference [mat.ambiguous]",
+        # E2E-F1: without chooser pages, a private file's name warns too.
+        "SRC/index.rst:115: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
+        "several objects: c/g.m, c/private/g.m; use a path reference "
+        "[mat.ambiguous]",
+    ]
+
+
+# --- Folders and namespaces -------------------------------------------------
+
+# Each directive, then what the text after it stands in, as the probe shows
+# it: "<folder> <namespace>".
+FOLDERS = [
+    (".. mat:folder:: .", ["mat-./ folder ./"], "./ None"),
+    (".. mat:folder:: tools", ["mat-tools/ folder tools/"], "tools/ None"),
+    # The only folder of a namespace is shown as the namespace.
+    (".. mat:folder:: +geom", ["mat-+geom/ namespace geom"], "+geom/ None"),
+    (".. mat:folder:: geom\n   :no-index:", ["- namespace geom"], "+geom/ None"),
+    (".. mat:namespace:: geom", ["mat-+geom namespace geom"], "None geom"),
+    # CHF-36: several folders describe nothing and change nothing.
+    (".. mat:folder:: multi", ["- multi"], "None geom"),
+    (".. mat:folder:: @Box", ["- @Box"], "@Box/ None"),
+    (".. mat:folder:: nowhere", ["mat-nowhere/ folder nowhere/"], "nowhere/ None"),
+    (
+        '.. mat:folder:: "two  sp"',
+        ["mat-two~20~20sp/ folder two  sp/"],
+        "two  sp/ None",
+    ),
+    ('.. mat:folder:: "bad', ['- "bad'], "two  sp/ None"),
+    ('.. mat:folder:: "x" y', ['- "x" y'], "two  sp/ None"),
+    (".. mat:folder:: ../x", ["- ../x"], "two  sp/ None"),
+    (".. mat:namespace:: nope", ["- nope"], "None None"),
+    (".. mat:currentfolder:: alpha", [], "alpha/ None"),
+    (".. mat:currentfolder:: multi", [], "multi/ None"),
+    (".. mat:currentfolder:: None", [], "None None"),
+    (
+        ".. mat:namespace:: multi\n   :synopsis: Two.",
+        ["mat-+multi namespace multi"],
+        "None multi",
+    ),
+    ('.. mat:currentfolder:: "bad', [], "None multi"),
+    (".. mat:currentfolder:: ./", [], "./ None"),
+    (".. mat:folder:: a/./b", ["- a/./b"], "./ None"),
+]
+
+
+def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
+    make_app, tmp_path
+):
+    page = "Title\n=====\n\n" + "".join(
+        f"{directive}\n\n.. probe::\n\n" for directive, _, _ in FOLDERS
+    )
+    app = build(make_app, tmp_path / "docs", page)
+    doctree = app.env.get_doctree("index")
+    shown = [
+        re.sub(
+            r"pid=\d+ same=True folder=(.*) namespace=(.*) class=None", r"\1 \2", text
+        )
+        for node in doctree.findall(nodes.paragraph)
+        if (text := node.astext()).startswith("pid=")
+    ]
+    assert signatures(app) == [line for _, lines, _ in FOLDERS for line in lines]
+    assert shown == [where for _, _, where in FOLDERS]
+    # CHF-37: a namespace and its only folder have entries of their own.
+    assert entries(app) == [
+        "./ (folder) -> mat-./",
+        "tools/ (folder) -> mat-tools/",
+        "+geom/ (folder) -> mat-+geom/",
+        "geom (namespace) -> mat-+geom",
+        "nowhere/ (folder) -> mat-nowhere/",
+        "two  sp/ (folder) -> mat-two~20~20sp/",
+        "multi (namespace) -> mat-+multi",
+    ]
+    no_folder = (
+        "is no folder of the project and cannot be the path of one; write a path "
+        'such as tools/ or "two  spaces/", or the MATLAB name of a namespace '
+        "[mat.directive]"
+    )
+    several = (
+        "'multi' matches several objects: x/+multi/, y/+multi/; use a path "
+        "reference for one folder, or mat:namespace, mat:autonamespace or "
+        ":mat:namespace: for the whole namespace [mat.ambiguous]"
+    )
+    prefix = "WARNING: [sphinxcontrib-matlabdomain]"
+    assert [line for line in warnings_of(app) if "index.rst" in line] == [
+        f"SRC/index.rst:25: {prefix} {several}",
+        f"SRC/index.rst:29: {prefix} @Box/ is a class folder; document its class "
+        "instead [mat.directive]",
+        f"SRC/index.rst:41: {prefix} '\"bad' {no_folder}",
+        f"SRC/index.rst:45: {prefix} '\"x\" y' {no_folder}",
+        f"SRC/index.rst:49: {prefix} '../x' {no_folder}",
+        f"SRC/index.rst:53: {prefix} 'nope' is not a namespace of the project; "
+        "write the MATLAB name of a namespace (a.b for +a/+b/) [mat.not_found]",
+        f"SRC/index.rst:61: {prefix} {several}",
+        f"SRC/index.rst:74: {prefix} '\"bad' {no_folder}",
+        f"SRC/index.rst:82: {prefix} 'a/./b' {no_folder}",
+    ]
+
+
+def test_a_signature_without_namespace_names_and_with_flags(make_app, tmp_path):
+    conf = (
+        "matlab_add_namespace_names = False\n"
+        "from sphinxcontrib.matlab import domain as d\n"
+        "class Flagged(d.ObjectDirective):\n"
+        "    flags = ('abstract', 'sealed')\n"
+        "AFTER.append(lambda app: app.add_directive_to_domain("
+        "'mat', 'class', Flagged, override=True))\n"
+    )
+    page = (
+        "Title\n=====\n\n.. mat:class:: geom.Circle\n   :sealed:\n   :abstract:\n\n"
+        ".. mat:method:: geom.Circle.area\n.. mat:class:: tools/Thing\n"
+    )
+    app = build(make_app, tmp_path / "docs", page, conf)
+    assert signatures(app) == [
+        "mat-+geom/Circle.m abstract sealed class Circle",
+        "mat-+geom/Circle.m.area area()",
+        "mat-tools/Thing class Thing",
+    ]
+
+
+# --- Help text, and where a description is written --------------------------
+
+
+def test_a_role_in_help_text_stands_in_the_folder_of_its_file(make_app, tmp_path):
+    page = (
+        "Title\n=====\n\n.. mat:function:: alpha/f.m\n.. mat:function:: beta/f.m\n\n"
+        ".. probe-help:: alpha/f.m\n\n   * :mat:func:`f`\n   * :any:`f`\n"
+        "   * :mat:func:`.f`\n\n   .. mat:function:: inhelp\n\n"
+        ".. probe-help:: c/private/g.m\n\n   * :mat:func:`f`\n"
+    )
+    app = build(make_app, tmp_path / "docs", page)
+    # CHF-22: a warning in help text names the file and the line in it.
+    assert [line for line in warnings_of(app) if ".f" in line] == [
+        "SRC/code/alpha/f.m:3: WARNING: [sphinxcontrib-matlabdomain] '.f' is no "
+        "reference: a leading dot is not supported; write the MATLAB name, or a "
+        "path from the current folder that starts with ./ [mat.not_found]"
+    ]
+    assert signatures(app)[2:] == ["mat-alpha/inhelp inhelp()"]
+    assert items(app) == [
+        "f() -> #mat-alpha/f.m | f",
+        "f -> #mat-alpha/f.m | f",
+        ".f() -> -",
+        "f() -> -",
+    ]
+
+
+def test_a_description_is_written_where_written_at_says(make_app, tmp_path):
+    files = {**PROJECT, "notes.md": "# Notes\n"}
+    source = tmp_path / "docs"
+    write(source, {}, files=files)
+    page = (
+        "Title\n=====\n\n.. mat:function:: tools/scale.m\n\n"
+        ".. probe-written:: page\n\n   .. mat:function:: tools/scale.m\n\n"
+        "   .. probe-written:: other.rst\n\n"
+        "      .. mat:function:: tools/scale.m\n\n"
+        "   .. probe-written:: code/notes.md\n\n"
+        "      .. mat:function:: tools/scale.m\n"
+    )
+    conf = "matlab_src_sidecar_suffixes = ['.md']"
+    app = build(make_app, source, page, conf)
+    duplicates = [line for line in warnings_of(app) if "duplicate" in line]
+    assert [line.partition(": WARNING")[0] for line in duplicates] == [
+        "SRC/code/notes.md:7",
+        "SRC/index.rst:7",
+        "SRC/index.rst:7",
+    ]
+
+
+def test_source_file_and_warning_at():
+    path = Path.cwd().resolve() / "alpha" / "f.m"
+    reference = ROOT.with_folder("alpha").with_file("f.m")
+    source = domain.help_source(path, reference)
+    assert source == f"{path.as_posix()}:docstring of alpha/f.m"
+    assert domain.source_file(source) == path
+    assert domain.source_file(str(path)) == path
+    assert domain.source_file("relative/f.m") is None
+    assert domain.source_file(None) is None
+    assert domain.source_file("") is None
+    assert domain.warning_at("x", "text", source, 3) == domain.ProjectWarning(
+        "x", "text", path, 3
+    )
+    assert domain.warning_at("x", "text", None, None).path is None
+
+
+# --- Stable addresses and chooser pages ---------------------------------------
+
+BUILDERS = [
+    ("html", "", True),
+    ("dirhtml", "", True),
+    ("singlehtml", "", False),
+    ("htmlhelp", "", False),
+    ("qthelp", "", False),
+    ("applehelp", "applehelp_bundle_id = 'x'", False),
+    ("devhelp", "", False),
+    ("epub", "", False),
+    ("latex", "", False),
+    ("html", "matlab_stable_urls = False", False),
+    ("html", "html_file_suffix = '.htm'", True),
+    ("html", f"html_file_suffix = '.{'a' * 19}'", True),
+    ("html", f"html_file_suffix = '.{'a' * 20}'", False),
+    ("html", "html_file_suffix = '.x/html'", False),
+    ("html", "html_file_suffix = '.x:html'", False),
+    ("html", "html_file_suffix = '.html.'", False),
+    ("html", "html_link_suffix = '.x/y:z.'", True),
+]
+
+
+@pytest.mark.parametrize(("builder", "conf", "writes"), BUILDERS)
+def test_only_html_and_dirhtml_write_stable_addresses(
+    make_app, tmp_path, builder, conf, writes
+):
+    write(tmp_path / "docs", {"index": "Title\n=====\n"}, conf)
+    app = make_app(builder, srcdir=tmp_path / "docs")
+    assert domain.writes_stable_addresses(app.builder) is writes
+
+
+class _MyHtml(StandaloneHTMLBuilder):
+    name = "myhtml"
+
+
+def test_a_subclass_of_the_html_builder_writes_no_stable_addresses(make_app, tmp_path):
+    write(tmp_path / "docs", {"index": "Title\n=====\n"})
+    app = make_app("html", srcdir=tmp_path / "docs")
+    assert domain.writes_stable_addresses(app.builder)
+    assert not domain.writes_stable_addresses(_MyHtml(app, app.env))
+
+
+CHOOSER = """\
+Title
+=====
+
+.. mat:function:: alpha/f.m
+.. mat:function:: beta/f.m
+.. mat:function:: c/g.m
+.. mat:function:: c/private/g.m
+
+* :mat:func:`f`
+* :any:`f`
+
+.. mat:currentfolder:: c
+
+* :mat:func:`g`
+"""
+
+
+@pytest.mark.parametrize(
+    ("builder", "conf", "uri"),
+    [
+        ("html", "", "mat/name/f.html"),
+        ("dirhtml", "", "mat/name/f.html"),
+        ("html", "html_file_suffix = '.htm'", "mat/name/f.htm"),
+        ("html", "html_link_suffix = ''", "mat/name/f"),
+    ],
+)
+def test_a_shared_name_links_to_its_chooser_page(
+    make_app, tmp_path, builder, conf, uri
+):
+    conf = f"matlab_link_shadowed_files_to_chooser_pages = True\n{conf}"
+    pages = {"index": CHOOSER, "sub/page": "Sub\n===\n\n* :mat:func:`f`\n"}
+    (tmp_path / "docs" / "sub").mkdir(parents=True)
+    app = build(make_app, tmp_path / "docs", pages, conf, builder)
+    # E2E-F1: a name without a chooser page warns.
+    assert [line for line in warnings_of(app) if "ambiguous" in line] == [
+        "SRC/index.rst:14: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several "
+        "objects: c/g.m, c/private/g.m; use a path reference [mat.ambiguous]",
+    ]
+    assert items(app) == [f"f() -> {uri} | ", f"f -> {uri} | ", "g() -> -"]
+    up = "../../" if builder == "dirhtml" else "../"
+    assert items(app, "sub/page") == [f"f() -> {up}{uri} | "]
+
+
+def test_a_build_without_chooser_pages_keeps_a_shared_name_as_text(make_app, tmp_path):
+    conf = "matlab_link_shadowed_files_to_chooser_pages = True"
+    app = build(make_app, tmp_path / "docs", CHOOSER, conf, "singlehtml")
+    assert [line for line in warnings_of(app) if "ambiguous" in line] == []
+    assert items(app) == ["f() -> -", "f -> -", "g() -> -"]
+
+
+def described(text: str, name: str | None, object_type: str = "function") -> Described:
+    """Return a description of a reference text on the page ``index``."""
+    reference = ROOT
+    parts = text.split("/")
+    for folder in parts[:-1]:
+        reference = reference.with_folder(folder)
+    if parts[-1]:
+        reference = reference.with_file(parts[-1])
+    return Described(reference, name, object_type, "index", "a", Path("/i.rst"))
+
+
+def test_name_objects_gives_the_names_of_chooser_pages():
+    records = PageRecords()
+    for description in [
+        described("beta/f.m", "f"),
+        described("alpha/f.m", "f"),
+        described("c/private/g.m", "g"),
+        described("c/g.m", "g"),
+        described("x/+multi/", "multi", FOLDER.name),
+        described("y/+multi/", "multi", FOLDER.name),
+        described("x/+two/", "two", FOLDER.name),
+        described("y/+two/", "two", FOLDER.name),
+        Described(
+            PathReference(("+two",), namespace=True),
+            "two",
+            NAMESPACE.name,
+            "index",
+            "b",
+            Path("/i.rst"),
+        ),
+        described("tools/written", None),
+    ]:
+        records.note_described(description)
+    found = {
+        name: [str(chosen.reference) for chosen in objects]
+        for name, objects in domain.name_objects(records).items()
+    }
+    assert found == {
+        "f": ["alpha/f.m", "beta/f.m"],
+        "g": ["c/g.m"],
+        "multi": ["x/+multi/", "y/+multi/"],
+        "two": ["+two"],
+    }
+
+
+# --- Under -n ---------------------------------------------------------------
+
+
+def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
+    page = (
+        "Title\n=====\n\n.. mat:function:: thing.m\n\n"
+        "   :param a: A.\n   :type a: double\n\n"
+        + bullets(
+            ":mat:func:`excluded/hidden.m`",
+            ':mat:func:`"excluded/hidden.m"`',
+            ":mat:func:`excluded/nothere.m`",
+            ":mat:meth:`excluded/hidden.m.x`",
+            ":mat:func:`../hidden.m`",
+            ":mat:func:`nothing`",
+        )
+    )
+    app = build(make_app, tmp_path / "docs", page, confoverrides={"nitpicky": True})
+    prefix = "WARNING: [sphinxcontrib-matlabdomain]"
+    left_out = (
+        "names excluded/hidden.m, which matlab_src_include_patterns and "
+        "matlab_src_exclude_patterns leave out of the project [mat.not_found]"
+    )
+    assert [line for line in warnings_of(app) if "index.rst" in line] == [
+        f"SRC/index.rst:9: {prefix} 'excluded/hidden.m' {left_out}",
+        f"SRC/index.rst:10: {prefix} 'excluded/hidden.m' {left_out}",
+        "SRC/index.rst:11: WARNING: mat:func reference target not found: "
+        "excluded/nothere.m [ref.func]",
+        "SRC/index.rst:12: WARNING: mat:meth reference target not found: "
+        "excluded/hidden.m.x [ref.meth]",
+        "SRC/index.rst:13: WARNING: mat:func reference target not found: "
+        "../hidden.m [ref.func]",
+        "SRC/index.rst:14: WARNING: mat:func reference target not found: nothing "
+        "[ref.func]",
+    ]
+
+
+def test_excluded_target_leaves_other_nodes_to_sphinx(make_app, tmp_path):
+    app = build(make_app, tmp_path / "docs", "Title\n=====\n")
+    node = addnodes.pending_xref(
+        "", refdomain="py", reftype="func", reftarget="excluded/hidden.m"
+    )
+    assert domain.excluded_target(app, None, node) is None
+    node["refdomain"] = "mat"
+    stage = app.env.domains["mat"].stage
+    settings = stage.project.settings
+    project = domain.Project(
+        stage.project.file_types,
+        type(settings)(**{**settings.__dict__, "root": None}),
+        stage.project.index,
+        stage.project.objects,
+        stage.project.records,
+    )
+    app.env.domains["mat"].stage = type(stage)(project, stage.changes)
+    assert domain.excluded_target(app, None, node) is None
+
+
+# --- Sidecar docs, the folder index and the inventory --------------------------
+
+SIDECAR_PAGE = """\
+Title
+=====
+
+.. probe-sidecar:: docs/intro.md
+   :title: Intro
+
+.. mat:folder:: tools
+   :synopsis: Tools.
+   :platform: Linux
+   :deprecated:
+.. mat:folder:: +geom
+.. mat:folder:: x/+multi
+.. mat:namespace:: multi
+.. mat:function:: tools/scale.m
+
+* :mat:sidecar:`docs/intro.md`
+* :mat:sidecar:`Read <docs/intro.md>`
+* :mat:sidecar:`"docs/intro.md"`
+* :mat:sidecar:`docs/nothing.md`
+* :mat:obj:`docs/intro.md`
+"""
+
+OTHER_PAGE = """\
+Other
+=====
+
+.. mat:folder:: alpha
+
+* :mat:sidecar:`docs/intro.md`
+"""
+
+
+def test_the_sidecar_role_links_the_described_sidecar_doc(make_app, tmp_path):
+    pages = {"index": SIDECAR_PAGE, "other": OTHER_PAGE}
+    app = build(make_app, tmp_path / "docs", pages)
+    assert items(app) == [
+        "Intro -> #section-intro-md | ",
+        "Read -> #section-intro-md | ",
+        "Intro -> #section-intro-md | ",
+        "docs/nothing.md -> -",
+        "docs/intro.md -> -",
+    ]
+    assert items(app, "other") == ["Intro -> index.html | "]
+    # CHF-17: the text is inline, with or without an explicit text.
+    doctree = resolved(app, "other")
+    inline = next(iter(doctree.findall(nodes.reference)))[0]
+    assert isinstance(inline, nodes.inline)
+    mat = app.env.domains["mat"]
+    node = addnodes.pending_xref(
+        "",
+        refdomain="mat",
+        reftype="sidecar",
+        reftarget="docs/intro.md",
+        reftargetid="part",
+        refexplicit=True,
+    )
+    contnode = nodes.literal("Text", "Text", classes=["xref"])
+    app.env.metadata["index"]["myst_slugs"] = {"part": (3, "part-id", "Part")}
+    made = mat.resolve_xref(
+        app.env, "other", app.builder, "sidecar", "docs/intro.md", node, contnode
+    )
+    assert made is not None
+    assert (made["refuri"], made.astext()) == ("index.html#part-id", "Text")
+    assert isinstance(made[0], nodes.inline)
+    node["reftargetid"] = "kept"
+    made = mat.resolve_xref(
+        app.env, "other", app.builder, "sidecar", "docs/intro.md", node, contnode
+    )
+    assert made is not None and made["refuri"] == "index.html#kept"
+
+
+def test_the_folder_index_and_the_inventory(make_app, tmp_path):
+    pages = {"index": SIDECAR_PAGE, "other": OTHER_PAGE}
+    app = build(make_app, tmp_path / "docs", pages)
+    mat = app.env.domains["mat"]
+    assert list(mat.get_objects()) == [
+        ("+geom/", "geom", "folder", "index", "mat-+geom/", 0),
+        ("+multi", "multi", "namespace", "index", "mat-+multi", 0),
+        ("alpha/", "alpha/", "folder", "other", "mat-alpha/", 0),
+        ("tools/", "tools/", "folder", "index", "mat-tools/", 0),
+        ("tools/scale.m", "scale", "function", "index", "mat-tools/scale.m", 1),
+        ("x/+multi/", "x/+multi/", "folder", "index", "mat-x/+multi/", 0),
+    ]
+    index = mat.indices[0](mat)
+    content, collapse = index.generate()
+    assert collapse is False
+    rows = [
+        (
+            letter,
+            [
+                (row.name, row.docname, row.extra, row.qualifier, row.descr)
+                for row in letter_rows
+            ],
+        )
+        for letter, letter_rows in content
+    ]
+    assert rows == [
+        ("a", [("alpha/", "other", "", "", "")]),
+        ("g", [("geom", "index", "", "", "")]),
+        ("m", [("multi", "index", "", "", "")]),
+        ("t", [("tools/", "index", "Linux", "Deprecated", "Tools.")]),
+        ("x", [("x/+multi/", "index", "", "", "")]),
+    ]
+    other, _ = index.generate(["other"])
+    assert [row.name for _, rows in other for row in rows] == ["alpha/"]
+
+
+# --- Reading and writing again --------------------------------------------------
+
+
+def read_pages(app) -> list[str]:
+    """Collect the pages each build of ``app`` reads."""
+    pages: list[str] = []
+    app.connect("env-before-read-docs", lambda _a, _e, names: pages.extend(names))
+    return pages
+
+
+def test_a_build_reads_again_only_the_pages_whose_files_changed(make_app, tmp_path):
+    source = tmp_path / "docs"
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   rendered\n   looks\n   plain\n",
+        "rendered": "Rendered\n========\n\n.. probe-rendered:: alpha/f.m\n",
+        "looks": "Looks\n=====\n\n.. mat:function:: newfile\n",
+        "plain": "Plain\n=====\n\n* :mat:func:`scale`\n",
+    }
+    first = build(make_app, source, pages)
+    first.cleanup()
+    rendered = (
+        "SRC/code/alpha/f.m:1: WARNING: [sphinxcontrib-matlabdomain] alpha/f.m was "
+        "rendered [mat.probe]"
+    )
+    assert rendered in warnings_of(first)
+    # The stamp of a rendered file changes: that page alone is read again.
+    (source / "code/alpha/f.m").write_text(
+        "function f\n% Changed.\nend\n", encoding="utf-8"
+    )
+    second = make_app("html", srcdir=source)
+    read = read_pages(second)
+    second.build()
+    second.cleanup()
+    assert sorted(read) == ["rendered"]
+    # A file is added: the page that looked a name up is read again.
+    (source / "code/newfile.m").write_text(
+        FUNCTION.format(name="newfile"), encoding="utf-8"
+    )
+    third = make_app("html", srcdir=source)
+    read = read_pages(third)
+    third.build()
+    third.cleanup()
+    assert sorted(read) == ["looks"]
+    assert signatures(third, "looks") == ["mat-newfile.m newfile()"]
+    # Nothing changed: nothing is read, and the warnings come again, once.
+    fourth = make_app("html", srcdir=source)
+    read = read_pages(fourth)
+    fourth.build()
+    assert read == []
+    assert warnings_of(fourth).count(rendered) == 1
+
+
+def test_the_index_is_kept_and_a_build_that_writes_nothing_saves_nothing(
+    make_app, tmp_path
+):
+    """Finding 7 of the agent review of #380: three builds with a counting type."""
+    conf = (
+        "from toy_file_type import CountingToy\n"
+        "FILE_TYPES = FileTypes([MFileType(), CountingToy()])\n"
+    )
+    source = tmp_path / "docs"
+    page = "Title\n=====\n\n.. mat:gadget:: gizmo\n\n   .. mat:part:: Lid\n"
+    from toy_file_type import CountingToy
+
+    CountingToy.classified.clear()
+    first = build(make_app, source, page, conf)
+    first.cleanup()
+    assert sorted(CountingToy.classified) == ["gizmo.toy", "thing.toy"]
+    pickle = source / "_build" / "doctrees" / "environment.pickle"
+    saved = pickle.stat().st_mtime_ns
+    # A file that no page renders changes: classified again, no page read or
+    # written, and Sphinx saves no environment.
+    CountingToy.classified.clear()
+    (source / "code/thing.toy").write_text("gadget\n- Handle\n", encoding="utf-8")
+    second = make_app("html", srcdir=source)
+    read = read_pages(second)
+    written: list[str] = []
+    second.connect("html-page-context", lambda _a, name, *_: written.append(name))
+    second.build()
+    second.cleanup()
+    pages = [name for name in written if name in second.env.found_docs]
+    assert (CountingToy.classified, read, pages) == (["thing.toy"], [], [])
+    assert pickle.stat().st_mtime_ns == saved
+    # The next build compares with the index of the first: classified again.
+    CountingToy.classified.clear()
+    third = make_app("html", srcdir=source)
+    third.build()
+    assert CountingToy.classified == ["thing.toy"]
+    clean = build(make_app, tmp_path / "clean", page, conf)
+    assert signatures(third) == signatures(clean)
+    assert items(third) == items(clean)
+
+
+def test_an_environment_of_another_data_version_is_read_anew(
+    make_app, tmp_path, monkeypatch
+):
+    source = tmp_path / "docs"
+    first = build(make_app, source, "Title\n=====\n\n.. mat:function:: scale\n")
+    first.cleanup()
+    monkeypatch.setattr(domain, "DATA_VERSION", domain.DATA_VERSION + 1)
+    again = make_app("html", srcdir=source)
+    read = read_pages(again)
+    again.build()
+    assert read == ["index"]
+    assert "data of 'MATLAB' domain out of date" in again.status.getvalue()
+
+
+PARALLEL_PAGES = {
+    "index": "Title\n=====\n\n.. toctree::\n\n"
+    + "".join(f"   p{n}\n" for n in range(8)),
+    **{
+        f"p{n}": (
+            f"Page {n}\n======\n\n.. probe::\n\n.. probe-rendered:: alpha/f.m\n\n"
+            ".. mat:function:: tools/scale.m\n\n* :mat:func:`scale`\n"
+        )
+        for n in range(8)
+    },
+}
+
+
+def test_a_parallel_build_gives_what_a_serial_build_gives(make_app, tmp_path):
+    if sys.platform != "win32":
+        # Sphinx reads -j serially on Windows; elsewhere the workers run.
+        assert parallel_available
+    serial = build(make_app, tmp_path / "serial", PARALLEL_PAGES)
+    serial.cleanup()
+    parallel = build(make_app, tmp_path / "parallel", PARALLEL_PAGES, parallel=2)
+    probes = [
+        node.astext()
+        for page in PARALLEL_PAGES
+        for node in parallel.env.get_doctree(page).findall(nodes.paragraph)
+        if node.astext().startswith("pid=")
+    ]
+    assert len(probes) == 8
+    assert all(" same=True " in probe for probe in probes)
+    if parallel_available:
+        assert all(f"pid={os.getpid()} " not in probe for probe in probes)
+
+    def kept(app):
+        return [line.replace("parallel", "serial") for line in warnings_of(app)]
+
+    assert kept(parallel) == kept(serial)
+    assert sum("duplicate" in line for line in kept(parallel)) == 7
+
+    def chosen(app):
+        records = app.env.domaindata["mat"]["records"]
+        return [
+            (str(described.reference), described.page, described.line)
+            for described in records.described_objects()
+        ]
+
+    assert chosen(parallel) == chosen(serial) == [("tools/scale.m", "p7", 8)]
+    assert items(parallel, "p3") == items(serial, "p3")
+
+
+# --- What the modules above call ------------------------------------------------
+
+
+def test_lookup_of_and_any_with_what_the_pages_do_not_describe(make_app, tmp_path):
+    app = build(
+        make_app, tmp_path / "docs", "Title\n=====\n\n.. mat:function:: alpha/f.m\n"
+    )
+    mat = app.env.domains["mat"]
+    node = addnodes.pending_xref("", refdomain="", reftype="any", reftarget="~nothing")
+    lookup = domain.lookup_of(app.env, node)
+    assert (lookup.text, lookup.context.role, lookup.context.accepts) == (
+        "nothing",
+        None,
+        None,
+    )
+    contnode = nodes.literal("x", "x")
+    assert (
+        mat.resolve_any_xref(app.env, "index", app.builder, "x", node, contnode) == []
+    )
+    # A stored type that no file type of the build has: found by :mat:obj:.
+    mat.records.note_described(described("beta/f.m", "f", "gone"))
+    mat.forget()
+    node["reftarget"] = "beta/f.m"
+    [(role, made)] = mat.resolve_any_xref(
+        app.env, "index", app.builder, "x", node, contnode
+    )
+    assert (role, made["refid"]) == ("mat:obj", "a")

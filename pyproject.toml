@@ -125,7 +125,7 @@ layers = [
     "(class_documenters) | (filetype_pages)",
     "(documenters) | (sidecars)",
     "(embedded)",
-    "(domain)",
+    "domain",
     "page_records | (help_text) | config",
     "objects",
     "index | file_type_list",
