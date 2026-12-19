@@ -2,11 +2,10 @@
 
 For each value its name, default, types, what a change rebuilds, the runs
 that use it and a check of the value alone. The table is made of the core's
-rows, the rows of the tools' values and the rows the file types bring, so a
-build and ``scmd`` know the same names and check them the same way. The
-module also holds the names that 1.0 removed, and it turns a checked config
-into the `ProjectSettings` that the index stage, the page code and the tools
-read.
+rows and the rows the file types bring, so a build and ``scmd`` know the same
+names and check them the same way. The module also holds the names that 1.0
+removed, and it turns a checked config into the `ProjectSettings` that the
+index stage, the page code and the tools read.
 
 It hides which run uses which value, the order of the checks, the wording of
 every config error, and what Sphinx's own type check already reports.
@@ -431,8 +430,8 @@ def table(file_types: FileTypes) -> Table:
     Returns
     -------
     Table
-        The core's rows, then the tools' rows, then one row for each setting
-        of the file types, in that order.
+        The core's rows, then one row for each setting of the file types, in
+        that order.
 
     Raises
     ------
