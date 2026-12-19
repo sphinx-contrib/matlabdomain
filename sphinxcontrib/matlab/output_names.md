@@ -44,7 +44,7 @@ It takes a parsed `naming.PathReference` and splits no text. It reads the fields
 4. A folder whose name starts with `_` gets that `_` escaped: `_util/` is `~5Futil/`. A page keeps it.
 5. A folder named exactly like the file of a sibling page gets its last `.` escaped: beside the page `guide-md`, the folder `guide-md.rst/` is `guide-md~2Erst/`.
 6. Siblings whose file-system names (a folder's name, a page's file) are equal in lower case (`str.lower`), to each other or to the file of the folder's own page, each get every upper-case ASCII letter escaped: `Utils/` and `utils/` are `~55tils/` and `utils/`.
-7. A sibling that still equals the file of the folder's own page in lower case gets its first character escaped: `index` is `~69ndex`.
+7. A sibling that still equals, in lower case, the file of the folder's own page or of a split page of it (the own page's name, `-` and a number: `index-2`) gets its first character escaped: `index` is `~69ndex`, and a folder `index-2.rst/` is `~69ndex-2.rst/`, because the second page of its folder's own page is `index-2.rst`.
 
 ### API pages
 
@@ -74,7 +74,7 @@ The names of pages that mirror the folder tree, for folder grouping and for one 
 - A folder `a/+p/` is `a/+p/index`. A file `a/+p/Cls.m` is `a/+p/Cls.m`.
 - A **sidecar doc** `a/guide.md` is the page `a/guide-md`: its `stem`, `-`, and its `extension` without the dot, so the name keeps no suffix that a toctree would drop. That name is its last segment.
 - An output folder's own page is `index`; at the top it is `tocfile`.
-- The root folder `./` is `root`, or `~72oot` when `tocfile` is `root` in any letter case. It takes no part in the sibling rules.
+- The root folder `./` is `root`, or `~72oot` when `tocfile` in lower case is `root`, or `root`, `-` and a number (`root-2`): the root folder's pages are `root`, `root-2` and on, and the root page keeps the name the user chose. It takes no part in the sibling rules.
 - `collisions`: one entry for each group that rule 5 or 6 changed, sorted. `folder` is the output folder, `""` at the top. `names` are the group's names as they are in the project, sorted, a folder's with `/` at its end.
 
 ```python
@@ -86,7 +86,7 @@ def namespace_page_names(
 ) -> dict[str | None, str]: ...
 ```
 
-The names of the pages of namespace grouping, all at the top of the output folder. `None` is the **global namespace**; its page is `global`, which no namespace can be called. A **namespace** `a.b` is that name escaped as one segment: `a.b`. Then, in this order: names that are equal in lower case each get every upper-case ASCII letter escaped; a name that in lower case is `tocfile` in lower case, or is in `taken`, gets its first character escaped. `taken` holds the lower-case names of other pages at the top, the pages of single files. With `tocfile = "global"`, the global namespace's page is `~67lobal`.
+The names of the pages of namespace grouping, all at the top of the output folder. `None` is the **global namespace**; its page is `global`, which no namespace can be called. A **namespace** `a.b` is that name escaped as one segment: `a.b`. Then, in this order: names that are equal in lower case each get every upper-case ASCII letter escaped; a name gets its first character escaped when, in lower case, `tocfile` is the name or the name, `-` and a number, or the name is in `taken`. `taken` holds the lower-case names of other pages at the top, the pages of single files. With `tocfile = "global"`, the global namespace's page is `~67lobal`; with `tocfile = "global-2"` it is `~67lobal` too, so the pages of a split global namespace are `~67lobal` and `~67lobal-2`, and `global-2` is the root page alone. The rule does not look at the page size, so a name stays the same when a namespace grows to a second page.
 
 ```python
 def ranged_page_name(name: str, number: int) -> str: ...
@@ -169,4 +169,4 @@ This module raises no exception of its own and gives no warning. `ranged_page_na
 | CH-APIDOC-02                 | Folder grouping: pages that mirror the folder tree, `donn~C3~A9es/index`, `my~20folder/index`, the root folder's `root`; one page per file, `my~20folder/nm_spaced.m`. | As pinned.                                                                                                                                                                                                                     |
 | CH-APIDOC-05                 | Split pages `global-2` to `global-4`; with `tocfile = "global"` the global namespace's page is `~67lobal`.                                                             | As pinned.                                                                                                                                                                                                                     |
 
-No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page, a member key with `/`, or `taken`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants.
+No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. The table rows for finding 3 of the agent review of #380: `tocfile` `global-2` and `GLOBAL-2` give the global namespace `~67lobal`, `root-2` gives the root folder `~72oot`, `api-2` changes nothing, and a folder `index-2.rst/` is `~69ndex-2.rst/`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants.

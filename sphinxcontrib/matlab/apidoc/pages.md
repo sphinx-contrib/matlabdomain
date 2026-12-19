@@ -179,7 +179,7 @@ A variable may be added; none is renamed or removed. `sidecar_section` is new ag
 - `build_pages` reads no file, gives nothing to a logger and keep nothing between calls. The same index, file types and options give an equal result.
 - The module names no object type, no file type and no extension. Every word it shows for an object type is a field of `ObjectType`; its own words are `Global` and `API reference`.
 - Every `directive` is `mat:auto` and the name of the file's object type, and every `ref` is the text of a reference of the index.
-- No two pages have one name. Every name comes from `output_names`, which gets all references of a call at once.
+- No two pages have one name, in any letter case, also when `tocfile` is a group's name, `-` and a number (`global-2`, `root-2`). Every name comes from `output_names`, which gets all references of a call at once and escapes a group's name that the root page or a split page would share.
 - Every listed file is on exactly one namespace or folder page, and with `separate` has exactly one page of its own. Every sidecar doc is on exactly one page, as an item or as a README.
 - No method file, no file without a classification and no file that is not `listed` is on a page. Without `options.private`, no file below a private folder is.
 - Two files with one stem in one folder are both listed (FT1-R10): files are told apart by path reference.
