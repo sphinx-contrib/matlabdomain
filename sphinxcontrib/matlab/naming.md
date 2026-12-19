@@ -308,6 +308,7 @@ def anchor(reference: PathReference) -> str: ...
 ## Invariants
 
 - Every function gives the same result for the same arguments. The module reads no file, no environment and no clock, and holds only constants.
+- The rule of `anchor`, with `ANCHOR_PREFIX`, cannot change after 1.0.0. A link with a fragment, `api/util.html#mat-util/scale.m`, is published as a stable address is, and the script finds its object through `mat/refs.js` by the anchor, so a changed rule would break such links without a warning; a change needs a major release, as for the rules of a stable address in output_names.md.
 - Every dataclass is frozen, hashable, picklable and compares by value.
 - The module names no file type and holds no extension.
 - Nothing here is recursive.
