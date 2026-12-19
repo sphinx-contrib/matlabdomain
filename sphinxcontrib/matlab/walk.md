@@ -10,7 +10,7 @@ It hides the file system from the modules above: links, link cycles, folders and
 
 Layer 5.
 
-- Imports: `filetype`, `model`, `naming`; also only the standard library (`os`, `stat`, `re`, `unicodedata`, `pathlib`, `dataclasses`).
+- Imports: `filetype`, `model`, `naming`, `owned_files` (`is_link`); also only the standard library (`os`, `stat`, `re`, `unicodedata`, `pathlib`, `dataclasses`).
 - Imports no Sphinx and no docutils.
 - Called by: `index` (`walk`), `sidecars` (`walk` at `config-inited`, `is_within`), `config` (`ProjectSettings`, `normalize_pattern`, `Selection`, the constants), `apidoc.command` (the type `ProjectSettings`), `quickstart.command` (`ProjectSettings`, `walk`, `normalize_pattern`, `split_patterns`), and `api_check.builder` (`normalize_pattern`, `split_patterns`, `Selection`).
 - Calls at run time: nothing it does not import. Of a `FileTypes` it uses `extensions()` and `for_file()` only, which read the declared extensions.
@@ -134,7 +134,7 @@ The entries of a folder are taken sorted by name, by code point, files and folde
 3. A folder.
    - Left out without a warning: its name starts with `.`; it is `_build` in `source_folder`; `Selection.walks` is false for it.
    - Named like a file: its name, in lower case, ends with an extension of the file types or with one of `SIDECAR_SUFFIXES`, after at least one character. `mat.folder_name`; left out.
-   - A link (a symbolic link or a Windows junction) whose real path is outside the real path of the root: `mat.outside_root`; left out. One whose real path is its own folder or a folder above it on the walk: `mat.link_cycle`; left out. Any other link is followed, and what it holds is in the project under the link's name.
+   - A link (a symbolic link or a Windows junction, as `owned_files.is_link` tells) whose real path is outside the real path of the root: `mat.outside_root`; left out. One whose real path is its own folder or a folder above it on the walk: `mat.link_cycle`; left out. Any other link is followed, and what it holds is in the project under the link's name.
    - A name that differs from an earlier name of the same folder only by Unicode form: one warning; left out.
    - When it is entered: a folder that cannot be listed gets one warning and stays in `folders`, `unreadable`. A Sphinx output folder is left out whole, without a warning.
 4. A project file: a file whose name `file_types.for_file` takes. It is taken when `Selection.includes` is true, it is no link that leaves the root (`mat.outside_root`) and no earlier name has its reference (one warning).
