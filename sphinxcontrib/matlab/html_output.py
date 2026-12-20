@@ -43,6 +43,7 @@ from sphinxcontrib.matlab import (
     package_version,
     reporting,
 )
+from sphinxcontrib.matlab.naming import PathReference
 from sphinxcontrib.matlab.page_records import Described, Output
 
 MARKER = owned_files.Marker("sphinxcontrib-matlabdomain stable address", anywhere=True)
@@ -61,7 +62,7 @@ _PROBE = f"{_FOLDER}/name/x"
 _FRAGMENT_SAFE = "/+-._~:@!$()*,="
 _REF_PREFIX = f"{_FOLDER}/ref/"
 _HOME = "sphinxcontrib-matlabdomain-home"
-_PERMALINK = re.compile(r'(<a class="headerlink" href=")#(mat-[^"]*)(")')
+_HEADERLINK = re.compile(r'(<a class="headerlink" href=")#(mat-[^"]*)(")')
 # A line of the inventory: name, domain and type, priority, address, shown name.
 _ITEM = re.compile(r"(.+?) mat:(\S+) (-?\d+) (\S+) (.*)")
 _STYLE = (
@@ -204,7 +205,8 @@ class _Plan:
     suffix: str
     link_suffix: str
     themed: bool
-    permalinks: dict[str, str]
+    headerlinks: dict[str, str]
+    anchor_pages: dict[str, str]
     files: dict[str, str]
     choosers: tuple[_Chooser, ...]
     state: str
@@ -303,40 +305,69 @@ def _themed(builder: StandaloneHTMLBuilder) -> bool:
     )
 
 
-def _make_plan(builder: Builder, env: BuildEnvironment) -> _Plan:
-    """Work out the addresses and the files of a build with stable addresses."""
-    html_builder = _html_builder(builder)
-    suffix = html_builder.out_suffix
-    link_suffix = html_builder.link_suffix
+@dataclass(frozen=True)
+class _Addresses:
+    """The addresses of the described objects as the page records hold them."""
+
+    addressed: tuple[Described, ...]
+    shown: dict[str, str]
+    refs: dict[PathReference, str]
+    names: dict[str, tuple[Described, ...]]
+    by_name: dict[str, str]
+
+    def headerlink(self, described: Described) -> str:
+        """Return the address the "¶" link of an addressed object leads to."""
+        alone = self.names.get(described.matlab_name or "", ())
+        if len(alone) == 1 and alone[0].reference == described.reference:
+            return self.by_name[cast(str, described.matlab_name)]
+        return self.refs[described.reference]
+
+
+def _addresses(builder: Builder, env: BuildEnvironment) -> _Addresses:
+    """Work out the addresses from the page records as they are now."""
+    suffix = _html_builder(builder).out_suffix
     records = domain.of(env).records
-    chosen = {
-        str(described.reference): described for described in records.described_objects()
-    }
+    chosen = {str(item.reference): item for item in records.described_objects()}
     shown = {entry[0]: entry[1] for entry in env.get_domain("mat").get_objects()}
-    addressed = [chosen[reference] for reference in sorted(shown)]
+    addressed = tuple(chosen[reference] for reference in sorted(shown))
     refs = output_names.ref_addresses(
         (described.reference for described in addressed), suffix=suffix
     )
     names = domain.name_objects(records)
     by_name = output_names.name_addresses(names, suffix=suffix)
+    return _Addresses(addressed, shown, refs, names, by_name)
+
+
+def _headerlinks(builder: Builder, found: _Addresses) -> dict[str, str]:
+    """Return the URL of the "¶" link of each addressed object, by anchor."""
+    link_suffix = _html_builder(builder).link_suffix
+    return {
+        item.anchor: output_names.address_uri(
+            found.headerlink(item), link_suffix=link_suffix
+        )
+        for item in found.addressed
+    }
+
+
+def _make_plan(builder: Builder, env: BuildEnvironment) -> _Plan:
+    """Work out the addresses and the files of a build with stable addresses."""
+    html_builder = _html_builder(builder)
+    suffix = html_builder.out_suffix
+    link_suffix = html_builder.link_suffix
+    found = _addresses(builder, env)
+    shown, refs, names, by_name = found.shown, found.refs, found.names, found.by_name
 
     def uri(address: str) -> str:
         return output_names.address_uri(address, link_suffix=link_suffix)
 
     files: dict[str, str] = {}
-    permalinks: dict[str, str] = {}
     script: dict[str, str] = {}
     ref_uris: dict[str, tuple[str, str]] = {}
-    for described in addressed:
+    for described in found.addressed:
         reference = str(described.reference)
         address = refs[described.reference]
         files[address + suffix] = _redirect(
             shown[reference], _target(builder, uri(address), described)
-        )
-        alone = names.get(described.matlab_name or "", ())
-        own = len(alone) == 1 and alone[0].reference == described.reference
-        permalinks[described.anchor] = (
-            by_name[cast(str, described.matlab_name)] if own else address
         )
         key = described.anchor.removeprefix(naming.ANCHOR_PREFIX)
         value = address.removeprefix(_REF_PREFIX)
@@ -395,7 +426,8 @@ def _make_plan(builder: Builder, env: BuildEnvironment) -> _Plan:
         suffix=suffix,
         link_suffix=link_suffix,
         themed=themed,
-        permalinks={anchor: uri(address) for anchor, address in permalinks.items()},
+        headerlinks=_headerlinks(builder, found),
+        anchor_pages={item.anchor: item.page for item in found.addressed},
         files=files,
         choosers=tuple(choosers),
         state=json.dumps(state, indent=1, sort_keys=True) + "\n",
@@ -411,16 +443,27 @@ def _path(outdir: Path, relative: str) -> Path:
     return outdir.joinpath(*relative.split("/"))
 
 
-def _link_on_the_way(outdir: Path, relative: str) -> Path | None:
-    """Return the first link from below ``outdir`` to the path, by lstat."""
+def _on_the_way(outdir: Path, relative: str) -> Path | None:
+    """Return the first link from below ``outdir`` to the path, by lstat.
+
+    A file that is not this module's where a folder of the path must be is
+    in the way too.
+    """
     current = outdir
-    for part in relative.split("/"):
+    parts = relative.split("/")
+    for number, part in enumerate(parts, 1):
         current = current / part
         try:
             status = os.lstat(current)
         except OSError:
             return None
         if owned_files.is_link(status):
+            return current
+        if (
+            number < len(parts)
+            and not stat.S_ISDIR(status.st_mode)
+            and not _owned(current, outdir)
+        ):
             return current
     return None
 
@@ -430,8 +473,12 @@ def _is_state(path: Path, outdir: Path) -> bool:
     if path != _path(outdir, _STATE):
         return False
     try:
-        json.loads(path.read_bytes())
-    except (OSError, ValueError):
+        data = path.read_bytes()
+    except OSError:
+        return False
+    try:
+        json.loads(data)
+    except ValueError:
         return True
     return False
 
@@ -447,9 +494,9 @@ def _blocker(outdir: Path, relative: str, *, folders: bool) -> Path | None:
     A link on the way, or at the path, is in the way; so is a file that is
     not this module's and, when ``folders``, a folder.
     """
-    link = _link_on_the_way(outdir, relative)
-    if link is not None:
-        return link
+    found = _on_the_way(outdir, relative)
+    if found is not None:
+        return found
     path = _path(outdir, relative)
     try:
         status = os.lstat(path)
@@ -505,10 +552,16 @@ def _warn_unwritten(path: Path, message: str) -> None:
     )
 
 
-def _write(path: Path, text: str | bytes) -> bool:
-    """Write a file of the module; return whether it is written, or warn."""
+def _write(
+    path: Path, text: str | bytes, marker: owned_files.Marker | None = MARKER
+) -> bool:
+    """Write a file; return whether it is written, or warn.
+
+    A file of the module carries ``MARKER``; only ``objects.inv`` is written
+    with ``marker=None``.
+    """
     try:
-        owned_files.write_if_changed(path, text)
+        owned_files.write_if_changed(path, text, marker)
     except OSError as error:
         _warn_unwritten(path, str(error.strerror or error))
         return False
@@ -562,7 +615,8 @@ def _inventory(plan: _Plan, failed: set[str]) -> None:
         )
     new = "".join(f"{line}\n" for line in lines)
     if new != text:
-        _write(path, b"\n".join([*header, zlib.compress(new.encode("utf-8"), 9)]))
+        data = b"\n".join([*header, zlib.compress(new.encode("utf-8"), 9)])
+        _write(path, data, None)
 
 
 # --- API pages that are gone --------------------------------------------------
@@ -590,7 +644,7 @@ def _api_pages(app: Sphinx, env: BuildEnvironment) -> set[str]:
 def _remove_page_file(outdir: Path, path: Path) -> None:
     """Remove a file below ``outdir`` that no link leads to, and empty folders above."""
     relative = Path(os.path.relpath(path, outdir)).as_posix()
-    if _link_on_the_way(outdir, relative) is not None or not path.is_file():
+    if _on_the_way(outdir, relative) is not None or not path.is_file():
         return
     path.unlink()
     folder = path.parent
@@ -647,6 +701,9 @@ def _not_found_is_ours(outdir: Path) -> bool:
 
 def _remove_all(outdir: Path) -> None:
     """Remove every file of the module from the output folder."""
+    state = _path(outdir, _STATE)
+    if _on_the_way(outdir, _STATE) is None and _is_state(state, outdir):
+        state.unlink()
     owned_files.remove_owned(
         [*_walk(outdir / _FOLDER), outdir / _NOT_FOUND, _path(outdir, _SCRIPT_PATH)],
         MARKER,
@@ -668,6 +725,7 @@ class _Build:
     wrote_page: bool = False
     themed_pages: tuple[str, ...] | None = None
     plan: _Plan | None = None
+    headerlinks: dict[str, str] = field(default_factory=dict)
 
     def plan_of(self, builder: Builder, env: BuildEnvironment) -> _Plan:
         if self.plan is None:
@@ -694,7 +752,7 @@ class _Build:
 
     def outdated(
         self,
-        app: Sphinx,  # noqa: ARG002 - the arguments of the event
+        app: Sphinx,
         env: BuildEnvironment,
         added: set[str],  # noqa: ARG002 - the arguments of the event
         changed: set[str],  # noqa: ARG002 - the arguments of the event
@@ -702,6 +760,9 @@ class _Build:
     ) -> list[str]:
         self.before = domain.of(env).records.described_objects()
         self.docs = dict(env.all_docs)
+        self.headerlinks = {}
+        if domain.writes_stable_addresses(app.builder):
+            self.headerlinks = _headerlinks(app.builder, _addresses(app.builder, env))
         self.wrote_page = False
         self.themed_pages = None
         self.plan = None
@@ -728,6 +789,13 @@ class _Build:
                 owned_files.remove_empty_folders(outdir / _FOLDER, root=outdir)
             if plan.themed and not _current(plan):
                 root = [str(app.config.root_doc)]
+            # A page that only describes objects is read again by no rule of
+            # page_records, but its "¶" links change with the other objects.
+            root += [
+                plan.anchor_pages[anchor]
+                for anchor, address in plan.headerlinks.items()
+                if self.headerlinks.get(anchor) != address
+            ]
         records = domain.of(env).records
         changed = dict(env.all_docs) != self.docs
         pages = records.pages_to_write(output, env.found_docs, self.before, changed)
@@ -754,12 +822,12 @@ class _Build:
         page = builder.get_target_uri(pagename)
 
         def replace(match: re.Match[str]) -> str:
-            address = plan.permalinks.get(match[2])
+            address = plan.headerlinks.get(match[2])
             if address is None:
                 return match[0]
             return f"{match[1]}{html.escape(relative_uri(page, address))}{match[3]}"
 
-        context["body"] = _PERMALINK.sub(replace, body)
+        context["body"] = _HEADERLINK.sub(replace, body)
 
     def collect_pages(self, app: Sphinx) -> list[tuple[str, dict[str, Any], str]]:
         builder = app.builder
@@ -805,7 +873,9 @@ class _Build:
         if _not_found_is_ours(outdir):
             home = builder.get_target_uri(app.config.root_doc)
             files[_NOT_FOUND] = _not_found(home, plan.link_suffix)
-        _check(app.env, builder, files, folders=True)
+        # A script that html_static_path copied over the module's is in the
+        # way too, though the build does not write it again.
+        _check(app.env, builder, [*files, _SCRIPT_PATH], folders=True)
         every = [*files, *(themed or ())]
         renames = owned_files.rename_case(outdir, every, MARKER)
         failed = {path for path, _ in renames.kept}

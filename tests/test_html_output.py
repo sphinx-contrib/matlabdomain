@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import zlib
+from collections.abc import Callable
 from pathlib import Path
 from types import MethodType
 from typing import cast
@@ -35,6 +36,7 @@ CODE = {
     "c/g.m": "function g\nend\n",
     "c/private/g.m": "function g\nend\n",
     "café/tally.m": "function tally\nend\n",
+    "d/scale.m": "function scale\nend\n",
 }
 
 CONF = (
@@ -109,12 +111,13 @@ def run(
     *,
     doctrees: Path | None = None,
     parallel: int = 0,
-    api: str | None = None,
+    before: Callable[[Sphinx], object] | None = None,
 ) -> tuple[Sphinx, str]:
     """Build ``source`` into ``out``; return the application and the warnings.
 
-    ``api`` is the value of ``matlab_apidoc_output_dir``, which no module
-    registers before ``scmd apidoc``: it is set on the config.
+    ``before`` is called with the application before it builds: to connect a
+    callback that sees what the build does, or to set a value on the config
+    that no module registers yet (`api`).
     """
     # Sphinx 8.2 and later keep the checksum of a static file for the whole
     # process; a second build of one test must see the file as a new process
@@ -133,8 +136,8 @@ def run(
             warning=warning,
             parallel=parallel,
         )
-        if api is not None:
-            app.config.matlab_apidoc_output_dir = api  # type: ignore[attr-defined]
+        if before is not None:
+            before(app)
         app.build()
     text = re.sub(r"\x1b\[[0-9;]*m", "", warning.getvalue())
     return app, text
@@ -162,8 +165,38 @@ def inventory(out: Path) -> list[str]:
     return [line for line in lines if " mat:" in line]
 
 
+def on_page(pages: list[str]) -> Callable[[Sphinx], object]:
+    """Return a ``before`` that collects the pages the build writes."""
+    return lambda app: app.connect(
+        "html-page-context", lambda _a, name, *_: pages.append(name)
+    )
+
+
+def on_read(pages: list[str]) -> Callable[[Sphinx], object]:
+    """Return a ``before`` that collects the pages the build reads."""
+    return lambda app: app.connect(
+        "env-before-read-docs", lambda _a, _e, names: pages.extend(names)
+    )
+
+
+def api(setting: str | None) -> Callable[[Sphinx], object]:
+    """Return a ``before`` that sets ``matlab_apidoc_output_dir``.
+
+    No module registers it before ``scmd apidoc``, so it is set on the
+    config, where the module reads it; `None` leaves it unregistered.
+    """
+    return lambda app: (
+        setting is None or setattr(app.config, "matlab_apidoc_output_dir", setting)
+    )
+
+
 def text(out: Path, path: str) -> str:
     return (out / path).read_text(encoding="utf-8")
+
+
+def headerlinks(out: Path, page: str) -> list[str]:
+    """Return where the "¶" links of a page lead."""
+    return re.findall(r'<a class="headerlink" href="([^"]*)"', text(out, page))
 
 
 # --- What an HTML build writes ------------------------------------------------
@@ -233,10 +266,8 @@ def test_an_html_build_writes_every_file_of_the_stable_addresses(tmp_path):
         "tools/scale.m mat:function 1 mat/ref/tools/scale.m.html scale",
         "helper mat:function -1 mat/name/helper.html -",
     ]
-    permalinks = re.findall(
-        r'<a class="headerlink" href="([^"]*)"', text(out, "api.html")
-    )
-    assert permalinks == [
+    links = re.findall(r'<a class="headerlink" href="([^"]*)"', text(out, "api.html"))
+    assert links == [
         "#api",
         "mat/ref/tools/index.html",
         "mat/name/scale.html",
@@ -309,7 +340,8 @@ def test_a_second_build_in_the_same_folder(tmp_path, builder, conf, expected):
     """After an HTML build, a build of another kind into the same output folder.
 
     A build without stable addresses removes them (CHF-32); a build that is
-    no HTML run leaves them.
+    no HTML run leaves them. After an HTML run, the marked files are those of
+    a clean build with the same builder and settings.
     """
     source = project(tmp_path)
     out = tmp_path / "out"
@@ -317,6 +349,12 @@ def test_a_second_build_in_the_same_folder(tmp_path, builder, conf, expected):
     assert marked(out) == STABLE
     run(source, out, builder, conf, doctrees=tmp_path / "second-doctrees")
     assert marked(out) == expected
+    if builder in ("text", "epub"):
+        return
+    clean = tmp_path / "clean"
+    run(source, clean, builder, conf)
+    assert marked(clean) == expected
+    assert files_of(out, expected) == files_of(clean, expected)
 
 
 def test_a_build_without_stable_addresses_keeps_what_is_not_marked(tmp_path):
@@ -325,6 +363,8 @@ def test_a_build_without_stable_addresses_keeps_what_is_not_marked(tmp_path):
     run(source, out)
     (out / "mat" / "mine.html").write_text("mine", encoding="utf-8")
     (out / "404.html").write_text("own", encoding="utf-8")
+    # A state file that an interrupted write cut short is the module's.
+    (out / "mat" / "choosers.json").write_text("{\n", encoding="utf-8")
     run(source, out, conf={"matlab_stable_urls": False})
     assert marked(out) == []
     assert [p.name for p in (out / "mat").rglob("*")] == ["mine.html"]
@@ -404,34 +444,47 @@ def test_a_build_of_another_builder_gives_no_suffix_warning(tmp_path):
 
 
 def test_an_incremental_build_writes_what_a_clean_build_writes(tmp_path):
-    source = project(tmp_path)
+    """A page that only describes, ``solo``, is not read again in any step."""
+    pages = {
+        "index": INDEX.replace("   api\n", "   api\n   solo\n"),
+        "api": API.replace(".. mat:function:: tools/scale.m\n", ""),
+        "solo": "Solo\n====\n\n.. mat:function:: tools/scale.m\n",
+    }
+    source = project(tmp_path, pages)
     out = tmp_path / "out"
     run(source, out)
     stamps = {path: (out / path).stat().st_mtime_ns for path in STABLE}
-    # Nothing changed: no page is written, and no file of the module either.
-    written: list[str] = []
-    app, _ = run(source, out)
+    # Nothing changed: no file of the module is written.
+    run(source, out)
     assert {path: (out / path).stat().st_mtime_ns for path in STABLE} == stamps
-    del app, written
-    # helper of b/ moves to another page: the files follow, as in a clean build.
+    # helper of b/ moves to another page, and a second scale is described:
+    # the files follow, as in a clean build. The "¶" link of tools/scale.m
+    # leads to its own address now, also on solo, which is not read again.
     (source / "api.rst").write_text(
-        API.replace(".. mat:function:: b/helper.m\n", ""), encoding="utf-8"
+        pages["api"].replace(".. mat:function:: b/helper.m\n", ""), encoding="utf-8"
     )
     (source / "more.rst").write_text(
-        "More\n====\n\n.. mat:function:: b/helper.m\n", encoding="utf-8"
+        "More\n====\n\n.. mat:function:: b/helper.m\n.. mat:function:: d/scale.m\n",
+        encoding="utf-8",
     )
     (source / "index.rst").write_text(
-        INDEX.replace("   api\n", "   api\n   more\n"), encoding="utf-8"
+        pages["index"].replace("   api\n", "   api\n   more\n"), encoding="utf-8"
     )
-    run(source, out)
+    read: list[str] = []
+    run(source, out, before=on_read(read))
+    assert "solo" not in read
     clean = tmp_path / "clean"
     run(source, clean)
-    assert marked(out) == marked(clean) == STABLE
-    assert files_of(out, STABLE) == files_of(clean, STABLE)
+    moved = sorted([*STABLE, "mat/ref/d/scale.m.html"])
+    assert marked(out) == marked(clean) == moved
+    assert files_of(out, moved) == files_of(clean, moved)
     assert (out / "objects.inv").read_bytes() == (clean / "objects.inv").read_bytes()
     assert "url=../../../more.html#mat-b/helper.m" in text(
         out, "mat/ref/b/helper.m.html"
     )
+    for page in ("api.html", "more.html", "solo.html"):
+        assert headerlinks(out, page) == headerlinks(clean, page)
+    assert headerlinks(out, "solo.html") == ["#solo", "mat/ref/tools/scale.m.html"]
 
 
 def test_a_page_that_links_is_written_again_when_its_target_moves(tmp_path):
@@ -461,25 +514,13 @@ def test_chooser_pages_that_are_current_are_not_written_again(tmp_path):
     run(source, out)
     chooser = out / "mat" / "name" / "helper.html"
     stamp = chooser.stat().st_mtime_ns
-    app, _ = run(source, out)
+    run(source, out)
     assert chooser.stat().st_mtime_ns == stamp
     # The state file is gone: the next build writes the root page and the
     # chooser pages, also on a Sphinx that collects pages only then.
     (out / "mat" / "choosers.json").unlink()
     pages: list[str] = []
-    warning = io.StringIO()
-    with patch_docutils(source), docutils_namespace():
-        app = Sphinx(
-            source,
-            source,
-            out,
-            tmp_path / "out-doctrees",
-            "html",
-            status=io.StringIO(),
-            warning=warning,
-        )
-        app.connect("html-page-context", lambda _a, name, *_: pages.append(name))
-        app.build()
+    run(source, out, before=on_page(pages))
     assert sorted(pages) == [
         "genindex",
         "index",
@@ -696,18 +737,26 @@ def in_the_way(path: Path) -> str:
         pytest.param("mat/choosers.json", "{}", id="state"),
         pytest.param("mat/refs.js/x", "mine", id="refs-is-a-folder"),
         pytest.param("mat/ref/tools/scale.m.html", "mine", id="address-at-updated"),
+        pytest.param("mat/ref", "mine", id="file-where-a-folder-goes"),
         pytest.param("mat/name/helper.html/x", "mine", id="chooser-at-collect"),
+        pytest.param("static:mat_urls.js", "mine", id="script-of-html-static-path"),
     ],
 )
 def test_a_file_in_the_way_is_an_error_and_nothing_is_written_over(
     tmp_path, path, content
 ):
-    source = project(tmp_path)
+    """A file in the way stops the build, wherever it is found.
+
+    ``static:`` puts the file in a folder of ``html_static_path``, which
+    Sphinx copies over the script after the pages: the last check finds it.
+    """
+    static = path.startswith("static:")
+    source = project(tmp_path, conf="html_static_path = ['_static']\n" * static)
     out = tmp_path / "out"
-    target = out / path
+    target = source / "_static" / path[7:] if static else out / path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
-    blocker = out / path.removesuffix("/x")
+    blocker = out / ("_static/mat_urls.js" if static else path.removesuffix("/x"))
     with pytest.raises(ConfigError) as error:
         run(source, out)
     assert str(error.value) == in_the_way(blocker)
@@ -768,11 +817,26 @@ def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(tmp_p
     kept = out / "mat" / "ref" / "kept" / "mine.html"
     kept.parent.mkdir(parents=True)
     kept.write_text("mine")
+    # A file of the module where this build needs the folder c/.
+    (out / "mat" / "ref" / "c").write_text(
+        "<!-- sphinxcontrib-matlabdomain stable address -->"
+    )
     _, warnings = run(source, out)
     assert warnings == ""
     assert marked(out) == STABLE
     assert not (out / "mat" / "ref" / "EMPTY").exists()
     assert kept.read_text() == "mine"
+    # A second build that writes no page clears too: Sphinx before 8.2
+    # collects no page then, and the clearing does not wait for it.
+    stale.parent.with_name("OLD").mkdir()
+    stale.parent.with_name("OLD").joinpath("old.html").write_text(
+        "<!-- sphinxcontrib-matlabdomain stable address -->"
+    )
+    pages: list[str] = []
+    run(source, out, before=on_page(pages))
+    assert [page for page in pages if page in ("index", "api")] == []
+    assert marked(out) == STABLE
+    assert not stale.parent.with_name("OLD").exists()
 
 
 @pytest.mark.parametrize("kind", LINK_KINDS)
@@ -854,14 +918,14 @@ def test_the_html_of_an_api_page_that_is_gone_is_removed(
     source = project(tmp_path, pages)
     out = tmp_path / "out"
     conf = {"html_sourcelink_suffix": ".rst" if copy == "global.rst" else ".txt"}
-    run(source, out, conf=conf, api=setting)
+    run(source, out, conf=conf, before=api(setting))
     assert (out / "api" / "global.html").exists()
     assert (out / "_sources" / "api" / copy).exists()
     (source / "api" / "global.rst").unlink()
     (source / "api" / "own.rst").unlink()
     # A person took this page over: it stays a document, and its HTML stays.
     (source / "api" / "taken.rst").write_text("Taken\n=====\n", encoding="utf-8")
-    run(source, out, conf=conf, api=setting)
+    run(source, out, conf=conf, before=api(setting))
     assert (out / "api" / "global.html").exists() is not removed
     assert (out / "_sources" / "api" / copy).exists() is not removed
     assert (out / "api" / "own.html").exists()
@@ -875,10 +939,10 @@ def test_the_folders_an_api_page_leaves_empty_are_removed(tmp_path):
     }
     source = project(tmp_path, pages)
     out = tmp_path / "out"
-    run(source, out, "dirhtml", api="api")
+    run(source, out, "dirhtml", before=api("api"))
     assert (out / "api" / "deep" / "global" / "index.html").exists()
     (source / "api" / "deep" / "global.rst").unlink()
-    run(source, out, "dirhtml", api="api")
+    run(source, out, "dirhtml", before=api("api"))
     assert not (out / "api").exists()
     assert not (out / "_sources" / "api").exists()
 
@@ -891,12 +955,12 @@ def test_the_html_of_an_api_page_reached_through_a_link_stays(tmp_path):
     }
     source = project(tmp_path, pages)
     out = tmp_path / "out"
-    run(source, out, api="api")
+    run(source, out, before=api("api"))
     outside = tmp_path / "outside"
     (out / "api").rename(outside)
     link(out / "api", outside)
     (source / "api" / "global.rst").unlink()
-    run(source, out, api="api")
+    run(source, out, before=api("api"))
     assert (outside / "global.html").exists()
 
 

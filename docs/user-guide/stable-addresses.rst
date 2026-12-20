@@ -78,7 +78,9 @@ Files of the project
 The build writes over and removes only files that it wrote, which carry the
 line ``sphinxcontrib-matlabdomain stable address``. A file of the project at
 one of the paths above, or a link on the way to one, stops the build with
-an error before a page is written:
+an error, and nothing is written over. Most are found before a page is
+written; a file that ``html_extra_path`` or ``html_static_path`` copies
+there is found at the end of the build:
 
 .. code-block:: text
 
