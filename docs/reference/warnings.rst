@@ -50,8 +50,10 @@ project unless the warning says it is left out.
        UTF-8 or holds a control character, such as a tab or a line break,
        which a page cannot write; on Windows, a name ends in ``.`` or a
        space, which Windows cannot open by an ordinary path; two names in a
-       folder differ only by Unicode form; or a file cannot be classified or
-       named. What cannot be read is left out, and so is each such name. A
+       folder differ only by Unicode form; a file cannot be classified or
+       named, such as a ``.mlapp`` file that is no zip container; or the
+       details of an app cannot be read, and it is documented without
+       content. What cannot be read is left out, and so is each such name. A
        sidecar doc that cannot be read is not rendered, and its page is read
        again in the next build.
    * - ``mat.name_spacing``

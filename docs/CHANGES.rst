@@ -6,8 +6,8 @@ Release notes
 
 1.0 is built anew as a series of pull requests; until the series is merged,
 the extension documents what pages describe with directives written by
-hand, and functions, scripts, plain files, classes with their members,
-folders and namespaces, with their auto directives, and renders sidecar
+hand, and functions, scripts, plain files, App Designer apps, classes with
+their members, folders and namespaces, with their auto directives, and renders sidecar
 docs, reST and Markdown files beside the code (:doc:`user-guide/sidecars`).
 Markdown sidecar docs need the ``markdown`` extra, which installs
 myst-parser. An

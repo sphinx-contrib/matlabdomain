@@ -29,6 +29,8 @@ Directive                      Documents
 ``mat:autoattribute``,         a property or an enumeration member, as
 ``mat:autoenum``               ``mat:attribute``
 ``mat:autoevent``              an event, as ``mat:event``
+``mat:autoapplication``        an App Designer app, a ``.mlapp`` file, as
+                               ``mat:application`` (`Apps`_)
 ``mat:autofolder``             a folder, as ``mat:folder``, and with
                                ``:members:`` its files
 ``mat:autonamespace``          a namespace, as ``mat:namespace``, and with
@@ -39,7 +41,7 @@ Directive                      Documents
 
 ``<type>`` is the name of an object type that a file-type extension brings,
 not a file's extension. The extension brings the object types of ``.m``
-files only, so a plain file has an auto directive only when an installed
+files and of apps only, so a plain file has an auto directive only when an installed
 file-type extension brings one; ``mat:automd5`` is no directive.
 
 What to write
@@ -324,6 +326,40 @@ options, ``:inherited-members:``, ``:show-inheritance:`` and ``:no-index:``
 reach a class in the listing as if written at its ``mat:autoclass``, and
 the class always shows its members. A sidecar doc is not listed; see
 :doc:`sidecars`.
+
+Apps
+----
+
+``mat:autoapplication`` documents an App Designer app, a ``.mlapp`` file.
+Its help text is what App Designer keeps in the app's details: the summary,
+then the description, as two paragraphs. An app has no members and no
+signature, and its name is shown without ``()``.
+
+An app is named as MATLAB names it:
+
+* in a plain folder or a namespace folder, by its file name:
+  ``apps/Viewer.mlapp`` is ``Viewer``, ``+tools/Viewer.mlapp`` is
+  ``tools.Viewer``;
+* in a class folder, only when it has the folder's name:
+  ``@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder is no
+  method of the class: it has no MATLAB name, warns ``mat.not_callable`` and
+  is documented by its path reference.
+
+An app and a function file of the same name in one folder are both listed
+and both documented. A directive or a role of one kind finds the file of
+its kind: ``.. mat:autofunction:: thing`` the function and
+``:mat:app:`thing``` the app, while ``:mat:obj:`thing``` warns
+``mat.ambiguous``.
+
+A ``.mlapp`` file that is no zip container is no app: it warns
+``mat.parse_error`` in every build and is left out of listings, and a
+directive that names it documents it without content. An app whose details
+cannot be read is documented without content, with one ``mat.parse_error``
+when its page is written:
+
+.. code-block:: text
+
+   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] apps/Old.mlapp has no part metadata/appMetadata.xml; it is documented without content. [mat.parse_error]
 
 Other extensions
 ----------------
