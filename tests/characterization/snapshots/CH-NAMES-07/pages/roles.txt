@@ -1,0 +1,214 @@
+<document source="<src>/roles.rst">
+    <section ids="path-references-in-roles" names="path\ references\ in\ roles">
+        <title>
+            Path references in roles
+        <index entries="('single',\ 'f()\ (function\ in\ alpha/)',\ 'mat-alpha/f.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-alpha/f.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    f
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    F Alpha version.
+        <index entries="('single',\ 'f()\ (function\ in\ beta/)',\ 'mat-beta/f.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-beta/f.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    f
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    F Beta version, same MATLAB name.
+        <index entries="('single',\ 'lib/\ (folder)',\ 'mat-lib/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/">
+                <desc_annotation xml:space="preserve">
+                    folder
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    lib/
+            <desc_content>
+        <index entries="('single',\ 'lib_fn()\ (function\ in\ lib/)',\ 'mat-lib/lib_fn.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/lib_fn.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    lib_fn
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    LIB_FN A function in a plain folder.
+        <index entries="('single',\ 'EdgeCls\ (class\ in\ ./)',\ 'mat-EdgeCls.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="EdgeCls" _toc_parts="('EdgeCls',)" classes="sig sig-object mat" ids="mat-EdgeCls.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    EdgeCls
+            <desc_content>
+                <paragraph>
+                    EDGECLS A root class.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'EdgeCls()\ (EdgeCls\ method)',\ 'mat-EdgeCls.m.EdgeCls',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-EdgeCls.m.EdgeCls">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            EdgeCls
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                width
+                                    <desc_content>
+                                        <paragraph>
+                                            EDGECLS Make one.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Width\ (EdgeCls\ attribute)',\ 'mat-EdgeCls.m.Width',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-EdgeCls.m.Width">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Width
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            The width.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'grow()\ (EdgeCls\ method)',\ 'mat-EdgeCls.m.grow',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-EdgeCls.m.grow">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            grow
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                factor
+                                    <desc_content>
+                                        <paragraph>
+                                            GROW Scale the width.
+        <section ids="functions" names="functions">
+            <title>
+                Functions
+            <paragraph>
+                <reference internal="1" refid="mat-alpha/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        alpha/f.m()
+                ,
+                <reference internal="1" refid="mat-alpha/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        f.m()
+                ,
+                <reference internal="1" refid="mat-beta/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        the beta one
+                ,
+                <literal classes="xref mat mat-func">
+                    f()
+                .
+        <section ids="folders" names="folders">
+            <title>
+                Folders
+            <paragraph>
+                <reference internal="1" refid="mat-lib/" reftitle="lib/">
+                    <literal classes="xref mat mat-folder">
+                        lib/
+                ,
+                <reference internal="1" refid="mat-lib/" reftitle="lib/">
+                    <literal classes="xref mat mat-folder">
+                        lib
+                ,
+                <reference internal="1" refid="mat-lib/" reftitle="lib/">
+                    <literal classes="xref mat mat-folder">
+                        lib
+                ,
+                <reference internal="1" refid="mat-lib/" reftitle="lib/">
+                    <literal classes="xref mat mat-folder">
+                        the library
+                ,
+                <reference internal="1" refid="mat-lib/" reftitle="lib/">
+                    <literal classes="xref mat mat-folder">
+                        ./
+                .
+        <section ids="members" names="members">
+            <title>
+                Members
+            <paragraph>
+                <reference internal="1" refid="mat-EdgeCls.m.grow" reftitle="EdgeCls.grow">
+                    <literal classes="xref mat mat-meth">
+                        EdgeCls.m.grow()
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m.grow" reftitle="EdgeCls.grow">
+                    <literal classes="xref mat mat-meth">
+                        grow()
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m.Width" reftitle="EdgeCls.Width">
+                    <literal classes="xref mat mat-attr">
+                        EdgeCls.m.Width
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m.Width" reftitle="EdgeCls.Width">
+                    <literal classes="xref mat mat-attr">
+                        Width
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m.grow" reftitle="EdgeCls.grow">
+                    <literal classes="xref mat mat-meth">
+                        growing
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m.EdgeCls" reftitle="EdgeCls.EdgeCls">
+                    <literal classes="xref mat mat-meth">
+                        EdgeCls.m.EdgeCls()
+                .
+        <section ids="other-roles-and-forms" names="other\ roles\ and\ forms">
+            <title>
+                Other roles and forms
+            <paragraph>
+                <reference internal="1" refid="mat-lib/lib_fn.m" reftitle="lib_fn">
+                    <literal classes="xref mat mat-obj">
+                        lib/lib_fn.m
+                ,
+                <reference internal="1" refid="mat-alpha/f.m" reftitle="f">
+                    <literal classes="xref mat mat-class">
+                        alpha/f.m()
+                ,
+                <literal classes="xref mat mat-func">
+                    alpha/f()
+                ,
+                <literal classes="xref mat mat-func">
+                    alpha/g.m()
+                ,
+                <literal classes="xref mat mat-func">
+                    alpha\f.m()
+                ,
+                <reference internal="1" refid="mat-alpha/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        ./alpha/f.m()
+                .
+        <section ids="relative-to-a-folder" names="relative\ to\ a\ folder">
+            <title>
+                Relative to a folder
+            <paragraph>
+                <reference internal="1" refid="mat-alpha/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        f.m()
+                ,
+                <reference internal="1" refid="mat-alpha/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        f()
+                ,
+                <reference internal="1" refid="mat-alpha/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        f.m()
+                ,
+                <reference internal="1" refid="mat-beta/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        ../beta/f.m()
+                .

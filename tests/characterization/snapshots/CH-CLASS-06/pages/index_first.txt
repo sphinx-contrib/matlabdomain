@@ -1,0 +1,72 @@
+<document source="<src>/index_first.rst">
+    <section ids="first" names="first">
+        <title>
+            First
+        <index entries="('single',\ 'First\ (class\ in\ @First/)',\ 'mat-@First/First.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="First" _toc_parts="('First',)" classes="sig sig-object mat" ids="mat-@First/First.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    First
+            <desc_content>
+                <paragraph>
+                    The first class
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'First()\ (First\ method)',\ 'mat-@First/First.m.First',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@First/First.m.First">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            First
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                a
+                                    <desc_content>
+                                        <paragraph>
+                                            Constructor for First
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'a\ (First\ attribute)',\ 'mat-@First/First.m.a',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@First/First.m.a">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            a
+                                    <desc_content>
+                                        <paragraph>
+                                            The property
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'method_in_folder()\ (First\ method)',\ 'mat-@First/First.m.method_in_folder',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@First/First.m.method_in_folder">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            method_in_folder
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                varargin
+                                    <desc_content>
+                                        <paragraph>
+                                            A method defined in the folder
+                                <index entries="('single',\ 'method_inside_classdef()\ (First\ method)',\ 'mat-@First/First.m.method_inside_classdef',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@First/First.m.method_inside_classdef">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            method_inside_classdef
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                b
+                                    <desc_content>
+                                        <paragraph>
+                                            Method inside class definition

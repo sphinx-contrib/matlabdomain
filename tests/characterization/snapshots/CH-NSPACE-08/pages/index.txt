@@ -1,0 +1,125 @@
+<document source="<src>/index.rst">
+    <section ids="manual-namespaces" names="manual\ namespaces">
+        <title>
+            Manual namespaces
+        <index entries="('single',\ 'package\ (namespace)',\ 'mat-+package',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+package">
+                <desc_annotation xml:space="preserve">
+                    namespace
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    package
+            <desc_content>
+        <paragraph>
+            In package:
+            <reference internal="1" refid="mat-+package/func.m" reftitle="package.func">
+                <literal classes="xref mat mat-func">
+                    func()
+            ,
+            <reference internal="1" refid="mat-+package" reftitle="package: The package namespace.">
+                <literal classes="xref mat mat-namespace">
+                    package
+            .
+        <index entries="('single',\ 'package.func()\ (function\ in\ +package/)',\ 'mat-+package/func.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+package/func.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    package.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    func
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    Returns x
+        <index entries="('single',\ 'package.subpkg\ (namespace)',\ 'mat-+package/+subpkg',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+package/+subpkg">
+                <desc_annotation xml:space="preserve">
+                    namespace
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    package.subpkg
+            <desc_content>
+        <paragraph>
+            In package.subpkg:
+            <reference internal="1" refid="mat-+package/+subpkg/func.m" reftitle="package.subpkg.func">
+                <literal classes="xref mat mat-func">
+                    func()
+            ,
+            <reference internal="1" refid="mat-+package/func.m" reftitle="package.func">
+                <literal classes="xref mat mat-func">
+                    package.func()
+            .
+        <index entries="('single',\ 'package.subpkg.func()\ (function\ in\ +package/+subpkg/)',\ 'mat-+package/+subpkg/func.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+package/+subpkg/func.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    package.subpkg.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    func
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    Returns x
+        <paragraph>
+            After currentfolder +package/:
+            <literal classes="xref mat mat-func">
+                func()
+            ,
+            <reference internal="1" refid="mat-+package/func.m" reftitle="package.func">
+                <literal classes="xref mat mat-func">
+                    func.m()
+            .
+        <paragraph>
+            After currentfolder package.subpkg:
+            <literal classes="xref mat mat-func">
+                func()
+            ,
+            <reference internal="1" refid="mat-+package/+subpkg/func.m" reftitle="package.subpkg.func">
+                <literal classes="xref mat mat-func">
+                    func.m()
+            .
+        <paragraph>
+            After currentfolder nosuch/:
+            <literal classes="xref mat mat-func">
+                func()
+            ,
+            <literal classes="xref mat mat-func">
+                func.m()
+            .
+        <paragraph>
+            After currentfolder None:
+            <literal classes="xref mat mat-func">
+                func()
+            ,
+            <literal classes="xref mat mat-func">
+                func.m()
+            ,
+            <reference internal="1" refid="mat-+package/+subpkg" reftitle="package.subpkg">
+                <literal classes="xref mat mat-namespace">
+                    package.subpkg
+            ,
+            <literal classes="xref mat mat-folder">
+                +package/
+            .
+        <index entries="">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    nosuch
+            <desc_content>
+        <index entries="">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    package.func
+            <desc_content>
+        <index entries="">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    +package/
+            <desc_content>

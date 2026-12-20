@@ -1,0 +1,3 @@
+<src>/src/Shape.m:docstring of Shape.m:1: WARNING: mat:class reference target not found: handle [ref.class]
+<src>/src/Parent.m:docstring of Parent.m:1: WARNING: mat:class reference target not found: handle [ref.class]
+<src>/src/Kid.m:docstring of Kid.m:1: WARNING: mat:class reference target not found: matlab.mixin.Copyable [ref.class]

@@ -1,7 +1,8 @@
 """CH-REFS: reference resolution and names of several objects.
 
 ``projects/refs-shadow`` has one global ``helper.m`` in two folders, both
-described, and roles to them by MATLAB name and by path.
+described, and roles to them by MATLAB name and by path;
+``projects/refs-nsmulti`` has the namespace ``p`` in two folders.
 """
 
 from characterization.charsnap import build, copy_project, scenario
@@ -27,6 +28,35 @@ def test_ch_refs_03_shadowed_helper(tmp_path, snapshot):
             "warnings.txt": result.warnings(),
         }
     )
+
+
+@scenario(
+    "CH-REFS-04",
+    fixture="refs-nsmulti",
+    intent="a namespace p in two folders (a/+p/, b/+p/): :mat:namespace:, "
+    ":mat:folder: and :mat:obj: by name are mat.ambiguous text while only the "
+    "folders are documented; once mat:namespace p is, all but :mat:folder: "
+    "link; the advice leaves out :mat:namespace: to that role and "
+    "mat:namespace once the namespace is documented",
+    defects=("E2E-F7", "CHF-16"),
+)
+def test_ch_refs_04_namespace_of_two_folders(tmp_path, snapshot):
+    """A namespace of two folders, named by roles.
+
+    Both folders documented with ``autofolder``; the second build also
+    documents the namespace (``.. mat:namespace:: p`` added to the page).
+    """
+    files = {}
+    for variant in ("folders", "namespace"):
+        folder = tmp_path / variant
+        source = copy_project("refs-nsmulti", folder)
+        if variant == "namespace":
+            with (source / "index.rst").open("a", encoding="utf-8") as page:
+                page.write("\n.. mat:namespace:: p\n")
+        result = build(source, folder)
+        files[f"{variant}/pages/index.txt"] = result.pages()["pages/index.txt"]
+        files[f"{variant}/warnings.txt"] = result.warnings()
+    snapshot(files)
 
 
 @scenario(

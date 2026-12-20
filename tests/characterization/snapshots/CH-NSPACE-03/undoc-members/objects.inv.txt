@@ -1,0 +1,10 @@
+mat:folder tools/ 0 mat/ref/tools/index.html -
+mat:function tools/t_one.m 1 mat/ref/tools/t_one.m.html t_one
+mat:function tools/t_undoc.m 1 mat/ref/tools/t_undoc.m.html t_undoc
+mat:script tools/t_script.m 1 mat/ref/tools/t_script.m.html t_script
+std:doc listing -1 listing.html Folder listings
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

@@ -1,0 +1,32 @@
+<document source="<src>/index.rst">
+    <section ids="fault-files" names="fault\ files">
+        <title>
+            Fault files
+        <index entries="('single',\ 'ft_ok()\ (function\ in\ ./)',\ 'mat-ft_ok.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-ft_ok.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ft_ok
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    FT_OK A good function next to the bad files.
+        <index entries="('single',\ 'ft_nul()\ (function\ in\ ./)',\ 'mat-ft_nul.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-ft_nul.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ft_nul
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    FT_NUL help here.
+        <paragraph>
+            Link:
+            <reference internal="1" refid="mat-ft_nul.m" reftitle="ft_nul">
+                <literal classes="xref mat mat-func">
+                    ft_nul()
+            .

@@ -1,0 +1,2 @@
+<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'p.shared' matches several objects: a/+p/shared.m, b/+p/shared.m; each is documented; link to one by its path reference [mat.ambiguous]
+<src>/index.rst:7: WARNING: [sphinxcontrib-matlabdomain] 'p.shared' matches several objects: a/+p/shared.m, b/+p/shared.m; use a path reference [mat.ambiguous]

@@ -1,0 +1,24 @@
+mat:attribute @First/First.m.a 1 mat/ref/%40First/First.m.a.html First.a
+mat:attribute src/+pkg/@Third/Third.m.c 1 mat/ref/src/%2Bpkg/%40Third/Third.m.c.html pkg.Third.c
+mat:attribute src/@Second/Second.m.b 1 mat/ref/src/%40Second/Second.m.b.html Second.b
+mat:class @First/First.m 1 mat/ref/%40First/First.m.html First
+mat:class src/+pkg/@Third/Third.m 1 mat/ref/src/%2Bpkg/%40Third/Third.m.html pkg.Third
+mat:class src/@Second/Second.m 1 mat/ref/src/%40Second/Second.m.html Second
+mat:method @First/First.m.First 1 mat/ref/%40First/First.m.First.html First.First
+mat:method @First/First.m.method_in_folder 1 mat/ref/%40First/First.m.method_in_folder.html First.method_in_folder
+mat:method @First/First.m.method_inside_classdef 1 mat/ref/%40First/First.m.method_inside_classdef.html First.method_inside_classdef
+mat:method src/+pkg/@Third/Third.m.Third 1 mat/ref/src/%2Bpkg/%40Third/Third.m.Third.html pkg.Third.Third
+mat:method src/+pkg/@Third/Third.m.method_in_folder 1 mat/ref/src/%2Bpkg/%40Third/Third.m.method_in_folder.html pkg.Third.method_in_folder
+mat:method src/+pkg/@Third/Third.m.method_inside_classdef 1 mat/ref/src/%2Bpkg/%40Third/Third.m.method_inside_classdef.html pkg.Third.method_inside_classdef
+mat:method src/@Second/Second.m.Second 1 mat/ref/src/%40Second/Second.m.Second.html Second.Second
+mat:method src/@Second/Second.m.method_in_folder 1 mat/ref/src/%40Second/Second.m.method_in_folder.html Second.method_in_folder
+mat:method src/@Second/Second.m.method_inside_classdef 1 mat/ref/src/%40Second/Second.m.method_inside_classdef.html Second.method_inside_classdef
+std:doc index -1 index.html Description
+std:doc index_first -1 index_first.html First
+std:doc index_second -1 index_second.html Second
+std:doc index_third -1 index_third.html Third
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

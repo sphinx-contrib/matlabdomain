@@ -1,0 +1,9 @@
+mat:folder +geo/ 0 mat/ref/%2Bgeo/index.html geo
+mat:folder lib/ 0 mat/ref/lib/index.html -
+mat:namespace +geo 0 mat/ref/%2Bgeo.html geo
+std:doc contents -1 contents.html Contents.m as help
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

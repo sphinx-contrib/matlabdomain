@@ -1,0 +1,42 @@
+<document source="<src>/missing.rst">
+    <section ids="names-not-in-members" names="names\ not\ in\ :members:">
+        <title>
+            Names not in :members:
+        <index entries="('single',\ 'tools/\ (folder)',\ 'mat-tools/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/">
+                <desc_annotation xml:space="preserve">
+                    folder
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    tools/
+            <desc_content>
+        <index entries="('single',\ 't_one()\ (function\ in\ tools/)',\ 'mat-tools/t_one.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/t_one.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    t_one
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    T_ONE A documented tool.
+        <index entries="('single',\ 'solo\ (namespace)',\ 'mat-+solo',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+solo">
+                <desc_annotation xml:space="preserve">
+                    namespace
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    solo
+            <desc_content>
+        <index entries="('single',\ 'solo.s1()\ (function\ in\ +solo/)',\ 'mat-+solo/s1.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+solo/s1.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    solo.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    s1
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    S1 In the only folder of solo.

@@ -1,0 +1,3 @@
+<src>/locked:1: WARNING: [sphinxcontrib-matlabdomain] locked/ cannot be read (Permission denied); its contents are not documented. [mat.parse_error]
+<src>/ft_locked.m:1: WARNING: [sphinxcontrib-matlabdomain] ft_locked.m cannot be read (Permission denied); it is left out of folder listings and API pages. [mat.parse_error]
+<src>/index.rst:11: WARNING: mat:func reference target not found: locked/ft_inner.m [ref.func]

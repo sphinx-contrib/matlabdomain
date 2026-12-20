@@ -1,0 +1,3 @@
+<src>/cn_misnamed.m:1: WARNING: [sphinxcontrib-matlabdomain] cn_misnamed.m declares the class CnOther, but its file is cn_misnamed.m; MATLAB requires a classdef file to be named after its class. It is documented under its file name. [mat.invalid_matlab]
+<src>/index.rst:8: WARNING: mat:class reference target not found: CnOther [ref.class]
+<src>/index.rst:8: WARNING: mat:func reference target not found: other_name [ref.func]

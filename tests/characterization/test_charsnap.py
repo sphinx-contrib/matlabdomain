@@ -49,6 +49,12 @@ from characterization.charsnap import (
             "CH-CONFIG-90: fixture 'nowhere' does not exist",
             id="fixture",
         ),
+        pytest.param(
+            "CH-CONFIG-90",
+            {"fixture": "config-min, nowhere"},
+            "CH-CONFIG-90: fixture 'nowhere' does not exist",
+            id="laid-over-fixture",
+        ),
     ],
 )
 def test_a_bad_scenario_is_refused(scenario_id, kwargs, message):

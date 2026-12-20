@@ -1,0 +1,29 @@
+<document source="<src>/filelike.rst">
+    <section ids="folders-named-like-files" names="folders\ named\ like\ files">
+        <title>
+            Folders named like files
+        <paragraph>
+            The test adds the folders
+            <literal>
+                x.m/
+            ,
+            <literal>
+                y.rst/
+             and
+            <literal>
+                notes.MD/
+            , each with
+            one function.
+        <paragraph>
+            <literal classes="xref mat mat-folder">
+                x.m/
+            ,
+            <literal classes="xref mat mat-func">
+                inner_x()
+            ,
+            <literal classes="xref mat mat-func">
+                y.rst/inner_y.m()
+            ,
+            <literal classes="xref mat mat-func">
+                inner_md()
+            .

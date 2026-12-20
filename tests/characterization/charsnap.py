@@ -142,7 +142,8 @@ def scenario(
 ) -> Callable[[Callable], Callable]:
     """Mark a test function as the scenario ``scenario_id``.
 
-    ``fixture`` is the project it runs on: a folder name below ``projects/``.
+    ``fixture`` is the project it runs on: a folder name below ``projects/``,
+    or several joined by ``", "`` when the test lays one over another.
     ``defects`` are IDs from ``open-items.md`` (FT1-R*, E2E-F*, G4-*, LOC-*),
     or ``CHF-NN`` for the issue ``.scratch/characterization/issues/NN-*.md``.
     """
@@ -152,8 +153,9 @@ def scenario(
     for defect in defects:
         if not _DEFECT.fullmatch(defect):
             raise ValueError(f"{scenario_id}: {defect!r} is not a defect ID")
-    if not (PROJECTS / fixture).is_dir():
-        raise ValueError(f"{scenario_id}: fixture {fixture!r} does not exist")
+    for name in fixture.split(", "):
+        if not (PROJECTS / name).is_dir():
+            raise ValueError(f"{scenario_id}: fixture {name!r} does not exist")
     found = Scenario(scenario_id, fixture, intent, tuple(defects), note)
 
     def mark(func: Callable) -> Callable:
@@ -347,8 +349,9 @@ def crash_report(text: str) -> str:
 class Build:
     """The result of `build`.
 
-    Its folders, the warning text (raw) and the pseudo-XML of the resolved
-    doctrees of the pages it was asked for.
+    Its folders, the warning text (raw), the pseudo-XML of the resolved
+    doctrees of the pages it was asked for, and the exit code that
+    ``sphinx-build`` would give.
     """
 
     srcdir: Path
@@ -357,6 +360,7 @@ class Build:
     tmp_path: Path
     warning_text: str
     doctrees: dict[str, str]
+    exit: int = 0
 
     @property
     def places(self) -> list[tuple[Path, str]]:
@@ -545,7 +549,9 @@ def build(
         )
         for name in pages:
             doctrees[name] = resolve(name, app.builder, **tags).pformat()
-    return Build(srcdir, outdir, doctreedir, tmp_path, warning_text, doctrees)
+    return Build(
+        srcdir, outdir, doctreedir, tmp_path, warning_text, doctrees, app.statuscode
+    )
 
 
 # --- snapshots -------------------------------------------------------------

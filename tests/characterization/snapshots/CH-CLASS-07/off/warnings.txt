@@ -1,0 +1,3 @@
+<src>/inherit.rst:4: WARNING: [sphinxcontrib-matlabdomain] :inherited-members: needs matlab_inherited_members = True in conf.py; the inherited members are left out [mat.directive]
+<src>/src/Bottom.m:docstring of Bottom.m:1: WARNING: mat:class reference target not found: matlab.mixin.Copyable [ref.class]
+<src>/src/+zoo/Top.m:docstring of +zoo/Top.m:1: WARNING: mat:class reference target not found: handle [ref.class]

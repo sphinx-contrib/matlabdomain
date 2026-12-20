@@ -1,0 +1,1 @@
+WARNING: [sphinxcontrib-matlabdomain] autodoc_default_options sets inherited-members, which needs matlab_inherited_members = True in conf.py; the inherited members are left out [mat.directive]

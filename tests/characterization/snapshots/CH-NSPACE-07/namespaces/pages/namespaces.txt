@@ -1,0 +1,140 @@
+<document source="<src>/namespaces.rst">
+    <section ids="nested-namespaces" names="nested\ namespaces">
+        <title>
+            Nested namespaces
+        <index entries="('single',\ 'a\ (namespace)',\ 'mat-+a',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+a">
+                <desc_annotation xml:space="preserve">
+                    namespace
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    a
+            <desc_content>
+        <index entries="('single',\ 'a.Top\ (class\ in\ +a/@Top/)',\ 'mat-+a/@Top/Top.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Top" _toc_parts="('a', 'Top')" classes="sig sig-object mat" ids="mat-+a/@Top/Top.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    a.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Top
+            <desc_content>
+                <paragraph>
+                    TOP A class folder in +a/.
+        <index entries="('single',\ 'a.a_fn()\ (function\ in\ +a/)',\ 'mat-+a/a_fn.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+a/a_fn.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    a.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    a_fn
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    A_FN In +a/.
+        <index entries="('single',\ 'a.b\ (namespace)',\ 'mat-+a/+b',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+a/+b">
+                <desc_annotation xml:space="preserve">
+                    namespace
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    a.b
+            <desc_content>
+        <index entries="('single',\ 'a.b.Cls\ (class\ in\ +a/+b/@Cls/)',\ 'mat-+a/+b/@Cls/Cls.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Cls" _toc_parts="('a', 'b', 'Cls')" classes="sig sig-object mat" ids="mat-+a/+b/@Cls/Cls.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    a.b.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Cls
+            <desc_content>
+                <paragraph>
+                    CLS A class folder in +a/+b/.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'extra()\ (a.b.Cls\ method)',\ 'mat-+a/+b/@Cls/Cls.m.extra',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+a/+b/@Cls/Cls.m.extra">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            extra
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            EXTRA A method in its own file.
+                                <index entries="('single',\ 'inline()\ (a.b.Cls\ method)',\ 'mat-+a/+b/@Cls/Cls.m.inline',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+a/+b/@Cls/Cls.m.inline">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            inline
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            INLINE A method in the classdef file.
+        <index entries="('single',\ 'a.b.b_fn()\ (function\ in\ +a/+b/)',\ 'mat-+a/+b/b_fn.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+a/+b/b_fn.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    a.b.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    b_fn
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    B_FN In +a/+b/.
+        <index entries="('single',\ 'a.b.c\ (namespace)',\ 'mat-+a/+b/+c',\ '',\ None)">
+        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+a/+b/+c">
+                <desc_annotation xml:space="preserve">
+                    namespace
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    a.b.c
+            <desc_content>
+        <index entries="('single',\ 'a.b.c.c_fn()\ (function\ in\ +a/+b/+c/)',\ 'mat-+a/+b/+c/c_fn.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+a/+b/+c/c_fn.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    a.b.c.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    c_fn
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    C_FN In +a/+b/+c/.
+        <paragraph>
+            Links:
+            <reference internal="1" refid="mat-+a" reftitle="a">
+                <literal classes="xref mat mat-namespace">
+                    a
+            ,
+            <reference internal="1" refid="mat-+a/+b" reftitle="a.b">
+                <literal classes="xref mat mat-namespace">
+                    a.b
+            ,
+            <reference internal="1" refid="mat-+a/+b/+c" reftitle="a.b.c">
+                <literal classes="xref mat mat-namespace">
+                    a.b.c
+            ,
+            <reference internal="1" refid="mat-+a/+b/+c/c_fn.m" reftitle="a.b.c.c_fn">
+                <literal classes="xref mat mat-func">
+                    a.b.c.c_fn()
+            ,
+            <reference internal="1" refid="mat-+a/+b/@Cls/Cls.m" reftitle="a.b.Cls">
+                <literal classes="xref mat mat-class">
+                    a.b.Cls
+            ,
+            <reference internal="1" refid="mat-+a/+b/@Cls/Cls.m.extra" reftitle="a.b.Cls.extra">
+                <literal classes="xref mat mat-meth">
+                    a.b.Cls.extra()
+            ,
+            <reference internal="1" refid="mat-+a/@Top/Top.m" reftitle="a.Top">
+                <literal classes="xref mat mat-class">
+                    a.Top
+            .

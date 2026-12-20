@@ -1,0 +1,76 @@
+<document source="<src>/index.rst">
+    <section ids="refs-nsmulti" names="refs-nsmulti">
+        <title>
+            refs-nsmulti
+        <index entries="('single',\ 'a/+p/\ (folder)',\ 'mat-a/+p/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-a/+p/">
+                <desc_annotation xml:space="preserve">
+                    folder
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    a/+p/
+            <desc_content>
+        <index entries="('single',\ 'p.f()\ (function\ in\ a/+p/)',\ 'mat-a/+p/f.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-a/+p/f.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    p.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    f
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    f A function of p in a.
+        <index entries="('single',\ 'b/+p/\ (folder)',\ 'mat-b/+p/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-b/+p/">
+                <desc_annotation xml:space="preserve">
+                    folder
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    b/+p/
+            <desc_content>
+        <index entries="('single',\ 'p.g()\ (function\ in\ b/+p/)',\ 'mat-b/+p/g.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-b/+p/g.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    p.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    g
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    g A function of p in b.
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    namespace:
+                    <literal classes="xref mat mat-namespace">
+                        p
+            <list_item>
+                <paragraph>
+                    folder:
+                    <literal classes="xref mat mat-folder">
+                        p
+                    , by path
+                    <reference internal="1" refid="mat-a/+p/" reftitle="a/+p/">
+                        <literal classes="xref mat mat-folder">
+                            a/+p/
+            <list_item>
+                <paragraph>
+                    object:
+                    <literal classes="xref mat mat-obj">
+                        p
+            <list_item>
+                <paragraph>
+                    functions in it:
+                    <reference internal="1" refid="mat-a/+p/f.m" reftitle="p.f">
+                        <literal classes="xref mat mat-func">
+                            p.f()
+                    ,
+                    <reference internal="1" refid="mat-b/+p/g.m" reftitle="p.g">
+                        <literal classes="xref mat mat-func">
+                            p.g()

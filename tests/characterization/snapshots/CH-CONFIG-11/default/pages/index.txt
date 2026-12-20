@@ -1,0 +1,22 @@
+<document source="<src>/index.rst">
+    <section ids="encoding" names="encoding">
+        <title>
+            Encoding
+        <index entries="('single',\ 'latin()\ (function\ in\ ./)',\ 'mat-latin.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-latin.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    latin
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    LATIN Café in latin-1.
+        <index entries="('single',\ 'utf()\ (function\ in\ ./)',\ 'mat-utf.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-utf.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    utf
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    UTF Café in UTF-8.
