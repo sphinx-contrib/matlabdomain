@@ -14,10 +14,9 @@ calls them.
 
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator, Mapping, Set
+from collections.abc import Callable, Iterable, Iterator, Mapping, Set
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
-from functools import partial
 from pathlib import Path
 from typing import Any, ClassVar, cast
 
@@ -40,7 +39,7 @@ from sphinx.util.nodes import make_refnode
 from sphinx.util.osutil import relative_uri
 from sphinx.util.typing import OptionSpec, TextlikeNode
 
-from sphinxcontrib.matlab import config, output_names, owned_files
+from sphinxcontrib.matlab import config, output_names
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.index import Changes, ProjectIndex, build, changes
 from sphinxcontrib.matlab.model import (
@@ -404,6 +403,21 @@ def writes_stable_addresses(builder: Builder) -> bool:
         and _ADDRESS_CHARACTERS.issuperset(suffix)
         and not suffix.endswith(".")
     )
+
+
+def use_folds_case(env: BuildEnvironment, folds_case: Callable[[str], bool]) -> None:
+    """Give the domain the test of whether an output folder takes case twins as one.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment of the build.
+    folds_case : callable
+        Called with an address folder, such as ``mat/name``; the links to
+        chooser pages pass it to `output_names.name_addresses`, so that they
+        lead where `html_output` writes the pages.
+    """
+    _domain(env).folds_case = folds_case
 
 
 def name_objects(records: PageRecords) -> dict[str, tuple[Described, ...]]:
@@ -1353,6 +1367,7 @@ class _MatlabDomain(Domain):
         self._chosen: dict[PathReference, Described] = {}
         self._names: dict[str, tuple[Described, ...]] | None = None
         self._addresses: dict[str, str] | None = None
+        self.folds_case: Callable[[str], bool] | None = None
 
     @property
     def records(self) -> PageRecords:
@@ -1456,9 +1471,8 @@ class _MatlabDomain(Domain):
         ):
             suffix = str(getattr(builder, "out_suffix", ""))
             if self._addresses is None:
-                folds_case = partial(owned_files.folds_case, Path(builder.outdir))
                 self._addresses = output_names.name_addresses(
-                    names, suffix=suffix, folds_case=folds_case
+                    names, suffix=suffix, folds_case=self.folds_case
                 )
             address = self._addresses
             link_suffix = str(getattr(builder, "link_suffix", suffix))

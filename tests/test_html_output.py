@@ -667,7 +667,13 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
     if not folds and owned_files.folds_case(tmp_path, ""):  # pragma: no cover
         pytest.skip("the file system folds case")
     real = owned_files.folds_case
-    monkeypatch.setattr(owned_files, "folds_case", lambda *_: folds)
+    asked: list[str] = []
+
+    def folds_case(_root: Path, folder: str, *_marker) -> bool:
+        asked.append(folder)
+        return folds
+
+    monkeypatch.setattr(owned_files, "folds_case", folds_case)
     out = tmp_path / "out"
     run(twin_project(tmp_path / "one", fork=False), out)
     first = text(out, "mat/name/CaseDemo.html")
@@ -677,9 +683,12 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
     logger = logging.getLogger(f"sphinx.{html_output.__name__}")
     monkeypatch.setattr(logger, "handlers", [records])
     source = twin_project(tmp_path / "two", fork=True)
+    asked.clear()
     _, warnings = run(source, out)
     logged = [(record.levelno, record.getMessage()) for record in records.buffer]
     assert warnings == ""
+    # Each folder of twins is asked once a build, the domain's links included.
+    assert sorted(asked) == ["mat/name", "mat/ref/geom"]
     written = [
         path for path in marked(out) if path.startswith(("mat/name/", "mat/ref/g"))
     ]

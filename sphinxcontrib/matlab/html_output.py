@@ -22,7 +22,6 @@ import stat
 import zlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from functools import partial
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote
@@ -346,14 +345,15 @@ class _Addresses:
         return self.refs[described.reference]
 
 
-def _addresses(builder: Builder, env: BuildEnvironment) -> _Addresses:
+def _addresses(
+    builder: Builder, env: BuildEnvironment, folds_case: Callable[[str], bool]
+) -> _Addresses:
     """Work out the addresses from the page records as they are now.
 
     Case twins share one address where the output folder takes them as one,
-    as `owned_files.folds_case` finds.
+    as ``folds_case`` says.
     """
     suffix = _html_builder(builder).out_suffix
-    folds_case = partial(owned_files.folds_case, Path(builder.outdir))
     records = domain.of(env).records
     chosen = {str(item.reference): item for item in records.described_objects()}
     shown = {entry[0]: entry[1] for entry in env.get_domain("mat").get_objects()}
@@ -379,12 +379,14 @@ def _headerlinks(builder: Builder, found: _Addresses) -> dict[str, str]:
     }
 
 
-def _make_plan(builder: Builder, env: BuildEnvironment) -> _Plan:
+def _make_plan(
+    builder: Builder, env: BuildEnvironment, folds_case: Callable[[str], bool]
+) -> _Plan:
     """Work out the addresses and the files of a build with stable addresses."""
     html_builder = _html_builder(builder)
     suffix = html_builder.out_suffix
     link_suffix = html_builder.link_suffix
-    found = _addresses(builder, env)
+    found = _addresses(builder, env, folds_case)
     shown, refs, names, by_name = found.shown, found.refs, found.names, found.by_name
 
     def uri(address: str) -> str:
@@ -770,7 +772,8 @@ class _Build:
 
     `outdated` sets all of it anew: the described objects and the read times
     of the pages before reading, whether a page of a document was written,
-    the themed chooser pages, and the addresses worked out.
+    the themed chooser pages, the addresses worked out, and the answers of
+    `owned_files.folds_case`, so that each folder is probed once a build.
     """
 
     before: tuple[Described, ...] = ()
@@ -779,10 +782,23 @@ class _Build:
     themed_pages: tuple[str, ...] | None = None
     plan: _Plan | None = None
     headerlinks: dict[str, str] = field(default_factory=dict)
+    answers: dict[str, bool] = field(default_factory=dict)
+
+    def folds_case(self, builder: Builder) -> Callable[[str], bool]:
+        """Return `owned_files.folds_case` for the output folder, kept a build."""
+        outdir = Path(builder.outdir)
+
+        def folds(folder: str) -> bool:
+            if folder not in self.answers:
+                answer = owned_files.folds_case(outdir, folder)
+                self.answers[folder] = answer
+            return self.answers[folder]
+
+        return folds
 
     def plan_of(self, builder: Builder, env: BuildEnvironment) -> _Plan:
         if self.plan is None:
-            self.plan = _make_plan(builder, env)
+            self.plan = _make_plan(builder, env, self.folds_case(builder))
         return self.plan
 
     def builder_inited(self, app: Sphinx) -> None:
@@ -814,8 +830,10 @@ class _Build:
         self.before = domain.of(env).records.described_objects()
         self.docs = dict(env.all_docs)
         self.headerlinks = {}
+        self.answers = {}
         if domain.writes_stable_addresses(app.builder):
-            self.headerlinks = _headerlinks(app.builder, _addresses(app.builder, env))
+            found = _addresses(app.builder, env, self.folds_case(app.builder))
+            self.headerlinks = _headerlinks(app.builder, found)
         self.wrote_page = False
         self.themed_pages = None
         self.plan = None
@@ -828,6 +846,8 @@ class _Build:
             _remove_gone_api_pages(app, env, output)
         root = []
         if domain.writes_stable_addresses(builder):
+            # The domain links to chooser pages with the same answers.
+            domain.use_folds_case(env, self.folds_case(builder))
             plan = self.plan_of(builder, env)
             writes = plan.writes()
             _check(env, builder, writes, folders=False)
