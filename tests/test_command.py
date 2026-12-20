@@ -425,7 +425,6 @@ def test_the_logger_is_left_as_it_was(capsys):
     logger = logging.getLogger("sphinx")
     handler = logging.NullHandler()
     logger.addHandler(handler)
-    before = (logger.handlers[:], logger.level, logger.propagate)
     logger.setLevel(logging.DEBUG)
     logger.propagate = True
     before = (logger.handlers[:], logger.level, logger.propagate)
@@ -442,6 +441,18 @@ def test_the_logger_is_left_as_it_was(capsys):
     finally:
         logger.removeHandler(handler)
     capsys.readouterr()
+
+
+def test_a_warning_of_sphinx_while_conf_py_is_read(capsys, tmp_path):
+    # Sphinx warns about language = None while it reads conf.py; a command
+    # that reads conf.py inside a block prints and counts it.
+    folder = conf_folder(tmp_path, "language = None\n")
+    with count_warnings() as counter:
+        read_conf(folder, M_ONLY)
+    err = capsys.readouterr().err
+    assert counter.count == 1
+    assert err.startswith("WARNING: ")
+    assert "language = None" in err
 
 
 def test_each_block_counts_its_own(capsys):
