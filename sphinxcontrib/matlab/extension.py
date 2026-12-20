@@ -6,35 +6,17 @@ and it holds no behaviour of its own: each thing it registers is made by the
 module that owns it. It hides the order in which Sphinx must be told things,
 and it is where a file type that does not fit is refused.
 
-Until ``domain`` arrives, the index stage is a callback made here: it builds
-the index of the project and reports its warnings, and keeps nothing.
+Until the page modules arrive, it registers the config table and the domain
+and connects their callbacks.
 """
-
-from collections.abc import Callable
-from pathlib import Path
 
 from sphinx.application import Sphinx
 from sphinx.errors import ExtensionError
 
-from sphinxcontrib.matlab import config, file_type_list, index, package_version
+from sphinxcontrib.matlab import config, domain, file_type_list, package_version
 from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
-from sphinxcontrib.matlab.reporting import warn_all
 
 _PREFIX = "sphinxcontrib.matlab: "
-
-
-def _index_stage(file_types: FileTypes) -> Callable[[Sphinx], None]:
-    """Return the ``builder-inited`` callback of the index stage.
-
-    It walks the project, classifies and names every file, and gives every
-    warning of the index stage to `reporting`, once in every build.
-    """
-
-    def index_stage(app: Sphinx) -> None:
-        settings = config.project_settings(app.config, Path(app.srcdir), file_types)
-        warn_all(index.build(settings, file_types).warnings())
-
-    return index_stage
 
 
 def setup(app: Sphinx) -> dict[str, object]:
@@ -84,10 +66,14 @@ def setup_with(app: Sphinx, file_types: FileTypes) -> dict[str, object]:
         raise ExtensionError(f"{_PREFIX}{error}") from error
     app.setup_extension("sphinx.ext.autodoc")
     config.register(app.add_config_value, table)
+    app.add_domain(domain.domain_class(file_types))
     config_inited, builder_inited = config.checks(file_types)
     app.connect("config-inited", config_inited)
     app.connect("builder-inited", builder_inited)
-    app.connect("builder-inited", _index_stage(file_types))
+    app.connect("builder-inited", domain.index_stage)
+    app.connect("env-get-outdated", domain.outdated)
+    app.connect("env-updated", domain.updated)
+    app.connect("warn-missing-reference", domain.excluded_target)
     return {
         "version": package_version.version(),
         "parallel_read_safe": True,

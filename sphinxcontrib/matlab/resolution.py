@@ -177,8 +177,6 @@ class Context:
         The role that was written; `None` for a directive and for help text.
     accepts : frozenset of ObjectType or None
         The object types the lookup may return; `None` accepts every row.
-    by_suffix : bool
-        The role's text started with a dot, which the caller left out.
 
     Raises
     ------
@@ -192,7 +190,6 @@ class Context:
     current_class: PathReference | None = None
     role: str | None = None
     accepts: frozenset[ObjectType] | None = None
-    by_suffix: bool = False
 
     def __post_init__(self) -> None:
         """Check the current folder and the current class."""
@@ -246,13 +243,12 @@ class Ambiguous:
     Attributes
     ----------
     text : str
-        The text that was looked up, after cleaning; with its leading ``.``
-        when the context is `Context.by_suffix`.
+        The text that was looked up, after cleaning.
     candidates : tuple of Found
         The objects.
     matlab_name : str or None
         The MATLAB name they share, which the chooser page has; `None` for
-        objects found by suffix.
+        objects found by a path.
     role : str or None
         The role of the context.
     namespace_listed : bool
@@ -322,9 +318,13 @@ def _row_for(table: NameTable, text: str, accepts: _Accepts) -> list[Found]:
 def _class_member(
     table: NameTable, text: str, current_class: PathReference, accepts: _Accepts
 ) -> list[Found]:
-    """Return the row that is the member of the current class with this key."""
-    separator = dict(table.syntax.separators).get(current_class.extension or "")
-    if separator is None or not is_member_key(text):
+    """Return the row that is the member of the current class with this key.
+
+    A class of no file type, such as one written by hand without a file, has
+    the separator ``.``.
+    """
+    separator = dict(table.syntax.separators).get(current_class.extension or "", ".")
+    if not is_member_key(text):
         return []
     entry = table.by_reference(current_class.with_member(text, separator))
     return [] if entry is None else _rows((entry,), accepts)
@@ -379,20 +379,6 @@ def _seen_from(folder: PathReference) -> _Keep:
     return seen
 
 
-def _by_suffix(table: NameTable, text: str, accepts: _Accepts) -> list[Found]:
-    suffix = f".{text}"
-    return _rows(
-        (
-            entry
-            for entry in table
-            if _public_object(entry)
-            and entry.matlab_name is not None
-            and entry.matlab_name.endswith(suffix)
-        ),
-        accepts,
-    )
-
-
 def _steps(
     table: NameTable, text: str, context: Context, accepts: _Accepts
 ) -> Iterator[tuple[list[Found], str | None]]:
@@ -423,15 +409,12 @@ def _steps(
             folder_text = resolve_relative(f"{text}/", start)
             if folder_text is not None:
                 yield _row_for(table, folder_text, accepts), None
-    if context.by_suffix:
-        yield _by_suffix(table, text, accepts), None
 
 
 def _lookup(
     table: NameTable, text: str, context: Context, accepts: _Accepts
 ) -> Found | Ambiguous | None:
     """Run the steps; the first step that has a candidate decides."""
-    shown = f".{text}" if context.by_suffix else text
     for candidates, name in _steps(table, text, context, accepts):
         if len(candidates) == 1:
             return candidates[0]
@@ -445,7 +428,7 @@ def _lookup(
                 and name is not None
                 and any(entry.object_type == NAMESPACE for entry in table.named(name))
             )
-            return Ambiguous(shown, ordered, name, context.role, listed)
+            return Ambiguous(text, ordered, name, context.role, listed)
     return None
 
 
@@ -477,7 +460,7 @@ def resolve(
     table : NameTable
         The rows to search.
     text : str
-        The text as written; without the dot of a suffix (`Context.by_suffix`).
+        The text as written.
     context : Context
         Where the text stands and which object types it may find.
 
@@ -502,13 +485,14 @@ def resolve(
 # --- The advice -------------------------------------------------------------
 
 _HINT_PATH = "use a path reference"
+# The auto directive mat:autonamespace joins mat:namespace in these hints when
+# it is registered, with the documenters.
 _HINT_FOLDERS = (
-    "use a path reference for one folder, or mat:namespace, mat:autonamespace or "
-    ":mat:namespace: for the whole namespace"
+    "use a path reference for one folder, or mat:namespace or :mat:namespace: for "
+    "the whole namespace"
 )
 _HINT_NAMESPACE_ROLE = (
-    "use a path reference for one folder, or document the namespace with "
-    "mat:namespace or mat:autonamespace"
+    "use a path reference for one folder, or document the namespace with mat:namespace"
 )
 _HINT_NAMESPACE_LISTED = (
     "use a path reference for one folder, or :mat:namespace: for the whole namespace"

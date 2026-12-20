@@ -1,0 +1,1637 @@
+"""``domain``: the Sphinx domain ``mat``.
+
+It turns the object types of the file types and of the core into directives
+and roles, describes objects on pages, links a role to the object it names,
+and runs the index stage and the callbacks that keep an incremental and a
+``-j`` build right.
+
+It is the one holder of a build's state: the project index and the page
+records are in ``env.domaindata["mat"]``, the parsed objects are on the domain
+instance, and nothing is in a module-level variable. The lookup order is
+`resolution`'s and the rules on the records are `page_records`'; this module
+calls them.
+"""
+
+import re
+import unicodedata
+from collections.abc import Iterable, Iterator, Mapping, Set
+from contextlib import AbstractContextManager, contextmanager
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, ClassVar, cast
+
+from docutils import nodes, utils
+from docutils.nodes import Element, Node, system_message
+from docutils.parsers.rst import directives
+from docutils.parsers.rst.states import Inliner
+from sphinx import addnodes
+from sphinx.addnodes import desc_signature, pending_xref
+from sphinx.application import Sphinx
+from sphinx.builders import Builder
+from sphinx.directives import ObjectDescription
+from sphinx.domains import Domain, Index, IndexEntry, ObjType
+from sphinx.environment import BuildEnvironment
+from sphinx.locale import _
+from sphinx.roles import XRefRole
+from sphinx.util.docfields import Field, GroupedField, TypedField
+from sphinx.util.docutils import SphinxDirective
+from sphinx.util.nodes import make_refnode
+from sphinx.util.osutil import relative_uri
+from sphinx.util.typing import OptionSpec, TextlikeNode
+
+from sphinxcontrib.matlab import config, output_names
+from sphinxcontrib.matlab.filetype import FileTypes
+from sphinxcontrib.matlab.index import Changes, ProjectIndex, build, changes
+from sphinxcontrib.matlab.model import (
+    FOLDER,
+    NAMESPACE,
+    SIDECAR,
+    ObjectType,
+    ProjectWarning,
+)
+from sphinxcontrib.matlab.naming import (
+    QUOTE,
+    ROOT,
+    FolderKind,
+    PathReference,
+    ReferenceSyntax,
+    anchor,
+    member_name,
+    namespace_reference,
+    parse_reference,
+    placement,
+    read_quoted,
+    resolve_relative,
+    written_reference,
+)
+from sphinxcontrib.matlab.objects import ObjectStore
+from sphinxcontrib.matlab.page_records import Described, PageRecords
+from sphinxcontrib.matlab.reporting import warn, warn_all
+from sphinxcontrib.matlab.resolution import (
+    ANY_ROLE,
+    Ambiguous,
+    Context,
+    Found,
+    NameTable,
+    NotFound,
+    advice,
+    resolve,
+    role_accepts,
+)
+from sphinxcontrib.matlab.walk import ProjectSettings
+
+DATA_VERSION: int = 37
+"""The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
+
+_NAME = "mat"
+
+# What `env.ref_context` holds, and so every role node and ``:any:`` node.
+_CURRENT_FOLDER = "mat:currentfolder"
+_NAMESPACE = "mat:namespace"
+_OBJECT_FOLDER = "mat:objectfolder"
+_CLASS = "mat:class"
+_OWNER = "mat:owner"
+
+# What a role node holds besides its context.
+_TITLE = "mat:title"
+_QUIET = "mat:quiet"
+
+_WRITTEN_AT = "mat:written_at"
+_DOCSTRING_OF = ":docstring of "
+_ROLES_OF_THE_DOMAIN = ("const", "enum")
+_ADDRESS_CHARACTERS = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.+@-~"
+)
+_ADDRESS_SUFFIX_BYTES = 20
+_STABLE_BUILDERS = frozenset({"html", "dirhtml"})
+_CHOOSER_LEAST = 2  # the objects a name needs for a chooser page
+
+
+# --- The project of a build -------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Project:
+    """What the modules above need of a build: its project and its records.
+
+    Attributes
+    ----------
+    file_types : FileTypes
+        The file types of the build.
+    settings : ProjectSettings
+        The project settings; they equal ``index.settings``.
+    index : ProjectIndex
+        The project index of this build.
+    objects : ObjectStore
+        The parsed objects of this build and process.
+    records : PageRecords
+        The stored page records; a caller notes into them.
+    """
+
+    file_types: FileTypes
+    settings: ProjectSettings
+    index: ProjectIndex
+    objects: ObjectStore
+    records: PageRecords
+
+
+@dataclass(frozen=True)
+class _Stage:
+    """What the index stage leaves on the domain instance."""
+
+    project: Project
+    changes: Changes
+
+
+def _domain(env: BuildEnvironment) -> "_MatlabDomain":
+    return cast(_MatlabDomain, env.domains[_NAME])
+
+
+def of(env: BuildEnvironment) -> Project:
+    """Return the project of the build that ``env`` belongs to.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, in the main process or in a worker.
+
+    Returns
+    -------
+    Project
+        The five things, read from the domain instance.
+
+    Raises
+    ------
+    RuntimeError
+        Before the index stage of the build.
+    """
+    return _stage(env).project
+
+
+def _stage(env: BuildEnvironment) -> _Stage:
+    stage = _domain(env).stage
+    if stage is None:
+        raise RuntimeError(
+            "The MATLAB project is not indexed yet; domain.of(env) is valid from "
+            "builder-inited on."
+        )
+    return stage
+
+
+# --- Where a text stands ----------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Lookup:
+    """What a reference node asks.
+
+    Attributes
+    ----------
+    text : str
+        The text to look up, without ``~``.
+    context : Context
+        Where it stands, with the role and the object types it accepts.
+    quiet : bool
+        Finding nothing gives no warning: a type in a field.
+    """
+
+    text: str
+    context: Context
+    quiet: bool
+
+
+def help_source(path: Path, reference: PathReference) -> str:
+    """Return the docutils source of a line of help text.
+
+    Parameters
+    ----------
+    path : Path
+        The absolute path of the file.
+    reference : PathReference
+        The object whose help text it is.
+
+    Returns
+    -------
+    str
+        ``<path with />:docstring of <reference>``.
+    """
+    return f"{path.as_posix()}{_DOCSTRING_OF}{reference}"
+
+
+def source_file(source: str | None) -> Path | None:
+    """Return the file a docutils source names.
+
+    Parameters
+    ----------
+    source : str or None
+        A docutils source: a path, or a source of `help_source`.
+
+    Returns
+    -------
+    Path or None
+        The path, or the path part of a help-text source; `None` for no
+        source and for one that is no absolute path.
+    """
+    if not source:
+        return None
+    path = Path(source.partition(_DOCSTRING_OF)[0])
+    return path if path.is_absolute() else None
+
+
+def _help_folder(source: str | None, syntax: ReferenceSyntax) -> PathReference | None:
+    """Return the folder of the object whose help text a source is."""
+    if source is None or _DOCSTRING_OF not in source:
+        return None
+    reference = parse_reference(source.partition(_DOCSTRING_OF)[2], syntax)
+    return None if reference is None or reference.namespace else reference.folder
+
+
+def _context(
+    values: Mapping[str, Any],
+    source: str | None,
+    syntax: ReferenceSyntax,
+    role: str | None = None,
+    accepts: frozenset[ObjectType] | None = None,
+) -> Context:
+    """Return the context of a text from the values of `env.ref_context`."""
+    folder = _help_folder(source, syntax)
+    if folder is None:
+        folder = values.get(_OBJECT_FOLDER)
+    if folder is None:
+        folder = values.get(_CURRENT_FOLDER)
+    return Context(
+        current_folder=folder,
+        namespace=values.get(_NAMESPACE) if folder is None else None,
+        current_class=values.get(_CLASS),
+        role=role,
+        accepts=accepts,
+    )
+
+
+def context(env: BuildEnvironment) -> Context:
+    """Return where a directive's argument stands at this point of the page.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+
+    Returns
+    -------
+    Context
+        With no role and ``accepts=None``.
+    """
+    return _context(env.ref_context, None, of(env).file_types.syntax())
+
+
+def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
+    """Return what a ``mat`` reference node or an ``:any:`` node asks.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment.
+    node : pending_xref
+        The node.
+
+    Returns
+    -------
+    Lookup
+        Its text without ``~``, its context and whether it is quiet.
+    """
+    domain = _domain(env)
+    role = node.get("reftype")
+    if node.get("refdomain") != _NAME:
+        role = None
+    accepts = None if role is None else role_accepts(role, domain.mat_types.values())
+    text = str(node.get("reftarget", "")).removeprefix("~")
+    syntax = domain.file_types.syntax()
+    found = _context(node.attributes, node.source, syntax, role, accepts)
+    return Lookup(text, found, bool(node.get(_QUIET)))
+
+
+def warning_at(
+    subtype: str, message: str, source: str | None, line: int | None
+) -> ProjectWarning:
+    """Return a warning at a place of a page.
+
+    Parameters
+    ----------
+    subtype : str
+        The part after ``mat.``.
+    message : str
+        The whole text.
+    source : str or None
+        The docutils source of the place.
+    line : int or None
+        Its line.
+
+    Returns
+    -------
+    ProjectWarning
+        With the file of ``source`` and the line.
+    """
+    return ProjectWarning(subtype, message, source_file(source), line)
+
+
+@contextmanager
+def _written_at(
+    env: BuildEnvironment, source: str | None, line: int | None
+) -> Iterator[None]:
+    outer = env.temp_data.get(_WRITTEN_AT)
+    path = source_file(source)
+    sidecars = {record.path for record in of(env).index.sidecars.values()}
+    takes = outer is None or path in sidecars
+    if takes:
+        env.temp_data[_WRITTEN_AT] = (source, line)
+    try:
+        yield
+    finally:
+        if takes:
+            env.temp_data[_WRITTEN_AT] = outer
+
+
+def written_at(
+    env: BuildEnvironment, source: str | None, line: int | None
+) -> AbstractContextManager[None]:
+    """Record the descriptions written until it ends as written at this place.
+
+    It takes effect when none is in force, or when ``source`` is a sidecar doc
+    of the index; otherwise the outer one stays.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    source : str or None
+        The docutils source of the place.
+    line : int or None
+        Its line.
+
+    Returns
+    -------
+    AbstractContextManager
+        The context manager.
+    """
+    return _written_at(env, source, line)
+
+
+def writes_stable_addresses(builder: Builder) -> bool:
+    """Return whether a build writes stable addresses and chooser pages.
+
+    Parameters
+    ----------
+    builder : Builder
+        The builder.
+
+    Returns
+    -------
+    bool
+        ``matlab_stable_urls`` is true, the build is an HTML run, the builder
+        is named ``html`` or ``dirhtml``, and its ``out_suffix`` can name an
+        address file.
+    """
+    suffix = str(getattr(builder, "out_suffix", ""))
+    return (
+        bool(builder.config.matlab_stable_urls)
+        and config.Run.HTML in config.runs_of(builder)
+        and builder.name in _STABLE_BUILDERS
+        and len(suffix.encode()) <= _ADDRESS_SUFFIX_BYTES
+        and _ADDRESS_CHARACTERS.issuperset(suffix)
+        and not suffix.endswith(".")
+    )
+
+
+def name_objects(records: PageRecords) -> dict[str, tuple[Described, ...]]:
+    """Return the chosen descriptions of each MATLAB name that is not private.
+
+    Parameters
+    ----------
+    records : PageRecords
+        The page records.
+
+    Returns
+    -------
+    dict of str to tuple of Described
+        Sorted by reference text. The folders of a namespace whose namespace
+        object is described are left out.
+    """
+    described = records.described_objects()
+    namespaces = {
+        chosen.matlab_name
+        for chosen in described
+        if chosen.object_type == NAMESPACE.name
+    }
+    named: dict[str, list[Described]] = {}
+    for chosen in described:
+        name = chosen.matlab_name
+        if (
+            name is None
+            or placement(chosen.reference).private
+            or (chosen.object_type == FOLDER.name and name in namespaces)
+        ):
+            continue
+        named.setdefault(name, []).append(chosen)
+    return {name: tuple(objects) for name, objects in named.items()}
+
+
+# --- Shown names -------------------------------------------------------------
+
+
+def _shown_name(described: Described, index: ProjectIndex | None) -> str:
+    """Return the shown name of a described object."""
+    name = described.matlab_name
+    if described.object_type == FOLDER.name:
+        record = None if name is None or index is None else index.namespaces.get(name)
+        if name is None or record is None or len(record.folders) != 1:
+            return str(described.reference)
+    return str(described.reference) if name is None else name
+
+
+def _link_title(described: Described, index: ProjectIndex | None) -> str:
+    title = _shown_name(described, index)
+    if described.object_type in (FOLDER.name, NAMESPACE.name):
+        if described.synopsis:
+            title += f": {described.synopsis}"
+        if described.deprecated:
+            title += str(_(" (deprecated)"))
+        if described.platform:
+            title += f" ({described.platform})"
+    return title
+
+
+def _relative_text(text: str) -> str:
+    while text.startswith(("./", "../")):
+        text = text.partition("/")[2]
+    return text
+
+
+def _last_part(text: str, syntax: ReferenceSyntax) -> str:
+    """Return the last part of a text, which ``~`` shows."""
+    relative = _relative_text(f"{text}/" if text in {".", ".."} else text)
+    if not relative:
+        return text.rstrip("/")
+    reference = parse_reference(relative, syntax)
+    if reference is None:
+        return text.rpartition(".")[2]
+    if reference.member is not None:
+        return reference.member
+    return reference.folders[-1] if reference.file is None else reference.file
+
+
+def _with_parentheses(title: str, parentheses: bool, env: BuildEnvironment) -> str:
+    if parentheses and env.config.add_function_parentheses and not title.endswith("()"):
+        return f"{title}()"
+    return title
+
+
+def _retitled(contnode: Element, text: str) -> Element:
+    if contnode.astext() == text:
+        return contnode
+    made = cast(Any, type(contnode))(text, text, classes=list(contnode["classes"]))
+    return cast(Element, made)
+
+
+# --- The signature ----------------------------------------------------------
+
+_NAME_AND_REST = re.compile(r"(?P<name>[^(]*?)\s*(?P<rest>(?:\(.*|->.*)?)", re.DOTALL)
+_REST = re.compile(
+    r"\s*(?:\((?P<arguments>.*)\))?\s*(?:->\s*(?P<returns>.*?))?\s*", re.DOTALL
+)
+
+
+@dataclass(frozen=True)
+class _Signature:
+    name: str
+    """The name as written: a quoted reference keeps its quotes."""
+    text: str
+    """The name, a quoted reference without its quotes."""
+    quoted: bool
+    arguments: str | None
+    returns: str | None
+
+
+def _read_signature(sig: str) -> _Signature | None:
+    """Read a name or quoted reference, ``(arguments)`` and ``-> text``."""
+    sig = sig.strip()
+    if sig.startswith(QUOTE):
+        quoted = read_quoted(sig)
+        if quoted is None:
+            return None
+        name, rest = quoted
+        written = sig[: len(sig) - len(rest)]
+    else:
+        parts = _NAME_AND_REST.fullmatch(sig)
+        if parts is None or not parts["name"]:
+            return None
+        name = written = parts["name"]
+        rest = parts["rest"]
+    matched = _REST.fullmatch(rest)
+    if matched is None:
+        return None
+    return _Signature(
+        written,
+        unicodedata.normalize("NFC", name),
+        sig.startswith(QUOTE),
+        matched["arguments"],
+        matched["returns"],
+    )
+
+
+_ARGUMENT_PARTS = re.compile(r"[\[\],]|[^\[\],]+")
+
+
+def _arguments(signode: desc_signature, arguments: str) -> None:
+    """Add a parameter list; ``[...]`` marks optional arguments.
+
+    A ``]`` without its ``[`` is left out, and an open ``[`` ends with the list.
+    """
+    parameters = addnodes.desc_parameterlist()
+    stack: list[Element] = [parameters]
+    for part in _ARGUMENT_PARTS.findall(arguments):
+        if part == "[":
+            optional = addnodes.desc_optional()
+            stack[-1] += optional
+            stack.append(optional)
+        elif part == "]":
+            stack[1:] = stack[1:-1]
+        elif part != "," and part.strip():
+            stack[-1] += addnodes.desc_parameter(part.strip(), part.strip())
+    signode += parameters
+
+
+# --- The object of a directive ----------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Owner:
+    """The object whose content a member directive stands in."""
+
+    reference: PathReference
+    matlab_name: str | None
+    separator: str
+
+
+@dataclass(frozen=True)
+class _Object:
+    reference: PathReference
+    matlab_name: str | None
+    owner: _Owner | None = None
+    """The owner whose content the directive stands in, for a member of it."""
+
+
+def _unquoted(text: str) -> str:
+    """Return a quoted reference without its quotes; any other text as it is."""
+    quoted = read_quoted(text) if text.startswith(QUOTE) else None
+    return text if quoted is None else quoted[0]
+
+
+def _separator(reference: PathReference, file_types: FileTypes) -> str:
+    """Return the member separator of a file; ``.`` for a file of no file type."""
+    file_type = file_types.for_file(reference.file or "")
+    return file_type.member_separator if file_type is not None else "."
+
+
+_NO_PATH = (
+    "{name!r} names no object of the project and cannot be the path of one; write "
+    "a MATLAB name or a path such as tools/written"
+)
+_NO_FOLDER = (
+    "{name!r} is no folder of the project and cannot be the path of one; write a "
+    'path such as tools/ or "two  spaces/", or the MATLAB name of a namespace'
+)
+_LEADING_DOT = (
+    "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
+    "name, or a path from the current folder that starts with ./"
+)
+
+
+def _warn_at(subtype: str, message: str, location: tuple[str | None, int | None]):
+    warn(warning_at(subtype, message, *location))
+
+
+class _Description(ObjectDescription[tuple[PathReference, str]]):
+    """What the object directives and the folder directives share."""
+
+    def _project(self) -> Project:
+        return of(self.env)
+
+    def _type(self) -> ObjectType:
+        return _domain(self.env).mat_types[self.objtype]
+
+    def _location(self) -> tuple[str | None, int | None]:
+        return self.get_source_info()
+
+    def _note(self, described: Described, signode: desc_signature, entry: str) -> None:
+        """Note a description; on the first of the page, its anchor and entry."""
+        written = self.env.temp_data.get(_WRITTEN_AT) or self._location()
+        source, line = written
+        path = source_file(source) or Path(self.env.doc2path(self.env.docname))
+        described = replace(described, path=path, line=line)
+        if not self._project().records.note_described(described):
+            return
+        signode["ids"].append(described.anchor)
+        self.state.document.note_explicit_target(signode)
+        if entry:
+            self.indexnode["entries"].append(
+                ("single", entry, described.anchor, "", None)
+            )
+
+    def before_content(self) -> None:
+        """Let the content stand in the folder, and the class, of the object."""
+        context = self.env.ref_context
+        self._outer = {
+            key: context.get(key) for key in (_OBJECT_FOLDER, _CLASS, _OWNER)
+        }
+        if self.names:
+            reference = self.names[0][0]
+            context[_OBJECT_FOLDER] = None if reference.namespace else reference.folder
+
+    def after_content(self) -> None:
+        """Bring back what the text around the directive stood in."""
+        for key, value in self._outer.items():
+            if value is None:
+                self.env.ref_context.pop(key, None)
+            else:
+                self.env.ref_context[key] = value
+
+
+def _quiet(made: Node, innernode: type[TextlikeNode]) -> Node:
+    """Mark the cross-references of a type as quiet: finding nothing is silent."""
+    if innernode is addnodes.literal_emphasis:
+        for xref in made.findall(pending_xref):
+            xref[_QUIET] = True
+    return made
+
+
+class _MatTypedField(TypedField):
+    """A typed field whose types are quiet lookups."""
+
+    def make_xref(  # noqa: PLR0913, PLR0917 - Sphinx's Field.make_xref
+        self,
+        rolename: str,
+        domain: str,
+        target: str,
+        innernode: type[TextlikeNode] = addnodes.literal_emphasis,
+        contnode: Node | None = None,
+        env: BuildEnvironment | None = None,
+        inliner: Inliner | None = None,
+        location: Element | None = None,
+    ) -> Node:
+        """Make the cross-reference, and mark a type as quiet."""
+        return _quiet(
+            super().make_xref(
+                rolename, domain, target, innernode, contnode, env, inliner, location
+            ),
+            innernode,
+        )
+
+
+class _MatTypeField(Field):
+    """A field whose body is a type, a quiet lookup: the return type."""
+
+    def make_xref(  # noqa: PLR0913, PLR0917 - Sphinx's Field.make_xref
+        self,
+        rolename: str,
+        domain: str,
+        target: str,
+        innernode: type[TextlikeNode] = addnodes.literal_emphasis,
+        contnode: Node | None = None,
+        env: BuildEnvironment | None = None,
+        inliner: Inliner | None = None,
+        location: Element | None = None,
+    ) -> Node:
+        """Make the cross-reference, and mark the type as quiet."""
+        return _quiet(
+            super().make_xref(
+                rolename, domain, target, innernode, contnode, env, inliner, location
+            ),
+            innernode,
+        )
+
+
+class ObjectDirective(_Description):
+    """The directive that describes one object, by hand or by a documenter."""
+
+    flags: ClassVar[tuple[str, ...]] = ()
+
+    option_spec: ClassVar[OptionSpec] = {
+        **ObjectDescription.option_spec,
+        "annotation": directives.unchanged,
+        "reference": directives.unchanged,
+    }
+
+    doc_field_types: list[Field] = [  # noqa: RUF012 - Sphinx declares a list
+        _MatTypedField(
+            "parameter",
+            label=_("Parameters"),
+            names=(
+                "param",
+                "parameter",
+                "arg",
+                "argument",
+                "keyword",
+                "kwarg",
+                "kwparam",
+            ),
+            typerolename=ANY_ROLE,
+            typenames=("paramtype", "type"),
+            can_collapse=True,
+        ),
+        _MatTypedField(
+            "variable",
+            label=_("Variables"),
+            rolename=ANY_ROLE,
+            names=("var", "ivar", "cvar"),
+            typerolename=ANY_ROLE,
+            typenames=("vartype",),
+            can_collapse=True,
+        ),
+        GroupedField(
+            "exceptions",
+            label=_("Raises"),
+            rolename="class",
+            names=("raises", "raise", "exception", "except"),
+            can_collapse=True,
+        ),
+        Field(
+            "returnvalue",
+            label=_("Returns"),
+            has_arg=False,
+            names=("returns", "return"),
+        ),
+        _MatTypeField(
+            "returntype",
+            label=_("Return type"),
+            has_arg=False,
+            names=("rtype",),
+            bodyrolename=ANY_ROLE,
+        ),
+    ]
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        """Give a subclass one flag option for each name of its `flags`."""
+        super().__init_subclass__(**kwargs)
+        cls.option_spec = {
+            **cls.option_spec,
+            **dict.fromkeys(cls.flags, directives.flag),
+        }
+
+    def handle_signature(
+        self, sig: str, signode: desc_signature
+    ) -> tuple[PathReference, str]:
+        """Show the signature, and decide the object's reference and name."""
+        signature = _read_signature(sig)
+        if signature is None:
+            _warn_at("directive", _NO_PATH.format(name=sig.strip()), self._location())
+            raise ValueError(sig)
+        found = self._object(signature)
+        object_type = self._type()
+        words = [flag for flag in self.flags if flag in self.options]
+        if object_type.prefix:
+            words.append(object_type.prefix)
+        if words:
+            text = "".join(f"{word} " for word in words)
+            signode += addnodes.desc_annotation(text, text)
+        before, shown = self._shown(found)
+        if before:
+            signode += addnodes.desc_addname(before, before)
+        signode += addnodes.desc_name(shown, shown)
+        if signature.arguments is not None:
+            _arguments(signode, signature.arguments)
+        elif object_type.parentheses:
+            signode += addnodes.desc_parameterlist()
+        if signature.returns:
+            signode += addnodes.desc_returns(signature.returns, signature.returns)
+        if annotation := self.options.get("annotation"):
+            signode += addnodes.desc_annotation(f" {annotation}", f" {annotation}")
+        self._found = getattr(self, "_found", {})
+        self._found[found.reference] = found
+        return found.reference, shown
+
+    def _shown(self, found: _Object) -> tuple[str, str]:
+        """Return what stands before the name, and the name."""
+        reference, name = found.reference, found.matlab_name
+        if found.owner is not None and reference.member is not None:
+            return "", reference.member
+        if name is None:
+            folder = "" if reference.folder == ROOT else str(reference.folder)
+            before, shown = folder, str(reference)[len(folder) :]
+        elif reference.member is None:
+            dot = name.rfind(".") + 1
+            before, shown = name[:dot], name[dot:]
+        else:
+            key = reference.member
+            before = name[: -len(key)] if name.endswith(key) else ""
+            shown = key if before else name
+        if not self.env.config.matlab_add_namespace_names:
+            before = ""
+        return before, shown
+
+    def _object(self, signature: _Signature) -> _Object:
+        """Return the object of a signature; `ValueError` when there is none."""
+        owner: _Owner | None = self.env.ref_context.get(_OWNER)
+        given = self.options.get("reference")
+        if given is not None:
+            reference = self._given_reference(given.strip())
+            name = None if signature.text == str(reference) else signature.text
+            in_owner = owner is not None and reference.member is not None
+            return _Object(reference, name, owner if in_owner else None)
+        if owner is not None:
+            return self._member(signature, owner)
+        return self._looked_up(signature)
+
+    def _given_reference(self, given: str) -> PathReference:
+        syntax = self._project().file_types.syntax()
+        text: str | None = given
+        if given.startswith(QUOTE):
+            quoted = read_quoted(given)
+            text = None if quoted is None or quoted[1].strip() else quoted[0]
+        reference = (
+            None
+            if text is None
+            else parse_reference(text, syntax) or written_reference(text, ROOT)
+        )
+        if reference is None:
+            _warn_at("directive", _NO_PATH.format(name=given), self._location())
+            raise ValueError(given)
+        return reference
+
+    def _member(self, signature: _Signature, owner: _Owner) -> _Object:
+        key = signature.text
+        if owner.matlab_name is not None:
+            key = key.removeprefix(f"{owner.matlab_name}{owner.separator}")
+        try:
+            reference = owner.reference.with_member(key, owner.separator)
+        except ValueError:
+            _warn_at("directive", _NO_PATH.format(name=key), self._location())
+            raise
+        name = (
+            None
+            if owner.matlab_name is None
+            else member_name(owner.matlab_name, key, owner.separator)
+        )
+        return _Object(reference, name, owner)
+
+    def _looked_up(self, signature: _Signature) -> _Object:
+        project = self._project()
+        source = self._location()[0]
+        syntax = project.file_types.syntax()
+        accepts = frozenset(project.file_types.object_types())
+        here = _context(self.env.ref_context, source, syntax, accepts=accepts)
+        project.records.note_lookup(self.env.docname)
+        result = resolve(project.index.names(project.file_types), signature.name, here)
+        if isinstance(result, Found):
+            entry = result.entry
+            if result.member is None or entry.matlab_name is None:
+                return _Object(result.reference, entry.matlab_name)
+            name = member_name(entry.matlab_name, result.member, entry.member_separator)
+            return _Object(result.reference, name)
+        if isinstance(result, Ambiguous):
+            _warn_at("ambiguous", advice(result), self._location())
+        folder = here.current_folder if here.current_folder is not None else ROOT
+        reference = written_reference(signature.text, folder)
+        if reference is None:
+            message = _NO_PATH.format(name=signature.text)
+            _warn_at("directive", message, self._location())
+            raise ValueError(signature.text)
+        path = (
+            signature.quoted
+            or "/" in signature.text
+            or signature.text.endswith(syntax.extensions)
+        )
+        return _Object(reference, None if path else signature.text)
+
+    def add_target_and_index(
+        self,
+        name: tuple[PathReference, str],
+        sig: str,  # noqa: ARG002 - Sphinx's signature; the name holds what is needed
+        signode: desc_signature,
+    ) -> None:
+        """Note the description; write the anchor and the index entry when first."""
+        reference = name[0]
+        found = self._found[reference]
+        object_type = self._type()
+        if reference.member is not None:
+            parent = reference.parent or ROOT
+            owner_name = found.matlab_name
+            key = reference.member
+            owner = (
+                owner_name[: -len(key) - len(reference.separator)]
+                if (
+                    owner_name is not None
+                    and owner_name.endswith(f"{reference.separator}{key}")
+                )
+                else str(parent)
+            )
+            values = (key, owner)
+        else:
+            values = (found.matlab_name or str(reference), str(reference.folder))
+        text = str(_(object_type.index_text)) if object_type.index_text else ""
+        entry = text % values[: text.count("%s")] if text else ""
+        described = Described(
+            reference,
+            found.matlab_name,
+            object_type.name,
+            self.env.docname,
+            anchor(reference),
+            Path(),
+        )
+        self._note(described, signode, entry)
+
+    def before_content(self) -> None:
+        """Let the content of an object with members stand in it as its class."""
+        super().before_content()
+        if not self.names or not self._type().has_members:
+            return
+        reference = self.names[0][0]
+        if reference.member is None:
+            separator = _separator(reference, self._project().file_types)
+            owner = _Owner(reference, self._found[reference].matlab_name, separator)
+            self.env.ref_context[_CLASS] = reference
+            self.env.ref_context[_OWNER] = owner
+
+
+# --- Folders and namespaces -------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Folder:
+    reference: PathReference | None
+    """The folder; `None` when there is none."""
+    ambiguous: bool = False
+
+
+def _made_folder(text: str) -> PathReference | None:
+    """Return the folder that a text names, as a folder the project lacks."""
+    resolved = resolve_relative(text if text.endswith("/") else f"{text}/", ROOT)
+    if resolved is None:
+        return None
+    reference = ROOT
+    for name in resolved.removesuffix("/").split("/") if resolved != "./" else ():
+        try:
+            reference = reference.with_folder(name)
+        except ValueError:
+            return None
+    return reference
+
+
+def _folder_argument(
+    env: BuildEnvironment, text: str, location: tuple[str | None, int | None]
+) -> _Folder:
+    """Read a folder argument; warn when it names several or cannot be one."""
+    project = of(env)
+    project.records.note_lookup(env.docname)
+    text = text.strip()
+    if text in (".", "./"):
+        return _Folder(ROOT)
+    name = text
+    if text.startswith(QUOTE):
+        quoted = read_quoted(text)
+        if quoted is None or quoted[1].strip():
+            _warn_at("directive", _NO_FOLDER.format(name=text), location)
+            return _Folder(None)
+        name = quoted[0]
+    accepts = frozenset({FOLDER})
+    table = project.index.names(project.file_types)
+    result = resolve(table, text, Context(accepts=accepts))
+    if isinstance(result, Found):
+        return _Folder(result.reference)
+    if isinstance(result, NotFound) and result.other is not None:
+        # The text names an object of another kind, such as a file, and no folder.
+        _warn_at("directive", _NO_FOLDER.format(name=text), location)
+        return _Folder(None)
+    made = _made_folder(name)
+    if made is None:
+        _warn_at("directive", _NO_FOLDER.format(name=text), location)
+    if isinstance(result, Ambiguous):
+        _warn_at("ambiguous", advice(result), location)
+        return _Folder(made, ambiguous=True)
+    return _Folder(made)
+
+
+def _set_current(
+    env: BuildEnvironment, folder: PathReference | None, namespace: str | None
+) -> None:
+    env.ref_context[_CURRENT_FOLDER] = folder
+    env.ref_context[_NAMESPACE] = namespace
+
+
+class _FolderDescription(_Description):
+    option_spec: ClassVar[OptionSpec] = {
+        **ObjectDescription.option_spec,
+        "synopsis": directives.unchanged,
+        "platform": directives.unchanged,
+        "deprecated": directives.flag,
+    }
+
+    def run(self) -> list[Node]:
+        """Describe the object, then let the text after it stand in it."""
+        self._current: tuple[PathReference | None, str | None] | None = None
+        return super().run()
+
+    def before_content(self) -> None:
+        """Set the current folder or namespace, then let the content stand in it."""
+        if self._current is not None:
+            _set_current(self.env, *self._current)
+        super().before_content()
+
+    def _describe(
+        self,
+        signode: desc_signature,
+        reference: PathReference,
+        matlab_name: str | None,
+        word: str,
+        shown: str,
+    ) -> tuple[PathReference, str]:
+        signode += addnodes.desc_annotation(f"{word} ", f"{word} ")
+        signode += addnodes.desc_name(shown, shown)
+        self._matlab_name = matlab_name
+        return reference, shown
+
+    def add_target_and_index(
+        self,
+        name: tuple[PathReference, str],
+        sig: str,  # noqa: ARG002 - Sphinx's signature; the name holds what is needed
+        signode: desc_signature,
+    ) -> None:
+        """Note the description; write the anchor and the index entry when first."""
+        reference = name[0]
+        object_type = self._type()
+        shown = self._matlab_name if reference.namespace else str(reference)
+        described = Described(
+            reference,
+            self._matlab_name,
+            object_type.name,
+            self.env.docname,
+            anchor(reference),
+            Path(),
+            synopsis=self.options.get("synopsis", ""),
+            platform=self.options.get("platform", ""),
+            deprecated="deprecated" in self.options,
+        )
+        self._note(described, signode, str(_(object_type.index_text)) % shown)
+
+
+class _FolderDirective(_FolderDescription):
+    """``mat:folder``: describes a folder, and makes it the current folder."""
+
+    def handle_signature(
+        self, sig: str, signode: desc_signature
+    ) -> tuple[PathReference, str]:
+        """Show ``folder <reference>``, or ``namespace <name>`` for an only folder."""
+        found = _folder_argument(self.env, sig, self._location())
+        reference = found.reference
+        if reference is None or found.ambiguous:
+            raise ValueError(sig)
+        last = placement(reference).last
+        if last is not None and last.kind is FolderKind.CLASS:
+            message = f"{reference} is a class folder; document its class instead"
+            _warn_at("directive", message, self._location())
+            raise ValueError(sig)
+        self._current = (reference, None)
+        record = of(self.env).index.folders.get(reference)
+        namespace = None if record is None else record.namespace
+        if namespace is not None and (
+            len(of(self.env).index.namespaces[namespace].folders) == 1
+        ):
+            return self._describe(signode, reference, namespace, "namespace", namespace)
+        return self._describe(signode, reference, namespace, "folder", str(reference))
+
+
+class _NamespaceDirective(_FolderDescription):
+    """``mat:namespace``: describes a namespace, and makes it the current one."""
+
+    def handle_signature(
+        self, sig: str, signode: desc_signature
+    ) -> tuple[PathReference, str]:
+        """Show ``namespace <MATLAB name>``."""
+        project = of(self.env)
+        project.records.note_lookup(self.env.docname)
+        name = unicodedata.normalize("NFC", sig.strip())
+        self._current = (None, None)
+        record = project.index.namespaces.get(name)
+        if record is None:
+            message = (
+                f"{name!r} is not a namespace of the project; write the MATLAB name "
+                "of a namespace (a.b for +a/+b/)"
+            )
+            _warn_at("not_found", message, self._location())
+            raise ValueError(sig)
+        self._current = (None, name)
+        reference = namespace_reference(name) or record.reference
+        return self._describe(signode, reference, name, "namespace", name)
+
+
+class _CurrentFolderDirective(SphinxDirective):
+    """``mat:currentfolder``: sets the current folder; ``None`` clears it."""
+
+    has_content = False
+    required_arguments = 1
+    optional_arguments = 0
+    final_argument_whitespace = True
+
+    def run(self) -> list[Node]:
+        """Set the current folder for the text after it."""
+        text = self.arguments[0].strip()
+        if text == "None":
+            _set_current(self.env, None, None)
+            return []
+        found = _folder_argument(self.env, text, self.get_source_info())
+        if found.reference is not None:
+            _set_current(self.env, found.reference, None)
+        return []
+
+
+# --- Roles ------------------------------------------------------------------
+
+
+class _MatXRefRole(XRefRole):
+    """A role of the domain: it keeps a quoted target and notes its context."""
+
+    def process_link(
+        self,
+        env: BuildEnvironment,
+        refnode: Element,
+        has_explicit_title: bool,
+        title: str,
+        target: str,
+    ) -> tuple[str, str]:
+        """Read the target, store the context, and make the shown text."""
+        target = target.removeprefix("~")
+        if not target.startswith(QUOTE):
+            title, target = super().process_link(
+                env, refnode, has_explicit_title, title, target
+            )
+        refnode.attributes.update(env.ref_context)
+        if has_explicit_title:
+            return title, target
+        shown = self._shown(env, title)
+        refnode[_TITLE] = shown
+        return _with_parentheses(shown, self._parentheses(env), env), target
+
+    def _shown(self, env: BuildEnvironment, title: str) -> str:
+        """Return the text a role shows without an explicit text."""
+        short = title.startswith("~")
+        text = _unquoted(title.removeprefix("~"))
+        if not short:
+            return text
+        return _last_part(text, of(env).file_types.syntax())
+
+    def _parentheses(self, env: BuildEnvironment) -> bool:
+        accepts = role_accepts(self.reftype, _domain(env).mat_types.values())
+        return accepts is not None and any(t.parentheses for t in accepts)
+
+    def create_non_xref_node(self) -> tuple[list[Node], list[system_message]]:
+        """Show the text of a role with ``!``, without a link."""
+        text = utils.unescape(self.text[1:])
+        if not self.has_explicit_title:
+            shown = self._shown(self.env, text)
+            text = _with_parentheses(shown, self._parentheses(self.env), self.env)
+        node = self.innernodeclass(self.rawtext, text, classes=self.classes)
+        return self.result_nodes(self.inliner.document, self.env, node, is_ref=False)
+
+
+# --- The folder index -------------------------------------------------------
+
+
+class _FolderIndex(Index):
+    """The index of the described folders and namespaces."""
+
+    name = "folderindex"
+    localname = _("MATLAB Folder Index")
+    shortname = _("folder index")
+
+    def generate(
+        self, docnames: Iterable[str] | None = None
+    ) -> tuple[list[tuple[str, list[IndexEntry]]], bool]:
+        """Return the rows, grouped by the first letter of the shown name."""
+        domain = cast(_MatlabDomain, self.domain)
+        index = domain.data["index"]
+        pages = None if docnames is None else set(docnames)
+        rows = sorted(
+            (
+                described
+                for described in domain.data["records"].described_objects()
+                if described.object_type in (FOLDER.name, NAMESPACE.name)
+                and (pages is None or described.page in pages)
+            ),
+            key=lambda described: str(described.reference).lower(),
+        )
+        content: dict[str, list[IndexEntry]] = {}
+        for described in rows:
+            shown = _shown_name(described, index)
+            qualifier = str(_("Deprecated")) if described.deprecated else ""
+            content.setdefault(shown[0].lower(), []).append(
+                IndexEntry(
+                    shown,
+                    0,
+                    described.page,
+                    described.anchor,
+                    described.platform,
+                    qualifier,
+                    described.synopsis,
+                )
+            )
+        return sorted(content.items()), False
+
+
+# --- The domain -------------------------------------------------------------
+
+
+def _leading_dot(text: str) -> bool:
+    """Whether a text starts with a dot that is not ``./``, ``../``, ``.``, ``..``."""
+    return (
+        text.startswith(".")
+        and text not in (".", "..")
+        and not text.startswith(("./", "../"))
+    )
+
+
+class _MatlabDomain(Domain):
+    """The domain ``mat``; `domain_class` makes one subclass for each setup."""
+
+    name = _NAME
+    label = "MATLAB"
+    data_version = DATA_VERSION
+    file_types: ClassVar[FileTypes]
+    mat_types: ClassVar[dict[str, ObjectType]]
+
+    def __init__(self, env: BuildEnvironment) -> None:
+        """Make the instance; it holds nothing of the project until indexed."""
+        super().__init__(env)
+        self.stage: _Stage | None = None
+        self._table: NameTable | None = None
+        self._chosen: dict[PathReference, Described] = {}
+        self._names: dict[str, tuple[Described, ...]] | None = None
+
+    @property
+    def records(self) -> PageRecords:
+        """The stored page records."""
+        return self.data["records"]
+
+    def forget(self) -> None:
+        """Drop what is made from the records: they changed."""
+        self._table = None
+        self._names = None
+
+    def clear_doc(self, docname: str) -> None:
+        """Remove what a page holds."""
+        self.records.purge(docname)
+        self.forget()
+
+    def merge_domaindata(self, docnames: Set[str], otherdata: dict[str, Any]) -> None:
+        """Take what a worker read of these pages."""
+        self.records.merge(docnames, otherdata["records"])
+        self.forget()
+
+    def process_doc(
+        self,
+        env: BuildEnvironment,  # noqa: ARG002 - Sphinx's signature
+        docname: str,
+        document: nodes.document,
+    ) -> None:
+        """Note a page that links, with a reference that no role of this module made."""
+        if any(
+            node.get("refdomain") == _NAME or node.get("reftype") == "any"
+            for node in document.findall(pending_xref)
+        ):
+            self.records.note_link(docname)
+        self.forget()
+
+    # --- Resolving ----------------------------------------------------------
+
+    def _described(self) -> NameTable:
+        if self._table is None:
+            syntax = self.file_types.syntax()
+            entries = self.records.names(self.mat_types.values(), syntax)
+            self._table = NameTable(
+                (entry for entry in entries if entry.object_type != SIDECAR), syntax
+            )
+            self._chosen = {
+                described.reference: described
+                for described in self.records.described_objects()
+            }
+        return self._table
+
+    def _name_objects(self) -> dict[str, tuple[Described, ...]]:
+        if self._names is None:
+            self._names = name_objects(self.records)
+        return self._names
+
+    def _link(
+        self,
+        builder: Builder,
+        fromdocname: str,
+        found: Found,
+        node: pending_xref,
+        contnode: Element,
+        decorated: bool,
+    ) -> Element:
+        described = self._chosen[found.reference]
+        title = node.get(_TITLE)
+        if decorated and title is not None:
+            object_type = found.entry.object_type
+            parentheses = object_type is not None and object_type.parentheses
+            contnode = _retitled(
+                contnode, _with_parentheses(title, parentheses, self.env)
+            )
+        title_text = _link_title(described, self.data["index"])
+        return make_refnode(
+            builder, fromdocname, described.page, described.anchor, contnode, title_text
+        )
+
+    def _ambiguous(
+        self,
+        builder: Builder,
+        fromdocname: str,
+        ambiguous: Ambiguous,
+        node: pending_xref,
+        contnode: Element,
+    ) -> Element:
+        name = ambiguous.matlab_name
+        chooser = (
+            bool(self.env.config.matlab_link_shadowed_files_to_chooser_pages)
+            and name is not None
+        )
+        if chooser and not writes_stable_addresses(builder):
+            return contnode
+        names = self._name_objects()
+        listed = {str(described.reference) for described in names.get(name or "", ())}
+        if (
+            chooser
+            and name is not None
+            and len(listed) >= _CHOOSER_LEAST
+            and all(str(found.reference) in listed for found in ambiguous.candidates)
+        ):
+            suffix = str(getattr(builder, "out_suffix", ""))
+            address = output_names.name_addresses(names, suffix=suffix)
+            link_suffix = str(getattr(builder, "link_suffix", suffix))
+            uri = output_names.address_uri(address[name], link_suffix=link_suffix)
+            reference = nodes.reference(
+                "",
+                "",
+                internal=True,
+                refuri=relative_uri(builder.get_target_uri(fromdocname), uri),
+            )
+            reference += contnode
+            return reference
+        warn(warning_at("ambiguous", advice(ambiguous), node.source, node.line))
+        return contnode
+
+    def _resolved(
+        self,
+        builder: Builder,
+        fromdocname: str,
+        lookup: Lookup,
+        node: pending_xref,
+        contnode: Element,
+    ) -> tuple[Element, str] | None:
+        """Return the node a lookup becomes, with the role of what it found."""
+        result = resolve(self._described(), lookup.text, lookup.context)
+        if isinstance(result, NotFound):
+            if result.other is None:
+                return None
+            result = result.other
+        decorated = lookup.context.accepts is not None
+        if isinstance(result, Found):
+            link = self._link(builder, fromdocname, result, node, contnode, decorated)
+            return link, self._role_of(result)
+        made = self._ambiguous(builder, fromdocname, result, node, contnode)
+        return made, self._role_of(result.candidates[0])
+
+    def _role_of(self, found: Found) -> str:
+        object_type = found.entry.object_type
+        return ANY_ROLE if object_type is None else object_type.role
+
+    def resolve_xref(
+        self,
+        env: BuildEnvironment,
+        fromdocname: str,
+        builder: Builder,
+        typ: str,
+        target: str,  # noqa: ARG002 - Sphinx's signature; the node holds the target
+        node: pending_xref,
+        contnode: Element,
+    ) -> nodes.reference | None:
+        """Resolve a role of the domain against the described objects.
+
+        A name that stays text returns ``contnode`` itself, so Sphinx gives no
+        second warning; the type says `nodes.reference`, as Sphinx's does.
+        """
+        if typ == SIDECAR.role:
+            return self._sidecar(env, fromdocname, builder, node, contnode)
+        lookup = lookup_of(env, node)
+        if _leading_dot(lookup.text):
+            message = _LEADING_DOT.format(name=lookup.text)
+            warn(warning_at("not_found", message, node.source, node.line))
+            return cast(nodes.reference, contnode)
+        resolved = self._resolved(builder, fromdocname, lookup, node, contnode)
+        return None if resolved is None else cast(nodes.reference, resolved[0])
+
+    def resolve_any_xref(
+        self,
+        env: BuildEnvironment,
+        fromdocname: str,
+        builder: Builder,
+        target: str,  # noqa: ARG002 - Sphinx's signature; the node holds the target
+        node: pending_xref,
+        contnode: Element,
+    ) -> list[tuple[str, nodes.reference]]:
+        """Resolve ``:any:`` against the described objects."""
+        lookup = lookup_of(env, node)
+        if _leading_dot(lookup.text):
+            return []
+        resolved = self._resolved(builder, fromdocname, lookup, node, contnode)
+        if resolved is None:
+            return []
+        made, role = resolved
+        return [(f"{_NAME}:{role}", cast(nodes.reference, made))]
+
+    def _sidecar(
+        self,
+        env: BuildEnvironment,
+        fromdocname: str,
+        builder: Builder,
+        node: pending_xref,
+        contnode: Element,
+    ) -> nodes.reference | None:
+        text = unicodedata.normalize("NFC", _unquoted(lookup_of(env, node).text))
+        described = next(
+            (
+                chosen
+                for chosen in self.records.described_objects()
+                if chosen.object_type == SIDECAR.name and str(chosen.reference) == text
+            ),
+            None,
+        )
+        if described is None:
+            return None
+        target_id = str(node.get("reftargetid") or "")
+        slugs = env.metadata.get(described.page, {}).get("myst_slugs", {})
+        if target_id in slugs:
+            target_id = slugs[target_id][1]
+        if not target_id and described.page == fromdocname:
+            target_id = described.anchor
+        shown = contnode.astext() if node.get("refexplicit") else described.title
+        inline = nodes.inline(shown, shown, classes=list(contnode["classes"]))
+        return make_refnode(builder, fromdocname, described.page, target_id, inline)
+
+    def get_objects(self) -> Iterator[tuple[str, str, str, str, str, int]]:
+        """Give one entry for each described object that is no sidecar doc."""
+        index = self.data["index"]
+        for described in self.records.described_objects():
+            if described.object_type == SIDECAR.name:
+                continue
+            folder_like = described.object_type in (FOLDER.name, NAMESPACE.name)
+            yield (
+                str(described.reference),
+                _shown_name(described, index),
+                described.object_type,
+                described.page,
+                described.anchor,
+                0 if folder_like else 1,
+            )
+
+
+def domain_class(file_types: FileTypes) -> type[Domain]:
+    """Return a new domain class for one setup, with these file types.
+
+    Parameters
+    ----------
+    file_types : FileTypes
+        The file types of the build.
+
+    Returns
+    -------
+    type of Domain
+        The domain ``mat``, labelled ``MATLAB``, with `DATA_VERSION`. Its
+        object types are those of the file types, then `model.FOLDER`,
+        `model.NAMESPACE` and `model.SIDECAR` where no file type declares
+        them. Two calls give two classes that share nothing.
+    """
+    declared = file_types.object_types()
+    names = {object_type.name for object_type in declared}
+    types = (
+        *declared,
+        *(core for core in (FOLDER, NAMESPACE, SIDECAR) if core.name not in names),
+    )
+    directives_of: dict[str, type[Any]] = {
+        object_type.name: ObjectDirective
+        for object_type in types
+        if object_type.object_class is not None
+    }
+    directives_of.update(
+        folder=_FolderDirective,
+        namespace=_NamespaceDirective,
+        currentfolder=_CurrentFolderDirective,
+    )
+    roles: dict[str, XRefRole] = {
+        role: _MatXRefRole()
+        for role in (
+            *(object_type.role for object_type in types),
+            ANY_ROLE,
+            *_ROLES_OF_THE_DOMAIN,
+        )
+    }
+    attributes = {
+        "object_types": {
+            object_type.name: ObjType(_(object_type.label), object_type.role, ANY_ROLE)
+            for object_type in types
+        },
+        "directives": directives_of,
+        "roles": roles,
+        "indices": [_FolderIndex],
+        "initial_data": {"index": None, "records": PageRecords()},
+        "data_version": DATA_VERSION,
+        "file_types": file_types,
+        "mat_types": {object_type.name: object_type for object_type in types},
+    }
+    return type("MatlabDomain", (_MatlabDomain,), attributes)
+
+
+# --- The callbacks ----------------------------------------------------------
+
+
+def index_stage(app: Sphinx) -> None:
+    """``builder-inited``: index the project, report its warnings, store it."""
+    env = app.env
+    domain = _domain(env)
+    file_types = domain.file_types
+    settings = config.project_settings(env.config, Path(env.srcdir), file_types)
+    previous: ProjectIndex | None = domain.data["index"]
+    current = build(settings, file_types, previous)
+    found = changes(previous, current)
+    warn_all(current.warnings())
+    domain.data["index"] = current
+    project = Project(
+        file_types, settings, current, ObjectStore(current, file_types), domain.records
+    )
+    domain.stage = _Stage(project, found)
+
+
+def outdated(
+    app: Sphinx,  # noqa: ARG001 - the arguments of the event
+    env: BuildEnvironment,
+    added: set[str],  # noqa: ARG001 - Sphinx reads these pages anyway
+    changed: set[str],  # noqa: ARG001 - Sphinx reads these pages anyway
+    removed: set[str],  # noqa: ARG001 - Sphinx reads these pages anyway
+) -> list[str]:
+    """``env-get-outdated``: the pages to read again for the project's changes."""
+    stage = _stage(env)
+    return sorted(stage.project.records.outdated(stage.changes, stage.project.index))
+
+
+def updated(
+    app: Sphinx,  # noqa: ARG001 - the arguments of the event
+    env: BuildEnvironment,
+) -> None:
+    """``env-updated``: report the duplicates and the parse-stage warnings."""
+    domain = _domain(env)
+    domain.forget()
+    warn_all(domain.records.reconcile())
+    warn_all(domain.records.parse_warnings())
+
+
+def excluded_target(
+    app: Sphinx,
+    domain: Domain | None,  # noqa: ARG001 - the event's; the node names its domain
+    node: pending_xref,
+) -> bool | None:
+    """``warn-missing-reference``: say that a file is left out, or keep quiet.
+
+    Returns
+    -------
+    bool or None
+        `True` for a quiet node, and for a ``mat`` node whose text is the
+        reference of a file that the patterns leave out and that exists below
+        the project root, which gets ``mat.not_found``. Otherwise `None`.
+    """
+    if node.get("refdomain") != _NAME:
+        return None
+    if node.get(_QUIET):
+        return True
+    project = of(app.env)
+    root = project.settings.root
+    text = _unquoted(lookup_of(app.env, node).text)
+    relative = resolve_relative(text, ROOT)
+    reference = (
+        None
+        if relative is None
+        else parse_reference(relative, project.file_types.syntax())
+    )
+    if (
+        root is None
+        or reference is None
+        or reference.file is None
+        or reference.member is not None
+        or not project.index.excluded(reference)
+        or not root.joinpath(*reference.folders, reference.file).is_file()
+    ):
+        return None
+    message = (
+        f"{text!r} names {reference}, which matlab_src_include_patterns and "
+        "matlab_src_exclude_patterns leave out of the project"
+    )
+    warn(warning_at("not_found", message, node.source, node.line))
+    return True

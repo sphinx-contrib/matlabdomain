@@ -87,7 +87,6 @@ class Context:
     current_class: PathReference | None = None
     role: str | None = None
     accepts: frozenset[ObjectType] | None = None
-    by_suffix: bool = False
 ```
 
 - `current_folder`: the current folder, the project root included. `None` means there is none, which is not the root: no step that needs it runs.
@@ -95,7 +94,8 @@ class Context:
 - `current_class`: the file of the class whose content the text stands in.
 - `role`: the role that was written, or `None` for a directive and for help text. `resolve` copies it into an `Ambiguous`; only `advice` reads it.
 - `accepts`: the object types the lookup may return. `None` accepts every row.
-- `by_suffix`: the role's text started with a dot (`.area`). The caller gives the text without the dot.
+
+There is no lookup by the end of a name: a role's text with a leading dot that is not `./`, `../`, `.` or `..` (`.area`) is an error that `domain` reports (CHF-71, ready). `domain` does not pass it here.
 
 ### The result
 
@@ -125,8 +125,8 @@ class NotFound:
 
 - `Found`: one object. `member` is the member key when the object is a member of the row and no row itself. `reference` is then the member's reference, made with the row's separator.
 - `Ambiguous`: two or more objects, sorted by the text of their references.
-  - `text`: the text after cleaning (stripped, in NFC, one `()` removed; see below). With `by_suffix` the leading `.` is put back, so the advice shows what the user wrote: `.area()` gives `'.area' matches several objects…`.
-  - `matlab_name`: the name the candidates share, which the **chooser page** has. `None` for objects found by suffix.
+  - `text`: the text after cleaning (stripped, in NFC, one `()` removed; see below).
+  - `matlab_name`: the name the candidates share, which the **chooser page** has. `None` for objects found by a path.
   - `namespace_listed`: every candidate is a folder, and the table has a namespace object of their name.
 - `NotFound`: nothing that `accepts` allows. `other` is what the same lookup finds with `accepts=None`. It is `None` when that finds nothing too, or when `accepts` was `None`.
 
@@ -157,13 +157,12 @@ The steps:
 
 1. **A path reference from the project root.** The row for `naming.resolve_relative(text, ROOT)`.
 2. **Where the text stands.** Each part runs only when the context has what it needs.
-   1. The row that is the member of `current_class` with the text as its key. A table whose members are no rows has none.
+   1. The row that is the member of `current_class` with the text as its key, made with the separator of the class's file type, or `.` for a class of no file type, such as one written by hand without a file. A table whose members are no rows has none.
    2. The row for `naming.resolve_relative(text, current_folder)`.
    3. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders.
    4. The MATLAB name `text`, among the files, and members of files, that the current folder sees: those with `naming.visible_from(reference) == current_folder`, which includes the files of its private folder, and, when the current folder is itself a **private folder**, the files directly in it (CHF-20, ready). A folder or a namespace object is not seen: from the root, `p` is the file `private/p.m` and not the namespace object `+p`.
 3. **A MATLAB name.** The name `text` among the rows that are not private and are no folders; when there is none, among the folders that are not private.
 4. **A folder path.** For a text that does not end in `/`: the row for the text with `/` added, read from the root as in step 1, then from the current folder as in step 2.2.
-5. **A suffix,** only with `by_suffix` (goes with CHF-71, ready, in PR 4): the rows whose MATLAB name ends in `.` and the text, with no private rows and no folders.
 
 **A worked example.** A project has the files `alpha/f.m`, `beta/f.m`, `alpha/private/g.m` and the class `+geom/Circle.m`. On its table:
 
@@ -238,14 +237,14 @@ The module returns no warning. It words one, which the caller reports as `mat.am
 
 `<text>` is quoted as Python's `repr` does; `<references>` are the candidates' references, joined by `, `. The hint must not name what the user already wrote or did (E2E-F7 and CHF-16, ready). It is the first row of this table that holds:
 
-| Candidates                                               | Hint                                                                                                                  |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| not all folders                                          | `use a path reference`                                                                                                |
-| all folders, and `role` is the role of `model.NAMESPACE` | `use a path reference for one folder, or document the namespace with mat:namespace or mat:autonamespace`              |
-| all folders, no role or another, and `namespace_listed`  | `use a path reference for one folder, or :mat:namespace: for the whole namespace`                                     |
-| all folders                                              | `use a path reference for one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the whole namespace` |
+| Candidates                                               | Hint                                                                                               |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| not all folders                                          | `use a path reference`                                                                             |
+| all folders, and `role` is the role of `model.NAMESPACE` | `use a path reference for one folder, or document the namespace with mat:namespace`                |
+| all folders, no role or another, and `namespace_listed`  | `use a path reference for one folder, or :mat:namespace: for the whole namespace`                  |
+| all folders                                              | `use a path reference for one folder, or mat:namespace or :mat:namespace: for the whole namespace` |
 
-The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None` (a directive or help text) with `namespace_listed` gets the third hint: mat:namespace is already on a page. The texts for a name that finds nothing are the callers'.
+Until the documenters register `mat:autonamespace` (PR 6), the hints name `mat:namespace` alone; then the second hint ends `with mat:namespace or mat:autonamespace` and the fourth reads `mat:namespace, mat:autonamespace or :mat:namespace:`. The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None` (a directive or help text) with `namespace_listed` gets the third hint: mat:namespace is already on a page. The texts for a name that finds nothing are the callers'.
 
 ## Scenarios
 
@@ -267,4 +266,4 @@ The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None`
 | CH-ANCHORS-06                            | A public and a private `g.m` seen from one folder; names in the help text of a private file.                                                                                    | Changes with CHF-20 and E2E-F1 (ready): from `c/private/` the name `g` is the private file; from `c/` it is `Ambiguous`, which the caller always reports.                           |
 | CH-ANCHORS-08                            | The text `Odd.m.m`.                                                                                                                                                             | Open (CHF-19): pinned behaviour is that the text finds the method `m` of `Odd.m` and never the file `Odd.m.m`; recommendation is to keep that and let `index` warn about the file.  |
 
-No scenario has a member separator other than `.`, an ambiguous suffix, a row without an object type next to a file of the same name, or a current folder together with a namespace. Unit tests cover them on small tables made in the test, with the made-up file type of the test suite, and run one list of texts against a project table and a page table of the same project. For quoted references (finding 5 of the agent review of #380) the list holds `" leading space/test.m"`, `"two  spaces/test.m"` and `two spaces/test.m` in quotes with U+00A0 for its space, beside `leading space/test.m` and `two spaces/test.m`, each finding its own row, `"say ""hi"".m"`, a quoted text followed by `()`, and a quote that is not closed, which is `NotFound()`.
+No scenario has a member separator other than `.`, a row without an object type next to a file of the same name, or a current folder together with a namespace. Unit tests cover them on small tables made in the test, with the made-up file type of the test suite, and run one list of texts against a project table and a page table of the same project. For quoted references (finding 5 of the agent review of #380) the list holds `" leading space/test.m"`, `"two  spaces/test.m"` and `two spaces/test.m` in quotes with U+00A0 for its space, beside `leading space/test.m` and `two spaces/test.m`, each finding its own row, `"say ""hi"".m"`, a quoted text followed by `()`, and a quote that is not closed, which is `NotFound()`.

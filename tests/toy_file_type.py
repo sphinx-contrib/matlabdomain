@@ -14,6 +14,7 @@ key.
 
 from dataclasses import dataclass
 from itertools import takewhile
+from typing import ClassVar
 
 from sphinxcontrib.matlab.filetype import (
     Classified,
@@ -106,3 +107,14 @@ class Toy(FileType):
             colour=str(settings.value(COLOUR.name)),
         )
         return ParsedFile(gadget)
+
+
+class CountingToy(Toy):
+    """`Toy`, noting each file it classifies: a test sees what is kept."""
+
+    classified: ClassVar[list[str]] = []
+
+    def classify(self, file: ProjectFile, settings: ReadSettings) -> Classified:
+        """Note the file, then classify it as `Toy` does."""
+        self.classified.append(str(file.reference))
+        return super().classify(file, settings)

@@ -4,7 +4,7 @@
 
 Blocked by: 01 (PR 0).
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`package_version`](../../../sphinxcontrib/matlab/package_version.md), [`naming`](../../../sphinxcontrib/matlab/naming.md), [`output_names`](../../../sphinxcontrib/matlab/output_names.md), [`owned_files`](../../../sphinxcontrib/matlab/owned_files.md), [`file_text`](../../../sphinxcontrib/matlab/file_text.md), [`container`](../../../sphinxcontrib/matlab/container.md), [`model`](../../../sphinxcontrib/matlab/model.md), [`filetype`](../../../sphinxcontrib/matlab/filetype.md), [`filetypes.m.parser`](../../../sphinxcontrib/matlab/filetypes/m/parser.md), [`filetypes.m.file_type`](../../../sphinxcontrib/matlab/filetypes/m/file_type.md), [`walk`](../../../sphinxcontrib/matlab/walk.md), [`resolution`](../../../sphinxcontrib/matlab/resolution.md), [`index`](../../../sphinxcontrib/matlab/index.md), [`reporting`](../../../sphinxcontrib/matlab/reporting.md), [`config`](../../../sphinxcontrib/matlab/config.md), [`file_type_list`](../../../sphinxcontrib/matlab/file_type_list.md), [`extension`](../../../sphinxcontrib/matlab/extension.md).
 
@@ -120,6 +120,8 @@ Status: ready-for-agent
 - Eighth round: `owned_files.remove_owned` also skips a path that is itself a link (a file symbolic link to a marked file), and `is_link`'s text leaves `walk` to follow a link inside the root as walk.md says; only a walk that removes prunes every link.
 - Ninth round: `owned_files.remove_owned` does not stat a path of `keep` that is a link or has a link between `root` and it (it matches nothing), and its invariant says `root` itself may be a link.
 - 2026-12-19: PR 0 (#380) merged into `1.0-rc`; merged into this branch as `ae5c1bf` (from `ticket-01-done`). Follow-up commits make the code meet the reviewed specs: `naming` (quoted references, `written_reference`), `config` (`runs_of` reads the builder class), `owned_files` (`is_link`, `remove_empty_folders`, nothing removed through a link, a `..` path read as given), `resolution` (quoted texts), `output_names` (the address suffix, rule 8, the case rule before the folder rule, a page number is 2 or more), `walk` (quoted patterns, `split_patterns`, refused names, `mat.name_spacing`). A name made only of escapes can still give two folders one address; `output_names.md`'s invariant states it as a condition.
+
+- 2026-12-19: merged into `1.0-rc` as c3747da: https://github.com/sphinx-contrib/matlabdomain/pull/381.
 
 ### 2026-12-19: history moved out of the PR 1 specs by the reader rewrite
 

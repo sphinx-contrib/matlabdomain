@@ -16,7 +16,7 @@ It holds no behaviour of its own: each thing it registers is made by the module 
 
 Layer 17.
 
-- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`, and until `domain` arrives `index` and `reporting` ("Before the page modules", below); also `sphinx.application`, `sphinx.errors` and the standard library (`collections.abc`, `pathlib`).
+- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`; also `sphinx.application`, `sphinx.errors` and the standard library (`collections.abc`, `pathlib`).
 - No module imports it but the package root, `sphinxcontrib/matlab/__init__.py`, which imports it inside its own `setup(app)`. A contract checks that.
 - Called by: Sphinx, through the package root's `setup(app)`; a test, through a small extension of its own that calls `setup_with` with the file types and page parts it wants.
 - Calls at run time: `app`'s registration methods, and the factory functions of the modules it imports. It calls no file type.
@@ -119,19 +119,12 @@ It is above every layer, and no module imports it (a contract checks that). Impo
 
 ### Before the page modules
 
-The foundation PR has no `domain` and no page module, so `setup_with` does a part of the list above:
+Until the page modules arrive, `setup_with` does a part of the list above:
 
 - It takes no page parts. It is `setup_with(app, file_types)`, and `setup` is `setup_with(app, file_type_list.file_types())`. `pages()` and the `pages` parameter arrive with `documenters` (PR 6).
-- Of the steps, it runs 1 (the check of `config.table` only), 2, 3, the two callbacks of `config`, and 10.
-- In place of `domain.index_stage`, it connects a callback of its own at `builder-inited`, after `config`'s check.
+- Of the steps, it runs 1 (the check of `config.table` only), 2, 3, 4, the two callbacks of `config`, the four callbacks of `domain` (`index_stage`, `outdated`, `updated`, `excluded_target`) in the order of the table, and 10.
 
-That callback does three things, in every build:
-
-1. `config.project_settings(app.config, Path(app.srcdir), file_types)`;
-2. `index.build(settings, file_types)`, with no previous index;
-3. `reporting.warn_all` of the index's `warnings()`.
-
-It keeps nothing, so each build walks, classifies and names every file again. `domain` (PR 4) replaces it, and the imports of `index` and `reporting` go with it.
+The checks of the parts that name the domain's own directives and roles arrive with the documenters, which also bring the page parts.
 
 ## Invariants
 

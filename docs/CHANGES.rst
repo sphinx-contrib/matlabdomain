@@ -5,7 +5,8 @@ Release notes
 ------------------
 
 1.0 is built anew as a series of pull requests; until the series is merged,
-the extension documents nothing. Breaking changes:
+the extension documents only what pages describe with directives written by
+hand. Breaking changes:
 
 * Python 3.11 or later and Sphinx 8.0 or later are required.
 * The 0.x modules are removed: ``sphinxcontrib.mat_directives``,
@@ -41,6 +42,51 @@ the extension documents nothing. Breaking changes:
   several lines is not its help; and a ``%`` line after a comment on the
   declaration line ends the search for help: there is none, and the next
   comment block is not used.
+
+* ``mat:module``, ``mat:currentmodule`` and ``:mat:mod:`` are replaced by
+  ``mat:folder``, ``mat:currentfolder`` and ``:mat:folder:``; for a ``+``
+  folder, by ``mat:namespace`` and ``:mat:namespace:``. The only ``+``
+  folder of a namespace shows ``namespace <name>``, and a namespace and its
+  only folder have entries of their own in the general index:
+  ``geo (namespace)`` and ``+geo/ (folder)``. A class folder is described
+  through its class. The module index is now the folder index,
+  ``mat-folderindex``.
+* Objects are identified by path reference (``+geom/Circle.m``, the member
+  ``+geom/Circle.m.area``, the folder ``tools/``), and their anchors are
+  ``mat-`` and the path reference, so deep links change. In an anchor, an
+  ASCII character other than a letter, a digit and ``-._!$&'()*+,;=:@/`` is
+  written as ``~`` and its two hex digits, and ``~`` itself as ``~7E``: the
+  file ``my folder/f.m`` has the anchor ``mat-my~20folder/f.m``. Copy a
+  deep link from the permalink of the description rather than writing it.
+  Roles find a path reference, then a path or a name from the current
+  folder, then a MATLAB name. A name of several objects warns
+  ``mat.ambiguous`` and stays text; there is no found-first rule. ``:any:``
+  looks from the current folder as the roles do.
+* A role's text with a leading dot, such as ``:mat:meth:`.area```, no
+  longer finds every name that ends in ``.area``: it warns ``mat.not_found``.
+  Write the MATLAB name or a path. ``./`` and ``../`` are paths from the
+  current folder, and are shown as written.
+* A role that finds no object of its own kind still links to an object of
+  another kind, but the ``()`` of the text follow the object it links to:
+  ``:mat:func:`geom.Circle``` shows ``geom.Circle``, and ``:mat:class:`` to
+  a function shows ``scale()``.
+* An object described twice on one page warns ``mat.duplicate``, as one
+  described on two pages does; the second description gets no anchor and no
+  index entry.
+* ``mat:folder`` of a name of several folders describes nothing.
+* Under ``-n``, a role to a file that :confval:`matlab_src_include_patterns`
+  and :confval:`matlab_src_exclude_patterns` leave out warns
+  ``mat.not_found`` and says so, in place of Sphinx's ``ref.func``: a
+  ``suppress_warnings`` entry for ``ref.func`` no longer hides it.
+* A name in a hand-written signature that finds nothing and ends in an
+  extension, such as ``other.m``, is a path, as a name with ``/`` is: the
+  object has no MATLAB name and shows its path.
+* With :confval:`matlab_link_shadowed_files_to_chooser_pages`, a name of
+  several objects that has no chooser page, such as a file beside a private
+  file of its name, warns ``mat.ambiguous`` instead of staying text
+  silently.
+* The signature of a file MATLAB cannot call shows its whole path
+  reference, ``bad-name.m``, and not a part of it.
 
 New settings, described in :doc:`reference/configuration`:
 
