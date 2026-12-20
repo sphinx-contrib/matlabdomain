@@ -101,6 +101,9 @@ skip_covered = true
 
 [tool.coverage.run]
 branch = true
+# The fixture projects are data: a test may run a conf.py of one without the
+# events that call its functions.
+omit = ["tests/characterization/projects/*"]
 relative_files = true
 # The test files are measured too, so a test that never runs shows up as
 # missed lines.
