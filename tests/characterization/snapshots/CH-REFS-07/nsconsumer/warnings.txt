@@ -1,0 +1,3 @@
+<src>/index.rst:4: WARNING: mat:namespace reference target not found: p [ref.namespace]
+<src>/index.rst:5: WARNING: [sphinxcontrib-matlabdomain] 'p' matches several objects: x/+p/, y/+p/; use a path reference for one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the whole namespace [mat.ambiguous]
+<src>/index.rst:6: WARNING: [sphinxcontrib-matlabdomain] 'p' matches several objects: x/+p/, y/+p/; use a path reference for one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the whole namespace [mat.ambiguous]

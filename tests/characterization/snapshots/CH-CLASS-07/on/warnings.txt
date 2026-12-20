@@ -1,2 +1,0 @@
-<src>/src/Bottom.m:docstring of Bottom.m:1: WARNING: mat:class reference target not found: matlab.mixin.Copyable [ref.class]
-<src>/src/+zoo/Top.m:docstring of +zoo/Top.m:1: WARNING: mat:class reference target not found: handle [ref.class]
