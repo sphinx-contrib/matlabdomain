@@ -199,18 +199,22 @@ The API pages
 These values are for ``scmd apidoc``, the command that writes the API
 pages of a project: one page for each namespace or folder, and a root page
 that lists them. The command is not part of the package yet; a build checks
-the values already. A value that is not valid gives a build one
+the values already. A value of the wrong type gets Sphinx's own warning, as
+for every other value. Another value that is not valid gives a build one
 ``mat.config`` warning that says it is used only by ``scmd apidoc``, and
-the build goes on. Changing one reads no page again. Paths are relative to
-the folder of ``conf.py``.
+the build goes on; only :confval:`matlab_apidoc_output_dir` can stop an
+HTML build. Changing one reads no page again. The command reads paths
+relative to the folder of ``conf.py``.
 
 .. confval:: matlab_apidoc_output_dir
    :type: ``str`` or ``None``
    :default: ``None``
 
    The folder of the API pages. HTML builds read it too: they remove the
-   HTML of an API page whose source is gone. A value that is not a ``str``
-   or ``None`` stops an HTML build at the start.
+   HTML of an API page whose source is gone. A build reads it relative to
+   the Sphinx source folder, which is the folder of ``conf.py`` unless
+   ``sphinx-build -c`` names another one. A value that is not a ``str`` or
+   ``None`` stops an HTML build at the start, with a ``ConfigError``.
 
 .. confval:: matlab_apidoc_separate
    :type: ``bool``
@@ -230,9 +234,10 @@ the folder of ``conf.py``.
    :type: ``str``
    :default: ``"index"``
 
-   The name of the root page, without a suffix, and without ``/`` or
-   ``\``. A namespace or folder page whose name the root page would take is
-   given another one, so ``"global"`` or ``"root-2"`` is a good value.
+   The name of the root page, as a document name: ``"index"`` is the page
+   ``index``. It must not be empty or hold ``/`` or ``\``. A namespace or
+   folder page whose name the root page would take is given another one, so
+   ``"global"`` or ``"root-2"`` is a good value.
 
 .. confval:: matlab_apidoc_templatedir
    :type: ``str`` or ``None``
