@@ -59,3 +59,20 @@ PR 7's threads came after PR 8 started; PR 8 did not take them in.
 
 - A listing that hands options on to the documenters of its files is tested with each `:no-<option>:` against a default of `autodoc_default_options`, beside the same pair at the directive of the file itself.
 - A part taken from a name by splitting it at its dots (an entry of the contents, a short name) is tested with a path reference (`private/Secret.m`) as well as with a MATLAB name.
+
+## From PR 10 (#393), first round
+
+PR 11 started before this round; its lessons come here.
+
+- A rule that rewrites the links of an embedded file is tested with each form of link its markup has (inline, a named target, fragment-only, to the same file), with a heading that another embedded file on the page shares.
+- A thing that a page may render twice keeps the ids of the rendering that the records choose; a test links into each rendering.
+- A warning that names a cause and a setting is tested in each case that reaches it (a suffix not set, a file excluded by a pattern), and names the setting that causes that case; a test follows each advice and gets no warning.
+- A title taken from the text of a file is tested with an empty one (`# ` and nothing after it), which counts as no title.
+- A directive that reads its content in one markup is tried from a page of each markup the docs show (reST, MyST, MyST with `eval-rst`), and the spec names the host where it differs.
+- A sentence of the docs that rules something out ("not a file name alone") is tried at its edge (a file at the project root).
+
+## From PR 11 (#394), user pass of the first round
+
+- A file that cannot be read is tested beside a valid file of the same name and another type: it keeps its path, and never makes the valid file's name ambiguous.
+- A warning that says what happens to a file ("documented without content", "left out of listings") is checked in each place the file reaches: a listing with and without `:undoc-members:`, and its own directive.
+- A sentence of the docs that says a kind has no part (no signature) is tried with that part written by hand; it is refused, or the docs say that only the inferred part is missing.
