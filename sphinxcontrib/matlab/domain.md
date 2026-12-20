@@ -15,7 +15,7 @@ It hides how a signature is shown, where a text stands when it is looked up, wha
 
 Layer 9.
 
-- Imports: `config`, `page_records`, `objects`, `index`, `walk`, `resolution`, `reporting`, `filetype`, `model`, `output_names`, `naming`; also Sphinx and docutils.
+- Imports: `config`, `page_records`, `objects`, `index`, `walk`, `resolution`, `reporting`, `filetype`, `model`, `output_names`, `owned_files`, `naming`; also Sphinx and docutils.
 - The project settings are a `walk.ProjectSettings`. `domain` gets the value from `config.project_settings` and names the type in one type hint only; it calls nothing of `walk`.
 - Called by Sphinx: `builder-inited`, `env-get-outdated`, `env-updated`, `warn-missing-reference`, the domain's methods (`clear_doc`, `merge_domaindata`, `process_doc`, `resolve_xref`, `resolve_any_xref`, `get_objects`), the directives and the roles. `process_doc` finds the pages with links that no role of this module made; `warn-missing-reference` is how CHF-05 (ready) is met. There is no `env-before-read-docs` callback: nothing needs the pages a build reads, since `page_records.parse_warnings` takes none.
 - Called by: `extension` (`domain_class`, the four callbacks), and every module above for `of(env)`: `embedded`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder` and a file type's page module. They also call the functions of the last part of the interface.
@@ -210,7 +210,7 @@ The title of a link is the target's shown name; for a folder object or namespace
 2. The build writes stable addresses: `writes_stable_addresses(builder)`.
 3. The name has a chooser page that lists every candidate: `name_objects(records)` has two or more objects for it, the candidates among them.
 
-The address is `output_names.address_uri(output_names.name_addresses(names, suffix=builder.out_suffix)[name], link_suffix=builder.link_suffix)`, relative to the page, with `names` the keys of `name_objects(records)`: the whole set, which `html_output` passes too. The link's title is the MATLAB name (CH-ANCHORS-04).
+The address is `output_names.address_uri(output_names.name_addresses(names, suffix=builder.out_suffix, folds_case=...)[name], link_suffix=builder.link_suffix)`, relative to the page, with `names` the keys of `name_objects(records)`: the whole set, which `html_output` passes too, and `folds_case` the `owned_files.folds_case` of the output folder, as `html_output` passes it. So where the output folder takes names that differ only in case as one, the link leads to the chooser page that the name shares with its case twins. The addresses are worked out at the first such link and kept until the records change (`forget`). The link's title is the MATLAB name (CH-ANCHORS-04).
 
 - When 1 holds and 2 does not (a LaTeX or `singlehtml` build), the text stays text without a warning.
 - When 1 and 2 hold and 3 does not, the role warns `mat.ambiguous` (E2E-F1, ready).

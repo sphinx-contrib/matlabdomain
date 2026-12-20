@@ -19,6 +19,7 @@ from sphinxcontrib.matlab.owned_files import (
     CaseRenames,
     Marker,
     Outcome,
+    folds_case,
     is_link,
     is_owned,
     remove_empty_folders,
@@ -365,6 +366,59 @@ def test_a_rename_that_fails_is_in_failed(tmp_path):
     failed = ["a/foo.rst"] if IGNORES_CASE else []
     assert [path for path, _ in renames.failed] == failed
     assert tree(tmp_path) == {"a/": b"", "a/Foo.rst": b"x"}
+
+
+# --- Whether a folder folds case ---------------------------------------------
+
+
+def probes(monkeypatch) -> list[Path]:
+    """Return the folders that the probe files of `folds_case` are made in."""
+    made: list[Path] = []
+    mkstemp = tempfile.mkstemp
+
+    def recorded(**options):
+        made.append(Path(options["dir"]))
+        return mkstemp(**options)
+
+    monkeypatch.setattr(tempfile, "mkstemp", recorded)
+    return made
+
+
+@pytest.mark.parametrize(
+    ("folder", "probed"),
+    [
+        pytest.param("a", "a", id="the-folder"),
+        pytest.param("a/b/c", "a", id="a-folder-not-made-yet"),
+        pytest.param("a/x/b", "a", id="a-file-where-a-folder-goes"),
+        pytest.param("", "", id="the-root"),
+    ],
+)
+def test_the_file_system_says_whether_a_folder_folds_case(
+    tmp_path, monkeypatch, folder, probed
+):
+    # The real file system answers: the temporary folder's, as IGNORES_CASE
+    # finds it with a file of its own.
+    make(tmp_path, {"a/x": b""})
+    made = probes(monkeypatch)
+    assert folds_case(tmp_path, folder) is IGNORES_CASE
+    assert made == [tmp_path.joinpath(*filter(None, probed.split("/")))]
+    assert tree(tmp_path) == {"a/": b"", "a/x": b""}
+
+
+@pytest.mark.parametrize("kind", LINK_KINDS)
+def test_a_folder_through_a_link_is_judged_by_the_folder_above(
+    tmp_path, monkeypatch, kind
+):
+    root = linked_tree(tmp_path, kind)
+    made = probes(monkeypatch)
+    assert folds_case(root, "link/deep") is IGNORES_CASE
+    assert made == [root]
+    assert tree(tmp_path / "outside") == OUTSIDE
+
+
+def test_no_probe_file_is_no_folding(tmp_path):
+    assert folds_case(tmp_path / "missing", "a") is False
+    assert tree(tmp_path) == {}
 
 
 def link(path: Path, target: Path, kind: str = "symbolic") -> None:

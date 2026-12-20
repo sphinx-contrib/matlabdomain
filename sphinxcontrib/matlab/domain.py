@@ -17,6 +17,7 @@ import unicodedata
 from collections.abc import Iterable, Iterator, Mapping, Set
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Any, ClassVar, cast
 
@@ -39,7 +40,7 @@ from sphinx.util.nodes import make_refnode
 from sphinx.util.osutil import relative_uri
 from sphinx.util.typing import OptionSpec, TextlikeNode
 
-from sphinxcontrib.matlab import config, output_names
+from sphinxcontrib.matlab import config, output_names, owned_files
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.index import Changes, ProjectIndex, build, changes
 from sphinxcontrib.matlab.model import (
@@ -1351,6 +1352,7 @@ class _MatlabDomain(Domain):
         self._table: NameTable | None = None
         self._chosen: dict[PathReference, Described] = {}
         self._names: dict[str, tuple[Described, ...]] | None = None
+        self._addresses: dict[str, str] | None = None
 
     @property
     def records(self) -> PageRecords:
@@ -1361,6 +1363,7 @@ class _MatlabDomain(Domain):
         """Drop what is made from the records: they changed."""
         self._table = None
         self._names = None
+        self._addresses = None
 
     def clear_doc(self, docname: str) -> None:
         """Remove what a page holds."""
@@ -1452,7 +1455,12 @@ class _MatlabDomain(Domain):
             and all(str(found.reference) in listed for found in ambiguous.candidates)
         ):
             suffix = str(getattr(builder, "out_suffix", ""))
-            address = output_names.name_addresses(names, suffix=suffix)
+            if self._addresses is None:
+                folds_case = partial(owned_files.folds_case, Path(builder.outdir))
+                self._addresses = output_names.name_addresses(
+                    names, suffix=suffix, folds_case=folds_case
+                )
+            address = self._addresses
             link_suffix = str(getattr(builder, "link_suffix", suffix))
             uri = output_names.address_uri(address[name], link_suffix=link_suffix)
             reference = nodes.reference(

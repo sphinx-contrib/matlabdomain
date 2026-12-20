@@ -22,6 +22,7 @@ import stat
 import zlib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote
@@ -32,6 +33,7 @@ from sphinx.application import Sphinx
 from sphinx.builders import Builder
 from sphinx.builders.html import StandaloneHTMLBuilder
 from sphinx.environment import BuildEnvironment
+from sphinx.util.logging import getLogger
 from sphinx.util.osutil import relative_uri
 
 from sphinxcontrib.matlab import (
@@ -81,6 +83,11 @@ _BAD_SUFFIX = (
     "A-Z a-z 0-9 _ . + @ - ~ and not end in ."
 )
 _STABLE_BUILDERS = ("html", "dirhtml")
+_TWINS = (
+    "case twins share one stable address, as the output folder takes names "
+    "that differ only in case as one: {}"
+)
+_LOGGER = getLogger(__name__)
 
 # The script: finds the site's root (the page's, then each folder above it)
 # by loading mat/refs.js there, points the 404 page's start link to it, and
@@ -185,11 +192,21 @@ class Callbacks:
 
 @dataclass(frozen=True)
 class _Chooser:
-    """The chooser page of one MATLAB name: its objects as (reference, type, target)."""
+    """A chooser page: its objects as (reference, type, target).
 
-    name: str
+    ``names`` are the MATLAB names of the page, more than one for case twins
+    that share it; or, with ``references``, the references of case twins.
+    """
+
+    names: tuple[str, ...]
     address: str
     objects: tuple[tuple[str, str, str], ...]
+    references: bool = False
+
+    @property
+    def title(self) -> str:
+        """The page's title: its names."""
+        return ", ".join(self.names)
 
 
 @dataclass(frozen=True)
@@ -259,11 +276,17 @@ def _chooser_body(chooser: _Chooser) -> str:
         f"({html.escape(object_type)})</p></li>\n"
         for reference, object_type, target in chooser.objects
     )
-    title = html.escape(chooser.name)
+    codes = [
+        '<code class="docutils literal notranslate">'
+        f'<span class="pre">{html.escape(name)}</span></code>'
+        for name in chooser.names
+    ]
+    shown = " or ".join([", ".join(codes[:-1]), codes[-1]] if codes[:-1] else codes)
+    lead = "have the reference" if chooser.references else "are named"
     return (
-        f'{_HTML_MARKER}\n<section id="objects">\n<h1>{title}</h1>\n'
-        '<p>Several objects are named <code class="docutils literal notranslate">'
-        f'<span class="pre">{title}</span></code>:</p>\n'
+        f'{_HTML_MARKER}\n<section id="objects">\n'
+        f"<h1>{html.escape(chooser.title)}</h1>\n"
+        f"<p>Several objects {lead} {shown}:</p>\n"
         f'<ul class="simple">\n{items}</ul>\n</section>\n'
     )
 
@@ -273,7 +296,7 @@ def _plain_chooser(chooser: _Chooser) -> str:
     return (
         f'<!DOCTYPE html>\n{_HTML_MARKER}\n<html><head><meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        f"<title>{html.escape(chooser.name)}</title>\n{_STYLE}\n"
+        f"<title>{html.escape(chooser.title)}</title>\n{_STYLE}\n"
         f"</head><body>\n{_chooser_body(chooser)}</body></html>\n"
     )
 
@@ -324,17 +347,24 @@ class _Addresses:
 
 
 def _addresses(builder: Builder, env: BuildEnvironment) -> _Addresses:
-    """Work out the addresses from the page records as they are now."""
+    """Work out the addresses from the page records as they are now.
+
+    Case twins share one address where the output folder takes them as one,
+    as `owned_files.folds_case` finds.
+    """
     suffix = _html_builder(builder).out_suffix
+    folds_case = partial(owned_files.folds_case, Path(builder.outdir))
     records = domain.of(env).records
     chosen = {str(item.reference): item for item in records.described_objects()}
     shown = {entry[0]: entry[1] for entry in env.get_domain("mat").get_objects()}
     addressed = tuple(chosen[reference] for reference in sorted(shown))
     refs = output_names.ref_addresses(
-        (described.reference for described in addressed), suffix=suffix
+        (described.reference for described in addressed),
+        suffix=suffix,
+        folds_case=folds_case,
     )
     names = domain.name_objects(records)
-    by_name = output_names.name_addresses(names, suffix=suffix)
+    by_name = output_names.name_addresses(names, suffix=suffix, folds_case=folds_case)
     return _Addresses(addressed, shown, refs, names, by_name)
 
 
@@ -360,32 +390,11 @@ def _make_plan(builder: Builder, env: BuildEnvironment) -> _Plan:
     def uri(address: str) -> str:
         return output_names.address_uri(address, link_suffix=link_suffix)
 
-    files: dict[str, str] = {}
-    script: dict[str, str] = {}
-    ref_uris: dict[str, tuple[str, str]] = {}
-    for described in found.addressed:
-        reference = str(described.reference)
-        address = refs[described.reference]
-        files[address + suffix] = _redirect(
-            shown[reference], _target(builder, uri(address), described)
-        )
-        key = described.anchor.removeprefix(naming.ANCHOR_PREFIX)
-        value = address.removeprefix(_REF_PREFIX)
-        script[key] = "" if value == key else value
-        ref_uris[reference] = (address + suffix, uri(address))
-    themed = _themed(html_builder)
-    choosers: list[_Chooser] = []
-    name_uris: dict[str, tuple[str, tuple[str, ...]]] = {}
-    for name in sorted(names):
-        objects = names[name]
-        address = by_name[name]
-        if len(objects) == 1:
-            files[address + suffix] = _redirect(
-                name, _target(builder, uri(address), objects[0])
-            )
-            continue
-        chooser = _Chooser(
-            name,
+    def make_chooser(
+        titles: list[str], address: str, objects: Iterable[Described], **kind: bool
+    ) -> _Chooser:
+        return _Chooser(
+            tuple(titles),
             address,
             tuple(
                 (
@@ -395,19 +404,61 @@ def _make_plan(builder: Builder, env: BuildEnvironment) -> _Plan:
                 )
                 for described in objects
             ),
+            **kind,
         )
-        choosers.append(chooser)
-        types = tuple(sorted({described.object_type for described in objects}))
-        name_uris[name] = (address + suffix, types)
-        if not themed:
-            files[address + suffix] = _plain_chooser(chooser)
+
+    files: dict[str, str] = {}
+    script: dict[str, str] = {}
+    ref_uris: dict[str, tuple[str, str]] = {}
+    by_ref: dict[str, list[Described]] = {}
+    for described in found.addressed:
+        reference = str(described.reference)
+        address = refs[described.reference]
+        by_ref.setdefault(address, []).append(described)
+        key = described.anchor.removeprefix(naming.ANCHOR_PREFIX)
+        value = address.removeprefix(_REF_PREFIX)
+        script[key] = "" if value == key else value
+        ref_uris[reference] = (address + suffix, uri(address))
+    by_address: dict[str, list[str]] = {}
+    for name in sorted(names):
+        by_address.setdefault(by_name[name], []).append(name)
+    themed = _themed(html_builder)
+    choosers: list[_Chooser] = []
+    name_uris: dict[str, tuple[str, tuple[str, ...]]] = {}
+    for address, group in by_address.items():
+        objects = [described for name in group for described in names[name]]
+        if len(objects) == 1:
+            files[address + suffix] = _redirect(
+                group[0], _target(builder, uri(address), objects[0])
+            )
+            continue
+        choosers.append(make_chooser(group, address, objects))
+        for name in group:
+            types = {described.object_type for described in names[name]}
+            if len(names[name]) > 1:
+                name_uris[name] = (address + suffix, tuple(sorted(types)))
+    for address, objects in by_ref.items():
+        if len(objects) == 1:
+            reference = str(objects[0].reference)
+            files[address + suffix] = _redirect(
+                shown[reference], _target(builder, uri(address), objects[0])
+            )
+            continue
+        twins = [str(described.reference) for described in objects]
+        choosers.append(make_chooser(twins, address, objects, references=True))
+    merged = [c for c in choosers if c.references or len(c.names) > 1]
+    if merged:
+        listed = "; ".join(f"{c.address}{suffix} ({c.title})" for c in merged)
+        _LOGGER.verbose("%s %s", reporting.PREFIX, _TWINS.format(listed))
+    if not themed:
+        files.update((c.address + suffix, _plain_chooser(c)) for c in choosers)
     files[_REFS] = (
         f"{_SCRIPT_MARKER}\nwindow.matStableRefs = "
         f"{json.dumps(script, sort_keys=True)};\n"
     )
     data = json.dumps(
         [
-            [chooser.name, chooser.address, [list(entry) for entry in chooser.objects]]
+            [chooser.title, chooser.address, [list(entry) for entry in chooser.objects]]
             for chooser in choosers
         ],
         ensure_ascii=False,
@@ -849,7 +900,7 @@ class _Build:
         ]
         _check(app.env, builder, [p.as_posix() for p in outfiles], folders=True)
         return [
-            (c.address, {"title": c.name, "body": _chooser_body(c)}, "page.html")
+            (c.address, {"title": c.title, "body": _chooser_body(c)}, "page.html")
             for c in plan.choosers
         ]
 

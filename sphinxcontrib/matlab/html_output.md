@@ -13,7 +13,7 @@ It hides the formats of these files, what is kept in the output folder between b
 Layer 13.
 
 - Imports: `domain`, `page_records`, `config`, `output_names`, `owned_files`, `reporting`, `naming`, `package_version`; also Sphinx's HTML builder.
-- Of the builder it reads `name`, `outdir`, `out_suffix`, `link_suffix`, `get_target_uri` and `get_outfilename`. Of Sphinx it also uses `relative_uri` (`sphinx.util.osutil`) and `sphinx.__display_version__`.
+- Of the builder it reads `name`, `outdir`, `out_suffix`, `link_suffix`, `get_target_uri` and `get_outfilename`. Of Sphinx it also uses `relative_uri` (`sphinx.util.osutil`), `getLogger` (`sphinx.util.logging`) for one verbose message, and `sphinx.__display_version__`.
 - It imports no tool. The marker of API pages is `owned_files.API_PAGE_MARKER`, and every address is `output_names`'.
 - Called by: `extension.setup_with`, which calls `callbacks()` once and connects the six callbacks: `builder_inited` after those of `config` and `domain`, `outdated` after `domain`'s, and the other four alone on their events as far as this extension goes. `domain` does not call this module.
 - Calls at run time what it does not import: the `PageRecords`, the project settings and the file types, through `domain.of(env)`; the domain's `get_objects()`; the builder.
@@ -75,6 +75,7 @@ The **addressed objects** are the described objects that the domain's `get_objec
 - **The address of a MATLAB name:** `output_names.name_addresses(names, suffix=...)[name]`, with `names` the keys of `domain.name_objects(records)`: `mat/name/geom.Circle`, in the file `mat/name/geom.Circle.html`. A file in a **private folder** and a file MATLAB cannot call have no such address.
 - A name with one object leads to that object. A name with two or more has a chooser page. The folders of a **namespace** share the namespace's name unless its **namespace object** is described, which is `name_objects`' rule.
 - Both functions get the whole set and never a part of it, because one name's escaping depends on the others. Rule 8 of `output_names` keeps every name of an address within the 255 bytes a system allows, however long the reference or the MATLAB name. `domain` passes the same set of names, so a link to a chooser page and the page agree.
+- **Case twins** keep their exact names: `mat/name/CaseDemo` and `mat/name/casedemo`, `mat/ref/geom/Circle.m.area` and `mat/ref/geom/Circle.m.Area` (ADR 0005). Both functions get `folds_case=functools.partial(owned_files.folds_case, Path(builder.outdir))`, and so does `domain`. Where the output folder of twins takes names that differ only in case as one, as on Windows and on macOS by default, the twins share the first spelling in sorted order, and that address is a chooser page that lists the objects of every twin: the objects of the names, in sorted order of the names, or the objects of the references. The file system of the folder decides, through a probe file that `owned_files.folds_case` makes and removes at once, not the name of the system. The answer is the same in every callback of a build and in a `-j` build, which works the addresses out in the main process.
 - **The suffixes:** an address from `output_names` has no suffix. Its file is the address and the builder's `out_suffix`, which `html_file_suffix` sets, and its URL is `output_names.address_uri(address, link_suffix=builder.link_suffix)`, which `html_link_suffix` sets. Both are `.html` by default, and the examples of this spec use it. Every call above passes `suffix=builder.out_suffix`. `404.html` keeps its name with any suffix, because a host looks for that name.
 - **The target** of an object, as seen from an address `a`: the relative address from the URL of `a`, `output_names.address_uri(a, link_suffix=...)`, to `builder.get_target_uri(page)`, then `#` and the anchor with every character quoted but letters, digits and `/+-._~:@!$()*,=`. It is related as Sphinx relates its own pages, since a browser resolves a link from the URL and not from the file. With `html_link_suffix = "/"`, the redirect file `mat/ref/util/scale.m.html` is served at `mat/ref/util/scale.m/`, one folder deeper, and Sphinx's own page `sub/page.html` links `../../other/` (Sphinx 8.0 to 9.1 alike).
 
@@ -88,6 +89,7 @@ The addresses are worked out from the page records when they are needed and are 
 | `mat/ref/<reference>.html`              | `build-finished`                                                 | the redirect file of one addressed object                              |
 | `mat/name/<name>.html`, one object      | `build-finished`                                                 | the redirect file of the name                                          |
 | `mat/name/<name>.html`, several objects | `html-collect-pages`, in the site's theme; else `build-finished` | the chooser page                                                       |
+| a shared address of case twins          | `html-collect-pages`, in the site's theme; else `build-finished` | the chooser page of the twins, below `mat/name/` or `mat/ref/`         |
 | `mat/refs.js`                           | `build-finished`                                                 | every address by anchor, for the script                                |
 | `mat/choosers.json`                     | `build-finished`                                                 | what the themed chooser pages on disk were made from                   |
 | `404.html`                              | `build-finished`                                                 | the page a host shows for a missing page                               |
@@ -114,12 +116,12 @@ The script is written before any page, so the pages of a clean build load it wit
 window.matStableRefs = {"données/fonction.m": "donn~C3~A9es/fonction.m", "tools/": "tools/index", "util/scale.m": ""};
 ```
 
-**A chooser page.** Its body lists the objects of the name in the order of `name_objects`, each with its target, its reference and the name of its object type.
+**A chooser page.** Its body lists the objects of the name in the order of `name_objects`, each with its target, its reference and the name of its object type. `<title>` is the name. The chooser page of case twins has the names, or the references, joined by `, ` as its title, and each in its own `<code>` element in the sentence, the last joined by `or`: `Several objects are named CaseDemo or casedemo:`. For references the sentence reads `Several objects have the reference ...`.
 
 ```html
 <!-- sphinxcontrib-matlabdomain stable address -->
 <section id="objects">
-<h1><name></h1>
+<h1><title></h1>
 <p>Several objects are named <code class="docutils literal notranslate"><span class="pre"><name></span></code>:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="<target>"><code class="xref mat docutils literal notranslate"><span class="pre"><reference></span></code></a> (<object type>)</p></li>
@@ -127,18 +129,18 @@ window.matStableRefs = {"données/fonction.m": "donn~C3~A9es/fonction.m", "tools
 </section>
 ```
 
-The page is **themed** when the builder writes the page `mat/name/x` to `<outdir>/mat/name/x<out_suffix>` at the address `mat/name/x<link_suffix>`, as the `html` builder does with any suffix. `collect_pages` then gives Sphinx `("mat/name/<name>", {"title": name, "body": body}, "page.html")`. For another builder (`dirhtml`), `finished` writes a plain file: the doctype, the marker line, a head with the character set, the viewport, the name as title and a small style of its own, and this body.
+The page is **themed** when the builder writes the page `mat/name/x` to `<outdir>/mat/name/x<out_suffix>` at the address `mat/name/x<link_suffix>`, as the `html` builder does with any suffix. `collect_pages` then gives Sphinx `(<address>, {"title": <title>, "body": body}, "page.html")`. For another builder (`dirhtml`), `finished` writes a plain file: the doctype, the marker line, a head with the character set, the viewport, the name as title and a small style of its own, and this body.
 
 **`mat/choosers.json`.** It says what the themed chooser pages on disk were made from, so that a build can leave them alone. It is written when the chooser pages are themed, also when there are none, as JSON with an indent of 1, sorted keys and a line end:
 
-| Key            | Value                                                                                                                                                                         |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`      | the builder's name                                                                                                                                                            |
-| `marker`       | the HTML marker line                                                                                                                                                          |
-| `matlabdomain` | `package_version.version()`                                                                                                                                                   |
-| `pages`        | the number of chooser pages                                                                                                                                                   |
-| `sha256`       | of the chooser data: for each chooser page its name, its address and its objects, each with reference, object type and target, as compact JSON in UTF-8 without ASCII escapes |
-| `sphinx`       | `sphinx.__display_version__`                                                                                                                                                  |
+| Key            | Value                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `builder`      | the builder's name                                                                                                                                                             |
+| `marker`       | the HTML marker line                                                                                                                                                           |
+| `matlabdomain` | `package_version.version()`                                                                                                                                                    |
+| `pages`        | the number of chooser pages                                                                                                                                                    |
+| `sha256`       | of the chooser data: for each chooser page its title, its address and its objects, each with reference, object type and target, as compact JSON in UTF-8 without ASCII escapes |
+| `sphinx`       | `sphinx.__display_version__`                                                                                                                                                   |
 
 It holds nothing that differs between an incremental and a clean build. The themed chooser pages on disk are **current** when the file equals what this build would write and every chooser page's file exists. Then:
 
@@ -164,11 +166,11 @@ It holds nothing that differs between an incremental and a clean build. The them
 **The inventory.** `finished` reads `objects.inv`, which Sphinx has written by then, and writes it back when it changed, with the same header and compression.
 
 - The address of each `mat` item whose name is the reference of an addressed object becomes `output_names.address_uri` of the object's address.
-- For each name with several objects and each object type among them, in sorted order, it adds `<name> mat:<object type> -1 <address_uri of the name's address> -`. The priority -1 keeps the item out of the search.
+- For each name with several objects and each object type among them, in sorted order, it adds `<name> mat:<object type> -1 <address_uri of the name's address> -`. The priority -1 keeps the item out of the search. The name's address is the shared one where case twins share it; a name of one object gets no item, also when it shares a chooser page with a twin.
 - No such item is added when an item of that name and type exists: the file `a.m` in the root and the name `a.m` of two files `+a/m.m`. The item then leads to that object, as a local reference does.
 - An address whose file could not be written is left out, and the item keeps the page's address.
 
-**The "¶" links.** `page_context` changes the `body` of every page. Each `<a class="headerlink" href="#mat-...">` whose anchor is an addressed object's gets the relative address, quoted and escaped for HTML, of the object's name address when `name_objects` has this object alone for its MATLAB name, and of its own address otherwise. Other links stay. For the first page of a document that is written, which Sphinx writes in the main process also with `-j`, it also notes that a page was written and removes `mat/choosers.json`.
+**The "¶" links.** `page_context` changes the `body` of every page. Each `<a class="headerlink" href="#mat-...">` whose anchor is an addressed object's gets the relative address, quoted and escaped for HTML, of the object's name address when `name_objects` has this object alone for its MATLAB name, and of its own address otherwise. Either is the shared address where case twins share one, as in `mat/refs.js` and the inventory. Other links stay. For the first page of a document that is written, which Sphinx writes in the main process also with `-j`, it also notes that a page was written and removes `mat/choosers.json`.
 
 ### Ownership
 
@@ -229,12 +231,12 @@ Sphinx never removes the HTML of a page it no longer builds. In an HTML run, `up
 
 ## Invariants
 
-- The module writes, renames and removes only below the builder's output folder.
+- The module writes, renames and removes only below the builder's output folder. The probe file of `owned_files.folds_case` is made there and removed at once.
 - It writes over, renames and removes only a file that carries `MARKER`, with two exceptions that are stated above: `objects.inv`, and the HTML and source copy of an API page that is gone. It never writes through a link below the output folder, a symbolic link or a Windows junction as `owned_files.is_link` tells, and never walks into or removes one; the output folder itself may be a link, as the user's choice of place.
 - Every file it writes carries `MARKER`, so a later build finds it.
 - After a successful build with stable addresses, the files below `mat/` that carry the marker are exactly those of this build. After a successful HTML run without them, no file in the output folder carries the marker. In both, a file reached through a link below the output folder is the exception: it is not reached and stays, such as one below a link in `mat/` that no path of the build goes through, or below a `mat/` that is a link when the setting is off, which may be the user's own. A build that is no HTML run (EPUB, LaTeX, `json`) touches none of them, so the marked files of an earlier HTML build in the same output folder stay.
 - The files this module writes or removes equal those of a clean build of the same sources, byte for byte, with the same builder and settings: the files of the table, and the HTML of an API page that is gone. Sphinx never removes the HTML of another page it no longer builds, so after `old.rst` is removed `old.html` stays in an incremental build and not in a clean one; that file is Sphinx's. After a successful HTML run whose builder or `html_file_suffix` differs from the build before it in the same output folder, only the files that carry `MARKER` are those of a clean build: the files of the table, and none when the build writes no stable addresses. Sphinx's own files from the earlier build, its pages and `objects.inv` among them, are Sphinx's to keep or remove.
-- A chooser page exists exactly for the names that `domain.name_objects` gives two or more objects, which is where `domain` links to one.
+- A chooser page exists exactly for the names that `domain.name_objects` gives two or more objects, which is where `domain` links to one, and for the case twins that share one address.
 - `ref_addresses` and `name_addresses` are called with the whole set, and with the same set in every callback of a build.
 - A file that is not changed is not written, so its time stamp stays.
 - `pages_to_write` is called once in every build, with every builder, in the main process.
@@ -258,6 +260,12 @@ The error is raised through `config.bad_value(config.table(file_types), "matlab_
 | at `builder-inited`, `matlab_stable_urls` is true and the build is an HTML run of `html` or `dirhtml`, but its `out_suffix` cannot name an address file (`domain.writes_stable_addresses`) | `mat.stable_url` | `no stable addresses: html_file_suffix <repr> must be at most 20 bytes of A-Z a-z 0-9 _ . + @ - ~ and not end in .` | none     |
 
 The warning is made with `domain.warning_at` without a source and given to `reporting.warn`. It can come at `builder-inited`, for the script, and at `build-finished`. An `OSError` while a file is removed passes through.
+
+Case twins give no warning: they are valid MATLAB, and a warning names something the user can fix. When case twins share an address, one message at Sphinx's verbose level, which `-v` shows, names the files, once a build, when the addresses are worked out in `env-get-updated`:
+
+```text
+[sphinxcontrib-matlabdomain] case twins share one stable address, as the output folder takes names that differ only in case as one: mat/name/CaseDemo.html (CaseDemo, casedemo); mat/ref/geom/Circle.m.Area.html (geom/Circle.m.Area, geom/Circle.m.area)
+```
 
 ## Scenarios
 
@@ -283,4 +291,5 @@ No scenario has a file in the way, a file that cannot be written, a `dirhtml` bu
 - the clearing: a stale folder where the build writes a file, which is cleared before the write, also in a second build that writes no page; an empty stale folder, which the clearing removes; a file of the module where the build needs a folder;
 - links: a junction and a symbolic link below `mat/` to a folder outside the output folder, which the clearing leaves with the folder they point to and the marked file in it, also in a build without stable addresses (the junction on Windows only); `mat/` itself as such a link, which stops the build at `builder-inited` with stable addresses and is not walked without them; a link at `mat/ref/<folder>` to a folder outside, or named as a file of the build such as `mat/ref/util/scale.m.html`, which gives the error of a path in the way at `updated`, before any page is written and before any path through it is stat'ed; a symbolic link `404.html` to a marked file outside the output folder, which stays and whose target is not opened; `_static/` as a link, which stops the build at `builder-inited`;
 - a `404.html` of the project's own, a file or a folder with a page in it, which stays without a warning in an `html` build, one without stable addresses and a `singlehtml` build;
-- each place where a file is in the way, a file where a folder goes and a `mat_urls.js` of `html_static_path` among them; the removal of stale files in both cases; a page that only describes objects, written again when its "¶" link changes; and an API page removed between two builds, with a hand-written page beside it that stays.
+- each place where a file is in the way, a file where a folder goes and a `mat_urls.js` of `html_static_path` among them; the removal of stale files in both cases; a page that only describes objects, written again when its "¶" link changes; and an API page removed between two builds, with a hand-written page beside it that stays;
+- case twins (ADR 0005): the names `CaseDemo` and `casedemo`, `Helper` beside the name `helper` of two files, and the members `Circle.m.Area` and `Circle.m.area`. Where the folder keeps case apart, the address of `CaseDemo` is the same after `casedemo` is added in a second build in the same output folder, and no message is logged. Where it folds case, as `owned_files.folds_case` is replaced to say on Linux, the twins share one chooser page each, the "¶" links, `mat/refs.js`, the link to `helper` and its inventory item lead to it, one verbose message names the files, and a clean `-j 2` build writes the same files. `tests/test_owned_files.py` asks the real file system.

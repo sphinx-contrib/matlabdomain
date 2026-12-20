@@ -9,8 +9,9 @@ file and gives the same names on every system.
 
 import hashlib
 import urllib.parse
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass
+from typing import TypeVar
 
 from sphinxcontrib.matlab.naming import ROOT, PathReference
 
@@ -193,6 +194,7 @@ class _Entry:
 
 
 _Key = tuple[str, str]
+_Address = TypeVar("_Address", PathReference, str)
 
 
 def _entry(reference: PathReference) -> _Entry:
@@ -209,7 +211,7 @@ def _entry(reference: PathReference) -> _Entry:
 
 
 def _sibling_names(
-    kids: Collection[_Key], suffix: str, own: str
+    kids: Collection[_Key], suffix: str, own: str, *, twins: bool
 ) -> tuple[dict[_Key, str], list[list[_Key]]]:
     """Name the siblings of one output folder by rules 1 to 8.
 
@@ -221,6 +223,9 @@ def _sibling_names(
         The suffix of a page's file.
     own : str
         The name of the folder's own page, without the suffix.
+    twins : bool
+        Keep case twins as they are: rule 5 does not run, as for stable
+        addresses.
 
     Returns
     -------
@@ -244,14 +249,16 @@ def _sibling_names(
     for key in names:
         by_lower.setdefault(file_name(key).lower(), []).append(key)
     for lower, keys in by_lower.items():
-        if len(keys) > 1 or lower == own_lower:
+        if not twins and (len(keys) > 1 or lower == own_lower):
             for key in keys:
                 names[key] = _escape_upper(names[key])
             groups.append(keys)
 
-    page_files = {file_name(key): key for key in names if key[0] == _PAGE}
+    # Rule 6 compares in lower case, as a file system that ignores case
+    # would. After rule 5 that is the same as comparing the names as they are.
+    page_files = {file_name(key).lower(): key for key in names if key[0] == _PAGE}
     for key in names:
-        page = page_files.get(names[key]) if key[0] == _FOLDER else None
+        page = page_files.get(names[key].lower()) if key[0] == _FOLDER else None
         if page is not None:
             groups.append([key, page])
             base, dot, last = names[key].rpartition(".")
@@ -281,7 +288,14 @@ def _sibling_names(
 class _Tree:
     """The names of a tree of output folders under the sibling rules."""
 
-    def __init__(self, entries: Iterable[_Entry], suffix: str, top_page: str):
+    def __init__(
+        self,
+        entries: Iterable[_Entry],
+        suffix: str,
+        top_page: str,
+        *,
+        twins: bool = False,
+    ):
         kids: dict[tuple[str, ...], dict[_Key, set[str]]] = {}
         for entry in entries:
             for depth, folder in enumerate(entry.folders):
@@ -296,7 +310,7 @@ class _Tree:
         groups: list[tuple[tuple[str, ...], set[str]]] = []
         for parent, siblings in kids.items():
             own = top_page if not parent else _OWN_PAGE
-            names, found = _sibling_names(siblings, suffix, own)
+            names, found = _sibling_names(siblings, suffix, own, twins=twins)
             self._names.update({(parent, *key): name for key, name in names.items()})
             groups.extend(
                 (parent, set().union(*(siblings[key] for key in group)))
@@ -472,8 +486,59 @@ def ranged_page_name(name: str, number: int) -> str:
 # --- Stable addresses -------------------------------------------------------
 
 
+def _merged_twins(
+    addresses: dict[_Address, str],
+    suffix: str,
+    folds_case: Callable[[str], bool] | None,
+) -> dict[_Address, str]:
+    """Return the addresses with the case twins of a folder that folds case merged.
+
+    Case twins are the folders, or the files, of one output folder whose
+    names are equal in lower case. Where ``folds_case`` says that their
+    output folder takes them as one, each gets the first of their spellings
+    in sorted order. The folders are merged first, from the top, so that the
+    files of two twin folders are compared in the one folder they share.
+    """
+    if folds_case is None:
+        return addresses
+    answers: dict[str, bool] = {}
+    spelled = {"": ""}  # a folder as the rules name it, and as it is written
+
+    def respell(paths: Iterable[str], file_suffix: str) -> dict[str, str]:
+        groups: dict[tuple[str, str], set[str]] = {}
+        for path in paths:
+            folder, _, last = path.rpartition("/")
+            key = (spelled[folder], (last + file_suffix).lower())
+            groups.setdefault(key, set()).add(path)
+        result = {}
+        for (folder, _), group in groups.items():
+            lasts = {path: path.rpartition("/")[2] for path in group}
+            twins = len(set(lasts.values())) > 1
+            if twins and folder not in answers:
+                answers[folder] = folds_case(folder)
+            merge = twins and answers[folder]
+            first = min(lasts.values())
+            for path, last in lasts.items():
+                spelling = first if merge else last
+                result[path] = f"{folder}/{spelling}" if folder else spelling
+        return result
+
+    folders: dict[int, set[str]] = {}
+    for address in addresses.values():
+        parts = address.split("/")
+        for depth in range(1, len(parts)):
+            folders.setdefault(depth, set()).add("/".join(parts[:depth]))
+    for depth in sorted(folders):
+        spelled.update(respell(folders[depth], ""))
+    files = respell(set(addresses.values()), suffix)
+    return {key: files[address] for key, address in addresses.items()}
+
+
 def ref_addresses(
-    references: Iterable[PathReference], *, suffix: str
+    references: Iterable[PathReference],
+    *,
+    suffix: str,
+    folds_case: Callable[[str], bool] | None = None,
 ) -> dict[PathReference, str]:
     """Return the address of each reference, below the HTML output.
 
@@ -486,22 +551,33 @@ def ref_addresses(
         The suffix of an address file, the builder's ``out_suffix``. The
         sibling rules compare file names, so it is an input though it is not
         in the result.
+    folds_case : callable, optional
+        Called with an output folder, such as ``mat/ref/geom``, that holds
+        case twins: whether its file system takes them as one. `None`: the
+        twins keep their names, as on a file system that keeps case apart.
 
     Returns
     -------
     dict of PathReference to str
         ``mat/ref/<folders>/<last segment>``; a folder's is
         ``mat/ref/<folders>/index``. Its file is the address and ``suffix``.
+        Case twins in a folder that folds case share the first spelling.
     """
     entries = {reference: _entry(reference) for reference in references}
-    tree = _Tree(entries.values(), suffix, _OWN_PAGE)
-    return {
+    tree = _Tree(entries.values(), suffix, _OWN_PAGE, twins=True)
+    addresses = {
         reference: f"{STABLE_FOLDER}/ref/{tree.path(entry)}"
         for reference, entry in entries.items()
     }
+    return _merged_twins(addresses, suffix, folds_case)
 
 
-def name_addresses(names: Iterable[str], *, suffix: str) -> dict[str, str]:
+def name_addresses(
+    names: Iterable[str],
+    *,
+    suffix: str,
+    folds_case: Callable[[str], bool] | None = None,
+) -> dict[str, str]:
     """Return the address of each MATLAB name, below the HTML output.
 
     Parameters
@@ -511,19 +587,23 @@ def name_addresses(names: Iterable[str], *, suffix: str) -> dict[str, str]:
         passes the same set.
     suffix : str
         The suffix of an address file, the builder's ``out_suffix``.
+    folds_case : callable, optional
+        As for `ref_addresses`; the folder is ``mat/name``.
 
     Returns
     -------
     dict of str to str
         ``mat/name/<name>``, the name escaped as one segment. Its file is the
-        address and ``suffix``.
+        address and ``suffix``. Case twins in a folder that folds case share
+        the first spelling.
     """
     entries = {name: _Entry((), name) for name in names}
-    tree = _Tree(entries.values(), suffix, _OWN_PAGE)
-    return {
+    tree = _Tree(entries.values(), suffix, _OWN_PAGE, twins=True)
+    addresses = {
         name: f"{STABLE_FOLDER}/name/{tree.path(entry)}"
         for name, entry in entries.items()
     }
+    return _merged_twins(addresses, suffix, folds_case)
 
 
 def address_uri(address: str, *, link_suffix: str) -> str:
