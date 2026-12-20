@@ -74,3 +74,7 @@ Status: ready-for-agent
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+## Comments
+
+- 2026-12-20: work is on the branch `1.0-pr-08-class-documenters`, stacked on `1.0-pr-07-html-output` (PR 7, #389, whose first round of the agent review was running with no thread yet). [lessons.md](../loop/lessons.md) gets no line from it.
