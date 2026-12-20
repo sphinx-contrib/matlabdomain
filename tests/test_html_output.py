@@ -20,7 +20,7 @@ from typing import cast
 
 import pytest
 from sphinx.application import Sphinx
-from sphinx.builders.html._assets import _file_checksum_inner
+from sphinx.builders.html import _assets
 from sphinx.errors import ConfigError
 from sphinx.util.docutils import docutils_namespace, patch_docutils
 from test_owned_files import LINK_KINDS, NEEDS_LINK, link
@@ -116,9 +116,10 @@ def run(
     ``api`` is the value of ``matlab_apidoc_output_dir``, which no module
     registers before ``scmd apidoc``: it is set on the config.
     """
-    # Sphinx keeps the checksum of a static file for the whole process; a
-    # second build of one test must see the file as a new process would.
-    _file_checksum_inner.cache_clear()
+    # Sphinx 8.2 and later keep the checksum of a static file for the whole
+    # process; a second build of one test must see the file as a new process
+    # would. Before 8.2 nothing is kept.
+    getattr(getattr(_assets, "_file_checksum_inner", None), "cache_clear", list)()
     warning = io.StringIO()
     with patch_docutils(source), docutils_namespace():
         app = Sphinx(
