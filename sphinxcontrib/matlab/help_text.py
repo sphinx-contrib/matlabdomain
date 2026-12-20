@@ -151,29 +151,53 @@ def _prepared(help: Help, tab_width: int) -> tuple[list[str], list[int | None]]:
     return [*lines[first : last + 1], ""], line_of
 
 
-def _literal_lines(lines: Sequence[str]) -> list[bool]:
-    """Return, for each line, whether it is in a literal block.
+# Explicit markup: a directive, a comment, a target, a footnote, a
+# substitution. The content of a comment and of these directives is no reST.
+_EXPLICIT = re.compile(r"[ \t]*\.\.(?:[ \t]|$)")
+_DIRECTIVE = re.compile(r"[ \t]*\.\.[ \t]+(?P<name>[\w:.+-]+?)::")
+_NOT_COMMENT = re.compile(r"[ \t]*\.\.[ \t]+[_\[|]")
+_VERBATIM = frozenset({"code", "code-block", "sourcecode", "math", "raw", "csv-table"})
 
-    A literal block is the lines after a line that ends in ``::`` and a blank
-    line, that are indented more than that line; blank lines between them
-    belong to it.
+
+def _hides_content(line: str) -> bool:
+    """Whether the content of an explicit markup line is left as written."""
+    directive = _DIRECTIVE.match(line)
+    if directive is not None:
+        return directive["name"] in _VERBATIM
+    return _NOT_COMMENT.match(line) is None
+
+
+def _verbatim_lines(lines: Sequence[str]) -> list[bool]:
+    """Return, for each line, whether it is left as written.
+
+    These are the lines of a literal block: after a line that ends in ``::``,
+    which is no explicit markup, and a blank line, the lines indented more
+    than it. And the content of a comment or of a directive of `_VERBATIM`:
+    the lines after it indented more than it. Blank lines between them belong
+    to them.
     """
-    literal = [False] * len(lines)
-    opener: int | None = None  # the indentation of the line with "::"
-    blank = False
-    inside = False
+    verbatim = [False] * len(lines)
+    opener: int | None = None  # the indentation of the line that opens
+    needs_blank = blank = inside = False
     for index, line in enumerate(lines):
         if not line.strip():
             blank = opener is not None
             continue
         indent = len(line) - len(line.lstrip())
-        if opener is not None and (blank or inside) and indent > opener:
-            literal[index] = inside = True
+        if (
+            opener is not None
+            and (inside or blank or not needs_blank)
+            and indent > opener
+        ):
+            verbatim[index] = inside = True
             continue
-        inside = False
-        opener = indent if line.rstrip().endswith("::") else None
-        blank = False
-    return literal
+        opener, inside, blank = None, False, False
+        if _EXPLICIT.match(line):
+            if _hides_content(line):
+                opener, needs_blank = indent, False
+        elif line.rstrip().endswith("::"):
+            opener, needs_blank = indent, True
+    return verbatim
 
 
 # --- Pieces of a line -------------------------------------------------------
@@ -191,18 +215,60 @@ class _Piece:
     kind: _Kind
 
 
-# Inline markup in the help text: a literal, interpreted text or a role, and a
+# Markup in the help text that is left as written. Inline markup may go on
+# over the lines of a paragraph: a literal, interpreted text or a role, a
 # hyperlink reference.
-_MARKUP = re.compile(r"``.+?``|(?::[\w.+:-]+:)?`[^`]+`(?::[\w.+:-]+:)?_{0,2}")
+_INLINE = re.compile(
+    r"``(?:[^`\n]|`(?!`)|\n(?![ \t]*\n))+?``"
+    r"|(?::[\w.+:-]+:)?`(?:[^`\n]|\n(?![ \t]*\n))+`(?::[\w.+:-]+:)?_{0,2}"
+)
+# Markup of one line: an explicit markup line, a field name, an option, a URL.
+_LINE_MARKUP = re.compile(
+    r"^[ \t]*\.\.(?:[ \t].*)?$"
+    r"|^[ \t]*:(?![\w.+-]+:`)[^:\n`]+:(?=[ \t]|$)"
+    r"|^[ \t]*--?\w[\w-]*"
+    r"|[A-Za-z][\w+.-]*://\S+|mailto:\S+",
+    re.MULTILINE,
+)
+
+_Ranges = list[tuple[int, int]]
 
 
-def _split(text: str) -> list[_Piece]:
+def _markup(lines: Sequence[str], verbatim: Sequence[bool]) -> list[_Ranges]:
+    """Return, for each line, the parts of it that are markup of the help text."""
+    shown = ["" if verbatim[i] else line for i, line in enumerate(lines)]
+    text = "\n".join(shown)
+    spans = [
+        match.span()
+        for pattern in (_INLINE, _LINE_MARKUP)
+        for match in pattern.finditer(text)
+    ]
+    ranges: list[_Ranges] = []
+    start = 0
+    for line in shown:
+        end = start + len(line)
+        ranges.append(
+            [
+                (max(first, start) - start, min(last, end) - start)
+                for first, last in spans
+                if first < end and last > start
+            ]
+        )
+        start = end + 1
+    return ranges
+
+
+def _split(text: str, ranges: _Ranges) -> list[_Piece]:
+    """Return a line as text and the markup of the help text in it."""
     pieces: list[_Piece] = []
     end = 0
-    for match in _MARKUP.finditer(text):
-        pieces.append(_Piece(text[end : match.start()], _Kind.TEXT))
-        pieces.append(_Piece(match[0], _Kind.MARKUP))
-        end = match.end()
+    for start, stop in sorted(ranges):
+        if stop <= end:
+            continue
+        start = max(start, end)
+        pieces.append(_Piece(text[end:start], _Kind.TEXT))
+        pieces.append(_Piece(text[start:stop], _Kind.MARKUP))
+        end = stop
     pieces.append(_Piece(text[end:], _Kind.TEXT))
     return [piece for piece in pieces if piece.text]
 
@@ -274,12 +340,12 @@ class _Linker:
         options: Options,
         names: NameTable,
         context: HelpContext,
-        line_of: Sequence[int | None],
+        markup: Sequence[_Ranges],
     ) -> None:
         self.options = options
         self.names = names
         self.context = context
-        self.line_of = line_of
+        self.markup = markup
         self.looked_up: dict[str, None] = {}
         self.ambiguous: dict[str, tuple[int, Ambiguous]] = {}
         self._resolved: dict[str, Found | Ambiguous | None] = {}
@@ -376,16 +442,20 @@ class _Linker:
         if body is None:
             return [_Piece(text, _Kind.TEXT)]
         pieces = [_Piece(text[: body.start()], _Kind.TEXT)]
-        for part in _COMMA.split(body[0]):
-            if _COMMA.fullmatch(part):
+        for part in _entry_parts(body[0]):
+            entry = part.strip()
+            if not entry or entry == ",":
                 pieces.append(_Piece(part, _Kind.TEXT))
-            else:
-                pieces.append(self._entry(part, index))
+                continue
+            lead = part[: len(part) - len(part.lstrip())]
+            pieces.append(_Piece(lead, _Kind.TEXT))
+            pieces.append(self._entry(entry, index))
+            pieces.append(_Piece(part[len(lead) + len(entry) :], _Kind.TEXT))
         pieces.append(_Piece(text[body.end() :], _Kind.TEXT))
         return [piece for piece in pieces if piece.text]
 
     def _entry(self, entry: str, index: int) -> _Piece:
-        if entry.endswith("`"):
+        if "`" in entry or _URL.fullmatch(entry):
             return _Piece(entry, _Kind.MARKUP)
         name = entry.removesuffix("()")
         target = (
@@ -405,16 +475,18 @@ class _Linker:
         for index, line in enumerate(plain):
             if not line.strip() or not lines[index]:
                 going = False
-            elif _LIST_START.search(line.rstrip()):
+            elif line.rstrip().lower().endswith(_LIST_HEADINGS):
                 going = True
             elif going and (item := _LIST_ITEM.match(line)):
                 word = item["word"]
                 target = self._own_member(word)
                 link = None if target is None else self._link(target, word)
+                end = item.end()
+                rest = [(a - end, b - end) for a, b in self.markup[index] if b > end]
                 lines[index] = [
                     _Piece(f"{item['indent']}* ", _Kind.TEXT),
                     _Piece(link, _Kind.MADE) if link else _Piece(word, _Kind.TEXT),
-                    *_split(line[item.end() :]),
+                    *_split(line[end:], rest),
                 ]
 
     # Step 5: names anywhere.
@@ -473,13 +545,30 @@ _WORD = re.compile(r"\w")
 # The entries of a "See also" line: from the first character that is not
 # white space to the last word character, ``)``, ``"`` or backquote.
 _BODY = re.compile(r"\S(?:.*[\w)\"`])?")
-_COMMA = re.compile(r"(\s*,\s*)")
-_LIST_START = re.compile(r" (?:properties|methods):$", re.IGNORECASE)
+_URL = re.compile(r"[A-Za-z][\w+.-]*://\S+|mailto:\S+")
+_LIST_HEADINGS = (" properties:", " methods:")
 _LIST_ITEM = re.compile(r"(?P<indent>\s*)(?:\*\s+)?(?P<word>\w+)(?= +-)")
 _RUN = re.compile(r"\w+(?:\.\w+)*")
 _NOT_BEFORE = frozenset("`.+<@*/|\N{NO-BREAK SPACE}")
 _NOT_AFTER = frozenset("`*/|\N{NO-BREAK SPACE}")
 _LIST_AFTER = re.compile(r" (?:properties|methods):", re.IGNORECASE)
+
+
+def _entry_parts(body: str) -> list[str]:
+    """Return the entries of a "See also" line and the commas between them.
+
+    A comma between backquotes is part of its entry.
+    """
+    parts: list[str] = []
+    start = 0
+    quoted = False
+    for index, character in enumerate(body):
+        if character == "`":
+            quoted = not quoted
+        elif character == "," and not quoted:
+            parts += [body[start:index], ","]
+            start = index + 1
+    return [*parts, body[start:]]
 
 
 def _stands_alone(line: str, start: int, end: int) -> bool:
@@ -518,11 +607,12 @@ def render(
     lines, line_of = _prepared(help, options.tab_width)
     if options.auto_link is None or not lines:
         return Rendered(tuple(lines), tuple(line_of))
-    literal = _literal_lines(lines)
+    literal = _verbatim_lines(lines)
+    markup = _markup(lines, literal)
     pieces: list[list[_Piece]] = [
-        [] if literal[i] else _split(line) for i, line in enumerate(lines)
+        [] if literal[i] else _split(line, markup[i]) for i, line in enumerate(lines)
     ]
-    linker = _Linker(options, names, context, line_of)
+    linker = _Linker(options, names, context, markup)
     linker.see_also(pieces, lines)
     lookup = context.lookup
     if lookup.current_class is not None and context.reference == lookup.current_class:

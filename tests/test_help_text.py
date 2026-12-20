@@ -8,8 +8,10 @@ of the classes are a dictionary that stands in for ``ObjectStore.member``.
 import re
 import unicodedata
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
+from docutils import nodes
 from docutils.core import publish_doctree
 from docutils.parsers.rst import roles
 from docutils.utils import unescape
@@ -50,6 +52,7 @@ ROWS = [
     Entry(ref("we`ird/odd.m"), "odd", FUNCTION),
     Entry(ref("back\\slash/sl.m"), "sl", FUNCTION),
     Entry(ref("two  sp/sp.m"), "sp", FUNCTION),
+    Entry(ref("a<b/lt.m"), "lt", FUNCTION),
 ]
 NAMES = NameTable(ROWS, SYNTAX)
 CIRCLE = ref("geom/Circle.m")
@@ -188,6 +191,19 @@ def test_without_auto_link_nothing_is_looked_up():
             "F.\n\nExample::\n\n  See also scale\n\nSee also run",
             ["F.", "", "Example::", "", "  See also scale", "", f"See also {RUN}"],
         ),
+        (
+            "See also :ref:`a, b <x>`, scale",
+            [f"See also :ref:`a, b <x>`, {SCALE}"],
+        ),
+        ("See also `scale`_, run", [f"See also `scale`_, {RUN}"]),
+        (
+            "See also https://example.org/x, scale",
+            [f"See also https://example.org/x, {SCALE}"],
+        ),
+        (
+            "F.\n\n.. note::\n\n   See also scale",
+            ["F.", "", ".. note::", "", f"   See also {SCALE}"],
+        ),
     ],
     ids=[
         "one",
@@ -208,6 +224,10 @@ def test_without_auto_link_nothing_is_looked_up():
         "unknown-member",
         "quoted-path",
         "literal-block",
+        "comma-in-a-role",
+        "hyperlink-reference",
+        "url",
+        "in-a-directive",
     ],
 )
 def test_see_also(text, expected):
@@ -378,6 +398,32 @@ def test_member_lists(text, context, expected):
             ],
         ),
         ("sp here", [':mat:func:`sp() <"two  sp/sp.m">` here']),
+        (
+            "F.\n\n.. code-block:: matlab\n\n   y = scale(2);\n\nscale",
+            ["F.", "", ".. code-block:: matlab", "", "   y = scale(2);", "", SCALE],
+        ),
+        (
+            "F.\n\n.. note::\n   Use scale.",
+            ["F.", "", ".. note::", f"   Use {SCALE}."],
+        ),
+        ("F.\n\n.. scale:: arg\n.. _scale: https://x", None),
+        ("F.\n\n.. a comment on scale\n   and scale", None),
+        (
+            "F.\n\n:param scale: uses scale",
+            ["F.", "", f":param scale: uses {SCALE}"],
+        ),
+        (
+            "F.\n\n--scale  the factor\n-k  the scale",
+            [
+                "F.",
+                "",
+                "--scale  the factor",
+                f"-k  the {SCALE}",
+            ],
+        ),
+        ("See https://example.com/my-scale and mailto:scale@x.org.", None),
+        ("F. `the scale\nfunction`_ and ``scale\nscale``", None),
+        ("The `page https://example.org/scale`_ here.", None),
     ],
     ids=[
         "name",
@@ -396,10 +442,19 @@ def test_member_lists(text, context, expected):
         "no-blank-after-colons",
         "backquote-and-backslash",
         "quoted-target",
+        "code-block",
+        "directive-content",
+        "explicit-markup-lines",
+        "comment",
+        "field-name",
+        "option",
+        "url",
+        "markup-over-two-lines",
+        "url-in-markup",
     ],
 )
 def test_names_anywhere(text, expected):
-    assert lines(text, "all") == (expected or [text])
+    assert lines(text, "all") == (expected or text.split("\n"))
 
 
 def test_names_anywhere_without_function_parentheses():
@@ -450,6 +505,8 @@ def test_a_link_reads_back_as_its_text_and_target(row):
         seen.append((unescape(match[1]), unescape(match[2])))
         return [], []
 
+    expected_text = f"{row.matlab_name}()" if row.object_type.parentheses else None
+
     rendered = render(
         Help(f"See also {row.matlab_name}", 1),
         Options("all"),
@@ -459,8 +516,82 @@ def test_a_link_reads_back_as_its_text_and_target(row):
     for name in ("mat:func", "mat:scpt", "mat:class"):
         roles.register_local_role(name, role)
     publish_doctree(rendered.lines[0], settings_overrides={"report_level": 4})
-    target = seen[0][1].strip('"')
-    assert unicodedata.normalize("NFC", target) == str(row.reference)
+    text, target = seen[0]
+    assert text == (expected_text or row.matlab_name)
+    assert unicodedata.normalize("NFC", target.strip('"')) == str(row.reference)
+
+
+def _blocks(lines) -> list[str]:
+    """Return the block structure docutils reads from reST lines."""
+
+    def role(name, rawtext, text, lineno, inliner, options=None, content=None):
+        return [nodes.literal(rawtext, text)], []
+
+    for name in ("func", "scpt", "class", "meth", "attr", "obj"):
+        # The stubs of docutils want other node types than a role may give.
+        roles.register_local_role(f"mat:{name}", cast(Any, role))
+    document = publish_doctree("\n".join(lines), settings_overrides={"report_level": 5})
+    inline = (nodes.Inline, nodes.Text)
+    return [
+        type(node).__name__
+        for node in document.findall()
+        if not isinstance(node, inline) and not isinstance(node, nodes.system_message)
+    ] + [
+        f"error {node.astext()}"
+        for node in document.findall(nodes.system_message)
+        if node["level"] > 1
+    ]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "F uses scale.\n\n:param scale: the scale\n:returns: scale\n",
+        "F uses scale.\n\n.. code-block:: matlab\n\n   y = scale(2);\n",
+        "F.\n\n.. note::\n\n   See also scale, run\n",
+        "F.\n\n--scale  the factor\n-k       the scale\n",
+        "F, see https://example.com/my-scale and `the scale\nfunction <x>`_, scale.\n",
+        "F.\n\n.. _scale: https://example.com\n\nSee also :ref:`a, b <x>`, scale\n",
+        "=scale= #scale# (scale) scale's",
+    ],
+    ids=[
+        "field-list",
+        "code-block",
+        "note",
+        "option-list",
+        "url-and-link",
+        "target-and-role",
+        "touching",
+    ],
+)
+def test_linking_keeps_the_rest_structure(text):
+    """The links change inline text only: the blocks docutils reads stay."""
+    plain = render(Help(text, 1), Options(None), NAMES, class_context())
+    linked = render(Help(text, 1), Options("all"), NAMES, class_context())
+    assert linked.lines != plain.lines
+    assert _blocks(linked.lines) == _blocks(plain.lines)
+
+
+@pytest.mark.parametrize(
+    ("entry", "reference"),
+    [('"a<b/lt.m"', "a<b/lt.m"), ('"back\\slash/sl.m"', "back\\slash/sl.m")],
+    ids=["less-than", "backslash"],
+)
+def test_an_entry_with_markup_characters_reads_back_as_its_text(entry, reference):
+    seen = []
+
+    def role(name, rawtext, text, lineno, inliner, options=None, content=None):
+        match = ReferenceRole.explicit_title_re.match(text)
+        assert match is not None
+        seen.append((unescape(match[1]), unescape(match[2])))
+        return [], []
+
+    roles.register_local_role("mat:func", role)
+    rendered = render(
+        Help(f"See also {entry}", 1), Options("basic"), NAMES, function_context()
+    )
+    publish_doctree(rendered.lines[0], settings_overrides={"report_level": 4})
+    assert seen == [(f"{entry}()", f'"{reference}"' if "<" in reference else reference)]
 
 
 # --- The invariants ----------------------------------------------------------

@@ -34,8 +34,8 @@ MATLAB's ``help`` makes them:
      without a colon, is a "See also" line, and so is each line after it up
      to the next blank line. "See also" in the middle of a line is text, as
      in MATLAB. Each entry, split at commas, becomes a link to the object it
-     names; an entry that names nothing is shown as code. An entry that ends
-     in a backquote is kept as you wrote it.
+     names; an entry that names nothing is shown as code. An entry with a
+     backquote, such as a role, and a URL are kept as you wrote them.
    * In the help of a class, a line that ends in `` Properties:`` or
      `` Methods:``, such as ``Circle Properties:``, starts a list that ends
      at the next blank line. A line of it whose first word is followed by
@@ -56,6 +56,12 @@ help text is in. These are never linked:
 * a folder or a namespace;
 * a name in inline markup, such as ````scale````, or in a literal block
   after ``::``;
+* a line that starts with ``..`` (a directive, a comment, a target), and the
+  content of a comment or of ``code``, ``code-block``, ``sourcecode``,
+  ``math``, ``raw`` and ``csv-table``; the content of other directives, such
+  as ``note``, is linked;
+* a field name or an option at the start of a line, such as
+  ``:param scale:`` or ``--scale``, and a URL;
 * a name with one of ``` . + < @ * / |`` or a no-break space right before
   it, or one of ``` * / |`` or a no-break space right after it. A no-break
   space is the way to keep one name as text.
