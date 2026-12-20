@@ -530,6 +530,10 @@ METHODS = classdef(
     "    function other(x, obj)\n"
     "        % OTHER help\n"
     "    end\n"
+    "    function signed(obj, a)\n"
+    "        % signed(x, y) -> z\n"
+    "        % SIGNED help\n"
+    "    end\n"
     "end\n"
     "methods (Static)\n"
     "    function st(obj, a)\n"
@@ -560,6 +564,7 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
         "mat-C.m.mine": "mine()",
         "mat-C.m.none": "none()",
         "mat-C.m.other": "other(x, obj)",
+        "mat-C.m.signed": "signed(x, y) -> z",
         "mat-C.m.st": "static st(obj, a)",
         "mat-C.m.se": "sealed se()",
         "mat-C.m.ab": "abstract ab(a)",
@@ -759,6 +764,11 @@ def test_an_event(make_app, tmp_path):
     rst = ".. mat:autoclass:: C\n   :members:\n\n.. mat:autoevent:: C.F\n"
     page = build(make_app, tmp_path, files, rst)
     assert page.sections() == [[("Event Summary", ["mat-C.m.E"])]]
+    assert [desc["desctype"] for desc in page.tree.findall(addnodes.desc)] == [
+        "class",
+        "event",
+        "event",
+    ]
     assert page.signatures()["mat-C.m.F"] == "C.F"
     assert "F help" in page.text()
 
