@@ -54,7 +54,7 @@ class HelpContext:
 
 - `reference`: the **path reference** of the object whose help text it is. A name that finds this object is not linked.
 - `lookup`: the `resolution.Context` every name is looked up with. The documenter sets `current_folder` to the folder of the object's file, `current_class` to the file of the class when the object is a class or a **member** of one, and `accepts` to the object types of the file types, so the name of a folder or a namespace is not linked.
-- `member`: gives the parsed member with that reference, or `None` when its file has no such member. With `member=None` no member is linked. A call can parse a file, so the documenter notes the file of every reference asked for as rendered.
+- `member`: gives the parsed member with that reference, or `None` when its class has no such member. Which members a class has is the documenter's: with `matlab_inherited_members` they include those it inherits. With `member=None` no member is linked. A call can parse a file, so the documenter notes the file of every reference asked for as rendered.
 - `path`: the file the help text is in; it becomes the `path` of the warnings.
 
 ### `render`

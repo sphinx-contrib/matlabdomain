@@ -929,6 +929,56 @@ def test_the_page_is_read_again_when_a_file_it_shows_changes(
     assert found == read
 
 
+KID = classdef(
+    "",
+    "classdef Kid < Base",
+    "% KID Calls from_top() and own().\n"
+    "    %\n"
+    "    % See also from_base, Kid.from_top, BP",
+)
+
+
+@pytest.mark.parametrize(
+    ("conf", "targets"),
+    [
+        (
+            "matlab_auto_link = 'all'\nmatlab_inherited_members = True\n",
+            ["Kid.m.from_top", "Kid.m.from_base", "Kid.m.from_top", "Kid.m.BP"],
+        ),
+        (
+            "matlab_auto_link = 'basic'\nmatlab_inherited_members = True\n",
+            ["Kid.m.from_base", "Kid.m.from_top", "Kid.m.BP"],
+        ),
+        ("matlab_auto_link = 'all'\n", []),
+    ],
+    ids=["all", "basic", "without-the-setting"],
+)
+def test_help_text_links_an_inherited_member_under_the_class(
+    make_app, tmp_path, conf, targets
+):
+    # No member is written, so only the links read the base classes.
+    page = build(
+        make_app, tmp_path, {**FAMILY, "Kid.m": KID}, ".. mat:autoclass:: Kid\n", conf
+    )
+    pending = [
+        node["reftarget"]
+        for node in page.app.env.get_doctree("index").findall(addnodes.pending_xref)
+        if node["reftarget"].startswith("Kid.m.")
+    ]
+    # own is no member of Kid, nor of a base: it stays text.
+    assert pending == targets
+    if targets:
+        # Top gives from_top: the page is read again when Top changes.
+        page.app.cleanup()
+        top = tmp_path / "src" / "Top.m"
+        top.write_text(top.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        again = make_app("html", srcdir=tmp_path)
+        found: list[str] = []
+        again.connect("env-before-read-docs", lambda _a, _e, n: found.extend(n))
+        again.build()
+        assert found == ["index"]
+
+
 def test_inherited_members_without_the_setting(make_app, tmp_path):
     rst = ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n"
     page = build(make_app, tmp_path, FAMILY, rst)

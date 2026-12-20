@@ -49,6 +49,11 @@ MATLAB's ``help`` makes them:
    or a member, a method of the class links where it is written with
    ``()``, as in ``area()``.
 
+With :confval:`matlab_inherited_members`, the members of a class include
+those it inherits, in both modes: when ``geom.Circle`` inherits ``area``
+from ``geom.Shape``, ``area()`` and ``See also area`` in its help link to
+``geom.Circle.area``, where ``:inherited-members:`` describes it.
+
 Every kind of object links, scripts and the objects of other file types too.
 A name is looked up as a role looks it up, from the folder of the file the
 help text is in. These are never linked:

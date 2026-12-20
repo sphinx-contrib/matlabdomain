@@ -923,8 +923,20 @@ class MatDocumenter(Documenter):
 
         def member(member_reference: PathReference) -> Object | None:
             # help_text asks only for members of the current class, a file.
-            load(self.env, cast(PathReference, member_reference.parent))
-            return project.objects.member(member_reference)
+            class_file = cast(PathReference, member_reference.parent)
+            load(self.env, class_file)
+            found = project.objects.member(member_reference)
+            if found is not None or not self.config.matlab_inherited_members:
+                return found
+            # A member the class inherits is described under it, as a role finds.
+            inheritance = project.objects.inherited(class_file)
+            for base in inheritance.classes:
+                load(self.env, base)
+            key = member_reference.member
+            return next(
+                (each.member for each in inheritance.members if each.member.key == key),
+                None,
+            )
 
         return HelpContext(
             reference=reference,
