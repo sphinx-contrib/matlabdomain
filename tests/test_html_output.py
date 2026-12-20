@@ -185,8 +185,8 @@ def on_read(pages: list[str]) -> Callable[[Sphinx], object]:
 def api(setting: str | None) -> Callable[[Sphinx], object]:
     """Return a ``before`` that sets ``matlab_apidoc_output_dir``.
 
-    No module registers it before ``scmd apidoc``, so it is set on the
-    config, where the module reads it; `None` leaves it unregistered.
+    It is set on the config, where the module reads it; `None` leaves the
+    default, which is `None` too.
     """
     return lambda app: (
         setting is None or setattr(app.config, "matlab_apidoc_output_dir", setting)
