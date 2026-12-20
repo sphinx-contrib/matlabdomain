@@ -204,6 +204,11 @@ def test_without_auto_link_nothing_is_looked_up():
             "F.\n\n.. note::\n\n   See also scale",
             ["F.", "", ".. note::", "", f"   See also {SCALE}"],
         ),
+        (
+            "See also scale\n.. note:: x\n:param x: y\n--opt the run",
+            [f"See also {SCALE}", ".. note:: x", ":param x: y", "--opt the run"],
+        ),
+        ("See also the page http://x.org/a", ["See also the page http://x.org/a"]),
     ],
     ids=[
         "one",
@@ -228,6 +233,8 @@ def test_without_auto_link_nothing_is_looked_up():
         "hyperlink-reference",
         "url",
         "in-a-directive",
+        "markup-ends-it",
+        "url-in-an-entry",
     ],
 )
 def test_see_also(text, expected):
@@ -549,6 +556,7 @@ def _blocks(lines) -> list[str]:
         "F uses scale.\n\n:param scale: the scale\n:returns: scale\n",
         "F uses scale.\n\n.. code-block:: matlab\n\n   y = scale(2);\n",
         "F.\n\n.. note::\n\n   See also scale, run\n",
+        "See also scale\n.. note:: x\n:param x: y\n",
         "F.\n\n--scale  the factor\n-k       the scale\n",
         "F, see https://example.com/my-scale and `the scale\nfunction <x>`_, scale.\n",
         "F.\n\n.. _scale: https://example.com\n\nSee also :ref:`a, b <x>`, scale\n",
@@ -558,6 +566,7 @@ def _blocks(lines) -> list[str]:
         "field-list",
         "code-block",
         "note",
+        "see-also-then-markup",
         "option-list",
         "url-and-link",
         "target-and-role",

@@ -432,7 +432,7 @@ class _Linker:
                     _Piece(match[1], _Kind.TEXT),
                     *self._entries(match[2], index),
                 ]
-            elif going and _WORD.search(line):
+            elif going and _WORD.search(line) and not _BLOCK_START.match(line):
                 lines[index] = self._entries(line, index)
             else:
                 going = False
@@ -455,7 +455,7 @@ class _Linker:
         return [piece for piece in pieces if piece.text]
 
     def _entry(self, entry: str, index: int) -> _Piece:
-        if "`" in entry or _URL.fullmatch(entry):
+        if "`" in entry or _URL.search(entry):
             return _Piece(entry, _Kind.MARKUP)
         name = entry.removesuffix("()")
         target = (
@@ -546,6 +546,10 @@ _WORD = re.compile(r"\w")
 # white space to the last word character, ``)``, ``"`` or backquote.
 _BODY = re.compile(r"\S(?:.*[\w)\"`])?")
 _URL = re.compile(r"[A-Za-z][\w+.-]*://\S+|mailto:\S+")
+# A line that starts explicit markup, a field or an option ends "See also".
+_BLOCK_START = re.compile(
+    r"[ \t]*(?:\.\.(?:[ \t]|$)|:(?![\w.+-]+:`)[^:`\n]+:(?:[ \t]|$)|--?\w)"
+)
 _LIST_HEADINGS = (" properties:", " methods:")
 _LIST_ITEM = re.compile(r"(?P<indent>\s*)(?:\*\s+)?(?P<word>\w+)(?= +-)")
 _RUN = re.compile(r"\w+(?:\.\w+)*")
