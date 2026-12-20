@@ -10,7 +10,7 @@ It hides how `conf.py` is run and how Sphinx's logger is taken over for the time
 
 Layer 14.
 
-- Imports: `config`, `filetype`, `package_version`; also Sphinx (`sphinx.config`, `sphinx.errors`, `sphinx.util.tags`, `sphinx.util.logging`) and the standard library (`argparse`, `logging`).
+- Imports: `config`, `filetype`, `package_version`; also Sphinx (`sphinx.config`, `sphinx.errors`, `sphinx.util.tags`, `sphinx.util.logging`) and the standard library (`argparse`, `logging`, `sys`, `collections.abc`, `contextlib`, `dataclasses`, `pathlib`).
 - It imports no page code; the contract "The commands import no page code" checks it.
 - Called by: `apidoc.command`, `quickstart.command`, `skills.command` and `cli`.
 - It calls `config.table`, `config.register` and `config.check_names`, and `package_version.version`. From `filetype` it takes the type `FileTypes`. It does not import `reporting`: `count_warnings` prints the records that `reporting.warn` gives to Sphinx's logger, whoever calls it.
@@ -54,7 +54,7 @@ def counted(number: int, noun: str) -> str: ...
 def add_version_flag(parser: argparse.ArgumentParser) -> None: ...
 ```
 
-Adds `-V` and `--version` to `parser`. Either prints `<prog> <version>` on stdout, with the parser's `prog` and `package_version.version()`, and exits with 0. `cli` and every command's parser get the flag this way.
+Adds `-V` and `--version` to `parser`, with the help text `show the version and exit`. Either prints `<prog> <version>` on stdout, with the parser's `prog` and `package_version.version()`, and exits with 0. The line is printed as it is, not through argparse's formatter, so it holds no colour code. `cli` and every command's parser get the flag this way.
 
 ### Reading `conf.py`
 
@@ -71,6 +71,8 @@ Runs `folder/conf.py` as `sphinx-build` does and returns Sphinx's `Config` with 
 - `config.check_names` then refuses an unknown or removed `matlab_*` name, whatever its value.
 - `suppress_warnings` must be a list, a tuple or a set.
 - A value is read as an attribute: `conf.matlab_version` is the value of `conf.py`, or the table's default.
+
+Sphinx may log a warning while it reads `conf.py`, such as the one for `language = None`. Outside a `count_warnings` block Python prints it bare and nothing counts it, so a command that wants it printed and counted calls `read_conf` inside a block without `suppress`, since `suppress_warnings` is not known yet.
 
 It does not check the `matlab_*` values. The command does that next, with `config.check_start` and `config.check_builder` for its own run, and reads the project settings with `config.project_settings(conf, folder, file_types)`. Every check raises `sphinx.errors.ConfigError`; the command catches that type once and ends with `fail`.
 
@@ -92,6 +94,8 @@ For the time of the `with` block, every record at warning level or above that is
 - `suppress` is the `suppress_warnings` of `conf.py`. A record that it names, by Sphinx's own rule (`sphinx.util.logging.is_suppressed_warning` on the record's type and subtype), is neither printed nor counted. A command without a `conf.py` passes nothing.
 - The message and the location are printed as `reporting` made them. `reporting` gives a location as text.
 - Records below warning level are dropped.
+- Two differences from a build: a record above error level prints `ERROR`, and a record logged with `once=True` is printed and counted each time. No record of the package is either.
+- Blocks do not nest: while an inner block runs, the outer block prints and counts nothing.
 
 A command gives its warnings to `reporting.warn` inside the block: those of the index stage, which `index.build` returns as data, and its own.
 
@@ -118,7 +122,7 @@ Exceptions of `read_conf`. Each is a `sphinx.errors.ConfigError`.
 
 | Condition                                                | Message                                                                                                                                                                  |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `folder/conf.py` is not a file                           | `-c '<folder>' has no conf.py.` The folder is printed as given, with `/`. `-c` is the option a command takes the folder with.                                            |
+| `folder/conf.py` is not a file                           | `-c '<folder>' has no conf.py.` The folder is printed as given, as `Path.as_posix()` writes it. `-c` is the option a command takes the folder with.                      |
 | `conf.py` has a syntax error                             | Sphinx's: `There is a syntax error in your configuration file: <error>`                                                                                                  |
 | `conf.py`, or a module it imports, calls `sys.exit()`    | Sphinx's: `The configuration file (or one of the modules it imports) called sys.exit()`                                                                                  |
 | `conf.py` raises another exception                       | Sphinx's: `There is a programmable error in your configuration file:`, a blank line and the traceback                                                                    |

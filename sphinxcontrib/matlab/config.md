@@ -12,7 +12,7 @@ The module promises three things:
 
 It hides which run uses which value, the order of the checks, the wording of every config error, and what Sphinx's own type check already reports. No other module raises an error about the value of a `matlab_*` setting alone.
 
-The table holds the core's 15 rows, the 9 rows of `scmd apidoc`, and one row for each setting of the **file types**; the `.m` file type brings none. The rows of the API check arrive with PR 15. This spec gives their contract now and marks each with its PR.
+The table holds the core's rows, the rows of `scmd apidoc`, and one row for each setting of the **file types**; the `.m` file type brings none. The rows of the API check arrive with PR 15. This spec gives their contract now and marks each with its PR.
 
 ## Layer and imports
 
@@ -24,6 +24,7 @@ Layer 8 of the 17 in the [module map](../../docs/developer-guide/architecture.md
 - It imports no tool. A check that needs a tool's own words stays in the tool, which reports it through `bad_value`.
 - Called by Sphinx, through the two callbacks of `checks`: `config-inited` and `builder-inited`.
 - Called by, in PR 1: `extension.setup_with` (`table`, `register`, `checks`); `extension`'s index-stage callback at `builder-inited` (`project_settings`), until `domain` takes the index stage in PR 4.
+- Called by, in PR 13: `command.read_conf` (`table`, `register`, `check_names`).
 - Called by, from later PRs: `domain` (PR 4: `project_settings`, for `domain.of(env)`); `html_output` (PR 7: `runs_of`, `bad_value`); `apidoc.command` (PR 14: `check_start`, `check_builder`, `project_settings`); `api_check.builder` (PR 16: `runs_of`, `bad_value`); `quickstart.command` (PR 19: the defaults of the rows it writes into a new `conf.py`).
 - Calls at run time what it does not import: the `check` of each `filetype.Setting`, which comes with the `FileTypes` it is given, and the `add` function given to `register`.
 
