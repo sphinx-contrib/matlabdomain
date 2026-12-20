@@ -2,7 +2,9 @@
 
 ## Purpose
 
-What the `scmd` commands share, written once: the exit codes, the error line, the `-V` flag, reading `conf.py` without a build, and printing and counting the warnings of a run that has no Sphinx application.
+What the `scmd` commands share, written once: the three exit codes, the error line, the `-V` flag, reading `conf.py` without a build, and printing and counting warnings when no Sphinx application runs.
+
+The commands (`apidoc`, `quickstart`, `skills`) and `cli` call it. It promises two things a reviewer can check. A command that reads `conf.py` runs it as `sphinx-build` does, without `-D` values, tags or extensions, so every `matlab_*` value, default, rebuild word and type is a build's, and an unknown or removed `matlab_*` name is refused with a build's error. And a warning printed by a command looks and is suppressed as it would be in a build, but for the two differences that `count_warnings` lists.
 
 It hides how `conf.py` is run and how Sphinx's logger is taken over for the time of a run. It knows no command: each command words its own messages and decides which exit code a result gets.
 
@@ -17,6 +19,29 @@ Layer 14.
 - Calls at run time: nothing that is passed in. The file types come from `cli` as an argument, and `command` only hands them to `config.table`.
 
 ## Public interface
+
+Nine names: the three exit codes, `fail` for the error line, `counted` for summary lines, `add_version_flag`, `read_conf`, and `count_warnings` with its `WarningCount`. A command uses them as in this sketch, which is no command of the package; `apidoc.command` has the real steps:
+
+```python
+def main(argv: list[str], file_types: FileTypes) -> int:
+    parser = argparse.ArgumentParser(prog="scmd apidoc")
+    add_version_flag(parser)  # -V prints "scmd apidoc <version>" and exits with 0
+    parser.add_argument("-c", dest="conf_dir", type=Path)
+    args = parser.parse_args(argv)  # a bad command line exits with EXIT_USAGE
+    try:
+        with count_warnings() as early:  # Sphinx's own warnings while conf.py runs
+            conf = read_conf(args.conf_dir, file_types)
+        # config.check_start and config.check_builder raise ConfigError for a
+        # bad value the command uses and return mat.config warnings for the
+        # others; config.project_settings raises ConfigError too.
+        ...
+    except ConfigError as error:
+        return fail("scmd apidoc", str(error))  # the error line, EXIT_USAGE
+    with count_warnings(conf.suppress_warnings) as counter:
+        ...  # the mat.config warnings and the work's go to reporting.warn
+    print(f"... {counted(early.count + counter.count, 'warning')}.")
+    return EXIT_OK  # or EXIT_PROBLEMS when the answer is no
+```
 
 ### Exit codes
 
@@ -90,7 +115,7 @@ def count_warnings(
 
 For the time of the `with` block, every record at warning level or above that is given to a logger of Sphinx's namespace is printed on stderr and counted. `count` is the number printed so far; a command reads it after the block for its summary line.
 
-- A record is printed as `<location>: <LEVEL>: <message> [<type>.<subtype>]`. `LEVEL` is `WARNING` for a record at warning level and `ERROR` for a higher one. The location with its colon is left out for a record without one, and the bracket for a record without a type. This is what a build prints, without colour.
+- A record is printed as `<location>: <LEVEL>: <message> [<type>.<subtype>]`. `LEVEL` is `WARNING` for a record at warning level and `ERROR` for a higher one. The location with its colon is left out for a record without one, and the bracket for a record without a type; a record with a type and no subtype ends in `[<type>]`. This is what a build prints, without colour.
 - `suppress` is the `suppress_warnings` of `conf.py`. A record that it names, by Sphinx's own rule (`sphinx.util.logging.is_suppressed_warning` on the record's type and subtype), is neither printed nor counted. A command without a `conf.py` passes nothing.
 - The message and the location are printed as `reporting` made them. `reporting` gives a location as text.
 - Records below warning level are dropped.
@@ -105,7 +130,7 @@ A command gives its warnings to `reporting.warn` inside the block: those of the 
 - `fail` prints one message on stderr and nothing on stdout, returns its `code` and never exits.
 - `-V` prints the same version for `scmd` and for every command.
 - `read_conf` makes no Sphinx application, loads no extension, reads no project file and writes nothing. `conf.py` is the project's own code and is trusted.
-- For one `conf.py`, every `matlab_*` value that `read_conf` returns equals the value of a build without `-D`, and so do the default, the rebuild word and the types of every row. A test compares the two for every `conf.py` of the fixtures.
+- For one `conf.py`, every `matlab_*` value that `read_conf` returns equals the value of a build without `-D`, and so do the default, the rebuild word and the types of every row. A test compares the two for every `conf.py` of the fixtures and of the docs.
 - `read_conf` leaves the working folder as it was, also when `conf.py` fails.
 - An `Exception` or a `sys.exit()` in `conf.py`, and a bad `matlab_*` name, each reach the command as one `ConfigError`. So a command never ends in an uncaught exception or in Sphinx's crash report because of `conf.py`, on every supported Sphinx.
 - Inside `count_warnings`, a warning is printed once and counted once, and `count` equals the number of records printed. A message of several lines is one record.
@@ -128,16 +153,16 @@ Exceptions of `read_conf`. Each is a `sphinx.errors.ConfigError`.
 | `conf.py` raises another exception                       | Sphinx's: `There is a programmable error in your configuration file:`, a blank line and the traceback                                                                    |
 | `conf.py` raises a `ConfigError`                         | its own; it passes through                                                                                                                                               |
 | an unknown `matlab_*` name                               | `config`'s, from `check_names`: `<name> is not a configuration value<hint>; … Correct or delete these names in conf.py (a helper variable must not start with matlab_).` |
-| a removed name                                           | `config`'s, from `check_names`: `<name> was removed: <advice>. Remove it from conf.py.`                                                                                  |
+| a removed name                                           | `config`'s, from `check_names`: `<name> was removed: <advice>. Remove it from conf.py.`, or `Remove them` for several                                                    |
 | `suppress_warnings` is a `str`, or no list, tuple or set | `suppress_warnings must be a list, not <value>.` with the value's `repr`                                                                                                 |
 
 What a command prints with this module:
 
-| Line                                             | Stream | When                                                                                                    |
-| ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------- |
-| `<prog>: error: <message>`                       | stderr | `fail`. For a `ConfigError` the message is the error's text; a traceback inside it is printed as it is. |
-| `<prog> <version>`                               | stdout | `-V`, `--version`                                                                                       |
-| `<location>: WARNING: <message> [mat.<subtype>]` | stderr | each record inside `count_warnings` that is not suppressed                                              |
+| Line                                                | Stream | When                                                                                                    |
+| --------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| `<prog>: error: <message>`                          | stderr | `fail`. For a `ConfigError` the message is the error's text; a traceback inside it is printed as it is. |
+| `<prog> <version>`                                  | stdout | `-V`, `--version`                                                                                       |
+| `<location>: <LEVEL>: <message> [<type>.<subtype>]` | stderr | each record inside `count_warnings` that is not suppressed, as "Warnings without an application" says   |
 
 A bad `matlab_*` value is not this module's to find, but its outcome has the shared form. A value the command uses stops it: one error line with `config`'s text and `EXIT_USAGE`. A value that only a build uses is one `mat.config` warning, which `config` returns as data and the command gives to `reporting.warn` inside `count_warnings`; the run goes on with `EXIT_OK`.
 
@@ -157,4 +182,4 @@ This module words no `mat.*` warning.
 | CH-SKILLS-05             | `scmd --version` and `scmd skills --version` print the name and the version and exit with 0. argparse's usage errors exit with 2, which is `EXIT_USAGE`.                                                                                                                                      | As pinned.                                                                                          |
 | CH-SKILLS-03, 04, 06     | The error line and the codes 1 and 2 of `scmd skills install`.                                                                                                                                                                                                                                | Changes with CHF-47 and CHF-49 (ready): see `skills.command`.                                       |
 
-No scenario covers a `conf.py` that fails (a syntax error, an exception, `sys.exit()`), a folder without `conf.py`, a `suppress_warnings` that is no list, a record above warning level, or the logger after the block. Unit tests cover them, with the test that compares `read_conf` with a build; `big-update` has them in `tests/test_apidoc.py` and `tests/test_config_parity.py`.
+No scenario covers a `conf.py` that fails (a syntax error, an exception, `sys.exit()`), a folder without `conf.py`, a `suppress_warnings` that is no list, a record above warning level, or the logger after the block. The unit tests in `tests/test_command.py` cover them, with the test that compares `read_conf` with a build for every `conf.py` of the fixtures and of the docs.
