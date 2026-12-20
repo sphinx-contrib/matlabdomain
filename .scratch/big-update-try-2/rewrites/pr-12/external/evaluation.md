@@ -45,3 +45,5 @@ Tests and linters pass on the final page.
 In round 1 of the agent review, two key points stopped being true, and are corrected in `questions.md`; `questions.sha256` is the hash of the corrected file. Q2 (a): a chooser item is told by its address as the other project's `objects.inv` holds it, which starts with `mat/name/`, so where that project is deployed changes nothing (e392bf5). Q3 (c): the one public folder of a namespace is found by the text as `resolution` cleans it, so `q()` and `"q"` find it too (1d043b4).
 
 The round also changed the page: the target URI (e392bf5), the opt-out of `intersphinx_disabled_reftypes` as step 3 of the lookup (ad5e65d), and the folder step, now step 5 (1d043b4). The readers' answers of the measurement were not kept, so the corrected key points were not graded again, and the page as it is now was not measured.
+
+In round 2, step 3 changed: `intersphinx_disabled_reftypes` leaves out the inventory's items of a type, and no longer narrows what the role accepts (db8988a). No key point names the setting, so none changed.
