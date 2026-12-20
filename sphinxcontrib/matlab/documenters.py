@@ -411,17 +411,18 @@ def read_options(
     for name, value in written.items():
         if name not in spec:
             continue
-        plus = isinstance(value, str) and value.startswith("+")
-        if isinstance(value, str) and plus:
-            value = value[1:]
         converted = _convert(spec, name, value)
-        default = options.get(name)
-        if plus and _names(default) and _names(converted):
-            converted = _added(default, converted)
+        if isinstance(value, str) and value.startswith("+"):
+            # A + adds names; an option that takes no names reads it as written.
+            names = _convert(spec, name, value[1:])
+            if _names(names):
+                default = options.get(name)
+                converted = _added(default, names) if _names(default) else names
         options[name] = converted
     if "friend-members" in options:
         friends = options.pop("friend-members")
-        options.setdefault("access-list-members", friends)
+        if "access-list-members" not in written:
+            options["access-list-members"] = friends
     if not config.matlab_inherited_members:
         options.pop("inherited-members", None)
     for name, value in (handed_on or {}).items():
@@ -512,7 +513,7 @@ def directive_options(
 
 _HELP_SIGNATURE = re.compile(
     r"(?:[+@\w.]+\.)?(?P<name>[+@]?\w+)\s*"
-    r"(?:\((?P<arguments>.*)\)(?:\s*->\s*(?P<returns>.*?))?)?\s*"
+    r"(?:\((?P<arguments>[^()]*)\)(?:\s*->\s*(?P<returns>.*?))?)?\s*"
 )
 
 
@@ -690,6 +691,7 @@ class MatDocumenter(Documenter):
         if (
             self.help_signature
             and self.args is None
+            and self.retann is None
             and helps
             and self.config.autodoc_docstring_signature
         ):
@@ -731,9 +733,26 @@ class MatDocumenter(Documenter):
             )
         return name if name is not None else quote(str(reference))
 
-    def format_signature(self, **kwargs: Any) -> str:
-        """Return the signature: Sphinx's, after `autodoc-process-signature`."""
-        return super().format_signature(**kwargs)
+    def format_signature(self, **kwargs: Any) -> str:  # noqa: ARG002 - Sphinx's
+        """Return the signature, after ``autodoc-process-signature``.
+
+        The arguments are those given, in parentheses, else `format_args`'s;
+        a text after ``->`` is kept with either.
+        """
+        args = f"({self.args})" if self.args is not None else self.format_args()
+        retann = self.retann or None
+        result = self.env.events.emit_firstresult(
+            "autodoc-process-signature",
+            self.objtype,
+            self.fullname,
+            self.object,
+            self.options,
+            args,
+            retann,
+        )
+        if result:
+            args, retann = result
+        return (args or "") + (f" -> {retann}" if retann else "")
 
     def add_directive_header(self, sig: str) -> None:
         """Write the description directive and its options."""
@@ -1090,6 +1109,11 @@ def auto_directives(
     own = [t for t in object_types if t.object_class is object_class]
     autos = documenter.autos or tuple(Auto(f"auto{t.name}", (t,)) for t in own)
     declared = {auto.name for auto in autos}
+    if len(declared) < len(autos):
+        twice = next(
+            a.name for i, a in enumerate(autos) if a.name in {b.name for b in autos[:i]}
+        )
+        raise ValueError(f"{name} declares the auto directive '{twice}' twice.")
     for object_type in own:
         wanted = f"auto{object_type.name}"
         if not object_type.member and wanted not in declared:

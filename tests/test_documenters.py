@@ -98,11 +98,27 @@ PROJECT = {
     ),
     "named.m": "function named(a)\n% named\n% NAMED Its first line is its name.\nend\n",
     "other.m": "function other(a)\n% shout(x)\n% Another name.\nend\n",
+    "prose.m": ("function prose(a)\n% prose(r) Computes the area (in m^2).\nend\n"),
+    "returns.m": "function returns(a)\n% returns(r, n) -> f(x)\n% RETURNS.\nend\n",
+    "arrow.m": "function arrow(a)\n% arrow -> out\n% ARROW.\nend\n",
     "broken.m": (
         "function broken\n% BROKEN Its help has a problem.\n%\n"
         "%   An `unclosed role.\nend\n"
     ),
     "runme.m": "% RUNME A script.\nx = 1;\n",
+    "napo.m": (
+        "function napo(x, y)\n"
+        "% NAPO Two arguments and two errors.\n"
+        "%\n"
+        "% Args:\n"
+        "%     x: see ta_.\n"
+        "%     y: see tb_.\n"
+        "%\n"
+        "% Raises:\n"
+        "%     ErrA: see tc_.\n"
+        "%     ErrB: see td_.\n"
+        "end\n"
+    ),
     "alpha/twin.m": "function twin\n% TWIN in alpha.\nend\n",
     "beta/twin.m": "function twin\n% TWIN in beta.\nend\n",
     "box.toy": (
@@ -338,6 +354,15 @@ def test_a_function_without_inputs_has_no_arguments_but_its_parentheses(
         (".. mat:autofunction:: named\n", "", ["a"], "NAMED Its first line"),
         # Another name is no signature: the line stays help text.
         (".. mat:autofunction:: other\n", "", ["a"], "shout(x)"),
+        # Text after the parentheses, or parentheses inside them: no signature.
+        (".. mat:autofunction:: prose\n", "", ["a"], "prose(r) Computes"),
+        # -> only after parentheses; the text after it may hold parentheses.
+        (".. mat:autofunction:: arrow\n", "", ["a"], "arrow -> out"),
+        (".. mat:autofunction:: returns\n", "", ["r", "n"], "RETURNS."),
+        # A text after -> in the directive is its signature: the help line stays.
+        (".. mat:autofunction:: signed -> given\n", "", ["a"], "pkg.signed(x, y)"),
+        # -> text in the directive without arguments keeps the code's.
+        (".. mat:autofunction:: plain -> out\n", "", [], "PLAIN"),
         # A signature in the directive wins over the help line.
         (".. mat:autofunction:: signed(given)\n", "", ["given"], "pkg.signed(x, y)"),
         # Sphinx's switch turns the rule off.
@@ -358,6 +383,20 @@ def test_the_signature_comes_from_the_directive_the_help_or_the_code(
         p.strip() for p in re.findall(r"desc_parameter [^\n]*\n(\s+\S+)", tree)
     ] == shown
     assert help in tree
+
+
+def test_each_entry_napoleon_rewrote_keeps_its_line(make_app, tmp_path):
+    # CHF-29 and LOC-4: an unknown target in each entry is at its own line.
+    extra = "extensions = ['sphinx.ext.napoleon']"
+    app = build(make_app, tmp_path, ".. mat:autofunction:: napo\n", extra=extra)
+    found = sorted(
+        line for line in warnings_of(app, tmp_path) if "Unknown target" in line
+    )
+    assert found == sorted(
+        f"<src>/code/napo.m:docstring of napo.m:{line}: ERROR: Unknown target "
+        f'name: "{name}". [docutils]'
+        for line, name in ((5, "ta"), (6, "tb"), (9, "tc"), (10, "td"))
+    )
 
 
 def test_a_help_signature_line_and_the_blank_lines_after_it_keep_file_lines(
@@ -507,16 +546,15 @@ def test_no_documenter_is_in_sphinxs_registry(make_app, tmp_path):
 
 def test_a_documenter_without_a_subject_writes_at_its_directive(make_app, tmp_path):
     app = build(make_app, tmp_path, ".. probe-bare::\n")
-    index = (tmp_path / "index.rst").as_posix()
-    assert SEEN["bare"] == [
-        ("A line of a documenter without a subject.", (str(tmp_path / "index.rst"), 3))
-    ]
+    [(line, (source, offset))] = SEEN["bare"]
+    assert line == "A line of a documenter without a subject."
+    # Compared as paths: the source is written with the system's separator.
+    assert (Path(source), offset) == (tmp_path / "index.rst", 3)
     assert SEEN["empty"] == []
-    assert any(
-        line.endswith("a warning of a documenter [mat.directive]")
-        and "index.rst:4" in line
-        for line in warnings_of(app, tmp_path)
-    ), (index, warnings_of(app, tmp_path))
+    assert warnings_of(app, tmp_path) == [
+        "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] a warning of a "
+        "documenter [mat.directive]"
+    ]
 
 
 # --- What find_object warns -------------------------------------------------
@@ -680,6 +718,13 @@ class Members(MatDocumenter):
             False,
             {"access-list-members": ["B"]},
         ),
+        (
+            {"access-list-members": "B"},
+            {"friend-members": "A"},
+            None,
+            False,
+            {"access-list-members": ["A"]},
+        ),
         # inherited-members only while matlab_inherited_members is on.
         ({}, {"inherited-members": None}, None, False, {}),
         ({}, {"inherited-members": None}, None, True, {"inherited-members": set()}),
@@ -719,6 +764,11 @@ def test_read_options(defaults, written, handed_on, inherited, expected):
         ({"bogus": None}, "unknown option 'bogus'"),
         ({"no-bogus": None}, "unknown option 'no-bogus'"),
         ({"member-order": "random"}, "invalid value for member-order option: random"),
+        # A + adds names; an option without names reads it as written.
+        (
+            {"member-order": "+alphabetical"},
+            "invalid value for member-order option: +alphabetical",
+        ),
     ],
 )
 def test_read_options_refuses(written, message):
@@ -926,6 +976,11 @@ class Undeclared(MatDocumenter):
     autos = (Auto("autodata", (SCRIPT,), DATA),)
 
 
+class Twice(MatDocumenter):
+    object_class = ScriptObject
+    autos = (Auto("autoscript", (SCRIPT,)), Auto("autoscript", (SCRIPT,), DATA))
+
+
 class Stranger(MatDocumenter):
     object_class = ScriptObject
     autos = (Auto("autoscript", (SCRIPT, FUNCTION)),)
@@ -936,6 +991,7 @@ class Stranger(MatDocumenter):
     [
         (NoClass, "NoClass has no object class."),
         (Undeclared, "Undeclared must declare the auto directive 'autoscript'."),
+        (Twice, "Twice declares the auto directive 'autoscript' twice."),
         (
             Stranger,
             "Stranger: 'autoscript' accepts the object type 'function', which has "
