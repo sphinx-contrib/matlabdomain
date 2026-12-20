@@ -72,7 +72,7 @@ Status: ready-for-agent
 
 ## Comments
 
-- 2026-12-20: PR 4 took `mat:autonamespace` out of the two hints of `resolution.advice`, since no build registers it before this PR (finding 6 of the first review of #386). This PR puts it back, as `resolution.md` says under the advice, with the rows of `tests/test_resolution.py` and `tests/test_domain.py` that pin the hints.
+- 2026-12-20: PR 4 took `mat:autonamespace` out of the two hints of `resolution.advice`, since no build registers it before this PR (finding 6 of the first review of #386). This PR does not register `mat:autonamespace`: `folder_documenters` does, in PR 9 (ticket 10), which puts it back, as `resolution.md` says under the advice, with the rows of `tests/test_resolution.py` and `tests/test_domain.py` that pin the hints.
 - 2026-12-20: work is on the branch `1.0-pr-06-documenters`, stacked on `1.0-pr-05-help-text-and-embedded` (PR 5, #387, under review).
 - 2026-12-20: draft PR https://github.com/sphinx-contrib/matlabdomain/pull/388, based on `1.0-pr-05-help-text-and-embedded` until #387 merges.
 - What the code changed against the specs, each in the spec in the same commit:
