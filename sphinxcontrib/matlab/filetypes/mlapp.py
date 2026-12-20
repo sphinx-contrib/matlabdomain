@@ -45,7 +45,7 @@ _DESCRIPTION = "description"
 _PARSE_ERROR = "parse_error"
 _NOT_CALLABLE = "not_callable"
 _LEFT_OUT = "it is left out of folder listings and API pages."
-_WITHOUT_CONTENT = "it is documented without content."
+_NO_HELP_TEXT = "it has no help text."
 
 
 def _warning(file: ProjectFile, subtype: str, text: str) -> ProjectWarning:
@@ -186,7 +186,7 @@ class MlappFileType(FileType):
                 for part in _PARTS
             ]
         except ContainerError as error:
-            text = f" {error.reason}; {_WITHOUT_CONTENT}"
+            text = f" {error.reason}; {_NO_HELP_TEXT}"
             warning = _warning(file, _PARSE_ERROR, text)
             return ParsedFile(APPLICATION.empty(), (warning,))
         description, summary = texts

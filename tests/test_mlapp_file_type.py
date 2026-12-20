@@ -322,7 +322,7 @@ def test_parse_reads_the_two_metadata_parts_in_order(tmp_path, monkeypatch):
     assert asked == [(META, CORE)]
 
 
-WITHOUT_CONTENT = "it is documented without content."
+NO_HELP_TEXT = "it has no help text."
 
 # (parts, reason): what the first problem found says.
 BROKEN = [
@@ -348,7 +348,7 @@ def test_a_metadata_part_that_cannot_be_read_gives_one_warning(tmp_path, parts, 
     file = written(tmp_path, container(parts), "broken/BadXml.mlapp")
     result = APP.parse(file, Classified(APPLICATION), SETTINGS)
     assert result.object == APPLICATION.empty()
-    assert result.warnings == (parse_error(file, f"{reason}; {WITHOUT_CONTENT}"),)
+    assert result.warnings == (parse_error(file, f"{reason}; {NO_HELP_TEXT}"),)
 
 
 def test_parse_reports_any_container_error(tmp_path, monkeypatch):
@@ -358,14 +358,14 @@ def test_parse_reports_any_container_error(tmp_path, monkeypatch):
     monkeypatch.setattr(mlapp, "read_parts", read_parts)
     file = written(tmp_path, app())
     result = APP.parse(file, Classified(APPLICATION), SETTINGS)
-    text = f"has a part larger than 1 bytes: {META}; {WITHOUT_CONTENT}"
+    text = f"has a part larger than 1 bytes: {META}; {NO_HELP_TEXT}"
     assert result.warnings == (parse_error(file, text),)
 
 
 def test_a_file_that_is_no_zip_gives_the_warning_of_parse_too(tmp_path):
     file = written(tmp_path, b"not a zip")
     result = APP.parse(file, Classified(APPLICATION), SETTINGS)
-    text = f"is not a zip container; {WITHOUT_CONTENT}"
+    text = f"is not a zip container; {NO_HELP_TEXT}"
     assert result.warnings == (parse_error(file, text),)
 
 

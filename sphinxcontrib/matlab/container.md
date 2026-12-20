@@ -36,7 +36,7 @@ app = xml_texts(parts[APP], ["description"], APP)
 core = xml_texts(parts[CORE], ["description"], CORE)
 ```
 
-If the file has no part `metadata/appMetadata.xml`, `read_parts` in `parse` raises `ContainerError` with `reason` `has no part metadata/appMetadata.xml`, and the warning reads `broken/NoMetadata.mlapp has no part metadata/appMetadata.xml; it is documented without content.`
+If the file has no part `metadata/appMetadata.xml`, `read_parts` in `parse` raises `ContainerError` with `reason` `has no part metadata/appMetadata.xml`, and the warning reads `broken/NoMetadata.mlapp has no part metadata/appMetadata.xml; it has no help text.`
 
 ```python
 def read_parts(

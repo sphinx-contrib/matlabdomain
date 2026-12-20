@@ -359,13 +359,15 @@ its kind: ``.. mat:autofunction:: thing`` the function and
 A ``.mlapp`` file that is no zip container is no app: it warns
 ``mat.parse_error`` in every build and is left out of listings. It has no
 MATLAB name, so a function file of the same name keeps its own, and a
-directive that names it by its path reference documents it without content. An app whose details
-cannot be read is documented without content, with one ``mat.parse_error``
-in every build while a page documents it:
+directive that names it by its path reference documents it without content.
+
+An app whose details cannot be read has no help text. It warns
+``mat.parse_error`` in every build while a page documents it or lists its
+folder, and a listing shows it only with ``:undoc-members:``:
 
 .. code-block:: text
 
-   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] apps/Old.mlapp has no part metadata/appMetadata.xml; it is documented without content. [mat.parse_error]
+   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] apps/Old.mlapp has no part metadata/appMetadata.xml; it has no help text. [mat.parse_error]
 
 Other extensions
 ----------------

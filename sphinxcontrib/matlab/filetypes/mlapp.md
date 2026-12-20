@@ -135,18 +135,18 @@ It returns three warnings as data. `<reference>` is the file's **path reference*
 | Returned by | Condition                                | Subtype            | Message                                                                                                         | Location |
 | ----------- | ---------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- | -------- |
 | `classify`  | `container` refuses the file             | `mat.parse_error`  | `<reference> <reason>; it is left out of folder listings and API pages.`                                        | the file |
-| `parse`     | `container` refuses a metadata part      | `mat.parse_error`  | `<reference> <reason>; it is documented without content.`                                                       | the file |
+| `parse`     | `container` refuses a metadata part      | `mat.parse_error`  | `<reference> <reason>; it has no help text.`                                                                    | the file |
 | `name`      | not callable, not below a private folder | `mat.not_callable` | `<reference> is not callable in MATLAB <version> (<reason of naming>); it is documented by its path reference.` | the file |
 
-Where each is reported follows the stage: a warning of `classify` and of `name` at `builder-inited` in every build, a warning of `parse` in every build while a page documents the app.
+Where each is reported follows the stage: a warning of `classify` and of `name` at `builder-inited` in every build, a warning of `parse` in every build while a page documents the app or a folder listing reads its help text. The words of `parse` say only that the app has no help text: a listing without `:undoc-members:` leaves it out, and a directive documents it without content.
 
 The reasons are `container`'s words, and each warning names the file (CHF-22, ready), for example:
 
-| File                             | Message                                                                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| not a zip file, or empty         | `broken/NotZip.mlapp is not a zip container; it is left out of folder listings and API pages.`                                             |
-| a zip without the metadata parts | `broken/NoMetadata.mlapp has no part metadata/appMetadata.xml; it is documented without content.`                                          |
-| a metadata part that is not XML  | `broken/BadXml.mlapp has invalid XML in metadata/appMetadata.xml (no element found: line 1, column 29); it is documented without content.` |
+| File                             | Message                                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| not a zip file, or empty         | `broken/NotZip.mlapp is not a zip container; it is left out of folder listings and API pages.`                                |
+| a zip without the metadata parts | `broken/NoMetadata.mlapp has no part metadata/appMetadata.xml; it has no help text.`                                          |
+| a metadata part that is not XML  | `broken/BadXml.mlapp has invalid XML in metadata/appMetadata.xml (no element found: line 1, column 29); it has no help text.` |
 
 ## Scenarios
 
