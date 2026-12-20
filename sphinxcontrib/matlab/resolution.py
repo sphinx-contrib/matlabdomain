@@ -318,9 +318,13 @@ def _row_for(table: NameTable, text: str, accepts: _Accepts) -> list[Found]:
 def _class_member(
     table: NameTable, text: str, current_class: PathReference, accepts: _Accepts
 ) -> list[Found]:
-    """Return the row that is the member of the current class with this key."""
-    separator = dict(table.syntax.separators).get(current_class.extension or "")
-    if separator is None or not is_member_key(text):
+    """Return the row that is the member of the current class with this key.
+
+    A class of no file type, such as one written by hand without a file, has
+    the separator ``.``.
+    """
+    separator = dict(table.syntax.separators).get(current_class.extension or "", ".")
+    if not is_member_key(text):
         return []
     entry = table.by_reference(current_class.with_member(text, separator))
     return [] if entry is None else _rows((entry,), accepts)
@@ -481,13 +485,14 @@ def resolve(
 # --- The advice -------------------------------------------------------------
 
 _HINT_PATH = "use a path reference"
+# The auto directive mat:autonamespace joins mat:namespace in these hints when
+# it is registered, with the documenters.
 _HINT_FOLDERS = (
-    "use a path reference for one folder, or mat:namespace, mat:autonamespace or "
-    ":mat:namespace: for the whole namespace"
+    "use a path reference for one folder, or mat:namespace or :mat:namespace: for "
+    "the whole namespace"
 )
 _HINT_NAMESPACE_ROLE = (
-    "use a path reference for one folder, or document the namespace with "
-    "mat:namespace or mat:autonamespace"
+    "use a path reference for one folder, or document the namespace with mat:namespace"
 )
 _HINT_NAMESPACE_LISTED = (
     "use a path reference for one folder, or :mat:namespace: for the whole namespace"

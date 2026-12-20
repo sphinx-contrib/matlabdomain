@@ -122,10 +122,13 @@ Folders and namespaces
 ``mat:folder``
    Describes a folder: a path such as ``tools/`` or ``tools``, ``.`` for the
    project root, or the MATLAB name of a namespace that has one folder. The
-   only folder of a namespace is shown as ``namespace <name>``. A name of
+   only folder of a namespace is shown as ``namespace <name>``. A text
+   that names a file and no folder, such as ``tools/scale.m``, warns
+   ``mat.directive``. A name of
    several folders warns ``mat.ambiguous`` and describes nothing. A class
    folder, such as ``@Box``, warns ``mat.directive``: describe its class
-   instead.
+   instead. A ``mat:folder`` that warns this way describes nothing and does
+   not change the current folder.
 
 ``mat:namespace``
    Describes a namespace by its MATLAB name, such as ``geom`` for
@@ -263,8 +266,23 @@ warning.
 What is read again
 ------------------
 
-A build reads a page again when a file it shows changed, or when the page
-looked a name up (a hand-written signature, a folder argument) and a file,
-folder or sidecar doc was added, removed or became another kind of object.
-Every warning of the project, ``mat.duplicate`` included, is given in every
-build, also for a page that was not read again.
+A build reads a page again when the page looked a name up (a hand-written
+signature, a folder argument) and a file, folder or sidecar doc was added,
+removed or became another kind of object. A description written by hand
+shows nothing of its file, so an edit of the file alone does not read the
+page again. The auto directives of a later part of 1.0 show a file's help
+text, and their page is read again when the file changes.
+
+The warnings of the MATLAB files, such as ``mat.parse_error``, and
+``mat.duplicate`` are given in every build, also for a page that was not
+read again. The warnings of a directive or a role, such as
+``mat.directive`` and ``mat.ambiguous``, are given when its page is read
+or written, as Sphinx gives its own: a second build that reads and writes
+no page gives none of them, also with ``-W``. A build with ``-E`` reads
+every page and gives them all.
+
+In this pre-release, moving a description does not make Sphinx write
+the pages that link to it. When a description moves to another page, the
+links to it on the pages that Sphinx does not otherwise write again lead
+to the old page until a later part of 1.0; build with ``-E`` or ``-a``
+after moving a description.

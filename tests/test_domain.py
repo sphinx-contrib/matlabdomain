@@ -343,6 +343,9 @@ SIGNATURES = [
             "mat-alpha/no-name.m alpha/no-name.m()",
         ],
     ),
+    # A quoted :reference: must read, with nothing after its closing quote.
+    ('.. mat:function:: alpha\n   :reference: "alpha.m" discarded', ["- alpha"]),
+    ('.. mat:function:: unclosed\n   :reference: "unclosed', ["- unclosed"]),
 ]
 
 
@@ -375,6 +378,12 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "SRC/index.rst:98: WARNING: [sphinxcontrib-matlabdomain] '../../x' names no "
         "object of the project and cannot be the path of one; write a MATLAB name "
         "or a path such as tools/written [mat.directive]",
+        'SRC/index.rst:101: WARNING: [sphinxcontrib-matlabdomain] \'"alpha.m" '
+        "discarded' names no object of the project and cannot be the path of one; "
+        "write a MATLAB name or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:104: WARNING: [sphinxcontrib-matlabdomain] '\"unclosed' names "
+        "no object of the project and cannot be the path of one; write a MATLAB "
+        "name or a path such as tools/written [mat.directive]",
         "SRC/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
         "description of +geom/Circle.m.area, other instance in SRC/index.rst:8, use "
         ":no-index: for one of them [mat.duplicate]",
@@ -517,6 +526,8 @@ ROLES = [
     (":mat:part:`~gizmo.toy/Lid`", "Lid -> #mat-gizmo.toy/Lid | gizmo/Lid"),
     (":mat:func:`~./`", ".() -> -"),
     (":mat:folder:`~../`", ".. -> -"),
+    (":mat:folder:`~.`", ". -> -"),
+    (":mat:folder:`~..`", ".. -> -"),
     # CHF-12: () follow the target; obj and :any: add none.
     (":mat:func:`geom.Circle`", "geom.Circle -> #mat-+geom/Circle.m | geom.Circle"),
     (":mat:class:`scale`", "scale() -> #mat-tools/scale.m | scale"),
@@ -624,6 +635,15 @@ CONTENT = """\
 .. mat:currentfolder:: alpha/sub
 
 * :mat:folder:`..`
+
+.. mat:currentfolder:: None
+
+.. mat:class:: Manual
+
+   .. mat:method:: run
+
+   * :mat:meth:`run`
+   * :any:`run`
 """
 
 WHERE_PAGE = (
@@ -647,31 +667,33 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         "Circle -> #mat-+geom/Circle.m | geom.Circle",
         "Circle -> -",
         ".. -> #mat-alpha/ | alpha/",
+        # A class without a file: its members follow ".".
+        "run() -> #mat-Manual.run | Manual.run",
+        "run -> #mat-Manual.run | Manual.run",
     ]
     assert warnings == [
-        "SRC/index.rst:77: WARNING: [sphinxcontrib-matlabdomain] '.area' is no "
+        "SRC/index.rst:79: WARNING: [sphinxcontrib-matlabdomain] '.area' is no "
         "reference: a leading dot is not supported; write the MATLAB name, or a "
         "path from the current folder that starts with ./ [mat.not_found]",
-        "SRC/index.rst:78: WARNING: 'any' reference target not found: .area [ref.any]",
-        "SRC/index.rst:79: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        "SRC/index.rst:80: WARNING: 'any' reference target not found: .area [ref.any]",
+        "SRC/index.rst:81: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
         "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
         "reference [mat.ambiguous]",
-        "SRC/index.rst:80: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
+        "SRC/index.rst:82: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
         "several objects: thing.m, thing.toy; use a path reference [mat.ambiguous]",
         # E2E-F7: the advice does not name the role that was written.
-        "SRC/index.rst:81: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
+        "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
         "several objects: x/+multi/, y/+multi/; use a path reference for one "
-        "folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
-        "whole namespace [mat.ambiguous]",
-        "SRC/index.rst:82: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
-        "several objects: x/+multi/, y/+multi/; use a path reference for one "
-        "folder, or document the namespace with mat:namespace or mat:autonamespace "
+        "folder, or mat:namespace or :mat:namespace: for the whole namespace "
         "[mat.ambiguous]",
-        "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        "SRC/index.rst:84: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
+        "several objects: x/+multi/, y/+multi/; use a path reference for one "
+        "folder, or document the namespace with mat:namespace [mat.ambiguous]",
+        "SRC/index.rst:85: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
         "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
         "reference [mat.ambiguous]",
         # E2E-F1: without chooser pages, a private file's name warns too.
-        "SRC/index.rst:121: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
+        "SRC/index.rst:123: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
         "several objects: c/g.m, c/private/g.m; use a path reference "
         "[mat.ambiguous]",
     ]
@@ -690,7 +712,7 @@ FOLDERS = [
     (".. mat:namespace:: geom", ["mat-+geom namespace geom"], "None geom"),
     # CHF-36: several folders describe nothing and change nothing.
     (".. mat:folder:: multi", ["- multi"], "None geom"),
-    (".. mat:folder:: @Box", ["- @Box"], "@Box/ None"),
+    (".. mat:folder:: @Box", ["- @Box"], "None geom"),
     (".. mat:folder:: nowhere", ["mat-nowhere/ folder nowhere/"], "nowhere/ None"),
     (
         '.. mat:folder:: "two  sp"',
@@ -712,6 +734,9 @@ FOLDERS = [
     ('.. mat:currentfolder:: "bad', [], "None multi"),
     (".. mat:currentfolder:: ./", [], "./ None"),
     (".. mat:folder:: a/./b", ["- a/./b"], "./ None"),
+    # A text that names an object of another kind and no folder is no folder.
+    (".. mat:folder:: tools/scale.m", ["- tools/scale.m"], "./ None"),
+    (".. mat:currentfolder:: scale", [], "./ None"),
     (".. mat:folder:: x/+multi", ["mat-x/+multi/ folder x/+multi/"], "x/+multi/ None"),
 ]
 
@@ -751,8 +776,8 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
     )
     several = (
         "'multi' matches several objects: x/+multi/, y/+multi/; use a path "
-        "reference for one folder, or mat:namespace, mat:autonamespace or "
-        ":mat:namespace: for the whole namespace [mat.ambiguous]"
+        "reference for one folder, or mat:namespace or :mat:namespace: for the "
+        "whole namespace [mat.ambiguous]"
     )
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     assert [line for line in warnings_of(app) if "index.rst" in line] == [
@@ -767,6 +792,8 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
         f"SRC/index.rst:61: {prefix} {several}",
         f"SRC/index.rst:74: {prefix} '\"bad' {no_folder}",
         f"SRC/index.rst:82: {prefix} 'a/./b' {no_folder}",
+        f"SRC/index.rst:86: {prefix} 'tools/scale.m' {no_folder}",
+        f"SRC/index.rst:90: {prefix} 'scale' {no_folder}",
     ]
 
 
@@ -1001,7 +1028,8 @@ def test_name_objects_gives_the_names_of_chooser_pages():
 def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
     page = (
         "Title\n=====\n\n.. mat:function:: thing.m\n\n"
-        "   :param a: A.\n   :type a: double\n\n"
+        "   :param a: A.\n   :type a: double\n   :rtype: double\n\n"
+        ".. mat:function:: tools/scale.m\n\n   :rtype: thing.m\n\n"
         + bullets(
             ":mat:func:`excluded/hidden.m`",
             ':mat:func:`"excluded/hidden.m"`',
@@ -1018,17 +1046,24 @@ def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
         "matlab_src_exclude_patterns leave out of the project [mat.not_found]"
     )
     assert [line for line in warnings_of(app) if "index.rst" in line] == [
-        f"SRC/index.rst:9: {prefix} 'excluded/hidden.m' {left_out}",
-        f"SRC/index.rst:10: {prefix} 'excluded/hidden.m' {left_out}",
-        "SRC/index.rst:11: WARNING: mat:func reference target not found: "
+        f"SRC/index.rst:14: {prefix} 'excluded/hidden.m' {left_out}",
+        f"SRC/index.rst:15: {prefix} 'excluded/hidden.m' {left_out}",
+        "SRC/index.rst:16: WARNING: mat:func reference target not found: "
         "excluded/nothere.m [ref.func]",
-        "SRC/index.rst:12: WARNING: mat:meth reference target not found: "
+        "SRC/index.rst:17: WARNING: mat:meth reference target not found: "
         "excluded/hidden.m.x [ref.meth]",
-        "SRC/index.rst:13: WARNING: mat:func reference target not found: "
+        "SRC/index.rst:18: WARNING: mat:func reference target not found: "
         "../hidden.m [ref.func]",
-        "SRC/index.rst:14: WARNING: mat:func reference target not found: nothing "
+        "SRC/index.rst:19: WARNING: mat:func reference target not found: nothing "
         "[ref.func]",
     ]
+    # A type in a field is a quiet lookup: the return type too.
+    links = [
+        f"{node.astext()} -> {node.get('refid')}"
+        for field in resolved(app, "index").findall(nodes.field)
+        for node in field.findall(nodes.reference)
+    ]
+    assert links == ["thing.m -> mat-thing.m"]
 
 
 def test_excluded_target_leaves_other_nodes_to_sphinx(make_app, tmp_path):

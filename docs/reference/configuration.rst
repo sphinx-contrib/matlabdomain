@@ -94,8 +94,11 @@ These values say which files are the project and how they are read.
 The pages
 ---------
 
-These values are checked by every build. They have no effect yet: no page
-is documented in this pre-release.
+These values are checked by every build. Most of them shape what the auto
+directives write, which arrive in a later part of 1.0, and have no effect
+yet. Two already apply to the directives and roles written by hand:
+:confval:`matlab_add_namespace_names` and
+:confval:`matlab_link_shadowed_files_to_chooser_pages`.
 
 .. confval:: matlab_show_property_default_value
    :type: ``bool``
@@ -127,7 +130,8 @@ is documented in this pre-release.
    :type: ``bool``
    :default: ``True``
 
-   Show the namespace before a name in signatures (``shapes.Circle``).
+   Show the namespace before a name in signatures (``shapes.Circle``), also
+   in a signature written by hand.
 
 .. confval:: matlab_inherited_members
    :type: ``bool``
@@ -157,7 +161,11 @@ is documented in this pre-release.
    :type: ``bool``
    :default: ``False``
 
-   Link a name that several files share to a page that lists them.
+   Link a name that several files share to a page that lists them, in the
+   builds that write stable addresses (:confval:`matlab_stable_urls`). The
+   roles link there already; the pages that list the files are written by a
+   later part of 1.0, and until then such a link leads to a page that is not
+   there.
 
 The HTML output
 ---------------
@@ -169,7 +177,10 @@ The HTML output
    Write a stable address for every documented object. Only HTML builds use
    it: another build gives a ``mat.config`` warning for a wrong value. A
    value of a type that Sphinx itself warns about gets Sphinx's warning
-   instead. It has no effect yet.
+   instead. The address files are written by a later part of 1.0; until
+   then the value decides only whether a role links a name of several files
+   to its chooser page, with
+   :confval:`matlab_link_shadowed_files_to_chooser_pages`.
 
 Removed values
 --------------
