@@ -279,9 +279,12 @@ In another project a lookup differs from one in this project in four ways:
   ``:external:`` roles of intersphinx look in other projects only, never in
   this one, and ``:external+lib:`` in one.
 * ``intersphinx_disabled_reftypes`` holds as in intersphinx: with ``["*"]``,
-  ``["mat:*"]`` or an object type such as ``["mat:function"]``, a role
-  without ``lib:`` does not look in the inventories for what it leaves out,
-  and ``lib:`` and the ``:external:`` roles still do.
+  ``["mat:*"]`` or a type such as ``["mat:function"]``, a role without
+  ``lib:`` does not find the items of the inventories that it leaves out,
+  ``:mat:obj:`` neither, and ``lib:`` and the ``:external:`` roles still do.
+  A type is that of the item in the other project's inventory, so
+  ``["mat:folder"]`` also leaves out the one folder of a namespace, and
+  ``["mat:module"]`` the modules of a 0.x project.
 
 What the link shows:
 

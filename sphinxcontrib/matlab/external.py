@@ -122,14 +122,23 @@ def _location(uri: str, base: str) -> str:
 
 
 def _table(
-    name: str, inventory: Mapping[str, Any], base: str, project: _Project
+    name: str,
+    inventory: Mapping[str, Any],
+    base: str,
+    project: _Project,
+    disabled: frozenset[str],
 ) -> _Inventory:
-    """Make the name table of one inventory: one row for each object item."""
+    """Make the name table of one inventory: one row for each object item.
+
+    The items of a type that ``disabled`` names are left out, whether or not
+    this project has an object type of that name.
+    """
     types = {object_type.name: object_type for object_type in project.object_types}
     entries: list[Entry] = []
     items: dict[PathReference, _Item] = {}
     choosers: dict[tuple[str, str], _Item] = {}
-    for type_key in sorted(key for key in inventory if key.startswith(_TYPE_PREFIX)):
+    type_keys = (k for k in inventory if k.startswith(_TYPE_PREFIX))
+    for type_key in sorted(k for k in type_keys if k not in disabled):
         type_name = type_key.removeprefix(_TYPE_PREFIX)
         for item_name in sorted(inventory[type_key]):
             item = _item(inventory[type_key][item_name])
@@ -152,11 +161,17 @@ class _Tables:
     """The name tables of the inventories, made when first searched."""
 
     def __init__(self) -> None:
-        self._kept: dict[str, tuple[object, _Inventory]] = {}
+        self._kept: dict[tuple[str, frozenset[str]], tuple[object, _Inventory]] = {}
 
-    def of(self, env: BuildEnvironment, names: Iterable[str]) -> list[_Inventory]:
+    def of(
+        self,
+        env: BuildEnvironment,
+        names: Iterable[str],
+        disabled: frozenset[str],
+    ) -> list[_Inventory]:
         """Return the tables of the named inventories, in the order given.
 
+        The tables leave out the items of the types that ``disabled`` names.
         A table is made again when intersphinx holds another inventory under
         its name.
         """
@@ -164,12 +179,13 @@ class _Tables:
         found: list[_Inventory] = []
         for name in names:
             inventory = held[name]
-            kept = self._kept.get(name)
+            kept = self._kept.get((name, disabled))
             if kept is None or kept[0] is not inventory:
                 _, (base, _) = env.config.intersphinx_mapping[name]
-                table = _table(name, inventory, base, _this_project(env))
+                project = _this_project(env)
+                table = _table(name, inventory, base, project, disabled)
                 kept = (inventory, table)
-                self._kept[name] = kept
+                self._kept[name, disabled] = kept
             found.append(kept[1])
         return found
 
@@ -308,22 +324,14 @@ def _advice(ambiguous: Ambiguous) -> str:
     return message
 
 
-def _enabled(
-    accepts: frozenset[ObjectType] | None,
-    object_types: tuple[ObjectType, ...],
-    disabled: frozenset[str],
-) -> frozenset[ObjectType] | None:
-    """Leave out what ``intersphinx_disabled_reftypes`` names, as intersphinx does.
+def _disabled(env: BuildEnvironment) -> frozenset[str] | None:
+    """Return the types of items that an implicit lookup leaves out.
 
-    ``*`` and ``mat:*`` leave nothing, ``mat:<object type>`` that object type.
-    `None`, which accepts any object type, stays `None` when none is named.
+    They are what ``intersphinx_disabled_reftypes`` names; `None` when it
+    leaves out every type, with ``*`` or ``mat:*``.
     """
-    if not disabled.isdisjoint(_ALL_DISABLED):
-        return frozenset()
-    if all(f"{_TYPE_PREFIX}{each.name}" not in disabled for each in object_types):
-        return accepts
-    kept = object_types if accepts is None else accepts
-    return frozenset(e for e in kept if f"{_TYPE_PREFIX}{e.name}" not in disabled)
+    disabled = frozenset(getattr(env.config, "intersphinx_disabled_reftypes", ()))
+    return None if not disabled.isdisjoint(_ALL_DISABLED) else disabled
 
 
 def _resolved(
@@ -338,7 +346,9 @@ def _resolved(
     """Look a node up in the inventories; the node it becomes, or `None`.
 
     An implicit lookup, a plain role without ``<inventory>:``, keeps the
-    opt-out of ``intersphinx_disabled_reftypes``.
+    opt-out of ``intersphinx_disabled_reftypes``, as intersphinx does: ``*``
+    and ``mat:*`` search nothing, and ``mat:<type>`` leaves the items of that
+    type out of the tables.
     """
     lookup = domain.lookup_of(env, node)
     text, role = lookup.text, str(node["reftype"])
@@ -354,12 +364,11 @@ def _resolved(
             names = sorted(held)
     if _leading_dot(text):
         return None
-    inventories = tables.of(env, names)
-    object_types = _this_project(env).object_types
-    accepts = role_accepts(role, object_types)
-    if implicit and prefix is None:
-        disabled = getattr(env.config, "intersphinx_disabled_reftypes", ())
-        accepts = _enabled(accepts, object_types, frozenset(disabled))
+    disabled = _disabled(env) if implicit and prefix is None else frozenset()
+    if disabled is None:
+        return None
+    inventories = tables.of(env, names, disabled)
+    accepts = role_accepts(role, _this_project(env).object_types)
     context = Context(role=role, accepts=accepts)
     results: list[tuple[_Inventory, Ambiguous | Found]] = []
     for searched in inventories:

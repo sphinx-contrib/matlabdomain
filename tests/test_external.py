@@ -570,28 +570,46 @@ def test_a_prefix_names_one_inventory_and_is_not_shown(built):
     )
 
 
+#: A 0.x module, a type that a 1.0 project of MATLAB files does not have.
+MODULE = (("pkg", "mat:module", "api.html#module-pkg", "-"),)
+PLAIN = ("func", "obj")
+
+
 @pytest.mark.parametrize(
-    ("disabled", "text", "linked"),
+    ("disabled", "roles", "text", "linked"),
     [
-        pytest.param([], "scale", True, id="none"),
-        pytest.param(["*"], "scale", False, id="all"),
-        pytest.param(["mat:*"], "scale", False, id="the-domain"),
-        pytest.param(["mat:function"], "scale", False, id="the-object-type"),
-        pytest.param(["mat:class"], "scale", True, id="another-object-type"),
-        pytest.param(["py:*", "std:doc"], "scale", True, id="another-domain"),
+        pytest.param([], PLAIN, "scale", True, id="none"),
+        pytest.param(["*"], PLAIN, "scale", False, id="all"),
+        pytest.param(["mat:*"], PLAIN, "scale", False, id="the-domain"),
+        pytest.param(["mat:function"], PLAIN, "scale", False, id="the-object-type"),
+        pytest.param(["mat:class"], PLAIN, "scale", True, id="another-object-type"),
+        pytest.param(["py:*", "std:doc"], PLAIN, "scale", True, id="another-domain"),
         # As in intersphinx, a text that names its inventory is no implicit link.
-        pytest.param(["*"], "lib:util/scale.m", True, id="prefix"),
+        pytest.param(["*"], PLAIN, "lib:util/scale.m", True, id="prefix"),
+        # A type is left out of the inventory, not of what the role accepts:
+        # the one folder of a namespace is a folder, and a type that this
+        # project does not have is named like any other.
+        pytest.param(["mat:folder"], ("obj", "namespace"), "q", False, id="folder"),
+        pytest.param(["mat:namespace"], ("obj", "namespace"), "q", True, id="ns"),
+        pytest.param(["mat:function"], ("obj",), "pkg", True, id="unknown-type"),
+        pytest.param(["mat:module"], ("obj",), "pkg", False, id="unknown-named"),
+        pytest.param(["mat:function"], ("obj",), "app/Viewer.xyz", True, id="xyz"),
+        pytest.param(["mat:widget"], ("obj",), "app/Viewer.xyz", False, id="widget"),
     ],
 )
-def test_a_plain_role_keeps_the_opt_out_of_intersphinx(built, disabled, text, linked):
-    lookups = built(lib=inventory(LIB))
+def test_a_plain_role_keeps_the_opt_out_of_intersphinx(
+    built, disabled, roles, text, linked
+):
+    lookups = built(lib=inventory(LIB + MODULE))
     lookups.env.config.intersphinx_disabled_reftypes = disabled
     try:
-        made = [lookups.missing(role, text) for role in ("func", "obj")]
+        made = [lookups.missing(role, text) for role in roles]
     finally:
         lookups.env.config.intersphinx_disabled_reftypes = []
-    assert [isinstance(each, nodes.reference) for each in made] == [linked, linked]
+    assert [isinstance(each, nodes.reference) for each in made] == [linked] * len(roles)
     assert lookups.warnings() == []
+    # The same inventory is searched whole once the setting is gone.
+    assert all(isinstance(lookups.missing(r, text), nodes.reference) for r in roles)
 
 
 def test_a_text_before_a_colon_that_is_no_inventory_is_looked_up_whole(built):
