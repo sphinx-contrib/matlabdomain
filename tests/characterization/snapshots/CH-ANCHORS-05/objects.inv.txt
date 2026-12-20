@@ -1,0 +1,10 @@
+mat:function a/helper.m 1 mat/ref/a/helper.m.html helper
+mat:function b/helper.m 1 mat/ref/b/helper.m.html helper
+mat:function c/user.m 1 mat/ref/c/user.m.html user
+mat:function helper -1 mat/name/helper.html -
+std:doc index -1 index.html Shadowed files
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

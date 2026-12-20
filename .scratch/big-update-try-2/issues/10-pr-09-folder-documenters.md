@@ -12,6 +12,8 @@ Status: ready-for-agent
 
 **Characterization scenarios it brings over and makes pass:** CH-CLASS-01 to 11; CH-CLASSIFY-01 to 06; CH-NSPACE-01 to 08; CH-NAMES-01, 04, 05, 06, 07, 09, 11, 12; CH-CONFIG-07, 08, 09, 11; CH-FAULT-02, 05 to 09; CH-REFS-04.
 
+CH-CONFIG-08's pinned `objects.inv` has `mat:class Manual 1 mat/ref/~4Danual.html -`. Since PR 7 keeps the exact names of case twins in stable addresses ([ADR 0005](../../../.agents/adr/0005-exact-names-in-stable-addresses.md)), the address is `mat/ref/Manual.html`, beside `mat/ref/manual.html`, and the snapshot changes with it (`output_names.md`, Scenarios). Where the output folder ignores case (Windows, macOS), the two are case twins that share `mat/ref/Manual.html`, a chooser page, and the item of `manual` leads there too: the scenario either replaces `owned_files.folds_case` to keep case apart, or pins the two systems apart.
+
 **Wiring:** `extension.setup_with` gives the documenters of every page part to `directives` and adds the two directives.
 
 **Upstream issues it closes:**

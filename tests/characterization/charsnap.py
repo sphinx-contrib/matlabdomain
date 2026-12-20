@@ -38,7 +38,9 @@ import os
 import re
 import shutil
 import tempfile
+import zlib
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -173,13 +175,14 @@ def copy_project(
     name: str,
     tmp_path: Path,
     dest: str = "src",
-    files: Mapping[str, str] | None = None,
+    files: Mapping[str, str | bytes] | None = None,
 ) -> Path:
     """Copy the fixture ``name`` to ``tmp_path/dest`` and return the copy.
 
-    ``files`` (``{relative path: text}``) are written over the copy, as UTF-8
-    with the line ends given: a scenario's small change to a shared fixture.
-    Builds write only below ``tmp_path``.
+    ``files`` (``{relative path: text or bytes}``) are written over the copy,
+    a text as UTF-8 with the line ends given: a scenario's small change to a
+    shared fixture. Bytes are for a file whose bytes matter, which is not
+    committed. Builds write only below ``tmp_path``.
     """
     root = tmp_path / dest
     shutil.copytree(
@@ -191,7 +194,10 @@ def copy_project(
     for path, content in (files or {}).items():
         target = root / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8", newline="")
+        if isinstance(content, bytes):
+            target.write_bytes(content)
+        else:
+            target.write_text(content, encoding="utf-8", newline="")
     return root
 
 
@@ -382,6 +388,101 @@ class Build:
             f"pages/{name}.txt": _quiet_versions(self.norm(tree))
             for name, tree in self.doctrees.items()
         }
+
+    def inventory(self) -> str:
+        """Return the normalized lines of ``objects.inv``; see `inventory_text`."""
+        return self.norm(inventory_text(self.outdir / "objects.inv"))
+
+    def html(self, path: str) -> str:
+        """Return the normalized main part of an HTML file; see `html_main`."""
+        return self.norm(html_main(self.outdir / path))
+
+    def output_files(self, pattern: str = "**/*") -> str:
+        """Return the output files that match ``pattern``, one per line.
+
+        Relative to the output folder, with ``/``, sorted as text; the files
+        below ``_static`` and ``.doctrees`` are left out.
+        """
+        found = []
+        for path in self.outdir.glob(pattern):
+            relative = path.relative_to(self.outdir)
+            if path.is_file() and not {"_static", ".doctrees"} & set(relative.parts):
+                found.append(relative.as_posix())
+        return "".join(f"{item}\n" for item in sorted(found))
+
+
+def inventory_text(path: Path) -> str:
+    """Return the items of a Sphinx inventory, one per line, sorted.
+
+    Each is ``<domain>:<type> <name> <priority> <address> <shown name>``,
+    with the ``$`` of an address written out.
+    """
+    body = zlib.decompress(path.read_bytes().split(b"\n", 4)[4]).decode("utf-8")
+    item = re.compile(r"(.+?)\s+(\S+:\S+)\s+(-?\d+)\s+?(\S*)\s+(.*)")
+    entries = []
+    for line in body.splitlines():
+        match = item.fullmatch(line.rstrip())
+        if match is None:  # pragma: no cover - Sphinx writes no other line
+            entries.append(f"? {line}")
+            continue
+        name, kind, priority, uri, shown = match.groups()
+        if uri.endswith("$"):
+            uri = uri[:-1] + name
+        entries.append(f"{kind} {name} {priority} {uri} {shown}")
+    return "".join(f"{entry}\n" for entry in sorted(entries))
+
+
+_VOID = {"area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "wbr"}
+
+
+class _Main(HTMLParser):
+    """Keeps the element with ``role="main"``, as written."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.depth = 0
+        self.parts: list[str] = []
+        self.done = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.done:
+            return
+        if self.depth == 0 and dict(attrs).get("role") == "main":
+            self.depth = 1
+            self.parts.append(self.get_starttag_text() or "")
+        elif self.depth:
+            self.parts.append(self.get_starttag_text() or "")
+            if tag not in _VOID:
+                self.depth += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if self.depth and not self.done:
+            self.parts.append(f"</{tag}>")
+            self.depth -= 1
+            self.done = self.depth == 0
+
+    def handle_data(self, data: str) -> None:
+        if self.depth and not self.done:
+            self.parts.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        self.handle_data(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        self.handle_data(f"&#{name};")
+
+
+def html_main(path: Path) -> str:
+    """Return the element with ``role="main"`` of an HTML file, or the whole file.
+
+    The page's body without the theme's frame; blank lines are left out and
+    lines lose their trailing white space.
+    """
+    text = path.read_text(encoding="utf-8")
+    parser = _Main()
+    parser.feed(text)
+    body = "".join(parser.parts) if parser.parts else text
+    return "".join(f"{line.rstrip()}\n" for line in body.splitlines() if line.strip())
 
 
 #: Attributes of a document that depend on the Sphinx or docutils release, not

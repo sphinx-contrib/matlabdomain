@@ -4,7 +4,7 @@
 
 Blocked by: 03 (PR 2), 04 (PR 3). In the series it follows PR 3, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`domain`](../../../sphinxcontrib/matlab/domain.md).
 
@@ -79,3 +79,4 @@ Status: ready-for-agent
 - 2026-12-19: the review in a fresh session before the push found a fault and gaps, all fixed in one commit with a row of an existing table each: a method's content lost its class, so roles there did not find the class's members; the pages with links, the lookups of folder arguments and namespaces, where content stands, the `:reference:` name rule, the shown folder of a namespace of two folders, the order of the folder index, the role `:any:` gives, `..` as no leading dot, the sidecar role's NFC and the chooser's "candidates among them" had no test that would fail. The role no longer notes its page itself: `process_doc` notes every page with a `mat` or `:any:` node, and a second note could not be tested. A name with an extension of the file types that finds nothing is a path, so the shown name is never split at the dot of `.m`.
 - 2026-12-19: the chooser pages are `html_output`'s (PR 7). Until it lands, a link to a chooser page leads to a page that is not written; the user docs say so. The invariant "the domain links to a chooser page only when `html_output` writes it" holds from PR 7 on.
 - 2026-12-19: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/386, from `1.0-pr-04-domain`, first into `1.0-pr-03-page-records`; PR 3 merged while this PR was built, and GitHub moved its base to `1.0-rc`, which is merged into the branch.
+- 2026-12-20: merged into `1.0-rc` as f667667: https://github.com/sphinx-contrib/matlabdomain/pull/386. Its agent review had thirteen findings in two passes of the first round, all closed.

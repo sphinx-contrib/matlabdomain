@@ -164,11 +164,9 @@ no effect yet.
    :type: ``bool``
    :default: ``False``
 
-   Link a name that several files share to a page that lists them, in the
-   builds that write stable addresses (:confval:`matlab_stable_urls`). The
-   roles link there already; the pages that list the files are written by a
-   later part of 1.0, and until then such a link leads to a page that is not
-   there.
+   Link a name that several files share to its chooser page, a page that
+   lists them, in the builds that write stable addresses
+   (:confval:`matlab_stable_urls`). See :doc:`/user-guide/stable-addresses`.
 
 The HTML output
 ---------------
@@ -177,13 +175,15 @@ The HTML output
    :type: ``bool``
    :default: ``True``
 
-   Write a stable address for every documented object. Only HTML builds use
-   it: another build gives a ``mat.config`` warning for a wrong value. A
+   Write a stable address for every documented object, and a chooser page
+   for every MATLAB name of several objects: see
+   :doc:`/user-guide/stable-addresses`. Only the ``html`` and ``dirhtml``
+   builders write them. The addresses follow ``html_file_suffix`` and
+   ``html_link_suffix``. ``False``, and a ``singlehtml`` build, remove
+   the files that an earlier build wrote for them. Only HTML builds use the
+   value: another build gives a ``mat.config`` warning for a wrong value. A
    value of a type that Sphinx itself warns about gets Sphinx's warning
-   instead. The address files are written by a later part of 1.0; until
-   then the value decides only whether a role links a name of several files
-   to its chooser page, with
-   :confval:`matlab_link_shadowed_files_to_chooser_pages`.
+   instead.
 
 Removed values
 --------------

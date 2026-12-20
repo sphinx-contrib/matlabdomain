@@ -70,8 +70,8 @@ Homepage = "https://github.com/sphinx-contrib/matlabdomain"
 [tool.codespell]
 builtin = "clear,rare"
 # Test file names that are not ASCII, and their escaped forms in addresses
-# and in Python strings.
-ignore-regex = "caf~C3~A9|caf\\\\+|(données|donn~C3~A9es)(/[a-z]+)?"
+# and in Python strings; a byte written as @ until the test swaps it.
+ignore-regex = "caf~C3~A9|caf\\\\+|caf@|(données|donn~C3~A9es)(/[a-z]+)?"
 ignore-words = ".github/codespell_ignore_words.txt"
 skip = "./.git"
 
@@ -121,7 +121,7 @@ layers = [
     "(quickstart)",
     "(api_check) | (apidoc) | (skills)",
     "(command)",
-    "(folder_documenters) | (external) | (html_output)",
+    "(folder_documenters) | (external) | html_output",
     "(class_documenters) | (filetype_pages)",
     "(documenters) | (sidecars)",
     "embedded",
