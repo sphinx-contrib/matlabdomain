@@ -23,6 +23,7 @@ from sphinx.transforms.post_transforms import SphinxPostTransform
 from sphinxcontrib.matlab import domain, output_names
 from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, ObjectType
 from sphinxcontrib.matlab.naming import (
+    QUOTE,
     ROOT,
     MatlabVersion,
     PathReference,
@@ -30,6 +31,7 @@ from sphinxcontrib.matlab.naming import (
     folder_namespace,
     parse_reference,
     placement,
+    read_quoted,
     written_reference,
 )
 from sphinxcontrib.matlab.reporting import warn
@@ -52,6 +54,7 @@ MissingReference = Callable[
 _DOMAIN = "mat"
 _TYPE_PREFIX = f"{_DOMAIN}:"
 _SAME = "-"  # the shown name of an item whose shown name is its name
+_HINT_FOLDERS = "use a path reference for one folder"
 
 
 @dataclass(frozen=True)
@@ -175,6 +178,15 @@ def _leading_dot(text: str) -> bool:
     )
 
 
+def _name_in(text: str) -> str:
+    """Return the name a role's text gives: unquoted, without a final ``()``."""
+    text = text.strip()
+    quoted = read_quoted(text) if text.startswith(QUOTE) else None
+    if quoted is not None and quoted[1] in {"", "()"}:
+        return quoted[0]
+    return text.removesuffix("()")
+
+
 def _title(item: _Item) -> str:
     if not item.version:
         return f"(in {item.project})"
@@ -238,8 +250,8 @@ def _several(
             f"{candidate.inventory.name}:{candidate.found.reference}"
             for candidate in candidates
         )
-        message = f"{text!r} matches several objects: {', '.join(labels)}; "
-        return contnode, message + "write one of them"
+        message = f"{_name_in(text)!r} matches several objects: {', '.join(labels)}"
+        return contnode, f"{message}; write one of them"
     inventory, ambiguous = next(
         (inventory, result)
         for inventory, result in results
@@ -251,7 +263,21 @@ def _several(
         for (item_name, type_name), item in inventory.choosers.items():
             if item_name == name and (accepted is None or type_name in accepted):
                 return _link(node, contnode, item, None), None
-    return contnode, advice(ambiguous)
+    return contnode, _advice(ambiguous)
+
+
+def _advice(ambiguous: Ambiguous) -> str:
+    """Return `resolution.advice`, with a hint that holds in another project.
+
+    For folders of a namespace that the other project does not describe, the
+    hint of `resolution.advice` offers what only this project could do.
+    """
+    message = advice(ambiguous)
+    candidates = ambiguous.candidates
+    folders = all(each.member is None and each.entry.is_folder for each in candidates)
+    if folders and not ambiguous.namespace_listed:
+        message = f"{message.rpartition('; ')[0]}; {_HINT_FOLDERS}"
+    return message
 
 
 def _resolved(
@@ -264,8 +290,6 @@ def _resolved(
     """Look a node up in the inventories; the node it becomes, or `None`."""
     lookup = domain.lookup_of(env, node)
     text, role = lookup.text, str(node["reftype"])
-    if _leading_dot(text):
-        return None
     held = InventoryAdapter(env).named_inventory
     prefix = None
     if inventory is not None:
@@ -276,6 +300,8 @@ def _resolved(
             prefix, text, names = before, after, [before]
         else:
             names = sorted(held)
+    if _leading_dot(text):
+        return None
     inventories = tables.of(env, names)
     accepts = role_accepts(role, _this_project(env).object_types)
     context = Context(role=role, accepts=accepts)
@@ -298,8 +324,10 @@ def _resolved(
     if not unique:
         return None
     if len(unique) == 1:
-        item = next(iter(unique.values())).item
-        return _link(node, contnode, item, None if item.shown == _SAME else item.shown)
+        found = next(iter(unique.values()))
+        item = found.item
+        plain = item.shown == _SAME or found.found.entry.is_folder
+        return _link(node, contnode, item, None if plain else item.shown)
     several = list(unique.values())
     made, message = _several(node, contnode, text, results, several, accepts, env)
     if message is not None and not lookup.quiet:
@@ -361,7 +389,7 @@ def resolvers() -> Resolvers:
         if node.get("refdomain") != _DOMAIN:
             return None
         lookup = domain.lookup_of(env, node)
-        text = lookup.text.strip().removesuffix("()")
+        text = _name_in(lookup.text)
         if lookup.quiet or any(p.fullmatch(text) for p in _quiet_names(env)):
             return contnode
         return None

@@ -58,7 +58,12 @@ LIB = (
     ("x/+p/", "mat:folder", "mat/ref/x/%2Bp/index.html", "-"),
     ("y/+p/", "mat:folder", "mat/ref/y/%2Bp/index.html", "-"),
     ("z/@C/+p/", "mat:folder", "mat/ref/z/%40C/%2Bp/index.html", "-"),
-    ("a/+q/", "mat:folder", "mat/ref/a/%2Bq/index.html", "-"),
+    # The only folder of a namespace has the namespace's name as its shown name.
+    ("a/+q/", "mat:folder", "mat/ref/a/%2Bq/index.html", "q"),
+    # A file of a folder mat/name/ of the project is no chooser item.
+    ("mat/name/f.m", "mat:function", "mat/ref/mat/name/f.m.html", "f"),
+    # Found by its text, were the suffix form looked up.
+    (".area", "mat:method", "api.html#.area", "-"),
     ("private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "secret"),
     ("app/Viewer.xyz", "mat:widget", "mat/ref/app/Viewer.xyz.html", "Viewer"),
     ("a//b", "mat:function", "mat/ref/a--b.html", "b"),
@@ -214,6 +219,16 @@ def built(make_app, tmp_path):
         pytest.param(
             "folder", "util/", "mat/ref/util/index.html", "util/", id="folder"
         ),
+        pytest.param(
+            "folder",
+            "a/+q/",
+            "mat/ref/a/%2Bq/index.html",
+            "a/+q/",
+            id="only-folder-of-a-namespace",
+        ),
+        pytest.param(
+            "func", "f", "mat/ref/mat/name/f.m.html", "f", id="in-a-folder-mat-name"
+        ),
         # CHF-13: the folder-path step finds a folder without its slash.
         pytest.param(
             "folder", "util", "mat/ref/util/index.html", "util", id="folder-no-slash"
@@ -255,7 +270,8 @@ def test_a_role_finds_an_item_of_a_1_0_inventory(
         pytest.param("func", "app/Viewer.xyz", id="other-type-own-role"),
         pytest.param("func", "a//b", id="no-reference"),
         pytest.param("func", "nowhere", id="unknown"),
-        pytest.param("func", ".area", id="suffix-form"),
+        pytest.param("meth", ".area", id="suffix-form"),
+        pytest.param("meth", "lib:.area", id="suffix-form-after-a-prefix"),
         pytest.param("sidecar", "util/scale.m", id="sidecar-role"),
         pytest.param("func", "py.html", id="other-domain-item"),
     ],
@@ -351,10 +367,12 @@ def test_several_with_a_chooser_item_link_to_it(built, form):
     try:
         made = lookups.missing("func", "helper")
         any_role = lookups.missing("obj", "helper")
+        quiet = lookups.missing("func", "helper", **{"mat:quiet": True})
     finally:
         lookups.env.config.matlab_link_shadowed_files_to_chooser_pages = False
     assert link(made) == (SITE + "mat/name/helper.html", "helper", "(in lib v1.2)")
     assert link(any_role)[0] == SITE + "mat/name/helper.html"
+    assert link(quiet)[0] == SITE + "mat/name/helper.html"
     assert lookups.warnings() == []
 
 
@@ -393,8 +411,20 @@ def test_the_folders_of_a_namespace_are_those_matlab_counts(built):
     assert isinstance(lookups.missing("folder", "p"), nodes.literal)
     assert lookups.warnings() == [
         "[sphinxcontrib-matlabdomain] 'p' matches several objects: x/+p/, y/+p/; "
-        "use a path reference for one folder, or mat:namespace, mat:autonamespace "
-        "or :mat:namespace: for the whole namespace [mat.ambiguous]"
+        "use a path reference for one folder [mat.ambiguous]"
+    ]
+
+
+def test_the_folders_of_a_described_namespace_advise_its_role(built):
+    """A hint names :mat:namespace: only where it links in that project."""
+    rows = [*LIB, ("+p", "mat:namespace", "mat/ref/%2Bp.html", "p")]
+    lookups = built(lib=inventory(rows))
+    assert isinstance(lookups.missing("folder", "p"), nodes.literal)
+    assert link(lookups.missing("namespace", "p"))[0] == SITE + "mat/ref/%2Bp.html"
+    assert lookups.warnings() == [
+        "[sphinxcontrib-matlabdomain] 'p' matches several objects: x/+p/, y/+p/; "
+        "use a path reference for one folder, or :mat:namespace: for the whole "
+        "namespace [mat.ambiguous]"
     ]
 
 
@@ -404,9 +434,10 @@ def test_several_in_two_inventories_list_each_with_its_inventory(built):
         lib=inventory(LIB),
         tools=inventory(other, project="tools", site="https://tools.example.org/"),
     )
-    made = lookups.missing("func", "scale")
-    assert isinstance(made, nodes.literal)
-    assert lookups.warnings() == [
+    for text in ("scale", "scale()", '"scale"'):
+        made = lookups.missing("func", text)
+        assert isinstance(made, nodes.literal)
+    assert lookups.warnings() == 3 * [
         "[sphinxcontrib-matlabdomain] 'scale' matches several objects: "
         "lib:util/scale.m, tools:util/scale.m; write one of them [mat.ambiguous]"
     ]
@@ -573,6 +604,8 @@ def test_resolve_missing_leaves_other_nodes_alone(built):
         pytest.param("class", "matlab.mixin.Copyable", False, True, id="pattern"),
         pytest.param("func", "sin", False, False, id="not-listed"),
         pytest.param("class", "handles", False, False, id="not-whole"),
+        pytest.param("class", '"handle"', False, True, id="quoted"),
+        pytest.param("class", '"handle"x', False, False, id="text-after-the-quote"),
         pytest.param("class", "nowhere", True, True, id="quiet"),
     ],
 )
@@ -602,9 +635,19 @@ def test_keep_quiet_reads_the_setting_and_leaves_other_domains(built):
     )
 
 
-def test_the_tables_are_kept_and_made_again_for_another_inventory(built):
+def test_the_tables_are_kept_and_made_again_for_another_inventory(built, monkeypatch):
+    made: list[str] = []
+    table = external._table
+
+    def counted(name: str, *args: Any) -> Any:
+        made.append(name)
+        return table(name, *args)
+
+    monkeypatch.setattr(external, "_table", counted)
     lookups = built(lib=inventory(LIB))
     first = lookups.missing("func", "scale")
+    assert lookups.missing("class", "geom.Circle") is not None
+    assert made == ["lib"]
     lookups.env.intersphinx_named_inventory["lib"] = inventory(
         LIB, site="https://moved.example.org/"
     )
@@ -612,6 +655,7 @@ def test_the_tables_are_kept_and_made_again_for_another_inventory(built):
     assert link(lookups.missing("func", "scale"))[0] == (
         "https://moved.example.org/mat/ref/util/scale.m.html"
     )
+    assert made == ["lib", "lib"]
     other = external.resolvers()
     assert other.role_resolver is not lookups.resolvers.role_resolver
 
