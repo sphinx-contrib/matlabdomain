@@ -69,3 +69,7 @@ Status: ready-for-agent
 **Notes:**
 
 - These seven scenarios snapshot a page and its warnings. A scenario that snapshots the inventory waits for PR 7.
+
+## Comments
+
+- 2026-12-20: work is on the branch `1.0-pr-06-documenters`, stacked on `1.0-pr-05-help-text-and-embedded` (PR 5, #387, under review).
