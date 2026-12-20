@@ -42,11 +42,11 @@ Source: `sphinxcontrib/matlab/help_text.py`, `_Linker.see_also`, `_entries`, `_e
 Key points:
 
 - (a) A name is a whole run of letters, digits, `_` and dots between them; it is looked up only when the name table has a row of that MATLAB name or of the name before its last dot.
-- (b) Nothing is linked inside a literal block (the more indented lines after a line ending in `::` and a blank line) or inside inline markup that the help text holds (text between backquotes).
+- (b) Nothing is linked inside a literal block (after a line ending in `::` and a blank line: the lines indented more, or the lines at its indentation that start with the same punctuation character) or inside inline markup that the help text holds (text between backquotes, emphasis, strong emphasis, a substitution reference).
 - (c) A name is not linked with one of `` ` . + < @ * / | `` or a no-break space right before it, with one of `` ` * / | `` or a no-break space right after it, or with ` Properties:` or ` Methods:` after it.
 - (d) In running text a bare member key of the current class (no class name before it) is linked only where it is written with `()` and its type has parentheses; the object whose help text it is is never linked (CHF-15).
 
-Source: `sphinxcontrib/matlab/help_text.py`, `_RUN`, `_INLINE`, `_markup`, `_verbatim_lines`, `_stands_alone`, `_Linker.anywhere` and `_run_link`; `tests/test_help_text.py`, `test_names_anywhere` (rows `not-after`, `not-before`, `no-break-space`, `markup`, `literal-block`, `list-heading`), `test_names_anywhere_in_a_class` and `test_an_object_s_own_name_is_not_linked`.
+Source: `sphinxcontrib/matlab/help_text.py`, `_RUN`, `_INLINE`, `_markup`, `_verbatim_lines`, `_stands_alone`, `_Linker.anywhere` and `_run_link`; `tests/test_help_text.py`, `test_names_anywhere` (rows `not-after`, `not-before`, `no-break-space`, `markup`, `literal-block`, `quoted-literal-block`, `emphasis-and-substitution`, `escaped-backslash-before-the-end`, `list-heading`), `test_names_anywhere_in_a_class` and `test_an_object_s_own_name_is_not_linked`.
 
 ## Q5. What happens to a name in a help text that finds several objects?
 
