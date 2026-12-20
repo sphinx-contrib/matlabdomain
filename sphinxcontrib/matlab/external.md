@@ -122,7 +122,7 @@ Since the steps are `resolution`'s, a lookup in another project differs from a l
 
 ### The link
 
-The link is a `reference` node with `internal=False`, the item's address and the title `(in <project> v<version>)`, or `(in <project>)` when the inventory has no version. A version that does not start with a digit gets no `v`. An address without `://`, of an inventory mapped to a local folder, is taken from the folder of the page.
+The link is a `reference` node with `internal=False`, the item's address and the title `(in <project> v<version>)`, or `(in <project>)` when the inventory has no version. A version that does not start with a digit gets no `v`. An address without `://`, of an inventory mapped to a local folder, is taken from the folder of the page: one `../` is put in front of it for each `/` in the page's name, so on the page `a/b/page` the address `../lib/mat/ref/x.html` becomes `../../../lib/mat/ref/x.html`.
 
 What the link shows:
 
