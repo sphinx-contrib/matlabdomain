@@ -10,7 +10,7 @@ Status: ready-for-agent
 
 **Estimated package lines:** 230.
 
-**Characterization scenarios it brings over and makes pass:** CH-REFS-06, 07, 08.
+**Characterization scenarios it brings over and makes pass:** CH-REFS-05, 06, 07, 08.
 
 **Wiring:** `extension.setup_with` connects the two `missing-reference` callbacks and adds the post-transform.
 
@@ -43,3 +43,4 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-20: PR 9 (ticket 10) brought over CH-CLASS-01, 04 and 07, whose snapshots pin a `ref.class` warning under `-n` for the `Bases:` line's role to `handle`, `int32` and `matlab.mixin.Copyable`: `matlab_external_names` is checked but not used until `keep_quiet` arrives here. This PR takes those warnings out of the three snapshots, removes the note in their rows of `class_documenters.md`, and the sentence "does not use it yet" from `matlab_external_names` in `docs/reference/configuration.rst`.
+- 2026-12-20: CH-REFS-05 moves here from PR 10 (ticket 11). It pins that under `-n` a name that matches `matlab_external_names` gives no warning, which is `external.keep_quiet`; `external.md` lists the scenario in its own Scenarios table. Built in PR 10, its `nitpicky` and `external-names` cases warned for `double`, `containers.Map`, `matlab.mixin.Copyable`, `sltest.run` and `mylib.Widget`. The fixture `refs-basic`, with `missing.rst`, is on the branch from PR 10; the test is on `big-update-characterize`, `test_ch_refs.py`, where `DEFAULT_EXTERNAL_NAMES` is now the default of the row `matlab_external_names` of `config.table`.

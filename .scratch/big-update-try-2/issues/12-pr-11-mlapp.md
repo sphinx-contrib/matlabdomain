@@ -46,3 +46,7 @@ Status: ready-for-agent
 **Notes:**
 
 - This PR is the proof of decision 18: a file type is an add.
+
+## Comments
+
+- 2026-12-20: PR 10 (ticket 11) brought over CH-REFS-01 and CH-ANCHORS-01, 02, 03 and 07 without their app, since `.mlapp` is not a file type before this PR: the fixture `anchors` lost `src/tools/Application.mlapp`, the `mat:autoapplication` line of `index.rst` and its `:mat:app:` role, and `refs-basic` lost the `mat:autoapplication` line of `api.rst` and the `app:` item of `roles.rst` (on `big-update-characterize` its test copies the app in from `tests/test_data/Application.mlapp`). This PR puts them back from `big-update-characterize`, with the app's items in the snapshots of those five scenarios and their notes in `tests/characterization/test_ch_refs.py` and `test_ch_anchors.py` taken out.
