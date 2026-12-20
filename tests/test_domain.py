@@ -635,6 +635,15 @@ CONTENT = """\
 .. mat:currentfolder:: alpha/sub
 
 * :mat:folder:`..`
+
+.. mat:currentfolder:: None
+
+.. mat:class:: Manual
+
+   .. mat:method:: run
+
+   * :mat:meth:`run`
+   * :any:`run`
 """
 
 WHERE_PAGE = (
@@ -658,6 +667,9 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         "Circle -> #mat-+geom/Circle.m | geom.Circle",
         "Circle -> -",
         ".. -> #mat-alpha/ | alpha/",
+        # A class without a file: its members follow ".".
+        "run() -> #mat-Manual.run | Manual.run",
+        "run -> #mat-Manual.run | Manual.run",
     ]
     assert warnings == [
         "SRC/index.rst:79: WARNING: [sphinxcontrib-matlabdomain] '.area' is no "

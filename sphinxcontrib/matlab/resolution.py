@@ -318,9 +318,13 @@ def _row_for(table: NameTable, text: str, accepts: _Accepts) -> list[Found]:
 def _class_member(
     table: NameTable, text: str, current_class: PathReference, accepts: _Accepts
 ) -> list[Found]:
-    """Return the row that is the member of the current class with this key."""
-    separator = dict(table.syntax.separators).get(current_class.extension or "")
-    if separator is None or not is_member_key(text):
+    """Return the row that is the member of the current class with this key.
+
+    A class of no file type, such as one written by hand without a file, has
+    the separator ``.``.
+    """
+    separator = dict(table.syntax.separators).get(current_class.extension or "", ".")
+    if not is_member_key(text):
         return []
     entry = table.by_reference(current_class.with_member(text, separator))
     return [] if entry is None else _rows((entry,), accepts)

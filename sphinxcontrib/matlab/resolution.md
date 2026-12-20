@@ -157,7 +157,7 @@ The steps:
 
 1. **A path reference from the project root.** The row for `naming.resolve_relative(text, ROOT)`.
 2. **Where the text stands.** Each part runs only when the context has what it needs.
-   1. The row that is the member of `current_class` with the text as its key. A table whose members are no rows has none.
+   1. The row that is the member of `current_class` with the text as its key, made with the separator of the class's file type, or `.` for a class of no file type, such as one written by hand without a file. A table whose members are no rows has none.
    2. The row for `naming.resolve_relative(text, current_folder)`.
    3. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders.
    4. The MATLAB name `text`, among the files, and members of files, that the current folder sees: those with `naming.visible_from(reference) == current_folder`, which includes the files of its private folder, and, when the current folder is itself a **private folder**, the files directly in it (CHF-20, ready). A folder or a namespace object is not seen: from the root, `p` is the file `private/p.m` and not the namespace object `+p`.
