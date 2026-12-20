@@ -159,7 +159,7 @@ def find_object(
 2. `Found` of a file: `load`, and the `Subject` of the object the file defines.
 3. `Found` with a member key: `load` of the file, then `objects.member` of `entry.reference.with_member(key, entry.member_separator)`. No such member gives the warning of step 5. A member whose object type is not in `auto.accepts` gives the `mat.directive` warning of step 6. The member's `Subject` has the file as `owner`.
 4. `Ambiguous`: one `mat.ambiguous` warning with the text of `resolution.advice`; nothing is documented.
-5. `NotFound` without `other`, or with an `other` that is `Ambiguous`: `mat.not_found`; nothing is documented.
+5. `NotFound` without `other`, or with an `other` that is `Ambiguous`: `mat.not_found`; nothing is documented. A name that `domain.split_signature` cannot read, such as `f(x` with its `(` unclosed, or whose name (read with `naming.read_quoted` when quoted) `naming.written_reference` refuses from the current folder, such as `a//b`, warns `mat.directive` with `domain.NO_PATH` in its place, as a directive written by hand does.
 6. `NotFound` whose `other` is found (the name finds an object of another type, or a file without a classification):
    - one file without a classification (its record has no object type) and no member key: `load`, which notes the file, and a `Subject` with the object `empty()` of `auto.writes`, or of `auto.accepts[0]` without one. The file is documented without content, as the directive's own type (CH-FAULT-06). A directive whose type is a member type gives the warning of step 5 instead.
    - an `other` with a member key: as step 3. The member is documented when its type is accepted; a member the file does not have gives the warning of step 5, and one of another type the `mat.directive` warning.
@@ -282,14 +282,15 @@ def directive_options(
 5. `inherited-members` is not set while `matlab_inherited_members` is off.
 6. **Handed on.** `handed_on` holds converted values an outer documenter gives; each whose name is in the spec replaces what steps 1 to 5 gave.
 
-`split_argument` splits an auto directive's argument into a name, the arguments and the text after `->`: a name or a **quoted reference**, then optionally `(arguments)` without parentheses inside, then optionally `->` and a text. A quoted reference is read with `naming.read_quoted`, and the name keeps its quotes for `find_object`, whose lookup reads them; a `(` inside the quotes is no argument. An argument of another form is all name.
+`split_argument` splits an auto directive's argument into a name, the arguments and the text after `->`: a name or a **quoted reference**, then optionally `(arguments)`, whose parentheses pair up, then optionally `->` and a text: `domain.split_signature`, as for a directive written by hand. A quoted reference is read with `naming.read_quoted`, and the name keeps its quotes for `find_object`, whose lookup reads them; a `(` inside the quotes is no argument. An argument of another form is all name.
 
 | Argument           | Name            | Arguments | Text after `->` |
 | ------------------ | --------------- | --------- | --------------- |
 | `greet(a, b)`      | `greet`         | `a, b`    | `None`          |
 | `greet -> out`     | `greet`         | `None`    | `out`           |
 | `" lead/(f).m"(x)` | `" lead/(f).m"` | `x`       | `None`          |
-| `f(a(b))`          | `f(a(b))`       | `None`    | `None`          |
+| `f(a(b)) -> g(c)`  | `f`             | `a(b)`    | `g(c)`          |
+| `f(a(b)`           | `f(a(b)`        | `None`    | `None`          |
 
 `directive_options` is the option half of an auto directive's `run()`: `read_options` with `directive.options`. A `ValueError` is reported as the error of "Errors and warnings" and gives `None`; the directive then adds nothing. `inherited-members` written in the directive while `matlab_inherited_members` is off gives its warning, once for the directive. From the defaults that option is dropped without a warning here; `class_documenters` warns once for the build.
 
@@ -392,16 +393,17 @@ All three have `BASE_OPTIONS`, `described_by = ObjectDirective`, no flags, no an
 
 All are at the auto directive a person wrote. `<directive>` is its name as written. Every record of the package goes to Sphinx through `reporting`, so the error of an option has a subtype too.
 
-| When                                                                                         | Subtype                      | Text                                                                                                                                       |
-| -------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| the argument names nothing, or a member its file does not have                               | `mat.not_found`              | `don't know which object to document for <repr of the argument> (use a path reference, a MATLAB name, or a "mat:currentfolder" directive)` |
-| the same, and `settings.root` is `None` (CHF-04, ready)                                      | `mat.not_found`              | `don't know which object to document for <repr of the argument>: matlab_src_code_project_root is not set, so the project has no files`     |
-| the argument names several objects                                                           | `mat.ambiguous`              | `resolution.advice`: `'<text>' matches several objects: <references>; <hint>`                                                              |
-| the argument names an object of a type the directive does not accept (FT1-R8, FT1-R9, ready) | `mat.directive`              | `mat:<auto name> cannot document <reference>, whose object type is <label>, not <labels it accepts, joined by " or ">`                     |
-| `:inherited-members:` is written and `matlab_inherited_members` is off                       | `mat.directive`              | `:inherited-members: needs matlab_inherited_members = True in conf.py; the inherited members are left out`                                 |
-| an option is unknown or its value is refused                                                 | `mat.directive`, error level | `An option to <directive> is either unknown or has an invalid value: <reason>`                                                             |
-| the help text is being rendered already                                                      | `mat.directive`              | `embedded`'s refusal                                                                                                                       |
-| a name in the help text is ambiguous                                                         | `mat.ambiguous`              | `help_text`'s, at `<file>:<line>`                                                                                                          |
+| When                                                                                         | Subtype                      | Text                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the argument names nothing, or a member its file does not have                               | `mat.not_found`              | `don't know which object to document for <repr of the argument> (use a path reference, a MATLAB name, or a "mat:currentfolder" directive)`               |
+| the same, and `settings.root` is `None` (CHF-04, ready)                                      | `mat.not_found`              | `don't know which object to document for <repr of the argument>: matlab_src_code_project_root is not set, so the project has no files`                   |
+| the argument names nothing and cannot be the path of an object (`a//b`, `f(x`)               | `mat.directive`              | `domain.NO_PATH`: `<repr of the name> names no object of the project and cannot be the path of one; write a MATLAB name or a path such as tools/written` |
+| the argument names several objects                                                           | `mat.ambiguous`              | `resolution.advice`: `'<text>' matches several objects: <references>; <hint>`                                                                            |
+| the argument names an object of a type the directive does not accept (FT1-R8, FT1-R9, ready) | `mat.directive`              | `mat:<auto name> cannot document <reference>, whose object type is <label>, not <labels it accepts, joined by " or ">`                                   |
+| `:inherited-members:` is written and `matlab_inherited_members` is off                       | `mat.directive`              | `:inherited-members: needs matlab_inherited_members = True in conf.py; the inherited members are left out`                                               |
+| an option is unknown or its value is refused                                                 | `mat.directive`, error level | `An option to <directive> is either unknown or has an invalid value: <reason>`                                                                           |
+| the help text is being rendered already                                                      | `mat.directive`              | `embedded`'s refusal                                                                                                                                     |
+| a name in the help text is ambiguous                                                         | `mat.ambiguous`              | `help_text`'s, at `<file>:<line>`                                                                                                                        |
 
 `extension.setup_with` turns the `ValueError`s of `auto_directives` into its refusal.
 

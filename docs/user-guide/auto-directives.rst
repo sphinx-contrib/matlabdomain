@@ -36,7 +36,9 @@ The argument names one file, as a role's text does: a MATLAB name, such as
 or with two spaces in a row, is written in double quotes:
 ``.. mat:autofunction:: " lead/f.m"``. A signature may follow the name:
 ``.. mat:autofunction:: area(r)`` shows ``r`` in place of what the code
-declares, and ``-> a`` after it shows a result.
+declares, and ``-> a`` after it shows a result. A name that finds nothing
+and cannot be a path, such as ``a//b`` or ``area(r`` with its ``(``
+unclosed, warns ``mat.directive``, as for a directive written by hand.
 
 The content of the directive is written after the help text, as more text
 of the description:

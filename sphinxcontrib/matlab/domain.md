@@ -105,7 +105,7 @@ A worked example. The project has `tools/scale.m`, the class `+geom/Circle.m`, a
 | `.. mat:function:: tools/written`                                        | `tools/written`, no MATLAB name            | `tools/written()`             |
 | `.. mat:function:: a//b`                                                 | `mat.directive`; nothing                   | `a//b`                        |
 
-**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)` without parentheses inside, then optionally `->` and a text. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
+**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)`, whose parentheses pair up, such as `f(A(:))`, then optionally `->` and a text, which may hold parentheses too. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
 
 **The object.** The directive decides the **path reference** and the **MATLAB name**, by the first of these that applies:
 
@@ -283,8 +283,14 @@ def written_at(
 ) -> AbstractContextManager[None]: ...
 def writes_stable_addresses(builder: Builder) -> bool: ...
 def name_objects(records: PageRecords) -> dict[str, tuple[Described, ...]]: ...
+def split_signature(sig: str) -> tuple[str, str | None, str | None] | None: ...
+
+
+NO_PATH: str
 ```
 
+- `split_signature`: a signature as "The signature" above reads it: the name as written (a quoted reference with its quotes), the arguments or `None`, the text after `->` or `None`; `None` for a text of another form. `documenters.split_argument` reads an auto directive's argument with it.
+- `NO_PATH`: the warning of a name that finds nothing and cannot be the path of an object, with `{name}` for the name as written. An auto directive gives it as a hand-written directive does.
 - `context`: where a directive's argument stands at this point of the page, with no role and `accepts=None`. An auto directive looks its argument up with it.
 - `lookup_of`: what a `mat` reference node or an `:any:` node asks: its text without `~`, its context with the node's role and the object types the role accepts (no role and `None` for `:any:`), and whether it is quiet. `external` resolves the same lookup against an inventory.
 - `help_source`: the docutils source of a line of **help text**: `<path with />:docstring of <reference>`. It is the form the suite pins for a warning of docutils in help text (CH-HELP-11); the word in it is Python's, kept because users' tools read it. `embedded` writes it and a role reads it.

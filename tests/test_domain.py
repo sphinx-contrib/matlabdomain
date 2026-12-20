@@ -349,6 +349,11 @@ SIGNATURES = [
     # A quoted :reference: must read, with nothing after its closing quote.
     ('.. mat:function:: alpha\n   :reference: "alpha.m" discarded', ["- alpha"]),
     ('.. mat:function:: unclosed\n   :reference: "unclosed', ["- unclosed"]),
+    # Parentheses inside the arguments pair up, as on 0.x; the text after -> may
+    # hold some too.
+    (".. mat:function:: Manual3(A(:))", ["mat-alpha/Manual3 Manual3(A(:))"]),
+    (".. mat:function:: Manual4(x) -> g(y)", ["mat-alpha/Manual4 Manual4(x) -> g(y)"]),
+    (".. mat:function:: Manual5(x", ["- Manual5(x"]),
 ]
 
 
@@ -385,6 +390,9 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "discarded' names no object of the project and cannot be the path of one; "
         "write a MATLAB name or a path such as tools/written [mat.directive]",
         "SRC/index.rst:104: WARNING: [sphinxcontrib-matlabdomain] '\"unclosed' names "
+        "no object of the project and cannot be the path of one; write a MATLAB "
+        "name or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:111: WARNING: [sphinxcontrib-matlabdomain] 'Manual5(x' names "
         "no object of the project and cannot be the path of one; write a MATLAB "
         "name or a path such as tools/written [mat.directive]",
         "SRC/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
@@ -439,6 +447,8 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "alpha/x() (function in alpha/) -> mat-alpha/x",
         "x() (function in ./) -> mat-x",
         "alpha/no-name.m() (function in alpha/) -> mat-alpha/no-name.m",
+        "Manual3() (function in alpha/) -> mat-alpha/Manual3",
+        "Manual4() (function in alpha/) -> mat-alpha/Manual4",
     ]
 
 

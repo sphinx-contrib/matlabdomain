@@ -498,9 +498,62 @@ def _retitled(contnode: Element, text: str) -> Element:
 # --- The signature ----------------------------------------------------------
 
 _NAME_AND_REST = re.compile(r"(?P<name>[^(]*?)\s*(?P<rest>(?:\(.*|->.*)?)", re.DOTALL)
-_REST = re.compile(
-    r"\s*(?:\((?P<arguments>[^()]*)\))?\s*(?:->\s*(?P<returns>.*?))?\s*", re.DOTALL
-)
+_RETURNS = "->"
+
+
+def _closing(text: str) -> int | None:
+    """Return the index of the ``)`` that closes the ``(`` ``text`` starts with."""
+    depth = 0
+    for index, character in enumerate(text):
+        if character == "(":
+            depth += 1
+        elif character == ")":
+            depth -= 1
+            if not depth:
+                return index
+    return None
+
+
+def split_signature(sig: str) -> tuple[str, str | None, str | None] | None:
+    """Split a signature into its name, its arguments and the text after ``->``.
+
+    Parameters
+    ----------
+    sig : str
+        A name or a quoted reference, then optionally ``(arguments)``, whose
+        parentheses pair up, then optionally ``->`` and a text.
+
+    Returns
+    -------
+    tuple or None
+        The name as written, a quoted reference with its quotes; the
+        arguments, or `None`; the text after ``->``, or `None`. `None` for a
+        text of another form.
+    """
+    sig = sig.strip()
+    if sig.startswith(QUOTE):
+        quoted = read_quoted(sig)
+        if quoted is None:
+            return None
+        rest = quoted[1]
+        name = sig[: len(sig) - len(rest)]
+    else:
+        parts = _NAME_AND_REST.fullmatch(sig)
+        if parts is None or not parts["name"]:
+            return None
+        name, rest = parts["name"], parts["rest"]
+    rest = rest.strip()
+    arguments = None
+    if rest.startswith("("):
+        end = _closing(rest)
+        if end is None:
+            return None
+        arguments, rest = rest[1:end], rest[end + 1 :].strip()
+    if not rest:
+        return name, arguments, None
+    if not rest.startswith(_RETURNS):
+        return None
+    return name, arguments, rest[len(_RETURNS) :].strip()
 
 
 @dataclass(frozen=True)
@@ -516,28 +569,18 @@ class _Signature:
 
 def _read_signature(sig: str) -> _Signature | None:
     """Read a name or quoted reference, ``(arguments)`` and ``-> text``."""
-    sig = sig.strip()
-    if sig.startswith(QUOTE):
-        quoted = read_quoted(sig)
-        if quoted is None:
-            return None
-        name, rest = quoted
-        written = sig[: len(sig) - len(rest)]
-    else:
-        parts = _NAME_AND_REST.fullmatch(sig)
-        if parts is None or not parts["name"]:
-            return None
-        name = written = parts["name"]
-        rest = parts["rest"]
-    matched = _REST.fullmatch(rest)
-    if matched is None:
+    split = split_signature(sig)
+    if split is None:
         return None
+    written, arguments, returns = split
+    quoted = read_quoted(written) if written.startswith(QUOTE) else None
+    name = written if quoted is None else quoted[0]
     return _Signature(
         written,
         unicodedata.normalize("NFC", name),
-        sig.startswith(QUOTE),
-        matched["arguments"],
-        matched["returns"],
+        quoted is not None,
+        arguments,
+        returns,
     )
 
 
@@ -595,10 +638,14 @@ def _separator(reference: PathReference, file_types: FileTypes) -> str:
     return file_type.member_separator if file_type is not None else "."
 
 
-_NO_PATH = (
+NO_PATH = (
     "{name!r} names no object of the project and cannot be the path of one; write "
     "a MATLAB name or a path such as tools/written"
 )
+"""The warning of a name that finds nothing and cannot be the path of an object.
+
+``{name}`` is the name as written.
+"""
 _NO_FOLDER = (
     "{name!r} is no folder of the project and cannot be the path of one; write a "
     'path such as tools/ or "two  spaces/", or the MATLAB name of a namespace'
@@ -802,7 +849,7 @@ class ObjectDirective(_Description):
         """Show the signature, and decide the object's reference and name."""
         signature = _read_signature(sig)
         if signature is None:
-            _warn_at("directive", _NO_PATH.format(name=sig.strip()), self._location())
+            _warn_at("directive", NO_PATH.format(name=sig.strip()), self._location())
             raise ValueError(sig)
         found = self._object(signature)
         object_type = self._type()
@@ -872,7 +919,7 @@ class ObjectDirective(_Description):
             else parse_reference(text, syntax) or written_reference(text, ROOT)
         )
         if reference is None:
-            _warn_at("directive", _NO_PATH.format(name=given), self._location())
+            _warn_at("directive", NO_PATH.format(name=given), self._location())
             raise ValueError(given)
         return reference
 
@@ -883,7 +930,7 @@ class ObjectDirective(_Description):
         try:
             reference = owner.reference.with_member(key, owner.separator)
         except ValueError:
-            _warn_at("directive", _NO_PATH.format(name=key), self._location())
+            _warn_at("directive", NO_PATH.format(name=key), self._location())
             raise
         name = (
             None
@@ -911,7 +958,7 @@ class ObjectDirective(_Description):
         folder = here.current_folder if here.current_folder is not None else ROOT
         reference = written_reference(signature.text, folder)
         if reference is None:
-            message = _NO_PATH.format(name=signature.text)
+            message = NO_PATH.format(name=signature.text)
             _warn_at("directive", message, self._location())
             raise ValueError(signature.text)
         path = (

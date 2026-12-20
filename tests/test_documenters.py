@@ -564,6 +564,11 @@ NOT_FOUND = (
     "to document for {name!r} (use a path reference, a MATLAB name, or a "
     '"mat:currentfolder" directive) [mat.not_found]'
 )
+NO_PATH = (
+    "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] {name!r} names no "
+    "object of the project and cannot be the path of one; write a MATLAB name or a "
+    "path such as tools/written [mat.directive]"
+)
 
 
 @pytest.mark.parametrize(
@@ -602,6 +607,11 @@ NOT_FOUND = (
             "cannot document box.toy/Spare, whose object type is spare, not part "
             "[mat.directive]",
         ),
+        # A name that finds nothing and cannot be a path is the directive's fault.
+        (".. mat:autofunction:: a//b", NO_PATH.format(name="a//b")),
+        (".. mat:autofunction:: greet(x", NO_PATH.format(name="greet(x")),
+        ('.. mat:autofunction:: "a.m" (x', NO_PATH.format(name='"a.m" (x')),
+        ('.. mat:autofunction:: "a//b"', NO_PATH.format(name='"a//b"')),
         (
             ".. mat:autofunction:: greet\n   :noindex: false",
             "<src>/index.rst:4: ERROR: [sphinxcontrib-matlabdomain] An option to "
@@ -862,7 +872,12 @@ def test_a_documenter_with_base_options_takes_no_member_option():
         ('"a""b.m" -> y', ('"a""b.m"', None, "y")),
         ('"unclosed', ('"unclosed', None, None)),
         ('"a.m" (x', ('"a.m" (x', None, None)),
-        ("f(a(b))", ("f(a(b))", None, None)),
+        # Parentheses inside the arguments pair up; the text after -> may hold some.
+        ("f(a(b))", ("f", "a(b)", None)),
+        ("f(A(:)) -> g(y)", ("f", "A(:)", "g(y)")),
+        ("f(a(b)", ("f(a(b)", None, None)),
+        ("f(a))", ("f(a))", None, None)),
+        ("data (1).txt", ("data (1).txt", None, None)),
         ("(a)", ("(a)", None, None)),
     ],
 )

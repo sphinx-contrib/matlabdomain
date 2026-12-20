@@ -13,6 +13,7 @@ registry, and nothing is imported the way autodoc imports Python objects.
 """
 
 import re
+import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, ClassVar, NamedTuple, cast
@@ -50,7 +51,14 @@ from sphinxcontrib.matlab.model import (
     ScriptObject,
     access,
 )
-from sphinxcontrib.matlab.naming import QUOTE, PathReference, member_name, quote
+from sphinxcontrib.matlab.naming import (
+    QUOTE,
+    ROOT,
+    PathReference,
+    member_name,
+    quote,
+    written_reference,
+)
 from sphinxcontrib.matlab.naming import read_quoted as _read_quoted
 from sphinxcontrib.matlab.objects import Loaded
 from sphinxcontrib.matlab.reporting import warn, warn_all
@@ -249,6 +257,21 @@ def _not_found(directive: SphinxDirective, project: Project, name: str) -> None:
     _warn_at(directive, "not_found", text.format(argument=name))
 
 
+def _no_path(name: str, folder: PathReference) -> bool:
+    """Whether a name that finds nothing cannot be the path of an object either.
+
+    As for a directive written by hand: a name that is no name and signature
+    (an unclosed ``(``), and a path such as ``a//b``.
+    """
+    split = domain.split_signature(name)
+    if split is None:
+        return True
+    text = split[0]
+    if text.startswith(QUOTE):
+        text = cast(tuple[str, str], _read_quoted(text))[0]
+    return written_reference(unicodedata.normalize("NFC", text), folder) is None
+
+
 def _cannot_document(
     directive: SphinxDirective, auto: Auto, reference: PathReference, label: str
 ) -> None:
@@ -334,7 +357,10 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
         other = result.other
         if isinstance(other, Found):
             return _unclassified(directive, name, auto, other)
-        _not_found(directive, project, name)
+        if _no_path(name, context.current_folder or ROOT):
+            _warn_at(directive, "directive", domain.NO_PATH.format(name=name))
+        else:
+            _not_found(directive, project, name)
         return None
     if result.member is not None:
         return _member_subject(directive, name, auto, result)
@@ -455,23 +481,14 @@ def read_options(
     return options
 
 
-_ARGUMENT = re.compile(
-    r"(?P<name>[^(]*?)\s*(?:\((?P<arguments>[^()]*)\))?\s*(?:->\s*(?P<returns>.*?))?\s*",
-    re.DOTALL,
-)
-_REST = re.compile(
-    r"\s*(?:\((?P<arguments>[^()]*)\))?\s*(?:->\s*(?P<returns>.*?))?\s*", re.DOTALL
-)
-
-
 def split_argument(argument: str) -> tuple[str, str | None, str | None]:
     """Split an auto directive's argument into a name and a signature.
 
     Parameters
     ----------
     argument : str
-        A name or a quoted reference, then optionally ``(arguments)`` without
-        parentheses inside, then optionally ``->`` and a text.
+        A name or a quoted reference, then optionally ``(arguments)``, whose
+        parentheses pair up, then optionally ``->`` and a text.
 
     Returns
     -------
@@ -480,20 +497,7 @@ def split_argument(argument: str) -> tuple[str, str | None, str | None]:
         `None`; the text after ``->``, or `None`. An argument that does not
         have that form is all name.
     """
-    text = argument.strip()
-    if text.startswith(QUOTE):
-        quoted = _read_quoted(text)
-        if quoted is not None:
-            rest = quoted[1]
-            matched = _REST.fullmatch(rest)
-            if matched is not None:
-                name = text[: len(text) - len(rest)]
-                return name, matched["arguments"], matched["returns"]
-        return text, None, None
-    matched = _ARGUMENT.fullmatch(text)
-    if matched is None or not matched["name"]:
-        return text, None, None
-    return matched["name"], matched["arguments"], matched["returns"]
+    return domain.split_signature(argument) or (argument.strip(), None, None)
 
 
 _OPTION_ERROR = "An option to {directive} is either unknown or has an invalid value: "
