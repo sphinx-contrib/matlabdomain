@@ -320,6 +320,29 @@ def test_a_template_of_the_project_replaces_the_default_and_the_rest_stay(
     assert "mat:namespace:: pk" in (docs / "api" / "pk.rst").read_text("utf-8")
 
 
+@pytest.mark.parametrize(
+    ("body", "text"),
+    [
+        pytest.param("x", "x", id="none"),
+        pytest.param("\n\n\nx\n\n\n", "x", id="line-breaks-only-at-both-ends"),
+        pytest.param("  x  \n", "  x  ", id="keeps-spaces"),
+        pytest.param("\n   x\n\ny\n", "   x\n\ny", id="keeps-the-indent"),
+        pytest.param("\n\t\n x\n \n", "\t\n x\n ", id="keeps-white-lines"),
+    ],
+)
+def test_the_body_of_a_page_loses_line_breaks_at_its_ends_and_nothing_else(
+    tmp_path, capsys, body, text
+):
+    docs = project(
+        tmp_path,
+        CONF + 'matlab_apidoc_templatedir = "../templates"\n',
+        {"templates/root.rst.jinja": body},
+    )
+    assert run(capsys, "-c", "docs", "-q")[0] == EXIT_OK
+    page = (docs / "api" / "index.rst").read_bytes()
+    assert page == f"{API_PAGE_MARKER.text}\n\n{text}\n".encode()
+
+
 TEXTS = [
     "plain",
     ".dot",
@@ -330,6 +353,15 @@ TEXTS = [
     "\uff21\uff22",
     "é",
     "",
+    "한글",  # wide (W)
+    "\uff41\uff42",  # full-width (F)
+    "\uff71\uff72",  # half-width (H) counts one
+    "e\u0301",  # a combining mark
+    "\U0001f600 emoji",
+    "..a",
+    ". a",
+    "a .b",
+    "x.",
 ]
 
 
@@ -548,6 +580,63 @@ def test_old_marked_pages_are_removed_but_not_the_other_files(tmp_path, capsys):
     ]
 
 
+def test_marked_files_below_a_folder_of_a_reserved_name_stay_at_any_depth(
+    tmp_path, capsys
+):
+    mark = f"{API_PAGE_MARKER.text}\n"
+    stays = [
+        "_x/gone.rst",
+        ".x/gone.rst",
+        "sub/_x/gone.rst",
+        "sub/.x/gone.rst",
+        "_x/deep/er/gone.rst",
+        ".x/deep/gone.rst",
+        "sub/.x/deep/_y/gone.rst",
+    ]
+    goes = ["sub/a_b/gone.rst", "sub/a.b/gone.rst", "sub/x_/gone.rst", "gone_.rst"]
+    docs = project(
+        tmp_path, files={f"docs/api/{name}": mark for name in [*stays, *goes]}
+    )
+    code, out, err = run(capsys, "-c", "docs")
+    assert (code, err) == (EXIT_OK, "")
+    assert f", {len(goes)} removed;" in out
+    for name in stays:
+        assert (docs / "api" / name).is_file(), name
+    for name in goes:
+        assert not (docs / "api" / name).exists(), name
+
+
+def test_the_walk_for_old_pages_is_top_down_with_sorted_names(
+    tmp_path, capsys, monkeypatch
+):
+    real = os.walk
+
+    def reversed_walk(*args, **kwargs):
+        for folder, names, files in real(*args, **kwargs):
+            names.reverse()  # in place, as the caller's slice assignment needs
+            files.reverse()
+            yield folder, names, files
+
+    monkeypatch.setattr(command.os, "walk", reversed_walk)
+    mark = f"{API_PAGE_MARKER.text}\n"
+    names = ["b.rst", "a.rst", "z/b.rst", "z/a.rst", "m/b.rst", "m/a.rst", "m/n/a.rst"]
+    docs = project(tmp_path, files={f"docs/api/old-{n}": mark for n in names})
+    shown = (docs / "api").as_posix()
+    code, out, err = run(capsys, "-c", "docs")
+    assert (code, err) == (EXIT_OK, "")
+    order = re.findall(r"^Removing file .*/api/(.*)\.$", out, re.MULTILINE)
+    assert order == [
+        "old-a.rst",
+        "old-b.rst",
+        "old-m/a.rst",
+        "old-m/b.rst",
+        "old-m/n/a.rst",
+        "old-z/a.rst",
+        "old-z/b.rst",
+    ]
+    assert shown in out
+
+
 def test_remove_old_off_keeps_old_pages(tmp_path, capsys):
     docs = project(
         tmp_path,
@@ -678,6 +767,21 @@ def test_a_long_path_on_windows_is_a_warning_and_the_page_is_still_written(
         f"WARNING: [scmd apidoc] {page} has {len(page)} characters; Windows allows "
         "259 unless long paths are enabled. [mat.apidoc]\n"
     )
+
+
+@pytest.mark.parametrize(("length", "warned"), [(259, False), (260, True)])
+def test_the_limit_of_a_path_on_windows_is_259_characters(
+    tmp_path, monkeypatch, capsys, length, warned
+):
+    monkeypatch.setattr(command, "_WINDOWS", True)
+    index = build(ProjectSettings(root=tmp_path, source_folder=tmp_path), file_types())
+    folder = length - len("/index.rst") - len(tmp_path.as_posix()) - 1
+    output = tmp_path / ("x" * folder)
+    with count_warnings() as counter:
+        generate(index, file_types(), ApidocOptions(), output, dry_run=True)
+    message = f"has {length} characters; Windows allows 259"
+    assert (message in capsys.readouterr().err) is warned
+    assert counter.count == 1 + warned  # the page model has no file to list
 
 
 def test_on_another_system_a_long_path_is_no_warning(tmp_path, monkeypatch, capsys):
