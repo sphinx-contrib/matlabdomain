@@ -2,9 +2,9 @@
 
 ## Purpose
 
-**Help text** to reST lines. It takes the help text a parser gave an object and returns the lines a documenter writes, and for each line the line of the file it came from, so a problem docutils finds names the file and its line.
+`help_text` turns the **help text** of an object into the reST lines a documenter writes, and gives each line the line of the file it came from, so that a problem docutils finds in it names the file and its line. The documenters call it for the help texts they write; the **API check** calls it for an object's summary and its section headings.
 
-Between the parsed text and docutils it does four things: it removes control characters, it removes the indentation the lines share, it links the names of a "See also" line and of the member lists of a class, and with `matlab_auto_link = "all"` it links the names of objects anywhere in the text. Everything else in a help text is reST as written. It also gives the summary of an object and finds section headings, which the **API check** needs. It is pure: it reads no file and returns its warnings and the names it looked up as data.
+It does four things between the parsed text and docutils: it removes control characters, it removes the indentation the lines share, it links the names of a "See also" line and of the member lists of a class, and with `matlab_auto_link = "all"` it links the names of objects anywhere in the text. Everything else in a help text is reST as written, and stays so: a link changes inline text, never a block docutils reads, except that a member list of a class becomes a list. The module is pure: it reads no file, imports no Sphinx, and returns its warnings and the names it looked up as data for the documenter to report and to note.
 
 ## Layer and imports
 
@@ -16,6 +16,8 @@ Layer 8.
 - Calls at run time: `HelpContext.member`, a callable the documenter passes in. It is `objects.ObjectStore.member`, which this module does not import.
 
 ## Public interface
+
+A documenter calls `render` with the help text, the settings, the project's name table and a `HelpContext`, and gets back the lines, the file line of each, the names it looked up and the warnings. When another extension has rewritten the lines (napoleon, through `autodoc-process-docstring`), `follow` gives the new lines their file lines. `summary` and `has_section` read a help text without rendering it.
 
 ### What `render` is given
 
@@ -71,29 +73,65 @@ def render(
 ) -> Rendered: ...
 ```
 
-`names` is the name table of the project (`ProjectIndex.names`). `lines` are the reST lines; `line_of[i]` is the line of the file that `lines[i]` came from, or `None` when `help.line` is `None`. `looked_up` holds every text given to `resolution.resolve`, each once, in the order of first use; when it is not empty the documenter calls `page_records.note_lookup`. The steps, in this order:
+`names` is the name table of the project (`ProjectIndex.names`). `lines` are the reST lines; `line_of[i]` is the line of the file that `lines[i]` came from, or `None` when `help.line` is `None`. `looked_up` holds every text given to `resolution.resolve`, each once, in the order of first use; when it is not empty the documenter calls `page_records.note_lookup`. `warnings` are the `mat.ambiguous` warnings of "A name of several objects", below.
 
-1. **Lines.** The text is split at `\n`. Every character of the Unicode category `Cc` other than a tab is removed from every line (CHF-26, ready); on `big-update` a NUL reached docutils, which also dropped the character after it.
-2. **Indentation.** Tabs become spaces up to the next multiple of `tab_width`. The first line loses its leading white space. The other lines lose the indentation that all non-blank ones of them share. Blank lines at the start and at the end are removed, and one empty line is added at the end. A text that is blank gives no lines. Line `i` of the text, from 0, has file line `help.line + i`; the added empty line has that of the last line.
-3. **"See also"**, when `auto_link` is not `None`. A line is a "See also" line when it starts, after white space, with `See also` in any case, with or without a colon. The lines after it continue it up to the next blank line or the next line without a word. MATLAB's `help` links the names of the same lines, and none after "See also" in the middle of a line. The entries run from the first character after `See also` that is not white space (on a line that continues it, from the line's first) to the last word character, `)`, `"` or backquote; what follows, such as a full stop, stays text. The entries are split at the commas that stand outside backquotes, and each is looked up without a trailing `()`. An entry that links becomes a link with the entry as its text; an entry that does not, the object's own name and a name of several objects among them, becomes a literal (` ``entry`` `). An entry that holds a backquote, such as a role or a hyperlink reference, and one that is a URL are left as written.
-4. **Member lists of a class**, when `auto_link` is not `None` and `context.reference` is `lookup.current_class`. A line that ends in ` Properties:` or ` Methods:` in any case, after its trailing white space, starts a list, which ends at the next blank line. In it, a line whose first word is followed by spaces and `-` becomes a list item (`* ` before the word; a line that starts with `* ` keeps its one); the word becomes a link when the class has a member of that key. The rest of the line keeps its markup, as in step 5.
-5. **Names anywhere**, when `auto_link` is `"all"`. Outside the lines left as written (below) and outside markup that the help text holds, a name is linked where it stands as a whole word: a run of letters, digits, `_` and dots between them. A run is looked up, whole, when the table has a row of that MATLAB name (`names.named`) or of the name before its last dot. A member of the current class is linked only where its key stands with `()` after it and its object type has `parentheses`. A `()` right after a run becomes part of the link when the link's text ends in `()`. A name is not linked when the character before it is one of `` ` . + < @ * / | `` or a no-break space, or the character after it one of `` ` * / | `` or a no-break space, or when ` Properties:` or ` Methods:`, in any case, follows it. A word that names no object today can name one after a file is added; the documenter's lookup of its own argument already makes the page be read again then.
+`render` takes five steps, in this order. The first two clean the text and fix the line numbers; the last three link names, and only when `auto_link` asks for it.
 
-**What a name links to.** One rule serves steps 3 to 5. Step 3 tries its three parts in this order, and the first that gives an object decides; step 4 uses part 2 only; step 5 uses parts 1 and 3 for a run and part 2 as said there.
+1. **Lines.** The text is split at `\n`. Every character of the Unicode category `Cc` other than a tab is removed from every line (CHF-26, ready), so a NUL byte or a carriage return never reaches docutils.
+2. **Indentation.** Tabs become spaces up to the next multiple of `tab_width`. The first line loses its leading white space. The other lines lose the indentation that all non-blank ones of them share. Blank lines at the start and at the end are removed, and one empty line is added at the end. A text that is blank gives no lines. Line `i` of the text, from 0, has file line `help.line + i`; the added empty line has that of the last line. These numbers are final: steps 3 to 5 change lines in place and add or remove none.
+3. **"See also"**, when `auto_link` is not `None`. MATLAB's `help` links the names of the same lines, and none after "See also" in the middle of a line.
+   - A line is a "See also" line when it starts, after white space, with `See also` in any case, with or without a colon. The lines after it continue it up to the next blank line, the next line without a word, the next line left as written, or the next line that starts explicit markup, a field or an option (below).
+   - The entries run from the first character after `See also` that is not white space (on a line that continues it, from the line's first) to the last word character, `)`, `"` or backquote; what follows, such as a full stop, stays text. They are split at the commas that stand outside backquotes, and each is looked up without a trailing `()`.
+   - An entry that links becomes a link with the entry as its text. An entry that does not becomes a literal (` ``entry`` `): the object's own name is among them, and so is a name of several objects unless `link_ambiguous` makes it a link.
+   - An entry that holds a backquote, such as a role or a hyperlink reference, or a URL, is left as written.
+4. **Member lists of a class**, when `auto_link` is not `None` and `context.reference` is `lookup.current_class`.
+   - A line that ends in ` Properties:` or ` Methods:` in any case, after its trailing white space, starts a list, which ends at the next blank line.
+   - In it, a line whose first word is followed by spaces and `-` becomes a list item (`* ` before the word; a line that starts with `* ` keeps its one). The word becomes a link when the class has a member of that key. The rest of the line keeps its markup of the help text (below).
+5. **Names anywhere**, when `auto_link` is `"all"`. A name is linked where it stands as a whole word, outside the lines left as written and outside markup of the help text (both below).
+   - A name is a run of letters, digits, `_` and dots between them. A run is looked up, whole, when the table has a row of that MATLAB name (`names.named`) or of the name before its last dot.
+   - A member of the current class is linked only where its key stands with `()` after it and its object type has `parentheses`. A `()` right after a run becomes part of the link when the link's text ends in `()`.
+   - A name is not linked when the character before it is one of `` ` . + < @ * / | `` or a no-break space, or the character after it one of `` ` * / | `` or a no-break space, or when ` Properties:` or ` Methods:`, in any case, follows it.
+   - A word that names no object today can name one after a file is added; the documenter's lookup of its own argument already makes the page be read again then.
+
+For example, with `"all"`, in the help of `tools/report.m`:
+
+```text
+REPORT Write a report with scale.          ->  REPORT Write a report with :mat:func:`scale() <tools/scale.m>`.
+:param scale: the factor                   ->  :param scale: the factor
+See also scale, nothing                    ->  See also :mat:func:`scale() <tools/scale.m>`, ``nothing``
+```
+
+### What a name links to
+
+One rule serves steps 3 to 5. It has three parts. Step 3 tries them in this order, and the first that gives an object decides; step 4 uses part 2 only; step 5 uses parts 1 and 3 for a run and part 2 as said there.
 
 1. `resolve(names, text, context.lookup)` gives a `Found` without `member` whose row has an object type: that object.
 2. `lookup.current_class` is set and `context.member` gives a member of that class with the key `text`: that member. Its reference is made with the `member_separator` of the class's row; a class without a row, or whose row has no separator, has no member found here.
 3. `resolve` gives a `Found` with `member`, and `context.member(found.reference)` gives an object: that member of the other class.
 
-The link is `` :mat:<role>:`<text> <<reference>>` ``: the role is the `ObjectType.role` of the object found, never a typed-in name, and `()` follows the text when that type's `parentheses` and `options.parentheses` are both true. The reference is written as `naming.quote` gives it. In the text a backslash, a backquote and `<` are escaped with a backslash, and in the reference a backslash and a backquote, so the role reads back the text and the reference as they are. Where a link or a literal touches text that docutils does not allow beside inline markup, `\ ` is put between them: before it, anything but white space, one of `- : / ' " < ( [ {` and a character of the Unicode categories Ps, Pi, Pf, Pd and Po; after it, anything but white space, one of `- . , : ; ! ? \ / ' " ) ] } >` and a character of Pe, Pi, Pf, Pd and Po.
+The link is `` :mat:<role>:`<text> <<reference>>` ``:
 
-When no part gives an object and the lookup of part 1 gave an `Ambiguous`, the name gets no link and one `mat.ambiguous` warning, at the first line it stands on in steps 3 and 5 together. With `link_ambiguous` the name becomes a link with the role `resolution.ANY_ROLE` and the name as its target, and no warning is returned here: the role finds the **chooser page**, or reports the name itself when there is none (E2E-F1, ready).
+- The role is the `ObjectType.role` of the object found, never a typed-in name.
+- `()` follows the text when that type's `parentheses` and `options.parentheses` are both true.
+- The reference is written as `naming.quote` gives it. In the text a backslash, a backquote and `<` are escaped with a backslash, and in the reference a backslash and a backquote, so the role reads back the text and the reference as they are.
+- Where a link or a literal touches text that docutils does not allow beside inline markup, `\ ` is put between them. Before it, docutils allows white space, one of `- : / ' " < ( [ {` and a character of the Unicode categories Ps, Pi, Pf, Pd and Po; after it, white space, one of `- . , : ; ! ? \ / ' " ) ] } >` and a character of Pe, Pi, Pf, Pd and Po.
 
-**Lines left as written.** Steps 3 to 5 change no line of a literal block, of the content of a comment, or of the content of a directive whose content is no reST: `code`, `code-block`, `sourcecode`, `math`, `raw` and `csv-table`. A literal block is the lines after a line that ends in `::`, which is no explicit markup, and a blank line, that are indented more than that line. The content of a comment or a directive is the lines after its `..` line that are indented more than it, with or without a blank line between. Blank lines between them belong to them; they end at the first line that is not blank and not indented more. The content of every other directive, such as `note`, is linked as any text.
+**A name of several objects.** When no part gives an object and the lookup of part 1 gave an `Ambiguous`, the name gets no link and one `mat.ambiguous` warning, at the first line it stands on in steps 3 and 5 together. With `link_ambiguous` the name becomes a link with the role `resolution.ANY_ROLE` and the name as its target, and no warning is returned here: the role finds the **chooser page**, or reports the name itself when there is none (E2E-F1, ready).
 
-**Markup of the help text** is not searched, and stays as written: inline markup, that is text between backquotes (a literal, interpreted text or a role, a hyperlink reference), also where it goes on over the lines of a paragraph; a line of explicit markup, one that starts with `..` (a directive, a comment, a target); a field name at the start of a line (`:param scale:`); an option at the start of a line (`--scale`, `-k`); and a URL (`scheme://...`, `mailto:...`).
+### What is never linked
 
-On `big-update` only classes and functions were linked (FT1-R11, ready: every object type is), a name was linked to itself (CHF-15, ready), and a word in a member list was linked whether or not the class had that member.
+**Lines left as written.** Steps 3 to 5 change no line of a literal block, of the content of a comment, or of the content of a directive whose content is no reST: `code`, `code-block`, `sourcecode`, `math`, `raw` and `csv-table`.
+
+- A literal block is the lines after a line that ends in `::`, which is no explicit markup, and a blank line, that are indented more than that line.
+- The content of a comment or a directive is the lines after its `..` line that are indented more than it, with or without a blank line between.
+- Blank lines between them belong to them; they end at the first line that is not blank and not indented more. The content of every other directive, such as `note`, is linked as any text.
+
+**Markup of the help text** is not searched, and stays as written:
+
+- inline markup, that is text between backquotes (a literal, interpreted text or a role, a hyperlink reference), also where it goes on over the lines of a paragraph;
+- a line of explicit markup, one that starts with `..` (a directive, a comment, a target);
+- a field name at the start of a line (`:param scale:`), and an option at the start of a line (`--scale`, `-k`);
+- a URL (`scheme://...`, `mailto:...`).
 
 ### After other extensions changed the lines
 
@@ -103,7 +141,13 @@ def follow(
 ) -> tuple[int | None, ...]: ...
 ```
 
-`autodoc-process-docstring` lets an extension such as napoleon rewrite the lines. `follow` gives the file line of each line of `after`, from the lines `before` the rewrite and their `line_of`. Lines are compared by their words, so a change of white space is no change. An unchanged line keeps its number. In a block replaced by another, each new line takes the number of the old line of the block whose words are most like its own (the share of the words, `\w+`, that `difflib` matches), never an earlier one than the line before it took. A new line like none of them keeps the number of the old line at its place when the block keeps its length, and otherwise takes the number of the line before, as an added line does; an added line before every other takes the number of the old line at its place. Napoleon keeps the length of `Returns:` and its entry, so the number of the old line at its place would give `:returns:` the heading's line; the words give it the entry's. No result is `None` unless `line_of` holds `None` (LOC-4 and CHF-29, ready); on `big-update` every line of such a block got the block's first line, and a line could come out without a number.
+`autodoc-process-docstring` lets an extension such as napoleon rewrite the lines. `follow` gives the file line of each line of `after`, from the lines `before` the rewrite and their `line_of`:
+
+- Lines are compared by their words, so a change of white space is no change. An unchanged line keeps its number.
+- In a block replaced by another, each new line takes the number of the old line of the block whose words are most like its own (the share of the words, `\w+`, that `difflib` matches), never an earlier one than the line before it took.
+- A new line like none of them keeps the number of the old line at its place when the block keeps its length, and otherwise takes the number of the line before, as an added line does; an added line before every other takes the number of the old line at its place.
+
+Napoleon keeps the length of `Returns:` and its entry, so the number of the old line at its place would give `:returns:` the heading's line; the words give it the entry's. No result is `None` unless `line_of` holds `None` (LOC-4 and CHF-29, ready): a problem in an `Args:` or `Returns:` entry is reported at that entry's line.
 
 ### For listings and the API check
 
@@ -123,7 +167,7 @@ def has_section(
 - Steps 3 to 5 change a line in place; they add and remove no line. So `line_of` is decided by step 2 alone.
 - With `auto_link=None`, `render` calls neither `resolve` nor `context.member`, `looked_up` is empty and no warning is returned.
 - No line of the result holds a control character; a tab has become spaces.
-- A name is linked only when exactly one object is found for it. A name that finds `context.reference` is not linked.
+- A name is linked to an object only when exactly one object is found for it; a name of several objects becomes a link only with `link_ambiguous`, and then to the name itself. A name that finds `context.reference` is not linked.
 - No role name is written in this module except through `ObjectType.role` and `resolution.ANY_ROLE`.
 - Text this module wrote as a link is not searched again, and nothing in a line left as written or in markup of the help text is linked. Linking changes inline text only: docutils reads the same blocks from the lines with and without links, except that step 4 makes a list of a member list.
 - Every reference can stand in a role: the text and the reference of a link are escaped as above, so one with a backslash or a backquote links too.
@@ -140,7 +184,7 @@ The module raises no exception of its own. A `ValueError` of `naming` or an exce
 | -------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
 | a name in a help text finds several objects, and `link_ambiguous` is false | `mat.ambiguous` | `'<name>' in the docstring of <reference> matches several objects: <references>; use a path reference` | `context.path` and the first line the name stands on |
 
-`<reference>` is `context.reference` and `<references>` the candidates of the `Ambiguous`, in its order, joined by `, `. One warning is returned for a name, however often it stands in the text. The text is `big-update`'s and is kept as it is. The documenter gives the warnings to `reporting`.
+`<reference>` is `context.reference` and `<references>` the candidates of the `Ambiguous`, in its order, joined by `, `. One warning is returned for a name, however often it stands in the text. The message is kept word for word. The documenter gives the warnings to `reporting`.
 
 ## Scenarios
 
