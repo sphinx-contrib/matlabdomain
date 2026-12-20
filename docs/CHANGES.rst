@@ -87,6 +87,19 @@ hand. Breaking changes:
   silently.
 * The signature of a file MATLAB cannot call shows its whole path
   reference, ``bad-name.m``, and not a part of it.
+* With :confval:`matlab_auto_link`, help text links every kind of object,
+  scripts too, and not only classes and functions. An object's own name is
+  not linked in its own help, a word of a class's member list links only
+  when the class has that member, and no name is linked inside inline
+  markup, in a section title or in a table. See :doc:`user-guide/help-text`.
+* A relative path in help text (an image, an include, a download, a link) is
+  a path from the folder of the file it is written in, also in a file it
+  includes; 0.x took it from the page's folder.
+* A warning in help text, or in a file it includes, names that file and the
+  line in it. A warning of the extension about help text is located at
+  ``<file>:<line>``.
+* Control characters are removed from help text; a NUL byte no longer drops
+  the character after it.
 
 New settings, described in :doc:`reference/configuration`:
 
