@@ -21,5 +21,4 @@ def test_ch_ftype_07_function_signatures(tmp_path, snapshot):
     """``mat:autofunction`` of thirteen function files, one signature form each."""
     src = copy_project("ftype-m", tmp_path)
     result = build(src, tmp_path, nitpicky=True)
-    assert result.exception is None
     snapshot({**result.pages(), "warnings.txt": result.warnings()})

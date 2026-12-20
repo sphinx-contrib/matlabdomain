@@ -24,7 +24,6 @@ def _index_build(
     folder = tmp_path / case if case else tmp_path
     src = copy_project(name, folder)
     result = build(src, folder, conf=conf, nitpicky=True)
-    assert result.exception is None
     prefix = f"{case}/" if case else ""
     return {
         f"{prefix}pages/index.txt": result.pages()["pages/index.txt"],

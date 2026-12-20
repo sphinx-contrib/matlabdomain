@@ -341,8 +341,7 @@ def crash_report(text: str) -> str:
 class Build:
     """The result of `build`.
 
-    Its folders, the warning text (raw), the exception that stopped it
-    (``"Type: message"``, normalized) and the pseudo-XML of the resolved
+    Its folders, the warning text (raw) and the pseudo-XML of the resolved
     doctrees of the pages it was asked for.
     """
 
@@ -351,7 +350,6 @@ class Build:
     doctreedir: Path
     tmp_path: Path
     warning_text: str
-    exception: str | None
     doctrees: dict[str, str]
 
     @property
@@ -414,51 +412,39 @@ def build(
 
     The output goes to ``tmp_path/out/html`` and the doctrees to
     ``tmp_path/out/doctrees``. ``conf`` are ``-D`` overrides, ``nitpicky`` is
-    ``-n``, ``pages`` are the docnames whose resolved doctree is kept.
-
-    An exception from Sphinx or the extension does not fail the test: it is
-    recorded in ``exception``.
+    ``-n``, ``pages`` are the docnames whose resolved doctree is kept. An
+    exception from Sphinx or the extension fails the test.
     """
     outdir = tmp_path / "out" / "html"
     doctreedir = tmp_path / "out" / "doctrees"
     warning = io.StringIO()
     overrides = {**(conf or {}), **({"nitpicky": True} if nitpicky else {})}
-    exception = None
     doctrees: dict[str, str] = {}
-    warning_text = ""
     with patch_docutils(srcdir), docutils_namespace():
-        try:
-            app = Sphinx(
-                srcdir,
-                srcdir,
-                outdir,
-                doctreedir,
-                "html",
-                confoverrides=dict(overrides),
-                status=io.StringIO(),
-                warning=warning,
-                freshenv=True,
-            )
-            app.build(force_all=True)
-            # Before resolving again below, which repeats the ref.* warnings.
-            warning_text = warning.getvalue()
-            for name in pages:
-                resolve = app.env.get_and_resolve_doctree
-                # Sphinx 8.0 has no tags parameter; from 9.1 on it is asked for.
-                tags: dict[str, Any] = (
-                    {"tags": app.tags}
-                    if "tags" in inspect.signature(resolve).parameters
-                    else {}
-                )
-                tree = resolve(name, app.builder, **tags)
-                doctrees[name] = tree.pformat()
-        except Exception as error:  # recorded as the outcome
-            exception = f"{type(error).__name__}: {error}"
-            warning_text = warning.getvalue()
-    result = Build(srcdir, outdir, doctreedir, tmp_path, warning_text, None, doctrees)
-    if exception is not None:
-        result.exception = result.norm(exception)
-    return result
+        app = Sphinx(
+            srcdir,
+            srcdir,
+            outdir,
+            doctreedir,
+            "html",
+            confoverrides=dict(overrides),
+            status=io.StringIO(),
+            warning=warning,
+            freshenv=True,
+        )
+        app.build(force_all=True)
+        # Before resolving again below, which repeats the ref.* warnings.
+        warning_text = warning.getvalue()
+        resolve = app.env.get_and_resolve_doctree
+        # Sphinx 8.0 has no tags parameter; from 9.1 on it is asked for.
+        tags: dict[str, Any] = (
+            {"tags": app.tags}
+            if "tags" in inspect.signature(resolve).parameters
+            else {}
+        )
+        for name in pages:
+            doctrees[name] = resolve(name, app.builder, **tags).pformat()
+    return Build(srcdir, outdir, doctreedir, tmp_path, warning_text, doctrees)
 
 
 # --- snapshots -------------------------------------------------------------
