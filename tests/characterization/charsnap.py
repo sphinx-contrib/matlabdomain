@@ -221,13 +221,14 @@ def copy_project(
 def tree_files(folder: Path, prefix: str = "files/") -> dict[str, str]:
     """Return ``{prefix + relative path: text}`` of the files below ``folder``.
 
-    Paths have ``/`` and the text LF line ends: the pages a command wrote.
+    Paths have ``/`` and the text LF line ends: the pages a command wrote. They
+    are sorted as text; a ``Path`` sorts without case on Windows.
     """
     return {
         prefix + path.relative_to(folder).as_posix(): path.read_bytes()
         .decode("utf-8")
         .replace("\r\n", "\n")
-        for path in sorted(folder.rglob("*"))
+        for path in sorted(folder.rglob("*"), key=lambda found: found.as_posix())
         if path.is_file()
     }
 
@@ -683,7 +684,7 @@ def _read_snapshot(folder: Path) -> dict[str, str]:
         path.relative_to(folder).as_posix(): path.read_bytes()
         .decode("utf-8")
         .replace("\r\n", "\n")
-        for path in sorted(folder.rglob("*"))
+        for path in sorted(folder.rglob("*"), key=lambda found: found.as_posix())
         if path.is_file()
     }
 

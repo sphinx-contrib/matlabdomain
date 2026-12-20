@@ -809,9 +809,17 @@ def test_main_loads_no_page_code(tmp_path):
         "loaded = [n for n in pages if f'sphinxcontrib.matlab.{n}' in sys.modules]\n"
         "assert not loaded, loaded\n"
     )
+    # The child measures nothing: its coverage data would lack the branch
+    # setting of this checkout and break the combined report.
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith(("COV_CORE", "COVERAGE"))
+    }
     done = subprocess.run(
         [sys.executable, "-c", code],
         cwd=tmp_path,
+        env=env,
         capture_output=True,
         text=True,
         check=False,
