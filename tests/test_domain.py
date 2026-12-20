@@ -1386,17 +1386,19 @@ def test_a_problem_found_after_the_field_transform_has_the_fields_line(
     make_app, tmp_path
 ):
     # CHF-29: Sphinx's field transform makes new nodes; an unknown target in
-    # them is reported at the line of the field written.
+    # them is reported at the line of its own entry.
     page = (
         "Title\n=====\n\n"
         ".. mat:function:: written\n\n"
         "   :param a: see missing_a_.\n"
-        "   :raises Err: see missing_b_.\n"
-        "   :returns: see missing_c_.\n"
+        "   :param b: see missing_b_.\n"
+        "   :raises Err: see missing_c_.\n"
+        "   :raises Other: see missing_d_.\n"
+        "   :returns: see missing_e_.\n"
     )
     app = build(make_app, tmp_path / "docs", page)
     found = sorted(line for line in warnings_of(app) if "Unknown target" in line)
-    assert found == [
+    assert found == sorted(
         f'SRC/index.rst:{line}: ERROR: Unknown target name: "missing_{x}". [docutils]'
-        for line, x in ((6, "a"), (7, "b"), (8, "c"))
-    ]
+        for line, x in ((6, "a"), (7, "b"), (8, "c"), (9, "d"), (10, "e"))
+    )

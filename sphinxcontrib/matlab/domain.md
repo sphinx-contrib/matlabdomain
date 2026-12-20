@@ -105,7 +105,7 @@ A worked example. The project has `tools/scale.m`, the class `+geom/Circle.m`, a
 | `.. mat:function:: tools/written`                                        | `tools/written`, no MATLAB name            | `tools/written()`             |
 | `.. mat:function:: a//b`                                                 | `mat.directive`; nothing                   | `a//b`                        |
 
-**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)`, then optionally `->` and a text. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
+**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)` without parentheses inside, then optionally `->` and a text. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
 
 **The object.** The directive decides the **path reference** and the **MATLAB name**, by the first of these that applies:
 
@@ -135,7 +135,7 @@ So a member in its owner's content shows its key also when it has no MATLAB name
 
 **Content.** Roles in the content stand in the folder of the object. The content of an object whose type has `has_members` also stands in that object as the current class, and so does the content of a description in it, such as a method's. Both end with the directive.
 
-**Fields.** Parameters (`param`, `parameter`, `arg`, `argument`, `keyword`, `kwarg`, `kwparam`, with `type` or `paramtype`), variables (`var`, `ivar`, `cvar`, with `vartype`), exceptions (`raises`, `raise`, `exception`, `except`), the return value (`returns`, `return`) and its type (`rtype`). A type named in a field is an `obj` lookup that is marked as quiet: when it finds nothing, nothing warns.
+**Fields.** Parameters (`param`, `parameter`, `arg`, `argument`, `keyword`, `kwarg`, `kwparam`, with `type` or `paramtype`), variables (`var`, `ivar`, `cvar`, with `vartype`), exceptions (`raises`, `raise`, `exception`, `except`), the return value (`returns`, `return`) and its type (`rtype`). A type named in a field is an `obj` lookup that is marked as quiet: when it finds nothing, nothing warns. Before Sphinx's field transform, which moves the inline nodes of each field into nodes it makes without a line, every node of a field that has no source or line gets the field's (`transform_content`). So a problem docutils finds later in a field, such as an unknown target, is reported at the line of its own entry (CHF-29, ready).
 
 ### Folders, namespaces and where a text stands
 

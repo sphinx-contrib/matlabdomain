@@ -499,7 +499,7 @@ def _retitled(contnode: Element, text: str) -> Element:
 
 _NAME_AND_REST = re.compile(r"(?P<name>[^(]*?)\s*(?P<rest>(?:\(.*|->.*)?)", re.DOTALL)
 _REST = re.compile(
-    r"\s*(?:\((?P<arguments>.*)\))?\s*(?:->\s*(?P<returns>.*?))?\s*", re.DOTALL
+    r"\s*(?:\((?P<arguments>[^()]*)\))?\s*(?:->\s*(?P<returns>.*?))?\s*", re.DOTALL
 )
 
 
@@ -640,6 +640,22 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
                 ("single", entry, described.anchor, "", None)
             )
 
+    def transform_content(self, content_node: addnodes.desc_content) -> None:
+        """Give each node of a field without a place the place of its field.
+
+        Sphinx's field transform, which runs next, moves the inline nodes of
+        each field into nodes it makes without a line; so a problem docutils
+        finds later in them, such as an unknown target, keeps the line of its
+        own field (CHF-29).
+        """
+        super().transform_content(content_node)
+        for field in content_node.findall(nodes.field):
+            for node in field.findall(Element):
+                if node.source is None:
+                    node.source = field.source
+                if node.line is None:
+                    node.line = field.line
+
     def before_content(self) -> None:
         """Let the content stand in the folder, and the class, of the object."""
         context = self.env.ref_context
@@ -659,75 +675,8 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
                 self.env.ref_context[key] = value
 
 
-def _placed(made: nodes.field, location: Element | None) -> nodes.field:
-    """Give the nodes of a remade field the source and line of the old one.
-
-    Sphinx's field transform makes new nodes without a line, so a problem
-    docutils finds in them later, such as an unknown target, had no line
-    (CHF-29).
-    """
-    if location is None:  # pragma: no cover - Sphinx's transform gives the field
-        return made
-    for node in made.findall(Element):
-        if node.source is None:
-            node.source = location.source
-        if node.line is None:
-            node.line = location.line
-    return made
-
-
-class _MatField(Field):
-    """A field whose remade nodes keep the place of the field written."""
-
-    def make_field(
-        self,
-        types: Any,
-        domain: str,
-        item: Any,
-        env: BuildEnvironment | None = None,
-        inliner: Inliner | None = None,
-        location: Element | None = None,
-    ) -> nodes.field:
-        """Make the field, then place its nodes at the field written."""
-        made = super().make_field(types, domain, item, env, inliner, location)
-        return _placed(made, location)
-
-
-class _MatGroupedField(GroupedField):
-    """A grouped field whose remade nodes keep the place of the field written."""
-
-    def make_field(
-        self,
-        types: Any,
-        domain: str,
-        items: Any,
-        env: BuildEnvironment | None = None,
-        inliner: Inliner | None = None,
-        location: Element | None = None,
-    ) -> nodes.field:
-        """Make the field, then place its nodes at the field written."""
-        made = super().make_field(types, domain, items, env, inliner, location)
-        return _placed(made, location)
-
-
 class _MatTypedField(TypedField):
-    """A typed field whose types are quiet lookups: finding nothing is silent.
-
-    Its remade nodes keep the place of the field written, as `_MatField`'s.
-    """
-
-    def make_field(
-        self,
-        types: Any,
-        domain: str,
-        items: Any,
-        env: BuildEnvironment | None = None,
-        inliner: Inliner | None = None,
-        location: Element | None = None,
-    ) -> nodes.field:
-        """Make the field, then place its nodes at the field written."""
-        made = super().make_field(types, domain, items, env, inliner, location)
-        return _placed(made, location)
+    """A typed field whose types are quiet lookups: finding nothing is silent."""
 
     def make_xref(  # noqa: PLR0913, PLR0917 - Sphinx's Field.make_xref
         self,
@@ -787,20 +736,20 @@ class ObjectDirective(_Description):
             typenames=("vartype",),
             can_collapse=True,
         ),
-        _MatGroupedField(
+        GroupedField(
             "exceptions",
             label=_("Raises"),
             rolename="class",
             names=("raises", "raise", "exception", "except"),
             can_collapse=True,
         ),
-        _MatField(
+        Field(
             "returnvalue",
             label=_("Returns"),
             has_arg=False,
             names=("returns", "return"),
         ),
-        _MatField(
+        Field(
             "returntype",
             label=_("Return type"),
             has_arg=False,
