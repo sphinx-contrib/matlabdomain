@@ -20,6 +20,7 @@ directives that read the help text of MATLAB files.
 
    user-guide/building
    user-guide/directives-and-roles
+   user-guide/help-text
 
 .. toctree::
    :maxdepth: 2

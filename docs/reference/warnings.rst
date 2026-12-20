@@ -63,8 +63,8 @@ project unless the warning says it is left out.
      - A link that leads outside :confval:`matlab_src_code_project_root`.
        It is left out.
    * - ``mat.ambiguous``
-     - A role, a hand-written signature or a folder argument names several
-       objects. The warning lists them and says what to write instead,
+     - A role, a hand-written signature, a folder argument or a name in help
+       text names several objects. The warning lists them and says what to write instead,
        usually a path reference. The role stays text; the directive
        describes an object without a file, and ``mat:folder`` describes
        nothing. See :doc:`../user-guide/directives-and-roles`.
@@ -72,7 +72,8 @@ project unless the warning says it is left out.
      - A directive cannot do what it was given: a signature that cannot be
        read or cannot be the path of an object, such as ``a//b``; a folder
        argument that is no folder; ``mat:folder`` of a class folder. The
-       directive describes nothing.
+       directive describes nothing. Also a help text or a sidecar doc that
+       would be shown inside itself: it is shown once.
    * - ``mat.not_found``
      - ``mat:namespace`` is given a name that is no namespace of the
        project; a role's text starts with a dot, such as ``.area``; or,

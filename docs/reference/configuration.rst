@@ -113,8 +113,9 @@ is documented in this pre-release.
    :type: ``None``, ``"basic"`` or ``"all"``
    :default: ``None``
 
-   Turn names in help text into links: ``"basic"`` in "See also" lines and
-   the lists of class help, ``"all"`` everywhere. ``None``: no links.
+   Turn names in help text into links: ``"basic"`` in lines that start with
+   "See also" and in the member lists of a class's help, ``"all"``
+   everywhere. ``None``: no links. See :doc:`../user-guide/help-text`.
 
 .. confval:: matlab_class_signature
    :type: ``bool``

@@ -28,6 +28,8 @@ sphinxcontrib-matlabdomain -- Sphinx domain for auto-documenting MATLAB
    <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/building.rst>`_
    and `Directives and roles
    <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/directives-and-roles.rst>`_,
+   read how help text is read and linked in `Help text
+   <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/help-text.rst>`_,
    and see the breaking changes in `the release notes
    <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/CHANGES.rst>`_.
    This file is rewritten for 1.0.0.
