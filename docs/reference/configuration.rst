@@ -199,8 +199,10 @@ The API pages
 These values are for ``scmd apidoc``, the command that writes the API
 pages of a project: one page for each namespace or folder, and a root page
 that lists them. The command is not part of the package yet; a build checks
-the values already. A value of the wrong type gets Sphinx's own warning, as
-for every other value. Another value that is not valid gives a build one
+the values already. A value of a type that Sphinx itself warns about gets
+Sphinx's warning, as for every other value; an ``int`` where a ``bool`` is
+expected is not one of them, and gets the ``mat.config`` warning below.
+Another value that is not valid gives a build one
 ``mat.config`` warning that says it is used only by ``scmd apidoc``, and
 the build goes on; only :confval:`matlab_apidoc_output_dir` can stop an
 HTML build. Changing one reads no page again. The command reads paths
@@ -215,6 +217,11 @@ relative to the folder of ``conf.py``.
    the Sphinx source folder, which is the folder of ``conf.py`` unless
    ``sphinx-build -c`` names another one. A value that is not a ``str`` or
    ``None`` stops an HTML build at the start, with a ``ConfigError``.
+
+   The removal works from the pages that an earlier build has seen. When you
+   set the value for the first time, run one full build (``sphinx-build -E``)
+   before you delete any API page; a build that only finds the setting
+   changed reads no page, and so removes no HTML.
 
 .. confval:: matlab_apidoc_separate
    :type: ``bool``
