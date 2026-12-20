@@ -8,8 +8,9 @@ documenter sets the class attributes and overrides `format_args`, `flags`,
 `annotation`, `lead`, `help` and `document_members`, and nothing else.
 
 Who may use a member is `model.access`' rule and the filter is
-`documenters.select_members`'; nothing here reads an access attribute. The
-module keeps no state, and names no file type and no extension.
+`documenters.select_members`'; the one access attribute read here is a
+property's set access, for its flag ``read-only``. The module keeps no
+state, and names no file type and no extension.
 """
 
 from collections.abc import Callable, Mapping
@@ -113,6 +114,13 @@ def _constructor(class_object: Object, reference: PathReference) -> Method | Non
         ),
         None,
     )
+
+
+def _lines_in(member: Object, class_file: PathReference) -> PathReference:
+    """Return the file a member's lines are in: its method file, or its class's."""
+    if isinstance(member, Method) and member.file is not None:
+        return member.file
+    return class_file
 
 
 def _arguments(method: Method, *, keep_self: bool) -> str | None:
@@ -223,19 +231,15 @@ class ClassDocumenter(MatDocumenter):
         reference = subject.reference
         separator = subject.record.member_separator
         files = self.project.index.files
-        candidates = []
-        for member in self._class().members:
-            lines_in = (
-                member.file if isinstance(member, Method) and member.file else reference
+        candidates = [
+            Subject(
+                reference.with_member(member.key, separator),
+                member,
+                files[_lines_in(member, reference)],
+                owner=reference,
             )
-            candidates.append(
-                Subject(
-                    reference.with_member(member.key, separator),
-                    member,
-                    files[lines_in],
-                    owner=reference,
-                )
-            )
+            for member in self._class().members
+        ]
         if "inherited-members" not in self.options:
             return candidates
         stop = self.options["inherited-members"]
@@ -244,14 +248,11 @@ class ClassDocumenter(MatDocumenter):
             load(self.env, base)
         for inherited in inheritance.members:
             member, owner = inherited.member, inherited.owner
-            lines_in = (
-                member.file if isinstance(member, Method) and member.file else owner
-            )
             candidates.append(
                 Subject(
                     owner.with_member(member.key, files[owner].member_separator),
                     member,
-                    files[lines_in],
+                    files[_lines_in(member, owner)],
                     owner=owner,
                     described=reference.with_member(member.key, separator),
                 )
