@@ -33,22 +33,9 @@ from sphinxcontrib.matlab.documenters import (
 )
 from sphinxcontrib.matlab.embedded import Origin
 from sphinxcontrib.matlab.index import FileRecord, NamespaceRecord
-from sphinxcontrib.matlab.model import FOLDER, Object
-from sphinxcontrib.matlab.naming import (
-    ROOT,
-    FolderKind,
-    PathReference,
-    placement,
-    quote,
-)
+from sphinxcontrib.matlab.model import Object
+from sphinxcontrib.matlab.naming import FolderKind, PathReference, placement, quote
 from sphinxcontrib.matlab.reporting import warn
-from sphinxcontrib.matlab.resolution import (
-    Ambiguous,
-    Context,
-    Found,
-    advice,
-    resolve,
-)
 
 
 def _flag(argument: Any) -> bool:
@@ -103,7 +90,7 @@ class FolderDocumenter(MatDocumenter):
     """
 
     option_spec = LISTING_OPTIONS  # pyright: ignore[reportAssignmentType] - a mapping, read only
-    kind: ClassVar[str] = "folder"
+    _kind: ClassVar[str] = "folder"
 
     def __init__(
         self,
@@ -115,30 +102,30 @@ class FolderDocumenter(MatDocumenter):
     ) -> None:
         super().__init__(directive, None, None, place=place)
         self.reference = reference
-        self.by_class = documenters
-        self.objtype = self.kind
+        self._by_class = documenters
+        self.objtype = self._kind
 
     # --- What a listing is of -----------------------------------------------
 
-    def shown(self) -> str:
+    def _shown(self) -> str:
         """Return the name a warning and the description give it."""
         return str(self.reference)
 
-    def folders(self) -> tuple[PathReference, ...]:
+    def _folders(self) -> tuple[PathReference, ...]:
         """Return the folders whose files it lists."""
         return (self.reference,)
 
-    def described(self) -> bool:
+    def _described(self) -> bool:
         """Whether ``mat:folder`` describes it: a class folder it does not."""
         last = placement(self.reference).last
         return last is None or last.kind is not FolderKind.CLASS
 
-    def files(self) -> list[FileRecord]:
+    def _files(self) -> list[FileRecord]:
         """Return the files directly in its folders."""
         index = self.project.index
-        return [file for folder in self.folders() for file in index.files_in(folder)]
+        return [file for folder in self._folders() for file in index.files_in(folder)]
 
-    def header(self) -> str:
+    def _header(self) -> str:
         """Return the line of the description directive."""
         return f".. mat:folder:: {quote(str(self.reference))}"
 
@@ -161,7 +148,7 @@ class FolderDocumenter(MatDocumenter):
         """
         options = self.options
         self.write("")
-        self.write(self.header())
+        self.write(self._header())
         if options.get("no-index") or options.get("noindex"):
             self.write("   :no-index:")
         for name in ("synopsis", "platform"):
@@ -171,12 +158,12 @@ class FolderDocumenter(MatDocumenter):
             self.write("   :deprecated:")
         self.write("")
         self.add_content(more_content)
-        if options.get("members") and self.described():
+        if options.get("members") and self._described():
             self.document_members()
 
     def document_members(self, all_members: bool = False) -> None:  # noqa: ARG002 - Sphinx's
         """Write the selected files, each with the documenter of its class."""
-        files = self.files()
+        files = self._files()
         page = self.env.docname
         for file in files:
             self.project.records.note_rendered(page, file.reference, file.stamp)
@@ -186,7 +173,7 @@ class FolderDocumenter(MatDocumenter):
             group=lambda subject: self._documenter(subject).member_order,
         )
         for name in selected.missing:
-            message = _MISSING.format(kind=self.kind, name=self.shown(), member=name)
+            message = _MISSING.format(kind=self._kind, name=self._shown(), member=name)
             self.warn("not_found", message)
         self._warn_several(selected.members)
         handed_on = {
@@ -199,7 +186,7 @@ class FolderDocumenter(MatDocumenter):
     # --- Helpers ------------------------------------------------------------
 
     def _documenter(self, subject: Subject) -> type[MatDocumenter]:
-        return self.by_class[type(subject.object)]
+        return self._by_class[type(subject.object)]
 
     def _candidates(self, files: Iterable[FileRecord]) -> list[Subject]:
         """Return the files a listing may show, read, in the order of their texts."""
@@ -210,7 +197,7 @@ class FolderDocumenter(MatDocumenter):
             if file.object_type is None:
                 continue
             object_type = file_types.object_type(file.object_type)
-            if object_type.object_class not in self.by_class:
+            if object_type.object_class not in self._by_class:
                 continue
             if asked is ALL:
                 if not file.listed:
@@ -229,28 +216,28 @@ class FolderDocumenter(MatDocumenter):
 class NamespaceDocumenter(FolderDocumenter):
     """A namespace: ``mat:autonamespace``, with the files of all its folders."""
 
-    kind = "namespace"
+    _kind = "namespace"
 
     def _record(self) -> NamespaceRecord:
         return _namespace(self.project.index.namespaces.values(), self.reference)
 
-    def shown(self) -> str:
+    def _shown(self) -> str:
         """Return the namespace's MATLAB name."""
         return self._record().matlab_name
 
-    def folders(self) -> tuple[PathReference, ...]:
+    def _folders(self) -> tuple[PathReference, ...]:
         """Return the folders of the namespace."""
         return self._record().folders
 
-    def described(self) -> bool:
+    def _described(self) -> bool:
         """Whether ``mat:namespace`` describes it: always."""
         return True
 
-    def files(self) -> list[FileRecord]:
+    def _files(self) -> list[FileRecord]:
         """Return the files of its folders and of the classes of their class folders."""
         index = self.project.index
         found = []
-        for folder in self.folders():
+        for folder in self._folders():
             found.extend(index.files_in(folder))
             found.extend(
                 index.files[inner.class_file]
@@ -259,9 +246,9 @@ class NamespaceDocumenter(FolderDocumenter):
             )
         return found
 
-    def header(self) -> str:
+    def _header(self) -> str:
         """Return the line of the description directive."""
-        return f".. mat:namespace:: {self.shown()}"
+        return f".. mat:namespace:: {self._shown()}"
 
     def _warn_several(self, members: Iterable[Subject]) -> None:
         """Warn once for each name that files of several folders share."""
@@ -273,7 +260,7 @@ class NamespaceDocumenter(FolderDocumenter):
             if len(folders) == 1:
                 continue
             texts = ", ".join(sorted(str(reference) for reference in references))
-            message = _SEVERAL.format(name=f"{self.shown()}.{name}", references=texts)
+            message = _SEVERAL.format(name=f"{self._shown()}.{name}", references=texts)
             self.warn("ambiguous", message)
 
 
@@ -300,8 +287,8 @@ class _Listing(SphinxDirective):
     required_arguments = 1
     final_argument_whitespace = True
 
-    def find(self, name: str) -> PathReference | None:
-        """Return the reference the argument names, or warn and give `None`."""
+    def find(self, name: str) -> tuple[PathReference, str] | None:
+        """Return the reference the argument names and its text, or warn."""
         raise NotImplementedError  # pragma: no cover - each directive has its own
 
     def path(self, reference: PathReference) -> PathReference:
@@ -316,18 +303,18 @@ class _Listing(SphinxDirective):
             return []
         project = domain.of(self.env)
         project.records.note_lookup(self.env.docname)
-        reference = self.find(name)
-        if reference is None:
+        found = self.find(name)
+        if found is None:
             return []
+        reference, shown = found
+        if args is not None or retann is not None:
+            auto = self.name.removeprefix("mat:")
+            _warn_at(self, "directive", _SIGNATURE.format(auto=auto, name=shown))
         reporter = self.state.document.reporter
         bridge = DocumenterBridge(self.env, reporter, options, self.lineno, self.state)
         documenter = self.documenter(
             bridge, reference, self.documenters, place=self.get_source_info()
         )
-        if args is not None or retann is not None:
-            auto = f"auto{documenter.kind}"
-            message = _SIGNATURE.format(auto=auto, name=documenter.shown())
-            _warn_at(self, "directive", message)
         documenter.generate(more_content=self.content)
         folder = project.index.folders[self.path(reference)]
         origin = Origin(folder.path, help_of=reference)
@@ -339,20 +326,15 @@ class _AutoFolder(_Listing):
 
     documenter = FolderDocumenter
 
-    def find(self, name: str) -> PathReference | None:
+    def find(self, name: str) -> tuple[PathReference, str] | None:
         """Read the argument as ``mat:folder`` reads its own."""
-        if name in (".", "./"):
-            return ROOT
-        project = domain.of(self.env)
-        table = project.index.names(project.file_types)
-        result = resolve(table, name, Context(accepts=frozenset({FOLDER})))
-        if isinstance(result, Found):
-            return result.reference
-        if isinstance(result, Ambiguous):
-            _warn_at(self, "ambiguous", advice(result))
+        reference = domain.folder_argument(self.env, name, self.get_source_info())
+        if reference is None:
             return None
-        not_found(self, name)
-        return None
+        if reference not in domain.of(self.env).index.folders:
+            not_found(self, name)
+            return None
+        return reference, str(reference)
 
 
 class _AutoNamespace(_Listing):
@@ -360,14 +342,14 @@ class _AutoNamespace(_Listing):
 
     documenter = NamespaceDocumenter
 
-    def find(self, name: str) -> PathReference | None:
+    def find(self, name: str) -> tuple[PathReference, str] | None:
         """Read the MATLAB name of a namespace."""
         name = unicodedata.normalize("NFC", name)
         record = domain.of(self.env).index.namespaces.get(name)
         if record is None:
             _warn_at(self, "not_found", _NOT_A_NAMESPACE.format(name=name))
             return None
-        return record.reference
+        return record.reference, name
 
     def path(self, reference: PathReference) -> PathReference:
         """Return the namespace's first folder."""

@@ -16,7 +16,6 @@ from typing import cast
 
 from sphinx.application import Sphinx
 from sphinx.errors import ExtensionError
-from sphinx.util.docutils import SphinxDirective
 
 from sphinxcontrib.matlab import (
     class_documenters,
@@ -73,7 +72,7 @@ def _owner(file_types: FileTypes, name: str) -> str:
 
 def _checked(
     file_types: FileTypes, parts: Sequence[Pages]
-) -> tuple[dict[str, type[AutoDirective]], tuple[type[SphinxDirective], ...]]:
+) -> tuple[dict[str, type[AutoDirective]], tuple[type, ...]]:
     """Check the parts; return the auto directives by name, and the listings.
 
     Raises

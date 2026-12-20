@@ -1097,6 +1097,30 @@ def _folder_argument(
     return _Folder(made)
 
 
+def folder_argument(
+    env: BuildEnvironment, text: str, location: tuple[str | None, int | None]
+) -> PathReference | None:
+    """Read a folder argument as ``mat:folder`` does, with its warnings.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    text : str
+        The argument as written.
+    location : tuple
+        The source and line of the directive, for the warnings.
+
+    Returns
+    -------
+    PathReference or None
+        The folder, which may be one the project does not have; `None`
+        after a warning, for a text that is no folder or names several.
+    """
+    found = _folder_argument(env, text, location)
+    return None if found.ambiguous else found.reference
+
+
 def _set_current(
     env: BuildEnvironment, folder: PathReference | None, namespace: str | None
 ) -> None:

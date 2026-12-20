@@ -149,6 +149,7 @@ def read_help_signature(
 def find_object(
     directive: SphinxDirective, name: str, auto: Auto
 ) -> Subject | None: ...
+def not_found(directive: SphinxDirective, name: str) -> None: ...
 ```
 
 - `Subject`: what one documenter documents. `reference` is the **path reference** of the object where it is defined: a file's, or a member's. `object` is the parsed object. `record` is the index record of the file its lines are in: for a method with `Method.file`, that method file. `owner` is the reference of the object it is a member of; `None` for what a file defines. `described` is the reference it is described under when that is not `reference`: an inherited member is described under the class that inherits it.
@@ -156,6 +157,7 @@ def find_object(
 - `load`: `objects.get(reference)` of `domain.of(env)`, and for each of `Loaded.files` one `records.note_rendered(env.docname, file, index.stamp(file), warnings)` with the warnings of `Loaded.warnings` whose `path` is that file. Every documenter reads a file through it, so every file whose parsed content a page uses is noted. The warnings are not reported here; the build reports them once (`page_records.parse_warnings`).
 - `read_help_signature`: the rule of "The signature" below, step 2, on one help text: the arguments (`None` for a line with the name alone), the text after `->`, and the help text without that line and the blank lines after it; `None` when the first line is no signature of `name`. `class_documenters` reads a constructor's with it.
 - `find_object`: the object an auto directive's argument names, or `None` after a warning. `name` is the argument without a signature.
+- `not_found`: the `mat.not_found` warning of step 6 at an auto directive: one of the two texts of "Errors and warnings", by whether `settings.root` is set. `folder_documenters` gives it for a folder that is not there.
 
 `find_object` looks the name up as a role does, but finds only the object types the directive accepts. So two files of one MATLAB name and two object types are each found by the directive of their own type, and a core documenter finds a name among the object types of the core's object classes, a file type's documenter among its own. In order:
 
