@@ -65,13 +65,18 @@ class Page:
         self.records = domain.of(app.env).records
 
     def lines(self) -> list[str]:
-        """Return the warnings, each from the path below the source folder."""
+        """Return the warnings, each from the path below the source folder.
+
+        Sphinx prints the location of a warning that MyST gives with the
+        system's separator; it is read with ``/``.
+        """
         source = Path(self.app.srcdir).as_posix() + "/"
-        return [
-            line.replace(source, "")
-            for line in self.warnings.splitlines()
-            if "WARNING" in line or "ERROR" in line
-        ]
+        found = []
+        for line in self.warnings.splitlines():
+            if "WARNING" in line or "ERROR" in line:
+                where, colon, rest = line.partition(": ")
+                found.append(Path(where).as_posix().replace(source, "") + colon + rest)
+        return found
 
     def titles(self) -> list[str]:
         """Return the title of each section of the page, in document order."""
@@ -572,8 +577,19 @@ def test_importing_the_module_does_not_import_myst():
         "import sphinxcontrib.matlab.extension\n"
         "print('myst_parser' in sys.modules)\n"
     )
+    # Without the variables of coverage: a measured child writes data that
+    # the run's own data cannot be combined with on some releases.
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("COV_CORE", "COVERAGE"))
+    }
     found = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=env,
     )
     assert found.stdout.strip() == "False"
 
@@ -751,10 +767,14 @@ def test_a_changed_sidecar_doc_reads_its_page_again(make_app, tmp_path):
     assert page.lines() == []
     titled = tmp_path / "src" / "a" / "titled.rst"
     titled.write_text("Renamed\n=======\n\nLonger text.\n", encoding="utf-8")
-    app = make_app("html", srcdir=tmp_path, warningiserror=True)
+    app = make_app("html", srcdir=tmp_path)
     read: list[str] = []
     app.connect("source-read", lambda _app, name, _source: read.append(name))
     app.build()
     assert read == ["index"]
+    # A second application in one process sets up its extensions again, and
+    # Sphinx warns of each registration; that is the test's, not the build's.
+    warned = app.warning.getvalue().splitlines()
+    assert [line for line in warned if "already registered" not in line] == []
     other = (app.outdir / "other.html").read_text(encoding="utf-8")
     assert "Renamed" in other
