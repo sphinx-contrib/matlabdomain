@@ -1,0 +1,706 @@
+"""``help_text``: help text to reST lines, without Sphinx.
+
+The name table is made by hand: ``.m`` files whose members are not rows, a
+script, a file without a classification and a name of two files. The members
+of the classes are a dictionary that stands in for ``ObjectStore.member``.
+"""
+
+import re
+import unicodedata
+from pathlib import Path
+
+import pytest
+from docutils.core import publish_doctree
+from docutils.parsers.rst import roles
+from docutils.utils import unescape
+from sphinx.ext.napoleon.docstring import GoogleDocstring
+from sphinx.util.docutils import ReferenceRole
+
+from sphinxcontrib.matlab import help_text
+from sphinxcontrib.matlab.help_text import Help, HelpContext, Options, render
+from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
+    CLASS,
+    FUNCTION,
+    METHOD,
+    SCRIPT,
+    AttributeMember,
+    Method,
+)
+from sphinxcontrib.matlab.naming import ReferenceSyntax, parse_reference
+from sphinxcontrib.matlab.resolution import Context, Entry, NameTable
+
+SYNTAX = ReferenceSyntax(((".m", "."),))
+
+
+def ref(text: str):
+    reference = parse_reference(text, SYNTAX)
+    assert reference is not None
+    return reference
+
+
+ROWS = [
+    Entry(ref("tools/scale.m"), "scale", FUNCTION),
+    Entry(ref("tools/run.m"), "run", SCRIPT),
+    Entry(ref("tools/raw.m"), "raw", None),
+    Entry(ref("geom/Circle.m"), "Circle", CLASS, "."),
+    Entry(ref("geom/Rows.m"), "Rows", CLASS),
+    Entry(ref("a/h.m"), "h", FUNCTION),
+    Entry(ref("b/h.m"), "h", FUNCTION),
+    Entry(ref("we`ird/odd.m"), "odd", FUNCTION),
+    Entry(ref("back\\slash/sl.m"), "sl", FUNCTION),
+    Entry(ref("two  sp/sp.m"), "sp", FUNCTION),
+]
+NAMES = NameTable(ROWS, SYNTAX)
+CIRCLE = ref("geom/Circle.m")
+MEMBERS = {
+    CIRCLE.with_member("area", "."): Method(object_type=METHOD, key="area"),
+    CIRCLE.with_member("r", "."): AttributeMember(object_type=ATTRIBUTE, key="r"),
+}
+
+
+def function_context(reference: str = "tools/other.m", **kwargs) -> HelpContext:
+    reference_ = ref(reference)
+    lookup = Context(current_folder=reference_.folder)
+    return HelpContext(
+        reference=reference_, lookup=lookup, member=MEMBERS.get, **kwargs
+    )
+
+
+def class_context(reference=CIRCLE, current_class=CIRCLE, member=MEMBERS.get):
+    lookup = Context(current_folder=CIRCLE.folder, current_class=current_class)
+    return HelpContext(reference=reference, lookup=lookup, member=member)
+
+
+def lines(text, auto_link="basic", context=None, **options):
+    rendered = render(
+        Help(text, 1),
+        Options(auto_link, **options),
+        NAMES,
+        context or function_context(),
+    )
+    return list(rendered.lines[:-1])
+
+
+SCALE = ":mat:func:`scale() <tools/scale.m>`"
+RUN = ":mat:scpt:`run <tools/run.m>`"
+AREA = ":mat:meth:`area() <geom/Circle.m.area>`"
+R = ":mat:attr:`r <geom/Circle.m.r>`"
+
+# --- Steps 1 and 2 ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "first", "tab_width", "expected", "line_of"),
+    [
+        (
+            "F Help.\n   More.\n      Indented.\n",
+            3,
+            8,
+            ["F Help.", "More.", "   Indented.", ""],
+            [3, 4, 5, 5],
+        ),
+        ("\n\n  A\n  B", 1, 8, ["A", "B", ""], [3, 4, 4]),
+        ("  F.\n    x\n\n    y  ", 1, 8, ["F.", "x", "", "y  ", ""], [1, 2, 3, 4, 4]),
+        ("A\n\tB\n\t  C", 1, 8, ["A", "B", "  C", ""], [1, 2, 3, 3]),
+        ("A\n\tB\n  \tC", 1, 4, ["A", "B", "C", ""], [1, 2, 3, 3]),
+        ("F\x00 here.\r\n  \x07B\x9f", 1, 8, ["F here.", "B", ""], [1, 2, 2]),
+        ("  \n \n", 1, 8, [], []),
+        ("", 1, 8, [], []),
+        ("A\nB", None, 8, ["A", "B", ""], [None, None, None]),
+    ],
+    ids=[
+        "indented",
+        "blank-start",
+        "first-line-indented",
+        "tabs",
+        "tab-width",
+        "control-characters",
+        "blank",
+        "empty",
+        "no-line",
+    ],
+)
+def test_lines_and_indentation(text, first, tab_width, expected, line_of):
+    rendered = render(
+        Help(text, first), Options(tab_width=tab_width), NAMES, function_context()
+    )
+    assert list(rendered.lines) == expected
+    assert list(rendered.line_of) == line_of
+    assert rendered.looked_up == ()
+    assert rendered.warnings == ()
+
+
+def test_without_auto_link_nothing_is_looked_up():
+    asked = []
+    context = HelpContext(
+        reference=CIRCLE,
+        lookup=Context(current_folder=CIRCLE.folder, current_class=CIRCLE),
+        member=asked.append,
+    )
+    rendered = render(
+        Help("Circle Properties:\n  r - radius\nSee also scale, h", 1),
+        Options(None),
+        NAMES,
+        context,
+    )
+    assert rendered.lines == (
+        "Circle Properties:",
+        "  r - radius",
+        "See also scale, h",
+        "",
+    )
+    assert rendered.looked_up == ()
+    assert rendered.warnings == ()
+    assert asked == []
+
+
+# --- Step 3: "See also" -----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("See also scale", [f"See also {SCALE}"]),
+        ("see ALSO: scale, run", [f"see ALSO: {SCALE}, {RUN}"]),
+        ("See also scale()", [f"See also {SCALE}"]),
+        ("See also nothing", ["See also ``nothing``"]),
+        ("See also scale.", [f"See also {SCALE}."]),
+        ("See also `scale`", ["See also `scale`"]),
+        ("See also raw", ["See also ``raw``"]),
+        ("  See also  scale ,run", [f"See also  {SCALE} ,{RUN}"]),
+        (
+            "F.\nSee also scale,\n   run\n\nscale",
+            ["F.", f"See also {SCALE},", f"   {RUN}", "", "scale"],
+        ),
+        ("F.\nSee also scale\n---\nrun", ["F.", f"See also {SCALE}", "---", "run"]),
+        ("Text. See also scale", ["Text. See also scale"]),
+        ("Also see scale", ["Also see scale"]),
+        ("See alsoscale", ["See alsoscale"]),
+        ("See also", ["See also"]),
+        ("See also Circle.area", [f"See also {AREA.replace('`area', '`Circle.area')}"]),
+        ("See also Circle.nothing", ["See also ``Circle.nothing``"]),
+        (
+            'See also "two  sp/sp.m"',
+            ['See also :mat:func:`"two  sp/sp.m"() <"two  sp/sp.m">`'],
+        ),
+        (
+            "F.\n\nExample::\n\n  See also scale\n\nSee also run",
+            ["F.", "", "Example::", "", "  See also scale", "", f"See also {RUN}"],
+        ),
+    ],
+    ids=[
+        "one",
+        "case-colon-script",
+        "parentheses",
+        "unknown",
+        "tail",
+        "backquote",
+        "no-classification",
+        "white-space",
+        "continued",
+        "no-word-ends",
+        "mid-line",
+        "other-order",
+        "no-word-boundary",
+        "no-entries",
+        "member-of-another-class",
+        "unknown-member",
+        "quoted-path",
+        "literal-block",
+    ],
+)
+def test_see_also(text, expected):
+    assert lines(text) == expected
+
+
+def test_see_also_without_function_parentheses():
+    assert lines("See also scale()", parentheses=False) == [
+        "See also :mat:func:`scale <tools/scale.m>`"
+    ]
+
+
+def test_see_also_in_a_class_links_its_members():
+    assert lines("See also area, r, nothing", context=class_context()) == [
+        f"See also {AREA}, {R}, ``nothing``"
+    ]
+
+
+def test_an_object_s_own_name_is_not_linked():
+    """CHF-15: in the help of tools/scale.m and of the method area."""
+    assert lines("See also scale", context=function_context("tools/scale.m")) == [
+        "See also ``scale``"
+    ]
+    method = class_context(reference=CIRCLE.with_member("area", "."))
+    assert lines("Use area() here.", "all", context=method) == ["Use area() here."]
+
+
+def test_an_ambiguous_name_warns_once_at_its_first_line():
+    text = "F uses h.\n\nSee also h\n\nh and h again."
+    rendered = render(
+        Help(text, 7), Options("all"), NAMES, function_context(path=Path("/p/f.m"))
+    )
+    assert rendered.lines[2] == "See also ``h``"
+    assert rendered.lines[4] == "h and h again."
+    (warning,) = rendered.warnings
+    assert warning.subtype == "ambiguous"
+    assert warning.message == (
+        "'h' in the docstring of tools/other.m matches several objects: a/h.m, "
+        "b/h.m; use a path reference"
+    )
+    assert (warning.path, warning.line) == (Path("/p/f.m"), 7)
+
+
+def test_with_chooser_pages_an_ambiguous_name_links_to_its_name():
+    """CH-ANCHORS-04 and E2E-F1: the role reports it when there is no chooser page."""
+    rendered = render(
+        Help("See also h\n\nh here.", 1),
+        Options("all", link_ambiguous=True),
+        NAMES,
+        function_context(),
+    )
+    assert rendered.lines[:3] == (
+        "See also :mat:obj:`h <h>`",
+        "",
+        ":mat:obj:`h <h>` here.",
+    )
+    assert rendered.warnings == ()
+
+
+# --- Step 4: the member lists of a class ------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "context", "expected"),
+    [
+        (
+            "C.\nCircle Properties:\n  r - the radius\n  q - none\n"
+            "  no dash here\n\nr - after",
+            class_context(),
+            [
+                "C.",
+                "Circle Properties:",
+                f"  * {R} - the radius",
+                "  * q - none",
+                "  no dash here",
+                "",
+                "r - after",
+            ],
+        ),
+        (
+            "C.\nCircle methods:  \n  * area   - the area",
+            class_context(),
+            ["C.", "Circle methods:  ", f"  * {AREA}   - the area"],
+        ),
+        (
+            "C.\nProperties:\n  r - the radius",
+            class_context(),
+            ["C.", "Properties:", "  r - the radius"],
+        ),
+        (
+            "F.\nCircle Properties:\n  r - the radius",
+            class_context(reference=CIRCLE.with_member("area", ".")),
+            ["F.", "Circle Properties:", "  r - the radius"],
+        ),
+        (
+            "C.\nCircle Properties:\n  r - the radius",
+            class_context(member=None),
+            ["C.", "Circle Properties:", "  * r - the radius"],
+        ),
+        (
+            "C.\nRows Properties:\n  r - the radius",
+            class_context(ref("geom/Rows.m"), ref("geom/Rows.m")),
+            ["C.", "Rows Properties:", "  * r - the radius"],
+        ),
+        (
+            "C.\nX Properties:\n  r - the radius",
+            class_context(ref("geom/Gone.m"), ref("geom/Gone.m")),
+            ["C.", "X Properties:", "  * r - the radius"],
+        ),
+    ],
+    ids=[
+        "properties",
+        "methods-star",
+        "no-class-name",
+        "not-the-class",
+        "no-member-callable",
+        "members-are-rows",
+        "class-not-in-table",
+    ],
+)
+def test_member_lists(text, context, expected):
+    assert lines(text, context=context) == expected
+
+
+# --- Step 5: names anywhere -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Use scale here.", [f"Use {SCALE} here."]),
+        ("Use scale() here.", [f"Use {SCALE} here."]),
+        ("Use run, raw, nothing.", [f"Use {RUN}, raw, nothing."]),
+        ("x.scale +scale <scale @scale *scale /scale |scale", None),
+        ("scale` scale* scale/ scale|", None),
+        ("a\N{NO-BREAK SPACE}scale and scale\N{NO-BREAK SPACE}b", None),
+        ("xscale scale1 scale_", None),
+        (
+            "Circle.area and Circle.r",
+            [
+                f"{AREA.replace('`area', '`Circle.area')} and "
+                ":mat:attr:`Circle.r <geom/Circle.m.r>`"
+            ],
+        ),
+        ("Circle Properties: and Circle methods:", None),
+        ("``scale x`` and :mat:func:`scale` and `scale x`_", None),
+        ("=scale= #scale#", [f"=\\ {SCALE}\\ = #{SCALE}#"]),
+        ("(scale), -scale-", [f"({SCALE}), -{SCALE}-"]),
+        (
+            "F.\n\nExample::\n\n    scale(1)\n\n  more\nscale",
+            [
+                "F.",
+                "",
+                "Example::",
+                "",
+                "    scale(1)",
+                "",
+                "  more",
+                SCALE,
+            ],
+        ),
+        ("F.\n\nExample::\n  scale(1)", ["F.", "", "Example::", f"  {SCALE}\\ (1)"]),
+        (
+            "odd and sl",
+            [
+                ":mat:func:`odd() <we\\`ird/odd.m>` and "
+                ":mat:func:`sl() <back\\\\slash/sl.m>`"
+            ],
+        ),
+        ("sp here", [':mat:func:`sp() <"two  sp/sp.m">` here']),
+    ],
+    ids=[
+        "name",
+        "called",
+        "every-object-type",
+        "not-after",
+        "not-before",
+        "no-break-space",
+        "whole-word",
+        "member-of-another-class",
+        "list-heading",
+        "markup",
+        "touching",
+        "allowed-neighbours",
+        "literal-block",
+        "no-blank-after-colons",
+        "backquote-and-backslash",
+        "quoted-target",
+    ],
+)
+def test_names_anywhere(text, expected):
+    assert lines(text, "all") == (expected or [text])
+
+
+def test_names_anywhere_without_function_parentheses():
+    assert lines("Use scale() here.", "all", parentheses=False) == [
+        "Use :mat:func:`scale <tools/scale.m>`\\ () here."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Use area() here.", [f"Use {AREA} here."]),
+        ("Use area here.", ["Use area here."]),
+        ("Use r() here.", ["Use r() here."]),
+    ],
+    ids=["method-called", "method-not-called", "property-called"],
+)
+def test_names_anywhere_in_a_class(text, expected):
+    assert lines(text, "all", context=class_context()) == expected
+
+
+def test_basic_does_not_link_names_anywhere():
+    assert lines("Use scale here.") == ["Use scale here."]
+
+
+def test_each_text_is_looked_up_once_in_the_order_of_first_use():
+    rendered = render(
+        Help("scale nothing scale.x\nSee also run, scale\nrun", 1),
+        Options("all"),
+        NAMES,
+        function_context(),
+    )
+    assert rendered.looked_up == ("run", "scale", "scale.x")
+
+
+@pytest.mark.parametrize(
+    "row",
+    [row for row in ROWS if row.object_type is not None and row.matlab_name != "h"],
+    ids=lambda row: str(row.reference),
+)
+def test_a_link_reads_back_as_its_text_and_target(row):
+    """A reference with a backslash or a backquote can stand in a role."""
+    seen = []
+
+    def role(name, rawtext, text, lineno, inliner, options=None, content=None):
+        match = ReferenceRole.explicit_title_re.match(text)
+        assert match is not None
+        seen.append((unescape(match[1]), unescape(match[2])))
+        return [], []
+
+    rendered = render(
+        Help(f"See also {row.matlab_name}", 1),
+        Options("all"),
+        NAMES,
+        function_context(),
+    )
+    for name in ("mat:func", "mat:scpt", "mat:class"):
+        roles.register_local_role(name, role)
+    publish_doctree(rendered.lines[0], settings_overrides={"report_level": 4})
+    target = seen[0][1].strip('"')
+    assert unicodedata.normalize("NFC", target) == str(row.reference)
+
+
+# --- The invariants ----------------------------------------------------------
+
+TEXTS = [
+    "F Help.\n\tSee also scale, h\n\x00Circle Properties:\n  r - x\n\nscale() and h",
+    "\n\n  Example::\n\n      scale\n  End.\n\n",
+    "One line",
+]
+
+
+@pytest.mark.parametrize("text", TEXTS)
+@pytest.mark.parametrize("auto_link", [None, *help_text.AUTO_LINK])
+def test_the_invariants(text, auto_link):
+    rendered = render(Help(text, 4), Options(auto_link), NAMES, class_context())
+    assert len(rendered.lines) == len(rendered.line_of)
+    assert None not in rendered.line_of
+    assert list(rendered.line_of) == sorted(rendered.line_of)  # type: ignore[type-var]
+    assert not any(re.search(r"[\x00-\x1f\x7f-\x9f]", line) for line in rendered.lines)
+    again = render(Help(text, 4), Options(auto_link), NAMES, class_context())
+    assert again == rendered
+    plain = render(Help(text, 4), Options(None), NAMES, class_context())
+    if text.split("\n")[0].strip():
+        assert plain.lines[0].split() == help_text.summary(text).split()
+
+
+# --- follow -----------------------------------------------------------------
+
+DOCSTRING = [
+    "Scale a value.",
+    "",
+    "Args:",
+    "    x (double): The value.",
+    "    k (double): The factor.",
+    "",
+    "Returns:",
+    "    double: The result.",
+    "",
+]
+
+
+def test_follow_gives_each_napoleon_line_the_line_of_its_entry():
+    """LOC-4 and CHF-29: never the block's first line, and never none."""
+    numbers = list(range(10, 10 + len(DOCSTRING)))
+    after = list(GoogleDocstring(DOCSTRING).lines())
+    found = dict(zip(after, help_text.follow(DOCSTRING, numbers, after), strict=True))
+    assert found[":param x: The value."] == 13
+    assert found[":type x: double"] == 13
+    assert found[":param k: The factor."] == 14
+    assert found[":type k: double"] == 14
+    assert found[":returns: The result."] == 17
+    assert found[":rtype: double"] == 17
+    assert None not in found.values()
+
+
+@pytest.mark.parametrize(
+    ("before", "line_of", "after", "expected"),
+    [
+        (["a", "b"], [1, 2], ["a", "b"], (1, 2)),
+        (["a  b", "c"], [1, 2], ["a b", " c"], (1, 2)),
+        (["a", "b", "c"], [1, 2, 3], ["a", "x", "c"], (1, 2, 3)),
+        (["a", "b"], [1, 2], ["new", "a", "b"], (1, 1, 2)),
+        (["a", "b"], [1, 2], ["a", "new", "b"], (1, 1, 2)),
+        (["a", "b", "c"], [1, 2, 3], ["a", "c"], (1, 3)),
+        (["a", "b c", "d"], [1, 2, 3], ["a", "c 1", "zz", "b", "d"], (1, 2, 2, 2, 3)),
+        (["a", "b"], [None, None], ["a", "z", "b"], (None, None, None)),
+        ([], [], ["a"], (None,)),
+        (["a"], [5], ["x", "y"], (5, 5)),
+    ],
+    ids=[
+        "same",
+        "white-space",
+        "same-length-block",
+        "added-first",
+        "added",
+        "dropped",
+        "not-earlier",
+        "no-numbers",
+        "empty-before",
+        "like-none-first",
+    ],
+)
+def test_follow(before, line_of, after, expected):
+    assert help_text.follow(before, line_of, after) == expected
+
+
+# --- summary and has_section --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("F Scale it.\nMore.", "F Scale it."),
+        ("  F \x00Scale\t ", "F Scale"),
+        ("\nF Scale it.", ""),
+        ("", ""),
+    ],
+)
+def test_summary(text, expected):
+    assert help_text.summary(text) == expected
+
+
+# The labels of the API check (PR 15), as its built-in ones will be.
+_NV = r"name[-/\s]?value"
+_OPTIONAL = r"optional (?:inputs?|arguments?|parameters?)"
+_NV_LABELS = (
+    rf"(?:optional )?{_NV} (?:arguments?|pairs?|pair arguments?|parameters?|options?)",
+    rf"input arguments? \({_NV} arguments?\)",
+)
+LABELS = {
+    "inputs": (
+        r"inputs?(?:\(s\))?",
+        r"input (?:arguments?|parameters?)",
+        r"arguments?",
+        r"param(?:eter)?s?",
+        r"required (?:inputs?|arguments?)",
+        _OPTIONAL,
+        _NV_LABELS[1],
+    ),
+    "outputs": (
+        r"outputs?(?:\(s\))?",
+        r"output (?:arguments?|parameters?)",
+        r"returns?",
+        r"return (?:values?|arguments?)",
+    ),
+    "name-value": (r"options?", _OPTIONAL, *_NV_LABELS),
+    "example": (
+        r"examples?(?:\(s\))?(?:[ \t]+\d+)?",
+        r"usage",
+        r"example usage",
+        r"usage examples?(?:\(s\))?",
+    ),
+}
+
+
+def has(section, text, names=()):
+    return help_text.has_section(text, LABELS[section], names)
+
+
+@pytest.mark.parametrize(
+    ("section", "line"),
+    [
+        *(
+            ("inputs", line)
+            for line in (
+                "Inputs:",
+                "  INPUT",
+                "Input Arguments",
+                "input(s): x - data",
+                "Arguments",
+                "Parameters",
+                "params:",
+                "Required inputs:",
+                "Optional parameters:",
+                "Input Arguments (Name-Value Arguments):",
+                "Inputs (all optional except H, C, A and L):",
+                "Parameters and their meaning:",
+                "Inputs :",
+                "Inputs : S, the spectra",
+                "Inputs:ROIS3D1, ROIS3D2 are indexes",
+            )
+        ),
+        *(
+            ("outputs", line)
+            for line in (
+                "Outputs:",
+                "OUTPUT",
+                "Output(s):",
+                "Output Arguments:",
+                "Returns",
+                "Return values:",
+                "Return arguments:",
+                "Outputs (all optional):",
+            )
+        ),
+        *(
+            ("name-value", line)
+            for line in (
+                "Name-Value Arguments:",
+                "name value pairs",
+                "Name/Value Pair Arguments:",
+                "Optional Name-Value Pairs:",
+                "Name-Value Options:",
+                "OPTIONS - Name-value arguments:",
+                "Options::",
+                "OPTIONS",
+                "Optional inputs:",
+                "Input Arguments (Name-Value Arguments):",
+            )
+        ),
+        ("example", "Example 2:"),
+    ],
+)
+def test_a_heading_starts_a_section(section, line):
+    assert has(section, f"F Help.\n\n{line}\n")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Y = F(X) returns the inputs doubled.",
+        "The inputs are scalars.",
+        "Outputs are cached",
+        "Returns the sum.",
+        "See also options, inputs",
+        "Inputs, see below:",
+        "It supports the following\noptions\n  cfg.a = 1",
+    ],
+)
+def test_prose_starts_no_section(text):
+    assert not any(has(section, f"F Help.\n{text}\n") for section in LABELS)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Input\nF Help.",
+        "F Help.\nWrapped prose\nParameters\n----------\nx : data",
+        "F Help.\nx : data\nOUTPUT\n  y : result",
+        "F Help.\nsome text\noutputs\n-------",
+    ],
+    ids=["first-line", "underlined", "capitalized", "lowercase-underlined"],
+)
+def test_a_label_alone(text):
+    assert has("inputs", text) or has("outputs", text)
+
+
+def test_an_argument_named_like_a_label_is_an_entry():
+    text = "F Help.\n\ninput: the original data\nOutput:\n  data"
+    assert not has("inputs", text, {"input", "data"})
+    assert has("outputs", text, {"input", "data"})
+    assert has("inputs", text)
+    assert not has("outputs", "F Help.\n\noutput : the result", {"output", "obj"})
+    assert has("inputs", "F Help.\nINPUTS:\n  inputs: levels", {"inputs", "y"})
+
+
+def test_labels_are_the_caller_s():
+    assert help_text.has_section("F.\n\nEingaben (optional):\n", ["eingaben"])
+    assert help_text.has_section("F.\n\nDeux   Mots:\n", ["deux mots"])
+    assert not help_text.has_section("F.\n\nInputs:\n", ["eingaben"])
+    assert not help_text.has_section("F.\n\nInputs:\n", [])
+    assert not help_text.has_section("F. Some\neingaben\n  x - data\n", ["eingaben"])
+    assert help_text.has_section("F. Some\neingaben\n--------\n", ["eingaben"])
