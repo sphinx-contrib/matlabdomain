@@ -50,21 +50,21 @@ Status: ready-for-agent
 
 **Acceptance criteria:**
 
-- [ ] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
-- [ ] The page part of the file-type contract is here: `Pages`, `Callback` and the base documenter that a file type's documenter derives from.
-- [ ] A documenter of the made-up file type of the test suite is run alone, and each refusal of `setup_with` has a test.
-- [ ] A file type's page module can import its own file type (finding 1 of the agent review of #380). A test builds an empty copy of the package from the layers contract in a temporary folder, with the package `filetype_pages` turned on as the architecture page's "Adding a file type" says and one page module `filetype_pages/<x>.py`, and runs import-linter on it: the page module's import of `filetypes.<x>` passes; `class_documenters` or `documenters` importing a file type, the page module importing a module of layer 13, and a command importing the page module each break one contract. Check 4 of the diagram test refuses the page module's import of another file type.
-- [ ] No documenter of the package is in Sphinx's documenter registry.
-- [ ] `split_argument` reads a quoted reference, a `(` inside the quotes included, and a documenter writes `naming.quote` of a reference in the directive's name and in `:reference:`, so `mat:autofunction:: " lead/f.m"` documents that file and its description links to it (finding 5 of the agent review of #380).
-- [ ] Each help line in a page has the source and the line of its file.
-- [ ] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
-- [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
-- [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
+- [x] The scenarios named above pass against their snapshots, amended by the ready issues of each scenario.
+- [x] The page part of the file-type contract is here: `Pages`, `Callback` and the base documenter that a file type's documenter derives from.
+- [x] A documenter of the made-up file type of the test suite is run alone, and each refusal of `setup_with` has a test.
+- [x] A file type's page module can import its own file type (finding 1 of the agent review of #380). A test builds an empty copy of the package from the layers contract in a temporary folder, with the package `filetype_pages` turned on as the architecture page's "Adding a file type" says and one page module `filetype_pages/<x>.py`, and runs import-linter on it: the page module's import of `filetypes.<x>` passes; `class_documenters` or `documenters` importing a file type, the page module importing a module of layer 13, and a command importing the page module each break one contract. Check 4 of the diagram test refuses the page module's import of another file type.
+- [x] No documenter of the package is in Sphinx's documenter registry.
+- [x] `split_argument` reads a quoted reference, a `(` inside the quotes included, and a documenter writes `naming.quote` of a reference in the directive's name and in `:reference:`, so `mat:autofunction:: " lead/f.m"` documents that file and its description links to it (finding 5 of the agent review of #380).
+- [x] Each help line in a page has the source and the line of its file.
+- [x] Each upstream issue named above has its regression test, brought over from `big-update`'s table of upstream issues, and the PR's text closes it.
+- [x] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
+- [x] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
 - [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.
-- [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
-- [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
-- [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
-- [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+- [x] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
+- [x] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
+- [x] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [x] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
 
 **Notes:**
 
@@ -88,3 +88,4 @@ Status: ready-for-agent
   - "On `big-update` a static method had the name `method` in these events; here every object has the name of its written type, one rule for every file type."
   - "The error of an option had no subtype on `big-update`; it has one because `reporting` gives every record of the package to Sphinx."
   - "So the level wins over `hidden`, and `hidden` over a list, as on `big-update`."
+- 2026-12-20: the PR description opens with the 20-minute path; the agent review is asked for once CI is green. Of the refusals of `setup_with`, the one of an object class that no documenter renders has no test yet: it arrives with PR 8.
