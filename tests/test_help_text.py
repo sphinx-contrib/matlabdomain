@@ -209,6 +209,14 @@ def test_without_auto_link_nothing_is_looked_up():
             [f"See also {SCALE}", ".. note:: x", ":param x: y", "--opt the run"],
         ),
         ("See also the page http://x.org/a", ["See also the page http://x.org/a"]),
+        (
+            "F.\n\n``start\nSee also scale\nfinish``",
+            ["F.", "", "``start", "See also scale", "finish``"],
+        ),
+        (
+            "See also run, ``a\nscale\nb``",
+            [f"See also {RUN}, ``a", "scale", "b``"],
+        ),
     ],
     ids=[
         "one",
@@ -235,6 +243,8 @@ def test_without_auto_link_nothing_is_looked_up():
         "in-a-directive",
         "markup-ends-it",
         "url-in-an-entry",
+        "in-markup",
+        "entry-in-markup",
     ],
 )
 def test_see_also(text, expected):
@@ -431,6 +441,68 @@ def test_member_lists(text, context, expected):
         ("See https://example.com/my-scale and mailto:scale@x.org.", None),
         ("F. `the scale\nfunction`_ and ``scale\nscale``", None),
         ("The `page https://example.org/scale`_ here.", None),
+        ("*Use scale here*. **scale x** |my scale| *scale\nscale*", None),
+        (
+            "F.\n\nExample::\n\n> scale(2)\n> scale\n\nscale",
+            ["F.", "", "Example::", "", "> scale(2)", "> scale", "", SCALE],
+        ),
+        (
+            "F.\n\n.. figure:: pic.png\n   :name: scale\n   :alt: scale\n\n"
+            "   The scale.",
+            [
+                "F.",
+                "",
+                ".. figure:: pic.png",
+                "   :name: scale",
+                "   :alt: scale",
+                "",
+                f"   The {SCALE}.",
+            ],
+        ),
+        ("F.\n\n.. |pic| image:: pic.png\n   :alt: scale\n   :name: scale", None),
+        (
+            "F.\n\n.. note:: x\n   Use scale.\n   :class: scale",
+            ["F.", "", ".. note:: x", f"   Use {SCALE}.", "   :class: scale"],
+        ),
+        ("F.\n\nscale\n=====\n\n======\nscale\n======\n\nrun\n---", None),
+        ("F.\n\nscale and run\n---", ["F.", "", f"{SCALE} and {RUN}", "---"]),
+        (
+            "F.\n\n+-------+-----+\n| scale | run |\n+=======+=====+\n| scale |"
+            " run |\n+-------+-----+\n\nscale",
+            [
+                "F.",
+                "",
+                "+-------+-----+",
+                "| scale | run |",
+                "+=======+=====+",
+                "| scale | run |",
+                "+-------+-----+",
+                "",
+                SCALE,
+            ],
+        ),
+        (
+            "F.\n\n=====  =====\nscale  run\n=====  =====\nscale  run\n\nrun\n"
+            "=====  =====\n\n=====  =====\nscale  run\n=====  =====\n\nscale",
+            [
+                "F.",
+                "",
+                "=====  =====",
+                "scale  run",
+                "=====  =====",
+                "scale  run",
+                "",
+                "run",
+                "=====  =====",
+                "",
+                "=====  =====",
+                "scale  run",
+                "=====  =====",
+                "",
+                SCALE,
+            ],
+        ),
+        ("F.\n\n=====  =====\nscale  run", None),
     ],
     ids=[
         "name",
@@ -458,6 +530,16 @@ def test_member_lists(text, context, expected):
         "url",
         "markup-over-two-lines",
         "url-in-markup",
+        "emphasis-and-substitution",
+        "quoted-literal-block",
+        "directive-options",
+        "substitution-options",
+        "options-after-content",
+        "section-title",
+        "short-underline",
+        "grid-table",
+        "simple-table",
+        "simple-table-without-bottom",
     ],
 )
 def test_names_anywhere(text, expected):
@@ -561,6 +643,10 @@ def _blocks(lines) -> list[str]:
         "F, see https://example.com/my-scale and `the scale\nfunction <x>`_, scale.\n",
         "F.\n\n.. _scale: https://example.com\n\nSee also :ref:`a, b <x>`, scale\n",
         "=scale= #scale# (scale) scale's",
+        "F uses scale.\n\nscale\n=====\n\nText.\n",
+        "F uses scale.\n\n+-------+\n| scale |\n+-------+\n",
+        "F uses scale.\n\n=====  =====\nscale  run\n=====  =====\n",
+        "F uses scale.\n\nExample::\n\n> scale(2)\n",
     ],
     ids=[
         "field-list",
@@ -571,6 +657,10 @@ def _blocks(lines) -> list[str]:
         "url-and-link",
         "target-and-role",
         "touching",
+        "heading",
+        "grid-table",
+        "simple-table",
+        "quoted-literal-block",
     ],
 )
 def test_linking_keeps_the_rest_structure(text):

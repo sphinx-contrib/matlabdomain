@@ -79,6 +79,16 @@ def setup(app):
 TESTS = str(Path(__file__).resolve().parent)
 
 
+@pytest.fixture(autouse=True)
+def _working_folder(tmp_path, monkeypatch):
+    """Build from a folder that shares its first folder with the project.
+
+    docutils then gives an included file by its path from there, as in a
+    build of a project below the home folder.
+    """
+    monkeypatch.chdir(tmp_path)
+
+
 def write(source: Path, page: str, conf: str = "", files=None) -> None:
     for name, text in (PROJECT if files is None else files).items():
         target = source / "code" / name
@@ -155,12 +165,17 @@ def test_paths_in_help_text_and_in_what_it_includes_resolve_from_their_files(
 
 
 def test_a_warning_names_the_file_and_line_it_is_about(make_app, tmp_path):
-    """LOC-1: in an included file, and after the include."""
+    """LOC-1: in an included file, and after the include.
+
+    docutils names the included file by its path from the working folder,
+    as it does for a file that a page includes; Sphinx names it by its
+    absolute path.
+    """
     app = build(make_app, tmp_path, HELP)
     assert [
         line for line in warnings_of(app) if "WARNING" in line or "ERROR" in line
     ] == [
-        "SRC/code/tools/parts/part.txt:11: ERROR: Unknown directive type "
+        "code/tools/parts/part.txt:11: ERROR: Unknown directive type "
         '"unknown-in-part".',
         "SRC/code/tools/f.m:docstring of tools/f.m:20: ERROR: Unknown directive "
         'type "unknown-after".',
@@ -293,16 +308,26 @@ def test_a_file_the_page_includes_is_parsed_as_sphinx_parses_it(make_app, tmp_pa
     assert image["uri"] == "pic.png"
 
 
-def test_a_missing_link_has_its_own_line_in_its_paragraph(make_app, tmp_path):
-    page = (
-        ".. probe-help:: tools/f.m\n"
-        "   :line: 10\n\n"
-        "   One line,\n"
-        "   two lines,\n"
-        "   a `gone <gone.txt>`_ link.\n"
-    )
+@pytest.mark.parametrize(
+    ("text", "missing"),
+    [
+        (
+            "   One line,\n   two lines,\n   a `gone <gone.txt>`_ link.\n",
+            ["missing link gone.txt f.m:12"],
+        ),
+        (
+            "   First `gone <gone.txt>`_ link,\n   second `gone <gone.txt>`_ link.\n",
+            ["missing link gone.txt f.m:10", "missing link gone.txt f.m:11"],
+        ),
+    ],
+    ids=["third-line", "twice"],
+)
+def test_a_missing_link_has_its_own_line_in_its_paragraph(
+    make_app, tmp_path, text, missing
+):
+    page = ".. probe-help:: tools/f.m\n   :line: 10\n\n" + text
     app = build(make_app, tmp_path, page)
-    assert paragraphs(app)[-1] == "missing link gone.txt f.m:12"
+    assert [p for p in paragraphs(app) if p.startswith("missing")] == missing
 
 
 def test_an_image_on_another_drive_is_left_as_written(make_app, tmp_path, monkeypatch):

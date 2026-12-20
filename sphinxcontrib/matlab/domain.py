@@ -471,7 +471,7 @@ def _relative_text(text: str) -> str:
 
 def _last_part(text: str, syntax: ReferenceSyntax) -> str:
     """Return the last part of a text, which ``~`` shows."""
-    relative = _relative_text(text)
+    relative = _relative_text(f"{text}/" if text in {".", ".."} else text)
     if not relative:
         return text.rstrip("/")
     reference = parse_reference(relative, syntax)
@@ -675,8 +675,16 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
                 self.env.ref_context[key] = value
 
 
+def _quiet(made: Node, innernode: type[TextlikeNode]) -> Node:
+    """Mark the cross-references of a type as quiet: finding nothing is silent."""
+    if innernode is addnodes.literal_emphasis:
+        for xref in made.findall(pending_xref):
+            xref[_QUIET] = True
+    return made
+
+
 class _MatTypedField(TypedField):
-    """A typed field whose types are quiet lookups: finding nothing is silent."""
+    """A typed field whose types are quiet lookups."""
 
     def make_xref(  # noqa: PLR0913, PLR0917 - Sphinx's Field.make_xref
         self,
@@ -690,13 +698,35 @@ class _MatTypedField(TypedField):
         location: Element | None = None,
     ) -> Node:
         """Make the cross-reference, and mark a type as quiet."""
-        made = super().make_xref(
-            rolename, domain, target, innernode, contnode, env, inliner, location
+        return _quiet(
+            super().make_xref(
+                rolename, domain, target, innernode, contnode, env, inliner, location
+            ),
+            innernode,
         )
-        if innernode is addnodes.literal_emphasis:
-            for xref in made.findall(pending_xref):
-                xref[_QUIET] = True
-        return made
+
+
+class _MatTypeField(Field):
+    """A field whose body is a type, a quiet lookup: the return type."""
+
+    def make_xref(  # noqa: PLR0913, PLR0917 - Sphinx's Field.make_xref
+        self,
+        rolename: str,
+        domain: str,
+        target: str,
+        innernode: type[TextlikeNode] = addnodes.literal_emphasis,
+        contnode: Node | None = None,
+        env: BuildEnvironment | None = None,
+        inliner: Inliner | None = None,
+        location: Element | None = None,
+    ) -> Node:
+        """Make the cross-reference, and mark the type as quiet."""
+        return _quiet(
+            super().make_xref(
+                rolename, domain, target, innernode, contnode, env, inliner, location
+            ),
+            innernode,
+        )
 
 
 class ObjectDirective(_Description):
@@ -749,11 +779,12 @@ class ObjectDirective(_Description):
             has_arg=False,
             names=("returns", "return"),
         ),
-        Field(
+        _MatTypeField(
             "returntype",
             label=_("Return type"),
             has_arg=False,
             names=("rtype",),
+            bodyrolename=ANY_ROLE,
         ),
     ]
 
@@ -829,13 +860,20 @@ class ObjectDirective(_Description):
             return self._member(signature, owner)
         return self._looked_up(signature)
 
-    def _given_reference(self, text: str) -> PathReference:
+    def _given_reference(self, given: str) -> PathReference:
         syntax = self._project().file_types.syntax()
-        text = _unquoted(text)
-        reference = parse_reference(text, syntax) or written_reference(text, ROOT)
+        text: str | None = given
+        if given.startswith(QUOTE):
+            quoted = read_quoted(given)
+            text = None if quoted is None or quoted[1].strip() else quoted[0]
+        reference = (
+            None
+            if text is None
+            else parse_reference(text, syntax) or written_reference(text, ROOT)
+        )
         if reference is None:
-            _warn_at("directive", _NO_PATH.format(name=text), self._location())
-            raise ValueError(text)
+            _warn_at("directive", _NO_PATH.format(name=given), self._location())
+            raise ValueError(given)
         return reference
 
     def _member(self, signature: _Signature, owner: _Owner) -> _Object:
@@ -978,6 +1016,10 @@ def _folder_argument(
     result = resolve(table, text, Context(accepts=accepts))
     if isinstance(result, Found):
         return _Folder(result.reference)
+    if isinstance(result, NotFound) and result.other is not None:
+        # The text names an object of another kind, such as a file, and no folder.
+        _warn_at("directive", _NO_FOLDER.format(name=text), location)
+        return _Folder(None)
     made = _made_folder(name)
     if made is None:
         _warn_at("directive", _NO_FOLDER.format(name=text), location)
@@ -1061,12 +1103,12 @@ class _FolderDirective(_FolderDescription):
         reference = found.reference
         if reference is None or found.ambiguous:
             raise ValueError(sig)
-        self._current = (reference, None)
         last = placement(reference).last
         if last is not None and last.kind is FolderKind.CLASS:
             message = f"{reference} is a class folder; document its class instead"
             _warn_at("directive", message, self._location())
             raise ValueError(sig)
+        self._current = (reference, None)
         record = of(self.env).index.folders.get(reference)
         namespace = None if record is None else record.namespace
         if namespace is not None and (

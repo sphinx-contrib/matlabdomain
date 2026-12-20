@@ -148,6 +148,7 @@ PAGES = NameTable(
     [
         *(Entry(ref(text), name, object_type) for text, name, object_type in FILES),
         Entry(WRITTEN, "written", FUNCTION),
+        Entry(WRITTEN.with_member("run", "."), "written.run", METHOD),
         *(Entry(ref(text), name, object_type) for text, name, object_type in DESCRIBED),
     ],
     SYNTAX,
@@ -199,6 +200,8 @@ LOOKUPS = [
     # Step 2.1: a member of the current class, only where members are rows.
     ("area", IN_C, "-", "C.m.area"),
     ("f", Context(current_class=WRITTEN), "f.m", "f.m"),
+    # A class without a file: its members follow ".".
+    ("run", Context(current_class=WRITTEN), "-", "tools/written.run"),
     (
         "sub/",
         Context(current_folder=ref("alpha/"), current_class=ref("C.m")),
@@ -341,18 +344,17 @@ ADVICE = [
     (
         _folders(),
         "'pkg' matches several objects: +pkg/, lib/+pkg/; use a path reference for "
-        "one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
-        "whole namespace",
+        "one folder, or mat:namespace or :mat:namespace: for the whole namespace",
     ),
     (
         _folders(role="namespace"),
         "'pkg' matches several objects: +pkg/, lib/+pkg/; use a path reference for "
-        "one folder, or document the namespace with mat:namespace or mat:autonamespace",
+        "one folder, or document the namespace with mat:namespace",
     ),
     (
         _folders(role="namespace", namespace_listed=True),
         "'pkg' matches several objects: +pkg/, lib/+pkg/; use a path reference for "
-        "one folder, or document the namespace with mat:namespace or mat:autonamespace",
+        "one folder, or document the namespace with mat:namespace",
     ),
     (
         _folders(namespace_listed=True),
@@ -394,7 +396,7 @@ def test_the_advice_does_not_name_the_role_the_user_wrote():
 
 def test_a_table_keeps_its_rows_in_order():
     rows = list(PAGES)
-    assert len(PAGES) == len(rows) == len(FILES) + 1 + len(DESCRIBED)
+    assert len(PAGES) == len(rows) == len(FILES) + 2 + len(DESCRIBED)
     assert PAGES.syntax == SYNTAX
     assert PAGES.by_reference(ref("f.m")) == rows[1]
     assert PAGES.by_reference(ref("nothing.m")) is None

@@ -55,12 +55,15 @@ help text is in. These are never linked:
 
 * the object's own name, in its own help text;
 * a folder or a namespace;
-* a name in inline markup, such as ````scale````, or in a literal block
-  after ``::``;
-* a line that starts with ``..`` (a directive, a comment, a target), and the
-  content of a comment or of ``code``, ``code-block``, ``sourcecode``,
-  ``math``, ``raw`` and ``csv-table``; the content of other directives, such
-  as ``note``, is linked;
+* a name in inline markup, such as ````scale````, ``*the scale*`` or
+  ``|scale|``, or in a literal block after ``::``, also one whose lines
+  start with ``>``;
+* a line that starts with ``..`` (a directive, a comment, a target), the
+  options of a directive, such as ``:alt: scale``, and the content of a
+  comment or of ``code``, ``code-block``, ``sourcecode``, ``math``, ``raw``
+  and ``csv-table``; the content of other directives, such as ``note``, is
+  linked;
+* a section title and a table, whose layout a link would break;
 * a field name or an option at the start of a line, such as
   ``:param scale:`` or ``--scale``, and a URL;
 * a name with one of ``` . + < @ * / |`` or a no-break space right before

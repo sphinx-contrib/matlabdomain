@@ -111,7 +111,7 @@ The **object type** of the description directive an **auto directive** writes: i
 An **object** that a page of the documentation describes, by an **auto directive** or by a directive written by hand. Only a described object can be linked to.
 
 **Object without a file**:
-A **described object** whose **path reference** names no file of the **project**: a directive written by hand whose name finds nothing, such as `Manual` or `tools/written`. A name without `/` is its **MATLAB name**; a name with `/` is a path, and the object has none.
+A **described object** whose **path reference** names no file of the **project**: a directive written by hand whose name finds nothing, such as `Manual` or `tools/written`. The name is its **MATLAB name**, unless it holds `/`, ends in an extension of the file types (`other.m`) or is written in quotes: such a name is a path, and the object has none.
 
 **Shown name**:
 The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.

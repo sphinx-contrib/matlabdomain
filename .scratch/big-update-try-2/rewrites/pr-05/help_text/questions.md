@@ -30,12 +30,12 @@ Source: `sphinxcontrib/matlab/help_text.py`, `_CONTROL`, `_clean` and `_prepared
 
 Key points:
 
-- (a) A line that starts, after white space, with `See also` in any case, with or without a colon; the lines after it continue it up to the next blank line or the next line without a word character. "See also" in the middle of a line starts nothing.
+- (a) A line that starts, after white space, with `See also` in any case, with or without a colon; the lines after it continue it up to the next blank line, the next line without a word character, the next line left as written, or the next line that starts explicit markup, a field or an option. "See also" in the middle of a line, or inside markup of the help text, starts nothing.
 - (b) Each entry, split at commas, is looked up without a trailing `()`: first as an object of a row of the name table, then as a member of the current class, then as a member of another class (`Class.member`).
 - (c) An entry that finds an object becomes a role of that object's `ObjectType.role`, with the entry without its `()` as its text, and `()` after that text when the type has `parentheses` and Sphinx's `add_function_parentheses` is on.
 - (d) An entry that links to nothing becomes a literal (` ``entry`` `): among them the object's own name and, unless `link_ambiguous` is on, a name of several objects; an entry that ends in a backquote is left as written.
 
-Source: `sphinxcontrib/matlab/help_text.py`, `_Linker.see_also`, `_entries`, `_entry`, `_object`, `_own_member`, `_other_member` and `_link`; `tests/test_help_text.py`, `test_see_also` (rows `mid-line`, `continued`, `no-word-ends`, `unknown`, `backquote`, `member-of-another-class`), `test_see_also_without_function_parentheses` and `test_an_object_s_own_name_is_not_linked`.
+Source: `sphinxcontrib/matlab/help_text.py`, `_Linker.see_also`, `_entries`, `_entry`, `_object`, `_own_member`, `_other_member` and `_link`; `tests/test_help_text.py`, `test_see_also` (rows `mid-line`, `continued`, `no-word-ends`, `markup-ends-it`, `in-markup`, `unknown`, `backquote`, `member-of-another-class`), `test_see_also_without_function_parentheses` and `test_an_object_s_own_name_is_not_linked`.
 
 ## Q4. With `matlab_auto_link = "all"`, where in a help text is a name linked, and where is it not?
 
@@ -46,7 +46,7 @@ Key points:
 - (c) A name is not linked with one of `` ` . + < @ * / | `` or a no-break space right before it, with one of `` ` * / | `` or a no-break space right after it, or with ` Properties:` or ` Methods:` after it.
 - (d) In running text a bare member key of the current class (no class name before it) is linked only where it is written with `()` and its type has parentheses; the object whose help text it is is never linked (CHF-15).
 
-Source: `sphinxcontrib/matlab/help_text.py`, `_RUN`, `_MARKUP`, `_literal_lines`, `_stands_alone`, `_Linker.anywhere` and `_run_link`; `tests/test_help_text.py`, `test_names_anywhere` (rows `not-after`, `not-before`, `no-break-space`, `markup`, `literal-block`, `list-heading`), `test_names_anywhere_in_a_class` and `test_an_object_s_own_name_is_not_linked`.
+Source: `sphinxcontrib/matlab/help_text.py`, `_RUN`, `_INLINE`, `_markup`, `_verbatim_lines`, `_stands_alone`, `_Linker.anywhere` and `_run_link`; `tests/test_help_text.py`, `test_names_anywhere` (rows `not-after`, `not-before`, `no-break-space`, `markup`, `literal-block`, `list-heading`), `test_names_anywhere_in_a_class` and `test_an_object_s_own_name_is_not_linked`.
 
 ## Q5. What happens to a name in a help text that finds several objects?
 

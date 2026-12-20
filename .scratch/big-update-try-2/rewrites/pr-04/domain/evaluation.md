@@ -59,3 +59,9 @@ It found faults of wording in the draft, all fixed before the new readers saw th
 - The six open questions, with their key points and sources, are in [questions.md](questions.md), frozen with [questions.sha256](questions.sha256) before any reader ran.
 - A fresh session approved them in the second round. Round 1 refused open question 4 only: its key points (a) and (b) did not say that an explicit text gets no `()` and that a quoted target is shown without its quotes. No question was frozen without approval.
 - The three sealed questions were written by a fresh session and stayed unread until the page was final. They are the three named in the table above; they are used up now.
+
+## Found in the agent review
+
+The first review of #386 found that key point (d) of open question 2 leaves out a case: a name that ends in an extension of the file types (`other.m`) is a path and has no MATLAB name, as the code, the ticket and both measured pages say. The questions were frozen before the review fix `99d7475` added that rule to the code and to both pages.
+
+`questions.md` stays as it was frozen, with its hash: it is the record of what the readers and the grader had. The fault does not change the verdict. Both pages state the rule in the same words, so the old and the new readers were held to the same key point; the grader marked no key point contradicted on either page, so no answer lost a grade for stating the rule; and open question 2 has 8% → 0% of its key points stated, below the spread of one reader. A later rewrite of `domain.md` writes (d) with the case.

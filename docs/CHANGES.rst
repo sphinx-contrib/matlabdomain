@@ -54,11 +54,15 @@ Breaking changes:
   ``mat-folderindex``.
 * Objects are identified by path reference (``+geom/Circle.m``, the member
   ``+geom/Circle.m.area``, the folder ``tools/``), and their anchors are
-  ``mat-`` and the path reference, so deep links change. Roles find a path
-  reference, then a path or a name from the current folder, then a MATLAB
-  name. A name of several objects warns ``mat.ambiguous`` and stays text;
-  there is no found-first rule. ``:any:`` looks from the current folder as
-  the roles do.
+  ``mat-`` and the path reference, so deep links change. In an anchor, an
+  ASCII character other than a letter, a digit and ``-._!$&'()*+,;=:@/`` is
+  written as ``~`` and its two hex digits, and ``~`` itself as ``~7E``: the
+  file ``my folder/f.m`` has the anchor ``mat-my~20folder/f.m``. Copy a
+  deep link from the permalink of the description rather than writing it.
+  Roles find a path reference, then a path or a name from the current
+  folder, then a MATLAB name. A name of several objects warns
+  ``mat.ambiguous`` and stays text; there is no found-first rule. ``:any:``
+  looks from the current folder as the roles do.
 * A role's text with a leading dot, such as ``:mat:meth:`.area```, no
   longer finds every name that ends in ``.area``: it warns ``mat.not_found``.
   Write the MATLAB name or a path. ``./`` and ``../`` are paths from the
@@ -88,7 +92,7 @@ Breaking changes:
   scripts too, and not only classes and functions. An object's own name is
   not linked in its own help, a word of a class's member list links only
   when the class has that member, and no name is linked inside inline
-  markup. See :doc:`user-guide/help-text`.
+  markup, in a section title or in a table. See :doc:`user-guide/help-text`.
 * A relative path in help text (an image, an include, a download, a link) is
   a path from the folder of the file it is written in, also in a file it
   includes; 0.x took it from the page's folder.

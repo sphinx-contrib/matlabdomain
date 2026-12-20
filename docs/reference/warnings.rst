@@ -72,10 +72,10 @@ project unless the warning says it is left out.
    * - ``mat.directive``
      - A directive cannot do what it was given: a signature that cannot be
        read or cannot be the path of an object, such as ``a//b``; a folder
-       argument that is no folder; ``mat:folder`` of a class folder. The
-       directive describes nothing. Also a help text or a sidecar doc that
-       would be shown inside itself: it is shown once. An auto directive
-       given a file of another object type, or written with
+       argument that is no folder, such as the path of a file; ``mat:folder``
+       of a class folder. The directive describes nothing. Also a help text or
+       a sidecar doc that would be shown inside itself: it is shown once. An
+       auto directive given a file of another object type, or written with
        ``:inherited-members:`` while
        :confval:`matlab_inherited_members` is off; and, printed with
        ``ERROR:``, an auto directive with an option it does not have or a
