@@ -119,11 +119,13 @@ name of several objects a chooser page
   and which lists the files of every folder of the namespace. A listing
   never goes into a subfolder. A name in ``:members:`` is a file's name,
   with or without its extension, and names every file of that name in the
-  folder, such as ``thing.m`` and ``thing.mlapp``; a name no file has warns
+  folder, one for each file type; a name no file has warns
   ``missing attribute mentioned in :members:: folder tools/, attribute
   <name>``, without ``__all__``. ``bysource`` orders a listing by path
   reference. A folder that does not exist warns ``mat.not_found`` and the
-  build goes on. See :doc:`user-guide/auto-directives`.
+  build goes on. ``autodoc-skip-member`` gets ``folder`` or ``namespace``
+  for a file of a listing, where 0.x gave ``module``. See
+  :doc:`user-guide/auto-directives`.
 * With :confval:`matlab_class_signature` off (the default), a class shows no
   arguments, also when the first line of its constructor's help is a
   signature; 0.x showed that line's arguments. Turn the setting on, or give

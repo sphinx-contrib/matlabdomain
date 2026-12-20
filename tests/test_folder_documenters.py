@@ -80,6 +80,7 @@ FILES = {
     "lib/+pkg/two.m": "function two\n% TWO Second.\nend\n",
     "lib/+pkg/shared.m": "function shared\n% SHARED In the second folder.\nend\n",
     "+solo/alone.m": "function alone\n% ALONE Only.\nend\n",
+    "v(2)/f.m": "function f\n% F In a folder with parentheses.\nend\n",
 }
 
 
@@ -432,15 +433,45 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
             ],
             id="several-folders",
         ),
+        *(
+            pytest.param(
+                f"{before}.. mat:autofolder:: {text}\n",
+                [],
+                [
+                    f"{line}: WARNING: [sphinxcontrib-matlabdomain] don't know which "
+                    f"object to document for {text!r} (use a path reference from the "
+                    "project root, such as tools/, or the MATLAB name of a namespace "
+                    "of one folder) [mat.not_found]"
+                ],
+                id=f"no-folder-{case}",
+            )
+            for case, before, line, text in (
+                ("missing", "", 4, "nothere/"),
+                # mat:autofolder does not read from the current folder.
+                (
+                    "below-the-current-folder",
+                    ".. mat:currentfolder:: tools\n\n",
+                    6,
+                    "sub/",
+                ),
+                ("unclosed-parenthesis", "", 4, "tools/(x"),
+            )
+        ),
         pytest.param(
-            ".. mat:autofolder:: nothere/\n",
+            ".. mat:autofolder:: v(2)\n   :members:\n",
+            ["folder folder v(2)/", "function f()"],
+            [],
+            id="a-folder-name-with-parentheses",
+        ),
+        pytest.param(
+            ".. mat:autofolder:: tools/\n   :deprecated: yes\n",
             [],
             [
-                "4: WARNING: [sphinxcontrib-matlabdomain] don't know which object to "
-                "document for 'nothere/' (use a path reference, a MATLAB name, or a "
-                '"mat:currentfolder" directive) [mat.not_found]'
+                "4: ERROR: [sphinxcontrib-matlabdomain] An option to mat:autofolder "
+                "is either unknown or has an invalid value: no argument is allowed; "
+                '"yes" supplied [mat.directive]'
             ],
-            id="no-folder",
+            id="a-value-on-a-flag",
         ),
         *(
             pytest.param(
@@ -514,6 +545,49 @@ def test_the_argument_of_a_listing(make_app, tmp_path, rst, shown, warnings):
     page = build(make_app, tmp_path, rst)
     assert page.described() == shown
     assert page.lines() == warnings
+
+
+def test_a_value_the_listing_writes_replaces_a_default_the_files_refuse(
+    make_app, tmp_path
+):
+    # The default is never converted for the listing or for the files it lists.
+    page = build(
+        make_app,
+        tmp_path,
+        ".. mat:autofolder:: tools/\n   :members: greet\n   :member-order: bysource\n",
+        extra="autodoc_default_options = {'member-order': 'bogus'}",
+    )
+    assert page.described() == ["folder folder tools/", "function greet(name)"]
+    assert page.lines() == []
+
+
+def test_a_default_that_a_listed_files_documenter_refuses_is_an_error(
+    make_app, tmp_path
+):
+    setup = (
+        "    from docutils.parsers.rst import directives\n"
+        "    from sphinxcontrib.matlab import documenters, folder_documenters\n"
+        "    class Strict(documenters.FunctionDocumenter):\n"
+        "        option_spec = {\n"
+        "            **documenters.BASE_OPTIONS, 'width': directives.positive_int\n"
+        "        }\n"
+        "    folder, _ = folder_documenters.directives([Strict])\n"
+        "    app.add_directive_to_domain('mat', 'autofolder', folder, override=True)\n"
+    )
+    page = build(
+        make_app,
+        tmp_path,
+        ".. mat:autofolder:: tools/\n   :members: greet, thing\n",
+        extra="autodoc_default_options = {'width': 'wide'}",
+        setup=setup,
+    )
+    assert page.described() == ["folder folder tools/"]
+    refused = (
+        "4: ERROR: [sphinxcontrib-matlabdomain] An option to mat:autofunction is "
+        "either unknown or has an invalid value: invalid literal for int() with "
+        "base 10: 'wide' [mat.directive]"
+    )
+    assert page.lines() == [refused, refused]
 
 
 def test_without_a_project_root_the_warning_says_so(make_app, tmp_path):

@@ -240,10 +240,8 @@ def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
     return loaded
 
 
-_NOT_FOUND = (
-    "don't know which object to document for {argument!r} (use a path reference, "
-    'a MATLAB name, or a "mat:currentfolder" directive)'
-)
+_NOT_FOUND = "don't know which object to document for {argument!r} ({advice})"
+_ADVICE = 'use a path reference, a MATLAB name, or a "mat:currentfolder" directive'
 _NOT_FOUND_NO_ROOT = (
     "don't know which object to document for {argument!r}: "
     "matlab_src_code_project_root is not set, so the project has no files"
@@ -254,7 +252,7 @@ def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
     warn(domain.warning_at(subtype, message, *directive.get_source_info()))
 
 
-def not_found(directive: SphinxDirective, name: str) -> None:
+def not_found(directive: SphinxDirective, name: str, advice: str = _ADVICE) -> None:
     """Warn ``mat.not_found`` at an auto directive whose argument names nothing.
 
     Parameters
@@ -263,10 +261,12 @@ def not_found(directive: SphinxDirective, name: str) -> None:
         The auto directive a person wrote.
     name : str
         Its argument without a signature.
+    advice : str
+        What to write instead, in the parentheses of the text.
     """
     root = domain.of(directive.env).settings.root
     text = _NOT_FOUND if root is not None else _NOT_FOUND_NO_ROOT
-    _warn_at(directive, "not_found", text.format(argument=name))
+    _warn_at(directive, "not_found", text.format(argument=name, advice=advice))
 
 
 def _no_path(name: str, folder: PathReference) -> bool:
@@ -487,10 +487,11 @@ def read_options(
             if not (name.startswith(_NEGATION) and name[len(_NEGATION) :] in spec):
                 raise ValueError(f"unknown option {name!r}")
             negated.add(name[len(_NEGATION) :])
+    replaced = {*negated, *(handed_on or {})}
     defaults = {
         name: None if value is True else value
         for name, value in dict(config.autodoc_default_options).items()
-        if name in spec and value is not False and name not in negated
+        if name in spec and value is not False and name not in replaced
     }
     used = dict(defaults)
     added: dict[str, Any] = {}
@@ -1095,15 +1096,22 @@ def run_inside(
     handed_on : mapping or None
         Converted options the outer documenter gives it by name.
     """
-    options = read_options(documenter, outer.config, {}, handed_on)
+    object_type = subject.object.object_type
+    auto = None if object_type is None else documenter.auto_for(object_type)
+    try:
+        options = read_options(documenter, outer.config, {}, handed_on)
+    except ValueError as error:
+        # A default of autodoc_default_options that the documenter refuses.
+        name = documenter.__name__ if auto is None else f"mat:{auto.name}"
+        message = _OPTION_ERROR.format(directive=name) + str(error)
+        warn(domain.warning_at("directive", message, *outer.place), error=True)
+        return
     bridge = outer.directive
     reporter = bridge.state.document.reporter
     inner_bridge = DocumenterBridge(
         outer.env, reporter, options, bridge.lineno, bridge.state
     )
     inner_bridge.result = bridge.result
-    object_type = subject.object.object_type
-    auto = None if object_type is None else documenter.auto_for(object_type)
     inner = documenter(inner_bridge, subject, auto, outer.indent, place=outer.place)
     inner.generate()
 

@@ -276,9 +276,11 @@ from the current folder. The argument of ``mat:autonamespace`` is the MATLAB
 name of a namespace, ``a.b`` for ``+a/+b/``. A folder that is not there
 warns ``mat.not_found``, a name of several folders ``mat.ambiguous``, a
 text that cannot be a folder, such as ``a//b`` or the path of a file,
-``mat.directive`` as for ``mat:folder``, and a class folder
-``mat.directive``: document its class instead. Then nothing is described
-or listed. The directive takes ``:synopsis:``, ``:platform:`` and
+``mat.directive`` as for ``mat:folder``. Then nothing is described or
+listed. A class folder warns ``mat.directive`` as for ``mat:folder``:
+document its class instead; nothing is listed. A folder whose name has
+parentheses, such as ``v(2)``, is that folder; after any other name,
+arguments in parentheses warn ``mat.directive`` and are left out. The directive takes ``:synopsis:``, ``:platform:`` and
 ``:deprecated:`` as ``mat:folder`` does, and its content follows the
 description, outside it.
 
@@ -296,8 +298,8 @@ What is listed:
   the folder's. A file that cannot be classified is never listed.
 * ``:members: a, b`` lists the files named, also those not listed above. A
   name is the file's name, ``area.m``, or its name without the extension,
-  ``area``, which names every file of that name in the folder, such as
-  ``thing.m`` and ``thing.mlapp``. Only files directly in the folder are
+  ``area``, which names every file of that name in the folder, one for
+  each file type that has one. Only files directly in the folder are
   named: ``sub/f`` is no name. A name no file has warns ``mat.not_found``:
 
   .. code-block:: text
@@ -309,7 +311,8 @@ What is listed:
   nothing to a file.
 * ``:member-order:`` and ``autodoc_member_order`` order the files:
   ``alphabetical`` by the name without the extension, upper case first;
-  ``groupwise`` by object type and then by name; ``bysource`` by the path
+  ``groupwise`` by the documenter's group (scripts and files of other
+  types, then classes, then functions) and then by name; ``bysource`` by the path
   reference, which for a namespace puts its folders one after the other.
 * When files of two folders of a namespace have one name, each is listed,
   with one ``mat.ambiguous`` warning that names them; link to one by its

@@ -149,7 +149,7 @@ def read_help_signature(
 def find_object(
     directive: SphinxDirective, name: str, auto: Auto
 ) -> Subject | None: ...
-def not_found(directive: SphinxDirective, name: str) -> None: ...
+def not_found(directive: SphinxDirective, name: str, advice: str = ...) -> None: ...
 ```
 
 - `Subject`: what one documenter documents. `reference` is the **path reference** of the object where it is defined: a file's, or a member's. `object` is the parsed object. `record` is the index record of the file its lines are in: for a method with `Method.file`, that method file. `owner` is the reference of the object it is a member of; `None` for what a file defines. `described` is the reference it is described under when that is not `reference`: an inherited member is described under the class that inherits it.
@@ -157,7 +157,7 @@ def not_found(directive: SphinxDirective, name: str) -> None: ...
 - `load`: `objects.get(reference)` of `domain.of(env)`, and for each of `Loaded.files` one `records.note_rendered(env.docname, file, index.stamp(file), warnings)` with the warnings of `Loaded.warnings` whose `path` is that file. Every documenter reads a file through it, so every file whose parsed content a page uses is noted. The warnings are not reported here; the build reports them once (`page_records.parse_warnings`).
 - `read_help_signature`: the rule of "The signature" below, step 2, on one help text: the arguments (`None` for a line with the name alone), the text after `->`, and the help text without that line and the blank lines after it; `None` when the first line is no signature of `name`. `class_documenters` reads a constructor's with it.
 - `find_object`: the object an auto directive's argument names, or `None` after a warning. `name` is the argument without a signature.
-- `not_found`: the `mat.not_found` warning of step 6 at an auto directive: one of the two texts of "Errors and warnings", by whether `settings.root` is set. `folder_documenters` gives it for a folder that is not there.
+- `not_found`: the `mat.not_found` warning of step 6 at an auto directive: one of the two texts of "Errors and warnings", by whether `settings.root` is set. `advice` is what the first text says in its parentheses; by default `use a path reference, a MATLAB name, or a "mat:currentfolder" directive`. `folder_documenters` gives it for a folder that is not there, with advice of its own.
 
 `find_object` looks the name up as a role does, but finds only the object types the directive accepts. So two files of one MATLAB name and two object types are each found by the directive of their own type, and a core documenter finds a name among the object types of the core's object classes, a file type's documenter among its own. In order:
 
@@ -282,7 +282,7 @@ def directive_options(
 
 `read_options` gives the `Options` of one documenter. `written` are the options as a directive has them, unconverted. It is the package's own code, because Sphinx's reads `autodoc_default_options` for its own option names only. In order:
 
-1. **Defaults.** Each entry of `autodoc_default_options` whose name is in `documenter.option_spec` and whose value is not `False`. `:no-<option>:` in `written`, for any option of the spec, removes that default.
+1. **Defaults.** Each entry of `autodoc_default_options` whose name is in `documenter.option_spec` and whose value is not `False`. `:no-<option>:` in `written`, for any option of the spec, removes that default, and so does a value of `handed_on`: a default that a handed-on value replaces is never converted.
 2. **Written values.** An option in `written` replaces its default, before either is converted: a default that a written value replaces is never converted. A written value that starts with `+` and whose rest the option's converter reads as a list or set of names adds those names to the default's names, converted; without such a default the `+` is dropped. The converter never sees that `+`. Any other value, also one with a `+` whose rest the converter refuses or reads as no names, is converted as written.
 3. **Conversion.** Each value that remains is converted by the option spec. A name in `written` that is neither an option of the spec nor `no-` and one, and a value its converter refuses, raise `ValueError` with the reason.
 4. `friend-members` is read as `access-list-members`, unless `access-list-members` is written too.
@@ -339,6 +339,7 @@ def run_inside(
 - The inner documenter gets options of its own: `read_options(documenter, config, {}, handed_on)`. So its defaults come from `autodoc_default_options` for its own option names, and it sees no option of the outer one that the outer one does not hand on.
 - It gets a `DocumenterBridge` of its own with those options, whose `result` is the outer bridge's `result`; the outer `indent`; the outer `place`; and the auto directive `documenter.auto_for(subject.object.object_type)`.
 - Its `generate()` is called. Nothing is parsed; the outermost auto directive parses the whole result.
+- A default that the inner documenter's converter refuses (an option only it has, so the outer one did not read it) is the error of `directive_options` at `outer.place`, `An option to mat:<auto name> is either unknown or has an invalid value: <reason>`, and the object is not written. The build goes on.
 - Sphinx's `document_members` and registry are not used, and no documenter of the package is in the registry.
 
 ### The directive

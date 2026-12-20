@@ -78,9 +78,10 @@ project unless the warning says it is left out.
      - A directive cannot do what it was given: a signature that cannot be
        read or cannot be the path of an object, such as ``a//b``; a folder
        argument that is no folder, such as the path of a file; ``mat:folder``
-       or ``mat:autofolder`` of a class folder; arguments given to
-       ``mat:autofolder`` or ``mat:autonamespace``, which document the folder
-       without them. The directive describes nothing. Also a help text or
+       or ``mat:autofolder`` of a class folder. The directive describes
+       nothing. Also arguments given to ``mat:autofolder`` or
+       ``mat:autonamespace``: the folder or namespace is documented without
+       them; a help text or
        a sidecar doc that would be shown inside itself: it is shown once. An
        auto directive given a file of another object type, or written with
        ``:inherited-members:`` while

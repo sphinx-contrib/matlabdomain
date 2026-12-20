@@ -230,7 +230,7 @@ The warnings go to the page records, and no object is stored (module-map notes, 
 | CH-NAMES-08, CH-FAULT-01 | `@OldStyle/` has no classdef: `get` of each of its files gives a function of its own, and no class gets a method.                                                                                                 | Open (CHF-11): pinned behaviour as stated; recommendation: document such a folder as a class with its files as methods, which would make a class object here from the function files alone. |
 | CH-ANCHORS-08            | The text `Odd.m.m` parses as the member `m` of `Odd.m`, which `member` finds; the file `Odd.m.m` is reached by `get` with its record's reference.                                                                 | Open (CHF-19): pinned behaviour as stated; recommendation: keep the reference format and let `index` warn. Nothing changes here.                                                            |
 
-The module arrives before any page (PR 2), so no scenario passes with it alone. Unit tests cover it until PR 9, in `tests/test_objects.py`:
+The module arrives before any page (PR 2), so no scenario passes with it alone. Unit tests cover it in `tests/test_objects.py`, and from PR 9 on the folder listings' scenarios too:
 
 - a counting file type shows one parse per file and store;
 - small class folders show the method files, a key that a method file shares with a method, an abstract signature, a property, an event and an enumeration member of the `classdef` file, the last two with their warning, and a class or a method file whose parse fails;

@@ -33,9 +33,10 @@ from sphinxcontrib.matlab.documenters import (
 )
 from sphinxcontrib.matlab.embedded import Origin
 from sphinxcontrib.matlab.index import FileRecord, NamespaceRecord
-from sphinxcontrib.matlab.model import Object
+from sphinxcontrib.matlab.model import FOLDER, Object
 from sphinxcontrib.matlab.naming import FolderKind, PathReference, placement, quote
 from sphinxcontrib.matlab.reporting import warn
+from sphinxcontrib.matlab.resolution import Context, Found, resolve
 
 
 def _flag(argument: Any) -> bool:
@@ -58,7 +59,7 @@ _SEVERAL = (
     "one by its path reference"
 )
 
-Documenters = Mapping[type[Object], type[MatDocumenter]]
+_Documenters = Mapping[type[Object], type[MatDocumenter]]
 
 
 def _namespace(
@@ -96,7 +97,7 @@ class FolderDocumenter(MatDocumenter):
         self,
         directive: DocumenterBridge,
         reference: PathReference,
-        documenters: Documenters,
+        documenters: _Documenters,
         *,
         place: tuple[str | None, int | None],
     ) -> None:
@@ -210,7 +211,7 @@ class FolderDocumenter(MatDocumenter):
         return candidates
 
     def _warn_several(self, members: Iterable[Subject]) -> None:
-        """Warn once for each name that files of several folders share."""
+        """Warn for a name in several folders; a folder listing has one folder."""
 
 
 class NamespaceDocumenter(FolderDocumenter):
@@ -271,6 +272,11 @@ _NOT_A_NAMESPACE = (
     "namespace (a.b for +a/+b/)"
 )
 _SIGNATURE = "signature arguments or return annotation given for {auto} {name}"
+_FOLDER_ADVICE = (
+    "use a path reference from the project root, such as tools/, or the MATLAB "
+    "name of a namespace of one folder"
+)
+_FOLDERS = frozenset({FOLDER})
 
 
 def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
@@ -280,7 +286,7 @@ def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
 class _Listing(SphinxDirective):
     """What ``mat:autofolder`` and ``mat:autonamespace`` share."""
 
-    documenters: ClassVar[Documenters]
+    documenters: ClassVar[_Documenters]
     documenter: ClassVar[type[FolderDocumenter]]
     option_spec = DummyOptionSpec()  # pyright: ignore[reportAssignmentType] - every option, as written
     has_content = True
@@ -295,9 +301,13 @@ class _Listing(SphinxDirective):
         """Return the folder whose path is the origin of the text."""
         return reference
 
+    def split(self, argument: str) -> tuple[str, str | None, str | None]:
+        """Split the argument into a name and a signature."""
+        return split_argument(argument)
+
     def run(self) -> list[Node]:
         """Read the argument, write the description and its listing, parse them."""
-        name, args, retann = split_argument(self.arguments[0])
+        name, args, retann = self.split(self.arguments[0])
         options = directive_options(self, self.documenter)
         if options is None:
             return []
@@ -326,13 +336,22 @@ class _AutoFolder(_Listing):
 
     documenter = FolderDocumenter
 
+    def split(self, argument: str) -> tuple[str, str | None, str | None]:
+        """Keep a folder's name whole, ``v(2)`` too; split any other argument."""
+        text = argument.strip()
+        project = domain.of(self.env)
+        table = project.index.names(project.file_types)
+        if isinstance(resolve(table, text, Context(accepts=_FOLDERS)), Found):
+            return text, None, None
+        return split_argument(argument)
+
     def find(self, name: str) -> tuple[PathReference, str] | None:
         """Read the argument as ``mat:folder`` reads its own."""
         reference = domain.folder_argument(self.env, name, self.get_source_info())
         if reference is None:
             return None
         if reference not in domain.of(self.env).index.folders:
-            not_found(self, name)
+            not_found(self, name, _FOLDER_ADVICE)
             return None
         return reference, str(reference)
 
