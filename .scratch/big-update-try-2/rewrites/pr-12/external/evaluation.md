@@ -39,3 +39,9 @@ Sealed Q3 (a), on both pages, by two of three readers each: the address of an in
 The six sections are fixed (decision 14), so there was no outline stop. The page was measured after the fixes of the code review and of the audit; the sentence on local addresses changed after the grading.
 
 Tests and linters pass on the final page.
+
+## Changed after the measurement
+
+In round 1 of the agent review, two key points stopped being true, and are corrected in `questions.md`; `questions.sha256` is the hash of the corrected file. Q2 (a): a chooser item is told by its address as the other project's `objects.inv` holds it, which starts with `mat/name/`, so where that project is deployed changes nothing (e392bf5). Q3 (c): the one public folder of a namespace is found by the text as `resolution` cleans it, so `q()` and `"q"` find it too (1d043b4).
+
+The round also changed the page: the target URI (e392bf5), the opt-out of `intersphinx_disabled_reftypes` as step 3 of the lookup (ad5e65d), and the folder step, now step 5 (1d043b4). The readers' answers of the measurement were not kept, so the corrected key points were not graded again, and the page as it is now was not measured.

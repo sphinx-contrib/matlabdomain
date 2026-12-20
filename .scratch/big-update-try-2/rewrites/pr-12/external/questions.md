@@ -18,7 +18,7 @@ Source: `sphinxcontrib/matlab/external.py`, `resolvers`, `Resolvers` and `_Table
 
 Key points:
 
-- (a) Only items whose type starts with `mat:` are read. An item whose address is a name address (`output_names.is_name_address`, a path with `/mat/name/`) is a chooser item: it is kept by its name and type, and is no row.
+- (a) Only items whose type starts with `mat:` are read. An item whose address is a name address is a chooser item (`output_names.is_name_address` of the address as the other project's `objects.inv` holds it: one that starts with `mat/name/`, once the target URI of `intersphinx_mapping` that intersphinx joined to it is taken off): it is kept by its name and type, and is no row.
 - (b) The row's reference is `naming.parse_reference(name, syntax)`, or, when that is `None` (a name of a 0.x project, a file of a file type this project lacks), `naming.written_reference(name, naming.ROOT)`; an item for which that is `None` too, such as `a//b`, is left out with no exception.
 - (c) The row's object type is this project's object type of the item's type name (among the file types' object types, `FOLDER` and `NAMESPACE`), or `None`, which only `:mat:obj:` finds. The MATLAB name of a folder is `naming.folder_namespace` of its placement with this project's MATLAB version, so `z/@C/+p/` is no folder of `p`; any other row has the shown name, or the name when the shown name is `-`.
 
@@ -30,7 +30,7 @@ Key points:
 
 - (a) An `:external+lib:` role searches the inventory `lib` alone. Otherwise, when the text before the first `:` is the name of an inventory (`lib:util/scale.m`), only that inventory is searched, with the rest of the text; otherwise every inventory, in the order of their names.
 - (b) The context has the role and the object types it accepts (`resolution.role_accepts`) only: no current folder, no current namespace and no current class. A text in the suffix form, such as `.area`, is not looked up.
-- (c) Each table is searched with `resolution.resolve`; a `NotFound` is ignored, also its `other`, so a wrong role finds nothing. When a role that accepts `NAMESPACE`, or `:mat:obj:`, found nothing in any inventory, the public folder rows named by the text are taken over all searched inventories: exactly one links, none or several is not found.
+- (c) Each table is searched with `resolution.resolve`; a `NotFound` is ignored, also its `other`, so a wrong role finds nothing. When a role that accepts `NAMESPACE`, or `:mat:obj:`, found nothing in any inventory, the public folder rows named by the text, as `resolution` cleans it (unquoted, without a final `()`), are taken over all searched inventories: exactly one links, none or several is not found.
 
 Source: `sphinxcontrib/matlab/external.py`, `_resolved` and `_namespace_folder`; `tests/test_external.py`, `test_a_prefix_names_one_inventory_and_is_not_shown`, `test_a_text_before_a_colon_that_is_no_inventory_is_looked_up_whole`, `test_a_namespace_without_a_namespace_object_finds_its_only_folder` and `test_a_role_finds_nothing` (`wrong-role`, `suffix-form`).
 
