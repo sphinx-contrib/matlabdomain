@@ -205,18 +205,34 @@ def _where(node: Element) -> tuple[Path | None, int | None]:
     """Return the file and line of a node.
 
     A node without a source, such as a reference in a paragraph, has those of
-    the nearest node above it, and its line is counted on in that node's text.
+    the nearest node above it, and its line is counted on in that node's text,
+    to the place of its own text: the n-th node of its kind with that text
+    below that node stands at the n-th place.
     """
     current: Element | None = node
     while current is not None:
         if current.source:
             line = current.line
-            found = current.rawsource.find(node.rawsource) if node.rawsource else -1
-            if line is not None and found > 0:
-                line += current.rawsource.count("\n", 0, found)
+            if line is not None and node.rawsource:
+                found = _place(current, node)
+                line += current.rawsource.count("\n", 0, max(found, 0))
             return source_file(current.source), line
         current = current.parent
     return None, None
+
+
+def _place(holder: Element, node: Element) -> int:
+    """Return where the text of ``node`` stands in that of ``holder``, or -1."""
+    same = [
+        other
+        for other in holder.findall(type(node))
+        if other.rawsource == node.rawsource
+    ]
+    place = next(index for index, other in enumerate(same) if other is node)
+    found = -1
+    for _ in range(place + 1):
+        found = holder.rawsource.find(node.rawsource, found + 1)
+    return found
 
 
 @contextmanager

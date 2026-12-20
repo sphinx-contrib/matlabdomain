@@ -291,16 +291,26 @@ def test_a_file_the_page_includes_is_parsed_as_sphinx_parses_it(make_app, tmp_pa
     assert image["uri"] == "pic.png"
 
 
-def test_a_missing_link_has_its_own_line_in_its_paragraph(make_app, tmp_path):
-    page = (
-        ".. probe-help:: tools/f.m\n"
-        "   :line: 10\n\n"
-        "   One line,\n"
-        "   two lines,\n"
-        "   a `gone <gone.txt>`_ link.\n"
-    )
+@pytest.mark.parametrize(
+    ("text", "missing"),
+    [
+        (
+            "   One line,\n   two lines,\n   a `gone <gone.txt>`_ link.\n",
+            ["missing link gone.txt f.m:12"],
+        ),
+        (
+            "   First `gone <gone.txt>`_ link,\n   second `gone <gone.txt>`_ link.\n",
+            ["missing link gone.txt f.m:10", "missing link gone.txt f.m:11"],
+        ),
+    ],
+    ids=["third-line", "twice"],
+)
+def test_a_missing_link_has_its_own_line_in_its_paragraph(
+    make_app, tmp_path, text, missing
+):
+    page = ".. probe-help:: tools/f.m\n   :line: 10\n\n" + text
     app = build(make_app, tmp_path, page)
-    assert paragraphs(app)[-1] == "missing link gone.txt f.m:12"
+    assert [p for p in paragraphs(app) if p.startswith("missing")] == missing
 
 
 def test_an_image_on_another_drive_is_left_as_written(make_app, tmp_path, monkeypatch):
