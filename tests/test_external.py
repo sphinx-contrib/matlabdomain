@@ -530,11 +530,12 @@ def test_a_quiet_lookup_gives_the_text_without_a_warning(built, inventories, tex
         pytest.param([], None, id="none"),
     ],
 )
+@pytest.mark.parametrize("spelling", ["{}", " {}()", '"{}"', '"{}"()'])
 def test_a_namespace_without_a_namespace_object_finds_its_only_folder(
-    built, rows, found
+    built, rows, found, spelling
 ):
     lookups = built(lib=inventory(rows))
-    text = "q" if found else "p"
+    text = spelling.format("q" if found else "p")
     made = lookups.missing("namespace", text)
     assert (None if made is None else link(made)[0]) == found
     assert lookups.missing("func", text) is None

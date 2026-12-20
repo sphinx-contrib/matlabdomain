@@ -8,6 +8,7 @@ match ``matlab_external_names`` and about types written in a field.
 """
 
 import re
+import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -245,13 +246,18 @@ def _without_prefix(contnode: TextElement, prefix: str | None) -> TextElement:
 def _namespace_folder(
     inventories: list[_Inventory], text: str, accepts: frozenset[ObjectType] | None
 ) -> list[_Candidate]:
-    """Step 4: the one public folder of a namespace that has no namespace object."""
+    """Step 5: the one public folder of a namespace that has no namespace object.
+
+    The name is the text as `resolution.resolve` cleans it: unquoted, without
+    a final ``()``, in NFC.
+    """
     if accepts is not None and NAMESPACE not in accepts:
         return []
+    name = unicodedata.normalize("NFC", _name_in(text))
     folders = [
         _Candidate(inventory, Found(entry))
         for inventory in inventories
-        for entry in inventory.table.named(text.strip())
+        for entry in inventory.table.named(name)
         if entry.is_folder and not entry.private
     ]
     return folders if len(folders) == 1 else []
