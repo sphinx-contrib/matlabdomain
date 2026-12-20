@@ -427,8 +427,11 @@ class _Model:
         }
         self.pages.append(Page(tocfile, ROOT_TEMPLATE, MappingProxyType(context)))
 
-    def common(self, name: str, title: str, part: _Slice) -> dict[str, object]:
-        """Return the variables that a namespace and a folder page share."""
+    def group_page(self, name: str, title: str, part: _Slice) -> dict[str, object]:
+        """List a page of a group on the root page; return its shared variables.
+
+        These are the variables that a namespace and a folder page share.
+        """
         self.listed.append(name)
         return {
             "docname": name,
@@ -469,7 +472,7 @@ def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> Non
         by_title: dict[str, list[_File]] = {}
         for file in group.files:
             by_title.setdefault(file.listed.title, []).append(file)
-        where = _GLOBAL_TITLE if namespace is None else f"namespace {namespace}"
+        where = _GLOBAL_TITLE if namespace is None else f"{NAMESPACE.label} {namespace}"
         for title in sorted(by_title):
             if len(same := by_title[title]) == 1:
                 continue
@@ -494,6 +497,7 @@ def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> Non
         )
         own = page_names.names
         model.warnings.extend(_collision_warnings(page_names.collisions))
+    model.warnings.extend(_collision_warnings(_case_twins(order)))
     model.warnings.extend(titled)
     names = namespace_page_names(
         order, tocfile=options.tocfile, taken={name.lower() for name in own.values()}
@@ -505,7 +509,7 @@ def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> Non
         title = _GLOBAL_TITLE if namespace is None else f"{NAMESPACE.label} {namespace}"
         for part in _slices(ordered, sidecars, options.page_size, own):
             name = ranged_page_name(names[namespace], part.number)
-            context = model.common(name, title, part)
+            context = model.group_page(name, title, part)
             context.update(
                 namespace=namespace,
                 kind="global" if namespace is None else "namespace",
@@ -516,6 +520,23 @@ def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> Non
             )
         if options.separate:
             model.object_pages(group.files, own)
+
+
+def _case_twins(namespaces: Iterable[str | None]) -> list[Collision]:
+    """Return the namespaces whose page names differ only by case.
+
+    `output_names.namespace_page_names` escapes them, as `api_page_names`
+    escapes folders, and reports nothing; this gives them the same warning.
+    """
+    by_lower: dict[str, list[str]] = {}
+    for namespace in namespaces:
+        if namespace is not None:
+            by_lower.setdefault(namespace.lower(), []).append(namespace)
+    return [
+        Collision("", tuple(sorted(names)))
+        for _, names in sorted(by_lower.items())
+        if len(names) > 1
+    ]
 
 
 def _is_readme(sidecar: SidecarRecord, folder: PathReference) -> bool:
@@ -585,7 +606,7 @@ def _by_folder(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
         title = f"{FOLDER.label} {folder}"
         for part in _slices(ordered, group.sidecars, options.page_size, relative):
             name = ranged_page_name(own, part.number)
-            context = model.common(name, title, part)
+            context = model.group_page(name, title, part)
             context.update(
                 ref=quote(str(folder)),
                 kind=kind,

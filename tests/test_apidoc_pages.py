@@ -268,6 +268,57 @@ def test_which_files_are_listed(tmp_path):
     ]
 
 
+APP = BASICS / "Application.mlapp"
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        pytest.param({}, id="namespace"),
+        pytest.param({"separate": True}, id="namespace-separate"),
+        pytest.param({"group": "folder"}, id="folder"),
+        pytest.param({"group": "folder", "separate": True}, id="folder-separate"),
+    ],
+)
+def test_an_app_that_cannot_be_read_is_on_no_page(tmp_path, options):
+    # CH-FTYPE-05 and CHF-45: a .mlapp file that is no zip container, and an
+    # empty one, have no classification. Beside each is a valid file of the
+    # same name and another type, which keeps its name and its title.
+    make(
+        tmp_path,
+        {
+            "app.mlapp": APP.read_bytes(),
+            "bad.mlapp": b"not a zip\n",
+            "bad.m": function("bad"),
+            "tools/empty.mlapp": b"",
+            "tools/empty.m": function("empty"),
+        },
+    )
+    types = file_types()
+    index = index_of(tmp_path, types)
+    assert [w.subtype for w in index.warnings()].count("parse_error") == 2
+    model = build_pages(index, types, ApidocOptions(**options))  # pyright: ignore[reportArgumentType] - the options of each case
+    listed = [
+        file.ref
+        for page_ in model.pages
+        if page_.template in (NAMESPACE_TEMPLATE, FOLDER_TEMPLATE)
+        for file in files_of(page_)
+    ]
+    assert sorted(listed) == ["app.mlapp", "bad.m", "tools/empty.m"]
+    objects = [p.name for p in model.pages if p.template == OBJECT_TEMPLATE]
+    assert objects == (
+        ["app.mlapp", "bad.m", "tools/empty.m"] if options.get("separate") else []
+    )
+    titles = {
+        file.ref: file.title
+        for page_ in model.pages
+        if page_.template in (NAMESPACE_TEMPLATE, FOLDER_TEMPLATE)
+        for file in files_of(page_)
+    }
+    assert titles == {"app.mlapp": "app", "bad.m": "bad", "tools/empty.m": "empty"}
+    assert messages(model) == []
+
+
 def test_the_fields_of_a_listed_file(tmp_path):
     make(
         tmp_path,
@@ -710,6 +761,28 @@ def test_a_group_with_more_items_than_a_page_holds(tmp_path):
     assert third.context["sidecars"] == (ListedSidecar("guide.md", "guide.md"),)
 
 
+@pytest.mark.parametrize(
+    ("files", "readme"),
+    [
+        pytest.param(("README.md", "readme.rst"), "a/README.md", id="by-name"),
+        # Without case, then by reference: not README.rst by code point.
+        pytest.param(("ReadMe.md", "README.rst"), "a/ReadMe.md", id="without-case"),
+        pytest.param(("readme.rst", "Readme.rst"), "a/Readme.rst", id="by-reference"),
+    ],
+)
+def test_which_sidecar_doc_is_the_readme(tmp_path, files, readme):
+    if files[0].lower() == files[1].lower():
+        needs_case_twins(tmp_path)
+    make(tmp_path, {f"a/{name}": b"Read me\n=======\n" for name in files})
+    index = index_of(tmp_path, sidecars=(".md", ".rst"))
+    model = build_pages(index, M_ONLY, ApidocOptions(group="folder"))
+    a = page(model, "a/index")
+    assert a.context["readme"] == readme
+    assert [s.ref for s in sidecars_of(a)] == [
+        f"a/{name}" for name in files if f"a/{name}" != readme
+    ]
+
+
 def test_a_folder_readme_is_on_the_first_page_only(tmp_path):
     make(tmp_path, {"a.m": function("a"), "b.m": function("b"), "README.md": b"# R\n"})
     model = pages_of(tmp_path, group="folder", page_size=1)
@@ -848,8 +921,6 @@ def test_collisions_are_warned_about_in_both_groupings(tmp_path):
             "differ only by case; conflicting characters are escaped as ~XX.",
             id="three-names",
         ),
-        # The walk refuses a folder named like a .rst file, so no index gives
-        # a name equal to the folder's own page; output_names reports one.
         pytest.param(
             Collision("a", ("index.rst/",)),
             "the output name of index.rst/ in a/ is equal to that of the folder's "
@@ -868,6 +939,32 @@ def test_collisions_are_warned_about_in_both_groupings(tmp_path):
 )
 def test_the_warning_of_each_collision(collision, message):
     assert _collision_warnings([collision]) == [ProjectWarning("apidoc", message)]
+
+
+@pytest.mark.parametrize("group", ["namespace", "folder"])
+def test_a_file_page_that_the_root_page_would_take(tmp_path, group):
+    # The toc file x.m is the own page of the output folder; the page of the
+    # file x.m at the top is escaped, with the warning of a single name.
+    make(tmp_path, {"x.m": function("x")})
+    model = pages_of(tmp_path, group=group, separate=True, tocfile="x.m")
+    assert messages(model) == [
+        "the output name of x.m in the output folder is equal to that of the "
+        "folder's own page or differs only by case; conflicting characters are "
+        "escaped as ~XX."
+    ]
+    assert page(model, "x.m").template == ROOT_TEMPLATE
+    assert "~78.m" in names(model)
+
+
+def test_namespaces_that_differ_only_by_case_are_warned_about(tmp_path):
+    needs_case_twins(tmp_path)
+    make(tmp_path, {"+pkg/t.m": function("t"), "+PKG/t.m": function("t")})
+    model = pages_of(tmp_path)
+    assert page(model, "index").context["pages"] == ("~50~4B~47", "pkg")
+    assert messages(model) == [
+        "the output names of PKG, pkg in the output folder are equal or differ "
+        "only by case; conflicting characters are escaped as ~XX."
+    ]
 
 
 def test_a_collision_at_the_top_names_the_output_folder(tmp_path):
@@ -937,3 +1034,46 @@ def test_the_root_folder_reference_is_the_projects(tmp_path):
     make(tmp_path, {"f.m": function("f")})
     assert str(ROOT) == "./"
     assert page(pages_of(tmp_path, group="folder"), "root").context["ref"] == "./"
+
+
+# --- A build of the pages -------------------------------------------------------
+
+
+def rendered(page_: Page) -> str:
+    """Return a namespace page as the default template writes it, in short."""
+    title = str(page_.context["title"])
+    lines = [title, "=" * len(title), ""]
+    for section, files in sections_of(page_):
+        lines += [section, "-" * len(section), ""]
+        for file in files:
+            lines += [file.title, "~" * len(file.title), ""]
+            lines += [f".. {file.directive}:: {file.ref}", ""]
+    return "\n".join(lines)
+
+
+def test_a_section_titled_by_path_keeps_its_target(make_app, tmp_path):
+    # CHF-41: thing.m and thing.mlapp are titled by path. The sections keep
+    # their ids; the names of the objects' signatures are no section's.
+    source = tmp_path / "src"
+    make(source, {"thing.m": function("thing"), "thing.mlapp": APP.read_bytes()})
+    types = file_types()
+    model = build_pages(index_of(source, types), types, ApidocOptions())
+    assert messages(model) == [
+        "thing is defined by several files in Global: thing.m, thing.mlapp; they "
+        "are listed by path."
+    ]
+    docs = tmp_path / "docs"
+    make(
+        docs,
+        {
+            "conf.py": b'extensions = ["sphinxcontrib.matlab"]\n'
+            b'matlab_src_code_project_root = "../src"\n',
+            "index.rst": rendered(page(model, "global")).encode(),
+        },
+    )
+    app = make_app("html", srcdir=docs)
+    app.build()
+    tree = app.env.get_doctree("index").pformat()
+    assert "dupnames" not in tree
+    assert '<section ids="thing-m" names="thing.m">' in tree
+    assert '<section ids="thing-mlapp" names="thing.mlapp">' in tree
