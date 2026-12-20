@@ -180,7 +180,7 @@ A role is read as Sphinx's `XRefRole` reads it: `!` in front makes no link, `Tex
 | `~alpha/f.m`, `~EdgeCls.m.grow`, `~lib/`, `~geom.Circle.area`                | the text without `~`                                                                                                     | the last part: `f.m`, `grow`, `lib`, `area`              |
 | `"two  spaces/f.m"`, `" lead/f.m"`, `~"two  spaces/f.m"`, `x <"a  b.m">`     | the quoted reference, exactly                                                                                            | the name without quotes, or its last part after `~`; `x` |
 
-The last part of a text is, for a text that parses as a path reference, the member key, or the file's name, or the last folder's name without `/`; for any other text, what follows its last `.`.
+The last part of a text is, for a text that parses as a path reference, the member key, or the file's name, or the last folder's name without `/`; for `.`, `./`, `..` and `../`, the text without `/`; for any other text, what follows its last `.`.
 
 **Parentheses** (CHF-12, ready). With `add_function_parentheses`, a shown text without an explicit text ends in `()` when the link's target has an object type with `parentheses`. A text that gets no link, and one that links to a chooser page, ends in `()` when one of the role's own object types has it. `obj` and `:any:` add none. So `` :mat:func:`geom.Circle` `` shows `geom.Circle` and `` :mat:class:`scale` `` shows `scale()`: the target decides, not the role.
 

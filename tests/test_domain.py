@@ -526,6 +526,8 @@ ROLES = [
     (":mat:part:`~gizmo.toy/Lid`", "Lid -> #mat-gizmo.toy/Lid | gizmo/Lid"),
     (":mat:func:`~./`", ".() -> -"),
     (":mat:folder:`~../`", ".. -> -"),
+    (":mat:folder:`~.`", ". -> -"),
+    (":mat:folder:`~..`", ".. -> -"),
     # CHF-12: () follow the target; obj and :any: add none.
     (":mat:func:`geom.Circle`", "geom.Circle -> #mat-+geom/Circle.m | geom.Circle"),
     (":mat:class:`scale`", "scale() -> #mat-tools/scale.m | scale"),
@@ -658,29 +660,29 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         ".. -> #mat-alpha/ | alpha/",
     ]
     assert warnings == [
-        "SRC/index.rst:77: WARNING: [sphinxcontrib-matlabdomain] '.area' is no "
+        "SRC/index.rst:79: WARNING: [sphinxcontrib-matlabdomain] '.area' is no "
         "reference: a leading dot is not supported; write the MATLAB name, or a "
         "path from the current folder that starts with ./ [mat.not_found]",
-        "SRC/index.rst:78: WARNING: 'any' reference target not found: .area [ref.any]",
-        "SRC/index.rst:79: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        "SRC/index.rst:80: WARNING: 'any' reference target not found: .area [ref.any]",
+        "SRC/index.rst:81: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
         "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
         "reference [mat.ambiguous]",
-        "SRC/index.rst:80: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
+        "SRC/index.rst:82: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
         "several objects: thing.m, thing.toy; use a path reference [mat.ambiguous]",
         # E2E-F7: the advice does not name the role that was written.
-        "SRC/index.rst:81: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
+        "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
         "several objects: x/+multi/, y/+multi/; use a path reference for one "
         "folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
         "whole namespace [mat.ambiguous]",
-        "SRC/index.rst:82: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
+        "SRC/index.rst:84: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
         "several objects: x/+multi/, y/+multi/; use a path reference for one "
         "folder, or document the namespace with mat:namespace or mat:autonamespace "
         "[mat.ambiguous]",
-        "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        "SRC/index.rst:85: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
         "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
         "reference [mat.ambiguous]",
         # E2E-F1: without chooser pages, a private file's name warns too.
-        "SRC/index.rst:121: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
+        "SRC/index.rst:123: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
         "several objects: c/g.m, c/private/g.m; use a path reference "
         "[mat.ambiguous]",
     ]

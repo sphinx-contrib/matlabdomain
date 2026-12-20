@@ -468,7 +468,7 @@ def _relative_text(text: str) -> str:
 
 def _last_part(text: str, syntax: ReferenceSyntax) -> str:
     """Return the last part of a text, which ``~`` shows."""
-    relative = _relative_text(text)
+    relative = _relative_text(f"{text}/" if text in {".", ".."} else text)
     if not relative:
         return text.rstrip("/")
     reference = parse_reference(relative, syntax)
