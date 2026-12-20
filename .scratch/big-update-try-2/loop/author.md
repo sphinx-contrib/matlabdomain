@@ -6,7 +6,7 @@ Below, `loop` stands for `uv run --no-project python -I loop.py`, run in this fo
 
 ## One run
 
-1. Take a step: `loop author --claim`. It prints one step as JSON. The claim keeps other sessions off it for some hours, so take a step only when you will do it.
+1. Take a step: `loop author --claim`. It prints one step as JSON. The claim keeps other sessions off it for some hours, so take a step only when you will do it. A claim on `merge-base` or `retarget` names the head: once you push, a base that has moved again is a new step.
 2. `{"do": "nothing"}`: say so in one line and end.
 3. Otherwise do the step, as its section below says. End with one line that says what you did and what the PR waits for now.
 
