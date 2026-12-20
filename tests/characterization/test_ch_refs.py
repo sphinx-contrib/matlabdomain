@@ -27,3 +27,17 @@ def test_ch_refs_03_shadowed_helper(tmp_path, snapshot):
             "warnings.txt": result.warnings(),
         }
     )
+
+
+@scenario(
+    "CH-REFS-10",
+    fixture="refs-crash",
+    intent='mat:autoclass of a function whose help says "See also sin", with '
+    'matlab_auto_link "basic": mat.directive "cannot document" and the build '
+    "goes on",
+    defects=("FT1-R9",),
+)
+def test_ch_refs_10_autoclass_of_a_function(tmp_path, snapshot):
+    """``.. mat:autoclass:: f`` where ``f.m`` is a function."""
+    result = build(copy_project("refs-crash", tmp_path), tmp_path)
+    snapshot({**result.pages(), "warnings.txt": result.warnings()})

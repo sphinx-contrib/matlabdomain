@@ -1,0 +1,10 @@
+mat:class Odd.m 1 mat/ref/Odd.m.html Odd
+mat:function tools/scale.m 1 mat/ref/tools/scale.m.html scale
+mat:method Odd.m.m 1 mat/ref/Odd.m.m.html Odd.m
+std:doc index -1 index.html Duplicates
+std:doc other -1 other.html Other page
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

@@ -94,6 +94,9 @@ The Python class of a parsed **object**, such as the class for functions. Severa
 **Member**:
 An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class.
 
+**Inherited member**:
+A **member** that a class takes from a class of the project among its bases, listed on the class's page with `:inherited-members:`. It is described under the class that inherits it (`Sub.m.run`) and keeps the help text, file and lines of the class that declares it.
+
 **Object without content**:
 The **object** that `ObjectType.empty()` makes: its **object type**, every other field at its default, so no **help text**, no line and no **members**. A file whose parse fails, or that has no **classification** and that an **auto directive** names, is documented as one.
 

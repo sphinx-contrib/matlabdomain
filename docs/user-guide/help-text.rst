@@ -5,8 +5,8 @@ Help text
 
    This is a pre-release. This page says how help text is read and how text
    of a project file is placed in a page. :doc:`auto-directives` show the
-   help text of functions, scripts and plain files; those of classes arrive
-   in later parts of 1.0, and with them the sidecar docs.
+   help text of functions, scripts, plain files, classes and their members;
+   the sidecar docs arrive in later parts of 1.0.
 
 The help text of a MATLAB file is the comment block MATLAB's ``help`` shows.
 The extension reads it as reStructuredText: whatever you write there is
@@ -48,6 +48,11 @@ MATLAB's ``help`` makes them:
    ``scale``, ``geom.Circle``, ``geom.Circle.area``. In the help of a class
    or a member, a method of the class links where it is written with
    ``()``, as in ``area()``.
+
+With :confval:`matlab_inherited_members`, the members of a class include
+those it inherits, in both modes: when ``geom.Circle`` inherits ``area``
+from ``geom.Shape``, ``area()`` and ``See also area`` in its help link to
+``geom.Circle.area``, where ``:inherited-members:`` describes it.
 
 Every kind of object links, scripts and the objects of other file types too.
 A name is looked up as a role looks it up, from the folder of the file the

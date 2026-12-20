@@ -19,7 +19,7 @@ from docutils.statemachine import StringList
 from sphinx.ext.autodoc import ALL, EMPTY, Options
 from toy_file_type import GADGET, PART, Gadget, Part, Toy
 
-from sphinxcontrib.matlab import documenters, extension
+from sphinxcontrib.matlab import class_documenters, documenters, extension
 from sphinxcontrib.matlab.documenters import (
     BASE_OPTIONS,
     MEMBER_OPTIONS,
@@ -1121,5 +1121,5 @@ def test_the_page_part_of_the_core():
         FileDocumenter,
     )
     assert documenters.PAGES.callbacks == ()
-    assert extension.pages() == (documenters.PAGES,)
+    assert extension.pages() == (documenters.PAGES, class_documenters.PAGES)
     assert extension.pages() is not extension.pages()

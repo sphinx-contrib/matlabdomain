@@ -3,9 +3,9 @@ Auto directives
 
 .. note::
 
-   This is a pre-release. The auto directives of functions, scripts and
-   plain files work; those of classes, methods, properties, folders and
-   namespaces, and the sidecar docs, arrive in later parts of 1.0.
+   This is a pre-release. The auto directives of functions, scripts, plain
+   files, classes and their members work; those of folders and namespaces,
+   and the sidecar docs, arrive in later parts of 1.0.
 
 An auto directive documents a file from its code: it reads the file's
 signature and its :doc:`help-text`, and writes the description that
@@ -23,6 +23,12 @@ Directive                      Documents
 ``mat:autofunction``           a function file, as ``mat:function``
 ``mat:autoscript``             a script, as ``mat:script``
 ``mat:autodata``               a script, as ``mat:data``
+``mat:autoclass``              a class and its members, as ``mat:class``
+``mat:automethod``             a method, as ``mat:method``, or a static
+                               method, as ``mat:staticmethod``
+``mat:autoattribute``,         a property or an enumeration member, as
+``mat:autoenum``               ``mat:attribute``
+``mat:autoevent``              an event, as ``mat:event``
 ``mat:auto<type>``             a file of another file type, as
                                ``mat:<type>``
 =============================  ==============================================
@@ -113,6 +119,130 @@ option a directive does not have is an error:
 
    index.rst:5: ERROR: [sphinxcontrib-matlabdomain] An option to mat:autofunction is either unknown or has an invalid value: unknown option 'members' [mat.directive]
 
+Classes
+-------
+
+``mat:autoclass`` documents a class: its flags, its signature,
+its help text and, with ``:members:``, its members in sections.
+
+.. code-block:: rst
+
+   .. mat:autoclass:: geom.Circle
+      :members:
+      :show-inheritance:
+
+The class line shows the flags ``abstract`` and ``sealed`` when the class's
+``Abstract`` and ``Sealed`` attributes are true; no other class attribute
+is shown. ``:show-inheritance:`` writes a line ``Bases:`` with the base
+classes in the order of the ``classdef`` line. A base class of the project
+links to its description; another, such as ``handle``, is written as a role
+a person writes, so it links when a page or intersphinx describes it.
+
+The signature shows no arguments, unless :confval:`matlab_class_signature`
+is on or the directive gives them (``.. mat:autoclass:: Circle(r)``). With
+the setting, it shows the names of the constructor's inputs, or the
+arguments of the first line of the constructor's help when that line is a
+signature, as for a function. The constructor is the method named like
+the class file.
+
+Sphinx's ``autoclass_content`` decides the help text: ``"class"`` (the
+default) the class's, ``"both"`` the class's and then the constructor's,
+``"init"`` the constructor's, or the class's when the constructor has
+none. With ``"both"`` and ``"init"`` the constructor gets no section of its
+own.
+
+The members
+~~~~~~~~~~~
+
+The members are written in up to five sections, in this order:
+"Constructor Summary", "Property Summary", "Enumeration Values", "Method
+Summary" and "Event Summary". A section without a member is not written.
+Within a section they follow ``:member-order:``, else
+``autodoc_member_order``: ``alphabetical`` (the default), ``bysource``
+(the order of the class file, then the methods in files of their own in a
+class folder, by file name, also when the class file declares them), or
+``groupwise``, which puts static methods before the other methods.
+``get.`` and ``set.`` methods and converters with a dotted name are no
+members.
+
+==============================  ============================================
+Option                          Effect
+==============================  ============================================
+``:members:``                   the public members with help text;
+                                ``:members: a, b`` the members named,
+                                whatever their access
+``:undoc-members:``             members without help text too; an
+                                enumeration member is listed without help
+``:exclude-members: a, b``      leaves these out
+``:private-members:``           private members too, or those named
+``:protected-members:``         protected members too, or those named
+``:hidden-members:``            members with ``Hidden`` true too, or those
+                                named
+``:access-list-members:``       members whose access is a list of classes,
+                                such as ``{?Friend}``, too; with names, those
+                                whose list names one of them, with or
+                                without ``?``. ``:friend-members:`` is its
+                                old name
+``:inherited-members:``         the members inherited from the classes of
+                                the project, with
+                                :confval:`matlab_inherited_members` on;
+                                ``:inherited-members: Base`` stops at
+                                ``Base``
+``:member-order:``              ``alphabetical``, ``groupwise`` or
+                                ``bysource``
+``:show-inheritance:``          the ``Bases:`` line
+==============================  ============================================
+
+Which access a member has is read from ``Access``, ``GetAccess`` and, for
+an event, ``ListenAccess``. A private level needs ``:private-members:``, a
+protected one ``:protected-members:``, whatever else the member has; then a
+hidden member needs ``:hidden-members:``. A name in ``:members:`` that the
+class does not have warns ``mat.not_found``:
+
+.. code-block:: text
+
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object +geom/Circle.m [mat.not_found]
+
+An inherited member is described under the class that inherits it
+(``geom.Circle.area`` for a method of ``Shape``), with a line "Inherited
+from" that links to the class it comes from; its help text keeps the file
+and lines of that class. A class inherits what the first base, depth-first,
+declares; the constructor, enumeration members and private members are not
+inherited. ``:inherited-members:`` in ``autodoc_default_options`` while
+:confval:`matlab_inherited_members` is off warns once for the build. The
+``Bases:`` line and the "Inherited from" line link to a class of the
+project as a role does: under ``-n``, a class that no page describes warns
+that the reference target is not found.
+
+A member's description shows what its block says:
+
+* a method: its inputs, without a first ``obj`` or ``self`` (a static
+  method and the constructor keep it), and ``abstract`` and ``sealed`` when
+  its ``methods`` block says so: a method declared without a body in a
+  ``methods (Abstract)`` block is documented as abstract. A method in its
+  own file of a class folder has the attributes the ``classdef`` file
+  declares for it, and the help text and lines of its file. Its signature
+  may come from the first line of its help, as for a function.
+* a property: ``abstract``, ``constant``, ``dependent`` and ``read-only``,
+  then its size, class and validators (:confval:`matlab_show_property_specs`)
+  and its default (:confval:`matlab_show_property_default_value`):
+  ``Radius (1,1) double {mustBePositive} = 1``. A property is read-only when
+  it is not constant, its ``SetAccess`` (else its ``Access``) is given and
+  is not public, and it differs from its ``GetAccess`` (else its
+  ``Access``, public when neither is given).
+* an enumeration member: its arguments, ``Red (1, 0, 0)``, with
+  :confval:`matlab_show_property_default_value`.
+* an event: its name.
+
+``mat:automethod``, ``mat:autoattribute``, ``mat:autoenum`` and
+``mat:autoevent`` document one member: ``.. mat:automethod:: Circle.area``,
+or ``.. mat:autoattribute:: +geom/Circle.m.Radius``. In the content of a
+class, the member's name alone is enough. A member that a class only
+inherits is documented on its own by its own class's name
+(``Shape.area``), not by the name of the class that inherits it. ``:annotation: text`` writes
+``= text`` after a property's or an enumeration member's name in place of
+what the code says; ``:annotation:`` without a value writes nothing there.
+
 Other extensions
 ----------------
 
@@ -127,6 +257,9 @@ own entry in the file.
   replaces both.
 * ``autodoc-process-docstring`` gets the same first four and the list of
   help lines, which a callback changes in place.
+* ``autodoc-skip-member`` gets the class's written type (``class``), the
+  member's name, its parsed object, whether the rules above leave it out,
+  and the class's options. ``True`` leaves it out, ``False`` keeps it.
 
 Where help text comes from, and where a problem in it is reported, is on
 :doc:`help-text`.

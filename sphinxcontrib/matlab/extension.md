@@ -121,9 +121,9 @@ It is above every layer, and no module imports it (a contract checks that). Impo
 
 Until all the page modules arrive, `setup_with` does a part of the list above:
 
-- `pages()` is `(documenters.PAGES,)`; `class_documenters.PAGES` joins it with PR 8.
+- `pages()` is `(documenters.PAGES, class_documenters.PAGES)`, as above.
 - Of the steps, it runs 1, 2, 3, 4, 5, 6 (the auto directives of the page parts it is given), the two callbacks of `config`, the four callbacks of `domain` (`index_stage`, `outdated`, `updated`, `excluded_target`) in the order of the table, the callbacks of the page parts, and 10. Steps 7 and 8 and the other callbacks arrive with their modules.
-- Of the checks of the parts, all run but one. An object type whose object class no documenter renders is refused from PR 8 on: until `class_documenters` arrives, nothing renders the classes, methods, properties and events of `.m`, and `setup()` itself would be refused. Two documenters of one object class are refused here, with the message of `folder_documenters.directives`, until that function arrives with PR 9 and the check moves there.
+- All the checks of the parts run. Two documenters of one object class are refused here, with the message of `folder_documenters.directives`, until that function arrives with PR 9 and the check moves there. An object type whose object class no documenter renders is refused after the auto directives are made, so a documenter's own error comes first.
 
 ## Invariants
 

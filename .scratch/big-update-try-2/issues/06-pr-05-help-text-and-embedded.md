@@ -4,7 +4,7 @@
 
 Blocked by: 05 (PR 4).
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`help_text`](../../../sphinxcontrib/matlab/help_text.md), [`embedded`](../../../sphinxcontrib/matlab/embedded.md).
 
@@ -71,3 +71,4 @@ Status: ready-for-agent
   - From The location of a warning: on `big-update` a help-text source had backslashes on Windows.
   - From Errors and warnings: the refusal is new; `big-update` did not end such nesting.
 - 2026-12-19: raised for the maintainer, not changed: while `embedded.parse_into` parses, it puts a callable of its own in place of `env.relfn2path`, which Sphinx's `include` and `literalinclude` call. The design of `embedded` asked for it from PR 0 (its spec's table of relative paths and its invariant on what is put back), but the architecture page says "Sphinx comes in through `setup()` only". The spec of `embedded` now names it as the one exception; the architecture page is not changed. The PR description asks whether to keep it so, or to word the exception on the architecture page.
+- 2026-12-20: merged into `1.0-rc` as 22d2d90: https://github.com/sphinx-contrib/matlabdomain/pull/387. Its agent review had six findings, all closed.

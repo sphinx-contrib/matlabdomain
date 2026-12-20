@@ -94,6 +94,13 @@ The options of every object directive:
    name that is shown; a signature that is the path reference itself means
    the object has no MATLAB name.
 
+Some directives also take flags, options without a value that show a word
+before the name: ``mat:class`` takes ``:abstract:`` and ``:sealed:``,
+``mat:method`` and ``mat:staticmethod`` take ``:abstract:`` and
+``:sealed:``, and ``mat:attribute`` takes ``:abstract:``, ``:constant:``,
+``:dependent:`` and ``:read-only:``. The auto directives write them from
+the code (:doc:`auto-directives`).
+
 An object should be described once in the whole project. A second
 description of it, on the same page or another, warns ``mat.duplicate``
 in every build until one of them has ``:no-index:`` or is removed; links go
@@ -268,8 +275,9 @@ A build reads a page again when the page looked a name up (a hand-written
 signature, a folder argument) and a file, folder or sidecar doc was added,
 removed or became another kind of object. A description written by hand
 shows nothing of its file, so an edit of the file alone does not read the
-page again. The auto directives of a later part of 1.0 show a file's help
-text, and their page is read again when the file changes.
+page again. An auto directive shows a file's help text, and its page is
+read again when the file changes; a class page also when a method file of
+its class folder, or a base class whose members it lists, changes.
 
 The warnings of the MATLAB files, such as ``mat.parse_error``, and
 ``mat.duplicate`` are given in every build, also for a page that was not

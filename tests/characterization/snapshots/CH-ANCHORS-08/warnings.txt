@@ -1,0 +1,5 @@
+<src>/src/Odd.m.m:1: WARNING: [sphinxcontrib-matlabdomain] Odd.m.m is not callable in MATLAB R2026a (its name 'Odd.m' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
+<src>/index.rst:27: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction cannot document Odd.m.m, whose object type is method, not function [mat.directive]
+<src>/index.rst:12: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of tools/scale.m, other instance in <src>/index.rst:10, use :no-index: for one of them [mat.duplicate]
+<src>/index.rst:16: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of tools/scale.m, other instance in <src>/index.rst:10, use :no-index: for one of them [mat.duplicate]
+<src>/other.rst:4: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of tools/scale.m, other instance in <src>/index.rst:10, use :no-index: for one of them [mat.duplicate]

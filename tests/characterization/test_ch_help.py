@@ -80,6 +80,46 @@ def test_ch_help_03_not_help(tmp_path, snapshot):
 
 
 @scenario(
+    "CH-HELP-04",
+    fixture="help-methods",
+    intent="methods in a classdef take only the block after their function "
+    "line (a block before is ignored); a method file in @Dial/ takes the block "
+    "before, as a file's function; a block before a local function and the "
+    "local function's help do not become the main function's help",
+    defects=("CHF-31",),
+)
+def test_ch_help_04_methods_and_local_functions(tmp_path, snapshot):
+    """Methods with help in several places, and local functions.
+
+    ``Counter.m`` (methods with help after, before, and both, and a local
+    function after the classdef), ``@Dial/turn.m`` (a method file with blocks
+    before and after ``function``), ``tally.m`` (help, then a local function
+    with a block before it) and ``quiet.m`` (no help, the same local function).
+    """
+    snapshot(_index_build(tmp_path, "help-methods"))
+
+
+@scenario(
+    "CH-HELP-05",
+    fixture="help-members",
+    intent="property and enumeration help from a block ending on the line "
+    "above (wins over a comment on the member's line), a comment on the "
+    "member's line, a block on the next line; a block between two properties "
+    "is the help of both; arguments-block comments are not shown",
+    defects=("CHF-28",),
+)
+def test_ch_help_05_member_help(tmp_path, snapshot):
+    """The help of properties and enumeration members.
+
+    ``Gauge.m`` (properties with help above, inline, both, a block between
+    ``Limit`` and ``Floor``, and a block after the last one), ``Mode.m``
+    (enumeration values the same way) and ``scaled.m`` (comments in an
+    ``arguments`` block).
+    """
+    snapshot(_index_build(tmp_path, "help-members"))
+
+
+@scenario(
     "CH-HELP-06",
     fixture="help-scripts",
     intent="script help is the first comment block when no code stands before "
@@ -94,6 +134,22 @@ def test_ch_help_06_scripts(tmp_path, snapshot):
     only a block comment, and ``%%`` section lines.
     """
     snapshot(_index_build(tmp_path, "help-scripts"))
+
+
+@scenario(
+    "CH-HELP-07",
+    fixture="help-classes",
+    intent="class help before the classdef line wins over the block after "
+    "it, also across a blank line; without one, the block after classdef",
+)
+def test_ch_help_07_class_help(tmp_path, snapshot):
+    """The help of a class.
+
+    ``LeadClass.m`` (blocks before and after ``classdef``), ``TrailClass.m``
+    (after only) and ``LeadBlankClass.m`` (a blank line between the block
+    before and ``classdef``).
+    """
+    snapshot(_index_build(tmp_path, "help-classes"))
 
 
 @scenario(
@@ -135,3 +191,21 @@ def test_ch_help_09_napoleon_lines(tmp_path, snapshot):
             **_index_build(tmp_path, "help-napoleon", conf=without, case="plain"),
         }
     )
+
+
+@scenario(
+    "CH-HELP-11",
+    fixture="help-errors",
+    intent="reST errors in help: the warning location is "
+    "<file>.m:docstring of <reference>:N with the file's line N, for a root "
+    "function, a class and its method in +geo, and a function in +geo",
+    note="normalization hides G4-n: on Windows the reference reads "
+    r"docstring of +geo\Shape.m.grow:9 (backslashes)",
+)
+def test_ch_help_11_warning_locations(tmp_path, snapshot):
+    """Where a reST problem in help text is reported.
+
+    ``broken.m``, ``+geo/Shape.m`` (class help and the method ``grow``) and
+    ``+geo/area.m``, each with one reST problem in its help.
+    """
+    snapshot(_index_build(tmp_path, "help-errors"))

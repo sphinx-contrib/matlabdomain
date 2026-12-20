@@ -1,0 +1,105 @@
+<document source="<src>/index.rst">
+    <section ids="duplicates" names="duplicates">
+        <title>
+            Duplicates
+        <compound classes="toctree-wrapper">
+            <compact_paragraph toctree="1">
+                <bullet_list>
+                    <list_item classes="toctree-l1">
+                        <compact_paragraph classes="toctree-l1">
+                            <reference anchorname="" internal="1" refuri="other.html">
+                                Other page
+        <paragraph>
+            The same function twice on one page, then by hand:
+        <index entries="('single',\ 'scale()\ (function\ in\ tools/)',\ 'mat-tools/scale.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/scale.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    scale
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+                    <desc_parameter xml:space="preserve">
+                        k
+            <desc_content>
+                <paragraph>
+                    SCALE Scale a value.
+                <paragraph>
+                    See also shapes.Circle
+        <index entries="">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    scale
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+                    <desc_parameter xml:space="preserve">
+                        k
+            <desc_content>
+                <paragraph>
+                    SCALE Scale a value.
+                <paragraph>
+                    See also shapes.Circle
+        <index entries="">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    scale
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    Written by hand.
+        <paragraph>
+            The method
+            <literal>
+                m
+             of
+            <literal>
+                Odd.m
+             and the file
+            <literal>
+                Odd.m.m
+            :
+        <index entries="('single',\ 'Odd\ (class\ in\ ./)',\ 'mat-Odd.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Odd.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Odd
+            <desc_content>
+                <paragraph>
+                    ODD A class with a method m.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'm()\ (Odd\ method)',\ 'mat-Odd.m.m',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Odd.m.m">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            m
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            M The method m of Odd.
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    <reference internal="1" reftitle="scale" refuri="other.html#mat-tools/scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()
+                    ,
+                    <reference internal="1" refid="mat-Odd.m.m" reftitle="Odd.m">
+                        <literal classes="xref mat mat-meth">
+                            Odd.m()
+                    ,
+                    <reference internal="1" refid="mat-Odd.m.m" reftitle="Odd.m">
+                        <literal classes="xref mat mat-func">
+                            Odd.m.m()

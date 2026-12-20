@@ -1,0 +1,36 @@
+<document source="<src>/index.rst">
+    <section ids="class-help-before-and-after-classdef" names="class\ help\ before\ and\ after\ classdef">
+        <title>
+            Class help before and after classdef
+        <index entries="('single',\ 'LeadClass\ (class\ in\ ./)',\ 'mat-LeadClass.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-LeadClass.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    LeadClass
+            <desc_content>
+                <paragraph>
+                    LEADCLASS Help before the classdef line.
+                <paragraph>
+                    This block is the help.
+        <index entries="('single',\ 'TrailClass\ (class\ in\ ./)',\ 'mat-TrailClass.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-TrailClass.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    TrailClass
+            <desc_content>
+                <paragraph>
+                    TRAILCLASS Help after the classdef line.
+        <index entries="('single',\ 'LeadBlankClass\ (class\ in\ ./)',\ 'mat-LeadBlankClass.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-LeadBlankClass.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    LeadBlankClass
+            <desc_content>
+                <paragraph>
+                    LEADBLANKCLASS Help before a blank line and the classdef line.

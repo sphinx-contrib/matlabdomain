@@ -6,8 +6,8 @@ Loading the extension
    This is a pre-release. A build checks the settings and reads the
    project, pages can describe objects and link to them with
    :doc:`directives-and-roles`, and :doc:`auto-directives` document
-   functions, scripts and plain files from their help text. Those of
-   classes and folders arrive in later parts of 1.0.
+   functions, scripts, plain files, and classes with their members, from
+   their help text. Those of folders arrive in later parts of 1.0.
 
 Add the extension to ``conf.py`` and name the folder of the MATLAB code:
 
@@ -44,8 +44,9 @@ It does this in every build, so a warning shows again in a build that
 reads no page again. Without :confval:`matlab_src_code_project_root` the
 build reads no MATLAB file.
 
-The help text and the members of a file are not read yet, so a syntax
-error is not reported yet.
+The help text and the members of a file are read when an auto directive
+documents it. A syntax error is reported then, at its line; a file that no
+page documents is not read that far.
 
 A wrong setting
 ---------------
