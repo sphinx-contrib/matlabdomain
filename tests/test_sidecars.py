@@ -73,9 +73,8 @@ class Page:
         source = Path(self.app.srcdir).as_posix() + "/"
         found = []
         for line in self.warnings.splitlines():
-            if "WARNING" in line or "ERROR" in line:
-                where, colon, rest = line.partition(": ")
-                found.append(Path(where).as_posix().replace(source, "") + colon + rest)
+            where, colon, rest = line.partition(": ")
+            found.append(Path(where).as_posix().replace(source, "") + colon + rest)
         return found
 
     def titles(self) -> list[str]:
