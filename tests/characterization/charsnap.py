@@ -344,7 +344,7 @@ def crash_report(text: str) -> str:
 
 # --- builds ----------------------------------------------------------------
 
-#: What Sphinx writes differently before 8.1 (see `Build.warnings` and
+#: What older Sphinx releases write differently (see `Build.warnings` and
 #: `Build.html`).
 _NOT_INCLUDED = re.compile(r"(document isn't included in any toctree)$", re.MULTILINE)
 _PROPERTY = re.compile(r'<em class="property">(.*?)</em>')
@@ -386,8 +386,8 @@ class Build:
         """Return the normalized warnings, one per line, with a final newline.
 
         ``sort`` sorts them, for builds whose order differs (``-j``). Sphinx
-        before 8.1 gives the warning of a page outside every table of
-        contents without its subtype; it gets the subtype of later releases.
+        8.0 and 8.1 give the warning of a page outside every table of contents
+        without its subtype; it gets the subtype of later releases.
         """
         text = self.norm(self.warning_text)
         lines = _NOT_INCLUDED.sub(r"\1 [toc.not_included]", text).splitlines()
@@ -412,7 +412,7 @@ class Build:
     def html(self, path: str) -> str:
         """Return the normalized main part of an HTML file; see `html_main`.
 
-        Sphinx before 8.1 writes the annotation of a signature as ``em``; it
+        Sphinx before 9.0 writes the annotation of a signature as ``em``; it
         gets the ``span`` of later releases.
         """
         text = html_main(self.outdir / path)
