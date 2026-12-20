@@ -55,6 +55,7 @@ from sphinxcontrib.matlab.naming import (
     QUOTE,
     ROOT,
     PathReference,
+    is_member_key,
     member_name,
     quote,
     written_reference,
@@ -65,6 +66,7 @@ from sphinxcontrib.matlab.reporting import warn, warn_all
 from sphinxcontrib.matlab.resolution import (
     Ambiguous,
     Found,
+    NameTable,
     NotFound,
     advice,
     resolve,
@@ -327,6 +329,27 @@ def _unclassified(
     return None
 
 
+def _in_current_class(
+    directive: SphinxDirective,
+    table: NameTable,
+    name: str,
+    current_class: PathReference | None,
+) -> Found | None:
+    """Return the member of the current class whose key is ``name``, or `None`.
+
+    The project's table has no rows of members, so `resolve` does not find a
+    key alone; in the content of a class it names that class's member.
+    """
+    if current_class is None or not is_member_key(name):
+        return None
+    entry = table.by_reference(current_class)
+    if entry is None or not entry.member_separator:
+        return None
+    found = Found(entry, name)
+    load(directive.env, current_class)
+    return found if domain.of(directive.env).objects.member(found.reference) else None
+
+
 def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | None:
     """Return the object an auto directive's argument names, or warn.
 
@@ -349,7 +372,11 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
     project = domain.of(env)
     project.records.note_lookup(env.docname)
     context = replace(domain.context(env), accepts=frozenset(auto.accepts))
-    result = resolve(project.index.names(project.file_types), name, context)
+    table = project.index.names(project.file_types)
+    in_class = _in_current_class(directive, table, name, context.current_class)
+    if in_class is not None:
+        return _member_subject(directive, name, auto, in_class)
+    result = resolve(table, name, context)
     if isinstance(result, Ambiguous):
         _warn_at(directive, "ambiguous", advice(result))
         return None
@@ -545,14 +572,28 @@ _HELP_SIGNATURE = re.compile(
 )
 
 
-def _help_signature(
+def read_help_signature(
     help: Help, name: str
 ) -> tuple[str | None, str | None, Help] | None:
     """Read a signature from the first line of a help text.
 
-    Returns the arguments, the text after ``->`` and the help text without
-    that line and the blank lines after it; `None` when the first line is no
-    signature of ``name``.
+    The rule is that of "The signature" in the spec: the name, optionally
+    after names that end in ``.``, then optionally ``(arguments)`` and after
+    them ``->`` and a text. `class_documenters` reads a constructor's with it.
+
+    Parameters
+    ----------
+    help : Help
+        The help text.
+    name : str
+        The object's name, compared in the same letter case.
+
+    Returns
+    -------
+    tuple or None
+        The arguments (`None` for a line with the name alone), the text after
+        ``->`` and the help text without that line and the blank lines after
+        it; `None` when the first line is no signature of ``name``.
     """
     lines = help.text.split("\n")
     matched = _HELP_SIGNATURE.fullmatch(lines[0].strip())
@@ -723,7 +764,7 @@ class MatDocumenter(Documenter):
             and helps
             and self.config.autodoc_docstring_signature
         ):
-            read = _help_signature(helps[0], self._subject().names[0])
+            read = read_help_signature(helps[0], self._subject().names[0])
             if read is not None:
                 self.args, self.retann, helps[0] = read  # pyright: ignore[reportAttributeAccessIssue] - None is no text
         signature = self.format_signature()

@@ -1,0 +1,934 @@
+"""``class_documenters``: the documenters of a class and its members, by the spec.
+
+Each test builds a small project of classes written in the test, with the
+extension as a user loads it, and reads the descriptions of the page: the
+text of each signature, and the sections of each class with the references
+of their members. The access rows, the read-only rows and the annotations
+are tables, one build a row.
+"""
+
+import inspect
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+from docutils import nodes
+from sphinx import addnodes
+
+from sphinxcontrib.matlab import class_documenters, domain
+from sphinxcontrib.matlab.class_documenters import (
+    AttributeDirective,
+    AttributeDocumenter,
+    ClassDirective,
+    ClassDocumenter,
+    EventDocumenter,
+    MethodDirective,
+    MethodDocumenter,
+)
+from sphinxcontrib.matlab.documenters import Auto, Callback
+from sphinxcontrib.matlab.model import ATTRIBUTE, METHOD, STATIC_METHOD
+
+CONF = (
+    "extensions = ['sphinxcontrib.matlab']\n"
+    "matlab_src_code_project_root = 'src'\n"
+    "primary_domain = 'mat'\n"
+    "autodoc_member_order = 'bysource'\n"
+)
+
+
+class Page:
+    """What a build of one page shows: its warnings and its descriptions."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+        self.warnings = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue())
+        resolve = app.env.get_and_resolve_doctree
+        # Sphinx 8.0 has no tags parameter; from 9.1 on it is asked for.
+        tags = (
+            {"tags": app.builder.tags}
+            if "tags" in inspect.signature(resolve).parameters
+            else {}
+        )
+        self.tree = resolve("index", app.builder, **tags)
+
+    def signatures(self) -> dict[str, str]:
+        """Return the text of each signature, by its anchor or its text."""
+        found = {}
+        for signature in self.tree.findall(addnodes.desc_signature):
+            text = " ".join(signature.astext().split())
+            ids = signature["ids"]
+            found[ids[0] if ids else text] = text
+        return found
+
+    def sections(self) -> list[list[tuple[str, list[str]]]]:
+        """Return the sections of each class: the titles and their members."""
+        found = []
+        for container in self.tree.findall(nodes.container):
+            # Only the class documenter writes a container on these pages.
+            assert container["classes"] == ["members"]
+            sections = []
+            for item in container.findall(nodes.definition_list_item):
+                title = item.next_node(nodes.term).astext()
+                members = [
+                    signature["ids"][0] if signature["ids"] else signature.astext()
+                    for signature in item.findall(addnodes.desc_signature)
+                ]
+                sections.append((title, members))
+            found.append(sections)
+        return found
+
+    def text(self) -> str:
+        """Return the text of the page, its white space joined."""
+        return " ".join(self.tree.astext().split())
+
+
+def build(
+    make_app: Any,
+    source: Path,
+    files: dict[str, str],
+    rst: str,
+    conf: str = "",
+) -> Page:
+    """Build ``files`` below ``src/`` and one page of ``rst``; return the page."""
+    every = {**{f"src/{p}": t for p, t in files.items()}, "conf.py": CONF + conf}
+    every["index.rst"] = "T\n=\n\n" + rst
+    for path, content in every.items():
+        (source / path).parent.mkdir(parents=True, exist_ok=True)
+        (source / path).write_text(content, encoding="utf-8")
+    app = make_app("html", srcdir=source)
+    app.build()
+    return Page(app)
+
+
+def classdef(body: str, head: str = "classdef C", help: str = "% C A class.") -> str:
+    """Return a classdef file of ``body``, indented by four spaces."""
+    lines = "".join(f"    {line}\n" if line else "\n" for line in body.splitlines())
+    return f"{head}\n    {help}\n{lines}end\n"
+
+
+# --- The page part ----------------------------------------------------------
+
+
+def test_the_page_part_and_the_directives():
+    assert class_documenters.PAGES.documenters == (
+        ClassDocumenter,
+        MethodDocumenter,
+        AttributeDocumenter,
+        EventDocumenter,
+    )
+    assert class_documenters.PAGES.callbacks == (
+        Callback("config-inited", class_documenters.check_inherited_members),
+    )
+    assert ClassDirective.flags == ("abstract", "sealed")
+    assert MethodDirective.flags == ("abstract", "sealed")
+    assert AttributeDirective.flags == (
+        "abstract",
+        "constant",
+        "dependent",
+        "read-only",
+    )
+    assert MethodDocumenter.autos == (Auto("automethod", (METHOD, STATIC_METHOD)),)
+    assert AttributeDocumenter.autos == (
+        Auto("autoattribute", (ATTRIBUTE,)),
+        Auto("autoenum", (ATTRIBUTE,)),
+    )
+    assert EventDocumenter.autos == ()
+    orders = [
+        d.member_order
+        for d in (
+            ClassDocumenter,
+            MethodDocumenter,
+            AttributeDocumenter,
+            EventDocumenter,
+        )
+    ]
+    assert orders == [20, 50, 60, 70]
+    assert set(AttributeDocumenter.option_spec) == {"no-index", "noindex", "annotation"}
+
+
+# --- The class --------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("head", "shown"),
+    [
+        ("classdef C", "class C"),
+        ("classdef (Abstract) C", "abstract class C"),
+        ("classdef (Sealed, Abstract = true) C", "abstract sealed class C"),
+        ("classdef (Abstract = false, Hidden, HandleCompatible) C", "class C"),
+        ("classdef (ConstructOnLoad, AllowedSubclasses = {?D}) C", "class C"),
+    ],
+)
+def test_the_flags_of_a_class(make_app, tmp_path, head, shown):
+    page = build(
+        make_app, tmp_path, {"C.m": classdef("", head)}, ".. mat:autoclass:: C\n"
+    )
+    assert page.signatures() == {"mat-C.m": shown}
+    assert page.warnings == ""
+
+
+BASES = {
+    "C.m": classdef("", "classdef C < handle & Base & pkg.Other & Twin"),
+    "Base.m": classdef("", "classdef Base", "% BASE"),
+    "+pkg/Other.m": classdef("", "classdef Other", "% OTHER"),
+    "a/Twin.m": classdef("", "classdef Twin", "% TWIN in a"),
+    "b/Twin.m": classdef("", "classdef Twin", "% TWIN in b"),
+}
+
+
+def test_the_line_of_base_classes(make_app, tmp_path):
+    rst = ".. mat:autoclass:: C\n   :show-inheritance:\n"
+    page = build(make_app, tmp_path, BASES, rst)
+    assert "Bases: handle, Base, pkg.Other, Twin C A class." in page.text()
+    targets = [
+        reference.get("refid")
+        for reference in page.tree.findall(nodes.reference)
+        if reference.get("internal")
+    ]
+    # Base and pkg.Other link, handle is no class of the project and Twin is
+    # several: they stay text, as a role a person writes would.
+    assert page.text().index("Bases:") < page.text().index("C A class.")
+    assert targets == []  # the bases are not described on the page
+    pending = [
+        node["reftarget"]
+        for node in page.app.env.get_doctree("index").findall(addnodes.pending_xref)
+    ]
+    assert pending == ["handle", "Base.m", "+pkg/Other.m", "Twin"]
+
+
+def test_the_line_of_base_classes_links_a_described_base(make_app, tmp_path):
+    rst = (
+        ".. mat:autoclass:: C\n   :show-inheritance:\n\n"
+        ".. mat:autoclass:: Base\n\n.. mat:autoclass:: pkg.Other\n"
+    )
+    page = build(make_app, tmp_path, BASES, rst)
+    targets = [
+        reference.get("refid")
+        for reference in page.tree.findall(nodes.reference)
+        if reference.get("internal")
+    ]
+    assert targets == ["mat-Base.m", "mat-+pkg/Other.m"]
+
+
+@pytest.mark.parametrize(
+    ("files", "options"),
+    [
+        (BASES, ""),
+        ({"C.m": classdef("")}, "   :show-inheritance:\n"),
+    ],
+    ids=["without-the-option", "without-bases"],
+)
+def test_no_line_of_base_classes(make_app, tmp_path, files, options):
+    page = build(make_app, tmp_path, files, f".. mat:autoclass:: C\n{options}")
+    assert "Bases" not in page.text()
+
+
+CONSTRUCTED = {
+    "C.m": classdef(
+        "methods\n"
+        "    function obj = C(x, y, varargin)\n"
+        "        % C Make one.\n"
+        "    end\n"
+        "end"
+    ),
+    "Signed.m": classdef(
+        "methods\n"
+        "    function obj = Signed(x)\n"
+        "        % Signed(a, b)\n"
+        "        %\n"
+        "        % SIGNED Make one.\n"
+        "    end\n"
+        "end",
+        "classdef Signed",
+        "% SIGNED A class.",
+    ),
+    "Named.m": classdef(
+        "methods\n"
+        "    function obj = Named(x)\n"
+        "        % Named\n"
+        "        % NAMED Make one.\n"
+        "    end\n"
+        "end",
+        "classdef Named",
+        "% NAMED A class.",
+    ),
+    "Plain.m": classdef("", "classdef Plain", "% PLAIN No constructor."),
+}
+
+
+@pytest.mark.parametrize(
+    ("conf", "expected"),
+    [
+        (
+            "",
+            {
+                "mat-C.m": "class C",
+                "mat-Signed.m": "class Signed",
+                "mat-Named.m": "class Named",
+                "mat-Plain.m": "class Plain",
+                "mat-Given.m": "class Given(z)",
+            },
+        ),
+        (
+            "matlab_class_signature = True\n",
+            {
+                "mat-C.m": "class C(x, y, varargin)",
+                "mat-Signed.m": "class Signed(a, b)",
+                "mat-Named.m": "class Named(x)",
+                "mat-Plain.m": "class Plain",
+                "mat-Given.m": "class Given(z)",
+            },
+        ),
+        (
+            "matlab_class_signature = True\nautodoc_docstring_signature = False\n",
+            {
+                "mat-C.m": "class C(x, y, varargin)",
+                "mat-Signed.m": "class Signed(x)",
+                "mat-Named.m": "class Named(x)",
+                "mat-Plain.m": "class Plain",
+                "mat-Given.m": "class Given(z)",
+            },
+        ),
+    ],
+    ids=["off", "on", "on-without-docstring-signature"],
+)
+def test_the_signature_of_a_class(make_app, tmp_path, conf, expected):
+    files = {**CONSTRUCTED, "Given.m": classdef("", "classdef Given", "% GIVEN")}
+    rst = "".join(
+        f".. mat:autoclass:: {name}\n\n" for name in ("C", "Signed", "Named", "Plain")
+    )
+    page = build(make_app, tmp_path, files, rst + ".. mat:autoclass:: Given(z)\n", conf)
+    assert page.signatures() == expected
+    assert page.warnings == ""
+
+
+@pytest.mark.parametrize(
+    ("content", "name", "helps", "sections"),
+    [
+        ("class", "C", ["C A class."], ["Constructor Summary"]),
+        ("both", "C", ["C A class.", "C Make one."], []),
+        ("init", "C", ["C Make one."], []),
+        ("init", "Plain", ["PLAIN No constructor."], []),
+        ("both", "Signed", ["SIGNED A class.", "SIGNED Make one."], []),
+        ("init", "Blank", ["BLANK A class."], []),
+    ],
+)
+def test_the_help_by_autoclass_content(
+    make_app, tmp_path, content, name, helps, sections
+):
+    blank = classdef(
+        "methods\n    function obj = Blank()\n    end\nend",
+        "classdef Blank",
+        "% BLANK A class.",
+    )
+    files = {**CONSTRUCTED, "Blank.m": blank}
+    rst = f".. mat:autoclass:: {name}\n   :members:\n   :undoc-members:\n"
+    page = build(make_app, tmp_path, files, rst, f"autoclass_content = {content!r}\n")
+    paragraphs = [
+        paragraph.astext()
+        for paragraph in page.tree.findall(nodes.paragraph)
+        if paragraph.parent.parent.get("desctype") == "class"
+    ]
+    assert paragraphs == helps
+    assert [title for title, _ in (page.sections() or [[]])[0]] == sections
+
+
+ZOO = classdef(
+    "properties\n"
+    "    % P help\n"
+    "    P = 1\n"
+    "end\n"
+    "enumeration\n"
+    "    Red\n"
+    "end\n"
+    "events\n"
+    "    % E help\n"
+    "    E\n"
+    "end\n"
+    "methods\n"
+    "    function obj = C()\n"
+    "        % C Make one.\n"
+    "    end\n"
+    "    function m(obj)\n"
+    "        % M help\n"
+    "    end\n"
+    "end\n"
+    "methods (Static)\n"
+    "    function s()\n"
+    "        % S help\n"
+    "    end\n"
+    "end"
+)
+
+
+@pytest.mark.parametrize(
+    ("options", "sections"),
+    [
+        (
+            "   :members:\n",
+            [
+                ("Constructor Summary", ["mat-C.m.C"]),
+                ("Property Summary", ["mat-C.m.P"]),
+                ("Enumeration Values", ["mat-C.m.Red"]),
+                ("Method Summary", ["mat-C.m.m", "mat-C.m.s"]),
+                ("Event Summary", ["mat-C.m.E"]),
+            ],
+        ),
+        (
+            "   :members:\n   :exclude-members: m, s, P\n",
+            [
+                ("Constructor Summary", ["mat-C.m.C"]),
+                ("Enumeration Values", ["mat-C.m.Red"]),
+                ("Event Summary", ["mat-C.m.E"]),
+            ],
+        ),
+        (
+            "   :members:\n   :member-order: groupwise\n",
+            [
+                ("Constructor Summary", ["mat-C.m.C"]),
+                ("Property Summary", ["mat-C.m.P"]),
+                ("Enumeration Values", ["mat-C.m.Red"]),
+                ("Method Summary", ["mat-C.m.s", "mat-C.m.m"]),
+                ("Event Summary", ["mat-C.m.E"]),
+            ],
+        ),
+        (
+            "   :members: Red, E\n",
+            [("Enumeration Values", ["mat-C.m.Red"]), ("Event Summary", ["mat-C.m.E"])],
+        ),
+    ],
+    ids=["all", "excluded", "groupwise", "named"],
+)
+def test_the_sections_of_a_class(make_app, tmp_path, options, sections):
+    page = build(make_app, tmp_path, {"C.m": ZOO}, f".. mat:autoclass:: C\n{options}")
+    assert page.sections() == [sections]
+    assert page.warnings == ""
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        "",
+        "   :members:\n   :exclude-members: C, P, Red, E, m, s\n",
+        "   :members: \n   :undoc-members:\n   :exclude-members: C, P, Red, E, m, s\n",
+    ],
+    ids=["no-members", "all-excluded", "undoc-all-excluded"],
+)
+def test_no_section_title_over_nothing(make_app, tmp_path, options):
+    # CHF-39: a section without a member is not written, nor the container.
+    page = build(make_app, tmp_path, {"C.m": ZOO}, f".. mat:autoclass:: C\n{options}")
+    assert page.sections() == []
+    assert "Summary" not in page.text()
+
+
+def test_a_name_of_members_that_the_class_does_not_have(make_app, tmp_path):
+    rst = ".. mat:autoclass:: C\n   :members: m, nothing\n"
+    page = build(make_app, tmp_path, {"C.m": ZOO}, rst)
+    assert page.sections() == [[("Method Summary", ["mat-C.m.m"])]]
+    assert page.warnings.splitlines() == [
+        f"{(tmp_path / 'index.rst').as_posix()}:4: WARNING: "
+        "[sphinxcontrib-matlabdomain] missing attribute nothing in object C.m "
+        "[mat.not_found]"
+    ]
+
+
+def test_no_index_is_handed_on_to_the_members(make_app, tmp_path):
+    rst = ".. mat:autoclass:: C\n   :members:\n   :no-index:\n"
+    page = build(make_app, tmp_path, {"C.m": ZOO}, rst)
+    assert all(
+        not signature["ids"] for signature in page.tree.findall(addnodes.desc_signature)
+    )
+    assert domain.of(page.app.env).index is not None
+
+
+# --- Access ------------------------------------------------------------------
+
+ACCESS = classdef(
+    "properties\n"
+    "    % Pub help\n"
+    "    Pub\n"
+    "end\n"
+    "properties (GetAccess = private)\n"
+    "    % Priv help\n"
+    "    Priv\n"
+    "end\n"
+    "properties (Access = protected)\n"
+    "    % Prot help\n"
+    "    Prot\n"
+    "end\n"
+    "properties (Hidden)\n"
+    "    % Hid help\n"
+    "    Hid\n"
+    "end\n"
+    "properties (Access = {?A, ?B})\n"
+    "    % Listed help\n"
+    "    Listed\n"
+    "end\n"
+    "properties\n"
+    "    Undoc\n"
+    "end"
+)
+
+
+@pytest.mark.parametrize(
+    ("options", "shown"),
+    [
+        ("", ["Pub"]),
+        ("   :private-members:\n", ["Pub", "Priv"]),
+        ("   :private-members: Priv\n", ["Pub", "Priv"]),
+        ("   :private-members: Other\n", ["Pub"]),
+        ("   :protected-members:\n", ["Pub", "Prot"]),
+        ("   :protected-members: Prot\n", ["Pub", "Prot"]),
+        ("   :hidden-members:\n", ["Pub", "Hid"]),
+        ("   :hidden-members: Hid\n", ["Pub", "Hid"]),
+        ("   :access-list-members:\n", ["Pub", "Listed"]),
+        ("   :access-list-members: A\n", ["Pub", "Listed"]),
+        ("   :access-list-members: ?B\n", ["Pub", "Listed"]),
+        ("   :access-list-members: Z\n", ["Pub"]),
+        ("   :friend-members: B\n", ["Pub", "Listed"]),
+        ("   :undoc-members:\n", ["Pub", "Undoc"]),
+    ],
+    ids=lambda value: value.strip() if isinstance(value, str) else None,
+)
+def test_the_access_rows(make_app, tmp_path, options, shown):
+    rst = f".. mat:autoclass:: C\n   :members:\n{options}"
+    page = build(make_app, tmp_path, {"C.m": ACCESS}, rst)
+    ((_, members),) = page.sections()[0]
+    assert members == [f"mat-C.m.{name}" for name in shown]
+
+
+def test_a_member_that_members_names_is_shown_whatever_its_access(make_app, tmp_path):
+    rst = ".. mat:autoclass:: C\n   :members: Priv, Prot, Hid, Listed\n"
+    page = build(make_app, tmp_path, {"C.m": ACCESS}, rst)
+    assert page.sections() == [
+        [
+            (
+                "Property Summary",
+                [f"mat-C.m.{n}" for n in ("Priv", "Prot", "Hid", "Listed")],
+            )
+        ]
+    ]
+
+
+# --- The members -------------------------------------------------------------
+
+METHODS = classdef(
+    "methods\n"
+    "    function obj = C(obj, a)\n"
+    "        % C Make one.\n"
+    "    end\n"
+    "    function plain(obj, a, b)\n"
+    "        % PLAIN help\n"
+    "    end\n"
+    "    function mine(self)\n"
+    "        % MINE help\n"
+    "    end\n"
+    "    function none()\n"
+    "        % NONE help\n"
+    "    end\n"
+    "    function other(x, obj)\n"
+    "        % OTHER help\n"
+    "    end\n"
+    "end\n"
+    "methods (Static)\n"
+    "    function st(obj, a)\n"
+    "        % ST help\n"
+    "    end\n"
+    "end\n"
+    "methods (Sealed)\n"
+    "    function se(obj)\n"
+    "        % SE help\n"
+    "    end\n"
+    "end\n"
+    "methods (Abstract)\n"
+    "    % AB help\n"
+    "    ab(obj, a)\n"
+    "end",
+    "classdef (Abstract) C",
+)
+
+
+def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
+    page = build(
+        make_app, tmp_path, {"C.m": METHODS}, ".. mat:autoclass:: C\n   :members:\n"
+    )
+    assert page.signatures() == {
+        "mat-C.m": "abstract class C",
+        "mat-C.m.C": "C(obj, a)",
+        "mat-C.m.plain": "plain(a, b)",
+        "mat-C.m.mine": "mine()",
+        "mat-C.m.none": "none()",
+        "mat-C.m.other": "other(x, obj)",
+        "mat-C.m.st": "static st(obj, a)",
+        "mat-C.m.se": "sealed se()",
+        "mat-C.m.ab": "abstract ab(a)",
+    }
+
+
+@pytest.mark.parametrize(
+    ("directive", "kind", "text"),
+    [
+        ("automethod:: C.plain", "method", "C.plain(a, b)"),
+        ("automethod:: C.st", "staticmethod", "static C.st(obj, a)"),
+        ("automethod:: C.m.ab", "method", "abstract C.ab(a)"),
+        # In the content of its class, a member's key alone names it.
+        ("autoclass:: C\n\n   .. mat:automethod:: plain", "method", "plain(a, b)"),
+        ("class:: C\n\n   .. mat:automethod:: st", "staticmethod", "static st(obj, a)"),
+        # A key that is no member of the class is looked up as anywhere else.
+        ("class:: C\n\n   .. mat:automethod:: C.plain", "method", "plain(a, b)"),
+        ("class:: Nofile\n\n   .. mat:automethod:: C.se", "method", "sealed se()"),
+    ],
+)
+def test_the_auto_directive_of_a_method(make_app, tmp_path, directive, kind, text):
+    page = build(make_app, tmp_path, {"C.m": METHODS}, f".. mat:{directive}\n")
+    *_, desc = page.tree.findall(addnodes.desc)
+    assert desc["desctype"] == kind
+    assert list(page.signatures().values())[-1] == text
+    assert page.warnings == ""
+
+
+PROPERTIES = classdef(
+    "properties\n"
+    "    % P help\n"
+    "    P (1,:) double {mustBeNumeric, mustBePositive} = [1, 2]\n"
+    "    % Q help\n"
+    "    Q = {1, ...\n"
+    "         2, ...\n"
+    "         3}\n"
+    "    % R help\n"
+    "    R char\n"
+    "    % S help\n"
+    "    S\n"
+    "end\n"
+    "properties (Abstract, Dependent)\n"
+    "    % AD help\n"
+    "    AD\n"
+    "end\n"
+    "properties (Constant)\n"
+    "    % K help\n"
+    "    K = 3\n"
+    "end\n"
+    "properties (SetAccess = private)\n"
+    "    % RO help\n"
+    "    RO\n"
+    "end\n"
+    "enumeration\n"
+    "    Red (1, 0, 0)\n"
+    "    Plain\n"
+    "end"
+)
+
+
+@pytest.mark.parametrize(
+    ("conf", "expected"),
+    [
+        (
+            "",
+            {
+                "P": "P (1,:) double {mustBeNumeric,mustBePositive} = [1, 2]",
+                "Q": "Q = {1, ... 3}",
+                "R": "R char",
+                "S": "S",
+                "AD": "abstract dependent AD",
+                "K": "constant K = 3",
+                "RO": "read-only RO",
+                "Red": "Red (1, 0, 0)",
+                "Plain": "Plain",
+            },
+        ),
+        (
+            "matlab_show_property_default_value = False\n",
+            {
+                "P": "P (1,:) double {mustBeNumeric,mustBePositive}",
+                "Q": "Q",
+                "R": "R char",
+                "S": "S",
+                "AD": "abstract dependent AD",
+                "K": "constant K",
+                "RO": "read-only RO",
+                "Red": "Red",
+                "Plain": "Plain",
+            },
+        ),
+        (
+            "matlab_show_property_specs = False\n",
+            {
+                "P": "P = [1, 2]",
+                "Q": "Q = {1, ... 3}",
+                "R": "R",
+                "S": "S",
+                "AD": "abstract dependent AD",
+                "K": "constant K = 3",
+                "RO": "read-only RO",
+                "Red": "Red (1, 0, 0)",
+                "Plain": "Plain",
+            },
+        ),
+        (
+            "autodoc_default_options = {'annotation': 'given'}\n",
+            {
+                "P": "P = given",
+                "Q": "Q = given",
+                "R": "R = given",
+                "S": "S = given",
+                "AD": "abstract dependent AD = given",
+                "K": "constant K = given",
+                "RO": "read-only RO = given",
+                "Red": "Red = given",
+                "Plain": "Plain = given",
+            },
+        ),
+        (
+            "autodoc_default_options = {'annotation': True}\n",
+            {
+                "P": "P",
+                "Q": "Q",
+                "R": "R",
+                "S": "S",
+                "AD": "abstract dependent AD",
+                "K": "constant K",
+                "RO": "read-only RO",
+                "Red": "Red",
+                "Plain": "Plain",
+            },
+        ),
+    ],
+    ids=["default", "no-default-value", "no-specs", "annotation", "annotation-empty"],
+)
+def test_the_flags_and_annotations_of_properties(make_app, tmp_path, conf, expected):
+    rst = ".. mat:autoclass:: C\n   :members:\n   :undoc-members:\n"
+    page = build(make_app, tmp_path, {"C.m": PROPERTIES}, rst, conf)
+    found = page.signatures()
+    assert {key: found[f"mat-C.m.{key}"] for key in expected} == expected
+
+
+@pytest.mark.parametrize(
+    ("directive", "text"),
+    [
+        ("autoattribute:: C.P\n   :annotation: written", "C.P = written"),
+        ("autoattribute:: C.P\n   :annotation:", "C.P"),
+        ("autoenum:: C.Red\n   :annotation: x", "C.Red = x"),
+        ("autoenum:: C.P", "C.P (1,:) double {mustBeNumeric,mustBePositive} = [1, 2]"),
+        ("autoattribute:: C.Red", "C.Red (1, 0, 0)"),
+        ("autoclass:: C\n\n   .. mat:autoenum:: Red\n      :annotation: x", "Red = x"),
+    ],
+)
+def test_the_auto_directives_of_an_attribute(make_app, tmp_path, directive, text):
+    page = build(make_app, tmp_path, {"C.m": PROPERTIES}, f".. mat:{directive}\n")
+    *_, desc = page.tree.findall(addnodes.desc)
+    assert desc["desctype"] == "attribute"
+    assert list(page.signatures().values())[-1] == text
+    assert page.warnings == ""
+
+
+@pytest.mark.parametrize(
+    ("attributes", "read_only"),
+    [
+        ("", False),
+        ("SetAccess = private", True),
+        ("SetAccess = 'protected'", True),
+        ('SetAccess = "private"', True),
+        ("SetAccess = public", False),
+        ("SetAccess = private, GetAccess = private", False),
+        ("Access = private", False),
+        ("Access = private, SetAccess = private", False),
+        ("Access = protected, SetAccess = private", True),
+        ("GetAccess = protected, SetAccess = private", True),
+        ("SetAccess = private, Constant", False),
+        ("SetAccess = {?A}", True),
+        ("SetAccess = {?A}, GetAccess = {?A}", False),
+        ("SetAccess = immutable", True),
+    ],
+)
+def test_the_read_only_rows(make_app, tmp_path, attributes, read_only):
+    head = f"properties ({attributes})" if attributes else "properties"
+    files = {"C.m": classdef(f"{head}\n    % P help\n    P\nend")}
+    rst = ".. mat:autoattribute:: C.P\n"
+    page = build(make_app, tmp_path, files, rst)
+    assert ("read-only" in page.signatures()["mat-C.m.P"]) is read_only
+
+
+def test_an_event(make_app, tmp_path):
+    files = {
+        "C.m": classdef(
+            "events\n    % E help\n    E\nend\n"
+            "events (ListenAccess = private)\n    % F help\n    F\nend"
+        )
+    }
+    rst = ".. mat:autoclass:: C\n   :members:\n\n.. mat:autoevent:: C.F\n"
+    page = build(make_app, tmp_path, files, rst)
+    assert page.sections() == [[("Event Summary", ["mat-C.m.E"])]]
+    assert page.signatures()["mat-C.m.F"] == "C.F"
+    assert "F help" in page.text()
+
+
+@pytest.mark.parametrize(
+    "rst",
+    [
+        ".. mat:automethod:: C.P\n",
+        ".. mat:class:: C\n   :no-index:\n\n   .. mat:automethod:: P\n",
+    ],
+    ids=["by-name", "key-in-its-class"],
+)
+def test_a_member_directive_given_a_member_of_another_type(make_app, tmp_path, rst):
+    page = build(make_app, tmp_path, {"C.m": ZOO}, rst)
+    assert [key for key in page.signatures() if key.startswith("mat-")] == []
+    assert (
+        "mat:automethod cannot document C.m.P, whose object type is attribute, not "
+        "method or static method [mat.directive]"
+    ) in page.warnings
+
+
+def test_a_method_file_has_its_own_lines(make_app, tmp_path):
+    files = {
+        "@C/C.m": "classdef C\n% C help\nmethods (Sealed)\n    m1(obj)\nend\nend\n",
+        "@C/m1.m": "function m1(obj, a)\n% M1 help\n%\n% An `unclosed role.\nend\n",
+    }
+    page = build(make_app, tmp_path, files, ".. mat:autoclass:: C\n   :members:\n")
+    assert page.signatures()["mat-@C/C.m.m1"] == "sealed m1(a)"
+    method_file = (tmp_path / "src" / "@C" / "m1.m").as_posix()
+    assert f"{method_file}:docstring of @C/C.m.m1:4:" in page.warnings
+
+
+# --- Inherited members -------------------------------------------------------
+
+FAMILY = {
+    "Sub.m": classdef(
+        "methods\n    function own(obj)\n        % OWN help\n    end\nend",
+        "classdef Sub < Base",
+        "% SUB A class.",
+    ),
+    "Base.m": classdef(
+        "properties\n    % BP help\n    BP\nend\n"
+        "methods\n"
+        "    function obj = Base()\n        % BASE Make one.\n    end\n"
+        "    function from_base(obj)\n"
+        "        % FROM_BASE help, see `unclosed.\n"
+        "    end\n"
+        "end",
+        "classdef Base < Top",
+        "% BASE A class.",
+    ),
+    "Top.m": classdef(
+        "methods\n    function from_top(obj)\n        % FROM_TOP help\n    end\nend",
+        "classdef Top < handle",
+        "% TOP A class.",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("option", "sections"),
+    [
+        (
+            "",
+            [
+                ("Property Summary", ["mat-Sub.m.BP"]),
+                (
+                    "Method Summary",
+                    ["mat-Sub.m.own", "mat-Sub.m.from_base", "mat-Sub.m.from_top"],
+                ),
+            ],
+        ),
+        (
+            " Top",
+            [
+                ("Property Summary", ["mat-Sub.m.BP"]),
+                ("Method Summary", ["mat-Sub.m.own", "mat-Sub.m.from_base"]),
+            ],
+        ),
+        (" Base", [("Method Summary", ["mat-Sub.m.own"])]),
+    ],
+    ids=["all", "stop-at-top", "stop-at-base"],
+)
+def test_inherited_members(make_app, tmp_path, option, sections):
+    rst = f".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:{option}\n"
+    conf = "matlab_inherited_members = True\nautodoc_member_order = 'bysource'\n"
+    page = build(make_app, tmp_path, FAMILY, rst, conf)
+    assert page.sections() == [sections]
+
+
+def test_an_inherited_member_is_described_under_the_class(make_app, tmp_path):
+    rst = ".. mat:autoclass:: Sub\n   :members: from_base\n   :inherited-members:\n"
+    page = build(make_app, tmp_path, FAMILY, rst, "matlab_inherited_members = True\n")
+    assert "Inherited from Base. FROM_BASE help" in page.text()
+    pending = [
+        node["reftarget"]
+        for node in page.app.env.get_doctree("index").findall(addnodes.pending_xref)
+    ]
+    assert pending == ["Base.m"]
+    base_file = (tmp_path / "src" / "Base.m").as_posix()
+    # The help text keeps the source and lines of the base class's file.
+    assert f"{base_file}:docstring of Base.m.from_base:" in page.warnings
+
+
+@pytest.mark.parametrize(
+    ("changed", "read"),
+    [
+        ("Sub.m", ["index"]),
+        ("Base.m", ["index"]),
+        ("Top.m", ["index"]),
+        ("@Fold/act.m", ["index"]),
+        ("Lone.m", []),
+    ],
+)
+def test_the_page_is_read_again_when_a_file_it_shows_changes(
+    make_app, tmp_path, changed, read
+):
+    files = {
+        **FAMILY,
+        "@Fold/Fold.m": classdef("", "classdef Fold", "% FOLD A class folder."),
+        "@Fold/act.m": "function act(obj)\n% ACT help\nend\n",
+        "Lone.m": classdef("", "classdef Lone", "% LONE is not shown."),
+    }
+    rst = (
+        ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n\n"
+        ".. mat:autoclass:: Fold\n   :members:\n"
+    )
+    page = build(make_app, tmp_path, files, rst, "matlab_inherited_members = True\n")
+    assert "ACT help" in page.text()
+    page.app.cleanup()
+    path = tmp_path / "src" / changed
+    path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    again = make_app("html", srcdir=tmp_path)
+    found: list[str] = []
+    again.connect("env-before-read-docs", lambda _a, _e, names: found.extend(names))
+    again.build()
+    assert found == read
+
+
+def test_inherited_members_without_the_setting(make_app, tmp_path):
+    rst = ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n"
+    page = build(make_app, tmp_path, FAMILY, rst)
+    assert page.sections() == [[("Method Summary", ["mat-Sub.m.own"])]]
+    assert "[mat.directive]" in page.warnings
+
+
+@pytest.mark.parametrize(
+    ("conf", "warned"),
+    [
+        ("autodoc_default_options = {'inherited-members': True}\n", True),
+        ("autodoc_default_options = {'inherited-members': 'Top'}\n", True),
+        ("autodoc_default_options = {'inherited-members': False}\n", False),
+        (
+            "autodoc_default_options = {'inherited-members': True}\n"
+            "matlab_inherited_members = True\n",
+            False,
+        ),
+        ("", False),
+    ],
+)
+def test_the_default_of_inherited_members_warns_once(make_app, tmp_path, conf, warned):
+    rst = (
+        ".. mat:autoclass:: Sub\n   :members:\n\n"
+        ".. mat:autoclass:: Base\n   :members:\n"
+    )
+    page = build(make_app, tmp_path, FAMILY, rst, conf)
+    lines = [line for line in page.warnings.splitlines() if "mat.directive" in line]
+    expected = (
+        "WARNING: [sphinxcontrib-matlabdomain] autodoc_default_options sets "
+        "inherited-members, which needs matlab_inherited_members = True in conf.py; "
+        "the inherited members are left out [mat.directive]"
+    )
+    assert lines == ([expected] if warned else [])

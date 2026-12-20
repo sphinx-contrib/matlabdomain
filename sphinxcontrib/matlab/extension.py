@@ -18,6 +18,7 @@ from sphinx.application import Sphinx
 from sphinx.errors import ExtensionError
 
 from sphinxcontrib.matlab import (
+    class_documenters,
     config,
     documenters,
     domain,
@@ -40,7 +41,7 @@ def pages() -> tuple[Pages, ...]:
     tuple of Pages
         A new value on every call.
     """
-    return (documenters.PAGES,)
+    return (documenters.PAGES, class_documenters.PAGES)
 
 
 def setup(app: Sphinx) -> dict[str, object]:
@@ -124,6 +125,15 @@ def _checked(
                 )
             brought[name] = documenter
             found[name] = directive
+    for object_type in object_types:
+        object_class = object_type.object_class
+        if object_class is not None and object_class not in renders:
+            raise ExtensionError(
+                f"{_PREFIX}the object type '{object_type.name}' of "
+                f"{_owner(file_types, object_type.name)} has the object class "
+                f"{object_class.__name__}, which no documenter renders; add its "
+                "page part."
+            )
     return found
 
 

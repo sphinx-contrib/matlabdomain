@@ -143,6 +143,9 @@ class Subject:
 
 
 def load(env: BuildEnvironment, reference: PathReference) -> Loaded: ...
+def read_help_signature(
+    help: Help, name: str
+) -> tuple[str | None, str | None, Help] | None: ...
 def find_object(
     directive: SphinxDirective, name: str, auto: Auto
 ) -> Subject | None: ...
@@ -151,18 +154,20 @@ def find_object(
 - `Subject`: what one documenter documents. `reference` is the **path reference** of the object where it is defined: a file's, or a member's. `object` is the parsed object. `record` is the index record of the file its lines are in: for a method with `Method.file`, that method file. `owner` is the reference of the object it is a member of; `None` for what a file defines. `described` is the reference it is described under when that is not `reference`: an inherited member is described under the class that inherits it.
 - `names`: the texts that name it in `:members:`, `:exclude-members:` and the access options. A member has one, its key. A file has two: its name without the extension, then its name. `names[0]` is the name `autodoc-skip-member` gets and the name it is sorted by.
 - `load`: `objects.get(reference)` of `domain.of(env)`, and for each of `Loaded.files` one `records.note_rendered(env.docname, file, index.stamp(file), warnings)` with the warnings of `Loaded.warnings` whose `path` is that file. Every documenter reads a file through it, so every file whose parsed content a page uses is noted. The warnings are not reported here; the build reports them once (`page_records.parse_warnings`).
+- `read_help_signature`: the rule of "The signature" below, step 2, on one help text: the arguments (`None` for a line with the name alone), the text after `->`, and the help text without that line and the blank lines after it; `None` when the first line is no signature of `name`. `class_documenters` reads a constructor's with it.
 - `find_object`: the object an auto directive's argument names, or `None` after a warning. `name` is the argument without a signature.
 
 `find_object` looks the name up as a role does, but finds only the object types the directive accepts. So two files of one MATLAB name and two object types are each found by the directive of their own type, and a core documenter finds a name among the object types of the core's object classes, a file type's documenter among its own. In order:
 
-1. It calls `records.note_lookup(env.docname)`, then `resolution.resolve` on `index.names(file_types)` with `domain.context(env)`, in which `accepts` is the set `auto.accepts`.
-2. `Found` of a file: `load`, and the `Subject` of the object the file defines.
-3. `Found` with a member key: `load` of the file, then `objects.member` of `entry.reference.with_member(key, entry.member_separator)`. No such member gives the warning of step 5. A member whose object type is not in `auto.accepts` gives the `mat.directive` warning of step 6. The member's `Subject` has the file as `owner`.
-4. `Ambiguous`: one `mat.ambiguous` warning with the text of `resolution.advice`; nothing is documented.
-5. `NotFound` without `other`, or with an `other` that is `Ambiguous`: `mat.not_found`; nothing is documented. A name that `domain.split_signature` cannot read, such as `f(x` with its `(` unclosed, or whose name (read with `naming.read_quoted` when quoted) `naming.written_reference` refuses from the current folder, such as `a//b`, warns `mat.directive` with `domain.NO_PATH` in its place, as a directive written by hand does.
-6. `NotFound` whose `other` is found (the name finds an object of another type, or a file without a classification):
-   - one file without a classification (its record has no object type) and no member key: `load`, which notes the file, and a `Subject` with the object `empty()` of `auto.writes`, or of `auto.accepts[0]` without one. The file is documented without content, as the directive's own type (CH-FAULT-06). A directive whose type is a member type gives the warning of step 5 instead.
-   - an `other` with a member key: as step 3. The member is documented when its type is accepted; a member the file does not have gives the warning of step 5, and one of another type the `mat.directive` warning.
+1. It calls `records.note_lookup(env.docname)`. In the content of a class (`domain.context(env)` has a `current_class` whose row in `index.names(file_types)` has a member separator), a `name` that is a member key (`naming.is_member_key`) is first looked for among that class's members: `load` of the class file, then `objects.member` of `current_class.with_member(name, separator)`. A member found there is step 4's; a key the class does not have goes on. The project's table has no rows of members, so `resolve` alone does not find a key.
+2. Then `resolution.resolve` on `index.names(file_types)` with `domain.context(env)`, in which `accepts` is the set `auto.accepts`.
+3. `Found` of a file: `load`, and the `Subject` of the object the file defines.
+4. `Found` with a member key: `load` of the file, then `objects.member` of `entry.reference.with_member(key, entry.member_separator)`. No such member gives the warning of step 6. A member whose object type is not in `auto.accepts` gives the `mat.directive` warning of step 7. The member's `Subject` has the file as `owner`.
+5. `Ambiguous`: one `mat.ambiguous` warning with the text of `resolution.advice`; nothing is documented.
+6. `NotFound` without `other`, or with an `other` that is `Ambiguous`: `mat.not_found`; nothing is documented. A name that `domain.split_signature` cannot read, such as `f(x` with its `(` unclosed, or whose name (read with `naming.read_quoted` when quoted) `naming.written_reference` refuses from the current folder, such as `a//b`, warns `mat.directive` with `domain.NO_PATH` in its place, as a directive written by hand does.
+7. `NotFound` whose `other` is found (the name finds an object of another type, or a file without a classification):
+   - one file without a classification (its record has no object type) and no member key: `load`, which notes the file, and a `Subject` with the object `empty()` of `auto.writes`, or of `auto.accepts[0]` without one. The file is documented without content, as the directive's own type (CH-FAULT-06). A directive whose type is a member type gives the warning of step 6 instead.
+   - an `other` with a member key: as step 4. The member is documented when its type is accepted; a member the file does not have gives the warning of step 6, and one of another type the `mat.directive` warning.
    - any other `other`: `mat.directive`, "cannot document"; nothing is documented (FT1-R8, FT1-R9).
 
 ### Writing one object

@@ -237,6 +237,12 @@ GADGET_PAGES = toy_pages.PAGES
 @pytest.mark.parametrize(
     ("file_types", "parts", "message"),
     [
+        (
+            None,
+            (),
+            "the object type 'gadget' of Toy has the object class Gadget, which no "
+            "documenter renders; add its page part.",
+        ),
         (None, (Pages((_NoClass,)),), "_NoClass has no object class."),
         (
             None,
