@@ -674,17 +674,7 @@ def broken_contracts(folder: Path) -> list[str]:
             PAGE_MODULE, layer(13)[0], [LAYERS_CONTRACT], id="page-module-layer-13"
         ),
         pytest.param(
-            layer(14)[0],
-            PAGE_MODULE,
-            [COMMANDS_CONTRACT],
-            id="command-page-module",
-            marks=pytest.mark.xfail(
-                COMMANDS_CONTRACT
-                not in {c["name"] for c in importlinter_options()["contracts"]},
-                raises=AssertionError,
-                reason=f'"{COMMANDS_CONTRACT}" arrives with command (PR 13)',
-                strict=True,
-            ),
+            layer(14)[0], PAGE_MODULE, [COMMANDS_CONTRACT], id="command-page-module"
         ),
     ],
 )
@@ -693,8 +683,7 @@ def test_the_contract_lets_a_page_module_import_its_own_file_type(
 ):
     # Finding 1 of the agent review of #380. The page module imports its own
     # file type in every case; each case adds one import, which breaks one
-    # contract or none. Once the commands contract is in pyproject.toml, the
-    # last case passes and its xfail mark must go.
+    # contract or none.
     write_copy(tmp_path, [(PAGE_MODULE, OWN_FILE_TYPE), (importer, imported)])
     assert broken_contracts(tmp_path) == broken
 

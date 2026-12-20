@@ -131,38 +131,14 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 
 **What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 10. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
 
-- The "project model" contract's `source_modules` gains each of its modules with that module: `apidoc.pages`, `api_check.rules`, `quickstart.detect`, `quickstart.report`.
-- With `command` (PR 13), the commands contract, whose two lists grow with their modules.
+- The "project model" contract's `source_modules` gains each of its modules with that module: `api_check.rules`, `quickstart.detect`, `quickstart.report`.
+- The commands contract, which arrived with `command` (PR 13), gains `cli`, `quickstart` and `skills` in `source_modules`, and `api_check.builder` in `forbidden_modules`, each with its module.
 - With `apidoc.command` (PR 14), `api_check.builder` (PR 16) and `quickstart.command` (PR 19), the order inside each package.
 - With `quickstart.write` (PR 18), the `subprocess` contract gains `ignored_imports`.
 
 ```toml
 # subprocess contract, PR 18
 ignored_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
-
-# PR 13, each list with its modules
-[[tool.importlinter.contracts]]
-forbidden_modules = [
-    "sphinxcontrib.matlab.extension",
-    "sphinxcontrib.matlab.domain",
-    "sphinxcontrib.matlab.embedded",
-    "sphinxcontrib.matlab.documenters",
-    "sphinxcontrib.matlab.sidecars",
-    "sphinxcontrib.matlab.class_documenters",
-    "sphinxcontrib.matlab.folder_documenters",
-    "sphinxcontrib.matlab.external",
-    "sphinxcontrib.matlab.html_output",
-    "sphinxcontrib.matlab.api_check.builder"
-]
-name = "The commands import no page code"
-source_modules = [
-    "sphinxcontrib.matlab.cli",
-    "sphinxcontrib.matlab.command",
-    "sphinxcontrib.matlab.apidoc",
-    "sphinxcontrib.matlab.quickstart",
-    "sphinxcontrib.matlab.skills"
-]
-type = "forbidden"
 
 # PR 16
 [[tool.importlinter.contracts]]
