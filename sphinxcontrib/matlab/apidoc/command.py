@@ -11,6 +11,7 @@ import argparse
 import os
 import sys
 import time
+import traceback
 import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -74,13 +75,68 @@ def _heading(text: object, level: int = 1) -> str:
     return f"{text}\n{_RULES[level - 1] * width}"
 
 
+class _TemplateFailed(jinja2.TemplateError):
+    """A template that cannot be loaded, compiled or rendered.
+
+    Attributes
+    ----------
+    filename : str or None
+        The template file that failed, when it is known.
+    lineno : int or None
+        The line in that file, when it is known.
+    """
+
+    def __init__(
+        self, message: str, filename: str | None = None, lineno: int | None = None
+    ) -> None:
+        super().__init__(message)
+        self.filename = filename
+        self.lineno = lineno
+
+
+class _Loader(jinja2.FileSystemLoader):
+    """The loader of the folders; it names the file that is not UTF-8."""
+
+    def get_source(self, environment, template):  # type: ignore[no-untyped-def]
+        try:
+            return super().get_source(environment, template)
+        except UnicodeDecodeError as error:
+            pieces = jinja2.loaders.split_template_path(template)
+            found = next(
+                os.path.join(folder, *pieces)
+                for folder in self.searchpath
+                if os.path.isfile(os.path.join(folder, *pieces))
+            )
+            raise _TemplateFailed(f"UnicodeDecodeError: {error}", found) from error
+
+
 def _environment(templatedir: Path | None) -> jinja2.Environment:
     """Return the environment: the project's templates first, then the defaults."""
     folders = [TEMPLATES] if templatedir is None else [templatedir, TEMPLATES]
-    environment = jinja2.Environment(loader=jinja2.FileSystemLoader(folders))
+    environment = jinja2.Environment(loader=_Loader(folders))
     environment.filters["e"] = environment.filters["escape"] = _escape
     environment.filters["heading"] = _heading
     return environment
+
+
+def _failure(error: Exception) -> _TemplateFailed:
+    """Return what to raise for an exception of loading or running a template.
+
+    The file and line are those of the innermost template frame of the
+    traceback, which jinja2 has rewritten to point into the template files.
+    """
+    if isinstance(error, jinja2.TemplateError):
+        message = str(error.message)
+    else:
+        message = f"{type(error).__name__}: {error}"
+    if isinstance(error, jinja2.TemplateSyntaxError) and error.filename:
+        return _TemplateFailed(message, error.filename, error.lineno)
+    frames = [
+        (frame.f_code.co_filename, line)
+        for frame, line in traceback.walk_tb(error.__traceback__)
+        if "__jinja_exception__" in frame.f_globals
+    ]
+    return _TemplateFailed(message, *frames[-1]) if frames else _TemplateFailed(message)
 
 
 def _render(environment: jinja2.Environment, page: Page) -> str:
@@ -88,14 +144,14 @@ def _render(environment: jinja2.Environment, page: Page) -> str:
 
     Whatever loading or running the template raises (a syntax error, a missing
     template, ``{{ 1 / 0 }}``, a file that is not UTF-8) is raised as a
-    ``jinja2.TemplateError``.
+    ``jinja2.TemplateError`` that names the file and line when it knows them.
     """
     try:
         body = environment.get_template(page.template).render(dict(page.context))
-    except jinja2.TemplateError:
+    except _TemplateFailed:
         raise
     except Exception as error:
-        raise jinja2.TemplateError(f"{type(error).__name__}: {error}") from error
+        raise _failure(error) from error
     return f"{API_PAGE_MARKER.text}\n\n{body.strip(chr(10))}\n"
 
 
@@ -388,13 +444,17 @@ def _reason(error: OSError) -> str:
     return error.strerror or str(error)
 
 
-def _template_error(error: jinja2.TemplateError, templatedir: Path) -> str:
-    where = ""
-    if isinstance(error, jinja2.TemplateSyntaxError) and error.filename:
-        where = f"{Path(error.filename).as_posix()}:{error.lineno}: "
-    return (
-        f"matlab_apidoc_templatedir '{templatedir.as_posix()}': {where}{error.message}"
-    )
+def _template_error(error: _TemplateFailed, templatedir: Path | None) -> str:
+    """Return the error line for a template: where it is, and what went wrong."""
+    if error.filename is None:
+        return str(error)
+    file = Path(error.filename)
+    line = "" if error.lineno is None else f":{error.lineno}"
+    if templatedir is not None and file.is_relative_to(templatedir):
+        setting = f"matlab_apidoc_templatedir '{templatedir.as_posix()}'"
+        return f"{setting}: {file.as_posix()}{line}: {error}"
+    name = file.relative_to(TEMPLATES).as_posix()
+    return f"the package's template {name}{line}: {error}"
 
 
 def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") -> int:
@@ -444,8 +504,8 @@ def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") 
                 force=args.force,
                 dry_run=dry_run,
             )
-    except jinja2.TemplateError as error:
-        return fail(prog, _template_error(error, templatedir or TEMPLATES))
+    except _TemplateFailed as error:
+        return fail(prog, _template_error(error, templatedir))
     except OSError as error:
         path = Path(error.filename) if error.filename else output_dir
         return fail(

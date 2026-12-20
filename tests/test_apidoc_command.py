@@ -340,23 +340,45 @@ def test_the_filters_give_what_sphinx_gives(text, level):
         ),
         pytest.param(
             {"root.rst.jinja": '{% extends "none.jinja" %}'},
-            r"matlab_apidoc_templatedir '{t}': 'none.jinja' not found",
+            r"matlab_apidoc_templatedir '{t}': "
+            r"{t}/root.rst.jinja:1: 'none.jinja' not found",
             id="not-found",
         ),
         pytest.param(
-            {"root.rst.jinja": "{{ pages.nothing.more }}"},
-            r"matlab_apidoc_templatedir '{t}': ",
+            {"root.rst.jinja": "a\n{{ pages.nothing.more }}"},
+            r"matlab_apidoc_templatedir '{t}': {t}/root.rst.jinja:2: ",
             id="undefined",
         ),
         pytest.param(
             {"root.rst.jinja": "{{ 1 / 0 }}"},
-            r"matlab_apidoc_templatedir '{t}': ZeroDivisionError: ",
+            r"matlab_apidoc_templatedir '{t}': "
+            r"{t}/root.rst.jinja:1: ZeroDivisionError: ",
             id="runtime-error",
         ),
         pytest.param(
             {"root.rst.jinja": b"\xff\xfe not utf-8"},
-            r"matlab_apidoc_templatedir '{t}': UnicodeDecodeError: ",
+            r"matlab_apidoc_templatedir '{t}': "
+            r"{t}/root.rst.jinja: UnicodeDecodeError: ",
             id="not-utf-8",
+        ),
+        pytest.param(
+            {"root.rst.jinja": "a\n\n{% include 'none.jinja' %}"},
+            r"matlab_apidoc_templatedir '{t}': "
+            r"{t}/root.rst.jinja:3: 'none.jinja' not found",
+            id="include-missing",
+        ),
+        pytest.param(
+            {
+                "root.rst.jinja": "{% include 'part.jinja' %}",
+                "part.jinja": "\n{{ 1 / 0 }}",
+            },
+            r"matlab_apidoc_templatedir '{t}': {t}/part.jinja:2: ZeroDivisionError: ",
+            id="in-an-included-template",
+        ),
+        pytest.param(
+            {"root.rst.jinja": b"{% include 'part.jinja' %}", "part.jinja": b"\xff"},
+            r"matlab_apidoc_templatedir '{t}': {t}/part.jinja: UnicodeDecodeError: ",
+            id="included-not-utf-8",
         ),
     ],
 )
@@ -381,6 +403,27 @@ def test_a_template_that_fails_ends_the_run_before_a_page_is_written(
     )
     assert err.count("\n") == 1
     assert not (docs / "api").exists()
+
+
+def test_a_failing_default_template_is_named_as_the_packages_not_by_the_setting(
+    tmp_path, capsys, monkeypatch
+):
+    defaults = tmp_path / "defaults"
+    make(defaults, dict.fromkeys(sorted(os.listdir(command.TEMPLATES)), "{{ 1 / 0 }}"))
+    monkeypatch.setattr(command, "TEMPLATES", defaults)
+    project(tmp_path)
+    code, out, err = run(capsys, "-c", "docs")
+    assert (code, out) == (EXIT_USAGE, "")
+    assert re.fullmatch(
+        r"scmd apidoc: error: the package's template \w+\.rst\.jinja:1: "
+        r"ZeroDivisionError: [^\n]*\n",
+        err,
+    )
+
+
+def test_a_template_error_that_knows_no_file_is_the_message_alone():
+    error = command._TemplateFailed("x went wrong")
+    assert command._template_error(error, None) == "x went wrong"
 
 
 # --- Writing -----------------------------------------------------------------

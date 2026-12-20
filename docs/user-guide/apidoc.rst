@@ -267,5 +267,11 @@ title of your own:
       {{ docname }}
    {%- endfor %}
 
-A template that cannot be compiled or rendered ends the run before a page is
-written, with the file and the line in the error.
+A template that cannot be loaded, compiled or rendered (a syntax error, an
+undefined name, ``{{ 1 / 0 }}``, an ``include`` of a file that is missing, a
+file that is not UTF-8) ends the run before a page is written, with exit code
+2 and one error line. The line gives the file and the line of the template that
+failed, also when it is a template that another one includes. It starts with
+``matlab_apidoc_templatedir '<folder>'`` when that template is in your folder,
+and with ``the package's template <name>`` when it is one of the five defaults.
+A file that is not UTF-8 has no line.
