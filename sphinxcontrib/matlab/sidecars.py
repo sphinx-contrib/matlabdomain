@@ -307,11 +307,16 @@ def _renderer_class() -> type:
             )
 
         def _render_finalise(self) -> None:
-            """Keep the word count and the heading slugs off the page's own."""
+            """Keep the word count and the heading slugs off the page's own.
+
+            A file rendered twice on the page keeps the slugs of its first
+            rendering, where its links go.
+            """
             self.md_env.pop("wordcount", None)
             kept = cast(dict[Path, Any], self.document.setdefault(_SLUGS, {}))
-            file = Path(self.document["source"])
-            kept.setdefault(file, {}).update(self._heading_slugs)
+            own = kept.setdefault(Path(self.document["source"]), {})
+            for slug, value in self._heading_slugs.items():
+                own.setdefault(slug, value)
             page_slugs = getattr(self.document, _MYST_SLUGS, {})
             self._heading_slugs = {}
             super()._render_finalise()

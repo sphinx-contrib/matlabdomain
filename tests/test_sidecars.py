@@ -553,13 +553,14 @@ def test_merge_slugs_keeps_the_page_s_own():
 
 
 def test_a_fragment_finds_the_heading_of_its_own_sidecar_doc(make_app, tmp_path):
+    # a/guide.md is rendered again last: links go to its first rendering.
     files = {
         "b/guide.md": "# Other guide\n\n## Usage\n",
         "a/to.md": "# To\n\n[go a](guide.md#usage), [go b](../b/guide.md#usage)\n",
     }
     rst = page_of(
         ".. mat:autosidecar:: a/guide.md\n\n.. mat:autosidecar:: b/guide.md\n\n"
-        ".. mat:autosidecar:: a/to.md\n"
+        ".. mat:autosidecar:: a/to.md\n\n.. mat:autosidecar:: a/guide.md\n"
     )
     page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
     go_a, go_b = page.tree.ids["to"].findall(nodes.reference)

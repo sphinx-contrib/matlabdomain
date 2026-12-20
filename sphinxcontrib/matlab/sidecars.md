@@ -90,7 +90,7 @@ The `parse` that `render` passes for a `.md` file renders the lines with MyST's 
 - A warning in an `{eval-rst}` block, in a file such a block includes, and in a file included with MyST's `{include}` names its own file and its own line (LOC-2 and LOC-3, ready). For the `{eval-rst}` block the renderer takes the reporter's line lookup away while the block is parsed, so docutils binds the block's own; myst-parser 5.2 does that itself, the releases before do not. With a myst-parser before 5.2 the line in a file included with `{include}` is one too high, which is MyST's fault (MyST #1165).
 - A link MyST does not know (`[text](other.md)`, `[](../scale.m)`) is given to `embedded.link_node(env, target, path, line)`. A node from there is used, with the link's own text when it has one. With `None`, MyST handles the link as it does on a page, and warns `myst.xref_missing` for a target that does not exist.
 - The word count that MyST keeps for a page is not stored for the sidecar doc.
-- The heading slugs of the file are not stored as the page's. They are kept on the page's document, by the path of the file, for `merge_slugs`.
+- The heading slugs of the file are not stored as the page's. They are kept on the page's document, by the path of the file, for `merge_slugs`. A file rendered twice on a page keeps the slugs of its first rendering, where its links go.
 
 MyST roles and directives work as on a Markdown page (`` {mat:func}`demo.run` ``, `{eval-rst}`). The host page may be reST or Markdown.
 
