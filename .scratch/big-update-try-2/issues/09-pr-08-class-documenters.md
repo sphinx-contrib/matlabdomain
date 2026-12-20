@@ -78,3 +78,9 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-20: work is on the branch `1.0-pr-08-class-documenters`, stacked on `1.0-pr-07-html-output` (PR 7, #389, whose first round of the agent review was running with no thread yet). [lessons.md](../loop/lessons.md) gets no line from it.
+- Moved out of `class_documenters.md` by its rewrite for readers, verbatim (history of `big-update` and of the signed-off outline):
+  - "On `big-update` a signature in the constructor's help text was shown also with `matlab_class_signature` off; here the setting decides alone, as its description says."
+  - "`big-update` has the same two names with the same reach." (of `mat:autoattribute` and `mat:autoenum`)
+  - "The signed-off outline's `AutoClass` and member directives are the classes `documenters.auto_directives` makes; the three directive classes here are the hand-written directives with their flags."
+  - "on `big-update` `:exclude-members:` could leave a title over nothing."
+  - "`big-update` shortened only a default written without `...`."
