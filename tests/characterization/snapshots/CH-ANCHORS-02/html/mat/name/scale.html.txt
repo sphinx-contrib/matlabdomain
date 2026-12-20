@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<!-- sphinxcontrib-matlabdomain stable address -->
+<html><head><meta charset="utf-8">
+<title>scale</title>
+<meta http-equiv="refresh" content="0; url=../../index.html#mat-tools/scale.m">
+<script>location.replace("../../index.html#mat-tools/scale.m")</script>
+</head><body><p><a href="../../index.html#mat-tools/scale.m">scale</a></p></body></html>

@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<!-- sphinxcontrib-matlabdomain stable address -->
+<html><head><meta charset="utf-8">
+<title>Box.open</title>
+<meta http-equiv="refresh" content="0; url=../../../names.html#mat-@Box/Box.m.open">
+<script>location.replace("../../../names.html#mat-@Box/Box.m.open")</script>
+</head><body><p><a href="../../../names.html#mat-@Box/Box.m.open">Box.open</a></p></body></html>

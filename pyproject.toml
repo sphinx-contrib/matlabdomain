@@ -15,7 +15,8 @@ dev = [
 # group includes this group.
 docs = [
     "furo>=2024.8.6",
-    "myst-parser>=4",
+    # The cap of the markdown extra: the tests run what users can install.
+    "myst-parser>=4,<6",
     "sphinxcontrib-mermaid>=1.0"
 ]
 # The oldest-dependency tox environment resolves each direct dependency to
@@ -63,6 +64,13 @@ name = "sphinxcontrib-matlabdomain"
 readme = "README.rst"
 requires-python = ">=3.11"
 
+[project.optional-dependencies]
+markdown = [
+    # Sidecar docs in Markdown. sidecars subclasses myst-parser's
+    # SphinxRenderer: try each release before moving the cap.
+    "myst-parser>=4,<6"
+]
+
 [project.urls]
 Download = "http://pypi.python.org/pypi/sphinxcontrib-matlabdomain"
 Homepage = "https://github.com/sphinx-contrib/matlabdomain"
@@ -70,8 +78,10 @@ Homepage = "https://github.com/sphinx-contrib/matlabdomain"
 [tool.codespell]
 builtin = "clear,rare"
 # Test file names that are not ASCII, and their escaped forms in addresses
-# and in Python strings; a byte written as @ until the test swaps it.
-ignore-regex = "caf~C3~A9|caf\\\\+|caf@|(données|donn~C3~A9es)(/[a-z]+)?"
+# and in Python strings; a byte written as @ until the test swaps it. The
+# French function of the anchors fixture, also in capitals in its help. The
+# ignored words hold "donn", the start of données as JSON writes it.
+ignore-regex = "caf~C3~A9|caf\\\\+|caf@|(données|donn~C3~A9es)(/[a-z]+)?|(?i:fonction)"
 ignore-words = ".github/codespell_ignore_words.txt"
 skip = "./.git"
 
@@ -123,7 +133,7 @@ layers = [
     "(command)",
     "folder_documenters | (external) | html_output",
     "class_documenters | (filetype_pages)",
-    "(documenters) | (sidecars)",
+    "(documenters) | sidecars",
     "embedded",
     "domain",
     "page_records | help_text | config",

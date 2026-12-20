@@ -4,8 +4,8 @@ Auto directives
 .. note::
 
    This is a pre-release. The auto directives of functions, scripts, plain
-   files, classes and their members, folders and namespaces work; the
-   sidecar docs arrive in a later part of 1.0.
+   files, classes and their members, folders and namespaces work;
+   :doc:`sidecars` have a directive of their own.
 
 An auto directive documents a file from its code: it reads the file's
 signature and its :doc:`help-text`, and writes the description that
@@ -323,7 +323,7 @@ The member options written at the listing reach every file it lists:
 options, ``:inherited-members:``, ``:show-inheritance:`` and ``:no-index:``
 reach a class in the listing as if written at its ``mat:autoclass``, and
 the class always shows its members. A sidecar doc is not listed; see
-:doc:`help-text`.
+:doc:`sidecars`.
 
 Other extensions
 ----------------

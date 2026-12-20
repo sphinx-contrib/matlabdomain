@@ -66,8 +66,8 @@ These values say which files are the project and how they are read.
    ``".md"``, ``".rst"`` or both. ``[]``: the project has none. They follow
    the include and exclude patterns. Setting it needs
    :confval:`matlab_src_code_project_root`, and the project root must not
-   be the Sphinx source folder. The build finds sidecar docs; no page shows
-   them yet.
+   be the Sphinx source folder. ``".md"`` needs ``myst_parser`` in
+   ``extensions``. See :doc:`/user-guide/sidecars`.
 
 .. confval:: matlab_src_encoding
    :type: ``str`` or ``None``

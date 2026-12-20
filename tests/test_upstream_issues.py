@@ -132,6 +132,26 @@ def test_issue_54_enumerations_are_documented(make_app, tmp_path):
     assert "Red ¶ the red one" in text
 
 
+def test_issue_147_reading_and_writing_in_parallel_is_safe(make_app, tmp_path):
+    # #147: parallel_read_safe was False, so Sphinx read every page serially.
+    # CH-INCR-06 compares a -j 2 build with a serial one, also after an edit.
+    files = {"a.m": "function a\n% A First.\nend\n", "b.m": "function b\nend\n"}
+    pages = {"one.rst": "One\n===\n\n.. mat:autofunction:: a\n"}
+    rst = ".. toctree::\n\n   one\n\n:mat:func:`a`\n"
+    source = tmp_path
+    every = {**files, **pages, "conf.py": CONF, "index.rst": "T\n=\n\n" + rst}
+    for path, content in every.items():
+        (source / path).parent.mkdir(parents=True, exist_ok=True)
+        (source / path).write_text(content, encoding="utf-8")
+    app = make_app("html", srcdir=source, parallel=2)
+    app.build()
+    assert app.extensions["sphinxcontrib.matlab"].parallel_read_safe is True
+    assert app.extensions["sphinxcontrib.matlab"].parallel_write_safe is True
+    assert app.warning.getvalue() == ""
+    page = (app.outdir / "index.html").read_text(encoding="utf-8")
+    assert links(page) == ["one.html#mat-a.m"]
+
+
 def test_issue_180_and_pr_346_inherited_members(make_app, tmp_path):
     # #180 and PR #346: :inherited-members: of mat:autoclass. With
     # matlab_inherited_members, the members a class inherits from the classes
@@ -385,6 +405,29 @@ def test_issue_281_attributes_with_texts_and_cells_do_not_hang(tmp_path):
     page = (tmp_path / "docs" / "_build" / "index.html").read_text(encoding="utf-8")
     assert "testA help" in page
     assert "testB help" in page
+
+
+def test_issue_282_only_the_pages_of_a_changed_file_are_read_again(make_app, tmp_path):
+    # #282: the project index and the page records are kept with Sphinx's
+    # environment, so a build after an edit reads only the pages that used
+    # the file; CH-INCR-01 to 05 show the rest.
+    files = {
+        "a.m": "function a\n% A First.\nend\n",
+        "b.m": "function b\n% B Second.\nend\n",
+        "one.rst": "One\n===\n\n.. mat:autofunction:: a\n",
+        "two.rst": "Two\n===\n\n.. mat:autofunction:: b\n",
+    }
+    build(make_app, tmp_path, files, ".. toctree::\n\n   one\n   two\n")
+    (tmp_path / "a.m").write_text(
+        "function a\n% A First, with more help.\nend\n", encoding="utf-8"
+    )
+    app = make_app("html", srcdir=tmp_path)
+    read: list[str] = []
+    app.connect("source-read", lambda _app, name, _source: read.append(name))
+    app.build()
+    assert read == ["one"]
+    page = (app.outdir / "one.html").read_text(encoding="utf-8")
+    assert "with more help" in page
 
 
 def test_issue_299_private_method_in_a_separate_file_is_left_out(make_app, tmp_path):

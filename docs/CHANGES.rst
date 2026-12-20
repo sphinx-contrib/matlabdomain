@@ -7,7 +7,10 @@ Release notes
 1.0 is built anew as a series of pull requests; until the series is merged,
 the extension documents what pages describe with directives written by
 hand, and functions, scripts, plain files, classes with their members,
-folders and namespaces, with their auto directives. An
+folders and namespaces, with their auto directives, and renders sidecar
+docs, reST and Markdown files beside the code (:doc:`user-guide/sidecars`).
+Markdown sidecar docs need the ``markdown`` extra, which installs
+myst-parser. An
 HTML build gives every documented object a stable address and every MATLAB
 name of several objects a chooser page
 (:doc:`user-guide/stable-addresses`). Breaking changes:

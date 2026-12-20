@@ -54,8 +54,12 @@ PROJECT: dict[str, str | bytes] = {
     "tools/many.rst": "".join(f"`d{i} <data.csv>`_\n" for i in range(15)),
     "tools/links.rst": (
         "`The guide <guide.md>`_, `<f.m>`_, `data <data.csv>`_, "
-        "`gone <gone.txt>`_, `web <https://example.org>`_.\n"
+        "`gone <gone.txt>`_, `web <https://example.org>`_.\n\n"
+        "By name: guide_, `the f`_, top_; anonymous: data__, web__.\n\n"
+        ".. _guide: guide.md\n.. _the f: f.m\n\n"
+        "__ data.csv\n__ https://example.org\n\n.. _top:\n\nTop.\n"
     ),
+    "tools/unpaired.rst": "one__ and two__.\n\n__ data.csv\n",
 }
 
 CONF = """\
@@ -65,6 +69,7 @@ from sphinxcontrib.matlab import extension
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
 import embedded_probe
+extensions = ['myst_parser']
 matlab_src_code_project_root = 'code'
 matlab_src_sidecar_suffixes = ['.md', '.rst']
 exclude_patterns = ['code/**']
@@ -429,10 +434,22 @@ def test_rest_hyperlinks_in_a_sidecar_doc(make_app, tmp_path):
         "sidecar tools/guide.md explicit 'The guide'",
         "obj tools/f.m implicit 'f'",
         "download /code/tools/data.csv explicit 'data'",
+        "sidecar tools/guide.md explicit 'guide'",
+        "obj tools/f.m explicit 'the f'",
+        "download /code/tools/data.csv explicit 'data'",
     ]
     assert 'href="gone.txt"' in html(app)
     assert 'href="https://example.org"' in html(app)
+    doctree = app.env.get_doctree("index")
+    assert "top" in {node.get("refid") for node in doctree.findall(nodes.reference)}
     assert paragraphs(app)[-1] == "missing link gone.txt links.rst:1"
+    assert "Anonymous hyperlink mismatch" not in app.warning.getvalue()
+
+
+def test_anonymous_links_that_do_not_pair_are_left_to_docutils(make_app, tmp_path):
+    app = build(make_app, tmp_path, ".. probe-file:: tools/unpaired.rst\n")
+    assert _references(app) == []
+    assert "Anonymous hyperlink mismatch" in app.warning.getvalue()
 
 
 def test_what_is_changed_is_put_back_when_the_parse_raises(make_app, tmp_path):

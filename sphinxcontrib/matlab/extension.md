@@ -122,7 +122,7 @@ It is above every layer, and no module imports it (a contract checks that). Impo
 Until all the page modules arrive, `setup_with` does a part of the list above:
 
 - `pages()` is `(documenters.PAGES, class_documenters.PAGES)`, as above.
-- Of the steps, it runs 1, 2, 3, 4, 5, 6 (the auto directives of the page parts it is given), the listings of 7, the two callbacks of `config`, the four callbacks of `domain` (`index_stage`, `outdated`, `updated`, `excluded_target`) in the order of the table, the callbacks of `html_output` and of the page parts, and 10. `mat:autosidecar`, step 8 and the other callbacks arrive with their modules.
+- Of the steps, it runs 1, 2, 3, 4, 5, 6 (the auto directives of the page parts it is given), 7, the two callbacks of `config`, the two callbacks of `sidecars` (`exclusion(file_types)` and `merge_slugs`), the four callbacks of `domain` (`index_stage`, `outdated`, `updated`, `excluded_target`) in the order of the table, the callbacks of `html_output` and of the page parts, and 10. Step 8 and the other callbacks arrive with their modules. `mat:autosidecar` is a taken name, as the listings are.
 - All the checks of the parts run. `folder_documenters.directives` is called with the documenters of every page part before `documenters.auto_directives`, so two documenters of one object class are refused first; a documenter without an object class is left to `auto_directives`. An object type whose object class no documenter renders is refused after the auto directives are made, so a documenter's own error comes first. `mat:autofolder` and `mat:autonamespace` are taken names: an auto directive of a documenter named like one is refused as a directive of the domain is.
 
 ## Invariants

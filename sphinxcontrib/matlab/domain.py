@@ -146,6 +146,12 @@ class _Stage:
     changes: Changes
 
 
+#: The key of ``env.metadata[page]`` that holds the heading slugs of each
+#: Markdown sidecar doc the page rendered, by the path of its file.
+#: `sidecars.merge_slugs` writes it; the role ``:mat:sidecar:`` reads it.
+SIDECAR_SLUGS = "mat_sidecar_slugs"
+
+
 def _domain(env: BuildEnvironment) -> "_MatlabDomain":
     return cast(_MatlabDomain, env.domains[_NAME])
 
@@ -1551,8 +1557,24 @@ class _MatlabDomain(Domain):
         """Resolve a role of the domain against the described objects.
 
         A name that stays text returns ``contnode`` itself, so Sphinx gives no
-        second warning; the type says `nodes.reference`, as Sphinx's does.
+        second warning; the type says `nodes.reference`, as Sphinx's does. A
+        title on the node (a Markdown link's own) is the title of the link.
         """
+        made = self._made(env, fromdocname, builder, typ, node, contnode)
+        if isinstance(made, nodes.reference) and node.get("reftitle"):
+            made["reftitle"] = node["reftitle"]
+        return made
+
+    def _made(
+        self,
+        env: BuildEnvironment,
+        fromdocname: str,
+        builder: Builder,
+        typ: str,
+        node: pending_xref,
+        contnode: Element,
+    ) -> nodes.reference | None:
+        """Return what `resolve_xref` returns, before the node's own title."""
         if typ == SIDECAR.role:
             return self._sidecar(env, fromdocname, builder, node, contnode)
         lookup = lookup_of(env, node)
@@ -1602,7 +1624,10 @@ class _MatlabDomain(Domain):
         if described is None:
             return None
         target_id = str(node.get("reftargetid") or "")
-        slugs = env.metadata.get(described.page, {}).get("myst_slugs", {})
+        metadata = env.metadata.get(described.page, {})
+        record = of(env).index.sidecars.get(described.reference)
+        own = metadata.get(SIDECAR_SLUGS, {}).get(getattr(record, "path", None), {})
+        slugs = {**metadata.get("myst_slugs", {}), **own}
         if target_id in slugs:
             target_id = slugs[target_id][1]
         if not target_id and described.page == fromdocname:

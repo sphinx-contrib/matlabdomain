@@ -12,7 +12,7 @@ directives that read the help text of MATLAB files.
    settings and reads the project, pages describe MATLAB objects and link
    to them with directives and roles, and the auto directives of functions,
    scripts, plain files, classes, folders and namespaces read their help
-   text; the sidecar docs arrive later. The docs of 0.x are in
+   text, and sidecar docs are rendered into pages. The docs of 0.x are in
    the ``README.rst`` of the 0.x releases on `PyPI`_.
 
 .. toctree::
@@ -23,6 +23,7 @@ directives that read the help text of MATLAB files.
    user-guide/directives-and-roles
    user-guide/auto-directives
    user-guide/help-text
+   user-guide/sidecars
    user-guide/stable-addresses
 
 .. toctree::

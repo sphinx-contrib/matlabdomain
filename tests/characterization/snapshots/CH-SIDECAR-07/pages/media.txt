@@ -1,0 +1,68 @@
+<document source="<src>/media.rst">
+    <section ids="media" names="media">
+        <title>
+            Media
+        <section ids="tour-in-rest" names="tour\ in\ rest">
+            <title>
+                Tour in reST
+            <image candidates="{'*': 'src/media/img/plot.svg'}" original_uri="/src/media/img/plot.svg" uri="src/media/img/plot.svg">
+            <image candidates="{'*': 'src/media/img/missing.svg'}" original_uri="/src/media/img/missing.svg" uri="src/media/img/missing.svg">
+            <figure ids="id1">
+                <image candidates="{'*': 'src/media/img/plot.svg'}" original_uri="/src/media/img/plot.svg" uri="src/media/img/plot.svg">
+                <caption>
+                    A figure.
+            <paragraph>
+                Links:
+                <reference internal="1" refuri="api.html">
+                    <inline classes="xref mat mat-sidecar">
+                        the notes
+                <target ids="the-notes" names="the\ notes" refuri="../util/notes.rst">
+                ,
+                <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                    <literal classes="xref mat mat-obj">
+                        the function
+                <target ids="the-function" names="the\ function" refuri="../util/scale.m">
+                ,
+                <download_reference filename="c4373aaea8271c2bbbbca1d61a8dd1c4/data.csv" refdoc="media" refdomain="" refexplicit="1" reftarget="/src/media/data.csv" reftype="download" refwarn="0">
+                    <literal classes="xref download">
+                        the data
+                <target ids="the-data" names="the\ data" refuri="data.csv">
+                ,
+                <download_reference filename="c4373aaea8271c2bbbbca1d61a8dd1c4/data.csv" refdoc="media" refdomain="" refexplicit="0" reftarget="/src/media/data.csv" reftype="download" refwarn="0">
+                    <literal classes="xref download">
+                        data.csv
+                ,
+                <reference name="gone" refuri="gone.rst">
+                    gone
+                <target ids="gone" names="gone" refuri="gone.rst">
+                .
+        <section ids="walk-in-markdown" names="walk\ in\ markdown">
+            <title>
+                Walk in Markdown
+            <paragraph>
+                <image alt="a plot" candidates="{'*': 'src/media/img/plot.svg'}" original_uri="/src/media/img/plot.svg" uri="src/media/img/plot.svg">
+            <paragraph>
+                <image alt="gone" candidates="{'*': 'src/media/img/missing.svg'}" original_uri="/src/media/img/missing.svg" uri="src/media/img/missing.svg">
+            <paragraph>
+                Links:
+                <reference internal="1" refuri="api.html">
+                    <inline classes="xref mat mat-sidecar">
+                        the notes
+                ,
+                <reference internal="1" refuri="api.html">
+                    <inline classes="xref mat mat-sidecar">
+                        Scale notes
+                ,
+
+                <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                    <literal classes="xref mat mat-obj">
+                        scale
+                ,
+                <download_reference filename="c4373aaea8271c2bbbbca1d61a8dd1c4/data.csv" refdoc="media" refdomain="" refexplicit="1" reftarget="/src/media/data.csv" reftype="download" refwarn="0">
+                    <literal classes="xref download">
+                        data
+                ,
+                <reference refuri="gone.md">
+                    <inline classes="xref myst">
+                        gone
+                .

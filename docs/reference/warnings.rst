@@ -32,8 +32,9 @@ project unless the warning says it is left out.
        that Sphinx itself warns about gets Sphinx's warning instead.
    * - ``mat.encoding``
      - A file is not valid UTF-8 and is read as MATLAB reads it, or holds
-       bytes that :confval:`matlab_src_encoding` cannot decode. The line is
-       the first line with such bytes.
+       bytes that :confval:`matlab_src_encoding` cannot decode; a sidecar
+       doc holds bytes that are not valid UTF-8, which are replaced. The
+       line is the first line with such bytes.
    * - ``mat.empty_code_file``
      - A ``.m`` file holds nothing but white space. It is a script.
    * - ``mat.invalid_matlab``
@@ -50,7 +51,9 @@ project unless the warning says it is left out.
        which a page cannot write; on Windows, a name ends in ``.`` or a
        space, which Windows cannot open by an ordinary path; two names in a
        folder differ only by Unicode form; or a file cannot be classified or
-       named. What cannot be read is left out, and so is each such name.
+       named. What cannot be read is left out, and so is each such name. A
+       sidecar doc that cannot be read is not rendered, and its page is read
+       again in the next build.
    * - ``mat.name_spacing``
      - The name of a documented file or folder has white space at its start
        or end. Sphinx strips that white space from a directive, so a page
@@ -74,6 +77,13 @@ project unless the warning says it is left out.
        nothing, and so does the auto directive. Also files of one name in
        two folders of a namespace listing: each is listed. See
        :doc:`../user-guide/directives-and-roles`.
+   * - ``mat.sidecar``
+     - ``mat:autosidecar`` names no sidecar doc: the file does not exist,
+       has no suffix of :confval:`matlab_src_sidecar_suffixes`, or lies in
+       a folder with a ``conf.py``, which the warning names. It writes
+       nothing. Also a rendered sidecar doc without a heading: its file name
+       is its title; and, with no location, a project root on another drive
+       than the Sphinx source folder. See :doc:`../user-guide/sidecars`.
    * - ``mat.directive``
      - A directive cannot do what it was given: a signature that cannot be
        read or cannot be the path of an object, such as ``a//b``; a folder

@@ -189,7 +189,7 @@ The last part of a text is, for a text that parses as a path reference, the memb
 
 **Parentheses** (CHF-12, ready). With `add_function_parentheses`, a shown text without an explicit text ends in `()` when the link's target has an object type with `parentheses`. A text that gets no link, and one that links to a chooser page, ends in `()` when one of the role's own object types has it. `obj` and `:any:` add none. So `` :mat:func:`geom.Circle` `` shows `geom.Circle` and `` :mat:class:`scale` `` shows `scale()`: the target decides, not the role.
 
-**`:mat:sidecar:`** names a **sidecar doc** by its path reference from the project root. It links to the chosen description of the sidecar doc with exactly that text: on that page to the id the node carries (`reftargetid`, which `embedded` sets for a link with a fragment), and on the sidecar doc's own page to its section. A fragment that is a heading slug of MyST (`env.metadata[page]["myst_slugs"]`) becomes the heading's id. Without an explicit text it shows `Described.title`. The text is an `inline` node in both cases (CHF-17, ready).
+**`:mat:sidecar:`** names a **sidecar doc** by its path reference from the project root. It links to the chosen description of the sidecar doc with exactly that text: on that page to the id the node carries (`reftargetid`, which `embedded` sets for a link with a fragment), and on the sidecar doc's own page to its section. A fragment that is a heading slug of MyST becomes the heading's id: a slug of that sidecar doc's own file (`env.metadata[page][SIDECAR_SLUGS]`, by the file's path, which `sidecars.merge_slugs` writes), else one of the page (`env.metadata[page]["myst_slugs"]`). Without an explicit text it shows `Described.title`. The text is an `inline` node in both cases (CHF-17, ready).
 
 ### Resolving
 
@@ -202,7 +202,7 @@ The last part of a text is, for a text that parses as a path reference, the memb
 | `Ambiguous`, also in `other`         | a link to the chooser page when the three conditions below hold; else text, with `mat.ambiguous` and `resolution.advice` |
 | `NotFound()`                         | `None`: Sphinx asks `missing-reference`, where `external` answers, and under `-n` warns `ref.<role>`                     |
 
-The title of a link is the target's shown name; for a folder object or namespace object it is followed by `: <synopsis>`, ` (deprecated)` and ` (<platform>)` where given. `resolve_any_xref` returns one result named `mat:<role of the target's type>`; for an ambiguous name it is the role of the first candidate's type.
+A title on the node, which a Markdown link of a sidecar doc gives (`sidecars`), is the title of the link, whatever it resolves to. Otherwise the title of a link is the target's shown name; for a folder object or namespace object it is followed by `: <synopsis>`, ` (deprecated)` and ` (<platform>)` where given. `resolve_any_xref` returns one result named `mat:<role of the target's type>`; for an ambiguous name it is the role of the first candidate's type.
 
 **The chooser page.** An ambiguous name links to it, without a warning, when all of these hold:
 

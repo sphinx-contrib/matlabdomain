@@ -223,6 +223,11 @@ class _Listing(MatDocumenter):
     autos = (Auto("autogadget", (GADGET,)), Auto("autonamespace", (GADGET,)))
 
 
+class _Sidecar(MatDocumenter):
+    object_class = Gadget
+    autos = (Auto("autogadget", (GADGET,)), Auto("autosidecar", (GADGET,)))
+
+
 def _toy_with(object_type: ObjectType) -> FileTypes:
     """Return ``.m`` and a `Toy` whose gadget type is ``object_type``."""
 
@@ -279,6 +284,11 @@ GADGET_PAGES = toy_pages.PAGES
             None,
             (Pages((_Listing,)),),
             "_Listing brings the directive mat:autonamespace, which is taken.",
+        ),
+        (
+            None,
+            (Pages((_Sidecar,)),),
+            "_Sidecar brings the directive mat:autosidecar, which is taken.",
         ),
         (
             _toy_with(_gadget("folder")),

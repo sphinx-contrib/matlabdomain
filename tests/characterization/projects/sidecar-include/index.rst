@@ -1,0 +1,7 @@
+sidecar-include
+===============
+
+.. toctree::
+   :glob:
+
+   *

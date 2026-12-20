@@ -1,0 +1,3 @@
+<src>/src/guide/mdinc.md:3: WARNING: Unknown interpreted text role "nosuch". [myst.role_unknown]
+<src>/src/guide/part.md:3: WARNING: Unknown interpreted text role "nosuch". [myst.role_unknown]
+<src>/src/guide/mdinc.md:8: WARNING: Unknown interpreted text role "nosuch". [myst.role_unknown]

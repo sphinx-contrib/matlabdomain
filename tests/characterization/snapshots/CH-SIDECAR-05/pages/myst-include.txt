@@ -1,0 +1,18 @@
+<document source="<src>/myst-include.rst">
+    <section ids="myst-include" names="myst\ include">
+        <title>
+            MyST include
+        <section ids="markdown-include" names="markdown\ include">
+            <title>
+                Markdown include
+            <paragraph>
+                Text before, line 3:
+                .
+            <paragraph>
+                Included line 1.
+            <paragraph>
+                Included line 3:
+                .
+            <paragraph>
+                After the include, line 8:
+                .

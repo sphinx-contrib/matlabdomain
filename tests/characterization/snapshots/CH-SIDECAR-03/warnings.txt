@@ -1,0 +1,3 @@
+<src>/src/guide/guide.rst:4: ERROR: Unknown interpreted text role "nosuch". [docutils]
+<src>/src/guide/inc.rst:3: ERROR: Unknown interpreted text role "nosuch". [docutils]
+<src>/src/guide/guide.rst:8: ERROR: Unknown interpreted text role "nosuch". [docutils]

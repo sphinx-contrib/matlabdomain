@@ -1,0 +1,51 @@
+<document source="<src>/links.rst">
+    <section ids="links" names="links">
+        <title>
+            Links
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    functions:
+                    <reference internal="1" reftitle="alpha" refuri="lib.html#mat-lib/alpha.m">
+                        <literal classes="xref mat mat-func">
+                            alpha()
+                    ,
+                    <reference internal="1" reftitle="beta" refuri="lib.html#mat-lib/beta.m">
+                        <literal classes="xref mat mat-func">
+                            beta()
+                    ,
+                    <literal classes="xref mat mat-func">
+                        gamma()
+                    ,
+                    <reference internal="1" reftitle="scale" refuri="tools.html#mat-tools/scale.m">
+                        <literal classes="xref mat mat-func">
+                            scale()
+            <list_item>
+                <paragraph>
+                    by path:
+                    <reference internal="1" reftitle="alpha" refuri="lib.html#mat-lib/alpha.m">
+                        <literal classes="xref mat mat-func">
+                            lib/alpha.m()
+                    ,
+                    <reference internal="1" reftitle="scale" refuri="tools.html#mat-tools/scale.m">
+                        <literal classes="xref mat mat-func">
+                            tools/scale.m()
+            <list_item>
+                <paragraph>
+                    class:
+                    <reference internal="1" reftitle="Shape" refuri="shape.html#mat-Shape.m">
+                        <literal classes="xref mat mat-class">
+                            Shape
+                    , property
+                    <reference internal="1" reftitle="Shape.Width" refuri="shape.html#mat-Shape.m.Width">
+                        <literal classes="xref mat mat-attr">
+                            Shape.Width
+            <list_item>
+                <paragraph>
+                    folder:
+                    <reference internal="1" reftitle="lib/" refuri="lib.html#mat-lib/">
+                        <literal classes="xref mat mat-folder">
+                            lib/
+                    , sidecar:
+                    <literal classes="xref mat mat-sidecar">
+                        old/notes.rst

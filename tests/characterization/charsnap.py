@@ -216,13 +216,30 @@ def _variants(path: Path) -> list[str]:
     return sorted(found, key=len, reverse=True)
 
 
+def _from_working_folder(path: Path) -> list[str]:
+    """Return ``path`` as docutils may give it: from the working folder.
+
+    docutils does so for an included file when the two share their first
+    folder (on Windows, their drive). The folder itself (``.``) is left out.
+    """
+    try:
+        relative = os.path.relpath(path)
+    except ValueError:  # another drive
+        return []
+    if relative == os.curdir:
+        return []
+    return sorted({relative, relative.replace("\\", "/")}, key=len, reverse=True)
+
+
 def normalize(text: str, places: Iterable[tuple[Path, str]]) -> str:
     """Return ``text`` as a snapshot holds it.
 
     ``places`` is ``[(path, placeholder), ...]``, such as ``(src, "<src>")``:
     each path (also resolved, with either slash) becomes its placeholder, and
-    the rest of the path after it gets ``/``. Line ends become LF and ANSI
-    colours go; the package's version becomes ``<version>``.
+    the rest of the path after it gets ``/``. So does the path from the
+    working folder that begins a line, as docutils gives the location of a
+    warning in an included file. Line ends become LF and ANSI colours go; the
+    package's version becomes ``<version>``.
     """
     places = list(places)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -236,6 +253,14 @@ def normalize(text: str, places: Iterable[tuple[Path, str]]) -> str:
         uri = variant.replace("\\", "/")
         uri = uri if uri.startswith("/") else "/" + uri
         text = re.sub(re.escape("file://" + uri), mark, text, flags=flags)
+    relative = [
+        (variant, mark)
+        for path, mark in places
+        for variant in _from_working_folder(path)
+    ]
+    for variant, mark in sorted(relative, key=lambda pair: len(pair[0]), reverse=True):
+        start = rf"(?m)^{re.escape(variant)}(?=[/\\])"
+        text = re.sub(start, lambda _, mark=mark: mark, text, flags=flags)
     marks = "|".join(re.escape(mark) for mark in {mark for _, mark in places})
     text = re.sub(
         rf"({marks})([^\s\"'<>|:,;()\[\]]*)",
@@ -344,6 +369,11 @@ def crash_report(text: str) -> str:
 
 # --- builds ----------------------------------------------------------------
 
+#: What older Sphinx releases write differently (see `Build.warnings` and
+#: `Build.html`).
+_NOT_INCLUDED = re.compile(r"(document isn't included in any toctree)$", re.MULTILINE)
+_PROPERTY = re.compile(r'<em class="property">(.*?)</em>')
+
 
 @dataclasses.dataclass
 class Build:
@@ -361,6 +391,7 @@ class Build:
     warning_text: str
     doctrees: dict[str, str]
     exit: int = 0
+    read: tuple[str, ...] = ()
 
     @property
     def places(self) -> list[tuple[Path, str]]:
@@ -376,10 +407,16 @@ class Build:
         """Return `normalize` of ``text`` with the folders of this build."""
         return normalize(text, self.places)
 
-    def warnings(self) -> str:
-        """Return the normalized warnings, one per line, with a final newline."""
-        lines = self.norm(self.warning_text).splitlines()
-        return "".join(f"{line}\n" for line in lines)
+    def warnings(self, *, sort: bool = False) -> str:
+        """Return the normalized warnings, one per line, with a final newline.
+
+        ``sort`` sorts them, for builds whose order differs (``-j``). Sphinx
+        8.0 and 8.1 give the warning of a page outside every table of contents
+        without its subtype; it gets the subtype of later releases.
+        """
+        text = self.norm(self.warning_text)
+        lines = _NOT_INCLUDED.sub(r"\1 [toc.not_included]", text).splitlines()
+        return "".join(f"{line}\n" for line in (sorted(lines) if sort else lines))
 
     def pages(self) -> dict[str, str]:
         """Return ``{"pages/<docname>.txt": pseudo-XML}`` of the kept doctrees.
@@ -398,8 +435,13 @@ class Build:
         return self.norm(inventory_text(self.outdir / "objects.inv"))
 
     def html(self, path: str) -> str:
-        """Return the normalized main part of an HTML file; see `html_main`."""
-        return self.norm(html_main(self.outdir / path))
+        """Return the normalized main part of an HTML file; see `html_main`.
+
+        Sphinx before 9.0 writes the annotation of a signature as ``em``; it
+        gets the ``span`` of later releases.
+        """
+        text = html_main(self.outdir / path)
+        return self.norm(_PROPERTY.sub(r'<span class="property">\1</span>', text))
 
     def output_files(self, pattern: str = "**/*") -> str:
         """Return the output files that match ``pattern``, one per line.
@@ -505,23 +547,30 @@ def _quiet_versions(text: str) -> str:
     return "".join(f"{line.rstrip()}\n" for line in text.splitlines())
 
 
-def build(
+def build(  # noqa: PLR0913 - the options of sphinx-build that scenarios use
     srcdir: Path,
     tmp_path: Path,
     *,
+    builder: str = "html",
     conf: Mapping[str, object] | None = None,
     nitpicky: bool = False,
     pages: Sequence[str] = ("index",),
+    fresh: bool = True,
+    jobs: int = 1,
 ) -> Build:
-    """Build ``srcdir`` with the HTML builder in process; return a `Build`.
+    """Build ``srcdir`` in process; return a `Build`.
 
-    The output goes to ``tmp_path/out/html`` and the doctrees to
+    The output goes to ``tmp_path/out/<builder>`` and the doctrees to
     ``tmp_path/out/doctrees``. ``conf`` are ``-D`` overrides, ``nitpicky`` is
-    ``-n``, ``pages`` are the docnames whose resolved doctree is kept. An
-    exception from Sphinx or the extension fails the test.
+    ``-n``, ``pages`` are the docnames whose resolved doctree is kept.
+    ``fresh=False`` builds again into the same folders, as ``sphinx-build``
+    without ``-E`` and ``-a`` does, and ``jobs`` is ``-j``. ``read`` of the
+    result names the pages read, in a serial build. An exception from Sphinx
+    or the extension fails the test.
     """
-    outdir = tmp_path / "out" / "html"
+    outdir = tmp_path / "out" / builder
     doctreedir = tmp_path / "out" / "doctrees"
+    read: list[str] = []
     warning = io.StringIO()
     overrides = {**(conf or {}), **({"nitpicky": True} if nitpicky else {})}
     doctrees: dict[str, str] = {}
@@ -531,13 +580,15 @@ def build(
             srcdir,
             outdir,
             doctreedir,
-            "html",
+            builder,
             confoverrides=dict(overrides),
             status=io.StringIO(),
             warning=warning,
-            freshenv=True,
+            freshenv=fresh,
+            parallel=jobs if jobs > 1 else 0,
         )
-        app.build(force_all=True)
+        app.connect("source-read", lambda _app, name, _source: read.append(name))
+        app.build(force_all=fresh)
         # Before resolving again below, which repeats the ref.* warnings.
         warning_text = warning.getvalue()
         resolve = app.env.get_and_resolve_doctree
@@ -550,7 +601,14 @@ def build(
         for name in pages:
             doctrees[name] = resolve(name, app.builder, **tags).pformat()
     return Build(
-        srcdir, outdir, doctreedir, tmp_path, warning_text, doctrees, app.statuscode
+        srcdir,
+        outdir,
+        doctreedir,
+        tmp_path,
+        warning_text,
+        doctrees,
+        app.statuscode,
+        tuple(sorted(read)),
     )
 
 
