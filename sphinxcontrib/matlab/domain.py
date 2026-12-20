@@ -80,7 +80,7 @@ from sphinxcontrib.matlab.resolution import (
 )
 from sphinxcontrib.matlab.walk import ProjectSettings
 
-DATA_VERSION: int = 37
+DATA_VERSION: int = 38
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -1557,8 +1557,24 @@ class _MatlabDomain(Domain):
         """Resolve a role of the domain against the described objects.
 
         A name that stays text returns ``contnode`` itself, so Sphinx gives no
-        second warning; the type says `nodes.reference`, as Sphinx's does.
+        second warning; the type says `nodes.reference`, as Sphinx's does. A
+        title on the node (a Markdown link's own) is the title of the link.
         """
+        made = self._made(env, fromdocname, builder, typ, node, contnode)
+        if isinstance(made, nodes.reference) and node.get("reftitle"):
+            made["reftitle"] = node["reftitle"]
+        return made
+
+    def _made(
+        self,
+        env: BuildEnvironment,
+        fromdocname: str,
+        builder: Builder,
+        typ: str,
+        node: pending_xref,
+        contnode: Element,
+    ) -> nodes.reference | None:
+        """Return what `resolve_xref` returns, before the node's own title."""
         if typ == SIDECAR.role:
             return self._sidecar(env, fromdocname, builder, node, contnode)
         lookup = lookup_of(env, node)

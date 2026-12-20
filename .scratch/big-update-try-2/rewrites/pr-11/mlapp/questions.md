@@ -28,7 +28,7 @@ Source: `sphinxcontrib/matlab/filetypes/mlapp.py`, `MlappFileType.classify`; `te
 
 Key points:
 
-- (a) `naming.matlab_name` names it, with `is_class` true exactly when the app's own folder is a class folder: `apps/Viewer.mlapp` is `Viewer`, `+pkg/App.mlapp` is `pkg.App`, `tools/private/Dialog.mlapp` is `Dialog`.
+- (a) `naming.matlab_name` names it with `is_class` true wherever it is, since an app defines a class: `apps/Viewer.mlapp` is `Viewer`, `+pkg/App.mlapp` is `pkg.App`, and `tools/private/Dialog.mlapp` has no MATLAB name, because MATLAB does not call a class below a private folder.
 - (b) In a class folder only an app with the folder's name has a MATLAB name (`@Panel/Panel.mlapp` is `Panel`); `@Cls/Panel.mlapp` has none, with the reason `a class in @Cls must be named Cls`; an app is never a class member (`class_member` is false).
 - (c) An app with no MATLAB name gets one `mat.not_callable` warning, `<reference> is not callable in MATLAB <version> (<reason>); it is documented by its path reference.`, except below a private folder; `name` reads no file.
 
@@ -48,7 +48,7 @@ Source: `sphinxcontrib/matlab/filetypes/mlapp.py`, `MlappFileType.parse`; `tests
 
 Key points:
 
-- (a) Any `ContainerError` from `read_parts` or `xml_texts` gives `ParsedFile(APPLICATION.empty())` with exactly one `mat.parse_error`, `<reference> <reason>; it is documented without content.`, with the file's path and no line.
+- (a) Any `ContainerError` from `read_parts` or `xml_texts` gives `ParsedFile(APPLICATION.empty())` with exactly one `mat.parse_error`, `<reference> <reason>; it has no help text.`, with the file's path and no line.
 - (b) The reason is `container`'s words for the first problem found, such as `has no part metadata/appMetadata.xml`, `has invalid XML in metadata/appMetadata.xml (<parser message>)` or `has a DTD or entity declaration in <part>`; a file that is no zip gives `is not a zip container` here too.
 - (c) Nothing raises out of `parse` but the `OSError` of a file that cannot be found or opened (from `stat` or `open` in `container.read_parts`); a failure while reading the zip or a part is a `ContainerError`, and so the warning of (a).
 

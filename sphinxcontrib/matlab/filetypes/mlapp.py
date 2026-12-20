@@ -18,7 +18,6 @@ from sphinxcontrib.matlab.filetype import (
 )
 from sphinxcontrib.matlab.model import FileObject, ObjectType, ProjectWarning
 from sphinxcontrib.matlab.naming import (
-    FolderKind,
     MatlabVersion,
     matlab_name,
     not_callable_reason,
@@ -46,7 +45,7 @@ _DESCRIPTION = "description"
 _PARSE_ERROR = "parse_error"
 _NOT_CALLABLE = "not_callable"
 _LEFT_OUT = "it is left out of folder listings and API pages."
-_WITHOUT_CONTENT = "it is documented without content."
+_NO_HELP_TEXT = "it has no help text."
 
 
 def _warning(file: ProjectFile, subtype: str, text: str) -> ProjectWarning:
@@ -114,8 +113,9 @@ class MlappFileType(FileType):
     ) -> FileName:
         """Return the names of an app by MATLAB's rules for an app.
 
-        It reads no file. In a class folder an app is named as a class: it is
-        callable only with the folder's name, and never a method.
+        It reads no file. An app defines a class, so it is named as a class
+        wherever it is: in a class folder only with the folder's name, never
+        as a method, and not at all below a private folder.
 
         Parameters
         ----------
@@ -134,10 +134,8 @@ class MlappFileType(FileType):
         """
         stem = _stem(file)
         placement = file.placement
-        last = placement.last
-        in_class_folder = last is not None and last.kind is FolderKind.CLASS
-        name = matlab_name(placement, stem, version, is_class=in_class_folder)
-        reason = not_callable_reason(placement, stem, version, is_class=in_class_folder)
+        name = matlab_name(placement, stem, version, is_class=True)
+        reason = not_callable_reason(placement, stem, version, is_class=True)
         warnings: tuple[ProjectWarning, ...] = ()
         if reason is not None and not placement.private:
             text = (
@@ -188,7 +186,7 @@ class MlappFileType(FileType):
                 for part in _PARTS
             ]
         except ContainerError as error:
-            text = f" {error.reason}; {_WITHOUT_CONTENT}"
+            text = f" {error.reason}; {_NO_HELP_TEXT}"
             warning = _warning(file, _PARSE_ERROR, text)
             return ParsedFile(APPLICATION.empty(), (warning,))
         description, summary = texts

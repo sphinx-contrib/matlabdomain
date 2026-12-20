@@ -4,8 +4,7 @@ The spec is ``mlapp.md``. Every test writes a small zip container in its
 temporary folder, made here, and calls `MlappFileType`: a table of layouts
 for `name`, a table of files for `classify`, a table of metadata for the help
 text of `parse` and a table of containers for its warnings. The names of the
-first four rows of the layout table are the ones MATLAB R2026b finds with
-``which``.
+first three rows of the layout table are the ones MATLAB R2026b calls.
 """
 
 import io
@@ -202,12 +201,14 @@ def test_a_file_that_cannot_be_opened_is_an_os_error(tmp_path, method):
 
 # --- name ------------------------------------------------------------------------
 
-# (path, MATLAB name, warns). The first four rows MATLAB R2026b finds.
+# (path, MATLAB name, warns). The first three rows MATLAB R2026b finds; it
+# refuses to call an app below a private folder, as any class there.
 NAMES = [
     ("apps/Viewer.mlapp", "Viewer", False),
     ("+pkg/App.mlapp", "pkg.App", False),
-    ("tools/private/Dialog.mlapp", "Dialog", False),
     ("@Panel/Panel.mlapp", "Panel", False),
+    ("tools/private/Dialog.mlapp", None, False),
+    ("@Panel/private/Dialog.mlapp", None, False),
     ("@Cls/Panel.mlapp", None, True),
     ("My App.mlapp", None, True),
     ("+for/App.mlapp", None, True),
@@ -221,8 +222,7 @@ def test_the_names_of_an_app(tmp_path, path, matlab_name, warns):
     file = written(tmp_path, app(), path)
     result = APP.name(file, Classified(APPLICATION), V2026A)
     stem = path.rsplit("/", 1)[-1].removesuffix(".mlapp")
-    in_class_folder = path.rsplit("/", 2)[-2].startswith("@") if "/" in path else False
-    reason = not_callable_reason(file.placement, stem, V2026A, is_class=in_class_folder)
+    reason = not_callable_reason(file.placement, stem, V2026A, is_class=True)
     assert result.matlab_name == matlab_name
     assert not result.class_member
     assert result.callable == (matlab_name is not None)
@@ -242,6 +242,7 @@ def test_the_names_of_an_app(tmp_path, path, matlab_name, warns):
     [
         ("@Cls/Panel.mlapp", "a class in @Cls must be named Cls"),
         ("My App.mlapp", "its name 'My App' is not a valid MATLAB identifier"),
+        ("tools/private/Dialog.mlapp", "MATLAB cannot form a name for it"),
     ],
 )
 def test_the_reason_of_an_app_that_is_not_callable(tmp_path, path, reason):
@@ -249,13 +250,16 @@ def test_the_reason_of_an_app_that_is_not_callable(tmp_path, path, reason):
     assert APP.name(file, Classified(APPLICATION), V2026A).not_callable_reason == reason
 
 
-def test_name_follows_the_matlab_version(tmp_path):
+def test_an_app_below_a_class_folder_is_not_callable_at_any_version(tmp_path):
+    # A function file there is callable before R2026a; an app is a class.
     file = written(tmp_path, app(), "@Cls/sub/App.mlapp")
     names = [
         APP.name(file, Classified(APPLICATION), MatlabVersion.parse(version))
         for version in ("R2025b", "R2026a")
     ]
-    assert [name.matlab_name for name in names] == ["App", None]
+    assert [(name.matlab_name, name.not_callable_reason) for name in names] == [
+        (None, "classes in subfolders of a class folder are not callable")
+    ] * 2
 
 
 def test_name_reads_no_file(tmp_path):
@@ -318,7 +322,7 @@ def test_parse_reads_the_two_metadata_parts_in_order(tmp_path, monkeypatch):
     assert asked == [(META, CORE)]
 
 
-WITHOUT_CONTENT = "it is documented without content."
+NO_HELP_TEXT = "it has no help text."
 
 # (parts, reason): what the first problem found says.
 BROKEN = [
@@ -344,7 +348,7 @@ def test_a_metadata_part_that_cannot_be_read_gives_one_warning(tmp_path, parts, 
     file = written(tmp_path, container(parts), "broken/BadXml.mlapp")
     result = APP.parse(file, Classified(APPLICATION), SETTINGS)
     assert result.object == APPLICATION.empty()
-    assert result.warnings == (parse_error(file, f"{reason}; {WITHOUT_CONTENT}"),)
+    assert result.warnings == (parse_error(file, f"{reason}; {NO_HELP_TEXT}"),)
 
 
 def test_parse_reports_any_container_error(tmp_path, monkeypatch):
@@ -354,14 +358,14 @@ def test_parse_reports_any_container_error(tmp_path, monkeypatch):
     monkeypatch.setattr(mlapp, "read_parts", read_parts)
     file = written(tmp_path, app())
     result = APP.parse(file, Classified(APPLICATION), SETTINGS)
-    text = f"has a part larger than 1 bytes: {META}; {WITHOUT_CONTENT}"
+    text = f"has a part larger than 1 bytes: {META}; {NO_HELP_TEXT}"
     assert result.warnings == (parse_error(file, text),)
 
 
 def test_a_file_that_is_no_zip_gives_the_warning_of_parse_too(tmp_path):
     file = written(tmp_path, b"not a zip")
     result = APP.parse(file, Classified(APPLICATION), SETTINGS)
-    text = f"is not a zip container; {WITHOUT_CONTENT}"
+    text = f"is not a zip container; {NO_HELP_TEXT}"
     assert result.warnings == (parse_error(file, text),)
 
 

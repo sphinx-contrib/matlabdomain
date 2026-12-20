@@ -65,6 +65,9 @@ from sphinxcontrib.matlab.walk import (
 _T = TypeVar("_T")
 _R = TypeVar("_R")
 
+# The reason of a file that its file type refused: it is no MATLAB object.
+_REFUSED = "its file type gave it no object type"
+
 # --- The records ------------------------------------------------------------
 
 
@@ -107,6 +110,9 @@ class FileRecord:
         listed.
     unreadable : bool
         The file could not be read.
+    refused : bool
+        Its file type read it and gave no object type: it is not a file of
+        that type, and has no MATLAB name.
     warnings : tuple of ProjectWarning
         Those of the classification, or the one of a `filetype.Failed`.
     matlab_name : str or None
@@ -139,6 +145,7 @@ class FileRecord:
     folder_help: bool = False
     help_only: bool = False
     unreadable: bool = False
+    refused: bool = False
     warnings: tuple[ProjectWarning, ...] = ()
     matlab_name: str | None = None
     callable: bool = False
@@ -473,6 +480,7 @@ class _Classification:
     folder_help: bool = False
     help_only: bool = False
     unreadable: bool = False
+    refused: bool = False
     warnings: tuple[ProjectWarning, ...] = ()
 
     def classified(self, object_type: ObjectType) -> Classified:
@@ -547,6 +555,7 @@ class _Build:
             record.folder_help,
             record.help_only,
             False,
+            record.refused,
             record.warnings,
         )
 
@@ -562,12 +571,13 @@ class _Build:
         if isinstance(result, Failed):
             return _Classification().failed(result)
         if result.object_type is None:
-            return _Classification(warnings=result.warnings)
+            return _Classification(refused=True, warnings=result.warnings)
         return _Classification(
             _declared(file_type, result.object_type.name),
             result.listed,
             result.folder_help,
             result.help_only,
+            False,
             False,
             result.warnings,
         )
@@ -590,8 +600,16 @@ class _Build:
                 object_type = names = None
         if names is None:
             stem = reference.stem or ""
-            name = matlab_name(file.placement, stem, version)
-            reason = not_callable_reason(file.placement, stem, version) or ""
+            name = (
+                None
+                if classification.refused
+                else (matlab_name(file.placement, stem, version))
+            )
+            reason = (
+                _REFUSED
+                if classification.refused
+                else not_callable_reason(file.placement, stem, version) or ""
+            )
             class_member = False
             name_warnings: tuple[ProjectWarning, ...] = ()
         else:
@@ -610,6 +628,7 @@ class _Build:
             classification.folder_help,
             classification.help_only,
             classification.unreadable,
+            classification.refused,
             classification.warnings,
             name,
             name is not None if names is None else names.callable,

@@ -1,4 +1,6 @@
 <src>/src/broken/Empty.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] broken/Empty.mlapp is not a zip container; it is left out of folder listings and API pages. [mat.parse_error]
 <src>/src/broken/NotZip.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] broken/NotZip.mlapp is not a zip container; it is left out of folder listings and API pages. [mat.parse_error]
-<src>/src/broken/BadXml.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] broken/BadXml.mlapp has invalid XML in metadata/appMetadata.xml (no element found: line 1, column 29); it is documented without content. [mat.parse_error]
-<src>/src/broken/NoMetadata.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] broken/NoMetadata.mlapp has no part metadata/appMetadata.xml; it is documented without content. [mat.parse_error]
+<src>/src/broken/BadXml.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] broken/BadXml.mlapp has invalid XML in metadata/appMetadata.xml (no element found: line 1, column 29); it has no help text. [mat.parse_error]
+<src>/src/broken/NoMetadata.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] broken/NoMetadata.mlapp has no part metadata/appMetadata.xml; it has no help text. [mat.parse_error]
+<src>/broken.rst:14: WARNING: mat:app reference target not found: NotZip [ref.app]
+<src>/broken.rst:14: WARNING: mat:app reference target not found: Empty [ref.app]

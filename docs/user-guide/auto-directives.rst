@@ -332,18 +332,23 @@ Apps
 
 ``mat:autoapplication`` documents an App Designer app, a ``.mlapp`` file.
 Its help text is what App Designer keeps in the app's details: the summary,
-then the description, as two paragraphs. An app has no members and no
-signature, and its name is shown without ``()``.
+then the description, as two paragraphs. An app has no members, and no
+signature is read from it: its name is shown without ``()``. A signature
+written after the name is shown as written, as for any object, such as the
+startup arguments of an app: ``.. mat:autoapplication:: Viewer(radius)``.
 
-An app is named as MATLAB names it:
+An app defines a class, and is named as MATLAB names a class:
 
 * in a plain folder or a namespace folder, by its file name:
   ``apps/Viewer.mlapp`` is ``Viewer``, ``+tools/Viewer.mlapp`` is
   ``tools.Viewer``;
 * in a class folder, only when it has the folder's name:
-  ``@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder is no
-  method of the class: it has no MATLAB name, warns ``mat.not_callable`` and
-  is documented by its path reference.
+  ``@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder, or in
+  a subfolder of one, is no method of the class: it has no MATLAB name, warns
+  ``mat.not_callable`` and is documented by its path reference;
+* below a private folder, not at all: MATLAB cannot call a class there. It is
+  documented by its path reference, ``tools/private/Dialog.mlapp``, without
+  a warning.
 
 An app and a function file of the same name in one folder are both listed
 and both documented. A directive or a role of one kind finds the file of
@@ -352,14 +357,17 @@ its kind: ``.. mat:autofunction:: thing`` the function and
 ``mat.ambiguous``.
 
 A ``.mlapp`` file that is no zip container is no app: it warns
-``mat.parse_error`` in every build and is left out of listings, and a
-directive that names it documents it without content. An app whose details
-cannot be read is documented without content, with one ``mat.parse_error``
-in every build while a page documents it:
+``mat.parse_error`` in every build and is left out of listings. It has no
+MATLAB name, so a function file of the same name keeps its own, and a
+directive that names it by its path reference documents it without content.
+
+An app whose details cannot be read has no help text. It warns
+``mat.parse_error`` in every build while a page documents it or lists its
+folder, and a listing shows it only with ``:undoc-members:``:
 
 .. code-block:: text
 
-   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] apps/Old.mlapp has no part metadata/appMetadata.xml; it is documented without content. [mat.parse_error]
+   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] apps/Old.mlapp has no part metadata/appMetadata.xml; it has no help text. [mat.parse_error]
 
 Other extensions
 ----------------

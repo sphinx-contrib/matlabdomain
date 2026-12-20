@@ -216,13 +216,30 @@ def _variants(path: Path) -> list[str]:
     return sorted(found, key=len, reverse=True)
 
 
+def _from_working_folder(path: Path) -> list[str]:
+    """Return ``path`` as docutils may give it: from the working folder.
+
+    docutils does so for an included file when the two share their first
+    folder (on Windows, their drive). The folder itself (``.``) is left out.
+    """
+    try:
+        relative = os.path.relpath(path)
+    except ValueError:  # another drive
+        return []
+    if relative == os.curdir:
+        return []
+    return sorted({relative, relative.replace("\\", "/")}, key=len, reverse=True)
+
+
 def normalize(text: str, places: Iterable[tuple[Path, str]]) -> str:
     """Return ``text`` as a snapshot holds it.
 
     ``places`` is ``[(path, placeholder), ...]``, such as ``(src, "<src>")``:
     each path (also resolved, with either slash) becomes its placeholder, and
-    the rest of the path after it gets ``/``. Line ends become LF and ANSI
-    colours go; the package's version becomes ``<version>``.
+    the rest of the path after it gets ``/``. So does the path from the
+    working folder that begins a line, as docutils gives the location of a
+    warning in an included file. Line ends become LF and ANSI colours go; the
+    package's version becomes ``<version>``.
     """
     places = list(places)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
@@ -236,6 +253,14 @@ def normalize(text: str, places: Iterable[tuple[Path, str]]) -> str:
         uri = variant.replace("\\", "/")
         uri = uri if uri.startswith("/") else "/" + uri
         text = re.sub(re.escape("file://" + uri), mark, text, flags=flags)
+    relative = [
+        (variant, mark)
+        for path, mark in places
+        for variant in _from_working_folder(path)
+    ]
+    for variant, mark in sorted(relative, key=lambda pair: len(pair[0]), reverse=True):
+        start = rf"(?m)^{re.escape(variant)}(?=[/\\])"
+        text = re.sub(start, lambda _, mark=mark: mark, text, flags=flags)
     marks = "|".join(re.escape(mark) for mark in {mark for _, mark in places})
     text = re.sub(
         rf"({marks})([^\s\"'<>|:,;()\[\]]*)",

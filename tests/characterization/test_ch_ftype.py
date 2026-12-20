@@ -236,8 +236,9 @@ def test_ch_ftype_04_kind_directive_on_other_kind(tmp_path, snapshot):
     "parts, a zip without matlab/document.xml, a zip with broken XML, an "
     "empty file) with mat:autoapplication: one mat.parse_error each in words, "
     "at the file (none for the zip without document.xml; the file that is no "
-    "zip and the empty file have no classification), each documented "
-    "without help and linked, exit 0",
+    "zip and the empty file have no classification and no MATLAB name, so "
+    "they are documented by path reference and :mat:app: by name finds "
+    "neither), each documented without help, exit 0",
     defects=("CHF-22", "CHF-45"),
 )
 def test_ch_ftype_05_malformed_apps(tmp_path, snapshot):

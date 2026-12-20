@@ -52,10 +52,10 @@ project unless the warning says it is left out.
        space, which Windows cannot open by an ordinary path; two names in a
        folder differ only by Unicode form; a file cannot be classified or
        named, such as a ``.mlapp`` file that is no zip container; or the
-       details of an app cannot be read, and it is documented without
-       content. What cannot be read is left out, and so is each such name. A
-       sidecar doc that cannot be read is not rendered, and its page is read
-       again in the next build.
+       details of an app cannot be read, and it has no help text. What
+       cannot be read is left out, and so is each such name. A sidecar doc
+       that cannot be read is not rendered, and its page is read again in
+       the next build.
    * - ``mat.name_spacing``
      - The name of a documented file or folder has white space at its start
        or end. Sphinx strips that white space from a directive, so a page

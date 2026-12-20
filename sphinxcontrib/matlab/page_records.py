@@ -156,10 +156,17 @@ def _place(description: Described) -> str:
 
 
 def _duplicate(later: Described, other: Described) -> ProjectWarning:
+    # mat:autosidecar has no :no-index:; a sidecar doc is described where it
+    # is rendered.
+    advice = (
+        "remove one of them"
+        if later.object_type == SIDECAR.name
+        else "use :no-index: for one of them"
+    )
     return ProjectWarning(
         "duplicate",
         f"duplicate object description of {later.reference}, other instance in "
-        f"{_place(other)}, use :no-index: for one of them",
+        f"{_place(other)}, {advice}",
         later.path,
         later.line,
     )

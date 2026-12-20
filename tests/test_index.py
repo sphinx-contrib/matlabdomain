@@ -320,8 +320,16 @@ FILES = [
             "visible_from": ref("tools/"),
         },
     ),
-    # No classification: named by the layout alone, no mat.not_callable.
-    ("gadgets/none.toy", {"matlab_name": "none", "visible_from": GADGETS_FOLDER}),
+    # Refused by its file type: no MATLAB name, no mat.not_callable.
+    (
+        "gadgets/none.toy",
+        {
+            "refused": True,
+            "not_callable_reason": "its file type gave it no object type",
+            "visible_from": GADGETS_FOLDER,
+        },
+    ),
+    # Failed or unreadable: named by the layout alone, no mat.not_callable.
     ("gadgets/bad.toy", {"matlab_name": "bad", "visible_from": GADGETS_FOLDER}),
     (
         "gadgets/locked.toy",
@@ -612,7 +620,7 @@ def test_the_name_table(project):
     assert rows["gadgets/g.toy"].object_type == GADGET
     assert rows["gadgets/g.toy"].member_separator == "/"
     assert rows["gadgets/none.toy"].object_type is None
-    assert rows["gadgets/none.toy"].matlab_name == "none"
+    assert rows["gadgets/none.toy"].matlab_name is None
 
 
 def test_the_name_table_is_kept_for_its_file_types_and_not_stored(project):

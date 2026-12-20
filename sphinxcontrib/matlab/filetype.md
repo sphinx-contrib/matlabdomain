@@ -50,7 +50,7 @@ class FileType(ABC):
 - `object_types`: every **object type** its files and the **members** in them can have. It may use the core's (`model.FUNCTION`, `model.CLASS`, `model.SCRIPT`) or declare its own.
 - `member_separator`: what follows the file's name before a member, in a **path reference** and in a **MATLAB name**: `.` for `.m`. What comes after it is one member key.
 - `settings`: its own config values.
-- `classify`: the cheap stage. It reads as much of the file as it must and does not parse. For a file that is not of its type after all, it returns no object type, with a warning that says why.
+- `classify`: the cheap stage. It reads as much of the file as it must and does not parse. For a file that is not of its type after all, it returns no object type, with a warning that says why: `index` then gives the file no MATLAB name.
 - `name`: the file's names. It reads no file. The shared rules are functions of `naming`.
 - `parse`: the full stage. It returns one object whose object type is `classified.object_type`, with its members.
 

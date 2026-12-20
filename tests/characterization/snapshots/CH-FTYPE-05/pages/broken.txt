@@ -2,11 +2,13 @@
     <section ids="malformed-app-files" names="malformed\ app\ files">
         <title>
             Malformed app files
-        <index entries="('single',\ 'NotZip\ (application\ in\ broken/)',\ 'mat-broken/NotZip.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'broken/NotZip.mlapp\ (application\ in\ broken/)',\ 'mat-broken/NotZip.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-broken/NotZip.mlapp">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    broken/
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    NotZip
+                    NotZip.mlapp
             <desc_content>
         <index entries="('single',\ 'NoMetadata\ (application\ in\ broken/)',\ 'mat-broken/NoMetadata.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
@@ -30,17 +32,18 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     BadXml
             <desc_content>
-        <index entries="('single',\ 'Empty\ (application\ in\ broken/)',\ 'mat-broken/Empty.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'broken/Empty.mlapp\ (application\ in\ broken/)',\ 'mat-broken/Empty.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-broken/Empty.mlapp">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    broken/
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    Empty
+                    Empty.mlapp
             <desc_content>
         <paragraph>
             Roles:
-            <reference internal="1" refid="mat-broken/NotZip.mlapp" reftitle="NotZip">
-                <literal classes="xref mat mat-app">
-                    NotZip
+            <literal classes="xref mat mat-app">
+                NotZip
             ,
             <reference internal="1" refid="mat-broken/NoMetadata.mlapp" reftitle="NoMetadata">
                 <literal classes="xref mat mat-app">
@@ -54,7 +57,6 @@
                 <literal classes="xref mat mat-app">
                     BadXml
             ,
-            <reference internal="1" refid="mat-broken/Empty.mlapp" reftitle="Empty">
-                <literal classes="xref mat mat-app">
-                    Empty
+            <literal classes="xref mat mat-app">
+                Empty
             .

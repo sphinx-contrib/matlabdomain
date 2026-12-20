@@ -46,6 +46,7 @@ class FileRecord:
     folder_help: bool = False
     help_only: bool = False
     unreadable: bool = False
+    refused: bool = False
     warnings: tuple[ProjectWarning, ...] = ()
     matlab_name: str | None = None
     callable: bool = False
@@ -66,13 +67,15 @@ class FileRecord:
 - `object_type`: the classification, as the name of an **object type**. It is `None` when the file has none: its file type gave none, or a guarded call returned `Failed`.
 - `listed`, `folder_help`, `help_only`: as in `filetype.Classified`. A file without a classification is not `listed`, so folder listings and **API pages** leave it out. It is neither `folder_help` nor `help_only`.
 - `unreadable`: the file could not be read. A page that rendered it is read again in every build.
+- `refused`: its file type read it and gave no object type: the file is not of that type after all, such as a `.mlapp` file that is no zip container.
 - `warnings`: those of the classification: the file type's own, or the one of a `Failed`.
 - `matlab_name`, `callable`, `not_callable_reason`, `class_member`: as in `filetype.FileName`.
-- A file without a classification is still named, so a directive still finds it by name. `naming.matlab_name` names it from its placement and stem alone. Then:
+- A file that its file type `refused` is no MATLAB object, and has no MATLAB name: `callable` is false, `not_callable_reason` is `its file type gave it no object type`, and a directive finds it only by its path reference. So it does not share a name with a file of another type, such as `Broken.m` beside a `Broken.mlapp` that is no zip container.
+- Another file without a classification, one that cannot be read or whose guarded call returned `Failed`, is still named, so a directive still finds it by name. `naming.matlab_name` names it from its placement and stem alone. Then:
   - `callable` is whether it has that name;
   - `not_callable_reason` is `naming.not_callable_reason`;
-  - `class_member` is false;
-  - it gets no `mat.not_callable`.
+  - `class_member` is false.
+- A file without a classification gets no `mat.not_callable`.
 - `method_of`: for a **method file** of a **class folder**, the reference of the file that defines the class (below).
 - `private`: a folder above the file is a **private folder**. `visible_from`: `naming.visible_from` of the reference.
 - `reads_as_member`: the text of the reference is that of a member of another file (CHF-19, below).
@@ -221,7 +224,7 @@ def changes(previous: ProjectIndex | None, current: ProjectIndex) -> Changes: ..
 
 `build` runs in every build. It walks the project, classifies each file, names each file, and makes the records. Settings without a project root give an index without records.
 
-**What is kept.** A file takes its classification from `previous` (`object_type`, `listed`, `folder_help`, `help_only`, `unreadable`, `warnings`), and is not read, when all of these hold; otherwise `classify_file` is called:
+**What is kept.** A file takes its classification from `previous` (`object_type`, `listed`, `folder_help`, `help_only`, `unreadable`, `refused`, `warnings`), and is not read, when all of these hold; otherwise `classify_file` is called:
 
 - `previous` was built for the same project root and has a record with the same reference and path (a file whose name changed only in Unicode form keeps its reference, not its path);
 - the stamp and the siblings are the same;

@@ -35,3 +35,14 @@ The new page is longer: it opens Public interface with what the three methods do
 The six sections are fixed (decision 14), so there was no outline stop. The page was measured after the fixes of the audit and of the code review.
 
 Tests and linters pass on the final page.
+
+## Changed after the measurement
+
+In round 1 of the agent review, two key points stopped being true, and are corrected in `questions.md`; `questions.sha256` is the hash of the corrected file. Q3 (a): an app is named as a class wherever it is, so one below a private folder has no MATLAB name; MATLAB R2026b refuses to call it (`MATLAB:m_mcos_private`). Q5 (a): the warning of `parse` ends in `it has no help text.`, since a folder listing without `:undoc-members:` leaves such an app out.
+
+**Graded again against the corrected questions.** The same six sets of answers to the open questions, in a new blind grading of their own (a fresh grader, Sonnet, a new key), as `doc-rewrite-eval` says for a later comparison. The grades in the Verdict come from the first grading; compare pages only within one grading. The pages were not changed again, so the readers did not run again: both pages were read before the fix, and every reader of both still gives `tools/private/Dialog.mlapp` the name `Dialog`.
+
+- Mean grade 2.33 → 2.33 of 6: the verdict stays **no clear change**. Key points stated 41% → 43%; contradicted 4 → 4 (Q3 (a) by every reader of both pages, then Q4 (a) by one old reader and Q5 (a) by one new reader).
+- Per question, grade old → new: Q1 1.5 → 1.5, Q2 1.5 → 1.5, Q3 0.0 → 0.0, Q4 1.0 → 1.5, Q5 1.5 → 1.0, Q6 1.5 → 1.5. Key points stated, %: Q1 56 → 56, Q2 67 → 67, Q3 0 → 0, Q4 33 → 33, Q5 33 → 33, Q6 56 → 67.
+- Changed, every reader of one page above every reader of the other: none, by the grade or by the key points.
+- The sealed questions did not change and were not graded again.
