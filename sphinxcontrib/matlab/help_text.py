@@ -162,7 +162,7 @@ _FIELD_MARKER = re.compile(r"[ \t]*:(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?
 # A character that starts each line of a quoted literal block.
 _QUOTE = re.compile(r"[!-/:-@\[-`{-~]")
 # The underline or overline of a section title, and the borders of tables.
-_ADORNMENT = re.compile(r"[ \t]*([!-/:-@\[-`{-~])\1+[ \t]*$")
+_ADORNMENT = re.compile(r"[ \t]*([!-/:-@\[-`{-~])\1*[ \t]*$")
 _GRID_TOP = re.compile(r"[ \t]*\+-[-+]*\+[ \t]*$")
 _SIMPLE_TOP = re.compile(r"[ \t]*=+(?: +=+)+[ \t]*$")
 _SIMPLE_BORDER = re.compile(r"[ \t]*=+[ =]*$")
@@ -259,9 +259,10 @@ def _hide_titles_and_tables(lines: Sequence[str], verbatim: list[bool]) -> None:
     """Mark the section titles and the tables, whose layout is in their text.
 
     A title is a line followed by an underline that docutils takes for one:
-    one punctuation character repeated, at least four times or as long as
-    the title. A grid table runs from its top border to the next blank line;
-    a simple table from its top border to the border that ends it.
+    one punctuation character, written at least four times or as many times
+    as the title is long, so once under a title of one character. A grid
+    table runs from its top border to the next blank line; a simple table
+    from its top border to the border that ends it.
     """
     index = 0
     while index < len(lines):

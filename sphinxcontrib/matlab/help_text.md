@@ -126,7 +126,7 @@ The link is `` :mat:<role>:`<text> <<reference>>` ``:
 - The content of a comment or a directive is the lines after its `..` line that are indented more than it, with or without a blank line between.
 - Blank lines between them belong to them; they end at the first line that is not blank and not indented more. The content of every other directive, such as `note`, is linked as any text.
 - The options of a directive are its lines after the `..` line that are indented more than it, up to the first blank line, from the first that starts with a field marker (`:alt: scale`). A substitution definition (`.. |pic| image::`) has them too.
-- A section title is a line followed by an underline that docutils takes for one: one punctuation character repeated, at least four times or as long as the title. An overline changes nothing.
+- A section title is a line followed by an underline that docutils takes for one: one punctuation character, written at least four times or as many times as the title is long, so once under a title of one character. An overline changes nothing.
 - A table is a grid table, from its top border (`+---+`) to the next blank line, or a simple table, from a top border of two columns or more (`===  ===`) to the border that ends it as docutils finds it: the second after the top, or one followed by a blank line.
 
 **Markup of the help text** is not searched, and stays as written:
