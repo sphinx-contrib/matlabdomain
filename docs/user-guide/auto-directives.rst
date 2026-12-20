@@ -355,7 +355,7 @@ A ``.mlapp`` file that is no zip container is no app: it warns
 ``mat.parse_error`` in every build and is left out of listings, and a
 directive that names it documents it without content. An app whose details
 cannot be read is documented without content, with one ``mat.parse_error``
-when its page is written:
+in every build while a page documents it:
 
 .. code-block:: text
 

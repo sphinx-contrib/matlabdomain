@@ -179,7 +179,7 @@ class MlappFileType(FileType):
         Raises
         ------
         OSError
-            When the file cannot be opened or read.
+            When the file cannot be found or opened.
         """
         try:
             parts = read_parts(file.path, _PARTS)
