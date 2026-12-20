@@ -451,3 +451,20 @@ def test_issue_339_no_deprecation_warning_of_sphinx(make_app, tmp_path):
         if issubclass(warning.category, DeprecationWarning | PendingDeprecationWarning)
         and Path(warning.filename).is_relative_to(PACKAGE)
     ] == []
+
+
+def test_pr_298_show_inheritance_from_the_defaults(make_app, tmp_path):
+    # PR #298, its show-inheritance half: autodoc_default_options with
+    # members and show-inheritance, which a function documenter does not
+    # have, crashed. A function ignores them, and a class shows its bases.
+    files = {
+        "f.m": "function f(a)\n% f help\nend\n",
+        "B.m": "classdef B\n% B help\nend\n",
+        "D.m": "classdef D < B\n% D help\nend\n",
+    }
+    rst = ".. mat:autofunction:: f\n\n.. mat:autoclass:: D\n"
+    conf = 'autodoc_default_options = {"members": True, "show-inheritance": True}\n'
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst, conf)
+    assert warnings == ""
+    assert "f ( a ) ¶ f help" in text
+    assert "class D ¶ Bases: B D help" in text
