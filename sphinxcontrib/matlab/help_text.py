@@ -156,6 +156,8 @@ def _prepared(help: Help, tab_width: int) -> tuple[list[str], list[int | None]]:
 _EXPLICIT = re.compile(r"[ \t]*\.\.(?:[ \t]|$)")
 _DIRECTIVE = re.compile(r"[ \t]*\.\.[ \t]+(?:\|[^|]+\|[ \t]+)?(?P<name>[\w:.+-]+?)::")
 _NOT_COMMENT = re.compile(r"[ \t]*\.\.[ \t]+[_\[|]")
+# A substitution definition, whose text may go on over the lines after it.
+_SUBSTITUTION = re.compile(r"[ \t]*\.\.[ \t]+\|(?! )")
 _VERBATIM = frozenset({"code", "code-block", "sourcecode", "math", "raw", "csv-table"})
 # docutils' field marker, which starts the options of a directive.
 _FIELD_MARKER = re.compile(r"[ \t]*:(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?: +|$)")
@@ -178,6 +180,28 @@ def _hides_content(line: str) -> bool:
     if directive is not None:
         return directive["name"] in _VERBATIM
     return _NOT_COMMENT.match(line) is None
+
+
+def _explicit_start(lines: Sequence[str], index: int) -> tuple[str, int]:
+    """Return the start of the explicit markup at ``index``, and its last line.
+
+    It is the line, but the text of a substitution definition, and the
+    directive after it, may go on over the lines after it that are indented
+    more: those are joined to it, as docutils joins them, up to the line that
+    names the directive. Where none does, it is the line alone.
+    """
+    line = lines[index]
+    if _SUBSTITUTION.match(line) is None:
+        return line, index
+    indent = len(line) - len(line.lstrip())
+    start, last = line.rstrip(), index
+    while _DIRECTIVE.match(start) is None:
+        last += 1
+        following = lines[last] if last < len(lines) else ""
+        if not following.strip() or len(following) - len(following.lstrip()) <= indent:
+            return line, index
+        start += " " + following.strip()
+    return start, last
 
 
 def _verbatim_lines(lines: Sequence[str]) -> list[bool]:
@@ -204,7 +228,8 @@ def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
     directive of `_VERBATIM` is the lines after it indented more than it.
     Blank lines between them belong to them. The options of any other
     directive are its lines before the first blank line, from the first that
-    starts with a field marker.
+    starts with a field marker. The lines that the start of a substitution
+    definition goes on over (`_explicit_start`) are marked too.
     """
     opener: int | None = None  # the indentation of the line that opens
     needs_blank = blank = inside = False
@@ -212,7 +237,10 @@ def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
     quote_indent = 0
     options: int | None = None  # the indentation of a directive
     in_options = False
+    joined = -1  # the last line joined to the start of explicit markup
     for index, line in enumerate(lines):
+        if index <= joined:
+            continue
         if not line.strip():
             blank = opener is not None
             quote, options = "", None
@@ -247,9 +275,11 @@ def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
             continue
         opener, inside, blank, options = None, False, False, None
         if _EXPLICIT.match(line):
-            if _hides_content(line):
+            start, joined = _explicit_start(lines, index)
+            verbatim[index + 1 : joined + 1] = [True] * (joined - index)
+            if _hides_content(start):
                 opener, needs_blank = indent, False
-            elif _DIRECTIVE.match(line):
+            elif _DIRECTIVE.match(start):
                 options, in_options = indent, False
         elif line.rstrip().endswith("::"):
             opener, needs_blank = indent, True

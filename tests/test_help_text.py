@@ -467,6 +467,15 @@ def test_member_lists(text, context, expected):
         ),
         ("F.\n\n.. |pic| image:: pic.png\n   :alt: scale\n   :name: scale", None),
         (
+            "F.\n\n.. |pic\n   scale| image:: pic.png\n   :alt: scale\n\n"
+            ".. |run|\n   image:: pic.png\n   :alt: scale\n\nHere |pic scale|.",
+            None,
+        ),
+        (
+            "F.\n\n.. |scale\n\n.. |run\nscale",
+            ["F.", "", ".. |scale", "", ".. |run", SCALE],
+        ),
+        (
             "F.\n\n.. note:: x\n   Use scale.\n   :class: scale",
             ["F.", "", ".. note:: x", f"   Use {SCALE}.", "   :class: scale"],
         ),
@@ -542,6 +551,8 @@ def test_member_lists(text, context, expected):
         "quoted-literal-block",
         "directive-options",
         "substitution-options",
+        "substitution-over-lines",
+        "substitution-without-end",
         "options-after-content",
         "section-title",
         "one-character-title",
