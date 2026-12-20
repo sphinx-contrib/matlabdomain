@@ -281,7 +281,8 @@ or written, as Sphinx gives its own: a second build that reads and writes
 no page gives none of them, also with ``-W``. A build with ``-E`` reads
 every page and gives them all.
 
-In this pre-release, a page is written again only when it is read again.
-When a description moves to another page, the links to it on the pages
-that were not read again lead to the old page until a later part of 1.0;
-build with ``-E`` after moving a description.
+In this pre-release, moving a description does not make Sphinx write
+the pages that link to it. When a description moves to another page, the
+links to it on the pages that Sphinx does not otherwise write again lead
+to the old page until a later part of 1.0; build with ``-E`` or ``-a``
+after moving a description.

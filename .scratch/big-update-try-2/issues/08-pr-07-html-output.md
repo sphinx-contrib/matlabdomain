@@ -49,4 +49,4 @@ Status: ready-for-agent
 
 ## Comments
 
-- 2026-12-20: until this PR, a page is written again only when it is read again, so after a description moved to another page the links to it on the pages that were not read again lead to the old page (finding 1 of the second pass of the first review of #386). The user guide says so under "What is read again", with the advice to build with `-E`; this PR, which calls `pages_to_write`, takes that paragraph out.
+- 2026-12-20: until this PR, moving a description does not make Sphinx write the pages that link to it, so after a description moved to another page the links to it on the pages that Sphinx does not otherwise write again lead to the old page (finding 1 of the second pass of the first review of #386). The user guide says so under "What is read again", with the advice to build with `-E` or `-a`; this PR, which calls `pages_to_write`, takes that paragraph out.
