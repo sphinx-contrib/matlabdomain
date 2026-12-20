@@ -80,7 +80,7 @@ from sphinxcontrib.matlab.resolution import (
 )
 from sphinxcontrib.matlab.walk import ProjectSettings
 
-DATA_VERSION: int = 37
+DATA_VERSION: int = 38
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"

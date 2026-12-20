@@ -357,8 +357,9 @@ its kind: ``.. mat:autofunction:: thing`` the function and
 ``mat.ambiguous``.
 
 A ``.mlapp`` file that is no zip container is no app: it warns
-``mat.parse_error`` in every build and is left out of listings, and a
-directive that names it documents it without content. An app whose details
+``mat.parse_error`` in every build and is left out of listings. It has no
+MATLAB name, so a function file of the same name keeps its own, and a
+directive that names it by its path reference documents it without content. An app whose details
 cannot be read is documented without content, with one ``mat.parse_error``
 in every build while a page documents it:
 

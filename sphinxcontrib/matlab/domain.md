@@ -28,7 +28,7 @@ Layer 9.
 ### The domain class and what is stored
 
 ```python
-DATA_VERSION: int = 37
+DATA_VERSION: int = 38
 OWN_DIRECTIVES: tuple[str, ...] = ("folder", "namespace", "currentfolder")
 OWN_ROLES: tuple[str, ...] = (ANY_ROLE, "const", "enum")
 
