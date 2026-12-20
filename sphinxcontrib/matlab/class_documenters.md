@@ -145,7 +145,7 @@ In every row the member must also have help text, unless `:undoc-members:` is gi
 
 **A method.** `help_signature` is on, so with `autodoc_docstring_signature` and no signature written in the directive, a first help line that is the method's signature gives it, as for a function.
 
-- `format_args` gives the names of the inputs, joined by `, `, in parentheses, and `None` for a method without inputs.
+- `format_args` gives the names of the inputs, joined by `, `, in parentheses, and `None` for a method without inputs; the domain then shows `()`, since a method's object type has `parentheses`.
 - A first input named `obj` or `self` is left out, unless the method is the constructor or its type is `STATIC_METHOD`.
 - The flags are `abstract` and `sealed`, from `Abstract` and `Sealed` of its `methods` block.
 - A method with `file` has that file's record, so its help lines have the method file as their source and its lines.
