@@ -73,3 +73,18 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-20: work is on the branch `1.0-pr-06-documenters`, stacked on `1.0-pr-05-help-text-and-embedded` (PR 5, #387, under review).
+- 2026-12-20: draft PR https://github.com/sphinx-contrib/matlabdomain/pull/388, based on `1.0-pr-05-help-text-and-embedded` until #387 merges.
+- What the code changed against the specs, each in the spec in the same commit:
+  - `extension.setup_with` refuses an object type whose object class no documenter renders only from PR 8 on: until `class_documenters` arrives nothing renders the classes, methods, properties and events of `.m`, and `setup()` itself would be refused. It refuses two documenters of one object class itself, with the message of `folder_documenters.directives`, until that function arrives with PR 9. A new row: an auto directive named like a directive of the domain (`<Documenter> brings the directive mat:<name>, which is taken.`).
+  - `domain` makes `OWN_DIRECTIVES` and `OWN_ROLES` public, for the checks of `setup_with`.
+  - CH-HELP-09 (CHF-29): Sphinx's field transform makes new nodes without a line, so an unknown target in a `Returns:` entry had no line. `domain`'s fields now give their remade nodes the source and line of the field written. The snapshot has lines 6, 11 and 9.
+  - `MatDocumenter` does not override `get_doc`: nothing calls it. `inherited-members` has a converter of the package's own (Sphinx's gives `{'object'}`).
+- The acceptance criterion of the page module (finding 1 of #380): the case "a command imports the page module" is `xfail(strict=True)` in `tests/test_architecture.py`. The contract it should break, "The commands import no page code", names modules of PR 13 and waits in "What waits" of the module-map notes; import-linter refuses a contract whose modules do not exist. The test checks that, with that contract added, the case breaks exactly it; the mark comes off with PR 13.
+- The characterization harness strips trailing white space from page snapshots (pre-commit strips it from every file) and writes docutils' boolean attributes as `0` and `1` on every docutils release, so the scenarios pass on Sphinx 8.0 too.
+- Moved out of `documenters.md` by its rewrite for readers, verbatim (history of `big-update` and of the signed-off outline):
+  - "A core documenter so finds a name among the object types of the core's object classes, and a file type's documenter among its own. On `big-update` an auto directive took any file and documented it as its own type; `resolve` is strict now (FT1-R8, ready), and a file of another object class is a warning, not a crash (FT1-R9, ready)."
+  - "It takes the place of the signed-off outline's `AutoFunction`, `AutoScript` and `AutoFile`: a directive belongs to one `Auto` of one documenter, and `mat:autoapplication` cannot be a class the core names."
+  - "So its defaults come from `autodoc_default_options` for its own option names, and it sees no option of the outer one that the outer one does not hand on. On `big-update` the inner documenter shared the outer one's options."
+  - "On `big-update` a static method had the name `method` in these events; here every object has the name of its written type, one rule for every file type."
+  - "The error of an option had no subtype on `big-update`; it has one because `reporting` gives every record of the package to Sphinx."
+  - "So the level wins over `hidden`, and `hidden` over a list, as on `big-update`."
