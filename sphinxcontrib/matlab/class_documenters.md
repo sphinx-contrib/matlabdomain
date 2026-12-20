@@ -103,7 +103,7 @@ Take `+geom/Circle.m`, a class with a constructor `obj = Circle(r)`, a property 
 **Signature.** The constructor is the method whose key is the name of the class file without its extension.
 
 - Without `matlab_class_signature`, and for a class without a constructor, `format_args` gives `None`, and the class is shown without arguments.
-- With it, the arguments are the names of all the constructor's inputs, joined by `, `, in parentheses.
+- With it, the arguments are the names of all the constructor's inputs, joined by `, `, in parentheses; a constructor without inputs gives `()`, since a class's object type has no parentheses of its own.
 - With it, when `autodoc_docstring_signature` is on and the first line of the constructor's help text is a signature with arguments as `documenters.read_help_signature` reads one (the name is the constructor's key), its arguments are shown in their place.
 - A signature written in the directive is always shown.
 

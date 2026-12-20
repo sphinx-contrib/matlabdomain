@@ -190,7 +190,8 @@ class ClassDocumenter(MatDocumenter):
         _, read = self._constructor_help()
         if read is not None and read[0] is not None:
             return f"({read[0]})"
-        return _arguments(constructor, keep_self=True)
+        # A class's object type has no parentheses of its own: keep them here.
+        return _arguments(constructor, keep_self=True) or "()"
 
     def flags(self) -> tuple[str, ...]:
         """Return ``abstract`` and ``sealed`` from the class's attributes."""

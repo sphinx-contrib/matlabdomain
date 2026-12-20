@@ -254,6 +254,11 @@ CONSTRUCTED = {
         "% NAMED A class.",
     ),
     "Plain.m": classdef("", "classdef Plain", "% PLAIN No constructor."),
+    "Zero.m": classdef(
+        "methods\n    function obj = Zero()\n        % ZERO Make one.\n    end\nend",
+        "classdef Zero",
+        "% ZERO A class.",
+    ),
 }
 
 
@@ -268,6 +273,7 @@ CONSTRUCTED = {
                 "mat-Named.m": "class Named",
                 "mat-Plain.m": "class Plain",
                 "mat-Given.m": "class Given(z)",
+                "mat-Zero.m": "class Zero",
             },
         ),
         (
@@ -278,6 +284,7 @@ CONSTRUCTED = {
                 "mat-Named.m": "class Named(x)",
                 "mat-Plain.m": "class Plain",
                 "mat-Given.m": "class Given(z)",
+                "mat-Zero.m": "class Zero()",
             },
         ),
         (
@@ -288,6 +295,7 @@ CONSTRUCTED = {
                 "mat-Named.m": "class Named(x)",
                 "mat-Plain.m": "class Plain",
                 "mat-Given.m": "class Given(z)",
+                "mat-Zero.m": "class Zero()",
             },
         ),
     ],
@@ -296,7 +304,8 @@ CONSTRUCTED = {
 def test_the_signature_of_a_class(make_app, tmp_path, conf, expected):
     files = {**CONSTRUCTED, "Given.m": classdef("", "classdef Given", "% GIVEN")}
     rst = "".join(
-        f".. mat:autoclass:: {name}\n\n" for name in ("C", "Signed", "Named", "Plain")
+        f".. mat:autoclass:: {name}\n\n"
+        for name in ("C", "Signed", "Named", "Plain", "Zero")
     )
     page = build(make_app, tmp_path, files, rst + ".. mat:autoclass:: Given(z)\n", conf)
     assert page.signatures() == expected
