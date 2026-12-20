@@ -254,8 +254,18 @@ def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
     warn(domain.warning_at(subtype, message, *directive.get_source_info()))
 
 
-def _not_found(directive: SphinxDirective, project: Project, name: str) -> None:
-    text = _NOT_FOUND if project.settings.root is not None else _NOT_FOUND_NO_ROOT
+def not_found(directive: SphinxDirective, name: str) -> None:
+    """Warn ``mat.not_found`` at an auto directive whose argument names nothing.
+
+    Parameters
+    ----------
+    directive : SphinxDirective
+        The auto directive a person wrote.
+    name : str
+        Its argument without a signature.
+    """
+    root = domain.of(directive.env).settings.root
+    text = _NOT_FOUND if root is not None else _NOT_FOUND_NO_ROOT
     _warn_at(directive, "not_found", text.format(argument=name))
 
 
@@ -296,7 +306,7 @@ def _member_subject(
     reference = found.reference
     member = project.objects.member(reference)
     if member is None:
-        _not_found(directive, project, name)
+        not_found(directive, name)
         return None
     if member.object_type not in auto.accepts:
         label = member.object_type.label if member.object_type else "unknown"
@@ -317,7 +327,7 @@ def _unclassified(
     written = auto.writes or auto.accepts[0]
     if entry.object_type is None and other.member is None:
         if written.member:
-            _not_found(directive, project, name)
+            not_found(directive, name)
             return None
         load(env, entry.reference)
         record = _record(project, entry.reference)
@@ -389,7 +399,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
         if _no_path(name, context.current_folder or ROOT):
             _warn_at(directive, "directive", domain.NO_PATH.format(name=name))
         else:
-            _not_found(directive, project, name)
+            not_found(directive, name)
         return None
     if result.member is not None:
         return _member_subject(directive, name, auto, result)

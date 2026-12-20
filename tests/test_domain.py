@@ -713,11 +713,12 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         # E2E-F7: the advice does not name the role that was written.
         "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
         "several objects: x/+multi/, y/+multi/; use a path reference for one "
-        "folder, or mat:namespace or :mat:namespace: for the whole namespace "
-        "[mat.ambiguous]",
+        "folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
+        "whole namespace [mat.ambiguous]",
         "SRC/index.rst:84: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
         "several objects: x/+multi/, y/+multi/; use a path reference for one "
-        "folder, or document the namespace with mat:namespace [mat.ambiguous]",
+        "folder, or document the namespace with mat:namespace or "
+        "mat:autonamespace [mat.ambiguous]",
         "SRC/index.rst:85: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
         "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
         "reference [mat.ambiguous]",
@@ -805,8 +806,8 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
     )
     several = (
         "'multi' matches several objects: x/+multi/, y/+multi/; use a path "
-        "reference for one folder, or mat:namespace or :mat:namespace: for the "
-        "whole namespace [mat.ambiguous]"
+        "reference for one folder, or mat:namespace, mat:autonamespace or "
+        ":mat:namespace: for the whole namespace [mat.ambiguous]"
     )
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     assert [line for line in warnings_of(app) if "index.rst" in line] == [

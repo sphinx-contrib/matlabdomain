@@ -121,7 +121,7 @@ layers = [
     "(quickstart)",
     "(api_check) | (apidoc) | (skills)",
     "(command)",
-    "(folder_documenters) | (external) | html_output",
+    "folder_documenters | (external) | html_output",
     "class_documenters | (filetype_pages)",
     "(documenters) | (sidecars)",
     "embedded",

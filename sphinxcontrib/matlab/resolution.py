@@ -485,14 +485,13 @@ def resolve(
 # --- The advice -------------------------------------------------------------
 
 _HINT_PATH = "use a path reference"
-# The auto directive mat:autonamespace joins mat:namespace in these hints when
-# it is registered, with the documenters.
 _HINT_FOLDERS = (
-    "use a path reference for one folder, or mat:namespace or :mat:namespace: for "
-    "the whole namespace"
+    "use a path reference for one folder, or mat:namespace, mat:autonamespace or "
+    ":mat:namespace: for the whole namespace"
 )
 _HINT_NAMESPACE_ROLE = (
-    "use a path reference for one folder, or document the namespace with mat:namespace"
+    "use a path reference for one folder, or document the namespace with "
+    "mat:namespace or mat:autonamespace"
 )
 _HINT_NAMESPACE_LISTED = (
     "use a path reference for one folder, or :mat:namespace: for the whole namespace"
