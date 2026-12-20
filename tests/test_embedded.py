@@ -77,6 +77,16 @@ def setup(app):
 TESTS = str(Path(__file__).resolve().parent)
 
 
+@pytest.fixture(autouse=True)
+def _working_folder(tmp_path, monkeypatch):
+    """Build from a folder that shares its first folder with the project.
+
+    docutils then gives an included file by its path from there, as in a
+    build of a project below the home folder.
+    """
+    monkeypatch.chdir(tmp_path)
+
+
 def write(source: Path, page: str, conf: str = "", files=None) -> None:
     for name, text in (PROJECT if files is None else files).items():
         target = source / "code" / name
@@ -153,12 +163,17 @@ def test_paths_in_help_text_and_in_what_it_includes_resolve_from_their_files(
 
 
 def test_a_warning_names_the_file_and_line_it_is_about(make_app, tmp_path):
-    """LOC-1: in an included file, and after the include."""
+    """LOC-1: in an included file, and after the include.
+
+    docutils names the included file by its path from the working folder,
+    as it does for a file that a page includes; Sphinx names it by its
+    absolute path.
+    """
     app = build(make_app, tmp_path, HELP)
     assert [
         line for line in warnings_of(app) if "WARNING" in line or "ERROR" in line
     ] == [
-        "SRC/code/tools/parts/part.txt:11: ERROR: Unknown directive type "
+        "code/tools/parts/part.txt:11: ERROR: Unknown directive type "
         '"unknown-in-part".',
         "SRC/code/tools/f.m:docstring of tools/f.m:20: ERROR: Unknown directive "
         'type "unknown-after".',
