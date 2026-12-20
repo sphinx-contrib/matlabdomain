@@ -1,0 +1,11 @@
+mat:application broken/BadXml.mlapp 1 mat/ref/broken/BadXml.mlapp.html BadXml
+mat:application broken/Empty.mlapp 1 mat/ref/broken/Empty.mlapp.html -
+mat:application broken/NoDocument.mlapp 1 mat/ref/broken/NoDocument.mlapp.html NoDocument
+mat:application broken/NoMetadata.mlapp 1 mat/ref/broken/NoMetadata.mlapp.html NoMetadata
+mat:application broken/NotZip.mlapp 1 mat/ref/broken/NotZip.mlapp.html -
+std:doc broken -1 broken.html Malformed app files
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

@@ -23,11 +23,11 @@ def file_types() -> FileTypes: ...
 
 `file_types()` returns a new `filetype.FileTypes` that holds one new instance of each shipped file type: `.m` first, then `.mlapp`. Each call builds a new value, and the module keeps nothing.
 
-Until `.mlapp` arrives (PR 11), the list is `.m` alone. The `filetypes.mlapp` of the Imports line arrives with it, and with an import of `MlappFileType` the change to the list is one line:
+Adding a file type is an import and one entry in the list. This is how `.mlapp` was added:
 
 ```python
-return FileTypes([MFileType()])  # PR 1
-return FileTypes([MFileType(), MlappFileType()])  # PR 11
+return FileTypes([MFileType()])  # .m alone
+return FileTypes([MFileType(), MlappFileType()])  # with .mlapp
 ```
 
 The order of the list is the order of `FileTypes`: the order in which the object types and the settings are listed. No lookup depends on it. A name that two file types could both answer is ambiguous, whatever the order.

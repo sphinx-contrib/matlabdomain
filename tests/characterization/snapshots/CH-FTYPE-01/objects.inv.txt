@@ -1,0 +1,8 @@
+mat:application apps/Application.mlapp 1 mat/ref/apps/Application.mlapp.html Application
+mat:application apps/Viewer.mlapp 1 mat/ref/apps/Viewer.mlapp.html Viewer
+std:doc app -1 app.html App
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

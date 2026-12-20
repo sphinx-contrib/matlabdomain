@@ -31,6 +31,7 @@ Directive                      Describes
 ``mat:event``                  an event
 ``mat:script``                 a script
 ``mat:data``                   a script documented as data
+``mat:application``            an App Designer app
 ``mat:folder``                 a folder (below)
 ``mat:namespace``              a namespace (below)
 =============================  ==============================================
@@ -174,7 +175,7 @@ Linking to an object
 
 Each kind of object has its role: ``:mat:func:``, ``:mat:class:``,
 ``:mat:meth:``, ``:mat:attr:``, ``:mat:event:``, ``:mat:scpt:``,
-``:mat:data:``, ``:mat:folder:``, ``:mat:namespace:``, and
+``:mat:data:``, ``:mat:app:``, ``:mat:folder:``, ``:mat:namespace:``, and
 ``:mat:sidecar:`` for a sidecar doc. ``:mat:obj:`` links to an object of
 any kind, as Sphinx's ``:any:`` does; ``:mat:const:`` and ``:mat:enum:``
 are kept for pages written for 0.x and link to whatever the name finds.

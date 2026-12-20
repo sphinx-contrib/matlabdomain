@@ -1,0 +1,1 @@
+<src>/app.rst:12: WARNING: mat:app reference target not found: NoSuchApp [ref.app]

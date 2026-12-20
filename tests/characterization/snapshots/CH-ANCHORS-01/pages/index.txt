@@ -165,6 +165,16 @@
             <desc_content>
                 <paragraph>
                     RUN_DEMO Run the demo.
+        <index entries="('single',\ 'Application\ (application\ in\ tools/)',\ 'mat-tools/Application.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/Application.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Application
+            <desc_content>
+                <paragraph>
+                    Summary of app
+                <paragraph>
+                    Description of app
         <section ids="tools-guide" names="tools\ guide">
             <title>
                 Tools guide
@@ -208,6 +218,10 @@
                     <reference internal="1" refid="mat-tools/run_demo.m" reftitle="run_demo">
                         <literal classes="xref mat mat-scpt">
                             run_demo
+                    ,
+                    <reference internal="1" refid="mat-tools/Application.mlapp" reftitle="Application">
+                        <literal classes="xref mat mat-app">
+                            Application
                     ,
                     <reference internal="1" refid="mat-tools/" reftitle="tools/">
                         <literal classes="xref mat mat-folder">

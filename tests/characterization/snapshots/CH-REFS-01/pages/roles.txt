@@ -72,6 +72,12 @@
                             setup_paths
             <list_item>
                 <paragraph>
+                    app:
+                    <reference internal="1" reftitle="Application" refuri="api.html#mat-apps/Application.mlapp">
+                        <literal classes="xref mat mat-app">
+                            Application
+            <list_item>
+                <paragraph>
                     data:
                     <reference internal="1" reftitle="params" refuri="api.html#mat-scripts/params.m">
                         <literal classes="xref mat mat-data">

@@ -4,7 +4,7 @@
 
 Blocked by: 07 (PR 6), 08 (PR 7). In the series it follows PR 7, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`class_documenters`](../../../sphinxcontrib/matlab/class_documenters.md).
 
@@ -93,3 +93,4 @@ Status: ready-for-agent
 - 2026-12-20: the review in a fresh session before the review was asked for found a fault and gaps, each fixed: a member key in a class's content hid a file of the same name from `mat:autofunction` (6a33e73, a row of `test_the_auto_directive_of_a_method`); the user docs did not name the flag options of `mat:class`, `mat:method` and `mat:attribute`, gave the read-only rule without its `Constant` and `Access` parts, said a method without a body is abstract (only a `methods (Abstract)` block makes it so), and did not say that an inherited member is documented alone by its own class's name or that under `-n` a link to a base class no page describes warns (6818ba0); the test of a missing setting for `:inherited-members:` checks the whole warning. The frozen question Q2 of PR 6's rewrite of `documenters` was read against the change of `find_object`: its key points stay true.
 - 2026-12-20: the rewrite of `class_documenters.md`: the six open questions went through three rounds of approval; the question on `:inherited-members:` was not approved (its key point on the order of the inherited members holds only for `bysource`) and is left out, so five open questions and three sealed ones were measured (`rewrites/pr-08/class_documenters/`).
 - 2026-12-20: the PR description opens with the 20-minute path; the agent review is asked for once CI is green.
+- 2026-12-20: merged into `1.0-rc` as 47e988c: https://github.com/sphinx-contrib/matlabdomain/pull/390. Its agent review had three findings in two passes of the first round, all closed in the second.

@@ -1,6 +1,7 @@
 """CH-FAULT: fault tolerance; one bad file never stops a build.
 
-The scenarios copy ``projects/fault-files`` (a conf.py and one good function,
+CH-FAULT-01 builds the whole ``projects/test_data`` corpus. The other
+scenarios copy ``projects/fault-files`` (a conf.py and one good function,
 ``ft_ok.m``) and write their bad files at run time, as bytes where the bytes
 matter, so no malformed file is committed: ``.gitattributes`` would change
 its line ends. Links, permissions and file names that not every system can
@@ -22,6 +23,90 @@ from characterization.charsnap import build, copy_project, scenario
 POSIX_ONLY = pytest.mark.skipif(os.name == "nt", reason="POSIX only")
 #: Whether the tests run as root, who reads files whatever their permissions.
 _AS_ROOT = getattr(os, "geteuid", lambda: -1)() == 0
+
+
+# --- CH-FAULT-01: the test_data corpus -------------------------------------
+
+_CORPUS_CONF = (
+    'extensions = ["sphinxcontrib.matlab"]\n'
+    'primary_domain = "mat"\n'
+    'matlab_src_code_project_root = "."\n'
+)
+
+_MEMBERS = "   :members:\n   :undoc-members:\n"
+
+_CORPUS_PAGES = {
+    "index.rst": (
+        "Test data\n"
+        "=========\n"
+        "\n"
+        ".. toctree::\n"
+        "\n"
+        "   root\n"
+        "   classfolders\n"
+        "   package\n"
+        "   submodule\n"
+    ),
+    "root.rst": ("Root folder\n===========\n\n.. mat:autofolder:: ./\n" + _MEMBERS),
+    "classfolders.rst": (
+        "Class folders\n"
+        "=============\n"
+        "\n"
+        ".. mat:autoclass:: ClassFolder\n" + _MEMBERS + "\n"
+        ".. mat:autoclass:: ClassFolderUsingBuiltins\n" + _MEMBERS + "\n"
+        ".. mat:autoclass:: NestedClassFolder\n" + _MEMBERS + "\n"
+        ".. mat:autofunction:: @NestedClassFolder/private/private_function.m\n"
+        "\n"
+        ".. mat:autofunction:: @NestedClassFolder/folder1/func.m\n"
+        "\n"
+        ".. mat:autofunction:: @ClassFolderWithoutClassDefinition/no_class.m\n"
+    ),
+    "package.rst": ("Package\n=======\n\n.. mat:autofolder:: +package/\n" + _MEMBERS),
+    "submodule.rst": (
+        "Submodule\n=========\n\n.. mat:autofolder:: submodule/\n" + _MEMBERS
+    ),
+}
+
+
+@scenario(
+    "CH-FAULT-01",
+    fixture="test_data",
+    intent="the whole tests/test_data corpus (92 .m files, class folders, "
+    "+package, submodule, Application.mlapp) as project root and Sphinx source "
+    "folder, one page per folder: every page, the inventory, and its only five "
+    "warnings (a latin-1 file, a class-folder subfolder not callable, "
+    "ClassWithErrors.m read as a script and documented as a class, a classdef "
+    "named unlike its file, a syntax error in f_inputargs_error.m)",
+    defects=("CHF-11",),
+    note="the one large snapshot; the fallback is <fallback>: ISO-8859-1, or "
+    "Windows ANSI on Windows",
+)
+def test_ch_fault_01_test_data(tmp_path, snapshot):
+    """``projects/test_data`` as the project root and Sphinx source folder.
+
+    ``mat:autofolder`` with ``:members:`` and ``:undoc-members:`` of
+    the root, ``+package/`` and ``submodule/``; ``mat:autoclass`` of the class
+    folders and ``mat:autofunction`` by path of the files below them.
+    """
+    src = copy_project(
+        "test_data", tmp_path, files={"conf.py": _CORPUS_CONF, **_CORPUS_PAGES}
+    )
+    result = build(src, tmp_path, pages=tuple(name[:-4] for name in _CORPUS_PAGES))
+    warnings = re.sub(
+        "decoded as (ISO-8859-1|Windows ANSI) ",
+        "decoded as <fallback> ",
+        result.warnings(),
+    )
+    snapshot(
+        {
+            **result.pages(),
+            "objects.inv.txt": result.inventory(),
+            "warnings.txt": warnings,
+        }
+    )
+
+
+# --- the fault-files scenarios ---------------------------------------------
 
 
 def _page(body: str) -> str:

@@ -5,12 +5,16 @@ names them from other pages; each scenario builds only the pages it is about,
 through ``exclude_patterns``. ``projects/refs-shadow`` has one global
 ``helper.m`` in two folders, both described, and roles to them by MATLAB
 name and by path; ``projects/refs-nsmulti`` has the namespace ``p`` in two
-folders.
+folders; ``projects/refs-autolink`` names objects of each kind in help text.
+The app of ``refs-basic`` and ``refs-autolink`` is a copy of
+``projects/test_data/Application.mlapp``, written at run time.
 """
 
 from pathlib import Path
 
-from characterization.charsnap import Build, build, copy_project, scenario
+from characterization.charsnap import PROJECTS, Build, build, copy_project, scenario
+
+APP = (PROJECTS / "test_data" / "Application.mlapp").read_bytes()
 
 #: The pages of ``refs-basic`` besides ``index`` and ``api``.
 BASIC_PAGES = ("roles", "context", "missing")
@@ -23,7 +27,9 @@ def _basic(
     nitpicky: bool = False,
 ) -> Build:
     """Build ``refs-basic`` with ``index``, ``api`` and ``page`` only."""
-    src = copy_project("refs-basic", tmp_path)
+    src = copy_project(
+        "refs-basic", tmp_path, files={"src/apps/Application.mlapp": APP}
+    )
     others = [f"{name}.rst" for name in BASIC_PAGES if name != page]
     return build(
         src,
@@ -38,10 +44,9 @@ def _basic(
     "CH-REFS-01",
     fixture="refs-basic",
     intent="every mat role (func, class, meth, attr, event, folder, namespace, "
-    "scpt, data, obj, const, enum, sidecar) by MATLAB name and by path to "
+    "scpt, app, data, obj, const, enum, sidecar) by MATLAB name and by path to "
     "autodoc'd objects on another page: refuri and link text, under -n",
     defects=("CHF-12", "CHF-13", "CHF-17"),
-    note="the app and its role come back with the .mlapp file type (PR 11)",
 )
 def test_ch_refs_01_every_role(tmp_path, snapshot):
     """One object of each type on ``api.rst``, the roles on ``roles.rst``.
@@ -137,3 +142,32 @@ def test_ch_refs_10_autoclass_of_a_function(tmp_path, snapshot):
     """``.. mat:autoclass:: f`` where ``f.m`` is a function."""
     result = build(copy_project("refs-crash", tmp_path), tmp_path)
     snapshot({**result.pages(), "warnings.txt": result.warnings()})
+
+
+@scenario(
+    "CH-REFS-09",
+    fixture="refs-autolink",
+    intent='matlab_auto_link "basic" and "all": "See also" entries and names '
+    "in help text; a script, an app and a namespace function link, an "
+    "undocumented name stays code, and a function's name in its own summary "
+    "does not link to itself",
+    defects=("FT1-R11", "CHF-15"),
+)
+def test_ch_refs_09_auto_link(tmp_path, snapshot):
+    """Help text that names objects of each kind, with each auto-link mode.
+
+    ``tool.m`` names a class, functions, a namespace function, a script, an
+    app, ``sin`` and an unknown name; ``Shape.m`` has the property and method
+    lists of class help. Built with ``"basic"``, then ``"all"``.
+    """
+    files = {}
+    for mode in ("basic", "all"):
+        src = copy_project(
+            "refs-autolink", tmp_path / mode, files={"src/Application.mlapp": APP}
+        )
+        result = build(
+            src, tmp_path / mode, conf={"matlab_auto_link": mode}, pages=("help",)
+        )
+        files[f"{mode}/pages/help.txt"] = result.pages()["pages/help.txt"]
+        files[f"{mode}/warnings.txt"] = result.warnings()
+    snapshot(files)

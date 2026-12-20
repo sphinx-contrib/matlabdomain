@@ -19,6 +19,8 @@ API
 
 .. mat:autodata:: scripts/params.m
 
+.. mat:autoapplication:: apps/Application.mlapp
+
 .. mat:namespace:: geom
 
 Guide

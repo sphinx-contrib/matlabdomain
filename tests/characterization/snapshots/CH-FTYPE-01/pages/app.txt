@@ -1,0 +1,61 @@
+<document source="<src>/app.rst">
+    <section ids="app" names="app">
+        <title>
+            App
+        <paragraph>
+            By path reference:
+        <index entries="('single',\ 'Application\ (application\ in\ apps/)',\ 'mat-apps/Application.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-apps/Application.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Application
+            <desc_content>
+                <paragraph>
+                    Summary of app
+                <paragraph>
+                    Description of app
+        <paragraph>
+            By MATLAB name:
+        <index entries="('single',\ 'Viewer\ (application\ in\ apps/)',\ 'mat-apps/Viewer.mlapp',\ '',\ None)">
+        <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-apps/Viewer.mlapp">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Viewer
+            <desc_content>
+                <paragraph>
+                    Summary of app
+                <paragraph>
+                    Description of app
+        <paragraph>
+            Roles:
+            <reference internal="1" refid="mat-apps/Application.mlapp" reftitle="Application">
+                <literal classes="xref mat mat-app">
+                    Application
+            ,
+            <reference internal="1" refid="mat-apps/Application.mlapp" reftitle="Application">
+                <literal classes="xref mat mat-app">
+                    apps/Application.mlapp
+            ,
+            <reference internal="1" refid="mat-apps/Viewer.mlapp" reftitle="Viewer">
+                <literal classes="xref mat mat-app">
+                    Viewer
+            ,
+            <reference internal="1" refid="mat-apps/Viewer.mlapp" reftitle="Viewer">
+                <literal classes="xref mat mat-app">
+                    Viewer.mlapp
+            ,
+            <reference internal="1" refid="mat-apps/Application.mlapp" reftitle="Application">
+                <literal classes="xref mat mat-obj">
+                    Application
+            ,
+            <reference internal="1" refid="mat-apps/Application.mlapp" reftitle="Application">
+                <literal classes="xref mat mat-func">
+                    Application
+            ,
+            <reference internal="1" refid="mat-apps/Viewer.mlapp" reftitle="Viewer">
+                <literal classes="xref mat mat-class">
+                    Viewer
+            ,
+            <literal classes="xref mat mat-app">
+                NoSuchApp
+            .
