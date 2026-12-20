@@ -98,7 +98,10 @@ _QUIET = "mat:quiet"
 
 _WRITTEN_AT = "mat:written_at"
 _DOCSTRING_OF = ":docstring of "
-_ROLES_OF_THE_DOMAIN = ("const", "enum")
+OWN_DIRECTIVES: tuple[str, ...] = ("folder", "namespace", "currentfolder")
+"""The directives of the domain that no object type brings."""
+OWN_ROLES: tuple[str, ...] = (ANY_ROLE, "const", "enum")
+"""The roles of the domain that no object type brings."""
 _ADDRESS_CHARACTERS = frozenset(
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.+@-~"
 )
@@ -656,8 +659,75 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
                 self.env.ref_context[key] = value
 
 
+def _placed(made: nodes.field, location: Element | None) -> nodes.field:
+    """Give the nodes of a remade field the source and line of the old one.
+
+    Sphinx's field transform makes new nodes without a line, so a problem
+    docutils finds in them later, such as an unknown target, had no line
+    (CHF-29).
+    """
+    if location is None:  # pragma: no cover - Sphinx's transform gives the field
+        return made
+    for node in made.findall(Element):
+        if node.source is None:
+            node.source = location.source
+        if node.line is None:
+            node.line = location.line
+    return made
+
+
+class _MatField(Field):
+    """A field whose remade nodes keep the place of the field written."""
+
+    def make_field(
+        self,
+        types: Any,
+        domain: str,
+        item: Any,
+        env: BuildEnvironment | None = None,
+        inliner: Inliner | None = None,
+        location: Element | None = None,
+    ) -> nodes.field:
+        """Make the field, then place its nodes at the field written."""
+        made = super().make_field(types, domain, item, env, inliner, location)
+        return _placed(made, location)
+
+
+class _MatGroupedField(GroupedField):
+    """A grouped field whose remade nodes keep the place of the field written."""
+
+    def make_field(
+        self,
+        types: Any,
+        domain: str,
+        items: Any,
+        env: BuildEnvironment | None = None,
+        inliner: Inliner | None = None,
+        location: Element | None = None,
+    ) -> nodes.field:
+        """Make the field, then place its nodes at the field written."""
+        made = super().make_field(types, domain, items, env, inliner, location)
+        return _placed(made, location)
+
+
 class _MatTypedField(TypedField):
-    """A typed field whose types are quiet lookups: finding nothing is silent."""
+    """A typed field whose types are quiet lookups: finding nothing is silent.
+
+    Its remade nodes keep the place of the field written, as `_MatField`'s.
+    """
+
+    def make_field(
+        self,
+        types: Any,
+        domain: str,
+        items: Any,
+        env: BuildEnvironment | None = None,
+        inliner: Inliner | None = None,
+        location: Element | None = None,
+    ) -> nodes.field:
+        """Make the field, then place its nodes at the field written."""
+        made = super().make_field(types, domain, items, env, inliner, location)
+        return _placed(made, location)
 
     def make_xref(  # noqa: PLR0913, PLR0917 - Sphinx's Field.make_xref
         self,
@@ -717,20 +787,20 @@ class ObjectDirective(_Description):
             typenames=("vartype",),
             can_collapse=True,
         ),
-        GroupedField(
+        _MatGroupedField(
             "exceptions",
             label=_("Raises"),
             rolename="class",
             names=("raises", "raise", "exception", "except"),
             can_collapse=True,
         ),
-        Field(
+        _MatField(
             "returnvalue",
             label=_("Returns"),
             has_arg=False,
             names=("returns", "return"),
         ),
-        Field(
+        _MatField(
             "returntype",
             label=_("Return type"),
             has_arg=False,
@@ -1488,8 +1558,7 @@ def domain_class(file_types: FileTypes) -> type[Domain]:
         role: _MatXRefRole()
         for role in (
             *(object_type.role for object_type in types),
-            ANY_ROLE,
-            *_ROLES_OF_THE_DOMAIN,
+            *OWN_ROLES,
         )
     }
     attributes = {

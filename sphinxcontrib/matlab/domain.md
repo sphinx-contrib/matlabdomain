@@ -29,10 +29,14 @@ Layer 9.
 
 ```python
 DATA_VERSION: int = 37
+OWN_DIRECTIVES: tuple[str, ...] = ("folder", "namespace", "currentfolder")
+OWN_ROLES: tuple[str, ...] = (ANY_ROLE, "const", "enum")
 
 
 def domain_class(file_types: FileTypes) -> type[Domain]: ...
 ```
+
+`OWN_DIRECTIVES` and `OWN_ROLES` are the directives and roles of the domain that no object type brings; `extension.setup_with` refuses an object type whose name or role would take one of them.
 
 `domain_class` returns a new class for one `setup()` call, with the name `mat`, the label `MATLAB` and `data_version = DATA_VERSION`. The class carries the file types; two calls give two classes that share nothing. Its object types are `file_types.object_types()` followed by `model.FOLDER`, `model.NAMESPACE` and `model.SIDECAR` where no file type declares them.
 

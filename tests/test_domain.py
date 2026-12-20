@@ -64,6 +64,7 @@ from sphinxcontrib.matlab import extension
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
 from toy_file_type import Toy
+import toy_pages
 import domain_probe
 matlab_src_code_project_root = 'code'
 matlab_src_exclude_patterns = ['excluded/*']
@@ -72,7 +73,9 @@ AFTER = []
 {extra}
 def setup(app):
     domain_probe.setup(app)
-    metadata = extension.setup_with(app, FILE_TYPES)
+    metadata = extension.setup_with(
+        app, FILE_TYPES, (*extension.pages(), toy_pages.PAGES)
+    )
     for step in AFTER:
         step(app)
     return metadata
@@ -1377,3 +1380,23 @@ def test_the_pages_with_links_are_noted(make_app, tmp_path):
     }
     app = build(make_app, tmp_path / "docs", pages)
     assert app.env.domaindata["mat"]["records"].linking == {"roles", "any"}
+
+
+def test_a_problem_found_after_the_field_transform_has_the_fields_line(
+    make_app, tmp_path
+):
+    # CHF-29: Sphinx's field transform makes new nodes; an unknown target in
+    # them is reported at the line of the field written.
+    page = (
+        "Title\n=====\n\n"
+        ".. mat:function:: written\n\n"
+        "   :param a: see missing_a_.\n"
+        "   :raises Err: see missing_b_.\n"
+        "   :returns: see missing_c_.\n"
+    )
+    app = build(make_app, tmp_path / "docs", page)
+    found = sorted(line for line in warnings_of(app) if "Unknown target" in line)
+    assert found == [
+        f'SRC/index.rst:{line}: ERROR: Unknown target name: "missing_{x}". [docutils]'
+        for line, x in ((6, "a"), (7, "b"), (8, "c"))
+    ]
