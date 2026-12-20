@@ -16,6 +16,7 @@ from characterization.charsnap import (
     scenario,
     sphinx_build,
 )
+from sphinxcontrib.matlab import owned_files
 
 _LATIN = "function latin\n% LATIN Café in latin-1.\nend\n".encode("latin-1")
 _UTF8 = "function utf\n% UTF Café in UTF-8.\nend\n".encode()
@@ -231,11 +232,14 @@ Roles: :mat:func:`manual`, :mat:class:`Manual`, :mat:func:`greet`,
     "folders find nothing: their warnings, which say the root is not set",
     defects=("CHF-04",),
 )
-def test_ch_config_08_no_project_root(tmp_path, snapshot):
+def test_ch_config_08_no_project_root(tmp_path, snapshot, monkeypatch):
     """The root's conf.py as it is, with a page of manual and auto directives.
 
-    The page also has roles to names and paths.
+    The page also has roles to names and paths. ``Manual`` and ``manual`` are
+    case twins, whose stable addresses depend on the output folder: the build
+    runs as on one that folds case, so the snapshot is the same on every system.
     """
+    monkeypatch.setattr(owned_files, "folds_case", lambda *_: True)
     source = copy_project(
         "roots/test_no_project_root", tmp_path, files={"index.rst": _NO_ROOT_INDEX}
     )
