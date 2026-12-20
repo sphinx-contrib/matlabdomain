@@ -6,8 +6,10 @@ Release notes
 
 1.0 is built anew as a series of pull requests; until the series is merged,
 the extension documents what pages describe with directives written by
-hand, and functions, scripts and plain files with their auto directives.
-Breaking changes:
+hand, and functions, scripts and plain files with their auto directives. An
+HTML build gives every documented object a stable address and every MATLAB
+name of several objects a chooser page
+(:doc:`user-guide/stable-addresses`). Breaking changes:
 
 * Python 3.11 or later and Sphinx 8.0 or later are required.
 * The 0.x modules are removed: ``sphinxcontrib.mat_directives``,
@@ -114,6 +116,12 @@ Breaking changes:
   set, and is now an error. Remove the option to turn it off.
 * ``autodoc-process-signature`` and ``autodoc-process-docstring`` get the
   path reference of the object as its name, and the package's parsed object.
+* An ``html`` or ``dirhtml`` build writes ``mat/``, ``404.html`` and
+  ``_static/mat_urls.js`` into the output folder, and the ``mat`` items of
+  ``objects.inv`` and the "¶" links of objects lead to ``mat/``. A file of
+  the project at one of these paths stops the build, but for a
+  ``404.html``, which stays. Set ``matlab_stable_urls = False`` to write
+  none.
 
 New settings, described in :doc:`reference/configuration`:
 
