@@ -82,8 +82,11 @@ arguments, that line is the signature and is not shown as help:
    % AREA The area of a regular polygon.
 
 shows ``area(r, n) -> a``. The name may follow its namespace,
-``geom.area(r, n)``. A signature written in the directive wins over the
-help line. Set Sphinx's ``autodoc_docstring_signature = False`` to keep the
+``geom.area(r, n)``. A first line that is the name alone is left out too,
+and the signature is then the code's. A line with more text after the
+parentheses, or with ``->`` but no parentheses, stays help text. A signature
+written in the directive, arguments or ``-> a`` alone, wins over the help
+line. Set Sphinx's ``autodoc_docstring_signature = False`` to keep the
 first line as help.
 
 Options
