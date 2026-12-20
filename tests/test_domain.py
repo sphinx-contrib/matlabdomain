@@ -1010,7 +1010,8 @@ def test_name_objects_gives_the_names_of_chooser_pages():
 def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
     page = (
         "Title\n=====\n\n.. mat:function:: thing.m\n\n"
-        "   :param a: A.\n   :type a: double\n\n"
+        "   :param a: A.\n   :type a: double\n   :rtype: double\n\n"
+        ".. mat:function:: tools/scale.m\n\n   :rtype: thing.m\n\n"
         + bullets(
             ":mat:func:`excluded/hidden.m`",
             ':mat:func:`"excluded/hidden.m"`',
@@ -1027,17 +1028,24 @@ def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
         "matlab_src_exclude_patterns leave out of the project [mat.not_found]"
     )
     assert [line for line in warnings_of(app) if "index.rst" in line] == [
-        f"SRC/index.rst:9: {prefix} 'excluded/hidden.m' {left_out}",
-        f"SRC/index.rst:10: {prefix} 'excluded/hidden.m' {left_out}",
-        "SRC/index.rst:11: WARNING: mat:func reference target not found: "
+        f"SRC/index.rst:14: {prefix} 'excluded/hidden.m' {left_out}",
+        f"SRC/index.rst:15: {prefix} 'excluded/hidden.m' {left_out}",
+        "SRC/index.rst:16: WARNING: mat:func reference target not found: "
         "excluded/nothere.m [ref.func]",
-        "SRC/index.rst:12: WARNING: mat:meth reference target not found: "
+        "SRC/index.rst:17: WARNING: mat:meth reference target not found: "
         "excluded/hidden.m.x [ref.meth]",
-        "SRC/index.rst:13: WARNING: mat:func reference target not found: "
+        "SRC/index.rst:18: WARNING: mat:func reference target not found: "
         "../hidden.m [ref.func]",
-        "SRC/index.rst:14: WARNING: mat:func reference target not found: nothing "
+        "SRC/index.rst:19: WARNING: mat:func reference target not found: nothing "
         "[ref.func]",
     ]
+    # A type in a field is a quiet lookup: the return type too.
+    links = [
+        f"{node.astext()} -> {node.get('refid')}"
+        for field in resolved(app, "index").findall(nodes.field)
+        for node in field.findall(nodes.reference)
+    ]
+    assert links == ["thing.m -> mat-thing.m"]
 
 
 def test_excluded_target_leaves_other_nodes_to_sphinx(make_app, tmp_path):

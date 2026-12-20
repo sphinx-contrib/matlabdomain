@@ -656,8 +656,16 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
                 self.env.ref_context[key] = value
 
 
+def _quiet(made: Node, innernode: type[TextlikeNode]) -> Node:
+    """Mark the cross-references of a type as quiet: finding nothing is silent."""
+    if innernode is addnodes.literal_emphasis:
+        for xref in made.findall(pending_xref):
+            xref[_QUIET] = True
+    return made
+
+
 class _MatTypedField(TypedField):
-    """A typed field whose types are quiet lookups: finding nothing is silent."""
+    """A typed field whose types are quiet lookups."""
 
     def make_xref(  # noqa: PLR0913, PLR0917 - Sphinx's Field.make_xref
         self,
@@ -671,13 +679,35 @@ class _MatTypedField(TypedField):
         location: Element | None = None,
     ) -> Node:
         """Make the cross-reference, and mark a type as quiet."""
-        made = super().make_xref(
-            rolename, domain, target, innernode, contnode, env, inliner, location
+        return _quiet(
+            super().make_xref(
+                rolename, domain, target, innernode, contnode, env, inliner, location
+            ),
+            innernode,
         )
-        if innernode is addnodes.literal_emphasis:
-            for xref in made.findall(pending_xref):
-                xref[_QUIET] = True
-        return made
+
+
+class _MatTypeField(Field):
+    """A field whose body is a type, a quiet lookup: the return type."""
+
+    def make_xref(  # noqa: PLR0913, PLR0917 - Sphinx's Field.make_xref
+        self,
+        rolename: str,
+        domain: str,
+        target: str,
+        innernode: type[TextlikeNode] = addnodes.literal_emphasis,
+        contnode: Node | None = None,
+        env: BuildEnvironment | None = None,
+        inliner: Inliner | None = None,
+        location: Element | None = None,
+    ) -> Node:
+        """Make the cross-reference, and mark the type as quiet."""
+        return _quiet(
+            super().make_xref(
+                rolename, domain, target, innernode, contnode, env, inliner, location
+            ),
+            innernode,
+        )
 
 
 class ObjectDirective(_Description):
@@ -730,11 +760,12 @@ class ObjectDirective(_Description):
             has_arg=False,
             names=("returns", "return"),
         ),
-        Field(
+        _MatTypeField(
             "returntype",
             label=_("Return type"),
             has_arg=False,
             names=("rtype",),
+            bodyrolename=ANY_ROLE,
         ),
     ]
 
