@@ -94,20 +94,19 @@ These values say which files are the project and how they are read.
 The pages
 ---------
 
-These values are checked by every build. Three already apply:
-:confval:`matlab_auto_link` to the help text the auto directives write, and
+These values are checked by every build. They shape what the auto
+directives write (:doc:`../user-guide/auto-directives`), and
 :confval:`matlab_add_namespace_names` and
-:confval:`matlab_link_shadowed_files_to_chooser_pages` to the directives and
-roles written by hand too. :confval:`matlab_inherited_members` decides
-whether ``:inherited-members:`` is taken. The others shape what the auto
-directives of classes write, which arrive in a later part of 1.0, and have
-no effect yet.
+:confval:`matlab_link_shadowed_files_to_chooser_pages` the directives and
+roles written by hand too.
 
 .. confval:: matlab_show_property_default_value
    :type: ``bool``
    :default: ``True``
 
-   Show a property's default value after its name.
+   Show a property's default value after its name, and an enumeration
+   member's arguments. A default over several lines is shortened to its
+   first and last lines: ``{1, ... 3}``.
 
 .. confval:: matlab_show_property_specs
    :type: ``bool``
@@ -127,7 +126,10 @@ no effect yet.
    :type: ``bool``
    :default: ``False``
 
-   Show the constructor's arguments in the signature of a class.
+   Show the constructor's arguments in the signature of a class: the names
+   of its inputs, or the arguments of the first line of its help text when
+   that line is a signature. Off, a class shows no arguments unless the
+   directive gives them.
 
 .. confval:: matlab_add_namespace_names
    :type: ``bool``
@@ -141,7 +143,8 @@ no effect yet.
    :default: ``False``
 
    Let the ``:inherited-members:`` option document the members a class
-   inherits.
+   inherits from the classes of the project. Off, the option is left out
+   with a ``mat.directive`` warning.
 
 .. confval:: matlab_external_names
    :type: ``list`` of ``str``

@@ -6,7 +6,8 @@ Release notes
 
 1.0 is built anew as a series of pull requests; until the series is merged,
 the extension documents what pages describe with directives written by
-hand, and functions, scripts and plain files with their auto directives. An
+hand, and functions, scripts, plain files, and classes with their members,
+with their auto directives. An
 HTML build gives every documented object a stable address and every MATLAB
 name of several objects a chooser page
 (:doc:`user-guide/stable-addresses`). Breaking changes:
@@ -103,12 +104,21 @@ name of several objects a chooser page
   ``<file>:<line>``.
 * Control characters are removed from help text; a NUL byte no longer drops
   the character after it.
-* ``mat:autofunction``, ``mat:autoscript`` and ``mat:autodata`` take a MATLAB
-  name, a path from the current folder or a path reference, as a role does,
-  in place of a dotted path below ``matlab_src_dir``. Each documents only
-  files of its own type: a script given to ``mat:autofunction`` warns
+* ``mat:autofunction``, ``mat:autoscript``, ``mat:autodata``,
+  ``mat:autoclass`` and the auto directives of members take a MATLAB name, a
+  path from the current folder or a path reference, as a role does, in place
+  of a dotted path below ``matlab_src_dir``; a member, its class's name and
+  its own (``geom.Circle.area``), or its key alone in the content of its
+  class. Each documents only objects of its own type: a script given to
+  ``mat:autofunction``, or a function given to ``mat:autoclass``, warns
   ``mat.directive`` and documents nothing. See
   :doc:`user-guide/auto-directives`.
+* With :confval:`matlab_class_signature` off (the default), a class shows no
+  arguments, also when the first line of its constructor's help is a
+  signature; 0.x showed that line's arguments. Turn the setting on, or give
+  the arguments in the directive: ``.. mat:autoclass:: Circle(r)``.
+* A property's default written over several lines with ``...`` is shortened
+  to its first and last lines, as one written without ``...`` was.
 * An option an auto directive does not have, or a value the option refuses,
   is an error with the subtype ``mat.directive``; the directive documents
   nothing. A flag such as ``:no-index:``, ``:noindex:``, ``:undoc-members:``
@@ -149,6 +159,37 @@ Fixed:
   ``arguments`` block parses, and the function is documented.
 * Fixed `Issue 337`_. Files below a folder whose name starts with ``_`` are
   indexed and documented.
+* Fixed `Issue 44`_. A method in its own file of a class folder has the
+  attributes of its signature in the ``classdef`` file.
+* Fixed `Issue 53`_. Events are documented: the section "Event Summary",
+  ``mat:autoevent``, ``mat:event`` and ``:mat:event:``.
+* Fixed `Issue 54`_. Enumeration members are documented, with their help:
+  the section "Enumeration Values".
+* Fixed `Issue 180`_. ``:inherited-members:`` of ``mat:autoclass`` lists
+  the members a class inherits from the classes of the project, with
+  :confval:`matlab_inherited_members`. Thanks to `PR 346`_, which proposed it.
+* Fixed `Issue 184`_. A member's name alone links from the help text of its
+  class.
+* Fixed `Issue 222`_. A method without a body is documented and flagged
+  ``abstract``.
+* Fixed `Issue 246`_. A role links to the object, not to a section of the
+  same name.
+* Fixed `Issue 247`_. ``mat:autoclass`` of a class folder after
+  ``mat:currentfolder`` builds.
+* Fixed `Issue 273`_. Every line of a class's help text is rendered, fields
+  included.
+* Fixed `Issue 274`_ (and `PR 248`_). ``:members:`` documents the static
+  method of a class in a namespace.
+* Fixed `Issue 275`_. A method with a nested function is documented.
+* Fixed `Issue 276`_. A block comment before a method and a local function
+  no longer hang the build.
+* Fixed `Issue 280`_. An unknown class attribute gives no warning.
+* Fixed `Issue 281`_. Attributes with text and cell values, such as
+  ``ParameterCombination="sequential"``, parse.
+* Fixed `Issue 299`_. A private method in its own file is left out unless
+  ``:private-members:`` is given.
+* Fixed `Issue 335`_. A namespaced validator of a property, ``{a.b.v}``,
+  parses.
 
 .. _Issue 264: https://github.com/sphinx-contrib/matlabdomain/issues/264
 .. _Issue 339: https://github.com/sphinx-contrib/matlabdomain/issues/339
@@ -156,6 +197,23 @@ Fixed:
 .. _Issue 271: https://github.com/sphinx-contrib/matlabdomain/issues/271
 .. _Issue 336: https://github.com/sphinx-contrib/matlabdomain/issues/336
 .. _Issue 337: https://github.com/sphinx-contrib/matlabdomain/issues/337
+.. _Issue 53: https://github.com/sphinx-contrib/matlabdomain/issues/53
+.. _Issue 54: https://github.com/sphinx-contrib/matlabdomain/issues/54
+.. _Issue 180: https://github.com/sphinx-contrib/matlabdomain/issues/180
+.. _Issue 184: https://github.com/sphinx-contrib/matlabdomain/issues/184
+.. _Issue 222: https://github.com/sphinx-contrib/matlabdomain/issues/222
+.. _Issue 246: https://github.com/sphinx-contrib/matlabdomain/issues/246
+.. _Issue 247: https://github.com/sphinx-contrib/matlabdomain/issues/247
+.. _Issue 273: https://github.com/sphinx-contrib/matlabdomain/issues/273
+.. _Issue 274: https://github.com/sphinx-contrib/matlabdomain/issues/274
+.. _Issue 275: https://github.com/sphinx-contrib/matlabdomain/issues/275
+.. _Issue 276: https://github.com/sphinx-contrib/matlabdomain/issues/276
+.. _Issue 280: https://github.com/sphinx-contrib/matlabdomain/issues/280
+.. _Issue 281: https://github.com/sphinx-contrib/matlabdomain/issues/281
+.. _Issue 299: https://github.com/sphinx-contrib/matlabdomain/issues/299
+.. _Issue 335: https://github.com/sphinx-contrib/matlabdomain/issues/335
+.. _PR 248: https://github.com/sphinx-contrib/matlabdomain/pull/248
+.. _PR 346: https://github.com/sphinx-contrib/matlabdomain/pull/346
 
 .. _PR 232: https://github.com/sphinx-contrib/matlabdomain/pull/253
 
