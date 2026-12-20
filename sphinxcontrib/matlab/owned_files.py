@@ -432,7 +432,8 @@ def remove_owned(
     root : Path
         The folder the candidates are below. It may be a link itself.
     dry_run : bool
-        Remove nothing; the result is the same.
+        Remove nothing; the result is the same, but for a probe of
+        `folds_case` that the removal would leave.
 
     Returns
     -------
@@ -443,7 +444,9 @@ def remove_owned(
     ------
     OSError
         When a file cannot be read or removed for another reason than that it
-        is missing.
+        is missing. A probe of `folds_case` that cannot be removed, as one that
+        another process holds open on Windows, is no error: it stays and is
+        not in the result.
     """
     top = Path(os.path.abspath(root))
     kept = {_identity(path) for path in keep if not _through_link(path, top)}
@@ -457,10 +460,17 @@ def remove_owned(
             continue
         if not _carries(data, marker) or _identity(path) in kept:
             continue
-        removed.append(path)
         if dry_run:
+            removed.append(path)
             continue
-        path.unlink()
+        try:
+            path.unlink()
+        except OSError:
+            # A probe of folds_case held open elsewhere waits for a later call.
+            if path.name.startswith(_CASE_PROBE):
+                continue
+            raise
+        removed.append(path)
         folder = Path(os.path.abspath(path.parent))
         while top in folder.parents and not any(folder.iterdir()):
             folder.rmdir()

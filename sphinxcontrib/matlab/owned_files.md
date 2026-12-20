@@ -164,7 +164,9 @@ def remove_owned(
 ) -> tuple[Path, ...]: ...
 ```
 
-Removes each of `paths` that carries `marker` and is not one of `keep`, and returns the removed paths in the order given. After a removal, the file's folder and the folders above it are removed while they are empty, up to `root`, which stays. With `dry_run` nothing is removed and the result is the same.
+Removes each of `paths` that carries `marker` and is not one of `keep`, and returns the removed paths in the order given. After a removal, the file's folder and the folders above it are removed while they are empty, up to `root`, which stays. With `dry_run` nothing is removed and the result is the same, but for a probe that stays as below.
+
+A probe of `folds_case` (a name that starts with `.Case-`) whose removal raises `OSError`, as one that another process holds open on Windows, is no error: it stays, is not in the result, and a later call takes it. So a probe of the same build that is still held does not stop the clearing (the agent review of PR 7, second round).
 
 The caller finds the candidates: it walks its folder with `os.walk`, prunes what it does not search and passes the files.
 
@@ -211,11 +213,11 @@ Removes every empty folder below `folder`, also one that was empty before, and r
 
 ## Errors and warnings
 
-| Condition                                                                                                                                                          | Type         | Message                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ | ---------------------------------------------------------------- |
-| `write_if_changed` gets a `marker` and a `text` that does not carry it; `<path>` with `/` on every system                                                          | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
-| `remove_empty_folders` gets a `folder` that is not `root` or a folder below it; `<folder>` and `<root>` as given, with `/` on every system                         | `ValueError` | `The folder <folder> is not <root> or a folder below it.`        |
-| `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing; `remove_empty_folders` cannot remove a folder | `OSError`    | the system's; it passes through                                  |
+| Condition                                                                                                                                                                                                      | Type         | Message                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
+| `write_if_changed` gets a `marker` and a `text` that does not carry it; `<path>` with `/` on every system                                                                                                      | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
+| `remove_empty_folders` gets a `folder` that is not `root` or a folder below it; `<folder>` and `<root>` as given, with `/` on every system                                                                     | `ValueError` | `The folder <folder> is not <root> or a folder below it.`        |
+| `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing, but for a probe that `remove_owned` leaves; `remove_empty_folders` cannot remove a folder | `OSError`    | the system's; it passes through                                  |
 
 `rename_case` raises no `OSError`; it reports the path in `failed`.
 
@@ -234,7 +236,7 @@ This module gives no warning and prints nothing. The callers word what they repo
 
 No scenario covers a marker that stands anywhere in a file, CRLF as no change, `bytes`, a failed rename, the removal of emptied folders, a link, a `..` part, a `ValueError`, or `folds_case`. Unit tests on a temporary folder cover them. The renaming itself is covered on the Windows and macOS runs, whose file systems ignore case, and on every system by the rows of the renaming table run once more on a simulated Linux folder that folds case: two spellings of a name are one file, and a rename between them changes nothing. Those rows fail with a rename in one step. A second step that fails leaves the old name.
 
-Unit tests of `folds_case` ask the real file system of the temporary folder and compare with a file of their own: true on Windows and macOS, false on Linux. They check the folder it probes, one not made yet, a file where a folder goes, a link below `root`, and a missing `root`, and that no probe is left; and a probe whose removal fails, which stays with its marker and gives no error.
+Unit tests of `folds_case` ask the real file system of the temporary folder and compare with a file of their own: true on Windows and macOS, false on Linux. They check the folder it probes, one not made yet, a file where a folder goes, a link below `root`, and a missing `root`, and that no probe is left; and a probe whose removal fails, which stays with its marker and gives no error, and which `remove_owned` then leaves while it removes the other marked files.
 
 The link tests (the agent review of #380, sixth round) put a symbolic link, and on Windows a junction, below the folder. It points to a folder outside it with an empty folder and a marked file in it. The tests check that:
 

@@ -471,9 +471,12 @@ def test_a_folder_through_a_link_is_judged_by_the_folder_above(
 
 def leave_probe(monkeypatch) -> None:
     """Make the removal of a probe fail, as a file held open on Windows does."""
+    unlink = Path.unlink
 
-    def held(path: Path, *_args, **_options) -> None:
-        raise PermissionError(13, "The file is used by another process", str(path))
+    def held(path: Path, *args, **options) -> None:
+        if path.name.startswith(".Case-"):
+            raise PermissionError(13, "The file is used by another process", str(path))
+        unlink(path, *args, **options)
 
     monkeypatch.setattr(Path, "unlink", held)
 
@@ -484,6 +487,15 @@ def test_a_probe_that_cannot_be_removed_is_left_with_its_marker(tmp_path, monkey
     (probe,) = tmp_path.iterdir()
     assert probe.name.startswith(".Case-")
     assert is_owned(probe, ANYWHERE)
+    # The removal of marked files leaves it while it is held, and no error.
+    make(tmp_path, {"a/old.html": b"mine"})
+    removed = remove_owned(
+        [probe, tmp_path / "a" / "old.html"], ANYWHERE, root=tmp_path
+    )
+    assert removed == (tmp_path / "a" / "old.html",)
+    assert tree(tmp_path) == {probe.name: b"mine"}
+    monkeypatch.undo()
+    assert remove_owned([probe], ANYWHERE, root=tmp_path) == (probe,)
 
 
 def test_no_probe_file_is_no_folding(tmp_path):
@@ -606,14 +618,22 @@ def test_a_kept_file_is_the_same_file_by_any_name(tmp_path):
 
 
 @NEEDS_DENY
-def test_a_file_that_cannot_be_read_passes_its_error_on_removal(tmp_path):
-    make(tmp_path, {"f.html": b"mine"})
-    (tmp_path / "f.html").chmod(0)
+@pytest.mark.parametrize(
+    ("denied", "mode"),
+    [("a/f.html", 0), ("a", 0o500)],
+    ids=["cannot-be-read", "cannot-be-removed"],
+)
+def test_a_file_that_cannot_be_read_or_removed_passes_its_error_on(
+    tmp_path, denied, mode
+):
+    # Only a probe of folds_case is left without an error.
+    make(tmp_path, {"a/f.html": b"mine"})
+    (tmp_path / denied).chmod(mode)
     try:
         with pytest.raises(PermissionError):
-            remove_owned([tmp_path / "f.html"], ANYWHERE, root=tmp_path)
+            remove_owned([tmp_path / "a" / "f.html"], ANYWHERE, root=tmp_path)
     finally:
-        (tmp_path / "f.html").chmod(0o600)
+        (tmp_path / denied).chmod(0o700)
 
 
 # --- remove_empty_folders ---------------------------------------------------
