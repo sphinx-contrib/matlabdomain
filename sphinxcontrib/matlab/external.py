@@ -110,7 +110,18 @@ def _reference(name: str, syntax: ReferenceSyntax) -> PathReference | None:
     return written_reference(name, ROOT) if reference is None else reference
 
 
-def _table(name: str, inventory: Mapping[str, Any], project: _Project) -> _Inventory:
+def _location(uri: str, base: str) -> str:
+    """Return an item's address as the other project's ``objects.inv`` holds it.
+
+    Intersphinx joins each address to the target URI of ``intersphinx_mapping``
+    with `posixpath.join`; this takes that URI, and the ``/`` after it, off.
+    """
+    return uri.removeprefix(base).removeprefix("/")
+
+
+def _table(
+    name: str, inventory: Mapping[str, Any], base: str, project: _Project
+) -> _Inventory:
     """Make the name table of one inventory: one row for each object item."""
     types = {object_type.name: object_type for object_type in project.object_types}
     entries: list[Entry] = []
@@ -120,7 +131,7 @@ def _table(name: str, inventory: Mapping[str, Any], project: _Project) -> _Inven
         type_name = type_key.removeprefix(_TYPE_PREFIX)
         for item_name in sorted(inventory[type_key]):
             item = _item(inventory[type_key][item_name])
-            if output_names.is_name_address(item.uri):
+            if output_names.is_name_address(_location(item.uri, base)):
                 choosers[item_name, type_name] = item
                 continue
             reference = _reference(item_name, project.syntax)
@@ -153,7 +164,9 @@ class _Tables:
             inventory = held[name]
             kept = self._kept.get(name)
             if kept is None or kept[0] is not inventory:
-                kept = (inventory, _table(name, inventory, _this_project(env)))
+                _, (base, _) = env.config.intersphinx_mapping[name]
+                table = _table(name, inventory, base, _this_project(env))
+                kept = (inventory, table)
                 self._kept[name] = kept
             found.append(kept[1])
         return found

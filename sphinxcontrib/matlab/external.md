@@ -13,7 +13,7 @@ It hides what an inventory holds and how its items become rows, the forms that n
 Layer 13.
 
 - Imports: `domain`, `resolution`, `output_names`, `reporting`, `model`, `naming`; also `sphinx.ext.intersphinx`.
-- Of intersphinx it uses `InventoryAdapter(env).named_inventory`: each inventory by the name it has in `intersphinx_mapping`. Of Sphinx it uses `SphinxPostTransform` and `pending_xref`.
+- Of intersphinx it uses `InventoryAdapter(env).named_inventory`: each inventory by the name it has in `intersphinx_mapping`. Of that setting, as intersphinx leaves it, `(name, (target URI, locations))`, it reads the target URI. Of Sphinx it uses `SphinxPostTransform` and `pending_xref`.
 - It reads `matlab_external_names` and `matlab_link_shadowed_files_to_chooser_pages` from `env.config`, which `config` has checked. It calls no function of `config` and does not import it.
 - Called by: `extension.setup_with`, which calls `resolvers()` once, connects `resolve_missing` to `missing-reference` with priority 400, before intersphinx's own callback (500), connects `keep_quiet` to the same event with priority 900, after it, and adds `role_resolver` as a post-transform.
 - Calls at run time what it does not import: the object types, the reference syntax and the MATLAB version of this project, through `domain.of(env)`; the lookup of a node, through `domain.lookup_of`.
@@ -84,7 +84,7 @@ A 1.0 project writes one item for each described object that is no **sidecar doc
 
 Each inventory gets one `resolution.NameTable`, with the reference syntax of this project's file types. Only items whose type starts with `mat:` are read, in the order of the type names and then of the item names:
 
-- An item at a name address (`output_names.is_name_address`) is a **chooser item**. It is no object and has no row; it is kept by its name and type for [the chooser rule](#the-lookup).
+- An item at a name address is a **chooser item**: `output_names.is_name_address` of its address as the other project's `objects.inv` holds it. Intersphinx joins that address to the target URI of `intersphinx_mapping` with `posixpath.join`; the module takes the URI and the `/` after it off again, so a target URI such as `https://example.org/mat/name/lib/` or `.../mat/ref/lib/` changes nothing. A chooser item is no object and has no row; it is kept by its name and type for [the chooser rule](#the-lookup).
 - Every other item is one row, with these fields:
 
 | Field of the row   | Value                                                                                                                                                                                                                                                                                                        |

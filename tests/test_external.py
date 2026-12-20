@@ -8,6 +8,7 @@ with an ``objects.inv`` written to a file, so the callbacks run as Sphinx
 calls them.
 """
 
+import posixpath
 import re
 import zlib
 from collections.abc import Iterable, Mapping
@@ -94,6 +95,14 @@ def _item(form: str, project: str, version: str, uri: str, shown: str) -> Any:
     )
 
 
+class Held(dict[str, dict[str, Any]]):
+    """An inventory as intersphinx holds it, with the target URI of its items."""
+
+    def __init__(self, site: str) -> None:
+        super().__init__()
+        self.site = site
+
+
 def inventory(
     rows: Iterable[tuple[str, str, str, str]],
     *,
@@ -101,13 +110,21 @@ def inventory(
     project: str = "lib",
     version: str = "1.2",
     site: str = SITE,
-) -> dict[str, dict[str, Any]]:
-    """Return an inventory as intersphinx holds it: by type, then by name."""
-    held: dict[str, dict[str, Any]] = {}
+) -> Held:
+    """Return an inventory as intersphinx holds it: by type, then by name.
+
+    Each address is joined to ``site`` as intersphinx joins it.
+    """
+    held = Held(site)
     for name, kind, uri, shown in rows:
-        item = _item(form, project, version, site + uri, shown)
+        item = _item(form, project, version, posixpath.join(site, uri), shown)
         held.setdefault(kind, {})[name] = item
     return held
+
+
+def mapping(inventories: Mapping[str, Held]) -> dict[str, Any]:
+    """Return ``intersphinx_mapping`` as intersphinx leaves it, for the sites."""
+    return {name: (name, (held.site, (None,))) for name, held in inventories.items()}
 
 
 def project(make_app: Any, source: Path, extra: str = "") -> Any:
@@ -128,10 +145,11 @@ def project(make_app: Any, source: Path, extra: str = "") -> Any:
 class Lookups:
     """The callbacks of one `external.resolvers` call, on a built project."""
 
-    def __init__(self, app: Any, inventories: Mapping[str, dict[str, Any]]) -> None:
+    def __init__(self, app: Any, inventories: Mapping[str, Held]) -> None:
         self.app = app
         self.env = app.env
         self.env.intersphinx_named_inventory = dict(inventories)
+        self.env.config.intersphinx_mapping = mapping(inventories)
         self.resolvers = external.resolvers()
         self._start = len(app.warning.getvalue())
 
@@ -182,7 +200,7 @@ def built(make_app, tmp_path):
     """Return a function that gives `Lookups` with inventories on one build."""
     app = project(make_app, tmp_path / "docs")
 
-    def lookups(**inventories: dict[str, Any]) -> Lookups:
+    def lookups(**inventories: Held) -> Lookups:
         return Lookups(app, inventories)
 
     return lookups
@@ -360,9 +378,20 @@ def test_one_gives_a_link_to_its_item(built):
     )
 
 
-@pytest.mark.parametrize("form", ["object", "tuple"])
-def test_several_with_a_chooser_item_link_to_it(built, form):
-    lookups = built(lib=inventory(LIB, form=form))
+@pytest.mark.parametrize(
+    ("form", "site"),
+    [
+        ("object", SITE),
+        ("tuple", SITE),
+        # Where the other project is deployed changes no item into a chooser
+        # item, and no chooser item into an object.
+        ("object", "https://example.org/mat/name/lib/"),
+        ("object", "https://example.org/mat/ref/lib"),
+        ("object", "../lib"),
+    ],
+)
+def test_several_with_a_chooser_item_link_to_it(built, form, site):
+    lookups = built(lib=inventory(LIB, form=form, site=site))
     lookups.env.config.matlab_link_shadowed_files_to_chooser_pages = True
     try:
         made = lookups.missing("func", "helper")
@@ -370,28 +399,36 @@ def test_several_with_a_chooser_item_link_to_it(built, form):
         quiet = lookups.missing("func", "helper", **{"mat:quiet": True})
     finally:
         lookups.env.config.matlab_link_shadowed_files_to_chooser_pages = False
-    assert link(made) == (SITE + "mat/name/helper.html", "helper", "(in lib v1.2)")
-    assert link(any_role)[0] == SITE + "mat/name/helper.html"
-    assert link(quiet)[0] == SITE + "mat/name/helper.html"
+    chooser = posixpath.join(site, "mat/name/helper.html")
+    assert link(made) == (chooser, "helper", "(in lib v1.2)")
+    assert link(any_role)[0] == chooser
+    assert link(quiet)[0] == chooser
+    assert link(lookups.missing("func", "scale"))[0] == posixpath.join(
+        site, "mat/ref/util/scale.m.html"
+    )
     assert lookups.warnings() == []
 
 
 @pytest.mark.parametrize(
-    ("chooser", "rows"),
+    ("chooser", "rows", "site"),
     [
-        pytest.param(False, LIB, id="setting-off"),
+        pytest.param(False, LIB, SITE, id="setting-off"),
         pytest.param(
-            True, [row for row in LIB if "/name/" not in row[2]], id="no-item"
+            False, LIB, "https://example.org/mat/ref/lib/", id="setting-off-mat-ref"
+        ),
+        pytest.param(
+            True, [row for row in LIB if "/name/" not in row[2]], SITE, id="no-item"
         ),
         pytest.param(
             True,
             [(n, "mat:class" if "/name/" in u else k, u, s) for n, k, u, s in LIB],
+            SITE,
             id="item-of-another-type",
         ),
     ],
 )
-def test_several_in_one_inventory_warn_with_the_advice(built, chooser, rows):
-    lookups = built(lib=inventory(rows))
+def test_several_in_one_inventory_warn_with_the_advice(built, chooser, rows, site):
+    lookups = built(lib=inventory(rows, site=site))
     lookups.env.config.matlab_link_shadowed_files_to_chooser_pages = chooser
     try:
         made = lookups.missing("func", "helper")
@@ -648,9 +685,9 @@ def test_the_tables_are_kept_and_made_again_for_another_inventory(built, monkeyp
     first = lookups.missing("func", "scale")
     assert lookups.missing("class", "geom.Circle") is not None
     assert made == ["lib"]
-    lookups.env.intersphinx_named_inventory["lib"] = inventory(
-        LIB, site="https://moved.example.org/"
-    )
+    moved = {"lib": inventory(LIB, site="https://moved.example.org/")}
+    lookups.env.intersphinx_named_inventory.update(moved)
+    lookups.env.config.intersphinx_mapping = mapping(moved)
     assert link(first)[0] == SITE + "mat/ref/util/scale.m.html"
     assert link(lookups.missing("func", "scale"))[0] == (
         "https://moved.example.org/mat/ref/util/scale.m.html"

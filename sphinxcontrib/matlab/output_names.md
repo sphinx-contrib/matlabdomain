@@ -26,7 +26,7 @@ It takes a parsed `naming.PathReference` and splits no text. It reads the fields
 
 ## Public interface
 
-`api_page_names`, `namespace_page_names`, `ref_addresses` and `name_addresses` take the whole set of one call at once, because a name's escaping depends on its siblings. Each gives every input a name, `api_page_names` in `PageNames.names` and the others as a dict: a path with `/` between parts and no suffix, whatever the order of the inputs. `ranged_page_name`, `address_uri` and `is_name_address` work on one name or URL. The module raises no exception of its own and gives no warning. A collision comes back as data, a `Collision`, and `apidoc.pages` reports it.
+`api_page_names`, `namespace_page_names`, `ref_addresses` and `name_addresses` take the whole set of one call at once, because a name's escaping depends on its siblings. Each gives every input a name, `api_page_names` in `PageNames.names` and the others as a dict: a path with `/` between parts and no suffix, whatever the order of the inputs. `ranged_page_name`, `address_uri` and `is_name_address` work on one name or address. The module raises no exception of its own and gives no warning. A collision comes back as data, a `Collision`, and `apidoc.pages` reports it.
 
 ### The rules
 
@@ -230,10 +230,10 @@ def address_uri(address: str, *, link_suffix: str) -> str: ...
 The address as a relative URL, for an inventory and for links, built as Sphinx's `get_target_uri` builds a page's: `urllib.parse.quote(address) + link_suffix`. `link_suffix` is the builder's, which `html_link_suffix` sets and which is `out_suffix` by default. The suffix is not quoted. Of the characters an address can hold, only `+` and `@` change, to `%2B` and `%40`: `mat/ref/%2Bshapes/Circle.m.html` with `.html`, and `mat/name/helper` with `""`.
 
 ```python
-def is_name_address(uri: str) -> bool: ...
+def is_name_address(location: str) -> bool: ...
 ```
 
-True when the path of the URL `uri` holds `/mat/name/` before any `/mat/ref/`, with a `/` put in front of the path first. An inventory entry at such an address stands for a MATLAB name that several objects have. `https://x.org/docs/mat/name/helper.html` and `mat/name/helper.html` are; `mat/ref/a/helper.m.html`, `x.html?to=/mat/name/` and `mat/ref/mat/name/f.m.html`, the object of a file in a folder `mat/name/` of the project, are not.
+True when the path of `location` starts with `mat/name/`. `location` is an address as an `objects.inv` holds it, relative to the root of the other project's output: intersphinx joins it to the target URI of `intersphinx_mapping`, and `external` takes that URI off again, so where the other project is deployed changes nothing. An inventory entry at such an address stands for a MATLAB name that several objects have. `mat/name/helper.html` and `mat/name/helper.html#x` are; `mat/ref/a/helper.m.html`, `x.html?to=/mat/name/`, `api/mat/name/x.html` (a page of a project without stable URLs) and `mat/ref/mat/name/f.m.html`, the object of a file in a folder `mat/name/` of the project, are not.
 
 ## Invariants
 
