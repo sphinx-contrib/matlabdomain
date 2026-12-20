@@ -9,6 +9,7 @@ Roles
 * folder: :mat:folder:`util/`, without slash :mat:folder:`util`
 * namespace: :mat:namespace:`geom`, inner :mat:namespace:`geom.io`
 * scpt: :mat:scpt:`setup_paths`
+* app: :mat:app:`Application`
 * data: :mat:data:`params`
 * obj: :mat:obj:`geom.Circle`, :mat:obj:`scale`
 * const: :mat:const:`geom.Color`

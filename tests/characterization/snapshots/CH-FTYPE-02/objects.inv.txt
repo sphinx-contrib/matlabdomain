@@ -1,0 +1,13 @@
+mat:application lista/AppA.mlapp 1 mat/ref/lista/AppA.mlapp.html AppA
+mat:application listb/AppB.mlapp 1 mat/ref/listb/AppB.mlapp.html AppB
+mat:application listb/BlankB.mlapp 1 mat/ref/listb/BlankB.mlapp.html BlankB
+mat:folder lista/ 0 mat/ref/lista/index.html -
+mat:folder listb/ 0 mat/ref/listb/index.html -
+mat:function lista/funa.m 1 mat/ref/lista/funa.m.html funa
+mat:function listb/funb.m 1 mat/ref/listb/funb.m.html funb
+std:doc folder -1 folder.html Folders with apps
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

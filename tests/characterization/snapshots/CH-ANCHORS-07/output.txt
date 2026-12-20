@@ -12,6 +12,7 @@ mat/ref/@Box/Box.m.html
 mat/ref/@Box/Box.m.open.html
 mat/ref/donn~C3~A9es/fonction.m.html
 mat/ref/my~20folder/spaced.m.html
+mat/ref/tools/Application.mlapp.html
 mat/ref/tools/index.html
 mat/ref/tools/run_demo.m.html
 mat/ref/tools/scale.m.html

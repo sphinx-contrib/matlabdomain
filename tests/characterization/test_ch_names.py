@@ -6,7 +6,9 @@ that page (the others are removed from the copy, ``root_doc`` is the page).
 ``projects/names-namespace`` holds functions and a class in a namespace;
 ``projects/names-release`` holds names whose rules depend on the MATLAB
 release that ``matlab_version`` names; ``projects/roots/test_naming`` holds
-namespaces, class folders and odd folder names.
+namespaces, class folders and odd folder names;
+``projects/roots/test_apidoc_basics`` holds odd file and folder names and an
+app.
 """
 
 from collections.abc import Mapping
@@ -209,6 +211,63 @@ _FILE_LIKE = {
     "y.rst/inner_y.m": "function inner_y()\n% In the folder y.rst.\nend\n",
     "notes.MD/inner_md.m": "function inner_md()\n% In the folder notes.MD.\nend\n",
 }
+
+
+_ODD_NAMES = """\
+Odd names
+=========
+
+.. mat:autofunction:: bad-name.m
+
+.. mat:autofunction:: +for/nm_kw.m
+
+.. mat:autoclass:: @Bad/Other.m
+
+.. mat:autoclass:: @Bad/bad_fn.m
+
+.. mat:autofunction:: @OldStyle/OldStyle.m
+
+.. mat:autofunction:: @OldStyle/display.m
+
+.. mat:autofolder:: données/
+   :members:
+
+.. mat:autofolder:: my folder/
+   :members:
+
+.. mat:autofunction:: @NmBox/sub/nm_legacy.m
+
+Links
+-----
+
+:mat:func:`bad-name`, :mat:func:`bad_name`, :mat:func:`nm_kw`,
+:mat:func:`for.nm_kw`, :mat:class:`Other`, :mat:class:`Bad`,
+:mat:func:`bad_fn`, :mat:func:`Bad.bad_fn`, :mat:func:`OldStyle`,
+:mat:func:`OldStyle.display`, :mat:func:`display`, :mat:func:`donnees_fn`,
+:mat:folder:`données/`, :mat:folder:`my folder/`, :mat:func:`nm_legacy`.
+"""
+
+
+@scenario(
+    "CH-NAMES-08",
+    fixture="roots/test_apidoc_basics",
+    intent="odd file and folder names (bad-name.m, +for/, @Bad/Other.m, "
+    "données/, my folder/, old-style @OldStyle/, @NmBox/sub/): mat.not_callable "
+    "warnings, the names they get and how they are documented and linked; "
+    "the function file @Bad/bad_fn.m given to mat:autoclass warns mat.directive "
+    "and is not documented",
+    defects=("FT1-R8", "CHF-08", "CHF-11"),
+)
+def test_ch_names_08_odd_names(tmp_path, snapshot):
+    """The ``test_apidoc_basics`` root with a page for its odd names.
+
+    The page has auto directives and roles (``nitpicky`` in its conf).
+    """
+    src = copy_project(
+        "roots/test_apidoc_basics", tmp_path, files={"index.rst": _ODD_NAMES}
+    )
+    result = build(src, tmp_path)
+    snapshot(_snapshot_files(result))
 
 
 @scenario(

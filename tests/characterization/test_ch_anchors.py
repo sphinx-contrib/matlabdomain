@@ -30,9 +30,8 @@ def _html(result: Build, *paths: str) -> dict[str, str]:
     "CH-ANCHORS-01",
     fixture="anchors",
     intent="mat- anchor ids of a namespace, class, method, property, event, "
-    "enumeration value, folder, function, script and sidecar doc, the roles "
-    "that point to them, and their objects.inv entries",
-    note="the app and its role come back with the .mlapp file type (PR 11)",
+    "enumeration value, folder, function, script, app and sidecar doc, the "
+    "roles that point to them, and their objects.inv entries",
 )
 def test_ch_anchors_01_anchor_ids(tmp_path, snapshot):
     """One page documents an object of every kind and names each with a role."""

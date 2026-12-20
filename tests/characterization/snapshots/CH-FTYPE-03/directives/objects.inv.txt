@@ -1,0 +1,10 @@
+mat:application thing -1 mat/name/thing.html -
+mat:application twin/thing.mlapp 1 mat/ref/twin/thing.mlapp.html thing
+mat:function thing -1 mat/name/thing.html -
+mat:function twin/thing.m 1 mat/ref/twin/thing.m.html thing
+std:doc twin -1 twin.html Same name, two files
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

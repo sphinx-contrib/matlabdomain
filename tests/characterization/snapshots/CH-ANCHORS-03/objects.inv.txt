@@ -1,3 +1,4 @@
+mat:application tools/Application.mlapp 1 index.html#mat-tools/Application.mlapp Application
 mat:attribute +shapes/Circle.m.radius 1 index.html#mat-+shapes/Circle.m.radius shapes.Circle.radius
 mat:attribute +shapes/Color.m.blue 1 index.html#mat-+shapes/Color.m.blue shapes.Color.blue
 mat:attribute +shapes/Color.m.red 1 index.html#mat-+shapes/Color.m.red shapes.Color.red

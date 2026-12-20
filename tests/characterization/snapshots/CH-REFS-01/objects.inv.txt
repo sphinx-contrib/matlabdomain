@@ -1,3 +1,4 @@
+mat:application apps/Application.mlapp 1 mat/ref/apps/Application.mlapp.html Application
 mat:attribute +geom/Circle.m.Radius 1 mat/ref/%2Bgeom/Circle.m.Radius.html geom.Circle.Radius
 mat:attribute +geom/Color.m.Green 1 mat/ref/%2Bgeom/Color.m.Green.html geom.Color.Green
 mat:attribute +geom/Color.m.Red 1 mat/ref/%2Bgeom/Color.m.Red.html geom.Color.Red

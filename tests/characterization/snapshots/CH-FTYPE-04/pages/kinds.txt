@@ -1,0 +1,42 @@
+<document source="<src>/kinds.rst">
+    <section ids="kind-directives-on-other-kinds" names="kind\ directives\ on\ other\ kinds">
+        <title>
+            Kind directives on other kinds
+        <paragraph>
+            An app with
+            <literal>
+                mat:autofunction
+            :
+        <paragraph>
+            An app with
+            <literal>
+                mat:autoclass
+            :
+        <paragraph>
+            A function with
+            <literal>
+                mat:autoapplication
+            :
+        <paragraph>
+            Roles:
+            <literal classes="xref mat mat-func">
+                AsFunction()
+            ,
+            <literal classes="xref mat mat-app">
+                AsFunction
+            ,
+            <literal classes="xref mat mat-class">
+                AsClass
+            ,
+            <literal classes="xref mat mat-app">
+                AsClass
+            ,
+            <literal classes="xref mat mat-app">
+                add
+            ,
+            <literal classes="xref mat mat-func">
+                add()
+            ,
+            <literal classes="xref mat mat-obj">
+                add
+            .
