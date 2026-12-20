@@ -27,7 +27,13 @@ from sphinx.util.docutils import SphinxDirective
 from sphinx.util.nodes import clean_astext
 
 from sphinxcontrib.matlab import config as config_values
-from sphinxcontrib.matlab.domain import Project, of, source_file, warning_at
+from sphinxcontrib.matlab.domain import (
+    SIDECAR_SLUGS,
+    Project,
+    of,
+    source_file,
+    warning_at,
+)
 from sphinxcontrib.matlab.embedded import (
     IMAGE,
     Origin,
@@ -52,8 +58,8 @@ if TYPE_CHECKING:
 _SUFFIXES = "matlab_src_sidecar_suffixes"
 _ROOT = "matlab_src_code_project_root"
 _MARKDOWN, _REST = SIDECAR_SUFFIXES
-# The heading slugs of the Markdown sidecar docs a page rendered, kept on the
-# page's document until `merge_slugs`.
+# The heading slugs of the Markdown sidecar docs a page rendered, by the path
+# of each file, kept on the page's document until `merge_slugs`.
 _SLUGS = "mat:sidecar-slugs"
 _MYST_SLUGS = "myst_slugs"
 
@@ -146,8 +152,9 @@ def render(
     -------
     list of Node or None
         The nodes; an empty list when the file cannot be read. `None` when the
-        index has no such sidecar doc, or the sidecar doc is being rendered
-        already; nothing is noted then by this function.
+        index has no such sidecar doc, and nothing is noted then; also when
+        the sidecar doc is being rendered already, and then it is noted as
+        rendered and nothing else.
     """
     env: BuildEnvironment = state.document.settings.env
     project = of(env)
@@ -302,8 +309,9 @@ def _renderer_class() -> type:
         def _render_finalise(self) -> None:
             """Keep the word count and the heading slugs off the page's own."""
             self.md_env.pop("wordcount", None)
-            kept = cast(dict[str, Any], self.document.setdefault(_SLUGS, {}))
-            kept.update(self._heading_slugs)
+            kept = cast(dict[Path, Any], self.document.setdefault(_SLUGS, {}))
+            file = Path(self.document["source"])
+            kept.setdefault(file, {}).update(self._heading_slugs)
             page_slugs = getattr(self.document, _MYST_SLUGS, {})
             self._heading_slugs = {}
             super()._render_finalise()
@@ -361,6 +369,23 @@ def _pattern(path: str) -> str:
     return "".join(written.get(character, character) for character in path)
 
 
+def _from_source(path: Path, srcdir: Path) -> str | None:
+    """Return the path of a file from the Sphinx source folder, with ``/``.
+
+    Sphinx finds its documents by the names below its source folder, also
+    through a link, so a path that is below it as written counts first; one
+    whose real path is below the folder's real path counts too. `None` for a
+    path outside.
+    """
+    written = Path(os.path.abspath(path))
+    if written.is_relative_to(os.path.abspath(srcdir)):
+        return written.relative_to(os.path.abspath(srcdir)).as_posix()
+    if is_within(path, srcdir):
+        real = Path(os.path.realpath(path))
+        return real.relative_to(os.path.realpath(srcdir)).as_posix()
+    return None
+
+
 def _same_drive(one: Path, other: Path) -> bool:
     return os.path.normcase(one.drive) == os.path.normcase(other.drive)
 
@@ -415,9 +440,9 @@ def exclusion(file_types: FileTypes) -> "Callable[[Sphinx, Config], None]":
         config.exclude_patterns = [
             *config.exclude_patterns,
             *(
-                _pattern(Path(os.path.relpath(path, srcdir)).as_posix())
-                for path in paths
-                if is_within(path, srcdir)
+                _pattern(relative)
+                for relative in (_from_source(path, srcdir) for path in paths)
+                if relative is not None
             ),
         ]
 
@@ -430,7 +455,10 @@ def exclusion(file_types: FileTypes) -> "Callable[[Sphinx, Config], None]":
 def merge_slugs(app: "Sphinx", doctree: nodes.document) -> None:
     """Give the page the heading slugs of the Markdown sidecar docs it rendered.
 
-    The ``doctree-read`` callback. A slug the page has itself is kept.
+    The ``doctree-read`` callback. The slugs of each file go to
+    `domain.SIDECAR_SLUGS`, for a link to that file; all of them go to
+    ``myst_slugs`` too, where neither the page nor an earlier file has the
+    slug.
 
     Parameters
     ----------
@@ -439,9 +467,14 @@ def merge_slugs(app: "Sphinx", doctree: nodes.document) -> None:
     doctree : nodes.document
         The page's document, just read.
     """
-    slugs = doctree.attributes.pop(_SLUGS, None)
-    if not slugs:
+    kept = doctree.attributes.pop(_SLUGS, None)
+    if not kept:
         return
     env = app.env
     metadata = env.metadata[env.docname]
-    metadata[_MYST_SLUGS] = {**slugs, **metadata.get(_MYST_SLUGS, {})}
+    metadata[SIDECAR_SLUGS] = kept
+    merged: dict[str, Any] = {}
+    for slugs in kept.values():
+        for slug, value in slugs.items():
+            merged.setdefault(slug, value)
+    metadata[_MYST_SLUGS] = {**merged, **metadata.get(_MYST_SLUGS, {})}

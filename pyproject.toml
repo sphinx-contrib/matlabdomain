@@ -15,7 +15,8 @@ dev = [
 # group includes this group.
 docs = [
     "furo>=2024.8.6",
-    "myst-parser>=4",
+    # The cap of the markdown extra: the tests run what users can install.
+    "myst-parser>=4,<6",
     "sphinxcontrib-mermaid>=1.0"
 ]
 # The oldest-dependency tox environment resolves each direct dependency to

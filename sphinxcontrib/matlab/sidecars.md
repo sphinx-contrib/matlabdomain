@@ -2,9 +2,9 @@
 
 ## Purpose
 
-`sidecars` brings `mat:autosidecar`, which renders a **sidecar doc**, a reST or Markdown file that sits beside the code, into the page that names it. It reads and decodes the file, has `embedded` parse it, gives it a title and a section, and records it in the page records. So `:mat:sidecar:` links to it, the page is read again when the file changes, and the **API check** knows which of its targets are missing.
+`sidecars` brings `mat:autosidecar`, which renders a **sidecar doc**, a reST or Markdown file that sits beside the code, into the page that names it. It reads and decodes the file, has `embedded` parse it, gives it a title and a section, and records it in the page records. So `:mat:sidecar:` links to it, the page is read again when the file changes, and the **API check** knows where it is rendered and which of its targets are missing.
 
-It also keeps sidecar docs out of Sphinx's own documents, and it hides how MyST parses a Markdown file into the middle of a page. MyST is needed only by a project that has Markdown sidecar docs.
+It also keeps sidecar docs out of Sphinx's own documents. It hides how MyST parses a Markdown file into the middle of a page, and that MyST is needed only by a project that has Markdown sidecar docs.
 
 ## Layer and imports
 
@@ -20,9 +20,9 @@ Layer 11.
 
 A person writes `.. mat:autosidecar:: <path reference>`, and the sidecar doc is rendered where the directive stands. The module promises three things:
 
-- every rendering is recorded, so the page is read again when the sidecar doc changes or one is added or removed, and the API check sees its missing targets also in a build that does not read the page;
-- a warning in a sidecar doc names its own file and line, in reST and in Markdown, also in an included file;
-- Sphinx never reads a sidecar doc as a document of its own.
+- every rendering is recorded, so the page is read again when the sidecar doc changes, and the API check sees where it is rendered and its missing targets also in a build that does not read the page; the directive also notes a lookup, so its page is read again when a sidecar doc is added or removed;
+- a warning in a sidecar doc names its own file and line, in reST and in Markdown, also in an included file, with the exception of MyST's `{include}` before myst-parser 5.2 (below);
+- Sphinx does not read a sidecar doc below its source folder as a document of its own.
 
 It has four entry points: the directive, `render`, the `config-inited` callback `exclusion`, and the `doctree-read` callback `merge_slugs`.
 
@@ -39,10 +39,10 @@ class AutoSidecar(SphinxDirective):
 
 The directive has no content. Its argument is the **path reference** of a sidecar doc from the **project root**, such as `util/notes.rst` or `+demo/guide.md`, and may hold spaces.
 
-1. **It reads the argument.** The argument is stripped. A **quoted reference** is read with `naming.read_quoted` and keeps the white space between its quotes; one that does not read, or has text after its closing quote, finds nothing. The text is put in Unicode NFC, and nothing else is done to it: it is not looked up by the lookup order, not relative to the **current folder**, and a file name alone finds nothing.
-2. **It notes a lookup,** `records.note_lookup(page)`, found or not (CHF-34, ready). The page asked the index, so it is read again when a sidecar doc is added or removed.
+1. **It notes a lookup** first, `records.note_lookup(page)`, found or not (CHF-34, ready). The page asked the index, so it is read again when a sidecar doc is added or removed.
+2. **It reads the argument.** The argument is stripped. A **quoted reference** is read with `naming.read_quoted` and keeps the white space between its quotes; one that does not read, or has text after its closing quote, finds nothing. The text is put in Unicode NFC, and nothing else is done to it: it is not looked up by the lookup order, not relative to the **current folder**, and a file name alone finds nothing.
 3. **It finds the sidecar doc** of `ProjectIndex.sidecars` whose reference has exactly this text. The text is compared with the references' texts and is not parsed, because no file type has a sidecar doc's suffix.
-4. **Found:** it returns the result of `render(self.state, self.lineno, reference, no_title=...)`. **Not found:** one `mat.sidecar` warning at the directive, and no nodes.
+4. **Found:** it returns the result of `render(self.state, self.lineno, reference, no_title=...)`, or no nodes when that is `None`. **Not found:** one `mat.sidecar` warning at the directive, and no nodes.
 
 `:no-title:` leaves the sidecar doc's own heading out, for a page that writes its own heading above the directive.
 
@@ -64,7 +64,7 @@ It does this, in order:
 4. **Parses it** with `embedded.parse_into(state, embedded.lines_from(lines, origin), origin, parse=...)`, where `origin` is `embedded.Origin(path)`. A file whose name ends in `.rst` is parsed as reST, without `parse`; one that ends in `.md` gets the Markdown `parse` below. So relative paths resolve from the sidecar doc's folder and a warning names the sidecar doc and its line: those are `embedded`'s rules.
 5. **Notes the missing targets.** For each `embedded.Missing` of `Parsed.missing`: `records.note_missing(page, MissingTarget(reference, missing.what == embedded.IMAGE, missing.target, missing.path, missing.line))`. The API check's rule `sidecar-links` reads them from the page records, so a later build that does not read the page, and a `-j` build, report the same findings.
 6. **Gives it a title and a section,** by the table below.
-7. **Describes it:** `records.note_described(Described(reference, None, model.SIDECAR.name, page, anchor, path, line, title=title))`. `path` and `line` are the place of the directive that asked, as `SphinxDirective.get_source_info` gives it from `state`'s state machine and `lineno`; that place may be in another sidecar doc. The **chosen description** of a sidecar doc is the first one on the first page, which is `page_records`' rule.
+7. **Describes it:** `records.note_described(Described(reference, None, model.SIDECAR.name, page, anchor, path, line, title=title))`. `path` and `line` are the place of the directive that asked, as `SphinxDirective.get_source_info` gives it from `state`'s state machine and `lineno`; that place may be in another sidecar doc. Where the state machine names no file, `path` is the page's own file. The **chosen description** of a sidecar doc is the first one on the first page, which is `page_records`' rule.
 
 The title and the section:
 
@@ -90,7 +90,7 @@ The `parse` that `render` passes for a `.md` file renders the lines with MyST's 
 - A warning in an `{eval-rst}` block, in a file such a block includes, and in a file included with MyST's `{include}` names its own file and its own line (LOC-2 and LOC-3, ready). For the `{eval-rst}` block the renderer takes the reporter's line lookup away while the block is parsed, so docutils binds the block's own; myst-parser 5.2 does that itself, the releases before do not. With a myst-parser before 5.2 the line in a file included with `{include}` is one too high, which is MyST's fault (MyST #1165).
 - A link MyST does not know (`[text](other.md)`, `[](../scale.m)`) is given to `embedded.link_node(env, target, path, line)`. A node from there is used, with the link's own text when it has one. With `None`, MyST handles the link as it does on a page, and warns `myst.xref_missing` for a target that does not exist.
 - The word count that MyST keeps for a page is not stored for the sidecar doc.
-- The heading slugs of the file are not stored as the page's. They are kept on the page's document for `merge_slugs`.
+- The heading slugs of the file are not stored as the page's. They are kept on the page's document, by the path of the file, for `merge_slugs`.
 
 MyST roles and directives work as on a Markdown page (`` {mat:func}`demo.run` ``, `{eval-rst}`). The host page may be reST or Markdown.
 
@@ -102,10 +102,10 @@ def exclusion(file_types: FileTypes) -> Callable[[Sphinx, Config], None]: ...
 
 `exclusion` returns the `config-inited` callback, with the file types of this `setup()` call. It runs after `config`'s callback, so the values it reads are checked. It does nothing when `matlab_src_sidecar_suffixes` is empty. Otherwise, in order:
 
-1. With `".md"` among the suffixes and `myst_parser` not among `app.extensions`: the error below, through `config.bad_value(config.table(file_types), "matlab_src_sidecar_suffixes", message, {config.Run.PAGES})`.
+1. With `".md"` among the suffixes and `myst_parser` not among `app.extensions`: the error below, through `config.bad_value(config.table(file_types), "matlab_src_sidecar_suffixes", message, {config.Run.PAGES})`, which raises it because a build of pages uses the setting.
 2. With the project root on another drive than the Sphinx source folder: one `mat.sidecar` warning, and nothing more.
 3. It walks the project: `walk.walk(config.project_settings(config, app.srcdir, file_types), file_types)`. The walk's warnings are dropped; the index stage reports them.
-4. To `config.exclude_patterns` it adds, after the patterns that are there, one pattern for each sidecar doc of the walk and one for each folder with `WalkedFolder.sphinx_project`, when the path is below the Sphinx source folder (`walk.is_within`). That is every one of them when the project root is below the Sphinx source folder, and none otherwise.
+4. To `config.exclude_patterns` it adds, after the patterns that are there, one pattern for each sidecar doc of the walk and one for each folder with `WalkedFolder.sphinx_project`, when the path is below the Sphinx source folder. A path is below it as written, which is how Sphinx finds its documents, also through a link; or else its real path is below the folder's real path (`walk.is_within`). That is every one of them when the project root is below the Sphinx source folder, and none otherwise.
 
 A pattern is the path from the Sphinx source folder with `/`, with `*`, `?` and `[` written as `[*]`, `[?]` and `[][]`, so it matches that path. The last form matches `[` or `]`; it is the form that Sphinx's pattern syntax turns into a valid expression. The sidecar docs come first, then the folders, each in walk order, which is the same for the same files. Sphinx compares the stored config with the new one before `builder-inited`, so the patterns are added here and nowhere later, and an unchanged project gives an unchanged list: Sphinx does not read every page again.
 
@@ -117,7 +117,7 @@ A folder of another Sphinx project is excluded whole, because its `.rst` files a
 def merge_slugs(app: Sphinx, doctree: nodes.document) -> None: ...
 ```
 
-The `doctree-read` callback. It puts the heading slugs of the Markdown sidecar docs that the page rendered into `env.metadata[page]["myst_slugs"]`, where the page does not have the slug itself. `:mat:sidecar:` with a fragment (`[x](guide.md#usage)`) reads them there. It must run after the page is parsed: MyST replaces that value when it finishes a Markdown page, which is after the directive ran.
+The `doctree-read` callback. It puts the heading slugs of the Markdown sidecar docs that the page rendered into `env.metadata[page]`, in two keys. `domain.SIDECAR_SLUGS` holds the slugs of each file, by its path; `:mat:sidecar:` with a fragment (`[x](guide.md#usage)`) reads the slugs of the sidecar doc it names there, so two sidecar docs on one page with a heading of one name each keep their own. `myst_slugs` gets every slug where neither the page nor a file rendered before has it. It must run after the page is parsed: MyST replaces that value when it finishes a Markdown page, which is after the directive ran.
 
 `domain` resolves `:mat:sidecar:` and needs three things of this module, and nothing else:
 
@@ -134,7 +134,7 @@ The `doctree-read` callback. It puts the heading slugs of the Markdown sidecar d
 - The title of a described sidecar doc is never empty, and its anchor is an id on its page or empty.
 - A build with the same files adds the same patterns in the same order. A pattern holds no wildcard, so it matches its own path, and beside it only a path with `]` where this one has `[`.
 - The exclusion reports no warning of the walk and writes no file. The module writes no file at all.
-- A rendering changes `env.metadata` of the page in one key, `myst_slugs`, and only through `merge_slugs`.
+- A rendering changes `env.metadata` of the page in two keys, `myst_slugs` and `domain.SIDECAR_SLUGS`, and only through `merge_slugs`.
 - The module names no file type. The two suffixes it tells apart, `.rst` and `.md`, are `walk.SIDECAR_SUFFIXES`.
 - Nothing is kept in a module-level variable: the renderer class is made inside the function that renders Markdown, and `exclusion` holds its file types in the callback it returns.
 - No function recurses. A sidecar doc that names another comes back through docutils, and `embedded` ends nesting.
@@ -147,7 +147,7 @@ The `doctree-read` callback. It puts the heading slugs of the Markdown sidecar d
 
 An `OSError` while a sidecar doc is read is a warning, below. An exception of MyST passes through `embedded.parse_into`.
 
-Every warning is made with `domain.warning_at` and given to `reporting.warn` where it happens.
+Every warning is given to `reporting.warn` where it happens: a warning at the directive is made with `domain.warning_at`, one at a file or without a location is a `model.ProjectWarning` made here.
 
 | Condition                                                                                                  | Subtype           | Message                                                                                                                                                                   | Location                               |
 | ---------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -177,7 +177,7 @@ Every warning is made with `domain.warning_at` and given to `reporting.warn` whe
 | CH-SIDECAR-08             | The missing targets of a sidecar doc reach the API check.                                                                                                                                                                        | Changes with E2E-F5 (ready): each `MissingTarget` has the path and line of the file it is written in. This scenario passes with the API check's PR.                  |
 | CH-REFS-01, CH-ANCHORS-01 | A sidecar doc is described with its title and the id of its section.                                                                                                                                                             | As pinned here.                                                                                                                                                      |
 | CH-INCR-01                | A sidecar page is not read again when a code file it names changes.                                                                                                                                                              | As pinned.                                                                                                                                                           |
-| CH-INCR-02, CH-INCR-03    | A `.m` file is added; one is removed and one moved.                                                                                                                                                                              | Changes with CHF-34 (ready): the page with `mat:autosidecar` is read again, because the directive notes a lookup. On `big-update` it was not.                        |
+| CH-INCR-02, CH-INCR-03    | A `.m` file is added; one is removed and one moved.                                                                                                                                                                              | Changes with CHF-34 (ready): the page with `mat:autosidecar` is read again, because the directive notes a lookup.                                                    |
 | CH-INCR-05                | A `conf.py` appears beside a rendered sidecar doc.                                                                                                                                                                               | Changes with E2E-F6 (ready): the page is read again and the build equals a clean one. Changes with CHF-33 (ready): the warning names the `conf.py`.                  |
 | CH-APIDOC-06              | API pages with `mat:autosidecar` for Markdown and reST sidecar docs.                                                                                                                                                             | As pinned; the pages are `apidoc`'s.                                                                                                                                 |
 

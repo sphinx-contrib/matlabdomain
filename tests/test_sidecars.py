@@ -38,6 +38,16 @@ FILES: dict[str, str | bytes] = {
 }
 
 
+@pytest.fixture(autouse=True)
+def _in_the_build_folder(monkeypatch, tmp_path):
+    """Run from the build's folder, as a user does.
+
+    docutils gives the source of an included file as a path from the working
+    folder when the two share their first folder.
+    """
+    monkeypatch.chdir(tmp_path)
+
+
 class Page:
     """What a build of the page ``index`` shows."""
 
@@ -517,8 +527,13 @@ def test_a_role_with_a_fragment_finds_the_heading_of_a_markdown_sidecar_doc(
 
 
 def test_merge_slugs_keeps_the_page_s_own():
+    one, two = Path("x/one.md"), Path("y/two.md")
+    kept = {
+        one: {"a": (1, "side-a", "A"), "b": (2, "side-b", "B")},
+        two: {"b": (3, "two-b", "B")},
+    }
     doctree = nodes.document(None, None)  # type: ignore[arg-type]
-    doctree[sidecars._SLUGS] = {"a": (1, "side-a", "A"), "b": (2, "side-b", "B")}
+    doctree[sidecars._SLUGS] = kept
     env = SimpleNamespace(
         docname="index", metadata={"index": {"myst_slugs": {"a": (5, "own", "A")}}}
     )
@@ -527,9 +542,28 @@ def test_merge_slugs_keeps_the_page_s_own():
         "a": (5, "own", "A"),
         "b": (2, "side-b", "B"),
     }
+    assert env.metadata["index"][domain.SIDECAR_SLUGS] == kept
     assert sidecars._SLUGS not in doctree.attributes
     sidecars.merge_slugs(SimpleNamespace(env=env), doctree)  # type: ignore[arg-type]
     assert len(env.metadata["index"]["myst_slugs"]) == 2
+
+
+def test_a_fragment_finds_the_heading_of_its_own_sidecar_doc(make_app, tmp_path):
+    files = {
+        "b/guide.md": "# Other guide\n\n## Usage\n",
+        "a/to.md": "# To\n\n[go a](guide.md#usage), [go b](../b/guide.md#usage)\n",
+    }
+    rst = page_of(
+        ".. mat:autosidecar:: a/guide.md\n\n.. mat:autosidecar:: b/guide.md\n\n"
+        ".. mat:autosidecar:: a/to.md\n"
+    )
+    page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
+    go_a, go_b = page.tree.ids["to"].findall(nodes.reference)
+    usage_a = page.tree.ids["guide"].next_node(nodes.section)
+    usage_b = page.tree.ids["other-guide"].next_node(nodes.section)
+    assert go_a["refid"] == usage_a["ids"][0]
+    assert go_b["refid"] == usage_b["ids"][0]
+    assert go_a["refid"] != go_b["refid"]
 
 
 def test_importing_the_module_does_not_import_myst():
@@ -678,3 +712,49 @@ def test_drives_are_compared_without_case():
 def test_the_same_drive_on_one_system():
     here = Path(os.getcwd())
     assert sidecars._same_drive(here, here / "below")
+
+
+LINKS = pytest.mark.skipif(
+    sys.platform == "win32", reason="links need rights on Windows"
+)
+
+
+@LINKS
+def test_a_root_linked_into_the_source_folder_is_excluded(make_app, tmp_path):
+    (tmp_path / "code").mkdir()
+    (tmp_path / "code" / "n.rst").write_text("N\n=\n", encoding="utf-8")
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "src").symlink_to(tmp_path / "code", target_is_directory=True)
+    (docs / "conf.py").write_text(CONF.format(extra=""), encoding="utf-8")
+    (docs / "index.rst").write_text(page_of("Text.\n"), encoding="utf-8")
+    app = make_app("html", srcdir=docs)
+    assert "src/n.rst" in app.config.exclude_patterns
+
+
+@LINKS
+def test_a_root_whose_real_path_is_in_the_source_folder_is_excluded(make_app, tmp_path):
+    (tmp_path / "docs" / "src").mkdir(parents=True)
+    (tmp_path / "docs" / "src" / "n.rst").write_text("N\n=\n", encoding="utf-8")
+    (tmp_path / "alias").symlink_to(tmp_path / "docs" / "src", target_is_directory=True)
+    conf = CONF.format(extra="matlab_src_code_project_root = '../alias'")
+    (tmp_path / "docs" / "conf.py").write_text(conf, encoding="utf-8")
+    (tmp_path / "docs" / "index.rst").write_text(page_of("Text.\n"), encoding="utf-8")
+    app = make_app("html", srcdir=tmp_path / "docs")
+    assert "src/n.rst" in app.config.exclude_patterns
+
+
+def test_a_changed_sidecar_doc_reads_its_page_again(make_app, tmp_path):
+    rst = ".. toctree::\n\n   other\n\n.. mat:autosidecar:: a/titled.rst\n"
+    files = {"../other.rst": "Other\n=====\n\n:mat:sidecar:`a/titled.rst`\n"}
+    page = build(make_app, tmp_path, page_of(rst), files=files, extra="nitpicky = True")
+    assert page.lines() == []
+    titled = tmp_path / "src" / "a" / "titled.rst"
+    titled.write_text("Renamed\n=======\n\nLonger text.\n", encoding="utf-8")
+    app = make_app("html", srcdir=tmp_path, warningiserror=True)
+    read: list[str] = []
+    app.connect("source-read", lambda _app, name, _source: read.append(name))
+    app.build()
+    assert read == ["index"]
+    other = (app.outdir / "other.html").read_text(encoding="utf-8")
+    assert "Renamed" in other
