@@ -8,17 +8,17 @@ An answer is **right** when it has every key point, **partial** when it has some
 
 Key points:
 
-- (a) The argument is stripped; a quoted reference is read with `naming.read_quoted` and keeps the white space between its quotes, and one that does not close or has text after its closing quote finds nothing; the text is put in NFC and compared exactly with the texts of the references of `ProjectIndex.sidecars`: no lookup order, no current folder, and a file name alone finds nothing.
+- (a) The argument is stripped; a quoted reference is read with `naming.read_quoted` and keeps the white space between its quotes, and one that does not close or has text after its closing quote finds nothing; the text is put in NFC and compared exactly with the texts of the references of `ProjectIndex.sidecars`: no lookup order, no current folder, and a file name alone finds only a file directly below the project root, whose reference it is.
 - (b) The directive notes a lookup for its page (`records.note_lookup`) for every argument, found or not, so the page is read again when a sidecar doc is added or removed.
-- (c) When nothing is found it writes no nodes and gives one `mat.sidecar` warning at the directive: `<argument> is not a sidecar doc (see matlab_src_sidecar_suffixes).`, or, when the text starts with the reference of a folder of the index that holds a `conf.py`, `<argument> is not a sidecar doc: <folder> has a conf.py, so its files are the pages of another Sphinx project.`
+- (c) When nothing is found it writes no nodes and gives one `mat.sidecar` warning at the directive, which says why: when the text starts with the reference of a folder of the index that holds a `conf.py`, `<argument> is not a sidecar doc: <folder> has a conf.py, so its files are the pages of another Sphinx project.`; when the text does not end in a configured suffix, `<argument> is not a sidecar doc (see matlab_src_sidecar_suffixes).`; when no include pattern selects it, or an exclude pattern leaves it out, a message that names the setting (and the exclude pattern); otherwise, that no file below `matlab_src_code_project_root` has this path reference.
 
-Source: `sphinxcontrib/matlab/sidecars.py`, `_wanted`, `AutoSidecar.run` and `_not_found`; `tests/test_sidecars.py`, `test_the_argument_is_the_text_of_a_reference`, `test_the_argument_is_put_in_nfc`, `test_a_lookup_is_noted_also_when_nothing_is_found` and `test_a_folder_of_another_sphinx_project_is_named`.
+Source: `sphinxcontrib/matlab/sidecars.py`, `_wanted`, `AutoSidecar.run`, `_not_found` and `_reference_of`; `tests/test_sidecars.py`, `test_the_argument_is_the_text_of_a_reference`, `test_the_argument_is_put_in_nfc`, `test_a_lookup_is_noted_also_when_nothing_is_found` and `test_a_folder_of_another_sphinx_project_is_named`.
 
 ## Q2. How does a rendered sidecar doc get its title, its section and its anchor, with and without `:no-title:`?
 
 Key points:
 
-- (a) When a section is directly among the parsed nodes, the title is the text of the first section's title (`clean_astext`) and the anchor is that section's first id; with `:no-title:` that section is replaced by what it holds without its title, and the anchor is empty.
+- (a) When a section is directly among the parsed nodes, the title is the text of the first section's title (`clean_astext`), or the file's name with a `mat.sidecar` warning when that title has no text, and the anchor is that section's first id; with `:no-title:` that section is replaced by what it holds without its title, and the anchor is empty.
 - (b) Without a section, the title is the file's name; without `:no-title:` the nodes go into one new section titled with the file's name, noted as an implicit target, whose id is the anchor (`plain-rst` for `plain.rst`), with one `mat.sidecar` warning `<reference> has no heading; its file name is its title.` at the file's line 1; with `:no-title:` the nodes stay as parsed and the anchor is empty.
 - (c) The sidecar doc's top heading becomes a section directly below the section the directive stands in; two top headings give two sections side by side, and the first is the title.
 
@@ -40,7 +40,7 @@ Key points:
 
 - (a) Its bytes are read from the index's path; an `OSError` gives one `mat.parse_error` warning `<reference> cannot be read (<the system's message>).` at the file's line 1, marks the page to be read again in the next build (`env.note_reread`), and the result is an empty list with nothing described.
 - (b) The bytes are decoded as UTF-8 whatever `matlab_src_encoding` says (`file_text.decode(data, "utf-8")`); a byte-order mark decides and is removed; bytes that cannot be decoded become U+FFFD with one `mat.encoding` warning `<reference> is not valid <encoding>; the invalid bytes are replaced.` at the line of the first such byte.
-- (c) A file whose name ends in `.rst` is parsed as reST and one that ends in `.md` with MyST, both through `embedded.parse_into` with the file as origin, so relative paths resolve from the sidecar doc's folder and warnings name its file and line.
+- (c) A file whose name ends in `.rst` is parsed with the directive's own state, so as reST on a reST page or in an `{eval-rst}` block of a MyST page (written directly in a MyST page, it is read as Markdown), and one that ends in `.md` with MyST, both through `embedded.parse_into` with the file as origin, so relative paths resolve from the sidecar doc's folder and warnings name its file and line.
 
 Source: `sphinxcontrib/matlab/sidecars.py`, `render`; `sphinxcontrib/matlab/file_text.py`, `decode`; `tests/test_sidecars.py`, `test_a_file_that_cannot_be_read_is_a_warning_and_the_page_is_read_again` and `test_a_sidecar_doc_is_utf_8`.
 
