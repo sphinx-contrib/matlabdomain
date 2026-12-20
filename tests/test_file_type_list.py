@@ -2,13 +2,14 @@
 
 from sphinxcontrib.matlab import file_type_list
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+from sphinxcontrib.matlab.filetypes.mlapp import MlappFileType
 
 
 def test_the_shipped_file_types_work_together():
     # FileTypes(...) raises FileTypeError for file types that clash.
     file_types = file_type_list.file_types()
-    assert [type(file_type) for file_type in file_types] == [MFileType]
-    assert file_types.extensions() == (".m",)
+    assert [type(file_type) for file_type in file_types] == [MFileType, MlappFileType]
+    assert file_types.extensions() == (".m", ".mlapp")
 
 
 def test_each_call_builds_new_file_types_of_equal_content():
@@ -31,5 +32,6 @@ def test_the_module_has_one_public_name_and_no_state():
     assert [name for name in vars(module) if not name.startswith("__")] == [
         "FileTypes",
         "MFileType",
+        "MlappFileType",
         "file_types",
     ]

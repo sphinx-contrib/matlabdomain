@@ -7,6 +7,7 @@ take their file types from this list. It needs no Sphinx.
 
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+from sphinxcontrib.matlab.filetypes.mlapp import MlappFileType
 
 
 def file_types() -> FileTypes:
@@ -18,6 +19,7 @@ def file_types() -> FileTypes:
     Returns
     -------
     FileTypes
-        A new value on every call: ``.m``. Nothing is kept in the module.
+        A new value on every call: ``.m``, then ``.mlapp``. Nothing is kept in
+        the module.
     """
-    return FileTypes([MFileType()])
+    return FileTypes([MFileType(), MlappFileType()])
