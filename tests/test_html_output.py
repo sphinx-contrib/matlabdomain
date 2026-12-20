@@ -10,6 +10,8 @@ folder that carry the module's marker.
 
 import io
 import json
+import logging
+import logging.handlers
 import os
 import re
 import sys
@@ -24,7 +26,8 @@ from sphinx.application import Sphinx
 from sphinx.builders.html import _assets
 from sphinx.errors import ConfigError
 from sphinx.util.docutils import docutils_namespace, patch_docutils
-from test_owned_files import LINK_KINDS, NEEDS_LINK, link
+from sphinx.util.logging import VERBOSE
+from test_owned_files import LINK_KINDS, NEEDS_LINK, leave_probe, link
 
 from sphinxcontrib.matlab import html_output, owned_files
 from sphinxcontrib.matlab.owned_files import CaseRenames
@@ -611,6 +614,142 @@ def test_a_parallel_build_writes_what_a_serial_build_writes(tmp_path):
     )
 
 
+# --- Case twins ---------------------------------------------------------------
+
+# Names and member references that differ only in case. `helper` is a name of
+# two files, so a link to it leads to a chooser page; `Helper` is its twin.
+TWIN_CODE = {
+    "src/CaseDemo.m": "function CaseDemo\nend\n",
+    "fork/casedemo.m": "function casedemo\nend\n",
+    "a/helper.m": "function helper\nend\n",
+    "b/helper.m": "function helper\nend\n",
+    "c/Helper.m": "function Helper\nend\n",
+}
+TWIN_PAGE = """\
+Title
+=====
+
+.. mat:function:: src/CaseDemo.m
+.. mat:function:: a/helper.m
+.. mat:function:: b/helper.m
+.. mat:function:: c/Helper.m
+.. mat:class:: geom/Circle.m
+
+   .. mat:attribute:: Area
+   .. mat:method:: area
+
+"""
+TWIN_FILES = [
+    "mat/name/CaseDemo.html",
+    "mat/name/Helper.html",
+    "mat/ref/geom/Circle.m.Area.html",
+    "mat/ref/geom/Circle.m.html",
+    "mat/name/casedemo.html",
+    "mat/name/helper.html",
+    "mat/ref/geom/Circle.m.area.html",
+]
+
+
+def twin_project(root: Path, *, fork: bool) -> Path:
+    """Write the twins' project; ``fork`` adds ``fork/casedemo.m``."""
+    page = TWIN_PAGE + ".. mat:function:: fork/casedemo.m\n\n" * fork
+    page += "* :mat:func:`helper`\n"
+    return project(root, {"index": page}, code=TWIN_CODE)
+
+
+@pytest.mark.parametrize("folds", [False, True], ids=["case-kept-apart", "folds"])
+def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, folds):
+    """Case twins keep their exact names, unless the output folder folds case.
+
+    Folding is simulated where the file system keeps case apart; keeping case
+    apart cannot be simulated where it folds case, so that case is skipped.
+    """
+    if not folds and owned_files.folds_case(tmp_path, ""):  # pragma: no cover
+        pytest.skip("the file system folds case")
+    real = owned_files.folds_case
+    asked: list[str] = []
+
+    def folds_case(_root: Path, folder: str, *_marker) -> bool:
+        asked.append(folder)
+        return folds
+
+    monkeypatch.setattr(owned_files, "folds_case", folds_case)
+    out = tmp_path / "out"
+    run(twin_project(tmp_path / "one", fork=False), out)
+    first = text(out, "mat/name/CaseDemo.html")
+    assert "url=../../index.html#mat-src/CaseDemo.m" in first
+    # What the module logs, at each level; Sphinx shows VERBOSE with -v.
+    records = logging.handlers.BufferingHandler(100)
+    logger = logging.getLogger(f"sphinx.{html_output.__name__}")
+    monkeypatch.setattr(logger, "handlers", [records])
+    source = twin_project(tmp_path / "two", fork=True)
+    asked.clear()
+    _, warnings = run(source, out)
+    logged = [(record.levelno, record.getMessage()) for record in records.buffer]
+    assert warnings == ""
+    # Each folder of twins is asked once a build, the domain's links included.
+    assert sorted(asked) == ["mat/name", "mat/ref/geom"]
+    written = [
+        path for path in marked(out) if path.startswith(("mat/name/", "mat/ref/g"))
+    ]
+    assert sorted(written) == sorted(TWIN_FILES[:4] if folds else TWIN_FILES)
+    links = headerlinks(out, "index.html")
+    message = (
+        "[sphinxcontrib-matlabdomain] case twins share one stable address, as the "
+        "output folder takes names that differ only in case as one: "
+        "mat/name/CaseDemo.html (CaseDemo, casedemo); mat/name/Helper.html "
+        "(Helper, helper); mat/ref/geom/Circle.m.Area.html "
+        "(geom/Circle.m.Area, geom/Circle.m.area)"
+    )
+    # Only `helper`, a name of two objects, has a chooser item: the names of
+    # one object that share a chooser page with it or with each other do not.
+    area, helper = ("Area", "Helper") if folds else ("area", "helper")
+    assert inventory(out) == [
+        "a/helper.m mat:function 1 mat/ref/a/helper.m.html helper",
+        "b/helper.m mat:function 1 mat/ref/b/helper.m.html helper",
+        "c/Helper.m mat:function 1 mat/ref/c/Helper.m.html Helper",
+        "fork/casedemo.m mat:function 1 mat/ref/fork/casedemo.m.html casedemo",
+        "geom/Circle.m mat:class 1 mat/ref/geom/Circle.m.html -",
+        "geom/Circle.m.Area mat:attribute 1 mat/ref/geom/Circle.m.Area.html -",
+        f"geom/Circle.m.area mat:method 1 mat/ref/geom/Circle.m.{area}.html -",
+        "src/CaseDemo.m mat:function 1 mat/ref/src/CaseDemo.m.html CaseDemo",
+        f"helper mat:function -1 mat/name/{helper}.html -",
+    ]
+    if not folds:
+        # The address of CaseDemo is as it was before casedemo came.
+        assert text(out, "mat/name/CaseDemo.html") == first
+        assert "url=../../index.html#mat-fork/casedemo.m" in text(
+            out, "mat/name/casedemo.html"
+        )
+        assert "mat/name/casedemo.html" in links
+        assert logged == []
+        assert real(tmp_path, "") is False
+        return
+    chooser = text(out, "mat/name/CaseDemo.html")
+    assert "<title>CaseDemo, casedemo" in chooser
+    assert (
+        'Several objects are named <code class="docutils literal notranslate">'
+        '<span class="pre">CaseDemo</span></code> or <code class="docutils '
+        'literal notranslate"><span class="pre">casedemo</span></code>:'
+    ) in chooser
+    assert 'href="../../index.html#mat-fork/casedemo.m"' in chooser
+    member = text(out, "mat/ref/geom/Circle.m.Area.html")
+    assert "Several objects have the reference" in member
+    assert 'href="../../../index.html#mat-geom/Circle.m.area"' in member
+    assert links.count("mat/name/CaseDemo.html") == 2
+    assert "mat/ref/geom/Circle.m.Area.html" in links
+    assert '"geom/Circle.m.area": "geom/Circle.m.Area"' in text(out, "mat/refs.js")
+    assert 'href="mat/name/Helper.html"' in text(out, "index.html")
+    assert logged == [(VERBOSE, message)]
+    # A clean build, in parallel where it can be, writes the same.
+    clean = tmp_path / "clean"
+    from sphinx.util.parallel import parallel_available
+
+    run(source, clean, parallel=2 if parallel_available else 0)
+    assert marked(out) == marked(clean)
+    assert files_of(out, marked(out)) == files_of(clean, marked(clean))
+
+
 # --- The inventory ------------------------------------------------------------
 
 
@@ -829,9 +968,15 @@ def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(tmp_p
     (out / "mat" / "ref" / "c").write_text(
         "<!-- sphinxcontrib-matlabdomain stable address -->"
     )
+    # The probe of owned_files.folds_case that a killed build left.
+    with pytest.MonkeyPatch.context() as patch:
+        leave_probe(patch)
+        owned_files.folds_case(out, "mat/ref", html_output.MARKER)
+    (probe,) = (out / "mat" / "ref").glob(".Case-*")
     _, warnings = run(source, out)
     assert warnings == ""
     assert marked(out) == STABLE
+    assert not probe.exists()
     assert not (out / "mat" / "ref" / "EMPTY").exists()
     assert kept.read_text() == "mine"
     # A second build that writes no page clears too: Sphinx before 8.2

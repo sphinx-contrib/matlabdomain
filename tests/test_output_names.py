@@ -184,14 +184,15 @@ LONG = [
         },
         id="cjk-folder",
     ),
+    # Case twins keep their spelling, and the hash tells them apart.
     pytest.param(
         [],
-        ["Ab" * 50, "aB" * 50],
+        ["Ab" * 100, "aB" * 100],
         {
-            "Ab" * 50: "mat/name/" + shortened(("~41b" * 50)[:160], "~41b" * 50),
-            "aB" * 50: "mat/name/" + shortened(("a~42" * 50)[:160], "a~42" * 50),
+            "Ab" * 100: "mat/name/" + shortened(("Ab" * 100)[:160], "Ab" * 100),
+            "aB" * 100: "mat/name/" + shortened(("aB" * 100)[:160], "aB" * 100),
         },
-        id="lengthened-by-rule-5",
+        id="long-case-twins",
     ),
 ]
 
@@ -271,6 +272,17 @@ SIBLINGS = [
         {"guide-md.rst/": "guide-md~2Erst/index", "guide.md": "guide-md"},
         [("", ("guide-md.rst/", "guide.md"))],
         id="rule-6-folder-named-like-a-page-file",
+    ),
+    pytest.param(
+        ["Q" * 70 + ".m", "q" * 70 + ".m"],
+        [],
+        {},
+        {
+            "Q" * 70 + ".m": shortened(("~51" * 70)[:159], "~51" * 70 + ".m"),
+            "q" * 70 + ".m": "q" * 70 + ".m",
+        },
+        [("", ("Q" * 70 + ".m", "q" * 70 + ".m"))],
+        id="rule-5-lengthens-before-rule-8",
     ),
     pytest.param(
         ["Utils/", "utils/", "Utils/x.m"],
@@ -605,7 +617,7 @@ ADDRESSES = [
     (ref("my folder/spaced.m"), "mat/ref/my~20folder/spaced.m"),
     (ref("données/"), "mat/ref/donn~C3~A9es/index"),
     (file_in("café.m"), "mat/ref/caf~C3~A9.m"),
-    (file_in("Manual"), "mat/ref/~4Danual"),
+    (file_in("Manual"), "mat/ref/Manual"),
     (file_in("manual"), "mat/ref/manual"),
     (ref("lib.slx/Group/Gain"), "mat/ref/lib.slx~2FGroup~2FGain"),
     (ROOT, "mat/ref/index"),
@@ -703,13 +715,19 @@ def test_the_suffix_takes_part_in_the_sibling_rules(suffix, expected):
         pytest.param(
             ["Ab"],
             ["Ab/", "aB/"],
-            ["mat/ref/~41b", "mat/ref/~41~62/index", "mat/ref/a~42/index"],
-            id="after-rule-5",
+            ["mat/ref/Ab", "mat/ref/~41b/index", "mat/ref/~61B/index"],
+            id="in-lower-case",
         ),
         pytest.param(
             ["A"],
             ["A/", "~41/"],
-            ["mat/ref/~41", "mat/ref/~7E41/index", "mat/ref/~7E41/index"],
+            ["mat/ref/A", "mat/ref/~41/index", "mat/ref/~7E41/index"],
+            id="a-capital-beside-its-escape",
+        ),
+        pytest.param(
+            [" "],
+            [" /", "~20/"],
+            ["mat/ref/~20", "mat/ref/~7E20/index", "mat/ref/~7E20/index"],
             id="only-escapes",
         ),
     ],
@@ -729,14 +747,135 @@ def test_a_folder_named_like_a_page_without_a_dot(files, folders, expected):
         (["index-3"], ["mat/name/~69ndex-3"]),
         (
             ["Foo", "foo", "bar"],
-            ["mat/name/~46oo", "mat/name/foo", "mat/name/bar"],
+            ["mat/name/Foo", "mat/name/foo", "mat/name/bar"],
         ),
+        (["INDEX", "Index"], ["mat/name/~49NDEX", "mat/name/~49ndex"]),
     ],
 )
 def test_the_addresses_of_names(names, expected):
     addresses = name_addresses(names, suffix=".html")
     assert addresses == dict(zip(names, expected, strict=True))
     assert all(address.startswith(f"{STABLE_FOLDER}/name/") for address in expected)
+
+
+# Case twins: references or names that differ only in case, in one output
+# folder. Each row: the references as text, the MATLAB names, the folders
+# whose file system takes twins as one, and the addresses with `.html`.
+TWINS = [
+    pytest.param(
+        ["geom/Circle.m.area", "geom/Circle.m.Area", "geom/Circle.m"],
+        ["CaseDemo", "casedemo"],
+        set(),
+        {
+            "geom/Circle.m.area": "mat/ref/geom/Circle.m.area",
+            "geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
+            "geom/Circle.m": "mat/ref/geom/Circle.m",
+            "CaseDemo": "mat/name/CaseDemo",
+            "casedemo": "mat/name/casedemo",
+        },
+        id="exact-names",
+    ),
+    pytest.param(
+        ["geom/Circle.m.area", "geom/Circle.m.Area", "geom/Circle.m"],
+        ["CaseDemo", "casedemo", "helper"],
+        {"mat/ref/geom", "mat/name"},
+        {
+            "geom/Circle.m.area": "mat/ref/geom/Circle.m.Area",
+            "geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
+            "geom/Circle.m": "mat/ref/geom/Circle.m",
+            "CaseDemo": "mat/name/CaseDemo",
+            "casedemo": "mat/name/CaseDemo",
+            "helper": "mat/name/helper",
+        },
+        id="one-file-for-twins",
+    ),
+    pytest.param(
+        ["geom/Circle.m.area", "geom/Circle.m.Area", "Geom/x.m"],
+        [],
+        {"mat/name"},
+        {
+            "geom/Circle.m.area": "mat/ref/geom/Circle.m.area",
+            "geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
+            "Geom/x.m": "mat/ref/Geom/x.m",
+        },
+        id="only-where-the-folder-folds",
+    ),
+    # Twin folders are one folder: their files are compared in it.
+    pytest.param(
+        ["utils/a.m", "Utils/b.m", "utils/A.m", "Utils/", "utils/"],
+        [],
+        {"mat/ref"},
+        {
+            "utils/a.m": "mat/ref/Utils/a.m",
+            "Utils/b.m": "mat/ref/Utils/b.m",
+            "utils/A.m": "mat/ref/Utils/A.m",
+            "Utils/": "mat/ref/Utils/index",
+            "utils/": "mat/ref/Utils/index",
+        },
+        id="twin-folders",
+    ),
+    pytest.param(
+        ["utils/a.m", "Utils/b.m", "utils/A.m"],
+        [],
+        {"mat/ref", "mat/ref/Utils"},
+        {
+            "utils/a.m": "mat/ref/Utils/A.m",
+            "Utils/b.m": "mat/ref/Utils/b.m",
+            "utils/A.m": "mat/ref/Utils/A.m",
+        },
+        id="twin-folders-then-their-files",
+    ),
+    # Rules 7 and 8 keep apart what they change: no twins are left.
+    pytest.param(
+        ["x/Index.m", "x/index.m"],
+        ["index", "Index", "a" * 181, "A" * 181],
+        {"mat/name", "mat/ref/x"},
+        {
+            "x/Index.m": "mat/ref/x/Index.m",
+            "x/index.m": "mat/ref/x/Index.m",
+            "index": "mat/name/~69ndex",
+            "Index": "mat/name/~49ndex",
+            "a" * 181: "mat/name/" + shortened("a" * 160, "a" * 181),
+            "A" * 181: "mat/name/" + shortened("A" * 160, "A" * 181),
+        },
+        id="rules-7-and-8",
+    ),
+]
+
+
+@pytest.mark.parametrize(("references", "names", "folding", "expected"), TWINS)
+def test_case_twins_keep_their_names_or_share_one(references, names, folding, expected):
+    asked: list[str] = []
+
+    def folds_case(folder: str) -> bool:
+        asked.append(folder)
+        return folder in folding
+
+    addresses = {
+        **ref_addresses(
+            [ref(text) for text in references], suffix=".html", folds_case=folds_case
+        ),
+        **name_addresses(names, suffix=".html", folds_case=folds_case),
+    }
+    assert {str(key): address for key, address in addresses.items()} == expected
+    # Asked at most once for a folder, and only for one that holds twins.
+    exact = [
+        *ref_addresses([ref(text) for text in references], suffix=".html").values(),
+        *name_addresses(names, suffix=".html").values(),
+    ]
+    paths = {("file", address) for address in exact} | {
+        ("folder", address.rsplit("/", depth)[0])
+        for address in exact
+        for depth in range(1, address.count("/"))
+    }
+    holding = {
+        path.rpartition("/")[0].lower()
+        for kind, path in paths
+        for other_kind, other in paths
+        if kind == other_kind and path != other and path.lower() == other.lower()
+    }
+    assert len(asked) == len(set(asked))
+    assert {folder.lower() for folder in asked} <= holding
 
 
 @pytest.mark.parametrize(
@@ -808,8 +947,14 @@ def random_references(rng: random.Random, *, members: bool) -> list[PathReferenc
     return references
 
 
-def check_invariants(names: dict, suffix: str, own: str, top: str = "index"):
-    """Check the first four invariants of the spec for one result."""
+def check_invariants(
+    names: dict, suffix: str, own: str, top: str = "index", *, twins: bool = False
+):
+    """Check the first four invariants of the spec for one result.
+
+    With ``twins``, as for stable addresses, two files or two folders may be
+    equal in lower case, but a file and a folder may not.
+    """
     texts: dict[str, str] = {}
     for reference, name in names.items():
         assert NAME_CHARACTERS.fullmatch(name), name
@@ -820,8 +965,25 @@ def check_invariants(names: dict, suffix: str, own: str, top: str = "index"):
     folders |= {folder.rpartition("/")[0] for folder in folders} - {""}
     files |= {f"{folder}/{own}{suffix}" for folder in folders} | {top + suffix}
     for paths in (files, folders):
-        assert len({path.lower() for path in paths}) == len(paths)
+        assert len({path if twins else path.lower() for path in paths}) == len(paths)
     assert not {path.lower() for path in files} & {path.lower() for path in folders}
+
+
+def check_merged(exact: dict, merged: dict, prefix: str, suffix: str):
+    """Check the addresses with every case twin merged, against the exact ones.
+
+    Each is a spelling of the exact one, two are one exactly when the exact
+    ones are equal in lower case, and none is equal in lower case to another
+    file or folder, as on a file system that ignores case.
+    """
+    assert set(merged) == set(exact)
+    for key, address in merged.items():
+        assert address.lower() == exact[key].lower()
+        for other in merged:
+            same = exact[key].lower() == exact[other].lower()
+            assert (address == merged[other]) is same
+    names = {address.removeprefix(prefix) for address in merged.values()}
+    check_invariants({name: name for name in names}, suffix, "index")
 
 
 @pytest.mark.parametrize("seed", range(40))
@@ -850,7 +1012,9 @@ def test_the_invariants_of_ref_addresses(seed):
     prefix = "mat/ref/"
     assert all(address.startswith(prefix) for address in addresses.values())
     names = {key: address.removeprefix(prefix) for key, address in addresses.items()}
-    check_invariants(names, suffix, "index")
+    check_invariants(names, suffix, "index", twins=True)
+    merged = ref_addresses(references, suffix=suffix, folds_case=lambda _: True)
+    check_merged(addresses, merged, prefix, suffix)
     rng.shuffle(references)
     assert ref_addresses(references, suffix=suffix) == addresses
 
@@ -865,6 +1029,8 @@ def test_the_invariants_of_name_addresses(seed):
     names = {
         name: address.removeprefix("mat/name/") for name, address in addresses.items()
     }
-    check_invariants(names, suffix, "index")
+    check_invariants(names, suffix, "index", twins=True)
+    merged = name_addresses(matlab_names, suffix=suffix, folds_case=lambda _: True)
+    check_merged(addresses, merged, "mat/name/", suffix)
     rng.shuffle(matlab_names)
     assert name_addresses(matlab_names, suffix=suffix) == addresses

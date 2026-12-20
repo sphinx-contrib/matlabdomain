@@ -63,6 +63,29 @@ when the page has no such anchor, it opens the object's stable address. On
 the ``404.html`` page it does the same for a page that is gone, and it points
 the page's start link to the site's root.
 
+Names that differ only in letter case
+-------------------------------------
+
+An address keeps the exact name. ``CaseDemo`` is
+``mat/name/CaseDemo.html``, and ``casedemo`` is ``mat/name/casedemo.html``.
+The same holds for path references: the members ``Circle.m.area`` and
+``Circle.m.Area`` have an address each. So the address of ``CaseDemo`` stays
+the same when ``casedemo`` is documented too.
+
+A file system that ignores case, as on Windows and on macOS by default,
+cannot hold both files. There the two names share one chooser page, which
+lists the objects of both. It has the spelling that comes first in sorted
+order, upper case before lower case: ``mat/name/CaseDemo.html``. Every link
+to either name leads there. The build asks the output folder itself, so a
+drive on Linux that ignores case counts too. Build with ``-v`` to see the
+shared pages.
+
+A site built where case is kept apart, such as on Linux, and then copied to
+a file system that ignores case keeps only one of the two files: unzipped on
+a Mac or synced to a Windows server, ``mat/name/casedemo.html`` replaces
+``mat/name/CaseDemo.html``, or the other way round. Deploy the site from
+where it was built, or build it where it is served.
+
 The suffixes
 ------------
 
