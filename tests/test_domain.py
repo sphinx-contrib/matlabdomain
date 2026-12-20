@@ -723,6 +723,9 @@ FOLDERS = [
     ('.. mat:currentfolder:: "bad', [], "None multi"),
     (".. mat:currentfolder:: ./", [], "./ None"),
     (".. mat:folder:: a/./b", ["- a/./b"], "./ None"),
+    # A text that names an object of another kind and no folder is no folder.
+    (".. mat:folder:: tools/scale.m", ["- tools/scale.m"], "./ None"),
+    (".. mat:currentfolder:: scale", [], "./ None"),
     (".. mat:folder:: x/+multi", ["mat-x/+multi/ folder x/+multi/"], "x/+multi/ None"),
 ]
 
@@ -778,6 +781,8 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
         f"SRC/index.rst:61: {prefix} {several}",
         f"SRC/index.rst:74: {prefix} '\"bad' {no_folder}",
         f"SRC/index.rst:82: {prefix} 'a/./b' {no_folder}",
+        f"SRC/index.rst:86: {prefix} 'tools/scale.m' {no_folder}",
+        f"SRC/index.rst:90: {prefix} 'scale' {no_folder}",
     ]
 
 

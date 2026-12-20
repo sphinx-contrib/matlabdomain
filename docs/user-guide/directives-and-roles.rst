@@ -122,7 +122,9 @@ Folders and namespaces
 ``mat:folder``
    Describes a folder: a path such as ``tools/`` or ``tools``, ``.`` for the
    project root, or the MATLAB name of a namespace that has one folder. The
-   only folder of a namespace is shown as ``namespace <name>``. A name of
+   only folder of a namespace is shown as ``namespace <name>``. A text
+   that names a file and no folder, such as ``tools/scale.m``, warns
+   ``mat.directive``. A name of
    several folders warns ``mat.ambiguous`` and describes nothing. A class
    folder, such as ``@Box``, warns ``mat.directive``: describe its class
    instead. A ``mat:folder`` that warns this way describes nothing and does

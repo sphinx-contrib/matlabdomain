@@ -71,7 +71,7 @@ project unless the warning says it is left out.
    * - ``mat.directive``
      - A directive cannot do what it was given: a signature that cannot be
        read or cannot be the path of an object, such as ``a//b``; a folder
-       argument that is no folder; ``mat:folder`` of a class folder. The
+       argument that is no folder, such as the path of a file; ``mat:folder`` of a class folder. The
        directive describes nothing.
    * - ``mat.not_found``
      - ``mat:namespace`` is given a name that is no namespace of the

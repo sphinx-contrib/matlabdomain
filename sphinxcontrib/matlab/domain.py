@@ -997,6 +997,10 @@ def _folder_argument(
     result = resolve(table, text, Context(accepts=accepts))
     if isinstance(result, Found):
         return _Folder(result.reference)
+    if isinstance(result, NotFound) and result.other is not None:
+        # The text names an object of another kind, such as a file, and no folder.
+        _warn_at("directive", _NO_FOLDER.format(name=text), location)
+        return _Folder(None)
     made = _made_folder(name)
     if made is None:
         _warn_at("directive", _NO_FOLDER.format(name=text), location)
