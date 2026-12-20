@@ -547,17 +547,90 @@ def test_the_argument_of_a_listing(make_app, tmp_path, rst, shown, warnings):
     assert page.lines() == warnings
 
 
-def test_a_value_the_listing_writes_replaces_a_default_the_files_refuse(
-    make_app, tmp_path
+VAULT = (
+    "classdef Vault\n% VAULT A class.\n"
+    "    properties (Access = private)\n        Secret % SECRET Private.\n    end\n"
+    "    properties (Hidden)\n        Unseen % UNSEEN Hidden.\n    end\n"
+    "    properties\n        Bare\n        Open % OPEN Public.\n    end\nend\n"
+)
+VAULT_DEFAULTS = (
+    "autodoc_default_options = "
+    "{'private-members': True, 'hidden-members': True, 'undoc-members': True}"
+)
+
+
+@pytest.mark.parametrize(
+    ("rst", "extra", "shown"),
+    [
+        # A written value replaces a default the files refuse, which is never
+        # converted for the listing or for the files it lists.
+        (
+            ".. mat:autofolder:: tools/\n   :members: greet\n"
+            "   :member-order: bysource\n",
+            "autodoc_default_options = {'member-order': 'bogus'}",
+            ["function greet(name)"],
+        ),
+        # A default the listing turns off stays off in its classes.
+        (
+            ".. mat:autofolder:: tools/\n   :members: Vault\n",
+            VAULT_DEFAULTS,
+            [
+                "class class Vault",
+                "attribute Bare",
+                "attribute Open",
+                "attribute Secret",
+                "attribute Unseen",
+            ],
+        ),
+        (
+            ".. mat:autofolder:: tools/\n   :members: Vault\n   :no-private-members:\n",
+            VAULT_DEFAULTS,
+            [
+                "class class Vault",
+                "attribute Bare",
+                "attribute Open",
+                "attribute Unseen",
+            ],
+        ),
+        (
+            ".. mat:autofolder:: tools/\n   :members: Vault\n   :no-hidden-members:\n",
+            VAULT_DEFAULTS,
+            [
+                "class class Vault",
+                "attribute Bare",
+                "attribute Open",
+                "attribute Secret",
+            ],
+        ),
+        (
+            ".. mat:autofolder:: tools/\n   :members: Vault\n   :no-undoc-members:\n",
+            VAULT_DEFAULTS,
+            [
+                "class class Vault",
+                "attribute Open",
+                "attribute Secret",
+                "attribute Unseen",
+            ],
+        ),
+        (
+            ".. mat:autonamespace:: pkg\n   :members: Vault\n   :no-private-members:\n",
+            VAULT_DEFAULTS,
+            [
+                "class class pkg.Vault",
+                "attribute Bare",
+                "attribute Open",
+                "attribute Unseen",
+            ],
+        ),
+    ],
+    ids=["refused", "defaults", "private", "hidden", "undoc", "namespace"],
+)
+def test_the_listing_decides_over_the_defaults_of_its_files(
+    make_app, tmp_path, rst, extra, shown
 ):
-    # The default is never converted for the listing or for the files it lists.
-    page = build(
-        make_app,
-        tmp_path,
-        ".. mat:autofolder:: tools/\n   :members: greet\n   :member-order: bysource\n",
-        extra="autodoc_default_options = {'member-order': 'bogus'}",
-    )
-    assert page.described() == ["folder folder tools/", "function greet(name)"]
+    files = {**FILES, "tools/Vault.m": VAULT, "+pkg/Vault.m": VAULT}
+    page = build(make_app, tmp_path, rst, extra=extra, files=files)
+    assert page.described()[1:] == shown
     assert page.lines() == []
 
 

@@ -181,8 +181,11 @@ class FolderDocumenter(MatDocumenter):
             name: self.options[name] for name in MEMBER_OPTIONS if name in self.options
         }
         handed_on["members"] = ALL
+        # A default the listing turned off stays off for its files.
+        turned_off = [name for name in MEMBER_OPTIONS if name not in handed_on]
         for subject in selected.members:
-            run_inside(self, self._documenter(subject), subject, handed_on)
+            documenter = self._documenter(subject)
+            run_inside(self, documenter, subject, handed_on, turned_off)
 
     # --- Helpers ------------------------------------------------------------
 

@@ -322,6 +322,7 @@ def run_inside(
     documenter: type[MatDocumenter],
     subject: Subject,
     handed_on: Mapping[str, Any] | None = None,
+    turned_off: Iterable[str] = (),
 ) -> None: ...
 ```
 
@@ -336,7 +337,7 @@ def run_inside(
 
 `run_inside` writes one object into the result of `outer`: a member into its class, a file into a listing.
 
-- The inner documenter gets options of its own: `read_options(documenter, config, {}, handed_on)`. So its defaults come from `autodoc_default_options` for its own option names, and it sees no option of the outer one that the outer one does not hand on.
+- The inner documenter gets options of its own: `read_options(documenter, config, written, handed_on)`, where `written` holds `no-<name>` for each name of `turned_off` in its option spec. So its defaults come from `autodoc_default_options` for its own option names, less those the outer one turns off, and it sees no option of the outer one that the outer one does not hand on.
 - It gets a `DocumenterBridge` of its own with those options, whose `result` is the outer bridge's `result`; the outer `indent`; the outer `place`; and the auto directive `documenter.auto_for(subject.object.object_type)`.
 - Its `generate()` is called. Nothing is parsed; the outermost auto directive parses the whole result.
 - A default that the inner documenter's converter refuses (an option only it has, so the outer one did not read it) is the error of `directive_options` at `outer.place`, `An option to mat:<auto name> is either unknown or has an invalid value: <reason>`, and the object is not written. The build goes on.

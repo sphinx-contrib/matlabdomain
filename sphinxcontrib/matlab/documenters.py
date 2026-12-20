@@ -1082,6 +1082,7 @@ def run_inside(
     documenter: type[MatDocumenter],
     subject: Subject,
     handed_on: Mapping[str, Any] | None = None,
+    turned_off: Iterable[str] = (),
 ) -> None:
     """Write one object into the result of ``outer``.
 
@@ -1095,11 +1096,16 @@ def run_inside(
         The object.
     handed_on : mapping or None
         Converted options the outer documenter gives it by name.
+    turned_off : iterable of str
+        Options whose defaults it does not get, as if ``:no-<option>:`` were
+        written at it; those not in its option spec are passed over.
     """
     object_type = subject.object.object_type
     auto = None if object_type is None else documenter.auto_for(object_type)
+    spec = documenter.option_spec
+    written = {f"{_NEGATION}{name}": None for name in turned_off if name in spec}
     try:
-        options = read_options(documenter, outer.config, {}, handed_on)
+        options = read_options(documenter, outer.config, written, handed_on)
     except ValueError as error:
         # A default of autodoc_default_options that the documenter refuses.
         name = documenter.__name__ if auto is None else f"mat:{auto.name}"

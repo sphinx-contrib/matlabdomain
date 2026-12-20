@@ -127,7 +127,7 @@ Each candidate is read with `documenters.load` and is a `Subject` with its recor
 
 **In several folders.** In a namespace listing, when selected files of two or more folders have one name without extension, one `mat.ambiguous` warning names them; each is still listed.
 
-**Rendering.** Each selected file is written with `run_inside` and `documenters[type(object)]`, through that documenter's `auto_for` of the file's object type, so a script is written as `mat:script`. Handed on are `members` as `ALL` and every option of `documenters.MEMBER_OPTIONS` that is set in the listing. So a class in a listing shows its members, and `undoc-members`, `exclude-members`, `member-order`, the access options, `inherited-members`, `show-inheritance` and `no-index` reach the class as they are written at the listing. A documenter takes only the handed-on options its own option spec has.
+**Rendering.** Each selected file is written with `run_inside` and `documenters[type(object)]`, through that documenter's `auto_for` of the file's object type, so a script is written as `mat:script`. Handed on are `members` as `ALL` and every option of `documenters.MEMBER_OPTIONS` that is set in the listing. So a class in a listing shows its members, and `undoc-members`, `exclude-members`, `member-order`, the access options, `inherited-members`, `show-inheritance` and `no-index` reach the class as they are written at the listing. Every other option of `MEMBER_OPTIONS` is handed on as turned off, so a default that the listing turns off with `:no-<option>:` stays off for its files, as if written at each. A documenter takes only the handed-on and turned-off options its own option spec has.
 
 A value handed on replaces the default of the same name in `autodoc_default_options` for the file, and that default is never converted. At the listing a written value replaces the default as at any auto directive (`documenters.read_options`). An option that only one documenter has (a file type's own) is not handed on; that documenter reads it from `autodoc_default_options`. A default there that it refuses is an error at the listing, and that file is left out; the build goes on.
 
@@ -139,7 +139,7 @@ A value handed on replaces the default of the same name in `autodoc_default_opti
 - With `members`, every project file directly in the listed folders is noted as rendered, whether it is shown or not.
 - A file is rendered by the documenter of its object class and by nothing else; this module names no object type but `model.FOLDER` and `model.NAMESPACE`, no file type and no extension.
 - A name without an extension matches by the file's name alone, never by a list of extensions.
-- The options a file's documenter gets are its own defaults and what the listing hands on by name.
+- The options a file's documenter gets are its own defaults and what the listing hands on by name; of `MEMBER_OPTIONS`, only those the listing has.
 - The documenters are held by the classes `directives` returns. The module has no state and reads no registry.
 - Every warning is at the auto directive, made with `domain.warning_at` and given to Sphinx by `reporting`.
 
