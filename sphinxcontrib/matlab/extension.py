@@ -22,6 +22,7 @@ from sphinxcontrib.matlab import (
     config,
     documenters,
     domain,
+    external,
     file_type_list,
     folder_documenters,
     html_output,
@@ -207,6 +208,10 @@ def setup_with(
     app.connect("html-collect-pages", html.collect_pages)
     app.connect("build-finished", html.finished)
     app.connect("warn-missing-reference", domain.excluded_target)
+    links = external.resolvers()
+    app.connect("missing-reference", links.resolve_missing, priority=400)
+    app.connect("missing-reference", links.keep_quiet, priority=900)
+    app.add_post_transform(links.role_resolver)
     for part in pages:
         for callback in part.callbacks:
             app.connect(callback.event, callback.function, callback.priority)

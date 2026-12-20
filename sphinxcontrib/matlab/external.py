@@ -1,0 +1,384 @@
+"""``external``: links into other projects, through intersphinx's inventories.
+
+A ``mat`` reference that no described object of this project answers is
+looked up in the inventories that ``sphinx.ext.intersphinx`` loaded, by the
+lookup order of the project: `resolution.resolve`, on one name table for each
+inventory. The module also keeps a build with ``-n`` quiet about names that
+match ``matlab_external_names`` and about types written in a field.
+"""
+
+import re
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from docutils import nodes
+from docutils.nodes import Element, TextElement
+from sphinx.addnodes import pending_xref
+from sphinx.application import Sphinx
+from sphinx.environment import BuildEnvironment
+from sphinx.ext.intersphinx import InventoryAdapter
+from sphinx.transforms.post_transforms import SphinxPostTransform
+
+from sphinxcontrib.matlab import domain, output_names
+from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, ObjectType
+from sphinxcontrib.matlab.naming import (
+    ROOT,
+    MatlabVersion,
+    PathReference,
+    ReferenceSyntax,
+    folder_namespace,
+    parse_reference,
+    placement,
+    written_reference,
+)
+from sphinxcontrib.matlab.reporting import warn
+from sphinxcontrib.matlab.resolution import (
+    Ambiguous,
+    Context,
+    Entry,
+    Found,
+    NameTable,
+    NotFound,
+    advice,
+    resolve,
+    role_accepts,
+)
+
+MissingReference = Callable[
+    [Sphinx, BuildEnvironment, pending_xref, TextElement], Element | None
+]
+
+_DOMAIN = "mat"
+_TYPE_PREFIX = f"{_DOMAIN}:"
+_SAME = "-"  # the shown name of an item whose shown name is its name
+
+
+@dataclass(frozen=True)
+class _Item:
+    """One item of an inventory, as intersphinx holds it."""
+
+    project: str
+    version: str
+    uri: str
+    shown: str
+
+
+def _item(value: Any) -> _Item:
+    """Read an item in either form: the object of Sphinx 8.2, or a 4-tuple."""
+    if isinstance(value, tuple):
+        project, version, uri, shown = value
+    else:
+        project = value.project_name
+        version = value.project_version
+        uri = value.uri
+        shown = value.display_name
+    return _Item(str(project), str(version or ""), str(uri), str(shown))
+
+
+@dataclass(frozen=True)
+class _Inventory:
+    """The name table of one inventory, with what its rows link to."""
+
+    name: str
+    table: NameTable
+    items: Mapping[PathReference, _Item]
+    choosers: Mapping[tuple[str, str], _Item]  # by name and type name
+
+
+@dataclass(frozen=True)
+class _Project:
+    """What this project gives a lookup in another one."""
+
+    syntax: ReferenceSyntax
+    object_types: tuple[ObjectType, ...]
+    version: MatlabVersion
+
+
+def _this_project(env: BuildEnvironment) -> _Project:
+    project = domain.of(env)
+    file_types = project.file_types
+    object_types = (*file_types.object_types(), FOLDER, NAMESPACE)
+    return _Project(file_types.syntax(), object_types, project.settings.version)
+
+
+def _reference(name: str, syntax: ReferenceSyntax) -> PathReference | None:
+    reference = parse_reference(name, syntax)
+    return written_reference(name, ROOT) if reference is None else reference
+
+
+def _table(name: str, inventory: Mapping[str, Any], project: _Project) -> _Inventory:
+    """Make the name table of one inventory: one row for each object item."""
+    types = {object_type.name: object_type for object_type in project.object_types}
+    entries: list[Entry] = []
+    items: dict[PathReference, _Item] = {}
+    choosers: dict[tuple[str, str], _Item] = {}
+    for type_key in sorted(key for key in inventory if key.startswith(_TYPE_PREFIX)):
+        type_name = type_key.removeprefix(_TYPE_PREFIX)
+        for item_name in sorted(inventory[type_key]):
+            item = _item(inventory[type_key][item_name])
+            if output_names.is_name_address(item.uri):
+                choosers[item_name, type_name] = item
+                continue
+            reference = _reference(item_name, project.syntax)
+            if reference is None or reference in items:
+                continue
+            if reference.file is None and not reference.namespace:
+                matlab_name = folder_namespace(placement(reference), project.version)
+            else:
+                matlab_name = item_name if item.shown == _SAME else item.shown
+            entries.append(Entry(reference, matlab_name, types.get(type_name)))
+            items[reference] = item
+    return _Inventory(name, NameTable(entries, project.syntax), items, choosers)
+
+
+class _Tables:
+    """The name tables of the inventories, made when first searched."""
+
+    def __init__(self) -> None:
+        self._kept: dict[str, tuple[object, _Inventory]] = {}
+
+    def of(self, env: BuildEnvironment, names: Iterable[str]) -> list[_Inventory]:
+        """Return the tables of the named inventories, in the order given.
+
+        A table is made again when intersphinx holds another inventory under
+        its name.
+        """
+        held = InventoryAdapter(env).named_inventory
+        found: list[_Inventory] = []
+        for name in names:
+            inventory = held[name]
+            kept = self._kept.get(name)
+            if kept is None or kept[0] is not inventory:
+                kept = (inventory, _table(name, inventory, _this_project(env)))
+                self._kept[name] = kept
+            found.append(kept[1])
+        return found
+
+
+@dataclass(frozen=True)
+class _Candidate:
+    inventory: _Inventory
+    found: Found
+
+    @property
+    def item(self) -> _Item:
+        return self.inventory.items[self.found.entry.reference]
+
+
+def _leading_dot(text: str) -> bool:
+    """Whether a text is in the suffix form, ``.area``."""
+    return (
+        text.startswith(".")
+        and text not in {".", ".."}
+        and not text.startswith(("./", "../"))
+    )
+
+
+def _title(item: _Item) -> str:
+    if not item.version:
+        return f"(in {item.project})"
+    version = f"v{item.version}" if item.version[0].isdigit() else item.version
+    return f"(in {item.project} {version})"
+
+
+def _content(contnode: TextElement, text: str) -> TextElement:
+    """Return a node of the class and classes of ``contnode`` with this text."""
+    return type(contnode)(text, text, classes=list(contnode["classes"]))
+
+
+def _link(
+    node: pending_xref, contnode: TextElement, item: _Item, shown: str | None
+) -> Element:
+    uri = item.uri
+    if "://" not in uri:
+        uri = "../" * str(node.get("refdoc", "")).count("/") + uri
+    link = nodes.reference("", "", internal=False, refuri=uri, reftitle=_title(item))
+    if shown is not None and not node.get("refexplicit"):
+        contnode = _content(contnode, shown)
+    link += contnode
+    return link
+
+
+def _without_prefix(contnode: TextElement, prefix: str | None) -> TextElement:
+    """Drop a leading ``<inventory>:`` from the role's content."""
+    text = contnode.astext()
+    if prefix is None or not text.startswith(f"{prefix}:"):
+        return contnode
+    return _content(contnode, text.removeprefix(f"{prefix}:"))
+
+
+def _namespace_folder(
+    inventories: list[_Inventory], text: str, accepts: frozenset[ObjectType] | None
+) -> list[_Candidate]:
+    """Step 4: the one public folder of a namespace that has no namespace object."""
+    if accepts is not None and NAMESPACE not in accepts:
+        return []
+    folders = [
+        _Candidate(inventory, Found(entry))
+        for inventory in inventories
+        for entry in inventory.table.named(text.strip())
+        if entry.is_folder and not entry.private
+    ]
+    return folders if len(folders) == 1 else []
+
+
+def _several(
+    node: pending_xref,
+    contnode: TextElement,
+    text: str,
+    results: list[tuple[_Inventory, Ambiguous | Found]],
+    candidates: list[_Candidate],
+    accepts: frozenset[ObjectType] | None,
+    env: BuildEnvironment,
+) -> tuple[Element, str | None]:
+    """Return what several candidates give: a chooser link, or the text."""
+    if len({id(candidate.inventory) for candidate in candidates}) > 1:
+        labels = sorted(
+            f"{candidate.inventory.name}:{candidate.found.reference}"
+            for candidate in candidates
+        )
+        message = f"{text!r} matches several objects: {', '.join(labels)}; "
+        return contnode, message + "write one of them"
+    inventory, ambiguous = next(
+        (inventory, result)
+        for inventory, result in results
+        if isinstance(result, Ambiguous)
+    )
+    name = ambiguous.matlab_name
+    if env.config.matlab_link_shadowed_files_to_chooser_pages and name is not None:
+        accepted = None if accepts is None else {each.name for each in accepts}
+        for (item_name, type_name), item in inventory.choosers.items():
+            if item_name == name and (accepted is None or type_name in accepted):
+                return _link(node, contnode, item, None), None
+    return contnode, advice(ambiguous)
+
+
+def _resolved(
+    env: BuildEnvironment,
+    tables: _Tables,
+    node: pending_xref,
+    contnode: TextElement,
+    inventory: str | None,
+) -> Element | None:
+    """Look a node up in the inventories; the node it becomes, or `None`."""
+    lookup = domain.lookup_of(env, node)
+    text, role = lookup.text, str(node["reftype"])
+    if _leading_dot(text):
+        return None
+    held = InventoryAdapter(env).named_inventory
+    prefix = None
+    if inventory is not None:
+        names = [inventory]
+    else:
+        before, colon, after = text.partition(":")
+        if colon and before in held:
+            prefix, text, names = before, after, [before]
+        else:
+            names = sorted(held)
+    inventories = tables.of(env, names)
+    accepts = role_accepts(role, _this_project(env).object_types)
+    context = Context(role=role, accepts=accepts)
+    results: list[tuple[_Inventory, Ambiguous | Found]] = []
+    for searched in inventories:
+        result = resolve(searched.table, text, context)
+        if not isinstance(result, NotFound):
+            results.append((searched, result))
+    candidates: list[_Candidate] = []
+    for searched, result in results:
+        found = (result,) if isinstance(result, Found) else result.candidates
+        candidates.extend(_Candidate(searched, each) for each in found)
+    if not candidates:
+        candidates = _namespace_folder(inventories, text, accepts)
+    unique: dict[str, _Candidate] = {}
+    for candidate in candidates:
+        unique.setdefault(candidate.item.uri, candidate)
+    if not node.get("refexplicit"):
+        contnode = _without_prefix(contnode, prefix)
+    if not unique:
+        return None
+    if len(unique) == 1:
+        item = next(iter(unique.values())).item
+        return _link(node, contnode, item, None if item.shown == _SAME else item.shown)
+    several = list(unique.values())
+    made, message = _several(node, contnode, text, results, several, accepts, env)
+    if message is not None and not lookup.quiet:
+        warn(domain.warning_at("ambiguous", message, node.source, node.line))
+    return made
+
+
+def _quiet_names(env: BuildEnvironment) -> list[re.Pattern[str]]:
+    return [re.compile(pattern) for pattern in env.config.matlab_external_names]
+
+
+@dataclass(frozen=True)
+class Resolvers:
+    """The three things Sphinx calls, for one ``setup()`` call.
+
+    Attributes
+    ----------
+    resolve_missing : MissingReference
+        ``missing-reference`` before intersphinx: the link into another
+        project, the text after a ``mat.ambiguous`` warning, or `None`.
+    keep_quiet : MissingReference
+        ``missing-reference`` after intersphinx: the text without a warning
+        for a quiet reference or a name of ``matlab_external_names``.
+    role_resolver : type of SphinxPostTransform
+        Resolves the ``mat`` references of intersphinx's ``:external:`` roles.
+    """
+
+    resolve_missing: MissingReference
+    keep_quiet: MissingReference
+    role_resolver: type[SphinxPostTransform]
+
+
+def resolvers() -> Resolvers:
+    """Return the callbacks and the post-transform, sharing one set of tables.
+
+    Returns
+    -------
+    Resolvers
+        The tables of the inventories are kept by this result alone.
+    """
+    tables = _Tables()
+
+    def resolve_missing(
+        app: Sphinx,  # noqa: ARG001 - the event's signature
+        env: BuildEnvironment,
+        node: pending_xref,
+        contnode: TextElement,
+    ) -> Element | None:
+        if node.get("refdomain") != _DOMAIN or "intersphinx" in node:
+            return None
+        return _resolved(env, tables, node, contnode, None)
+
+    def keep_quiet(
+        app: Sphinx,  # noqa: ARG001 - the event's signature
+        env: BuildEnvironment,
+        node: pending_xref,
+        contnode: TextElement,
+    ) -> Element | None:
+        if node.get("refdomain") != _DOMAIN:
+            return None
+        lookup = domain.lookup_of(env, node)
+        text = lookup.text.strip().removesuffix("()")
+        if lookup.quiet or any(p.fullmatch(text) for p in _quiet_names(env)):
+            return contnode
+        return None
+
+    class RoleResolver(SphinxPostTransform):
+        """Resolve the ``mat`` references of the ``:external:`` roles."""
+
+        default_priority = 8
+
+        def run(self, **kwargs: Any) -> None:  # noqa: ARG002 - Sphinx's signature
+            for node in list(self.document.findall(pending_xref)):
+                if "intersphinx" not in node or node.get("refdomain") != _DOMAIN:
+                    continue
+                contnode = node[0].deepcopy()
+                assert isinstance(contnode, TextElement)
+                made = _resolved(self.env, tables, node, contnode, node["inventory"])
+                if made is not None:
+                    node.replace_self(made)
+
+    return Resolvers(resolve_missing, keep_quiet, RoleResolver)
