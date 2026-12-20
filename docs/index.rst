@@ -11,8 +11,8 @@ directives that read the help text of MATLAB files.
    part arrive with the code they describe. So far a build checks the
    settings and reads the project, pages describe MATLAB objects and link
    to them with directives and roles, and the auto directives of functions,
-   scripts, plain files and classes read their help text; those of folders
-   arrive later. The docs of 0.x are in
+   scripts, plain files, classes, folders and namespaces read their help
+   text; the sidecar docs arrive later. The docs of 0.x are in
    the ``README.rst`` of the 0.x releases on `PyPI`_.
 
 .. toctree::

@@ -20,9 +20,9 @@ sphinxcontrib-matlabdomain -- Sphinx domain for auto-documenting MATLAB
 
    This is a pre-release of 1.0, and the rest of this file still describes
    0.x. Its settings, auto directives and module directives do not work
-   here: ``matlab_src_dir`` is removed, the auto directives of folders
-   (``mat:automodule``) do not exist yet, the others take a MATLAB name or
-   a path in place of a dotted module path, and
+   here: ``matlab_src_dir`` is removed, ``mat:automodule`` is replaced by
+   ``mat:autofolder`` and ``mat:autonamespace``, the auto directives take a
+   MATLAB name or a path in place of a dotted module path, and
    ``mat:module``, ``mat:currentmodule`` and ``:mat:mod:`` are replaced by
    ``mat:folder``, ``mat:namespace``, ``mat:currentfolder``,
    ``:mat:folder:`` and ``:mat:namespace:``. To set up a build with this

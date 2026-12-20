@@ -6,8 +6,8 @@ Release notes
 
 1.0 is built anew as a series of pull requests; until the series is merged,
 the extension documents what pages describe with directives written by
-hand, and functions, scripts, plain files, and classes with their members,
-with their auto directives. An
+hand, and functions, scripts, plain files, classes with their members,
+folders and namespaces, with their auto directives. An
 HTML build gives every documented object a stable address and every MATLAB
 name of several objects a chooser page
 (:doc:`user-guide/stable-addresses`). Breaking changes:
@@ -113,6 +113,17 @@ name of several objects a chooser page
   ``mat:autofunction``, or a function given to ``mat:autoclass``, warns
   ``mat.directive`` and documents nothing. See
   :doc:`user-guide/auto-directives`.
+* ``mat:automodule`` is replaced by ``mat:autofolder``, whose argument is a
+  path reference such as ``tools/`` (``.`` for the project root), and
+  ``mat:autonamespace``, whose argument is a MATLAB name such as ``geom``
+  and which lists the files of every folder of the namespace. A listing
+  never goes into a subfolder. A name in ``:members:`` is a file's name,
+  with or without its extension, and names every file of that name in the
+  folder, such as ``thing.m`` and ``thing.mlapp``; a name no file has warns
+  ``missing attribute mentioned in :members:: folder tools/, attribute
+  <name>``, without ``__all__``. ``bysource`` orders a listing by path
+  reference. A folder that does not exist warns ``mat.not_found`` and the
+  build goes on. See :doc:`user-guide/auto-directives`.
 * With :confval:`matlab_class_signature` off (the default), a class shows no
   arguments, also when the first line of its constructor's help is a
   signature; 0.x showed that line's arguments. Turn the setting on, or give
