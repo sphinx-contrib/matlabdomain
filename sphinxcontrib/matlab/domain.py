@@ -810,13 +810,20 @@ class ObjectDirective(_Description):
             return self._member(signature, owner)
         return self._looked_up(signature)
 
-    def _given_reference(self, text: str) -> PathReference:
+    def _given_reference(self, given: str) -> PathReference:
         syntax = self._project().file_types.syntax()
-        text = _unquoted(text)
-        reference = parse_reference(text, syntax) or written_reference(text, ROOT)
+        text: str | None = given
+        if given.startswith(QUOTE):
+            quoted = read_quoted(given)
+            text = None if quoted is None or quoted[1].strip() else quoted[0]
+        reference = (
+            None
+            if text is None
+            else parse_reference(text, syntax) or written_reference(text, ROOT)
+        )
         if reference is None:
-            _warn_at("directive", _NO_PATH.format(name=text), self._location())
-            raise ValueError(text)
+            _warn_at("directive", _NO_PATH.format(name=given), self._location())
+            raise ValueError(given)
         return reference
 
     def _member(self, signature: _Signature, owner: _Owner) -> _Object:

@@ -343,6 +343,9 @@ SIGNATURES = [
             "mat-alpha/no-name.m alpha/no-name.m()",
         ],
     ),
+    # A quoted :reference: must read, with nothing after its closing quote.
+    ('.. mat:function:: alpha\n   :reference: "alpha.m" discarded', ["- alpha"]),
+    ('.. mat:function:: unclosed\n   :reference: "unclosed', ["- unclosed"]),
 ]
 
 
@@ -375,6 +378,12 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "SRC/index.rst:98: WARNING: [sphinxcontrib-matlabdomain] '../../x' names no "
         "object of the project and cannot be the path of one; write a MATLAB name "
         "or a path such as tools/written [mat.directive]",
+        'SRC/index.rst:101: WARNING: [sphinxcontrib-matlabdomain] \'"alpha.m" '
+        "discarded' names no object of the project and cannot be the path of one; "
+        "write a MATLAB name or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:104: WARNING: [sphinxcontrib-matlabdomain] '\"unclosed' names "
+        "no object of the project and cannot be the path of one; write a MATLAB "
+        "name or a path such as tools/written [mat.directive]",
         "SRC/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
         "description of +geom/Circle.m.area, other instance in SRC/index.rst:8, use "
         ":no-index: for one of them [mat.duplicate]",
