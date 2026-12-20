@@ -19,6 +19,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
@@ -607,6 +608,20 @@ def write_copy(folder: Path, imports: list[tuple[str, str]]) -> None:
     (folder / "importlinter.toml").write_text("\n".join(toml) + "\n", encoding="utf-8")
 
 
+def _without_coverage(environ: Mapping[str, str]) -> dict[str, str]:
+    """Return ``environ`` without the variables that measure a subprocess.
+
+    pytest-cov before 7 starts coverage in a Python subprocess through
+    ``COV_CORE_*``; the copy of the package is no code of the suite, and the
+    data of such a run cannot be combined with the suite's branch data.
+    """
+    return {
+        name: value
+        for name, value in environ.items()
+        if not name.startswith(("COV_CORE_", "COVERAGE_PROCESS_START"))
+    }
+
+
 def broken_contracts(folder: Path) -> list[str]:
     """Run ``lint-imports`` on the copy in ``folder``; return the broken contracts.
 
@@ -623,7 +638,11 @@ def broken_contracts(folder: Path) -> list[str]:
             "importlinter.toml",
         ],
         cwd=folder,
-        env={**os.environ, "COLUMNS": "1000", "PYTHONIOENCODING": "utf-8"},
+        env={
+            **_without_coverage(os.environ),
+            "COLUMNS": "1000",
+            "PYTHONIOENCODING": "utf-8",
+        },
         capture_output=True,
         text=True,
         encoding="utf-8",
