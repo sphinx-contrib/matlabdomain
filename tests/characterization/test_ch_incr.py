@@ -174,17 +174,19 @@ def _differences(one: _Html, two: _Html) -> list[str]:
     ``pages/<name>.txt``, ``objects.inv``, ``html/<name>`` and ``output files``.
     """
     pages_one = one.build.pages()
-    found = [
-        name for name, text in two.build.pages().items() if pages_one.get(name) != text
+    compared = [
+        *(
+            (name, pages_one.get(name), text)
+            for name, text in two.build.pages().items()
+        ),
+        ("objects.inv", one.inventory, two.inventory),
+        *(
+            (f"html/{name}", one.html.get(name), text)
+            for name, text in two.html.items()
+        ),
+        ("output files", one.output, two.output),
     ]
-    if one.inventory != two.inventory:
-        found.append("objects.inv")
-    found += [
-        f"html/{name}" for name, text in two.html.items() if one.html.get(name) != text
-    ]
-    if one.output != two.output:
-        found.append("output files")
-    return found
+    return [name for name, first, second in compared if first != second]
 
 
 def _case(

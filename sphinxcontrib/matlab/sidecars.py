@@ -302,19 +302,12 @@ def _renderer_class() -> type:
         def _render_finalise(self) -> None:
             """Keep the word count and the heading slugs off the page's own."""
             self.md_env.pop("wordcount", None)
-            slugs = self._heading_slugs
             kept = cast(dict[str, Any], self.document.setdefault(_SLUGS, {}))
-            kept.update(slugs)
-            page_slugs = getattr(self.document, _MYST_SLUGS, None)
+            kept.update(self._heading_slugs)
+            page_slugs = getattr(self.document, _MYST_SLUGS, {})
             self._heading_slugs = {}
-            try:
-                super()._render_finalise()
-            finally:
-                self._heading_slugs = slugs
-                if page_slugs is None:
-                    vars(self.document).pop(_MYST_SLUGS, None)
-                else:
-                    setattr(self.document, _MYST_SLUGS, page_slugs)
+            super()._render_finalise()
+            setattr(self.document, _MYST_SLUGS, page_slugs)
 
         def render_link_unknown(self, token: Any) -> None:
             """Link a relative path of the project as `embedded.link_node` says."""

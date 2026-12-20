@@ -519,7 +519,6 @@ def build(  # noqa: PLR0913 - the options of sphinx-build that scenarios use
     pages: Sequence[str] = ("index",),
     fresh: bool = True,
     jobs: int = 1,
-    on_app: Callable[[Sphinx], object] | None = None,
 ) -> Build:
     """Build ``srcdir`` in process; return a `Build`.
 
@@ -527,9 +526,9 @@ def build(  # noqa: PLR0913 - the options of sphinx-build that scenarios use
     ``tmp_path/out/doctrees``. ``conf`` are ``-D`` overrides, ``nitpicky`` is
     ``-n``, ``pages`` are the docnames whose resolved doctree is kept.
     ``fresh=False`` builds again into the same folders, as ``sphinx-build``
-    without ``-E`` and ``-a`` does; ``jobs`` is ``-j``; ``on_app`` gets the
-    application before it builds. An exception from Sphinx or the extension
-    fails the test.
+    without ``-E`` and ``-a`` does, and ``jobs`` is ``-j``. ``read`` of the
+    result names the pages read, in a serial build. An exception from Sphinx
+    or the extension fails the test.
     """
     outdir = tmp_path / "out" / builder
     doctreedir = tmp_path / "out" / "doctrees"
@@ -551,8 +550,6 @@ def build(  # noqa: PLR0913 - the options of sphinx-build that scenarios use
             parallel=jobs if jobs > 1 else 0,
         )
         app.connect("source-read", lambda _app, name, _source: read.append(name))
-        if on_app is not None:
-            on_app(app)
         app.build(force_all=fresh)
         # Before resolving again below, which repeats the ref.* warnings.
         warning_text = warning.getvalue()
