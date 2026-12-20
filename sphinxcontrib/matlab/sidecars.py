@@ -15,7 +15,7 @@ the module is imported, so only a project with Markdown sidecar docs needs it.
 import os
 import unicodedata
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, cast
 
 from docutils import nodes
@@ -45,10 +45,10 @@ from sphinxcontrib.matlab.embedded import (
 from sphinxcontrib.matlab.file_text import decode
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.model import SIDECAR, ProjectWarning
-from sphinxcontrib.matlab.naming import QUOTE, PathReference, read_quoted
+from sphinxcontrib.matlab.naming import QUOTE, ROOT, PathReference, read_quoted
 from sphinxcontrib.matlab.page_records import Described, MissingTarget
 from sphinxcontrib.matlab.reporting import warn
-from sphinxcontrib.matlab.walk import SIDECAR_SUFFIXES, is_within, walk
+from sphinxcontrib.matlab.walk import SIDECAR_SUFFIXES, Selection, is_within, walk
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
@@ -57,6 +57,8 @@ if TYPE_CHECKING:
 
 _SUFFIXES = "matlab_src_sidecar_suffixes"
 _ROOT = "matlab_src_code_project_root"
+_INCLUDE = "matlab_src_include_patterns"
+_EXCLUDE = "matlab_src_exclude_patterns"
 _MARKDOWN, _REST = SIDECAR_SUFFIXES
 # The heading slugs of the Markdown sidecar docs a page rendered, by the path
 # of each file, kept on the page's document until `merge_slugs`.
@@ -126,7 +128,41 @@ def _not_found(argument: str, text: str | None, project: Project) -> str:
             f"{argument} is not a sidecar doc: {folder} has a conf.py, so its "
             "files are the pages of another Sphinx project."
         )
-    return f"{argument} is not a sidecar doc (see {_SUFFIXES})."
+    settings = project.settings
+    if text is None or PurePosixPath(text).suffix not in settings.sidecar_suffixes:
+        return f"{argument} is not a sidecar doc (see {_SUFFIXES})."
+    reference = _reference_of(text)
+    if reference is not None and not Selection(settings.include, ()).includes(
+        reference
+    ):
+        return f"{argument} is not a sidecar doc: no pattern of {_INCLUDE} selects it."
+    pattern = next(
+        (
+            pattern
+            for pattern in settings.exclude
+            if reference is not None
+            and not Selection(settings.include, (pattern,)).includes(reference)
+        ),
+        None,
+    )
+    if pattern is not None:
+        return f"{argument} is not a sidecar doc: {_EXCLUDE} has {pattern!r}."
+    return (
+        f"{argument} is not a sidecar doc: no file below {_ROOT} has this "
+        "path reference."
+    )
+
+
+def _reference_of(text: str) -> PathReference | None:
+    """Return the reference of a file that ``text`` names; `None` for no name."""
+    *folders, name = text.split("/")
+    reference = ROOT
+    try:
+        for folder in folders:
+            reference = reference.with_folder(folder)
+        return reference.with_file(name)
+    except ValueError:
+        return None
 
 
 # --- Rendering --------------------------------------------------------------

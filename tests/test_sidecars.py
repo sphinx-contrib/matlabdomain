@@ -217,31 +217,65 @@ def test_a_markdown_sidecar_doc_is_below_the_section_of_the_directive(
 # --- What the directive finds -----------------------------------------------
 
 
+SUFFIXES = "(see matlab_src_sidecar_suffixes)."
+NO_FILE = ": no file below matlab_src_code_project_root has this path reference."
+
+
 @pytest.mark.parametrize(
-    ("argument", "found"),
+    ("argument", "found", "extra"),
     [
-        pytest.param("a/titled.rst", "a/titled.rst", id="reference"),
-        pytest.param("  a/titled.rst  ", "a/titled.rst", id="stripped"),
-        pytest.param('"a/titled.rst"', "a/titled.rst", id="quoted"),
-        pytest.param('" n/intro.md"', " n/intro.md", id="quoted-space"),
-        pytest.param('"a/titled.rst', None, id="unclosed-quote"),
-        pytest.param('"a/titled.rst" x', None, id="text-after-the-quote"),
-        pytest.param("titled.rst", None, id="file-name-alone"),
-        pytest.param("./a/titled.rst", None, id="dot-slash"),
-        pytest.param("a/f.m", None, id="code-file"),
-        pytest.param("f", None, id="matlab-name"),
+        pytest.param("a/titled.rst", "a/titled.rst", "", id="reference"),
+        pytest.param("  a/titled.rst  ", "a/titled.rst", "", id="stripped"),
+        pytest.param('"a/titled.rst"', "a/titled.rst", "", id="quoted"),
+        pytest.param('" n/intro.md"', " n/intro.md", "", id="quoted-space"),
+        pytest.param('"a/titled.rst', f" {SUFFIXES}", "", id="unclosed-quote"),
+        pytest.param('"a/titled.rst" x', f" {SUFFIXES}", "", id="text-after-the-quote"),
+        pytest.param("titled.rst", NO_FILE, "", id="file-name-alone"),
+        pytest.param("./a/titled.rst", NO_FILE, "", id="dot-slash"),
+        pytest.param("a//titled.rst", NO_FILE, "", id="empty-folder-name"),
+        pytest.param("a/f.m", f" {SUFFIXES}", "", id="code-file"),
+        pytest.param("f", f" {SUFFIXES}", "", id="matlab-name"),
+        pytest.param(
+            "README.md",
+            ": matlab_src_exclude_patterns has 'README.*'.",
+            "",
+            id="excluded",
+        ),
+        pytest.param(
+            "n/intro.md",
+            ": matlab_src_exclude_patterns has 'n/'.",
+            "matlab_src_exclude_patterns = ['n/']",
+            id="in-an-excluded-folder",
+        ),
+        pytest.param(
+            "README.md",
+            ": no pattern of matlab_src_include_patterns selects it.",
+            "matlab_src_include_patterns = ['a/**']",
+            id="not-included",
+        ),
     ],
 )
-def test_the_argument_is_the_text_of_a_reference(make_app, tmp_path, argument, found):
-    files = {" n/intro.md": "# Spaced\n", "n/intro.md": "# Unspaced\n"}
+def test_the_argument_is_the_text_of_a_reference(
+    make_app, tmp_path, argument, found, extra
+):
+    """``found`` is the reference found, or the end of the warning."""
+    files = {
+        " n/intro.md": "# Spaced\n",
+        "n/intro.md": "# Unspaced\n",
+        "README.md": "# Read me\n",
+    }
     page = build(
-        make_app, tmp_path, page_of(f".. mat:autosidecar:: {argument}\n"), files=files
+        make_app,
+        tmp_path,
+        page_of(f".. mat:autosidecar:: {argument}\n"),
+        files=files,
+        extra=extra,
     )
-    if found is None:
+    if found.startswith((" (see", ":")):
         assert page.described() == []
         assert [line for line in page.lines() if line.startswith("index")] == [
             f"index.rst:4: WARNING: [sphinxcontrib-matlabdomain] {argument.strip()} "
-            "is not a sidecar doc (see matlab_src_sidecar_suffixes). [mat.sidecar]"
+            f"is not a sidecar doc{found} [mat.sidecar]"
         ]
     else:
         assert [each[0] for each in page.described()] == [found]

@@ -27,7 +27,10 @@ Which files are sidecar docs
 
 * The files with one of the suffixes below the project root that
   :confval:`matlab_src_include_patterns` and
-  :confval:`matlab_src_exclude_patterns` select, as for code.
+  :confval:`matlab_src_exclude_patterns` select, as for code. The default
+  exclude patterns leave out ``README.*``, ``CHANGES.*`` and the like at the
+  project root: to render the README there, set the exclude patterns
+  without ``"README.*"``.
 * A folder below the project root with a ``conf.py`` of its own is the
   Sphinx source folder of another project: its files are that project's
   pages, not sidecar docs. Code there is still read.
@@ -70,7 +73,8 @@ from the current folder, and not a file name alone. A reference with white
 space at its start or end is written in double quotes, as
 ``" notes/intro.md"``. An argument that names no sidecar doc writes nothing
 and warns ``mat.sidecar``; when it lies in a folder with a ``conf.py``, the
-warning names that folder.
+warning names that folder, and when a pattern leaves it out, the setting and
+the pattern.
 
 The sidecar doc's headings become sections below the section the directive
 stands in, in reST and in Markdown alike, and its first heading is its
