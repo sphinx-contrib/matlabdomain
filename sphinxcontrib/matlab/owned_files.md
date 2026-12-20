@@ -15,7 +15,7 @@
 
 Layer 2.
 
-- Imports: none; also the standard library (`os`, `stat`, `tempfile`, `unicodedata`, `collections.abc`, `dataclasses`, `enum`, `pathlib`).
+- Imports: none; also the standard library (`os`, `stat`, `tempfile`, `unicodedata`, `uuid`, `collections.abc`, `contextlib`, `dataclasses`, `enum`, `pathlib`).
 - Imports no Sphinx and no docutils.
 - Called by: `apidoc.command` (the API pages), `html_output` (the stable address files, the marker of API pages, and `folds_case`), `quickstart.write` (the docs folder), `walk` (`is_link`), `domain` (`folds_case`).
 - Calls at run time: nothing that is passed in.
@@ -118,6 +118,7 @@ A path is followed part by part. Where a folder has no entry spelled like the pa
 
 - "Differs only by case": equal after Unicode normalization to NFC and `str.casefold`.
 - "The same file": `os.path.samefile`.
+- "Renamed": in two steps, through a free name `.~case-<32 hex digits>` in the same folder. A Linux folder that folds case (ext4 or tmpfs with `casefold`) takes a rename from one spelling to the other as done and changes nothing, since both name one file; a rename to another name and back works on every system. When the second step fails, the first is undone, so the entry keeps its old name, and the path is in `failed` with the second step's message.
 
 The result has three fields:
 
@@ -231,7 +232,9 @@ This module gives no warning and prints nothing. The callers word what they repo
 | CH-QSTART-03               | Without a marker, the package's files are written over a person's edits (`UPDATED`), and other files in the folder are not looked at.                                                                          | As pinned.                                                                                                                                                                 |
 | CH-INCR-04                 | The stable address files of an earlier build, when stable addresses are turned off.                                                                                                                            | Changes with CHF-32 (ready): `html_output` removes them with `remove_owned`, by their marker, so the output equals a clean build's. A file there without the marker stays. |
 
-No scenario covers a marker that stands anywhere in a file, CRLF as no change, `bytes`, a failed rename, the removal of emptied folders, a link, a `..` part, a `ValueError`, or `folds_case`. Unit tests of `folds_case` ask the real file system of the temporary folder and compare with a file of their own: true on Windows and macOS, false on Linux. They check the folder it probes, one not made yet, a file where a folder goes, a link below `root`, and a missing `root`, and that no probe is left. Unit tests on a temporary folder cover them. The renaming itself is covered on the Windows and macOS runs, whose file systems ignore case.
+No scenario covers a marker that stands anywhere in a file, CRLF as no change, `bytes`, a failed rename, the removal of emptied folders, a link, a `..` part, a `ValueError`, or `folds_case`. Unit tests on a temporary folder cover them. The renaming itself is covered on the Windows and macOS runs, whose file systems ignore case, and on every system by the rows of the renaming table run once more on a simulated Linux folder that folds case: two spellings of a name are one file, and a rename between them changes nothing. Those rows fail with a rename in one step. A second step that fails leaves the old name.
+
+Unit tests of `folds_case` ask the real file system of the temporary folder and compare with a file of their own: true on Windows and macOS, false on Linux. They check the folder it probes, one not made yet, a file where a folder goes, a link below `root`, and a missing `root`, and that no probe is left.
 
 The link tests (the agent review of #380, sixth round) put a symbolic link, and on Windows a junction, below the folder. It points to a folder outside it with an empty folder and a marked file in it. The tests check that:
 

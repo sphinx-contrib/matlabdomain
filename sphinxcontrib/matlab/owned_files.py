@@ -11,7 +11,9 @@ import os
 import stat
 import tempfile
 import unicodedata
+import uuid
 from collections.abc import Iterable
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -210,6 +212,24 @@ def _message(error: OSError) -> str:
     return str(error.strerror or error)
 
 
+def _rename_case(folder: Path, entry: str, part: str) -> None:
+    """Rename ``entry`` of ``folder`` to ``part``, which differs only in case.
+
+    It takes two steps, through a free name in the same folder: a Linux folder
+    that folds case takes a rename to the same file as done and changes
+    nothing. When the second step fails, the first is undone, so the file
+    keeps its old name, and the error passes through.
+    """
+    temporary = folder / f".~case-{uuid.uuid4().hex}"
+    os.rename(folder / entry, temporary)
+    try:
+        os.rename(temporary, folder / part)
+    except OSError:
+        with suppress(OSError):
+            os.rename(temporary, folder / entry)
+        raise
+
+
 def rename_case(
     root: Path,
     paths: Iterable[str],
@@ -288,7 +308,7 @@ def rename_case(
                     break
                 if not dry_run:
                     try:
-                        (folder / entry).rename(folder / part)
+                        _rename_case(folder, entry, part)
                     except OSError as error:
                         failed.append((path, _message(error)))
                         break

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from sphinxcontrib.matlab import owned_files
 from sphinxcontrib.matlab.owned_files import (
     API_PAGE_MARKER,
     CaseRenames,
@@ -299,18 +300,70 @@ RENAMES = [
 ]
 
 
-@pytest.mark.parametrize("dry_run", [False, True], ids=["rename", "dry-run"])
+def fold_like_linux(monkeypatch) -> None:
+    """Make the temporary folder act as a Linux folder that folds case does.
+
+    Two spellings of a name that exists are one file, and a rename from one to
+    the other is taken as done and changes nothing, as on ext4 or tmpfs with
+    ``casefold``.
+    """
+    rename = os.rename
+
+    def same_file(first: Path, second: Path) -> bool:
+        return (
+            first.parent == second.parent
+            and os.path.lexists(first)
+            and first.name.casefold() == second.name.casefold()
+        )
+
+    def case_only(source, target) -> None:
+        source, target = Path(source), Path(target)
+        same = source.parent == target.parent and (
+            source.name.casefold() == target.name.casefold()
+        )
+        # Without a branch: after the fix, no case-only rename reaches it.
+        (rename if not same else lambda *_: None)(source, target)
+
+    monkeypatch.setattr(owned_files, "_same_file", same_file)
+    monkeypatch.setattr(os, "rename", case_only)
+
+
+# The file system: the real one, or a Linux folder that folds case, which a
+# real rename shows on any system.
+@pytest.mark.parametrize("run", ["rename", "dry-run", "rename-on-linux-casefold"])
 @pytest.mark.parametrize(("files", "paths", "options", "result", "after"), RENAMES)
 def test_a_name_gets_the_case_of_its_path(
-    tmp_path, files, paths, options, result, after, dry_run
+    tmp_path, files, paths, options, result, after, run
 ):
     make(tmp_path, files)
     before = tree(tmp_path)
-    renames = rename_case(tmp_path, paths, **options, dry_run=dry_run)
+    simulated = run == "rename-on-linux-casefold"
+    folds = IGNORES_CASE or simulated
+    dry_run = run == "dry-run"
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        if simulated:
+            fold_like_linux(monkeypatch)
+        renames = rename_case(tmp_path, paths, **options, dry_run=dry_run)
     # Where case is kept apart, two names are never one file.
-    expected = CaseRenames(*result) if IGNORES_CASE else CaseRenames()
+    expected = CaseRenames(*result) if folds else CaseRenames()
     assert renames == expected
-    assert tree(tmp_path) == (after if IGNORES_CASE and not dry_run else before)
+    assert tree(tmp_path) == (after if folds and not dry_run else before)
+
+
+def test_a_rename_that_fails_halfway_keeps_the_old_name(tmp_path, monkeypatch):
+    make(tmp_path, {"Foo.rst": b"x"})
+    fold_like_linux(monkeypatch)
+    rename = os.rename
+
+    def second_step_fails(source, target) -> None:
+        if Path(target).name == "foo.rst":
+            raise OSError(13, "Access is denied")
+        rename(source, target)
+
+    monkeypatch.setattr(os, "rename", second_step_fails)
+    renames = rename_case(tmp_path, ["foo.rst"])
+    assert renames == CaseRenames(failed=(("foo.rst", "Access is denied"),))
+    assert tree(tmp_path) == {"Foo.rst": b"x"}
 
 
 @pytest.mark.parametrize(
