@@ -1,4 +1,4 @@
-mat:class Manual 1 mat/ref/~4Danual.html -
+mat:class Manual 1 mat/ref/Manual.html -
 mat:function manual 1 mat/ref/manual.html -
 std:doc index -1 index.html No project root
 std:label genindex -1 genindex.html Index
