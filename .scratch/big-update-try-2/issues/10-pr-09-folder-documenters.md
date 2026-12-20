@@ -73,3 +73,10 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-20: work is on the branch `1.0-pr-09-folder-documenters`, stacked on `1.0-pr-08-class-documenters` (PR 8, #390, whose agent review is closed). [lessons.md](../loop/lessons.md) gets the lessons of PR 8.
+- Moved out of `folder_documenters.md` by its rewrite for readers, verbatim (history of `big-update`):
+  - "On `big-update` the argument was looked up from the current folder; one reading for `mat:folder` and `mat:autofolder` is simpler."
+  - "On `big-update` a listing showed a file that could not be read as a placeholder."
+  - "On `big-update` such a path was one." (of a path below the folder, written in `:members:`)
+  - "`big-update` listed the first." (of several files of one name without extension)
+  - "The folder's warning for `:members:` said `in :members: or __all__: folder tools` on `big-update`, with the folder's name on disk."
+- 2026-12-20: the rewrite of `folder_documenters.md`: the six open questions went through three rounds of approval; the question on the names in `:members:` was not approved (its key point on what a name matches left out the class files of a namespace listing) and is left out, so five open questions and three sealed ones were measured (`rewrites/pr-09/folder_documenters/`). Q5 (b) was corrected to the new `mat.not_found` advice of `mat:autofolder` before the grading. The rewrite follows the three review fixes: a folder name with parentheses, the advice, and the handed-on options with a refused default.
