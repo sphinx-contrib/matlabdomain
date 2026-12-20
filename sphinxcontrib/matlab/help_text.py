@@ -159,6 +159,8 @@ _NOT_COMMENT = re.compile(r"[ \t]*\.\.[ \t]+[_\[|]")
 _VERBATIM = frozenset({"code", "code-block", "sourcecode", "math", "raw", "csv-table"})
 # docutils' field marker, which starts the options of a directive.
 _FIELD_MARKER = re.compile(r"[ \t]*:(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?: +|$)")
+# A character that starts each line of a quoted literal block.
+_QUOTE = re.compile(r"[!-/:-@\[-`{-~]")
 # The underline or overline of a section title, and the borders of tables.
 _ADORNMENT = re.compile(r"[ \t]*([!-/:-@\[-`{-~])\1+[ \t]*$")
 _GRID_TOP = re.compile(r"[ \t]*\+-[-+]*\+[ \t]*$")
@@ -196,8 +198,9 @@ def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
     """Mark the literal blocks, the hidden content and the options of directives.
 
     A literal block is the lines after a line that ends in ``::``, which is no
-    explicit markup, and a blank line: the lines indented more than it. The
-    content of a comment or of a
+    explicit markup, and a blank line: the lines indented more than it, or
+    the lines at its indentation that start with the same punctuation
+    character (a quoted literal block). The content of a comment or of a
     directive of `_VERBATIM` is the lines after it indented more than it.
     Blank lines between them belong to them. The options of any other
     directive are its lines before the first blank line, from the first that
@@ -205,14 +208,20 @@ def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
     """
     opener: int | None = None  # the indentation of the line that opens
     needs_blank = blank = inside = False
+    quote = ""  # the character of a quoted literal block
+    quote_indent = 0
     options: int | None = None  # the indentation of a directive
     in_options = False
     for index, line in enumerate(lines):
         if not line.strip():
             blank = opener is not None
-            options = None
+            quote, options = "", None
             continue
         indent = len(line) - len(line.lstrip())
+        if quote and indent == quote_indent and line[indent] == quote:
+            verbatim[index] = True
+            continue
+        quote = ""
         if (
             opener is not None
             and (inside or blank or not needs_blank)
@@ -223,6 +232,18 @@ def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
         if options is not None and indent > options:
             in_options = in_options or _FIELD_MARKER.match(line) is not None
             verbatim[index] = in_options
+            continue
+        if (
+            opener is not None
+            and needs_blank
+            and blank
+            and not inside
+            and indent == opener
+            and _QUOTE.match(line[indent])
+        ):
+            quote, quote_indent = line[indent], indent
+            verbatim[index] = True
+            opener, blank = None, False
             continue
         opener, inside, blank, options = None, False, False, None
         if _EXPLICIT.match(line):
@@ -296,10 +317,12 @@ class _Piece:
 
 # Markup in the help text that is left as written. Inline markup may go on
 # over the lines of a paragraph: a literal, interpreted text or a role, a
-# hyperlink reference.
+# hyperlink reference, emphasis, a substitution reference.
 _INLINE = re.compile(
     r"``(?:[^`\n]|`(?!`)|\n(?![ \t]*\n))+?``"
     r"|(?::[\w.+:-]+:)?`(?:[^`\n]|\n(?![ \t]*\n))+`(?::[\w.+:-]+:)?_{0,2}"
+    # Strong emphasis, emphasis and a substitution reference, which hold no
+    # other inline markup, so no link either.
     r"|(?<![\w*\\])\*\*(?=\S)(?:[^\n]|\n(?![ \t]*\n))+?(?<![\s\\])\*\*(?![\w*])"
     r"|(?<![\w*\\])\*(?=[^\s*])(?:[^\n]|\n(?![ \t]*\n))+?(?<![\s\\*])\*(?![\w*])"
     r"|(?<![\w|\\])\|(?=[^\s|])(?:[^|\n]|\n(?![ \t]*\n))+?(?<![\s\\])\|_{0,2}(?![\w|])"
@@ -508,36 +531,46 @@ class _Linker:
                 going = False
                 continue
             match = _SEE_ALSO.match(line)
-            if match is not None:
+            start = len(line) - len(line.lstrip())
+            if match is not None and not self._in_markup(index, start, start + 1):
                 going = True
                 lines[index] = [
                     _Piece(match[1], _Kind.TEXT),
-                    *self._entries(match[2], index),
+                    *self._entries(match[2], index, match.start(2)),
                 ]
             elif going and _WORD.search(line) and not _BLOCK_START.match(line):
-                lines[index] = self._entries(line, index)
+                lines[index] = self._entries(line, index, 0)
             else:
                 going = False
 
-    def _entries(self, text: str, index: int) -> list[_Piece]:
+    def _in_markup(self, index: int, start: int, end: int) -> bool:
+        """Whether markup of the help text covers part of a span of a line."""
+        return any(first < end and last > start for first, last in self.markup[index])
+
+    def _entries(self, text: str, index: int, offset: int) -> list[_Piece]:
+        """Return the pieces of ``text``, which stands at ``offset`` in its line."""
         body = _BODY.search(text)
         if body is None:
             return [_Piece(text, _Kind.TEXT)]
         pieces = [_Piece(text[: body.start()], _Kind.TEXT)]
+        at = offset + body.start()
         for part in _entry_parts(body[0]):
             entry = part.strip()
             if not entry or entry == ",":
                 pieces.append(_Piece(part, _Kind.TEXT))
-                continue
-            lead = part[: len(part) - len(part.lstrip())]
-            pieces.append(_Piece(lead, _Kind.TEXT))
-            pieces.append(self._entry(entry, index))
-            pieces.append(_Piece(part[len(lead) + len(entry) :], _Kind.TEXT))
+            else:
+                lead = part[: len(part) - len(part.lstrip())]
+                start = at + len(lead)
+                markup = self._in_markup(index, start, start + len(entry))
+                pieces.append(_Piece(lead, _Kind.TEXT))
+                pieces.append(self._entry(entry, index, markup=markup))
+                pieces.append(_Piece(part[len(lead) + len(entry) :], _Kind.TEXT))
+            at += len(part)
         pieces.append(_Piece(text[body.end() :], _Kind.TEXT))
         return [piece for piece in pieces if piece.text]
 
-    def _entry(self, entry: str, index: int) -> _Piece:
-        if "`" in entry or _URL.search(entry):
+    def _entry(self, entry: str, index: int, *, markup: bool) -> _Piece:
+        if markup or "`" in entry or _URL.search(entry):
             return _Piece(entry, _Kind.MARKUP)
         name = entry.removesuffix("()")
         target = (

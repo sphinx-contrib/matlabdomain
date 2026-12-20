@@ -80,10 +80,10 @@ def render(
 1. **Lines.** The text is split at `\n`. Every character of the Unicode category `Cc` other than a tab is removed from every line (CHF-26, ready), so a NUL byte or a carriage return never reaches docutils.
 2. **Indentation.** Tabs become spaces up to the next multiple of `tab_width`. The first line loses its leading white space. The other lines lose the indentation that all non-blank ones of them share. Blank lines at the start and at the end are removed, and one empty line is added at the end. A text that is blank gives no lines. Line `i` of the text, from 0, has file line `help.line + i`; the added empty line has that of the last line. These numbers are final: steps 3 to 5 change lines in place and add or remove none.
 3. **"See also"**, when `auto_link` is not `None`. MATLAB's `help` links the names of the same lines, and none after "See also" in the middle of a line.
-   - A line is a "See also" line when it starts, after white space, with `See also` in any case, with or without a colon. The lines after it continue it up to the next blank line, the next line without a word, the next line left as written, or the next line that starts explicit markup, a field or an option (below).
+   - A line is a "See also" line when it starts, after white space, with `See also` in any case, with or without a colon, and that `See also` is not in markup of the help text (below). The lines after it continue it up to the next blank line, the next line without a word, the next line left as written, or the next line that starts explicit markup, a field or an option (below).
    - The entries run from the first character after `See also` that is not white space (on a line that continues it, from the line's first) to the last word character, `)`, `"` or backquote; what follows, such as a full stop, stays text. They are split at the commas that stand outside backquotes, and each is looked up without a trailing `()`.
    - An entry that links becomes a link with the entry as its text. An entry that does not becomes a literal (` ``entry`` `): the object's own name is among them, and so is a name of several objects unless `link_ambiguous` makes it a link.
-   - An entry that holds a backquote, such as a role or a hyperlink reference, or a URL, is left as written.
+   - An entry that holds a backquote, such as a role or a hyperlink reference, a URL, or an entry that stands in markup of the help text, such as a literal that goes on over the lines, is left as written.
 4. **Member lists of a class**, when `auto_link` is not `None` and `context.reference` is `lookup.current_class`.
    - A line that ends in ` Properties:` or ` Methods:` in any case, after its trailing white space, starts a list, which ends at the next blank line.
    - In it, a line whose first word is followed by spaces and `-` becomes a list item (`* ` before the word; a line that starts with `* ` keeps its one). The word becomes a link when the class has a member of that key. The rest of the line keeps its markup of the help text (below).
@@ -122,7 +122,7 @@ The link is `` :mat:<role>:`<text> <<reference>>` ``:
 
 **Lines left as written.** Steps 3 to 5 change no line of a literal block, of the content of a comment, of the content of a directive whose content is no reST (`code`, `code-block`, `sourcecode`, `math`, `raw` and `csv-table`), of the options of a directive, of a section title or of a table. The options of a directive are no inline text, and a longer line would break the layout of a title or a table.
 
-- A literal block is the lines after a line that ends in `::`, which is no explicit markup, and a blank line, that are indented more than that line.
+- A literal block is the lines after a line that ends in `::`, which is no explicit markup, and a blank line, that are indented more than that line; or, as docutils' quoted literal block, the lines at that line's indentation that each start with the same punctuation character (`> scale(2)`), up to the next blank line.
 - The content of a comment or a directive is the lines after its `..` line that are indented more than it, with or without a blank line between.
 - Blank lines between them belong to them; they end at the first line that is not blank and not indented more. The content of every other directive, such as `note`, is linked as any text.
 - The options of a directive are its lines after the `..` line that are indented more than it, up to the first blank line, from the first that starts with a field marker (`:alt: scale`). A substitution definition (`.. |pic| image::`) has them too.
@@ -131,7 +131,7 @@ The link is `` :mat:<role>:`<text> <<reference>>` ``:
 
 **Markup of the help text** is not searched, and stays as written:
 
-- inline markup, that is text between backquotes (a literal, interpreted text or a role, a hyperlink reference), also where it goes on over the lines of a paragraph;
+- inline markup, also where it goes on over the lines of a paragraph: text between backquotes (a literal, interpreted text or a role, a hyperlink reference), emphasis and strong emphasis (`*...*`, `**...**`) and a substitution reference (`|...|`). docutils puts no other markup inside them, so no link either;
 - a line of explicit markup, one that starts with `..` (a directive, a comment, a target);
 - a field name at the start of a line (`:param scale:`), and an option at the start of a line (`--scale`, `-k`);
 - a URL (`scheme://...`, `mailto:...`).
