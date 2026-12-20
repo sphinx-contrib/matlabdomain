@@ -162,8 +162,18 @@ New settings, described in :doc:`reference/configuration`:
   :confval:`matlab_link_shadowed_files_to_chooser_pages` and
   :confval:`matlab_stable_urls`.
 
+New commands:
+
+* ``scmd``, installed also as ``sphinxcontrib-matlabdomain`` and run with
+  ``python -m sphinxcontrib.matlab.cli``, with the command ``scmd apidoc``.
+  It writes the API pages of a project from the settings of ``conf.py``,
+  removes the pages it wrote earlier for files that are gone, and leaves every
+  other file alone. See :doc:`user-guide/apidoc`.
+
 Fixed:
 
+* Fixed `Issue 149`_. ``scmd apidoc`` writes a page for every folder and
+  namespace below the project root.
 * Fixed `Issue 264`_. ``setup()`` returns the version of the package.
 * Fixed `Issue 339`_. No Sphinx 11 deprecation warning; the extension does
   not use ``self.env.app``.
@@ -209,6 +219,7 @@ Fixed:
 * Fixed `Issue 335`_. A namespaced validator of a property, ``{a.b.v}``,
   parses. Thanks to `PR 347`_, which proposed it.
 
+.. _Issue 149: https://github.com/sphinx-contrib/matlabdomain/issues/149
 .. _Issue 264: https://github.com/sphinx-contrib/matlabdomain/issues/264
 .. _Issue 339: https://github.com/sphinx-contrib/matlabdomain/issues/339
 .. _Issue 269: https://github.com/sphinx-contrib/matlabdomain/issues/269
