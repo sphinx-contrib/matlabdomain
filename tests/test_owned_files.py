@@ -469,6 +469,23 @@ def test_a_folder_through_a_link_is_judged_by_the_folder_above(
     assert tree(tmp_path / "outside") == OUTSIDE
 
 
+def leave_probe(monkeypatch) -> None:
+    """Make the removal of a probe fail, as a file held open on Windows does."""
+
+    def held(path: Path, *_args, **_options) -> None:
+        raise PermissionError(13, "The file is used by another process", str(path))
+
+    monkeypatch.setattr(Path, "unlink", held)
+
+
+def test_a_probe_that_cannot_be_removed_is_left_with_its_marker(tmp_path, monkeypatch):
+    leave_probe(monkeypatch)
+    assert folds_case(tmp_path, "", ANYWHERE) is IGNORES_CASE
+    (probe,) = tmp_path.iterdir()
+    assert probe.name.startswith(".Case-")
+    assert is_owned(probe, ANYWHERE)
+
+
 def test_no_probe_file_is_no_folding(tmp_path):
     assert folds_case(tmp_path / "missing", "a") is False
     assert tree(tmp_path) == {}

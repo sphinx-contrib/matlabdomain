@@ -318,7 +318,7 @@ def rename_case(
     return CaseRenames(tuple(renamed), tuple(kept), tuple(failed))
 
 
-def folds_case(root: Path, folder: str) -> bool:
+def folds_case(root: Path, folder: str, marker: Marker | None = None) -> bool:
     """Return whether a folder takes names that differ only in case as one.
 
     The file system answers: a probe file with an upper-case letter in its
@@ -333,27 +333,34 @@ def folds_case(root: Path, folder: str) -> bool:
         The folder that bounds the probe. It may be a link itself.
     folder : str
         The folder below ``root``, with ``/``; ``""`` for ``root``.
+    marker : Marker or None
+        The probe holds its text, so that a probe that a killed process
+        left is the caller's to remove. `None`: the probe is empty.
 
     Returns
     -------
     bool
         True when the two spellings are one file. False when they are not,
-        and when no probe file can be made.
+        and when no probe file can be made or written.
     """
     top = Path(os.path.abspath(root))
     place = top.joinpath(*filter(None, folder.split("/")))
     while place != top and (_through_link(place, top) or not place.is_dir()):
         place = place.parent
+    probe = None
     try:
         handle, name = tempfile.mkstemp(prefix=_CASE_PROBE, dir=place)
+        probe = Path(name)
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(b"" if marker is None else marker.text.encode("utf-8"))
+        return _same_file(probe, probe.with_name(probe.name.lower()))
     except OSError:
         return False
-    os.close(handle)
-    probe = Path(name)
-    try:
-        return _same_file(probe, probe.with_name(probe.name.lower()))
     finally:
-        probe.unlink()
+        # A probe that is held open elsewhere, or is gone, is no error.
+        if probe is not None:
+            with suppress(OSError):
+                probe.unlink()
 
 
 def _through_link(path: Path, top: Path) -> bool:

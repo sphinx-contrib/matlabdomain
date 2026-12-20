@@ -140,14 +140,14 @@ It is one call for all paths of a run, because a call lists each folder once for
 ### Whether a folder folds case
 
 ```python
-def folds_case(root: Path, folder: str) -> bool: ...
+def folds_case(root: Path, folder: str, marker: Marker | None = None) -> bool: ...
 ```
 
 Says whether a folder takes two names that differ only in case as one file, as on Windows and on macOS by default. `folder` is below `root`, with `/`; `""` is `root`. The file system of the folder answers, not the name of the system: a Linux drive can ignore case, a macOS volume can keep it apart, and on Windows a folder can keep case apart while the others do not.
 
-- It makes a probe file with `tempfile.mkstemp` in the folder, named `.Case-` and random characters, and tells whether the probe's name in lower case is the same file (`os.path.samefile`). It removes the probe before it returns.
+- It makes a probe file with `tempfile.mkstemp` in the folder, named `.Case-` and random characters, writes the text of `marker` into it (nothing for `None`), and tells whether the probe's name in lower case is the same file (`os.path.samefile`). It removes the probe before it returns. An `OSError` of the removal, as from a file that another process holds open on Windows or that is gone, is no error: the probe stays, with the marker, and the caller's removal of its marked files takes it later. A process that is killed leaves the probe too.
 - A folder that does not exist yet, or that is reached through a link below `root`, is judged by the nearest folder above it that is neither, up to `root`. A new folder takes the case rule of the one it is made in, on Windows, on a Linux folder that folds case and on a macOS volume alike. So the probe never goes through a link, and makes no folder.
-- It is false when the probe cannot be made, such as when `root` does not exist.
+- It is false when the probe cannot be made or written, such as when `root` does not exist.
 
 `html_output` and `domain` pass it to `output_names.ref_addresses` and `name_addresses` for the HTML output folder, so that case twins share one address only where their files would be one.
 
@@ -205,7 +205,7 @@ Removes every empty folder below `folder`, also one that was empty before, and r
 - `write_if_changed` with a `marker` refuses a `text` that does not carry it. So what the package wrote, it can find and remove later.
 - A second `write_if_changed` with the same arguments returns `UNCHANGED` and leaves the file's time stamp.
 - With `dry_run`, no function changes anything on disk, and each returns what it would return without it.
-- `write_if_changed` touches `path` and makes the folders above it. `rename_case` renames only below `root`. `folds_case` makes one probe file at or below `root` and removes it before it returns. `remove_owned` removes only paths it was given and empty folders below `root`, and `remove_empty_folders` only empty folders below `folder`. Neither removes anything reached through a link below `root`, nor such a link; `root` itself may be a link. Nothing else is written, renamed or removed.
+- `write_if_changed` touches `path` and makes the folders above it. `rename_case` renames only below `root`. `folds_case` makes one probe file at or below `root` and removes it before it returns, unless the removal fails. `remove_owned` removes only paths it was given and empty folders below `root`, and `remove_empty_folders` only empty folders below `folder`. Neither removes anything reached through a link below `root`, nor such a link; `root` itself may be a link. Nothing else is written, renamed or removed.
 - `rename_case` lists each folder at most once for each spelling of it in `paths`. Only `remove_empty_folders` walks a folder tree, with `os.walk`, pruning links; nothing is recursive.
 - Nothing is kept between calls, and the module names no tool, page or address beyond the text of `API_PAGE_MARKER`.
 
@@ -234,7 +234,7 @@ This module gives no warning and prints nothing. The callers word what they repo
 
 No scenario covers a marker that stands anywhere in a file, CRLF as no change, `bytes`, a failed rename, the removal of emptied folders, a link, a `..` part, a `ValueError`, or `folds_case`. Unit tests on a temporary folder cover them. The renaming itself is covered on the Windows and macOS runs, whose file systems ignore case, and on every system by the rows of the renaming table run once more on a simulated Linux folder that folds case: two spellings of a name are one file, and a rename between them changes nothing. Those rows fail with a rename in one step. A second step that fails leaves the old name.
 
-Unit tests of `folds_case` ask the real file system of the temporary folder and compare with a file of their own: true on Windows and macOS, false on Linux. They check the folder it probes, one not made yet, a file where a folder goes, a link below `root`, and a missing `root`, and that no probe is left.
+Unit tests of `folds_case` ask the real file system of the temporary folder and compare with a file of their own: true on Windows and macOS, false on Linux. They check the folder it probes, one not made yet, a file where a folder goes, a link below `root`, and a missing `root`, and that no probe is left; and a probe whose removal fails, which stays with its marker and gives no error.
 
 The link tests (the agent review of #380, sixth round) put a symbolic link, and on Windows a junction, below the folder. It points to a folder outside it with an empty folder and a marked file in it. The tests check that:
 

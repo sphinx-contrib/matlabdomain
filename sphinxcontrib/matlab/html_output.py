@@ -790,7 +790,7 @@ class _Build:
 
         def folds(folder: str) -> bool:
             if folder not in self.answers:
-                answer = owned_files.folds_case(outdir, folder)
+                answer = owned_files.folds_case(outdir, folder, MARKER)
                 self.answers[folder] = answer
             return self.answers[folder]
 

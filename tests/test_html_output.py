@@ -27,7 +27,7 @@ from sphinx.builders.html import _assets
 from sphinx.errors import ConfigError
 from sphinx.util.docutils import docutils_namespace, patch_docutils
 from sphinx.util.logging import VERBOSE
-from test_owned_files import LINK_KINDS, NEEDS_LINK, link
+from test_owned_files import LINK_KINDS, NEEDS_LINK, leave_probe, link
 
 from sphinxcontrib.matlab import html_output, owned_files
 from sphinxcontrib.matlab.owned_files import CaseRenames
@@ -955,9 +955,15 @@ def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(tmp_p
     (out / "mat" / "ref" / "c").write_text(
         "<!-- sphinxcontrib-matlabdomain stable address -->"
     )
+    # The probe of owned_files.folds_case that a killed build left.
+    with pytest.MonkeyPatch.context() as patch:
+        leave_probe(patch)
+        owned_files.folds_case(out, "mat/ref", html_output.MARKER)
+    (probe,) = (out / "mat" / "ref").glob(".Case-*")
     _, warnings = run(source, out)
     assert warnings == ""
     assert marked(out) == STABLE
+    assert not probe.exists()
     assert not (out / "mat" / "ref" / "EMPTY").exists()
     assert kept.read_text() == "mine"
     # A second build that writes no page clears too: Sphinx before 8.2
