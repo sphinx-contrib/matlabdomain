@@ -5,6 +5,8 @@ arrive. Each test builds a small project with the extension, as a user would.
 """
 
 import re
+import subprocess
+import sys
 import warnings
 from importlib import metadata
 from pathlib import Path
@@ -56,6 +58,124 @@ def links(page: str) -> list[str]:
     return re.findall(r'<a class="reference internal" href="([^"]*)"[^>]*><code', page)
 
 
+def build_with_timeout(source: Path, files: dict[str, str], rst: str):
+    """Build in a child process; a hang fails the test after 60 seconds."""
+    files = {**files, "conf.py": CONF, "index.rst": "T\n=\n\n" + rst}
+    for path, content in files.items():
+        (source / path).parent.mkdir(parents=True, exist_ok=True)
+        (source / path).write_text(content, encoding="utf-8")
+    return subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "sphinx",
+            "-b",
+            "html",
+            "-q",
+            str(source),
+            str(source / "_build"),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+        check=False,
+    )
+
+
+def test_issue_44_attributes_of_methods_in_separate_files(make_app, tmp_path):
+    # #44: a method in its own file takes the attributes of its signature in
+    # the classdef file.
+    files = {
+        "@C/C.m": "classdef C\n% Class C\nmethods (Static)\n    sfun(x)\nend\nend\n",
+        "@C/sfun.m": "function sfun(x)\n% SFUN help\nend\n",
+    }
+    rst = ".. mat:autoclass:: C\n   :members:\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "static sfun ( x )" in text
+    assert "SFUN help" in text
+
+
+def test_issue_53_events_are_documented(make_app, tmp_path):
+    # #53: the events of a classdef were not documented. Now they have the
+    # section "Event Summary" and mat:autoevent.
+    files = {
+        "C.m": "classdef C\n% Class C\nevents\n"
+        "    % Fired when done\n    Done\nend\nend\n"
+    }
+    rst = (
+        ".. mat:autoclass:: C\n   :members:\n\n"
+        ".. mat:autoevent:: C.Done\n   :no-index:\n"
+    )
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "Event Summary Done ¶ Fired when done" in text
+    assert "C. Done Fired when done" in text
+
+
+def test_issue_54_enumerations_are_documented(make_app, tmp_path):
+    # #54: the enumeration members of a classdef were not documented. Now they
+    # have the section "Enumeration Values", with their help.
+    files = {
+        "C.m": "classdef C\n% Class C\nenumeration\n    % the red one\n    Red\n"
+        "    Blue % the blue one\nend\nend\n"
+    }
+    rst = ".. mat:autoclass:: C\n   :members:\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "Enumeration Values Blue ¶ the blue one" in text
+    assert "Red ¶ the red one" in text
+
+
+def test_issue_180_and_pr_346_inherited_members(make_app, tmp_path):
+    # #180 and PR #346: :inherited-members: of mat:autoclass. With
+    # matlab_inherited_members, the members a class inherits from the classes
+    # of the project are listed, each with the class it comes from.
+    files = {
+        "Base.m": "classdef Base < handle\n% Base help\nmethods\n"
+        "    function hello(obj)\n    % HELLO help\n    end\nend\nend\n",
+        "Sub.m": "classdef Sub < Base\n% Sub help\nend\n",
+    }
+    rst = ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n"
+    conf = "matlab_inherited_members = True\n"
+    warnings, text, page = build(make_app, tmp_path / "docs", files, rst, conf)
+    assert warnings == ""
+    assert "Method Summary hello ( ) ¶ Inherited from Base . HELLO help" in text
+    assert 'id="mat-Sub.m.hello"' in page
+
+
+def test_issue_184_member_links_need_no_class_name(make_app, tmp_path):
+    # #184: a member's name alone links from the help text of its class.
+    files = {
+        "MyClass.m": "classdef MyClass\n"
+        "% See :mat:meth:`my_method` and :mat:attr:`Prop`.\n"
+        "properties\n    % Prop help, see :mat:meth:`my_method`\n    Prop\nend\n"
+        "methods\n    function my_method(obj)\n    % uses :mat:attr:`Prop` and "
+        ":mat:meth:`other`\n    end\n"
+        "    function other(obj)\n    % other\n    end\nend\nend\n"
+    }
+    rst = ".. mat:autoclass:: MyClass\n   :members:\n"
+    warnings, _, page = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert links(page).count("#mat-MyClass.m.my_method") == 2
+    assert links(page).count("#mat-MyClass.m.Prop") == 2
+    assert "#mat-MyClass.m.other" in links(page)
+
+
+def test_issue_222_abstract_methods_are_documented(make_app, tmp_path):
+    # #222: a method without a body is documented and flagged abstract.
+    files = {
+        "C.m": "classdef C < handle\n% Doc\nmethods (Abstract)\n    % Doc above\n"
+        "    val = abs1(arg)\n    [v1, v2] = abs2(arg1, arg2)\nend\nend\n"
+    }
+    rst = ".. mat:autoclass:: C\n   :members:\n   :undoc-members:\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "abstract abs1 ( arg ) ¶ Doc above" in text
+    assert "abstract abs2 ( arg1 , arg2 )" in text
+
+
 def test_issue_243_function_named_like_its_folder_links(make_app, tmp_path):
     # #243: :func:`foo` did not link when the function is named like its
     # folder. Both the short name and the path reference find the function.
@@ -68,6 +188,41 @@ def test_issue_243_function_named_like_its_folder_links(make_app, tmp_path):
     assert warnings == ""
     assert "FOO help" in text
     assert links(page) == ["#mat-foo/foo.m", "#mat-foo/foo.m"]
+
+
+def test_issue_246_reference_beside_a_section_of_the_same_name(make_app, tmp_path):
+    # #246: a role did not link beside a section titled like the object. The
+    # link goes to the object, not to the section.
+    files = {
+        "myfunction.m": "function myfunction\n% help\nend\n",
+        "myclass.m": "classdef myclass\n% cls help\nend\n",
+    }
+    rst = (
+        "myfunction\n----------\n\n.. mat:autofunction:: myfunction\n\n"
+        "myclass\n-------\n\n.. mat:autoclass:: myclass\n\n"
+        "Refs: :mat:func:`myfunction` and :mat:class:`myclass`.\n"
+    )
+    warnings, _, page = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert links(page) == ["#mat-myfunction.m", "#mat-myclass.m"]
+
+
+def test_issue_247_class_folder_below_the_current_folder(make_app, tmp_path):
+    # #247: mat:autoclass of a class folder after a current folder was a fatal
+    # error (with matlab_short_links, a setting that is gone).
+    files = {
+        "target/@ClassFolder/ClassFolder.m": "classdef ClassFolder\n% CF help\n"
+        "methods\n function obj = ClassFolder()\n end\n m1(obj)\nend\nend\n",
+        "target/@ClassFolder/m1.m": "function m1(obj)\n% M1 help\nend\n",
+    }
+    rst = (
+        ".. mat:currentfolder:: target\n\n"
+        ".. mat:autoclass:: ClassFolder\n   :members:\n"
+    )
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "class ClassFolder ¶ CF help" in text
+    assert "m1 ( ) ¶ M1 help" in text
 
 
 def test_issue_264_setup_returns_the_version(make_app, tmp_path):
@@ -104,6 +259,154 @@ def test_issue_271_excluded_files_are_left_out(make_app, tmp_path):
     assert "T help" not in text
     assert "don't know which object to document for 'tests/t.m'" in warnings
     assert warnings.count("WARNING") == 1
+
+
+def test_issue_273_all_help_lines_are_rendered(make_app, tmp_path):
+    # #273: only the first help line of a class or function was rendered.
+    # Every help line is rendered, fields included.
+    files = {
+        "MatlabClass.m": "classdef MatlabClass\n% First line summary.\n%\n"
+        "% Longer description :math:`x^2` here.\n%\n% :param a: the a\n"
+        "% :returns: r\n%\n%   Second paragraph.\nend\n",
+        "g.m": "function g(a)\n% G first line.\n%\n% G more lines.\n% and more.\nend\n",
+    }
+    rst = ".. mat:autoclass:: MatlabClass\n\n.. mat:autofunction:: g\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    for part in (
+        "First line summary.",
+        "Longer description",
+        "Parameters : a \u2013 the a",
+        "Returns : r",
+        "Second paragraph.",
+        "G more lines. and more.",
+    ):
+        assert part in text
+
+
+def test_issue_274_and_pr_248_static_method_in_a_namespace_class(make_app, tmp_path):
+    # #274 and PR #248: :members: of a class with a static method raised
+    # AttributeError. The static method is documented.
+    files = {
+        "+nla/+net/Test.m": "classdef Test\n% C\nmethods(Static)\n"
+        " function inputs = requiredInputs()\n % Defines inputs\n %\n"
+        " % :return: stuff\n"
+        " inputs = {nla.inputField.Number('prob_max', 'x', 0, 0.05, 1),...\n"
+        " nla.inputField.NetworkAtlasFuncConn(), nla.inputField.Behavior()};\n"
+        " end\nend\nend\n"
+    }
+    rst = ".. mat:autoclass:: nla.net.Test\n   :members:\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "static requiredInputs ( ) ¶ Defines inputs" in text
+
+
+def test_issue_275_method_with_a_nested_function(make_app, tmp_path):
+    # #275: a nested function in a method made the parse fail.
+    files = {
+        "C.m": "classdef C\nmethods\n"
+        "    function rv = method_with_nested_function(self, arg1)\n"
+        "        % help nested\n        function rv = nested_function(arg1)\n"
+        "            rv = arg1;\n        end\n        if iscell(arg1)\n"
+        "            rv = cellfun(@nested_function, arg1, 'uniform', false);\n"
+        "        else\n            rv = nested_function(arg1);\n        end\n"
+        "    end\nend\nend\n"
+    }
+    rst = ".. mat:autoclass:: C\n   :members:\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "method_with_nested_function ( arg1 ) ¶ help nested" in text
+
+
+def test_issue_276_block_comment_and_local_function_do_not_hang(tmp_path):
+    # #276: a block comment before a method and a local function hung the
+    # build. The build ends and the method is documented.
+    files = {
+        "ClassWithBlockComments.m": "classdef ClassWithBlockComments\nmethods\n%{\n"
+        + "=" * 40
+        + "\nA multiline comment\n"
+        + "=" * 40
+        + "\n%}\n    function method_name(self)\n"
+        "        % A method with a block comment above it\n"
+        "    end\nend\nend\n\nfunction rv = local_function(arg1, arg2)\nend\n"
+    }
+    rst = ".. mat:autoclass:: ClassWithBlockComments\n   :members:\n"
+    result = build_with_timeout(tmp_path / "docs", files, rst)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+    page = (tmp_path / "docs" / "_build" / "index.html").read_text(encoding="utf-8")
+    assert "A method with a block comment above it" in page
+
+
+def test_issue_280_unknown_class_attribute_does_not_warn(make_app, tmp_path):
+    # #280: an unknown class attribute (TestParameterDefinition) warned.
+    files = {
+        "C.m": "classdef (TestParameterDefinition) C\n% C help\n"
+        "properties (TestParameter)\n  p = {1,2}\nend\n"
+        "methods\n function f(o)\n % f help\n end\nend\nend\n"
+    }
+    rst = ".. mat:autoclass:: C\n   :members:\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "f ( o ) ¶ f help" in text
+
+
+def test_issue_281_attributes_with_texts_and_cells_do_not_hang(tmp_path):
+    # #281: ParameterCombination="sequential" and TestTags={...} hung the
+    # build. Attributes with text and cell values parse.
+    files = {
+        "T1.m": "classdef T1 < matlab.unittest.TestCase\n% T1 help\n"
+        'methods (Test, ParameterCombination="sequential")\n'
+        "    function testA(testCase, p)\n    % testA help\n    end\nend\nend\n",
+        "T2.m": "classdef (TestTags={'SomeTag'}) T2 < matlab.unittest.TestCase\n"
+        "% T2 help\nmethods (Test, TestTags={'SomeTag'})\n"
+        "    function testB(testCase)\n    % testB help\n    end\nend\nend\n",
+    }
+    rst = ".. mat:autoclass:: T1\n   :members:\n\n.. mat:autoclass:: T2\n   :members:\n"
+    result = build_with_timeout(tmp_path / "docs", files, rst)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+    page = (tmp_path / "docs" / "_build" / "index.html").read_text(encoding="utf-8")
+    assert "testA help" in page
+    assert "testB help" in page
+
+
+def test_issue_299_private_method_in_a_separate_file_is_left_out(make_app, tmp_path):
+    # #299: a private method in its own file was documented by :members:. It
+    # is left out unless :private-members: is given.
+    files = {
+        "+package1/+package2/@MyClass/MyClass.m": "classdef MyClass\n    methods\n"
+        "        function obj = MyClass()\n        % The constructor\n        end\n"
+        "    end\n    methods (Access = private)\n        helper1(obj)\n    end\nend\n",
+        "+package1/+package2/@MyClass/helper1.m": "function helper1(obj)\n"
+        "% Private helper function\nend\n",
+    }
+    rst = ".. mat:autoclass:: package1.package2.MyClass\n   :members:\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "The constructor" in text
+    assert "helper1" not in text
+    rst += "   :private-members:\n"
+    _, text, _ = build(make_app, tmp_path / "again", files, rst)
+    assert "helper1 ( ) ¶ Private helper function" in text
+
+
+def test_issue_335_and_pr_347_namespaced_validators(make_app, tmp_path):
+    # #335 and PR #347: a namespaced validator ({a.b.v}) of a property or an
+    # argument stopped the build. It parses.
+    files = {
+        "C.m": "classdef C\n% C help\nproperties\n    % P help\n"
+        "    Prop1 {myNamespace.myValidatorFunction(Prop1)}\n    % Q help\n"
+        "    Prop2 {a.b.v}\nend\nend\n",
+        "f.m": "function out = f(x)\n% f help\n    arguments\n"
+        "        x {a.b.v}\n    end\n    out = x;\nend\n",
+    }
+    rst = ".. mat:autoclass:: C\n   :members:\n\n.. mat:autofunction:: f\n"
+    warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
+    assert warnings == ""
+    assert "Prop1 {myNamespace.myValidatorFunction(Prop1)} ¶ P help" in text
+    assert "Prop2 {a.b.v} ¶ Q help" in text
+    assert "f ( x ) ¶ f help" in text
 
 
 def test_issue_336_block_comment_after_an_argument(make_app, tmp_path):
