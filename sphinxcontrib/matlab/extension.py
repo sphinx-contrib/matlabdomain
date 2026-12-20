@@ -22,6 +22,7 @@ from sphinxcontrib.matlab import (
     documenters,
     domain,
     file_type_list,
+    html_output,
     package_version,
 )
 from sphinxcontrib.matlab.documenters import AutoDirective, MatDocumenter, Pages
@@ -170,11 +171,18 @@ def setup_with(
     for name, directive in auto_directives.items():
         app.add_directive_to_domain("mat", name, directive)
     config_inited, builder_inited = config.checks(file_types)
+    html = html_output.callbacks()
     app.connect("config-inited", config_inited)
     app.connect("builder-inited", builder_inited)
     app.connect("builder-inited", domain.index_stage)
+    app.connect("builder-inited", html.builder_inited)
     app.connect("env-get-outdated", domain.outdated)
+    app.connect("env-get-outdated", html.outdated)
+    app.connect("env-get-updated", html.updated)
     app.connect("env-updated", domain.updated)
+    app.connect("html-page-context", html.page_context)
+    app.connect("html-collect-pages", html.collect_pages)
+    app.connect("build-finished", html.finished)
     app.connect("warn-missing-reference", domain.excluded_target)
     for part in pages:
         for callback in part.callbacks:
