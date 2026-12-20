@@ -1,11 +1,12 @@
-"""The wheel holds no module spec, and holds every file of a skill folder.
+"""The wheel holds no module spec, and holds the templates and every skill file.
 
 The specs (``<module>.md`` beside each module) are for the people who work
 on the package, not for its users (decision 14). A skill folder
 (``sphinxcontrib/matlab/skills/<skill>/``) is package data that ``scmd
 skills`` copies out, Markdown files and scripts alike. The test builds a
 wheel of a copy of the package with a skill folder added, as the first
-skill will arrive.
+skill will arrive. The five default templates of ``scmd apidoc`` are package
+data too: the command reads them from the installed package.
 """
 
 import os
@@ -22,12 +23,18 @@ SKILL_FILES = {
     f"{SKILL}/references/notes.md",
     f"{SKILL}/scripts/check.py",
 }
+TEMPLATES = {
+    f"sphinxcontrib/matlab/apidoc/templates/{name}.rst.jinja"
+    for name in ("namespace", "folder", "object", "sidecar", "root")
+}
 BUILD_WHEEL = (
     "import sys; from setuptools import build_meta; build_meta.build_wheel(sys.argv[1])"
 )
 
 
-def test_the_wheel_leaves_out_the_specs_and_keeps_the_skill_files(tmp_path):
+def test_the_wheel_leaves_out_the_specs_and_keeps_the_templates_and_skill_files(
+    tmp_path,
+):
     source = tmp_path / "source"
     shutil.copytree(
         ROOT / "sphinxcontrib",
@@ -61,6 +68,7 @@ def test_the_wheel_leaves_out_the_specs_and_keeps_the_skill_files(tmp_path):
     assert "sphinxcontrib/matlab/package_version.md" in specs
     assert names & specs == set()
     assert names >= SKILL_FILES
+    assert names >= TEMPLATES
     assert "sphinxcontrib/matlab/package_version.py" in names
     assert "sphinxcontrib/matlab/filetypes/m/parser.py" in names
     assert "sphinxcontrib/matlab/filetypes/m/parser.md" in specs

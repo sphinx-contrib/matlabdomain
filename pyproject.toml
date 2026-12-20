@@ -354,6 +354,7 @@ max-statements = 60
 include-package-data = false
 
 [tool.setuptools.package-data]
+"sphinxcontrib.matlab.apidoc" = ["templates/*.jinja"]
 "sphinxcontrib.matlab.skills" = ["*/**/*"]
 
 [tool.setuptools.packages.find]
