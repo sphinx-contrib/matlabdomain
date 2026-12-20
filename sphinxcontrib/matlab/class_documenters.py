@@ -8,8 +8,8 @@ documenter sets the class attributes and overrides `format_args`, `flags`,
 `annotation`, `lead`, `help` and `document_members`, and nothing else.
 
 Who may use a member is `model.access`' rule and the filter is
-`documenters.select_members`'; the one access attribute read here is a
-property's set access, for its flag ``read-only``. The module keeps no
+`documenters.select_members`'; the access attributes are read here only
+for a property's flag ``read-only``. The module keeps no
 state, and names no file type and no extension.
 """
 
