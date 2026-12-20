@@ -75,23 +75,24 @@ Every app is listed: folder listings and **API pages** show it. Whether an app w
 
 ### `name`: the MATLAB name of an app
 
-`name` names an app by MATLAB's rules for an app, not by those of a `.m` file (FT1-R8, ready). It reads no file. Let `stem` be the file's name without `.mlapp`, and `in_class_folder` be true when the file's own folder is a **class folder**:
+`name` names an app by MATLAB's rules for an app, not by those of a `.m` file (FT1-R8, ready). It reads no file. An app defines a class, wherever it is, so it is named as a class. Let `stem` be the file's name without `.mlapp`:
 
-- `matlab_name`: `naming.matlab_name(file.placement, stem, version, is_class=in_class_folder)`.
+- `matlab_name`: `naming.matlab_name(file.placement, stem, version, is_class=True)`.
 - `callable`: that name is not `None`. `not_callable_reason`: `naming.not_callable_reason(...)` with the same arguments, or `""`.
 - `class_member`: always false. An app is never a method of the class of its class folder.
 - `warnings`: one `mat.not_callable` for an app that is not **callable**, unless `file.placement.private` is true.
 
-| The app's folder                                     | MATLAB name                                                |
-| ---------------------------------------------------- | ---------------------------------------------------------- |
-| a **plain folder**: `apps/Viewer.mlapp`              | `Viewer`                                                   |
-| a **namespace folder**: `+pkg/App.mlapp`             | `pkg.App`                                                  |
-| a **private folder**: `tools/private/Dialog.mlapp`   | `Dialog`, seen from `tools/`                               |
-| a class folder of its own name: `@Panel/Panel.mlapp` | `Panel`                                                    |
-| another class folder: `@Cls/Panel.mlapp`             | none: `a class in @Cls must be named Cls`                  |
-| a stem that is no identifier: `My App.mlapp`         | none: `its name 'My App' is not a valid MATLAB identifier` |
+| The app's folder                                     | MATLAB name                                                                        |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| a **plain folder**: `apps/Viewer.mlapp`              | `Viewer`                                                                           |
+| a **namespace folder**: `+pkg/App.mlapp`             | `pkg.App`                                                                          |
+| a class folder of its own name: `@Panel/Panel.mlapp` | `Panel`                                                                            |
+| another class folder: `@Cls/Panel.mlapp`             | none: `a class in @Cls must be named Cls`                                          |
+| a subfolder of a class folder: `@Cls/sub/App.mlapp`  | none, at every version: `classes in subfolders of a class folder are not callable` |
+| a **private folder**: `tools/private/Dialog.mlapp`   | none: `MATLAB cannot form a name for it`, and no warning                           |
+| a stem that is no identifier: `My App.mlapp`         | none: `its name 'My App' is not a valid MATLAB identifier`                         |
 
-MATLAB R2026b finds an app in each of the first four rows (`which`, also from a function of the folder above for the private folder), and finds no `Cls.Panel`: an app in a class folder is no method of the class.
+MATLAB R2026b calls an app in each of the first three rows, and finds no `Cls.Panel`: an app in a class folder is no method of the class. It finds an app below a private folder with `which`, but calling it from a function of the folder above fails with `MATLAB:m_mcos_private`, "Class definition files cannot be contained in a private directory": an app is documented there by its path reference, as a `classdef` file is. A function file in a subfolder of a class folder is callable before R2026a; an app there is a class, and is not.
 
 ### `parse`: the help text of an app
 
