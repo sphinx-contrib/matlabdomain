@@ -104,7 +104,7 @@ A relative path in embedded text resolves from the folder of the file it is writ
 | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `image`, `figure`                                                                               | The node's address becomes `/` and the file's path from the Sphinx source folder, which Sphinx reads as a path from that folder. Sphinx then copies the file and notes it as a dependency of the page. A name that ends in `.*` is matched in the file's folder. An image that does not exist is rewritten too, so Sphinx's warning names where it was looked for, and is a `Missing(IMAGE)`. |
 | `:download:`                                                                                    | The same rewrite of its target. A file that does not exist is a `Missing(LINK)`.                                                                                                                                                                                                                                                                                                              |
-| `include`, `literalinclude`, and every directive that asks `env.relfn2path` without a page name | While the line being parsed is embedded text, the name resolves from the folder of that line's file. The directive notes the file as a dependency itself.                                                                                                                                                                                                                                     |
+| `include`, `literalinclude`, and every directive that asks `env.relfn2path` without a page name | While the line being parsed (docutils' `document.current_source`) is embedded text, the name resolves from the folder of that line's file, and the file it names is embedded text too. The directive notes the file as a dependency itself. A file on another drive is given with its absolute path.                                                                                          |
 | a reST hyperlink with a relative target (`` `text <guide.rst>`_ ``)                             | As `link_node`, below.                                                                                                                                                                                                                                                                                                                                                                        |
 | a target with a URL scheme, one that starts with `/` or `#`, an absolute path                   | Left as written.                                                                                                                                                                                                                                                                                                                                                                              |
 
@@ -112,18 +112,23 @@ Not handled: the `:file:` option of `csv-table` and `raw`, which docutils resolv
 
 ```python
 def link_node(
-    env: BuildEnvironment, target: str, path: Path, line: int | None
+    env: BuildEnvironment,
+    target: str,
+    path: Path,
+    line: int | None,
+    *,
+    text: str | None = None,
 ) -> Element | None: ...
 ```
 
-The node that a relative link written in the file `path` becomes, or `None` when the link is left as written. `parse_into` calls it for reST hyperlinks; a caller's `parse` calls it for the links of its own syntax. A fragment (`#section`) is split off first.
+The node that a relative link written in the file `path` becomes, or `None` when the link is left as written. `text` is the link's own text, `None` when it has none. `parse_into` calls it for reST hyperlinks, with the link's text unless that is the target itself; a caller's `parse` calls it for the links of its own syntax. A fragment (`#section`) is split off first. A target left as written by the table of relative paths is left as written here too.
 
-| The target is              | The node                                                                                                                                                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| a sidecar doc of the index | a `mat` reference of the role `sidecar` to its path reference, with the fragment as `reftargetid`; `domain` links it to the page that renders it                                                                               |
-| a file of the index        | a `mat` reference of the role `obj` to its path reference. Its text is the link's own, or the file's **MATLAB name** when the link has none.                                                                                   |
-| another file that exists   | a download of that file                                                                                                                                                                                                        |
-| nothing that exists        | `None`. The link stays as written and gives no warning (CHF-35, wontfix). It is a `Missing(LINK)` of the running `parse_into`, and `env.note_dependency` notes the path, so Sphinx reads the page again until the file exists. |
+| The target is              | The node                                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a sidecar doc of the index | a `mat` reference of the role `sidecar` to its path reference, with the fragment as `reftargetid`; `domain` links it to the page that renders it. Without `text` it is not explicit, so it shows the sidecar doc's title.                   |
+| a file of the index        | a `mat` reference of the role `obj` to its path reference. Its text is the link's own, or the file's **MATLAB name** when the link has none, or its path reference when the file has no MATLAB name.                                        |
+| another file that exists   | a download of that file, its target the file's path from the Sphinx source folder after `/`. Its text is the link's own, or the target as written.                                                                                          |
+| nothing that exists        | `None`. The link stays as written and gives no warning (CHF-35, wontfix). It is a `Missing(LINK)` of the running `parse_into`, if one runs, and `env.note_dependency` notes the path, so Sphinx reads the page again until the file exists. |
 
 ### Dependencies
 
@@ -142,7 +147,7 @@ Sphinx notes an included file, an image and a download as dependencies of the pa
 ## Invariants
 
 - A relative path in a project file resolves to the same file on every page that renders the text, and in a serial and a `-j` build.
-- A node of the page's own lines is never changed, and a node whose path is already resolved is not changed again by an outer call.
+- A node of the page's own lines is never changed, and a node that a call met is not met again by an outer call: the calls keep the nodes they met in `env.temp_data`.
 - The `path` and `line` of a `Missing`, and the file and line of a warning, belong to the same file.
 - After `parse_into` returns or raises, the reporter, the document's source and `env.relfn2path` are what they were; inside a nested call the outer call's rule is in force again once the inner one ends.
 - A text is being rendered at most once at a time on a page, so the depth of nesting is at most the number of help texts and sidecar docs of the project. The module itself has no recursive function: a nested call comes through docutils, from a directive in the text, and the refusal bounds it (module-map notes, flag F4).
