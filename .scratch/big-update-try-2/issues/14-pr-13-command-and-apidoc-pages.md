@@ -70,3 +70,4 @@ Status: ready-for-agent
   - (of the template variables) "`sidecar_section` is new against `big-update`, whose templates typed the title in."
   - (of a file without a classification, whose warning is the index stage's `mat.parse_error`) "On `big-update` the command dropped that warning and gave a `mat.apidoc` one with the text `<reference> cannot be read (<strerror>); it is left out.`"
   - "Three things differ from `big-update`:" and, of its first two items: "There, namespace grouping with `matlab_apidoc_separate` escaped the names and said nothing;" and "A file whose object type has no directive got `<reference>: no directive documents a <type>; it is left out.`"
+- 2026-12-20: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/396, from `1.0-pr-13-command-and-apidoc-pages` into `1.0-pr-12-external`. Its description opens with the 20-minute path; the agent review is asked for once CI is green.
