@@ -72,6 +72,9 @@ jobs:
     - name: Install tox
       run: uv tool install 'tox>=4.60' --with=tox-uv
     - name: Run with tox
+      # bash on every system: in Windows' default shell, PowerShell, $TOX_ENV
+      # is an empty variable, and tox -e "" runs every environment.
+      shell: bash
       run: tox -e "$TOX_ENV"
     - name: Upload html coverage
       if: success() || failure()
