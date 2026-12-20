@@ -128,14 +128,14 @@ def generate(
 - `removed`: marked files that are no page of this run.
 - `changed`: something is in `created`, `updated`, `renamed` or `removed`. `kept` does not count.
 
-The rules of writing: a file is written over or renamed only when it carries `API_PAGE_MARKER`, or with `force`. A file is removed only when it carries the marker, and `force` does not change that. A page whose text did not change is not written, so its time stamp stays.
+The rules of writing: a file is written over or renamed only when it carries `API_PAGE_MARKER`, or with `force`. A file is removed only when it carries the marker, and `force` does not change that. A page whose text did not change is not written, so its time stamp stays. A page whose file is a link, or has a link in a folder of its path below `output_dir`, is not written or renamed, with or without `force`: it gives a warning and is in `kept`. `output_dir` itself may be a link, as the user's choice.
 
 The steps:
 
 1. `pages.build_pages(index, file_types, options)`.
 2. Every page is rendered, before anything is written. Whatever loading or running a template raises, not only a `jinja2.TemplateError` (`{{ 1 / 0 }}` raises `ZeroDivisionError`, a template file that is not UTF-8 raises `UnicodeDecodeError`), is raised as a `jinja2.TemplateError` whose message is `<exception name>: <its text>`.
-3. A page's file is `output_dir/<name>.rst`. On Windows, a path longer than 259 characters gives a warning, and the page is still written.
-4. One call `owned_files.rename_case(output_dir, <all page files>, API_PAGE_MARKER, force=force, dry_run=dry_run)`. A path in its `kept` gives a warning and is in `kept`, not written. A path in its `failed` is raised as `OSError`.
+3. A page's file is `output_dir/<name>.rst`. On Windows, a path longer than 259 characters gives a warning, and the page is still written. Then, for each page, `owned_files.is_link` is asked of each part of its file's path below `output_dir`, from the first folder to the file (a part that does not exist is no link, and ends the look); a page for which it is true gives a warning, is in `kept`, and is left out of steps 4 and 5.
+4. One call `owned_files.rename_case(output_dir, <all page files but those of step 3 behind a link>, API_PAGE_MARKER, force=force, dry_run=dry_run)`. A path in its `kept` gives a warning and is in `kept`, not written. A path in its `failed` is raised as `OSError`.
 5. Each other page, in the order of the names: `owned_files.write_if_changed(file, text, API_PAGE_MARKER, force=force, dry_run=dry_run)`. `CREATED`, `UPDATED` and `UNCHANGED` fill the fields of those names. `KEPT` gives a warning and is in `kept`.
 6. With `remove_old`, when `output_dir` is a folder: one `os.walk` over it.
    - The walk is top down, with names sorted.
@@ -182,7 +182,7 @@ On stdout, unless `--quiet`. `<output>` is the absolute output folder. Every pat
 
 - `<mode>` is `Check: ` with `--check`, else `Dry run: ` with `--dry-run`, else empty.
 - `<pages>`, `<files>` and `<warnings>` are `command.counted(n, "page")` of `Result.pages`, `counted(n, "file")` of the records in `index.files`, and `counted(n, "warning")` of the warnings counted in steps 1 and 6. A file that cannot be read is indexed.
-- `<kept>` is `, <k> kept (-f overwrites)` and `<renamed>` is `, <r> renamed`; each is left out when its number is 0.
+- `<kept>` is `, <k> kept (-f overwrites)` (also for a page behind a link, which `-f` does not write) and `<renamed>` is `, <r> renamed`; each is left out when its number is 0.
 - `<seconds>` is the time of step 6, with two decimals.
 
 On stderr: the warnings, as `command.count_warnings` prints them; an error line; and, with `--check` when `Result.changed`, `<prog>: the pages in <output> are out of date.`, also with `--quiet`.
@@ -199,7 +199,7 @@ On stderr: the warnings, as `command.count_warnings` prints them; an error line;
 
 ## Invariants
 
-- A run writes, renames and removes only below the output folder. It reads `conf.py`, the project, the templates and the output folder.
+- A run writes, renames and removes only below the output folder, and follows no link below it out of it: a page whose file or folder of its path is a link is neither written nor renamed. It reads `conf.py`, the project, the templates and the output folder.
 - With `--dry-run`, `--check` or `dry_run`, nothing is written, renamed, removed or made, and `Result` and the printed numbers are those of the run without it.
 - A file that does not carry `API_PAGE_MARKER` is never removed, and is written over or renamed only with `--force`.
 - Every page that is written starts with the marker line, is UTF-8 with LF and ends in one line break.
@@ -232,13 +232,14 @@ No scenario pins the last two rows. The codes follow `command.md`: 2 when nothin
 
 Warnings of this module, given to `reporting.warn` with the prefix `[scmd apidoc]`. They have no path and no line, so no location; the message holds the absolute path, with `/`.
 
-| Condition                                                                                      | Subtype      | Message                                                                                                                       |
-| ---------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| on Windows, a page's path is longer than 259 characters                                        | `mat.apidoc` | `<path> has <n> characters; Windows allows 259 unless long paths are enabled.`                                                |
-| a page's file exists in another letter case and does not carry the marker (`CaseRenames.kept`) | `mat.apidoc` | `<path on disk> has no marker line and its name differs from <page's file name> only by case; it is kept (-f overwrites it).` |
-| a page's file holds other text and does not carry the marker (`Outcome.KEPT`)                  | `mat.apidoc` | `<path> has no marker line; it is kept (-f overwrites it).`                                                                   |
+| Condition                                                                                                      | Subtype      | Message                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| on Windows, a page's path is longer than 259 characters                                                        | `mat.apidoc` | `<path> has <n> characters; Windows allows 259 unless long paths are enabled.`                                                |
+| a page's file is a link, or has a link in a folder of its path below the output folder (`owned_files.is_link`) | `mat.apidoc` | `<path> is a link, or is below one in the output folder; it is kept, since a run writes only below the output folder.`        |
+| a page's file exists in another letter case and does not carry the marker (`CaseRenames.kept`)                 | `mat.apidoc` | `<path on disk> has no marker line and its name differs from <page's file name> only by case; it is kept (-f overwrites it).` |
+| a page's file holds other text and does not carry the marker (`Outcome.KEPT`)                                  | `mat.apidoc` | `<path> has no marker line; it is kept (-f overwrites it).`                                                                   |
 
-The warnings it passes on, in this order: `mat.config` (texts in `config.md`; prefix `[scmd apidoc]`); those of the index stage (prefix `[sphinxcontrib-matlabdomain]`, each with its location); the four `mat.apidoc` warnings of `apidoc.pages` (prefix `[scmd apidoc]`); then the three above, the first for all pages, then the second, then the third.
+The warnings it passes on, in this order: `mat.config` (texts in `config.md`; prefix `[scmd apidoc]`); those of the index stage (prefix `[sphinxcontrib-matlabdomain]`, each with its location); the four `mat.apidoc` warnings of `apidoc.pages` (prefix `[scmd apidoc]`); then the four above, the first for all pages, then the link warnings (one for each page, in the order of the names), then the case warnings, then the marker warnings.
 
 ## Scenarios
 

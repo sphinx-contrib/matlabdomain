@@ -559,6 +559,36 @@ def test_a_link_in_the_output_folder_leads_nothing_outside_it_to_be_removed(
     assert (outside / "gone.rst").is_file()
 
 
+@pytest.mark.parametrize("dry", [[], ["-n"]])
+@pytest.mark.parametrize("what", ["folder", "file"])
+def test_a_link_below_the_output_folder_is_not_followed_out_of_it(
+    tmp_path, capsys, what, dry
+):
+    outside = tmp_path / "outside"
+    kept = f"{API_PAGE_MARKER.text}\n\nOutside\n"
+    make(outside, {"index.rst": kept})
+    docs = project(tmp_path, CONF + 'matlab_apidoc_group = "folder"\n')
+    (docs / "api").mkdir()
+    try:
+        if what == "folder":
+            (docs / "api" / "+pk").symlink_to(outside, target_is_directory=True)
+        else:
+            (docs / "api" / "index.rst").symlink_to(outside / "index.rst")
+    except OSError:  # pragma: no cover - Windows without the privilege
+        pytest.skip("needs a symbolic link")
+    code, out, err = run(capsys, "-c", "docs", "-f", *dry)
+    assert code == EXIT_OK
+    link = docs / "api" / ("+pk/index.rst" if what == "folder" else "index.rst")
+    assert (
+        f"WARNING: [scmd apidoc] {link.as_posix()} is a link, or is below one in "
+        "the output folder; it is kept, since a run writes only below the output "
+        "folder. [mat.apidoc]\n"
+    ) in err
+    assert " kept (-f overwrites)" in out
+    assert [p.name for p in outside.iterdir()] == ["index.rst"]
+    assert (outside / "index.rst").read_text(encoding="utf-8") == kept
+
+
 def test_the_output_folder_may_be_a_link(tmp_path, capsys):
     real = tmp_path / "real"
     real.mkdir()

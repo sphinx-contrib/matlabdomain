@@ -209,6 +209,24 @@ def _stale_pages(output_dir: Path) -> list[Path]:
     return found
 
 
+def _behind_link(output_dir: Path, file: str) -> bool:
+    """Return whether a page's file, or a folder of its path, is a link.
+
+    Only what is below ``output_dir`` is looked at: the folder itself may be a
+    link, as the user's choice. A part that does not exist is no link, and
+    nothing below it exists.
+    """
+    path = output_dir
+    for part in file.split("/"):
+        path = path / part
+        try:
+            if is_link(os.lstat(path)):
+                return True
+        except OSError:
+            return False
+    return False
+
+
 def generate(  # noqa: PLR0913 - the interface of the spec
     index: ProjectIndex,
     file_types: FileTypes,
@@ -225,7 +243,9 @@ def generate(  # noqa: PLR0913 - the interface of the spec
     Nothing is printed; the warnings of the page model and of this function go
     to `reporting` with the prefix ``[scmd apidoc]``. Every page is rendered
     before the first is written. A file is written over, renamed or removed
-    only when it carries the marker, or with ``force`` (a removal never).
+    only when it carries the marker, or with ``force`` (a removal never). A
+    page whose file, or a folder above it below ``output_dir``, is a link is
+    not written or renamed.
 
     Parameters
     ----------
@@ -270,12 +290,23 @@ def generate(  # noqa: PLR0913 - the interface of the spec
                 f"{path} has {len(path)} characters; Windows allows "
                 f"{_WINDOWS_LIMIT} unless long paths are enabled."
             )
+    linked = {file for file in files.values() if _behind_link(output_dir, file)}
+    for file in sorted(linked):
+        _warn(
+            f"{(output_dir / file).as_posix()} is a link, or is below one in the "
+            "output folder; it is kept, since a run writes only below the "
+            "output folder."
+        )
     cases = rename_case(
-        output_dir, files.values(), API_PAGE_MARKER, force=force, dry_run=dry_run
+        output_dir,
+        [file for file in files.values() if file not in linked],
+        API_PAGE_MARKER,
+        force=force,
+        dry_run=dry_run,
     )
     for file, reason in cases.failed:
         raise OSError(None, reason, str(output_dir / file))
-    skipped = {path for path, _ in cases.kept}
+    skipped = linked | {path for path, _ in cases.kept}
     for path, found in cases.kept:
         _warn(
             f"{(output_dir / found).as_posix()} has no marker line and its name "

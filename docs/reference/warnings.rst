@@ -28,7 +28,8 @@ project unless the warning says it is left out.
    * - ``mat.apidoc``
      - ``scmd apidoc`` found something about the pages it writes: no
        documentable file, one title for several files, page names that are
-       equal or differ only by case, a page file without its marker line, or
+       equal or differ only by case, a page file without its marker line, a
+       page file that is a link or lies below one in the output folder, or
        a path that is too long on Windows. These warnings start with
        ``[scmd apidoc]``, have no location, and appear only in a run of the
        command (:doc:`../user-guide/apidoc`).

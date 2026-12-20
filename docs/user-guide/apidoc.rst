@@ -136,6 +136,11 @@ page is the command's:
 * A file whose name differs from a page's only by upper and lower case, and
   that carries the marker, is renamed to the page's name, a folder of the path
   with it. This matters on a system that does not tell the two apart.
+* A page whose file is a link, or has a link (a symbolic link or a Windows
+  junction) in a folder of its path below the output folder, is not written
+  or renamed, not even with ``-f``, so that a run never writes outside the
+  output folder. It is kept with a warning and counted as kept. The output
+  folder itself may be a link.
 
 A page whose text did not change is not written, so its time stamp stays and
 a build reads it only when it did change. The command writes only below the
@@ -166,6 +171,8 @@ build uses, and the warnings of this command, of the type ``mat.apidoc``:
   case``.
 * ``<path> has no marker line; it is kept (-f overwrites it).``, and the same
   for a name that differs only by case.
+* ``<path> is a link, or is below one in the output folder; it is kept, since
+  a run writes only below the output folder.``
 * ``<path> has <n> characters; Windows allows 259 unless long paths are
   enabled.``, only on Windows. The page is written.
 
