@@ -1,0 +1,1 @@
+<src>/locked.m:1: WARNING: [sphinxcontrib-matlabdomain] locked.m cannot be read (Permission denied); it is left out of folder listings and API pages. [mat.parse_error]

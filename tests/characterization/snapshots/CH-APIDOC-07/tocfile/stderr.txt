@@ -1,0 +1,1 @@
+scmd apidoc: error: matlab_apidoc_tocfile 'sub/index' must be a file name.

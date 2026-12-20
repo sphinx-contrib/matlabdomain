@@ -1,0 +1,2 @@
+Updating file <src>/api/global.rst.
+5 pages: 0 created, 1 updated, 4 unchanged, 0 removed; 27 files indexed, 1 warning, <time> s.

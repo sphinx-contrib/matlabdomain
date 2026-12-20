@@ -1,7 +1,7 @@
 """Harness of the characterization suite.
 
-It runs ``sphinx-build`` on a copy of a fixture project, normalizes what a
-user sees, and compares it with the snapshot files of the scenario.
+It runs ``sphinx-build`` or ``scmd`` on a copy of a fixture project, normalizes
+what a user sees, and compares it with the snapshot files of the scenario.
 
 Every scenario is one test function, decorated with `scenario`, whose name
 starts with its ID (``CH-CONFIG-03`` is ``test_ch_config_03_...``). Its
@@ -37,6 +37,7 @@ import io
 import os
 import re
 import shutil
+import sys
 import tempfile
 import zlib
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -51,6 +52,7 @@ from sphinx.cmd.build import build_main
 from sphinx.util.docutils import docutils_namespace, patch_docutils
 
 import sphinxcontrib.matlab
+from sphinxcontrib.matlab.cli import main as scmd_main
 
 HERE = Path(__file__).parent
 PROJECTS = HERE / "projects"
@@ -173,6 +175,26 @@ def scenario(
 # --- projects --------------------------------------------------------------
 
 
+def fixture_path(name: str) -> Path:
+    """Return the folder of the fixture ``name``."""
+    return PROJECTS / name
+
+
+def write_files(root: Path, files: Mapping[str, str | bytes]) -> None:
+    """Write ``{relative path: text or bytes}`` below ``root``.
+
+    A text is written as UTF-8 with the line ends given. Bytes are for a file
+    whose bytes matter, which is not committed.
+    """
+    for path, content in files.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(content, bytes):
+            target.write_bytes(content)
+        else:
+            target.write_text(content, encoding="utf-8", newline="")
+
+
 def copy_project(
     name: str,
     tmp_path: Path,
@@ -181,26 +203,39 @@ def copy_project(
 ) -> Path:
     """Copy the fixture ``name`` to ``tmp_path/dest`` and return the copy.
 
-    ``files`` (``{relative path: text or bytes}``) are written over the copy,
-    a text as UTF-8 with the line ends given: a scenario's small change to a
-    shared fixture. Bytes are for a file whose bytes matter, which is not
-    committed. Builds write only below ``tmp_path``.
+    ``files`` (``{relative path: text or bytes}``) are written over the copy: a
+    scenario's small change to a shared fixture. Builds write only below
+    ``tmp_path``.
     """
     root = tmp_path / dest
     shutil.copytree(
-        PROJECTS / name,
+        fixture_path(name),
         root,
         ignore=shutil.ignore_patterns("_build", "__pycache__"),
         symlinks=True,
     )
-    for path, content in (files or {}).items():
-        target = root / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if isinstance(content, bytes):
-            target.write_bytes(content)
-        else:
-            target.write_text(content, encoding="utf-8", newline="")
+    write_files(root, files or {})
     return root
+
+
+def tree_files(folder: Path, prefix: str = "files/") -> dict[str, str]:
+    """Return ``{prefix + relative path: text}`` of the files below ``folder``.
+
+    Paths have ``/`` and the text LF line ends: the pages a command wrote.
+    """
+    return {
+        prefix + path.relative_to(folder).as_posix(): path.read_bytes()
+        .decode("utf-8")
+        .replace("\r\n", "\n")
+        for path in sorted(folder.rglob("*"))
+        if path.is_file()
+    }
+
+
+def skip_unless_posix(reason: str) -> None:
+    """Skip the test on Windows, where ``reason`` cannot be set up."""
+    if sys.platform == "win32":
+        pytest.skip(f"POSIX only: {reason}")
 
 
 # --- normalization ---------------------------------------------------------
@@ -328,6 +363,34 @@ def sphinx_build(
         code,
         normalize(stdout.getvalue(), places),
         crash_report(normalize(stderr.getvalue(), places)),
+    )
+
+
+_TIME = re.compile(r"\d+\.\d\d s\.$", re.MULTILINE)
+
+
+def run_cli(
+    argv: Sequence[str], cwd: Path, places: Iterable[tuple[Path, str]] = ()
+) -> Run:
+    """Run ``scmd <argv>`` in process in the folder ``cwd``.
+
+    ``cwd`` becomes ``<cwd>`` in the output, after ``places`` (see
+    `normalize`). The run time of ``scmd apidoc``'s summary line becomes
+    ``<time>``.
+    """
+    stdout, stderr = io.StringIO(), io.StringIO()
+    previous = Path.cwd()
+    try:
+        os.chdir(cwd)
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = scmd_main(list(argv))
+    finally:
+        os.chdir(previous)
+    places = [*places, (cwd, "<cwd>")]
+    return Run(
+        code,
+        _TIME.sub("<time> s.", normalize(stdout.getvalue(), places)),
+        normalize(stderr.getvalue(), places),
     )
 
 

@@ -1,0 +1,6 @@
+Dupes
+=====
+
+.. toctree::
+
+   api/index

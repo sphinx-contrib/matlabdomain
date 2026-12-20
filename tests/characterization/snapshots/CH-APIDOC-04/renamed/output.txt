@@ -1,0 +1,5 @@
+global.rst
+index.rst
+nmpkg.rst
+z.b.rst
+z.rst
