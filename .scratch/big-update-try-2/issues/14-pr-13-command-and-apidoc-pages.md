@@ -52,3 +52,7 @@ Status: ready-for-agent
 **Notes:**
 
 - The tools start here. They can slip past 1.0.0 without blocking it (decision 7).
+
+## Comments
+
+- 2026-12-20: work is on the branch `1.0-pr-13-command-and-apidoc-pages`, stacked on `1.0-pr-12-external` (PR 12, #395, in its second round of the agent review). [lessons.md](../loop/lessons.md) gets the lessons of PR 12 and of the contract pass of PR 11.

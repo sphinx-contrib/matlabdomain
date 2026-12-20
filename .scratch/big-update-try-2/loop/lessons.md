@@ -76,3 +76,15 @@ PR 11 started before this round; its lessons come here.
 - A file that cannot be read is tested beside a valid file of the same name and another type: it keeps its path, and never makes the valid file's name ambiguous.
 - A warning that says what happens to a file ("documented without content", "left out of listings") is checked in each place the file reaches: a listing with and without `:undoc-members:`, and its own directive.
 - A sentence of the docs that says a kind has no part (no signature) is tried with that part written by hand; it is refused, or the docs say that only the inferred part is missing.
+
+## From PR 11 (#394), contract pass of the first round
+
+- A rule that says where a file can be called from (a private folder, a class folder) is tried in MATLAB with a real file, called from a function in the folder the rule names, not from the command window.
+
+## From PR 12 (#395)
+
+- A rule that reads an address of another project reads it as `objects.inv` holds it, never from the URL that a mapping joins to it; a table gives target URIs under each address prefix (`mat/name/`, `mat/ref/`) and one without a trailing `/`.
+- A lookup that does what a Sphinx extension does honours each setting that switches that extension off (`intersphinx_disabled_reftypes`): it leaves out items by their type, fallbacks included, and never narrows what a role accepts; a table names a type the role does not take, and checks that the same text links once the setting is gone.
+- Two rules of syntax that the guide gives apart (a prefix and quotes, `()` and quotes) are tried together, in each order.
+- A new step of a lookup cleans its text as the shared resolver does; its table runs each row with the name plain, with `()`, quoted, and both.
+- A number in a summary is computed by a command from the table it sums, and the command is kept beside it.

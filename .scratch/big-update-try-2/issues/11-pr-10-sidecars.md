@@ -4,7 +4,7 @@
 
 Blocked by: 06 (PR 5), 10 (PR 9). In the series it follows PR 9, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`sidecars`](../../../sphinxcontrib/matlab/sidecars.md).
 
@@ -77,3 +77,4 @@ Status: ready-for-agent
   - "The warning for a file that cannot be read had no location on `big-update` (CHF-22, ready)."
 - 2026-12-20: the review in a fresh session before the review was asked for found two faults, each fixed with a test that fails without it (7c3cd6a): a fragment link to a heading of a Markdown sidecar doc went to another sidecar doc of the page with a heading of the same name, and a project root linked into the Sphinx source folder got no exclude pattern. It also asked for a build after an edit of a sidecar doc, under `-n -W`, and for the tests of paths to run from the build's folder (lessons of PR 4 and PR 5); both are in `test_sidecars.py`.
 - 2026-12-20: the rewrite of `sidecars.md` measured no clear change on the open questions and one tenth worse on the sealed ones; the page grew with the facts that the review and the audit added (`rewrites/pr-10/sidecars/evaluation.md`). All six open questions were approved in the first round.
+- 2026-12-20: merged into `1.0-rc` as 27876e6: https://github.com/sphinx-contrib/matlabdomain/pull/393. Its agent review had nine findings over three rounds, all closed.
