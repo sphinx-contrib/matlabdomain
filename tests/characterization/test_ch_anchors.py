@@ -87,3 +87,30 @@ def test_ch_anchors_06_private_files_with_one_name(tmp_path, snapshot):
             "warnings.txt": result.warnings(),
         }
     )
+
+
+@scenario(
+    "CH-ANCHORS-08",
+    fixture="anchors-duplicate",
+    intent="one function described on two pages (mat.duplicate at the second, "
+    "naming the first), twice on one page and once more by hand (no warning, "
+    "no anchor), and a method Odd.m.m whose reference is that of the file "
+    "Odd.m.m",
+    defects=("CHF-18", "CHF-19"),
+)
+def test_ch_anchors_08_duplicates(tmp_path, snapshot):
+    """One function described more than once, and a method named like a file.
+
+    ``tools/scale.m`` twice on ``index``, once by hand there and once on
+    ``other``; the class ``Odd.m`` with the method ``m`` next to the file
+    ``Odd.m.m``, both documented.
+    """
+    source = copy_project("anchors-duplicate", tmp_path)
+    result = build(source, tmp_path, pages=("index", "other"))
+    snapshot(
+        {
+            **result.pages(),
+            "objects.inv.txt": result.inventory(),
+            "warnings.txt": result.warnings(),
+        }
+    )

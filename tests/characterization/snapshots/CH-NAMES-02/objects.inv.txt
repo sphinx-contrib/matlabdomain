@@ -1,0 +1,16 @@
+mat:attribute +nmpkg/+sub/SubCls.m.Size 1 mat/ref/%2Bnmpkg/%2Bsub/SubCls.m.Size.html nmpkg.sub.SubCls.Size
+mat:class +nmpkg/+sub/SubCls.m 1 mat/ref/%2Bnmpkg/%2Bsub/SubCls.m.html nmpkg.sub.SubCls
+mat:folder +nmpkg/+sub/ 0 mat/ref/%2Bnmpkg/%2Bsub/index.html nmpkg.sub
+mat:function +nmpkg/+sub/sub_fn.m 1 mat/ref/%2Bnmpkg/%2Bsub/sub_fn.m.html nmpkg.sub.sub_fn
+mat:function +nmpkg/top_fn.m 1 mat/ref/%2Bnmpkg/top_fn.m.html nmpkg.top_fn
+mat:function nmpkg.sub.written 1 mat/ref/nmpkg.sub.written.html -
+mat:method +nmpkg/+sub/SubCls.m.SubCls 1 mat/ref/%2Bnmpkg/%2Bsub/SubCls.m.SubCls.html nmpkg.sub.SubCls.SubCls
+mat:method +nmpkg/+sub/SubCls.m.run 1 mat/ref/%2Bnmpkg/%2Bsub/SubCls.m.run.html nmpkg.sub.SubCls.run
+mat:namespace +nmpkg 0 mat/ref/%2Bnmpkg.html nmpkg
+mat:staticmethod +nmpkg/+sub/SubCls.m.make 1 mat/ref/%2Bnmpkg/%2Bsub/SubCls.m.make.html nmpkg.sub.SubCls.make
+std:doc index -1 index.html Namespace names
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

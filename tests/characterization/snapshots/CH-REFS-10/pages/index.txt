@@ -1,0 +1,4 @@
+<document source="<src>/index.rst">
+    <section ids="refs-crash" names="refs-crash">
+        <title>
+            refs-crash

@@ -1,0 +1,92 @@
+<document source="<src>/index.rst">
+    <section ids="methods-and-local-functions" names="methods\ and\ local\ functions">
+        <title>
+            Methods and local functions
+        <index entries="('single',\ 'Counter\ (class\ in\ ./)',\ 'mat-Counter.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Counter.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Counter
+            <desc_content>
+                <paragraph>
+                    COUNTER A class whose methods have help in several places.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'after()\ (Counter\ method)',\ 'mat-Counter.m.after',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Counter.m.after">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            after
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            AFTER Help after the function line.
+                                <index entries="('single',\ 'before()\ (Counter\ method)',\ 'mat-Counter.m.before',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Counter.m.before">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            before
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                <index entries="('single',\ 'both()\ (Counter\ method)',\ 'mat-Counter.m.both',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Counter.m.both">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            both
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            BOTH Help after the function line.
+        <index entries="('single',\ 'Dial\ (class\ in\ @Dial/)',\ 'mat-@Dial/Dial.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@Dial/Dial.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Dial
+            <desc_content>
+                <paragraph>
+                    DIAL A class folder with a method file.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'turn()\ (Dial\ method)',\ 'mat-@Dial/Dial.m.turn',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@Dial/Dial.m.turn">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            turn
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            TURN Block before the function line of a method file.
+        <index entries="('single',\ 'tally()\ (function\ in\ ./)',\ 'mat-tally.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tally.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    tally
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    TALLY The main function’s help.
+        <index entries="('single',\ 'quiet()\ (function\ in\ ./)',\ 'mat-quiet.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-quiet.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    quiet
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
