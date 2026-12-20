@@ -2,13 +2,15 @@
 
 ## Purpose
 
-The page model of `scmd apidoc`: which **API pages** a **project** gets, what each one lists and what each is called. It takes a `ProjectIndex` and the options that shape the pages, and returns the pages as data: each with its name, the name of its template and the variables that template gets.
+The page model of `scmd apidoc`: which **API pages** a **project** gets, what each one lists and what each is called. It takes a `ProjectIndex` and the options that shape the pages, and returns the pages as data: each with its name, the name of its template and the variables that template gets. `apidoc.command` renders and writes them; `quickstart.command` takes only `ApidocOptions` and `GROUPS`.
+
+It promises that every listed file is on exactly one namespace or folder page, and every sidecar doc on exactly one, as an item or as a README; that no two pages have one name in any letter case; and that the same index, file types and options give an equal result.
 
 It hides the grouping by **namespace** or by folder, where a **class folder**, a **private folder** and a **sidecar doc** go, the split of a long page, and every order. It is pure: it reads no file, imports no Sphinx and no jinja2, and returns its warnings as data. It does not parse; a page is made from the index stage alone.
 
 ## Layer and imports
 
-Layer 15, in the package `apidoc`, whose `__init__.py` holds only its docstring. It is below `apidoc.command` (the contract "apidoc: the command over the page model").
+Layer 15, in the package `apidoc`, whose `__init__.py` holds only its docstring. It is below `apidoc.command` (the contract "apidoc: the command over the page model", which arrives with `apidoc.command` in PR 14).
 
 - Imports: `index`, `filetype`, `output_names`, `model`, `naming`; also only the standard library.
 - Imports no Sphinx, no docutils and no jinja2; the contract "The project model does not import Sphinx or docutils" lists it. It imports nothing of layers 9 to 13 and no other tool.
@@ -16,6 +18,25 @@ Layer 15, in the package `apidoc`, whose `__init__.py` holds only its docstring.
 - Calls at run time: nothing that is passed in. Of the `FileTypes` it reads `object_types()` and `object_type(name)`; it calls no file type.
 
 ## Public interface
+
+One function, `build_pages`, turns an index into a `PageModel`: the pages, sorted by name, and the warnings. Each `Page` names one of five templates and holds that template's variables. The options decide the grouping: a page for each **namespace** that has a listed file or a sidecar doc, the global namespace included (`group = "namespace"`, the default), or a page for each page folder that has one, the class folders left out (`group = "folder"`); a group with more items than `page_size` gets several pages, and a root page lists them all.
+
+For example, the project `util.m`, `+geo/Point.m`, `+geo/@Shape/Shape.m` with its method file `area.m`, `+geo/README.md` and `docs/guide.md`, with the sidecar suffix `.md`, gives these pages, in the order of the groups (`PageModel.pages` itself is sorted by name):
+
+| Page               | Template  | Title           | Lists                                                                          |
+| ------------------ | --------- | --------------- | ------------------------------------------------------------------------------ |
+| namespace grouping |           |                 |                                                                                |
+| `global`           | namespace | `Global`        | Functions: `util.m`; Sidecar docs: `docs/guide.md`                             |
+| `geo`              | namespace | `namespace geo` | Classes: `+geo/Point.m`, `+geo/@Shape/Shape.m`; Sidecar docs: `+geo/README.md` |
+| `index`            | root      | `API reference` | `global`, `geo`                                                                |
+| folder grouping    |           |                 |                                                                                |
+| `root`             | folder    | `folder ./`     | Functions: `util.m`                                                            |
+| `+geo/index`       | folder    | `folder +geo/`  | Classes: `+geo/Point.m`, `+geo/@Shape/Shape.m`; its README `+geo/README.md`    |
+| `docs/index`       | folder    | `folder docs/`  | Sidecar docs: `docs/guide.md`, on its page `guide-md`                          |
+| `docs/guide-md`    | sidecar   |                 | `docs/guide.md`                                                                |
+| `index`            | root      | `API reference` | `root`, `+geo/index`, `docs/index`                                             |
+
+The class folder `@Shape/` gets no page: its files go with the folder above. Its method file `area.m` is not listed; the entry of its class documents it, with `:members:`. The sections below give each rule.
 
 ### The options
 
@@ -85,7 +106,7 @@ def build_pages(
 ```
 
 - `Page`: one page. `name` is its Sphinx document name relative to the output folder, with `/` and without a suffix. `template` is one of the five template names. `context` holds the variables of that template, by name (below). It is a mapping because jinja2 takes one, and its keys are an interface to the templates a project brings.
-- `ListedFile`, `ListedSidecar`: one project file and one sidecar doc on a page. A template reads their fields by name. The field names are those `big-update`'s templates read, but for `object_type`, which was `kind` there: it holds the name of an **object type**, and the glossary keeps "kind" for folders.
+- `ListedFile`, `ListedSidecar`: one project file and one sidecar doc on a page. A template reads their fields by name. `object_type` holds the name of an **object type**; the glossary keeps "kind" for folders.
 - `build_pages`: the pages of the index, sorted by `name` (by code point), and the `mat.apidoc` warnings of the page model.
 
 ### Which files are listed
@@ -142,7 +163,7 @@ A `ListedSidecar` holds `naming.quote` of the text of the sidecar doc's referenc
 
 Both groupings end with one root page, from `ROOT_TEMPLATE`, named `options.tocfile`. It lists the pages of every group, ranged pages included, in the order of the groups. Pages of single files and of sidecar docs are not on it; the page that lists them links to them. It is made also when nothing is listed; then it lists nothing.
 
-Open (CHF-66): this flat list is what `big-update` writes, and the scenarios pin it. The maintainer decided on 2026-12-13 that the toctrees are nested: a namespace page lists its child namespaces, a folder page its subfolders, and the root page only the top ones. The issue holds a proposed pattern and four open points, and was to be settled before this PR; it is still `needs-triage`. So the page model keeps the flat list. The recommendation is the issue's proposed pattern: a page's parent is the nearest namespace or page folder above it that has a page, the root page lists Global (or the root folder) and every page without such a parent, the pages of one group stay together and the children are on its first page. It needs one more variable, `children`, on the namespace and the folder template, and changes the root page of CH-APIDOC-01, 02 and 05; it can come in PR 14 with the templates, or after 1.0.0, since no name or address changes with it.
+Open (CHF-66): the scenarios pin this flat list. The maintainer decided on 2026-12-13 that the toctrees are nested: a namespace page lists its child namespaces, a folder page its subfolders, and the root page only the top ones. The issue holds a proposed pattern and four open points, and was to be settled before this PR; it is still `needs-triage`. So the page model keeps the flat list. The recommendation is the issue's proposed pattern: a page's parent is the nearest namespace or page folder above it that has a page, the root page lists Global (or the root folder) and every page without such a parent, the pages of one group stay together and the children are on its first page. It needs one more variable, `children`, on the namespace and the folder template, and changes the root page of CH-APIDOC-01, 02 and 05; it can come in PR 14 with the templates, or after 1.0.0, since no name or address changes with it.
 
 ### What a template gets
 
@@ -172,7 +193,7 @@ Open (CHF-66): this flat list is what `big-update` writes, and the scenarios pin
 
 `ROOT_TEMPLATE` gets `docname` (the toc file), `title` (`API reference`), `pages` (the names of the listed pages) and `maxdepth`. `OBJECT_TEMPLATE` gets the fields of one `ListedFile` as variables, with `docname` the page's own name. `SIDECAR_TEMPLATE` gets `ref`, `name` and `docname`, the page's own name.
 
-A variable may be added; none is renamed or removed. `sidecar_section` is new against `big-update`, whose templates typed the title in.
+A variable may be added; none is renamed or removed.
 
 ## Invariants
 
@@ -206,15 +227,15 @@ Warnings, returned in `PageModel.warnings` in the order of this table. All have 
 | namespace grouping: namespaces whose names differ only by case, which `namespace_page_names` escapes; by the lower-case name | `mat.apidoc` | `the output names of <names> in the output folder are equal or differ only by case; conflicting characters are escaped as ~XX.`, with the MATLAB names sorted |
 | namespace grouping: listed files of one group with one title; by group, then by title                                        | `mat.apidoc` | `<title> is defined by several files in <where>: <references>; they are listed by path.`                                                                      |
 
-- A file without a classification is left out without a warning of this module: the index stage has reported it (`mat.parse_error`, `... it is left out of folder listings and API pages.`), and the command reports `index.warnings()` as they are. On `big-update` the command dropped that warning and gave a `mat.apidoc` one with the text `<reference> cannot be read (<strerror>); it is left out.`
+- A file without a classification is left out without a warning of this module: the index stage has reported it (`mat.parse_error`, `... it is left out of folder listings and API pages.`), and the command reports `index.warnings()` as they are.
 - `<names>` are `Collision.names`, joined with `, `, and `<name>` is the one name. `<folder>` is `Collision.folder` with `/` at its end, or `the output folder` at the top (`Collision.folder` is `""`).
 - A name equal to the folder's own page happens at the top: with `tocfile = "x.m"` and `separate`, the page of the file `x.m` would be the root page. Below the top, the own page is `index`, and the walk refuses a folder named like a `.rst` file, so no index gives one there.
 - `<where>` is `namespace <name>` or `Global`. `<references>` are the files' path references, sorted and joined with `, `.
 
-Three things differ from `big-update`:
+Three more points about the warnings:
 
-- A collision is reported in both groupings. There, namespace grouping with `matlab_apidoc_separate` escaped the names and said nothing; `output_names.md` gives every `Collision` to this warning. Namespaces whose names differ only by case get the same warning, as their folders do in folder grouping.
-- A file whose object type has no directive got `<reference>: no directive documents a <type>; it is left out.` Here every object type of a file has `mat:auto<name>`, and an object type without a `section` says that API pages do not list it, so there is no such warning.
+- A collision is reported in both groupings: `output_names.md` gives every `Collision` to this warning. Namespaces whose names differ only by case get the same warning, as their folders do in folder grouping.
+- No warning says that a file's object type has no directive: every object type of a file has `mat:auto<name>`, and an object type without a `section` says that API pages do not list it.
 - The warnings are returned, not logged, and `apidoc.command` gives them to `reporting` with the prefix `[scmd apidoc]`.
 
 ## Scenarios
