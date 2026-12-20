@@ -154,9 +154,11 @@ def _prepared(help: Help, tab_width: int) -> tuple[list[str], list[int | None]]:
 # Explicit markup: a directive, a comment, a target, a footnote, a
 # substitution. The content of a comment and of these directives is no reST.
 _EXPLICIT = re.compile(r"[ \t]*\.\.(?:[ \t]|$)")
-_DIRECTIVE = re.compile(r"[ \t]*\.\.[ \t]+(?P<name>[\w:.+-]+?)::")
+_DIRECTIVE = re.compile(r"[ \t]*\.\.[ \t]+(?:\|[^|]+\|[ \t]+)?(?P<name>[\w:.+-]+?)::")
 _NOT_COMMENT = re.compile(r"[ \t]*\.\.[ \t]+[_\[|]")
 _VERBATIM = frozenset({"code", "code-block", "sourcecode", "math", "raw", "csv-table"})
+# docutils' field marker, which starts the options of a directive.
+_FIELD_MARKER = re.compile(r"[ \t]*:(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?: +|$)")
 # The underline or overline of a section title, and the borders of tables.
 _ADORNMENT = re.compile(r"[ \t]*([!-/:-@\[-`{-~])\1+[ \t]*$")
 _GRID_TOP = re.compile(r"[ \t]*\+-[-+]*\+[ \t]*$")
@@ -181,7 +183,8 @@ def _verbatim_lines(lines: Sequence[str]) -> list[bool]:
 
     These are the lines of a block whose text is no reST or whose layout a
     longer text would break: a literal block, the content of a comment or of
-    a directive of `_VERBATIM`, a section title and a table.
+    a directive of `_VERBATIM`, the options of a directive, a section title
+    and a table.
     """
     verbatim = [False] * len(lines)
     _hide_blocks(lines, verbatim)
@@ -190,18 +193,24 @@ def _verbatim_lines(lines: Sequence[str]) -> list[bool]:
 
 
 def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
-    """Mark the literal blocks and the content of comments and directives.
+    """Mark the literal blocks, the hidden content and the options of directives.
 
     A literal block is the lines after a line that ends in ``::``, which is no
     explicit markup, and a blank line: the lines indented more than it. The
-    content of a comment or of a directive of `_VERBATIM` is the lines after
-    it indented more than it. Blank lines between them belong to them.
+    content of a comment or of a
+    directive of `_VERBATIM` is the lines after it indented more than it.
+    Blank lines between them belong to them. The options of any other
+    directive are its lines before the first blank line, from the first that
+    starts with a field marker.
     """
     opener: int | None = None  # the indentation of the line that opens
     needs_blank = blank = inside = False
+    options: int | None = None  # the indentation of a directive
+    in_options = False
     for index, line in enumerate(lines):
         if not line.strip():
             blank = opener is not None
+            options = None
             continue
         indent = len(line) - len(line.lstrip())
         if (
@@ -211,10 +220,16 @@ def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
         ):
             verbatim[index] = inside = True
             continue
-        opener, inside, blank = None, False, False
+        if options is not None and indent > options:
+            in_options = in_options or _FIELD_MARKER.match(line) is not None
+            verbatim[index] = in_options
+            continue
+        opener, inside, blank, options = None, False, False, None
         if _EXPLICIT.match(line):
             if _hides_content(line):
                 opener, needs_blank = indent, False
+            elif _DIRECTIVE.match(line):
+                options, in_options = indent, False
         elif line.rstrip().endswith("::"):
             opener, needs_blank = indent, True
 

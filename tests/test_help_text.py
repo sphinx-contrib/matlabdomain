@@ -431,6 +431,24 @@ def test_member_lists(text, context, expected):
         ("See https://example.com/my-scale and mailto:scale@x.org.", None),
         ("F. `the scale\nfunction`_ and ``scale\nscale``", None),
         ("The `page https://example.org/scale`_ here.", None),
+        (
+            "F.\n\n.. figure:: pic.png\n   :name: scale\n   :alt: scale\n\n"
+            "   The scale.",
+            [
+                "F.",
+                "",
+                ".. figure:: pic.png",
+                "   :name: scale",
+                "   :alt: scale",
+                "",
+                f"   The {SCALE}.",
+            ],
+        ),
+        ("F.\n\n.. |pic| image:: pic.png\n   :alt: scale\n   :name: scale", None),
+        (
+            "F.\n\n.. note:: x\n   Use scale.\n   :class: scale",
+            ["F.", "", ".. note:: x", f"   Use {SCALE}.", "   :class: scale"],
+        ),
         ("F.\n\nscale\n=====\n\n======\nscale\n======\n\nrun\n---", None),
         ("F.\n\nscale and run\n---", ["F.", "", f"{SCALE} and {RUN}", "---"]),
         (
@@ -497,6 +515,9 @@ def test_member_lists(text, context, expected):
         "url",
         "markup-over-two-lines",
         "url-in-markup",
+        "directive-options",
+        "substitution-options",
+        "options-after-content",
         "section-title",
         "short-underline",
         "grid-table",
