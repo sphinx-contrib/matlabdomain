@@ -131,7 +131,7 @@ The link is `` :mat:<role>:`<text> <<reference>>` ``:
 
 **Markup of the help text** is not searched, and stays as written:
 
-- inline markup, also where it goes on over the lines of a paragraph: text between backquotes (a literal, interpreted text or a role, a hyperlink reference), emphasis and strong emphasis (`*...*`, `**...**`) and a substitution reference (`|...|`). docutils puts no other markup inside them, so no link either;
+- inline markup, also where it goes on over the lines of a paragraph: text between backquotes (a literal, interpreted text or a role, a hyperlink reference), emphasis and strong emphasis (`*...*`, `**...**`) and a substitution reference (`|...|`), found as docutils finds them: an escaped backslash (`\\`) before the end-string ends them. docutils puts no other markup inside them, so no link either;
 - a line of explicit markup, one that starts with `..` (a directive, a comment, a target);
 - a field name at the start of a line (`:param scale:`), and an option at the start of a line (`--scale`, `-k`);
 - a URL (`scheme://...`, `mailto:...`).

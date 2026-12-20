@@ -337,13 +337,20 @@ _LINE_MARKUP = re.compile(
     re.MULTILINE,
 )
 
+# An escaped backslash, which docutils reads as a backslash that escapes
+# nothing: it ends inline markup, as any character but a space does, and
+# starts none. In the text searched for markup it is two letters, which do
+# the same, so the backslash before it escapes no end of markup.
+_ESCAPED_BACKSLASH = re.compile(r"\\\\")
+_IN_PLACE_OF_ESCAPED_BACKSLASH = "aa"
+
 _Ranges = list[tuple[int, int]]
 
 
 def _markup(lines: Sequence[str], verbatim: Sequence[bool]) -> list[_Ranges]:
     """Return, for each line, the parts of it that are markup of the help text."""
     shown = ["" if verbatim[i] else line for i, line in enumerate(lines)]
-    text = "\n".join(shown)
+    text = _ESCAPED_BACKSLASH.sub(_IN_PLACE_OF_ESCAPED_BACKSLASH, "\n".join(shown))
     spans = [
         match.span()
         for pattern in (_INLINE, _LINE_MARKUP)

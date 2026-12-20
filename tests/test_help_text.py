@@ -445,6 +445,10 @@ def test_member_lists(text, context, expected):
         ("The `page https://example.org/scale`_ here.", None),
         ("*Use scale here*. **scale x** |my scale| *scale\nscale*", None),
         (
+            r"*Use scale here\\* and scale, **scale\\** scale.",
+            [rf"*Use scale here\\* and {SCALE}, **scale\\** {SCALE}."],
+        ),
+        (
             "F.\n\nExample::\n\n> scale(2)\n> scale\n\nscale",
             ["F.", "", "Example::", "", "> scale(2)", "> scale", "", SCALE],
         ),
@@ -534,6 +538,7 @@ def test_member_lists(text, context, expected):
         "markup-over-two-lines",
         "url-in-markup",
         "emphasis-and-substitution",
+        "escaped-backslash-before-the-end",
         "quoted-literal-block",
         "directive-options",
         "substitution-options",
