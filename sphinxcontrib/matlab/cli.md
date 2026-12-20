@@ -2,9 +2,13 @@
 
 ## Purpose
 
-`scmd`, the one program of the package. It reads the command name and hands the rest of the command line to that command's `main`. It is the one place where the tools get their **file types**: it calls `file_type_list.file_types()` and passes the result to the commands that read a **project**.
+`scmd` is the one program of the package. It reads the command name, makes the **file types** if the command needs them, and hands the rest of the command line to that command's `main`. It is the one place where the tools get their file types: it calls `file_type_list.file_types()` and passes the result to the commands that read a **project**.
+
+It promises four things a reviewer can check. The command gets everything after its name unchanged, and the name `scmd <command>` for its usage and error lines (`sphinxcontrib-matlabdomain <command>` when the program was started under that name). A command that takes the file types gets the shipped ones, made once; if they cannot be made, `cli` prints the error line and returns 2 without calling the command. Otherwise the exit code of the command is the exit code of `scmd`. And `scmd` loads no page code: no domain and no documenter.
 
 It hides nothing else. Each command owns its options, its messages and its exit code.
+
+This PR ships `apidoc` alone. `quickstart` and `skills` arrive with later PRs, each as one more row of the table of commands.
 
 ## Layer and imports
 
@@ -18,6 +22,8 @@ Layer 17, beside `extension`. Neither imports the other.
 
 ## Public interface
 
+`main` is what the console scripts call. It parses the part of the command line up to and including the command name, looks the name up in the table of commands, and calls that command's `main`. It returns the command's exit code unchanged, except when the file types cannot be made (see Errors and warnings).
+
 ```python
 def main(argv: Sequence[str] | None = None) -> int: ...
 ```
@@ -28,24 +34,26 @@ Runs `scmd` with the arguments `argv`, by default those of the process, and retu
 scmd [-h] [-V] {apidoc,quickstart,skills} ...
 ```
 
-The table lists the three commands of 1.0. Each PR adds its own row: PR 14 has `apidoc` alone, so until `quickstart` and `skills` arrive the usage line and the `invalid choice` text name `apidoc` only, and `scmd quickstart` is an unknown command.
+That is the usage line of 1.0. Until `quickstart` and `skills` arrive, only `apidoc` is in the table, so in this PR the usage line reads `scmd [-h] [-V] {apidoc} ...`, the `invalid choice` text names `apidoc` only, and `scmd quickstart` is an unknown command. Each PR adds its own row.
 
-| Command      | Calls                                             | Line in `scmd -h`                   |
-| ------------ | ------------------------------------------------- | ----------------------------------- |
-| `apidoc`     | `apidoc.command.main(rest, file_types, prog)`     | `Generate API pages.`               |
-| `quickstart` | `quickstart.command.main(rest, file_types, prog)` | `Set up documentation.`             |
-| `skills`     | `skills.command.main(rest, prog)`                 | `List or install the agent skills.` |
+| Command      | Calls                                             | Line in `scmd -h`                   | In this PR |
+| ------------ | ------------------------------------------------- | ----------------------------------- | ---------- |
+| `apidoc`     | `apidoc.command.main(rest, file_types, prog)`     | `Generate API pages.`               | yes        |
+| `quickstart` | `quickstart.command.main(rest, file_types, prog)` | `Set up documentation.`             | no         |
+| `skills`     | `skills.command.main(rest, prog)`                 | `List or install the agent skills.` | no         |
 
-- The command name is required and is one of the three; no abbreviation of it or of an option is taken.
-- `rest` is everything after the command name, unchanged. `cli` parses only what comes before the name: argparse's `REMAINDER` cannot hold an option as its first argument, so `cli` cuts `argv` after the first argument that is no option, and the command's arguments never reach its parser. `cli` reads no option of a command: `scmd apidoc -h` and `scmd apidoc -V` are answered by the command.
+- The command name is required and is one of the commands in the table (in this PR, `apidoc`); no abbreviation of it or of an option is taken.
+- `rest` is everything after the command name, unchanged. `cli` reads no option of a command: `scmd apidoc -h` and `scmd apidoc -V` are answered by the command.
 - `prog` is the program's name, a space and the command name: `scmd apidoc`. The command uses it in its usage and error lines.
 - The program's name is `scmd`. It is `sphinxcontrib-matlabdomain` when `argv` is `None` and the process was started under that name.
 - `file_types` is `file_type_list.file_types()`, called once, and only for a command that takes it.
 - `-V` and `--version` come from `command.add_version_flag`: `scmd <version>`.
 
+How `cli` cuts the command line: argparse's `REMAINDER` cannot hold an option as its first argument, so `cli` does not use it. It cuts `argv` after the first argument that is no option. It parses the part up to and including that argument, which is the command name, and the command's arguments never reach its parser. Example: `scmd apidoc -c docs -n -- -h` parses `apidoc` and calls `apidoc.command.main(["-c", "docs", "-n", "--", "-h"], file_types, "scmd apidoc")`. An option that `scmd` does not know before the name, as in `scmd --nope apidoc`, is argparse's usage error `unrecognized arguments: --nope`, with exit code 2.
+
 ## Invariants
 
-- `cli` returns the command's exit code unchanged and prints nothing of its own but argparse's usage, help and error lines and the version line.
+- `cli` returns the command's exit code unchanged and prints nothing of its own but argparse's usage, help and error lines, the version line, and the error line of a `FileTypeError`.
 - `scmd skills` runs without the file types being made.
 - A test that wants other file types calls a command's `main` with its own `FileTypes`; `cli` has no way to change the list.
 - The module holds no command's option and no file type's name, keeps no state, and nothing here is recursive.
@@ -60,7 +68,7 @@ The table lists the three commands of 1.0. Each PR adds its own row: PR 14 has `
 | `-V`, `--version`                                             | stdout | `scmd <version>`                                                                                                        | 0         |
 | `file_type_list.file_types()` raises `filetype.FileTypeError` | stderr | `<prog>: error: <its text>`, through `command.fail`                                                                     | 2         |
 
-The first two texts are argparse's; Python releases differ in the quotes around the choices. The last row is caught only around that one call. The shipped list never raises it.
+The first two texts are argparse's; Python releases differ in the quotes around the choices. In this PR the choices are `apidoc` only. When the program was started as `sphinxcontrib-matlabdomain`, that name stands in place of `scmd` in the usage, error and version lines. An option before the command name that `scmd` does not know ends in argparse's `unrecognized arguments` error, with exit code 2. The last row is caught only around that one call, and the command is not called. The shipped list never raises it.
 
 `cli` gives no `mat.*` warning.
 
@@ -74,4 +82,4 @@ The first two texts are argparse's; Python releases differ in the quotes around 
 | CH-APIDOC-01 to 10 | `scmd apidoc` gets the shipped file types and the name `scmd apidoc`, which starts its error lines.                                                                                                                                      | As pinned here.                                                                                                                                                                                                                       |
 | CH-QSTART-01 to 06 | `scmd quickstart` gets the shipped file types.                                                                                                                                                                                           | As pinned here.                                                                                                                                                                                                                       |
 
-No scenario covers the name `sphinxcontrib-matlabdomain`, `scmd -h` or a `FileTypeError`. Unit tests cover them: `main` with `sys.argv` set, the help text with `NO_COLOR` set and `COLUMNS=80`, and `file_type_list.file_types` replaced by one that raises.
+No scenario covers the name `sphinxcontrib-matlabdomain`, `scmd -h` or a `FileTypeError`. Unit tests cover them: `main` with `sys.argv` set, the help text with `NO_COLOR` set and `COLUMNS=80`, and `file_types`, as `cli` imports it, replaced by one that raises.
