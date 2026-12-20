@@ -240,7 +240,67 @@ Under ``-n``, a role that finds nothing gives Sphinx's own warning, such as
 ``[ref.func]``; a role to a file that
 :confval:`matlab_src_include_patterns` and
 :confval:`matlab_src_exclude_patterns` leave out gives ``mat.not_found``
-and says so. Without ``-n`` such a role stays text without a warning.
+and says so. A role whose whole text matches a regular expression of
+:confval:`matlab_external_names`, such as ``:mat:class:`handle```, and a
+type in a field (``:type x: double``) give no warning. Without ``-n`` such
+a role stays text without a warning.
+
+.. _links-into-other-projects:
+
+Links into other projects
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With ``sphinx.ext.intersphinx`` among the extensions, a role that no
+object of the project describes is looked up in the inventories that
+``intersphinx_mapping`` names, by the same rules as in the project: by
+path reference, by MATLAB name, and a folder with or without its ``/``.
+An object of the project always wins, and a name that is ambiguous in the
+project is not looked up elsewhere.
+
+.. code-block:: python
+
+   extensions = ["sphinxcontrib.matlab", "sphinx.ext.intersphinx"]
+   intersphinx_mapping = {"lib": ("https://lib.example.org/", None)}
+
+.. code-block:: rst
+
+   :mat:func:`scale`, :mat:func:`util/scale.m`, :mat:folder:`util`
+   :mat:func:`lib:util/scale.m`
+   :external:mat:class:`geom.Circle`, :external+lib:mat:func:`scale`
+
+``lib:`` in front of the text looks in that inventory alone. The
+``:external:`` roles of intersphinx look in other projects only, never in
+this one, and ``:external+lib:`` in one. In another project there is no
+current folder, namespace or class: write the MATLAB name or the path
+reference from its root. A text with a leading dot, ``.area``, is not
+looked up there.
+
+=================================================  ===========================
+The role                                           The link shows
+=================================================  ===========================
+has its own text: ``:mat:func:`Scale <scale>```    ``Scale``
+names a file or a member: ``:mat:func:`scale```    the other project's name of
+                                                   it, ``scale``, without
+                                                   ``()``
+names a folder: ``:mat:folder:`lib:util/```        the text, ``util/``,
+                                                   without ``lib:``
+=================================================  ===========================
+
+A namespace that the other project does not describe, but whose only
+folder it does, is found by ``:mat:namespace:``. A name of several objects
+of another project warns ``mat.ambiguous`` with their path references, and
+a name that several inventories have lists them as ``<inventory>:<path
+reference>``, which a role can name. With
+:confval:`matlab_link_shadowed_files_to_chooser_pages`, a name of several
+files links to the chooser page of the other project instead, when its
+inventory has one: when that project was built with
+:confval:`matlab_stable_urls` on.
+
+The inventories of 0.x projects name their objects by MATLAB name, and
+roles find those names. ``:any:`` is left to intersphinx, which looks the
+text up as written: in a 1.0 inventory it finds a path reference, such as
+``util/scale.m``. Under ``-n`` a role that no inventory answers gives
+Sphinx's warning, and an ``:external:`` role the warning of intersphinx.
 
 Quoted references
 -----------------

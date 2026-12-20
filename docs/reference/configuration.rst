@@ -152,9 +152,11 @@ roles written by hand too.
 
    Regular expressions of names that the project does not document, such
    as MATLAB's own classes. Each entry must be a ``str`` that compiles.
-   This pre-release checks the value and does not use it yet: under ``-n``,
-   a role to ``handle``, and the ``Bases:`` line of a class derived from
-   it, warn that the reference target is not found.
+   Under ``-n``, a role whose whole text matches one of them, such as
+   ``:mat:class:`handle``` or the ``Bases:`` line of a class derived from
+   ``handle``, gives no warning when nothing describes it. A name that an
+   inventory of intersphinx has still links (see
+   :ref:`links-into-other-projects`).
 
    .. code-block:: python
 
