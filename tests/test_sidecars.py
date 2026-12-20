@@ -181,12 +181,37 @@ def page_of(text: str) -> str:
             [],
             id="two-top-headings",
         ),
+        pytest.param(
+            "a/empty.md",
+            "",
+            ["Page", ""],
+            ("empty.md", "id1"),
+            [
+                "src/a/empty.md:1: WARNING: [sphinxcontrib-matlabdomain] "
+                "a/empty.md has an empty first heading; its file name is its "
+                "title. [mat.sidecar]"
+            ],
+            id="empty-heading",
+        ),
+        pytest.param(
+            "a/empty.md",
+            "   :no-title:\n",
+            ["Page"],
+            ("empty.md", ""),
+            [],
+            id="empty-heading-no-title",
+        ),
     ],
 )
 def test_the_title_and_the_section(
     make_app, tmp_path, file, option, titles, described, warned
 ):
-    page = build(make_app, tmp_path, page_of(f".. mat:autosidecar:: {file}\n{option}"))
+    page = build(
+        make_app,
+        tmp_path,
+        page_of(f".. mat:autosidecar:: {file}\n{option}"),
+        files={"a/empty.md": "# \n\nBody.\n"},
+    )
     assert page.titles() == titles
     assert page.described() == [(file, *described)]
     assert page.lines() == warned

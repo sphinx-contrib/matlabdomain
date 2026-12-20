@@ -80,8 +80,8 @@ the pattern.
 
 The sidecar doc's headings become sections below the section the directive
 stands in, in reST and in Markdown alike, and its first heading is its
-title. One without a heading gets its file name as title, with a
-``mat.sidecar`` warning. ``:no-title:`` leaves the first heading out, so
+title. One without a heading, or whose first heading is empty, gets its
+file name as title, with a ``mat.sidecar`` warning. ``:no-title:`` leaves the first heading out, so
 the rest goes on in the current section, for a page that writes its own
 heading above the directive.
 

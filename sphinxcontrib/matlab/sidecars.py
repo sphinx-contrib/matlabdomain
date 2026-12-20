@@ -281,7 +281,19 @@ def _titled(
         state.document.note_implicit_target(section, section)
         return [section], name, section["ids"][0]
     section = cast(nodes.section, result[first])
-    title = clean_astext(cast(Element, section[0]))
+    title = clean_astext(cast(Element, section[0])).strip()
+    if not title:
+        title = name
+        if not no_title:
+            warn(
+                ProjectWarning(
+                    "sidecar",
+                    f"{reference} has an empty first heading; its file name is "
+                    "its title.",
+                    path,
+                    section.line or 1,
+                )
+            )
     if no_title:
         result[first : first + 1] = section.children[1:]
         return result, title, ""
