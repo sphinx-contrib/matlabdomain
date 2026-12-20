@@ -701,6 +701,20 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
         "(Helper, helper); mat/ref/geom/Circle.m.Area.html "
         "(geom/Circle.m.Area, geom/Circle.m.area)"
     )
+    # Only `helper`, a name of two objects, has a chooser item: the names of
+    # one object that share a chooser page with it or with each other do not.
+    area, helper = ("Area", "Helper") if folds else ("area", "helper")
+    assert inventory(out) == [
+        "a/helper.m mat:function 1 mat/ref/a/helper.m.html helper",
+        "b/helper.m mat:function 1 mat/ref/b/helper.m.html helper",
+        "c/Helper.m mat:function 1 mat/ref/c/Helper.m.html Helper",
+        "fork/casedemo.m mat:function 1 mat/ref/fork/casedemo.m.html casedemo",
+        "geom/Circle.m mat:class 1 mat/ref/geom/Circle.m.html -",
+        "geom/Circle.m.Area mat:attribute 1 mat/ref/geom/Circle.m.Area.html -",
+        f"geom/Circle.m.area mat:method 1 mat/ref/geom/Circle.m.{area}.html -",
+        "src/CaseDemo.m mat:function 1 mat/ref/src/CaseDemo.m.html CaseDemo",
+        f"helper mat:function -1 mat/name/{helper}.html -",
+    ]
     if not folds:
         # The address of CaseDemo is as it was before casedemo came.
         assert text(out, "mat/name/CaseDemo.html") == first
@@ -726,7 +740,6 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
     assert "mat/ref/geom/Circle.m.Area.html" in links
     assert '"geom/Circle.m.area": "geom/Circle.m.Area"' in text(out, "mat/refs.js")
     assert 'href="mat/name/Helper.html"' in text(out, "index.html")
-    assert "helper mat:function -1 mat/name/Helper.html -" in inventory(out)
     assert logged == [(VERBOSE, message)]
     # A clean build, in parallel where it can be, writes the same.
     clean = tmp_path / "clean"
