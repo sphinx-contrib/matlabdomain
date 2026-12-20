@@ -701,7 +701,7 @@ FOLDERS = [
     (".. mat:namespace:: geom", ["mat-+geom namespace geom"], "None geom"),
     # CHF-36: several folders describe nothing and change nothing.
     (".. mat:folder:: multi", ["- multi"], "None geom"),
-    (".. mat:folder:: @Box", ["- @Box"], "@Box/ None"),
+    (".. mat:folder:: @Box", ["- @Box"], "None geom"),
     (".. mat:folder:: nowhere", ["mat-nowhere/ folder nowhere/"], "nowhere/ None"),
     (
         '.. mat:folder:: "two  sp"',

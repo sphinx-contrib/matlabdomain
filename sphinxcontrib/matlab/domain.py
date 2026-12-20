@@ -1080,12 +1080,12 @@ class _FolderDirective(_FolderDescription):
         reference = found.reference
         if reference is None or found.ambiguous:
             raise ValueError(sig)
-        self._current = (reference, None)
         last = placement(reference).last
         if last is not None and last.kind is FolderKind.CLASS:
             message = f"{reference} is a class folder; document its class instead"
             _warn_at("directive", message, self._location())
             raise ValueError(sig)
+        self._current = (reference, None)
         record = of(self.env).index.folders.get(reference)
         namespace = None if record is None else record.namespace
         if namespace is not None and (

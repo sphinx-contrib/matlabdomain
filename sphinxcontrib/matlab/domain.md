@@ -139,7 +139,7 @@ So a member in its owner's content shows its key also when it has no MATLAB name
 
 | Directive                       | What it describes                                                                                                                                                                    | What it sets for the text after it               |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `mat:folder:: <folder>`         | a **folder object**. A **class folder** gives `mat.directive` and no object. Options `:synopsis:`, `:platform:`, `:deprecated:`, `:no-index:`.                                       | the current folder                               |
+| `mat:folder:: <folder>`         | a **folder object**. A **class folder** gives `mat.directive`, no object, and changes nothing. Options `:synopsis:`, `:platform:`, `:deprecated:`, `:no-index:`.                     | the current folder                               |
 | `mat:namespace:: <MATLAB name>` | the **namespace object**, with the reference `naming.namespace_reference(name)`. A name that `index.namespaces` does not have gives `mat.not_found` and no object. The same options. | the current namespace; none after a wrong name   |
 | `mat:currentfolder:: <folder>`  | nothing                                                                                                                                                                              | the current folder; `None` as argument clears it |
 

@@ -125,7 +125,8 @@ Folders and namespaces
    only folder of a namespace is shown as ``namespace <name>``. A name of
    several folders warns ``mat.ambiguous`` and describes nothing. A class
    folder, such as ``@Box``, warns ``mat.directive``: describe its class
-   instead.
+   instead. A ``mat:folder`` that warns this way describes nothing and does
+   not change the current folder.
 
 ``mat:namespace``
    Describes a namespace by its MATLAB name, such as ``geom`` for
