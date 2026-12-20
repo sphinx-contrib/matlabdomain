@@ -202,7 +202,7 @@ The last part of a text is, for a text that parses as a path reference, the memb
 | `Ambiguous`, also in `other`         | a link to the chooser page when the three conditions below hold; else text, with `mat.ambiguous` and `resolution.advice` |
 | `NotFound()`                         | `None`: Sphinx asks `missing-reference`, where `external` answers, and under `-n` warns `ref.<role>`                     |
 
-The title of a link is the target's shown name; for a folder object or namespace object it is followed by `: <synopsis>`, ` (deprecated)` and ` (<platform>)` where given. `resolve_any_xref` returns one result named `mat:<role of the target's type>`; for an ambiguous name it is the role of the first candidate's type.
+A title on the node, which a Markdown link of a sidecar doc gives (`sidecars`), is the title of the link, whatever it resolves to. Otherwise the title of a link is the target's shown name; for a folder object or namespace object it is followed by `: <synopsis>`, ` (deprecated)` and ` (<platform>)` where given. `resolve_any_xref` returns one result named `mat:<role of the target's type>`; for an ambiguous name it is the role of the first candidate's type.
 
 **The chooser page.** An ambiguous name links to it, without a warning, when all of these hold:
 

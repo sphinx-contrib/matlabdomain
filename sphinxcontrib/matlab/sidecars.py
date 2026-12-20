@@ -406,7 +406,8 @@ def _renderer_class(sidecar: Path) -> type:
         def _linked(self, token: Any, target: str, file: Path) -> bool:
             """Append the node of `embedded.link_node`; `False` when it has none.
 
-            ``target`` is a path from the folder of ``file``.
+            ``target`` is a path from the folder of ``file``. The link's class,
+            id and title go on the node, as MyST puts them on its own links.
             """
             explicit = token.info != "auto" and bool(token.children)
             line = token.map[0] if token.map else None
@@ -416,6 +417,9 @@ def _renderer_class(sidecar: Path) -> type:
             if made is None:
                 return False
             self.add_line_and_source_path(made, token)
+            self.copy_attributes(
+                token, made, ("class", "id", "reftitle"), aliases={"title": "reftitle"}
+            )
             self.current_node.append(made)
             if explicit:
                 inner = cast(Element, made.children[0])

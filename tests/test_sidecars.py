@@ -514,11 +514,14 @@ def test_a_sidecar_doc_is_utf_8(make_app, tmp_path, data, text, warned):
 
 
 def test_links_of_a_markdown_sidecar_doc(make_app, tmp_path):
+    # Each link has a class, an id and a title of its own, which it keeps as
+    # it does on a Markdown page (attrs_inline).
     files = {
         "a/links.md": (
-            "# Links\n\n[*the* title](titled.rst), [](titled.rst), [](f.m), "
-            "[data](data.csv), [](data.csv), [web](https://example.org), "
-            "[gone](gone.md)\n"
+            '# Links\n\n[*the* title](titled.rst "T1"){#l1 .c1}, [](titled.rst), '
+            '[](f.m "T3"){#l3 .c3}, [data](data.csv "T4"){#l4 .c4}, [](data.csv), '
+            '[web](https://example.org "T6"){#l6 .c6}, [gone](gone.md), '
+            '[jump](#links "T8"){#l8 .c8}\n'
         ),
         "a/data.csv": "1,2\n",
     }
@@ -526,21 +529,30 @@ def test_links_of_a_markdown_sidecar_doc(make_app, tmp_path):
         ".. mat:autosidecar:: a/titled.rst\n\n.. mat:autosidecar:: a/links.md\n\n"
         ".. mat:autofunction:: a/f.m\n"
     )
-    page = build(make_app, tmp_path, rst, files=files)
+    extra = "myst_heading_anchors = 2\nmyst_enable_extensions = ['attrs_inline']"
+    page = build(make_app, tmp_path, rst, files=files, extra=extra)
     paragraph = page.tree.ids["links"][1]
     shown = [
-        (child.tagname, child.astext(), child.get("refuri") or child.get("refid", ""))
+        (
+            child.tagname,
+            child.astext(),
+            child.get("refuri") or child.get("refid", ""),
+            child["ids"],
+            [name for name in child["classes"] if name.startswith("c")],
+            child.get("reftitle"),
+        )
         for child in paragraph.children
         if not isinstance(child, nodes.Text)
     ]
     assert shown == [
-        ("reference", "the title", "title"),
-        ("reference", "Title", "title"),
-        ("reference", "f", "mat-a/f.m"),
-        ("download_reference", "data", ""),
-        ("download_reference", "data.csv", ""),
-        ("reference", "web", "https://example.org"),
-        ("reference", "gone", "gone.md"),
+        ("reference", "the title", "title", ["l1"], ["c1"], "T1"),
+        ("reference", "Title", "title", [], [], None),
+        ("reference", "f", "mat-a/f.m", ["l3"], ["c3"], "T3"),
+        ("download_reference", "data", "", ["l4"], ["c4"], "T4"),
+        ("download_reference", "data.csv", "", [], [], None),
+        ("reference", "web", "https://example.org", ["l6"], ["c6"], "T6"),
+        ("reference", "gone", "gone.md", [], [], None),
+        ("reference", "jump", "links", ["l8"], ["c8"], "T8"),
     ]
     assert page.lines() == [
         "src/a/links.md:3: WARNING: 'myst' cross-reference target not found: "
