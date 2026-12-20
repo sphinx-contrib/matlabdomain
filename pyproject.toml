@@ -161,6 +161,13 @@ name = "File types do not import each other"
 type = "independence"
 
 [[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.apidoc"]
+exhaustive = true
+layers = ["command", "pages"]
+name = "apidoc: the command over the page model"
+type = "layers"
+
+[[tool.importlinter.contracts]]
 containers = ["sphinxcontrib.matlab.filetypes.m"]
 exhaustive = true
 layers = ["file_type", "parser"]

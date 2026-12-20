@@ -132,8 +132,8 @@ The contract is `[tool.importlinter]` in `pyproject.toml`. It is not copied here
 **What waits.** What the contract in `pyproject.toml` gains as the modules arrive, as of foundation commit 10. A PR moves its lines into `pyproject.toml` and removes them here; the subsection goes when nothing waits.
 
 - The "project model" contract's `source_modules` gains each of its modules with that module: `api_check.rules`, `quickstart.detect`, `quickstart.report`.
-- The commands contract, which arrived with `command` (PR 13), gains `cli`, `quickstart` and `skills` in `source_modules`, and `api_check.builder` in `forbidden_modules`, each with its module.
-- With `apidoc.command` (PR 14), `api_check.builder` (PR 16) and `quickstart.command` (PR 19), the order inside each package.
+- The commands contract, which arrived with `command` (PR 13) and gained `cli` (PR 14), gains `quickstart` and `skills` in `source_modules`, and `api_check.builder` in `forbidden_modules`, each with its module.
+- With `api_check.builder` (PR 16) and `quickstart.command` (PR 19), the order inside each package.
 - With `quickstart.write` (PR 18), the `subprocess` contract gains `ignored_imports`.
 
 ```toml
@@ -146,14 +146,6 @@ containers = ["sphinxcontrib.matlab.api_check"]
 exhaustive = true
 layers = ["builder", "rules"]
 name = "api_check: the builder over the rules"
-type = "layers"
-
-# PR 14
-[[tool.importlinter.contracts]]
-containers = ["sphinxcontrib.matlab.apidoc"]
-exhaustive = true
-layers = ["command", "pages"]
-name = "apidoc: the command over the page model"
 type = "layers"
 
 # PR 19
