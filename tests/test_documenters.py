@@ -702,6 +702,8 @@ class Members(MatDocumenter):
         ({}, {"members": "+b"}, None, False, {"members": ["b"]}),
         ({"members": True}, {"members": "+b"}, None, False, {"members": ["b"]}),
         ({}, {"exclude-members": None}, None, False, {"exclude-members": EMPTY}),
+        # A + on an option without names is read as written.
+        ({}, {"undoc-members": "+"}, None, False, {"undoc-members": True}),
         (
             {},
             {"member-order": "groupwise", "undoc-members": None},
