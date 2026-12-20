@@ -55,6 +55,7 @@ _DOMAIN = "mat"
 _TYPE_PREFIX = f"{_DOMAIN}:"
 _SAME = "-"  # the shown name of an item whose shown name is its name
 _HINT_FOLDERS = "use a path reference for one folder"
+_ALL_DISABLED = frozenset({"*", f"{_DOMAIN}:*"})
 
 
 @dataclass(frozen=True)
@@ -293,14 +294,38 @@ def _advice(ambiguous: Ambiguous) -> str:
     return message
 
 
+def _enabled(
+    accepts: frozenset[ObjectType] | None,
+    object_types: tuple[ObjectType, ...],
+    disabled: frozenset[str],
+) -> frozenset[ObjectType] | None:
+    """Leave out what ``intersphinx_disabled_reftypes`` names, as intersphinx does.
+
+    ``*`` and ``mat:*`` leave nothing, ``mat:<object type>`` that object type.
+    `None`, which accepts any object type, stays `None` when none is named.
+    """
+    if not disabled.isdisjoint(_ALL_DISABLED):
+        return frozenset()
+    if all(f"{_TYPE_PREFIX}{each.name}" not in disabled for each in object_types):
+        return accepts
+    kept = object_types if accepts is None else accepts
+    return frozenset(e for e in kept if f"{_TYPE_PREFIX}{e.name}" not in disabled)
+
+
 def _resolved(
     env: BuildEnvironment,
     tables: _Tables,
     node: pending_xref,
     contnode: TextElement,
     inventory: str | None,
+    *,
+    implicit: bool,
 ) -> Element | None:
-    """Look a node up in the inventories; the node it becomes, or `None`."""
+    """Look a node up in the inventories; the node it becomes, or `None`.
+
+    An implicit lookup, a plain role without ``<inventory>:``, keeps the
+    opt-out of ``intersphinx_disabled_reftypes``.
+    """
     lookup = domain.lookup_of(env, node)
     text, role = lookup.text, str(node["reftype"])
     held = InventoryAdapter(env).named_inventory
@@ -316,7 +341,11 @@ def _resolved(
     if _leading_dot(text):
         return None
     inventories = tables.of(env, names)
-    accepts = role_accepts(role, _this_project(env).object_types)
+    object_types = _this_project(env).object_types
+    accepts = role_accepts(role, object_types)
+    if implicit and prefix is None:
+        disabled = getattr(env.config, "intersphinx_disabled_reftypes", ())
+        accepts = _enabled(accepts, object_types, frozenset(disabled))
     context = Context(role=role, accepts=accepts)
     results: list[tuple[_Inventory, Ambiguous | Found]] = []
     for searched in inventories:
@@ -391,7 +420,7 @@ def resolvers() -> Resolvers:
     ) -> Element | None:
         if node.get("refdomain") != _DOMAIN or "intersphinx" in node:
             return None
-        return _resolved(env, tables, node, contnode, None)
+        return _resolved(env, tables, node, contnode, None, implicit=True)
 
     def keep_quiet(
         app: Sphinx,  # noqa: ARG001 - the event's signature
@@ -418,7 +447,10 @@ def resolvers() -> Resolvers:
                     continue
                 contnode = node[0].deepcopy()
                 assert isinstance(contnode, TextElement)
-                made = _resolved(self.env, tables, node, contnode, node["inventory"])
+                inventory = node["inventory"]
+                made = _resolved(
+                    self.env, tables, node, contnode, inventory, implicit=False
+                )
                 if made is not None:
                     node.replace_self(made)
 

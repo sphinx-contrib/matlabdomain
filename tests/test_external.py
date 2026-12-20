@@ -559,6 +559,30 @@ def test_a_prefix_names_one_inventory_and_is_not_shown(built):
     )
 
 
+@pytest.mark.parametrize(
+    ("disabled", "text", "linked"),
+    [
+        pytest.param([], "scale", True, id="none"),
+        pytest.param(["*"], "scale", False, id="all"),
+        pytest.param(["mat:*"], "scale", False, id="the-domain"),
+        pytest.param(["mat:function"], "scale", False, id="the-object-type"),
+        pytest.param(["mat:class"], "scale", True, id="another-object-type"),
+        pytest.param(["py:*", "std:doc"], "scale", True, id="another-domain"),
+        # As in intersphinx, a text that names its inventory is no implicit link.
+        pytest.param(["*"], "lib:util/scale.m", True, id="prefix"),
+    ],
+)
+def test_a_plain_role_keeps_the_opt_out_of_intersphinx(built, disabled, text, linked):
+    lookups = built(lib=inventory(LIB))
+    lookups.env.config.intersphinx_disabled_reftypes = disabled
+    try:
+        made = [lookups.missing(role, text) for role in ("func", "obj")]
+    finally:
+        lookups.env.config.intersphinx_disabled_reftypes = []
+    assert [isinstance(each, nodes.reference) for each in made] == [linked, linked]
+    assert lookups.warnings() == []
+
+
 def test_a_text_before_a_colon_that_is_no_inventory_is_looked_up_whole(built):
     lookups = built(lib=inventory(LIB))
     assert lookups.missing("func", "other:util/scale.m") is None
@@ -739,12 +763,14 @@ Page
 """
 
 
-def build_with_inventory(make_app: Any, source: Path, parallel: int = 0) -> Any:
+def build_with_inventory(
+    make_app: Any, source: Path, parallel: int = 0, extra: str = ""
+) -> Any:
     source.mkdir(parents=True)
     write_inventory(source / "lib.inv", LIB)
     files = {
         "conf.py": CONF.format(
-            extra=f"intersphinx_mapping = {{'lib': ({SITE!r}, 'lib.inv')}}"
+            extra=f"intersphinx_mapping = {{'lib': ({SITE!r}, 'lib.inv')}}\n{extra}"
         ),
         "index.rst": PAGE,
         "src/local.m": "function local\n% LOCAL A function.\nend\n",
@@ -766,17 +792,20 @@ def links_of(app: Any) -> list[tuple[str, str]]:
     )
 
 
-def test_a_build_links_by_role_and_external_role(make_app, tmp_path):
-    app = build_with_inventory(make_app, tmp_path / "docs")
-    found = links_of(app)
-    scale = SITE + "mat/ref/util/scale.m.html"
-    assert [address for address, _ in found] == [
-        scale,
-        scale,
-        scale,
-        scale,
-        SITE + "mat/ref/%2Bgeom/Circle.m.html",
-    ]
+SCALE = SITE + "mat/ref/util/scale.m.html"
+
+
+@pytest.mark.parametrize(
+    ("extra", "linked"),
+    [
+        pytest.param("", [SCALE] * 4 + [SITE + "mat/ref/%2Bgeom/Circle.m.html"]),
+        # Only the plain roles without lib: keep the opt-out of intersphinx.
+        pytest.param("intersphinx_disabled_reftypes = ['*']", [SCALE] * 3, id="off"),
+    ],
+)
+def test_a_build_links_by_role_and_external_role(make_app, tmp_path, extra, linked):
+    app = build_with_inventory(make_app, tmp_path / "docs", extra=extra)
+    assert [address for address, _ in links_of(app)] == linked
     warnings = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue())
     assert "external mat:func reference target not found: local" in warnings
     assert "'helper' matches several objects" in warnings

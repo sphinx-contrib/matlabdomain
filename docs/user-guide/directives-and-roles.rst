@@ -268,7 +268,7 @@ project is not looked up elsewhere.
    :mat:func:`lib:util/scale.m`
    :external:mat:class:`geom.Circle`, :external+lib:mat:func:`scale`
 
-In another project a lookup differs from one in this project in three ways:
+In another project a lookup differs from one in this project in four ways:
 
 * There is no current folder, namespace or class: write the MATLAB name or
   the path reference from the other project's root. A text with a leading
@@ -278,6 +278,10 @@ In another project a lookup differs from one in this project in three ways:
 * ``lib:`` in front of the text looks in that inventory alone. The
   ``:external:`` roles of intersphinx look in other projects only, never in
   this one, and ``:external+lib:`` in one.
+* ``intersphinx_disabled_reftypes`` holds as in intersphinx: with ``["*"]``,
+  ``["mat:*"]`` or an object type such as ``["mat:function"]``, a role
+  without ``lib:`` does not look in the inventories for what it leaves out,
+  and ``lib:`` and the ``:external:`` roles still do.
 
 What the link shows:
 

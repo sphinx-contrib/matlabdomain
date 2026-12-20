@@ -14,7 +14,7 @@ Layer 13.
 
 - Imports: `domain`, `resolution`, `output_names`, `reporting`, `model`, `naming`; also `sphinx.ext.intersphinx`.
 - Of intersphinx it uses `InventoryAdapter(env).named_inventory`: each inventory by the name it has in `intersphinx_mapping`. Of that setting, as intersphinx leaves it, `(name, (target URI, locations))`, it reads the target URI. Of Sphinx it uses `SphinxPostTransform` and `pending_xref`.
-- It reads `matlab_external_names` and `matlab_link_shadowed_files_to_chooser_pages` from `env.config`, which `config` has checked. It calls no function of `config` and does not import it.
+- It reads `matlab_external_names` and `matlab_link_shadowed_files_to_chooser_pages` from `env.config`, which `config` has checked. It calls no function of `config` and does not import it. Of intersphinx's settings it reads `intersphinx_mapping` and `intersphinx_disabled_reftypes`.
 - Called by: `extension.setup_with`, which calls `resolvers()` once, connects `resolve_missing` to `missing-reference` with priority 400, before intersphinx's own callback (500), connects `keep_quiet` to the same event with priority 900, after it, and adds `role_resolver` as a post-transform.
 - Calls at run time what it does not import: the object types, the reference syntax and the MATLAB version of this project, through `domain.of(env)`; the lookup of a node, through `domain.lookup_of`.
 
@@ -104,9 +104,10 @@ The namespace name of a folder follows MATLAB's rules, as it does in the project
 
 1. **What is asked.** `domain.lookup_of(env, node)` gives the text and the role. Of its context only the role is used: a lookup in another project has no **current folder**, no current namespace and no current class. A text in the suffix form (`.area`), also after the prefix of step 2 (`lib:.area`), is not looked up at all.
 2. **Which inventories.** The one that an `:external+lib:` role names. Otherwise, when the text before the first `:` of the text is the name of an inventory, that inventory, with the rest as the text (`lib:util/scale.m`). Otherwise every inventory, in the order of their names.
-3. **In each of them,** `resolution.resolve(table, text, Context(role=role, accepts=accepts))`, with `accepts` as `resolution.role_accepts(role, object types)`. `NotFound.other` is ignored: a role finds an object of its own object types only, and `:mat:obj:` finds any. A row without an object type is found by `:mat:obj:` only.
-4. **A namespace without a namespace object.** When the role accepts `model.NAMESPACE` and step 3 found nothing in any inventory, the rows of `table.named(text)` that are folders and not private are taken, over all searched inventories. Exactly one links; none or several is not found (CH-REFS-07).
-5. **The outcome,** by the next table. The candidates are every `Found` and every candidate of an `Ambiguous`, over all searched inventories. Two candidates with one address count once, so two inventories of one site do not make a name ambiguous.
+3. **The opt-out of intersphinx.** For `resolve_missing`, when no prefix of step 2 names an inventory, `intersphinx_disabled_reftypes` holds as intersphinx holds it for an implicit link: `*` or `mat:*` leaves the role nothing to accept, so the outcome is `None`, and `mat:<object type>` leaves that object type out of what the role accepts, also for `:mat:obj:`. A prefix and the `:external:` roles name their inventories, and the setting does not hold for them, as in intersphinx.
+4. **In each of them,** `resolution.resolve(table, text, Context(role=role, accepts=accepts))`, with `accepts` as `resolution.role_accepts(role, object types)`, less what step 3 left out. `NotFound.other` is ignored: a role finds an object of its own object types only, and `:mat:obj:` finds any. A row without an object type is found by `:mat:obj:` only.
+5. **A namespace without a namespace object.** When the role accepts `model.NAMESPACE` and step 4 found nothing in any inventory, the rows of `table.named(text)` that are folders and not private are taken, over all searched inventories. Exactly one links; none or several is not found (CH-REFS-07).
+6. **The outcome,** by the next table. The candidates are every `Found` and every candidate of an `Ambiguous`, over all searched inventories. Two candidates with one address count once, so two inventories of one site do not make a name ambiguous.
 
 | The candidates                                                                                                                                                                                     | Outcome                                                                                                                           |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -136,7 +137,7 @@ The classes of the second row are those of a local link of the same role (CHF-14
 
 ## Invariants
 
-- A text finds in an inventory what `resolution.resolve` finds on that inventory's table with the role's object types; the module has no lookup order of its own beyond step 4.
+- A text finds in an inventory what `resolution.resolve` finds on that inventory's table with the role's object types; the module has no lookup order of its own beyond step 5.
 - A reference that a described object of this project answers never reaches this module, and an `:external:` role never finds a local object.
 - A link goes to an address that the inventory holds. The module makes no address; of `output_names` it uses `is_name_address` alone.
 - A reference that is ambiguous in another project is linked or warned about, never silent, unless the lookup is quiet (E2E-F8, ready).
