@@ -56,9 +56,10 @@ SUMMARY_RE = re.compile(
 STATUS_WORDS = {"closed": "closed", "open": "still open", "disputed": "disputed"}
 
 # Hours after which a label that waits for the reviewer is reported, and after
-# which a claim of the author's side is offered again.
+# which a claim of the author's side is offered again. A step that brings a
+# head up to date is short; a claim on it holds only as long as its head.
 STALE_HOURS = {REQUESTED: 2, RUNNING: 8}
-CLAIM_HOURS = {"start": 24}
+CLAIM_HOURS = {"start": 24, "merge-base": 2, "retarget": 2}
 DEFAULT_CLAIM_HOURS = 6
 
 PULL_QUERY = """
@@ -401,7 +402,7 @@ def pull_step(pull: Pull, behind: int, base_merged: bool, now: dt.datetime) -> d
             return entry | {"do": "answer", "round": rnd, "threads": threads}
         return entry | {"do": "request", "round": rnd}
     if label == CLEAN:
-        return entry | {"do": "close"}
+        return entry | {"do": "close", "round": pull.last_round()[0]}
     if label in STALE_HOURS:
         age = hours_since(pull.labeled.get(label, now.isoformat()), now)
         if age > STALE_HOURS[label]:
@@ -412,14 +413,18 @@ def pull_step(pull: Pull, behind: int, base_merged: bool, now: dt.datetime) -> d
 
 
 def _unlabeled_step(pull: Pull, behind: int, base_merged: bool) -> dict[str, str]:
+    """Return the step of a PR without a label of the loop. The steps that
+    bring a head up to date name the head: once it is pushed, a base that has
+    moved again is a new step, while a base that moves during the work is not.
+    """
     if pull.label == MAINTAINER:
         return {"wait": "maintainer, to decide"}
     if pull.draft:
         return {"wait": "author, building"}
     if base_merged:
-        return {"do": "retarget", "to": SERIES_BASE}
+        return {"do": "retarget", "to": SERIES_BASE, "head": pull.sha}
     if behind:
-        return {"do": "merge-base"}
+        return {"do": "merge-base", "head": pull.sha}
     return {"wait": "maintainer, to merge"}
 
 
@@ -450,7 +455,9 @@ def start_step(
 def claim_key(step: dict[str, Any]) -> str:
     """Name a step, so that a second session does not take it too."""
     return ":".join(
-        str(step[part]) for part in ("do", "pr", "ticket", "round") if part in step
+        str(step[part])
+        for part in ("do", "pr", "ticket", "round", "head")
+        if part in step
     )
 
 
@@ -463,6 +470,14 @@ def unclaimed(steps: list[dict], claims: dict[str, float], now: float) -> list[d
         if "do" in step and not held:
             free.append(step)
     return free
+
+
+def fresh_claims(claims: dict[str, float], now: float) -> dict[str, float]:
+    """Drop the claims older than the longest claim: a key that names a head
+    never comes back, so they would only pile up.
+    """
+    longest = max([*CLAIM_HOURS.values(), DEFAULT_CLAIM_HOURS]) * 3600
+    return {key: then for key, then in claims.items() if now - then < longest}
 
 
 def settled_label(pull: Pull, rnd: int) -> tuple[str, str]:
@@ -659,6 +674,7 @@ def read_state(config: Config) -> dict[str, dict[str, float]]:
 
 def write_state(config: Config, state: dict[str, dict[str, float]]) -> None:
     """Write what this system remembers."""
+    state["claims"] = fresh_claims(state["claims"], time.time())
     path = config.work_dir / "state.json"
     path.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
