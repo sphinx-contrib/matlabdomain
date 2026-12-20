@@ -210,7 +210,7 @@ The title of a link is the target's shown name; for a folder object or namespace
 2. The build writes stable addresses: `writes_stable_addresses(builder)`.
 3. The name has a chooser page that lists every candidate: `name_objects(records)` has two or more objects for it, the candidates among them.
 
-The address is `output_names.address_uri(output_names.name_addresses(names, suffix=builder.out_suffix)[name], link_suffix=builder.link_suffix)`, relative to the page, with `names` the keys of `name_objects(records)`: the whole set, which `html_output` passes too.
+The address is `output_names.address_uri(output_names.name_addresses(names, suffix=builder.out_suffix)[name], link_suffix=builder.link_suffix)`, relative to the page, with `names` the keys of `name_objects(records)`: the whole set, which `html_output` passes too. The link's title is the MATLAB name (CH-ANCHORS-04).
 
 - When 1 holds and 2 does not (a LaTeX or `singlehtml` build), the text stays text without a warning.
 - When 1 and 2 hold and 3 does not, the role warns `mat.ambiguous` (E2E-F1, ready).

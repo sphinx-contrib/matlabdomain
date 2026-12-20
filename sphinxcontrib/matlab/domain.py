@@ -1460,6 +1460,7 @@ class _MatlabDomain(Domain):
                 "",
                 internal=True,
                 refuri=relative_uri(builder.get_target_uri(fromdocname), uri),
+                reftitle=name,
             )
             reference += contnode
             return reference

@@ -994,9 +994,9 @@ def test_a_shared_name_links_to_its_chooser_page(
         "SRC/index.rst:15: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several "
         "objects: c/g.m, c/private/g.m; use a path reference [mat.ambiguous]",
     ]
-    assert items(app) == [f"f() -> {uri} | ", f"f -> {uri} | ", "g() -> -"]
+    assert items(app) == [f"f() -> {uri} | f", f"f -> {uri} | f", "g() -> -"]
     up = "../../" if builder == "dirhtml" else "../"
-    assert items(app, "sub/page") == [f"f() -> {up}{uri} | "]
+    assert items(app, "sub/page") == [f"f() -> {up}{uri} | f"]
 
 
 def test_a_build_without_chooser_pages_keeps_a_shared_name_as_text(make_app, tmp_path):

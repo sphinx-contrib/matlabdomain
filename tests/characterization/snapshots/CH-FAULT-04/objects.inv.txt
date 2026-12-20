@@ -1,0 +1,13 @@
+mat:function ft_bom8.m 1 mat/ref/ft_bom8.m.html ft_bom8
+mat:function ft_bombad.m 1 mat/ref/ft_bombad.m.html ft_bombad
+mat:function ft_latin1.m 1 mat/ref/ft_latin1.m.html ft_latin1
+mat:function ft_mixed.m 1 mat/ref/ft_mixed.m.html ft_mixed
+mat:function ft_ok.m 1 mat/ref/ft_ok.m.html ft_ok
+mat:function ft_utf16be.m 1 mat/ref/ft_utf16be.m.html ft_utf16be
+mat:function ft_utf16le.m 1 mat/ref/ft_utf16le.m.html ft_utf16le
+std:doc index -1 index.html Fault files
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page
