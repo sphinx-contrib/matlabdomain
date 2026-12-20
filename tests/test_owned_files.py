@@ -14,11 +14,13 @@ from pathlib import Path
 
 import pytest
 
+from sphinxcontrib.matlab import owned_files
 from sphinxcontrib.matlab.owned_files import (
     API_PAGE_MARKER,
     CaseRenames,
     Marker,
     Outcome,
+    folds_case,
     is_link,
     is_owned,
     remove_empty_folders,
@@ -298,18 +300,70 @@ RENAMES = [
 ]
 
 
-@pytest.mark.parametrize("dry_run", [False, True], ids=["rename", "dry-run"])
+def fold_like_linux(monkeypatch) -> None:
+    """Make the temporary folder act as a Linux folder that folds case does.
+
+    Two spellings of a name that exists are one file, and a rename from one to
+    the other is taken as done and changes nothing, as on ext4 or tmpfs with
+    ``casefold``.
+    """
+    rename = os.rename
+
+    def same_file(first: Path, second: Path) -> bool:
+        return (
+            first.parent == second.parent
+            and os.path.lexists(first)
+            and first.name.casefold() == second.name.casefold()
+        )
+
+    def case_only(source, target) -> None:
+        source, target = Path(source), Path(target)
+        same = source.parent == target.parent and (
+            source.name.casefold() == target.name.casefold()
+        )
+        # Without a branch: after the fix, no case-only rename reaches it.
+        (rename if not same else lambda *_: None)(source, target)
+
+    monkeypatch.setattr(owned_files, "_same_file", same_file)
+    monkeypatch.setattr(os, "rename", case_only)
+
+
+# The file system: the real one, or a Linux folder that folds case, which a
+# real rename shows on any system.
+@pytest.mark.parametrize("run", ["rename", "dry-run", "rename-on-linux-casefold"])
 @pytest.mark.parametrize(("files", "paths", "options", "result", "after"), RENAMES)
 def test_a_name_gets_the_case_of_its_path(
-    tmp_path, files, paths, options, result, after, dry_run
+    tmp_path, files, paths, options, result, after, run
 ):
     make(tmp_path, files)
     before = tree(tmp_path)
-    renames = rename_case(tmp_path, paths, **options, dry_run=dry_run)
+    simulated = run == "rename-on-linux-casefold"
+    folds = IGNORES_CASE or simulated
+    dry_run = run == "dry-run"
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        if simulated:
+            fold_like_linux(monkeypatch)
+        renames = rename_case(tmp_path, paths, **options, dry_run=dry_run)
     # Where case is kept apart, two names are never one file.
-    expected = CaseRenames(*result) if IGNORES_CASE else CaseRenames()
+    expected = CaseRenames(*result) if folds else CaseRenames()
     assert renames == expected
-    assert tree(tmp_path) == (after if IGNORES_CASE and not dry_run else before)
+    assert tree(tmp_path) == (after if folds and not dry_run else before)
+
+
+def test_a_rename_that_fails_halfway_keeps_the_old_name(tmp_path, monkeypatch):
+    make(tmp_path, {"Foo.rst": b"x"})
+    fold_like_linux(monkeypatch)
+    rename = os.rename
+
+    def second_step_fails(source, target) -> None:
+        if Path(target).name == "foo.rst":
+            raise OSError(13, "Access is denied")
+        rename(source, target)
+
+    monkeypatch.setattr(os, "rename", second_step_fails)
+    renames = rename_case(tmp_path, ["foo.rst"])
+    assert renames == CaseRenames(failed=(("foo.rst", "Access is denied"),))
+    assert tree(tmp_path) == {"Foo.rst": b"x"}
 
 
 @pytest.mark.parametrize(
@@ -365,6 +419,88 @@ def test_a_rename_that_fails_is_in_failed(tmp_path):
     failed = ["a/foo.rst"] if IGNORES_CASE else []
     assert [path for path, _ in renames.failed] == failed
     assert tree(tmp_path) == {"a/": b"", "a/Foo.rst": b"x"}
+
+
+# --- Whether a folder folds case ---------------------------------------------
+
+
+def probes(monkeypatch) -> list[Path]:
+    """Return the folders that the probe files of `folds_case` are made in."""
+    made: list[Path] = []
+    mkstemp = tempfile.mkstemp
+
+    def recorded(**options):
+        made.append(Path(options["dir"]))
+        return mkstemp(**options)
+
+    monkeypatch.setattr(tempfile, "mkstemp", recorded)
+    return made
+
+
+@pytest.mark.parametrize(
+    ("folder", "probed"),
+    [
+        pytest.param("a", "a", id="the-folder"),
+        pytest.param("a/b/c", "a", id="a-folder-not-made-yet"),
+        pytest.param("a/x/b", "a", id="a-file-where-a-folder-goes"),
+        pytest.param("", "", id="the-root"),
+    ],
+)
+def test_the_file_system_says_whether_a_folder_folds_case(
+    tmp_path, monkeypatch, folder, probed
+):
+    # The real file system answers: the temporary folder's, as IGNORES_CASE
+    # finds it with a file of its own.
+    make(tmp_path, {"a/x": b""})
+    made = probes(monkeypatch)
+    assert folds_case(tmp_path, folder) is IGNORES_CASE
+    assert made == [tmp_path.joinpath(*filter(None, probed.split("/")))]
+    assert tree(tmp_path) == {"a/": b"", "a/x": b""}
+
+
+@pytest.mark.parametrize("kind", LINK_KINDS)
+def test_a_folder_through_a_link_is_judged_by_the_folder_above(
+    tmp_path, monkeypatch, kind
+):
+    root = linked_tree(tmp_path, kind)
+    made = probes(monkeypatch)
+    assert folds_case(root, "link/deep") is IGNORES_CASE
+    assert made == [root]
+    assert tree(tmp_path / "outside") == OUTSIDE
+
+
+def leave_probe(monkeypatch) -> None:
+    """Make the removal of a probe fail, as a file held open on Windows does."""
+    unlink = Path.unlink
+
+    def held(path: Path, *args, **options) -> None:
+        if path.name.startswith(".Case-"):
+            raise PermissionError(13, "The file is used by another process", str(path))
+        unlink(path, *args, **options)
+
+    monkeypatch.setattr(Path, "unlink", held)
+
+
+def test_a_probe_that_cannot_be_removed_is_left_with_its_marker(tmp_path, monkeypatch):
+    leave_probe(monkeypatch)
+    assert folds_case(tmp_path, "", ANYWHERE) is IGNORES_CASE
+    (probe,) = tmp_path.iterdir()
+    assert probe.name.startswith(".Case-")
+    assert is_owned(probe, ANYWHERE)
+    # The removal of marked files leaves it while it is held, and no error.
+    make(tmp_path, {"a/old.html": b"mine"})
+    removed = remove_owned(
+        [probe, tmp_path / "a" / "old.html"], ANYWHERE, root=tmp_path
+    )
+    assert removed == (tmp_path / "a" / "old.html",)
+    assert tree(tmp_path) == {probe.name: b"mine"}
+    monkeypatch.undo()
+    assert remove_owned([probe], ANYWHERE, root=tmp_path) == (probe,)
+
+
+def test_no_probe_file_is_no_folding(tmp_path):
+    assert folds_case(tmp_path / "missing", "a") is False
+    assert tree(tmp_path) == {}
 
 
 def link(path: Path, target: Path, kind: str = "symbolic") -> None:
@@ -482,14 +618,22 @@ def test_a_kept_file_is_the_same_file_by_any_name(tmp_path):
 
 
 @NEEDS_DENY
-def test_a_file_that_cannot_be_read_passes_its_error_on_removal(tmp_path):
-    make(tmp_path, {"f.html": b"mine"})
-    (tmp_path / "f.html").chmod(0)
+@pytest.mark.parametrize(
+    ("denied", "mode"),
+    [("a/f.html", 0), ("a", 0o500)],
+    ids=["cannot-be-read", "cannot-be-removed"],
+)
+def test_a_file_that_cannot_be_read_or_removed_passes_its_error_on(
+    tmp_path, denied, mode
+):
+    # Only a probe of folds_case is left without an error.
+    make(tmp_path, {"a/f.html": b"mine"})
+    (tmp_path / denied).chmod(mode)
     try:
         with pytest.raises(PermissionError):
-            remove_owned([tmp_path / "f.html"], ANYWHERE, root=tmp_path)
+            remove_owned([tmp_path / "a" / "f.html"], ANYWHERE, root=tmp_path)
     finally:
-        (tmp_path / "f.html").chmod(0o600)
+        (tmp_path / denied).chmod(0o700)
 
 
 # --- remove_empty_folders ---------------------------------------------------

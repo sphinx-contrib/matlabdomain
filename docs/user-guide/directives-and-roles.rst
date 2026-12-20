@@ -224,9 +224,7 @@ usually a path reference. With
 :confval:`matlab_link_shadowed_files_to_chooser_pages`, a MATLAB name of
 several described files links to its chooser page instead, a page that
 lists them, in the builds that write stable addresses (``html`` and
-``dirhtml``, see :confval:`matlab_stable_urls`). The chooser pages
-themselves are written by a later part of 1.0; until then such a link
-leads to a page that is not there. Other builds, such as
+``dirhtml``, see :doc:`stable-addresses`). Other builds, such as
 ``singlehtml`` and LaTeX, show the text without a warning. A name without a
 chooser page, such as the name of a private file, still warns.
 
@@ -281,8 +279,6 @@ or written, as Sphinx gives its own: a second build that reads and writes
 no page gives none of them, also with ``-W``. A build with ``-E`` reads
 every page and gives them all.
 
-In this pre-release, moving a description does not make Sphinx write
-the pages that link to it. When a description moves to another page, the
-links to it on the pages that Sphinx does not otherwise write again lead
-to the old page until a later part of 1.0; build with ``-E`` or ``-a``
-after moving a description.
+When a description moves to another page, or one is added or removed, the
+build writes again every page that links to a MATLAB object, so its links
+lead to the page the object is on now.

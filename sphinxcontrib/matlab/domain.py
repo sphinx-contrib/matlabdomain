@@ -14,7 +14,7 @@ calls them.
 
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator, Mapping, Set
+from collections.abc import Callable, Iterable, Iterator, Mapping, Set
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -403,6 +403,21 @@ def writes_stable_addresses(builder: Builder) -> bool:
         and _ADDRESS_CHARACTERS.issuperset(suffix)
         and not suffix.endswith(".")
     )
+
+
+def use_folds_case(env: BuildEnvironment, folds_case: Callable[[str], bool]) -> None:
+    """Give the domain the test of whether an output folder takes case twins as one.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment of the build.
+    folds_case : callable
+        Called with an address folder, such as ``mat/name``; the links to
+        chooser pages pass it to `output_names.name_addresses`, so that they
+        lead where `html_output` writes the pages.
+    """
+    _domain(env).folds_case = folds_case
 
 
 def name_objects(records: PageRecords) -> dict[str, tuple[Described, ...]]:
@@ -1351,6 +1366,8 @@ class _MatlabDomain(Domain):
         self._table: NameTable | None = None
         self._chosen: dict[PathReference, Described] = {}
         self._names: dict[str, tuple[Described, ...]] | None = None
+        self._addresses: dict[str, str] | None = None
+        self.folds_case: Callable[[str], bool] | None = None
 
     @property
     def records(self) -> PageRecords:
@@ -1361,6 +1378,7 @@ class _MatlabDomain(Domain):
         """Drop what is made from the records: they changed."""
         self._table = None
         self._names = None
+        self._addresses = None
 
     def clear_doc(self, docname: str) -> None:
         """Remove what a page holds."""
@@ -1452,7 +1470,11 @@ class _MatlabDomain(Domain):
             and all(str(found.reference) in listed for found in ambiguous.candidates)
         ):
             suffix = str(getattr(builder, "out_suffix", ""))
-            address = output_names.name_addresses(names, suffix=suffix)
+            if self._addresses is None:
+                self._addresses = output_names.name_addresses(
+                    names, suffix=suffix, folds_case=self.folds_case
+                )
+            address = self._addresses
             link_suffix = str(getattr(builder, "link_suffix", suffix))
             uri = output_names.address_uri(address[name], link_suffix=link_suffix)
             reference = nodes.reference(
@@ -1460,6 +1482,7 @@ class _MatlabDomain(Domain):
                 "",
                 internal=True,
                 refuri=relative_uri(builder.get_target_uri(fromdocname), uri),
+                reftitle=name,
             )
             reference += contnode
             return reference

@@ -1,0 +1,5 @@
+<src>/ft_bombad.m:2: WARNING: [sphinxcontrib-matlabdomain] ft_bombad.m is not valid UTF-8 (line 2: invalid continuation byte); undecodable bytes are shown as U+FFFD. [mat.encoding]
+<src>/ft_latin1.m:2: WARNING: [sphinxcontrib-matlabdomain] ft_latin1.m is not valid UTF-8 (line 2: invalid continuation byte); decoded as <fallback> like MATLAB. [mat.encoding]
+<src>/ft_mixed.m:2: WARNING: [sphinxcontrib-matlabdomain] ft_mixed.m is not valid UTF-8 (line 2: invalid continuation byte); decoded as <fallback> like MATLAB. [mat.encoding]
+<src>/ft_utf16raw.m:1: WARNING: [sphinxcontrib-matlabdomain] ft_utf16raw.m contains NUL bytes; it may be a binary file, not MATLAB code. [mat.invalid_matlab]
+<src>/index.rst:14: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction cannot document ft_utf16raw.m, whose object type is script, not function [mat.directive]

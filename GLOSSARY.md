@@ -157,6 +157,9 @@ _Avoid_: permalink
 **Chooser page**:
 The page at an **ambiguous name**'s **stable address**, listing every **object** that has the name.
 
+**Case twin**:
+One of two or more **MATLAB names** or **path references** that differ only in letter case, in the same output folder: `CaseDemo` and `casedemo`, or the **members** `Circle.m.area` and `Circle.m.Area`. Each keeps its exact name in its **stable address**; where the output folder ignores case, the twins share one **chooser page**.
+
 **Page records**:
 What the package keeps of each page between builds: the **objects** it describes, the files it rendered, and whether it looked a name up or links to objects. From them it says which pages to read again and which to write again.
 

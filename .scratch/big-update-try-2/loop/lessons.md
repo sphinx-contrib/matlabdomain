@@ -24,5 +24,19 @@ PR 5 (#387) had no finding when PR 6 started; these come from the first round of
 - A docs page that says what a second build reads again is tried with two builds into the same folders, the second with `-n -W`, and a file of the project changed in between.
 - A directive that refuses its argument leaves what it would have set (the current folder, the current class) as it was, and a test writes a name after it that the old state finds.
 - A warning that advises a directive, a role or an option names one that is registered; a test follows the advice and gets no warning.
-- A PR that makes a thing possible that a page says comes later searches the docs for "later", "not yet" and "PR <n>" and rewrites what it now does.
+- A PR that makes a thing possible that a page says comes later searches the docs for "later", "yet" and "PR <n>" and rewrites what it now does; the configuration reference among them.
 - A quoted value that does not close, or has text after its closing quote, is refused with a warning, never read in part.
+
+## From PR 5 (#387)
+
+- A test of paths runs from a working folder that shares its first folder with the project (an autouse fixture that changes into the build's folder): docutils gives the source of an included file as a path from the working folder, and a temporary folder on another drive hides that.
+- A rule that rewrites reST text has a table of docutils' constructs that must parse the same before and after: titles (also of one character, with an overline), grid and simple tables, directive options, substitution definitions over lines, quoted literal blocks, emphasis that ends after escaped backslashes.
+- A place found by searching a text for a node's text is tested with that text twice, and once more inside a literal before it.
+- When a fix changes a rule, the frozen questions of the spec rewrite are read against it, and a key point that changed is corrected and graded again.
+
+## From PR 6 (#388)
+
+- An option or argument that a hand-written directive also takes is read as docutils reads it there, and a table gives both directives each bad input (a value on a flag, an unclosed `(`, `a//b`) and expects the same warning.
+- A rule of several steps (collect the defaults, replace them, convert) is tested with an input that only the spec's order accepts: a bad default that a written value replaces, a converter that refuses the raw `+` form.
+- A change to what a hand-written directive accepts is tried with the 0.x release on what it refuses now (nested parentheses, a `(` inside a quoted text, a transpose after a text); it is undone, or `CHANGES.rst` lists it.
+- A sentence of the user docs that sounds like a check ("may follow its namespace") is tried with an input that such a check would refuse.

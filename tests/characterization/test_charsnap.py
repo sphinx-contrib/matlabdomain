@@ -5,6 +5,7 @@ folders of the test's own.
 """
 
 import re
+import zlib
 
 import pytest
 
@@ -14,6 +15,8 @@ from characterization.charsnap import (
     check_index,
     check_snapshot,
     crash_report,
+    html_main,
+    inventory_text,
     scenario,
     scenario_of,
 )
@@ -170,3 +173,32 @@ def test_an_index_that_differs_fails(tmp_path):
         "CH-NAMES-01: a scenario without a snapshot",
         "README.md is not the index; run with SNAPSHOT_UPDATE=1",
     ]
+
+
+def test_html_main_keeps_the_main_element_as_written(tmp_path):
+    page = tmp_path / "page.html"
+    page.write_text(
+        '<html><body><div class="nav">menu</div>\n'
+        '<div role="main"><p>Th&#233; &amp; tea<br>  \n\n  next</p></div>\n'
+        "<p>footer</p></body></html>",
+        encoding="utf-8",
+    )
+    assert html_main(page) == (
+        '<div role="main"><p>Th&#233; &amp; tea<br>\n  next</p></div>\n'
+    )  # blank lines and trailing white space go
+    plain = tmp_path / "plain.html"
+    plain.write_text("<p>no main</p>\n\n", encoding="utf-8")
+    assert html_main(plain) == "<p>no main</p>\n"
+
+
+def test_inventory_text_writes_out_the_dollar_of_an_address(tmp_path):
+    inventory = tmp_path / "objects.inv"
+    body = "a/f.m mat:function 1 api.html#mat-$ f\nindex std:doc -1 index.html Title\n"
+    inventory.write_bytes(
+        b"# Sphinx inventory version 2\n# Project: x\n# Version: \n"
+        b"# The remainder of this file is compressed using zlib.\n"
+        + zlib.compress(body.encode())
+    )
+    assert inventory_text(inventory) == (
+        "mat:function a/f.m 1 api.html#mat-a/f.m f\nstd:doc index -1 index.html Title\n"
+    )

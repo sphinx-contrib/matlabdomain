@@ -57,6 +57,10 @@ project unless the warning says it is left out.
        must write the reference in double quotes, as in
        ``" leading space/f.m"``; the warning gives the reference as a page
        writes it.
+   * - ``mat.stable_url``
+     - A file of the stable addresses cannot be written, or
+       ``html_file_suffix`` cannot name one; see
+       :doc:`/user-guide/stable-addresses`. It has no location.
    * - ``mat.link_cycle``
      - A link to its own folder or a folder above it. It is not followed.
    * - ``mat.outside_root``
