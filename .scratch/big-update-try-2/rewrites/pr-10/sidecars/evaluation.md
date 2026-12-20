@@ -35,3 +35,14 @@ The new page is longer: between the baseline and the final page the code review 
 The six sections are fixed (decision 14), so there was no outline stop. The page was measured before the last sentence on where a role links was added.
 
 Tests and linters pass on the final page.
+
+## Changed after the measurement
+
+In round 1 of the agent review, four key points stopped being true, and are corrected in `questions.md`; `questions.sha256` is the hash of the corrected file. Q1 (a): a file name alone finds a sidecar doc directly below the project root, whose reference it is. Q1 (c): the not-found warning now says why, and names the include or exclude setting and the pattern that leaves the file out. Q2 (a): a first heading without text gives the file's name as title, with a warning. Q4 (c): a `.rst` sidecar doc is parsed with the directive's own state, so a MyST page needs the directive in an `{eval-rst}` block; the spec now says so too. The source list of Q1 names `_reference_of`.
+
+**Graded again against the corrected questions.** The same six sets of answers to the open questions, in a new blind grading of their own (a fresh grader, Sonnet, a new key), as `doc-rewrite-eval` says for a later comparison. The grades in the Verdict come from the first grading; compare pages only within one grading. The pages were not changed, so the readers did not run again: the old page never stated the new rules, and the new page states them only since the review's fixes.
+
+- Mean grade 3.83 → 3.83 of 6: the verdict stays **no clear change**. Key points stated 70% → 70%; none contradicted.
+- Per question, grade old → new: Q1 1.5 → 1.5, Q2 2.5 → 2.0, Q3 3.0 → 3.0, Q4 1.5 → 1.5, Q5 1.5 → 1.5, Q6 1.5 → 2.0. Key points stated, %: Q1 33 → 33, Q2 89 → 78, Q3 100 → 100, Q4 67 → 67, Q5 67 → 67, Q6 67 → 75.
+- Changed, every reader of one page above every reader of the other: none, by the grade or by the key points.
+- The sealed questions did not change and were not graded again.

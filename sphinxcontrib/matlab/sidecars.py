@@ -15,7 +15,7 @@ the module is imported, so only a project with Markdown sidecar docs needs it.
 import os
 import unicodedata
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, cast
 
 from docutils import nodes
@@ -45,10 +45,10 @@ from sphinxcontrib.matlab.embedded import (
 from sphinxcontrib.matlab.file_text import decode
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.model import SIDECAR, ProjectWarning
-from sphinxcontrib.matlab.naming import QUOTE, PathReference, read_quoted
+from sphinxcontrib.matlab.naming import QUOTE, ROOT, PathReference, read_quoted
 from sphinxcontrib.matlab.page_records import Described, MissingTarget
 from sphinxcontrib.matlab.reporting import warn
-from sphinxcontrib.matlab.walk import SIDECAR_SUFFIXES, is_within, walk
+from sphinxcontrib.matlab.walk import SIDECAR_SUFFIXES, Selection, is_within, walk
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
@@ -57,6 +57,8 @@ if TYPE_CHECKING:
 
 _SUFFIXES = "matlab_src_sidecar_suffixes"
 _ROOT = "matlab_src_code_project_root"
+_INCLUDE = "matlab_src_include_patterns"
+_EXCLUDE = "matlab_src_exclude_patterns"
 _MARKDOWN, _REST = SIDECAR_SUFFIXES
 # The heading slugs of the Markdown sidecar docs a page rendered, by the path
 # of each file, kept on the page's document until `merge_slugs`.
@@ -126,7 +128,41 @@ def _not_found(argument: str, text: str | None, project: Project) -> str:
             f"{argument} is not a sidecar doc: {folder} has a conf.py, so its "
             "files are the pages of another Sphinx project."
         )
-    return f"{argument} is not a sidecar doc (see {_SUFFIXES})."
+    settings = project.settings
+    if text is None or PurePosixPath(text).suffix not in settings.sidecar_suffixes:
+        return f"{argument} is not a sidecar doc (see {_SUFFIXES})."
+    reference = _reference_of(text)
+    if reference is not None and not Selection(settings.include, ()).includes(
+        reference
+    ):
+        return f"{argument} is not a sidecar doc: no pattern of {_INCLUDE} selects it."
+    pattern = next(
+        (
+            pattern
+            for pattern in settings.exclude
+            if reference is not None
+            and not Selection(settings.include, (pattern,)).includes(reference)
+        ),
+        None,
+    )
+    if pattern is not None:
+        return f"{argument} is not a sidecar doc: {_EXCLUDE} has {pattern!r}."
+    return (
+        f"{argument} is not a sidecar doc: no file below {_ROOT} has this "
+        "path reference."
+    )
+
+
+def _reference_of(text: str) -> PathReference | None:
+    """Return the reference of a file that ``text`` names; `None` for no name."""
+    *folders, name = text.split("/")
+    reference = ROOT
+    try:
+        for folder in folders:
+            reference = reference.with_folder(folder)
+        return reference.with_file(name)
+    except ValueError:
+        return None
 
 
 # --- Rendering --------------------------------------------------------------
@@ -191,7 +227,7 @@ def render(
     lines = lines_from(decoded.text.splitlines(), origin)
     markdown = path.suffix == _MARKDOWN
     parsed = parse_into(
-        state, lines, origin, parse=_markdown(state) if markdown else None
+        state, lines, origin, parse=_markdown(state, path) if markdown else None
     )
     if parsed.refused:
         return None
@@ -245,7 +281,19 @@ def _titled(
         state.document.note_implicit_target(section, section)
         return [section], name, section["ids"][0]
     section = cast(nodes.section, result[first])
-    title = clean_astext(cast(Element, section[0]))
+    title = clean_astext(cast(Element, section[0])).strip()
+    if not title:
+        title = name
+        if not no_title:
+            warn(
+                ProjectWarning(
+                    "sidecar",
+                    f"{reference} has an empty first heading; its file name is "
+                    "its title.",
+                    path,
+                    section.line or 1,
+                )
+            )
     if no_title:
         result[first : first + 1] = section.children[1:]
         return result, title, ""
@@ -255,15 +303,15 @@ def _titled(
 # --- Markdown ---------------------------------------------------------------
 
 
-def _markdown(state: RSTState) -> Parse:
-    """Return what parses the lines of a Markdown sidecar doc below an element."""
+def _markdown(state: RSTState, path: Path) -> Parse:
+    """Return what parses the lines of the Markdown sidecar doc ``path``."""
     document = state.document
     env = document.settings.env
 
     def parse(lines: StringList, holder: Element) -> None:
         from myst_parser.parsers.mdit import create_md_parser
 
-        parser = create_md_parser(env.myst_config, _renderer_class())
+        parser = create_md_parser(env.myst_config, _renderer_class(path))
         parser.options["document"] = document
         parser.options["current_node"] = holder
         parser.render("\n".join(lines), {})
@@ -271,8 +319,8 @@ def _markdown(state: RSTState) -> Parse:
     return parse
 
 
-def _renderer_class() -> type:
-    """Make MyST's Sphinx renderer, changed to render into the middle of a page."""
+def _renderer_class(sidecar: Path) -> type:
+    """Make MyST's Sphinx renderer, changed to render ``sidecar`` into a page."""
     from myst_parser.mdit_to_docutils.sphinx_ import SphinxRenderer
     from myst_parser.warnings_ import create_warning
 
@@ -307,11 +355,16 @@ def _renderer_class() -> type:
             )
 
         def _render_finalise(self) -> None:
-            """Keep the word count and the heading slugs off the page's own."""
+            """Keep the word count and the heading slugs off the page's own.
+
+            A file rendered twice on the page keeps the slugs of its first
+            rendering, where its links go.
+            """
             self.md_env.pop("wordcount", None)
             kept = cast(dict[Path, Any], self.document.setdefault(_SLUGS, {}))
-            file = Path(self.document["source"])
-            kept.setdefault(file, {}).update(self._heading_slugs)
+            own = kept.setdefault(Path(self.document["source"]), {})
+            for slug, value in self._heading_slugs.items():
+                own.setdefault(slug, value)
             page_slugs = getattr(self.document, _MYST_SLUGS, {})
             self._heading_slugs = {}
             super()._render_finalise()
@@ -331,27 +384,48 @@ def _renderer_class() -> type:
             finally:
                 self.reporter.get_source_and_line = outer
 
+        def render_link_anchor(self, token: Any, target: str) -> None:
+            """Link ``#fragment`` to a heading of the sidecar doc being rendered.
+
+            MyST would look the fragment up among the slugs of the whole page,
+            where another sidecar doc may have one of that name first. A file
+            that the sidecar doc includes is part of it, as of a page.
+            """
+            if "#" in sidecar.name:  # no link target can name it
+                super().render_link_anchor(token, target)
+                return
+            fragment = self.md.normalizeLinkText(target)
+            self._linked(token, f"{sidecar.name}{fragment}", sidecar)
+
         def render_link_unknown(self, token: Any) -> None:
             """Link a relative path of the project as `embedded.link_node` says."""
             target = self.md.normalizeLinkText(str(token.attrGet("href") or ""))
+            if not self._linked(token, target, Path(self.document["source"])):
+                super().render_link_unknown(token)
+
+        def _linked(self, token: Any, target: str, file: Path) -> bool:
+            """Append the node of `embedded.link_node`; `False` when it has none.
+
+            ``target`` is a path from the folder of ``file``. The link's class,
+            id and title go on the node, as MyST puts them on its own links.
+            """
             explicit = token.info != "auto" and bool(token.children)
             line = token.map[0] if token.map else None
             made = link_node(
-                self.sphinx_env,
-                target,
-                Path(self.document["source"]),
-                line,
-                text="" if explicit else None,
+                self.sphinx_env, target, file, line, text="" if explicit else None
             )
             if made is None:
-                super().render_link_unknown(token)
-                return
+                return False
             self.add_line_and_source_path(made, token)
+            self.copy_attributes(
+                token, made, ("class", "id", "reftitle"), aliases={"title": "reftitle"}
+            )
             self.current_node.append(made)
             if explicit:
                 inner = cast(Element, made.children[0])
                 with self.current_node_context(inner):
                     self.render_children(token)
+            return True
 
     return SidecarRenderer
 

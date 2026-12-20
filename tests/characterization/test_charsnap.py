@@ -4,6 +4,7 @@ Its refusals, a snapshot or an index that differs, and the update mode, on
 folders of the test's own.
 """
 
+import os
 import re
 import zlib
 
@@ -17,6 +18,7 @@ from characterization.charsnap import (
     crash_report,
     html_main,
     inventory_text,
+    normalize,
     scenario,
     scenario_of,
 )
@@ -208,3 +210,57 @@ def test_inventory_text_writes_out_the_dollar_of_an_address(tmp_path):
     assert inventory_text(inventory) == (
         "mat:function a/f.m 1 api.html#mat-a/f.m f\nstd:doc index -1 index.html Title\n"
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected", "drive"),
+    [
+        pytest.param(
+            "{src}/a/inc.rst:3: ERROR: x",
+            "<src>/a/inc.rst:3: ERROR: x",
+            "",
+            id="absolute",
+        ),
+        pytest.param(
+            "w/src/a/inc.rst:3: ERROR: x",
+            "<src>/a/inc.rst:3: ERROR: x",
+            "",
+            id="from-the-working-folder",
+        ),
+        pytest.param(
+            "w\\src\\a\\inc.rst:3: ERROR: x",
+            "<src>/a/inc.rst:3: ERROR: x",
+            "",
+            id="from-the-working-folder-backslash",
+            marks=pytest.mark.skipif(os.name != "nt", reason="a separator of Windows"),
+        ),
+        pytest.param(
+            "see w/src/a/inc.rst", "see w/src/a/inc.rst", "", id="not-at-a-line-start"
+        ),
+        pytest.param("w/srcs/a.rst:1: x", "w/srcs/a.rst:1: x", "", id="another-folder"),
+        pytest.param(
+            "a/inc.rst:3: x", "a/inc.rst:3: x", "", id="the-working-folder-itself"
+        ),
+        pytest.param(
+            "w/src/a/inc.rst:3: x",
+            "w/src/a/inc.rst:3: x",
+            "another drive",
+            id="on-another-drive",
+        ),
+    ],
+)
+def test_normalize_gives_a_place_from_the_working_folder_its_mark(
+    tmp_path, monkeypatch, text, expected, drive
+):
+    # docutils gives an included file from the working folder when the two
+    # share their first folder (on Windows, the drive).
+    monkeypatch.chdir(tmp_path)
+    if drive:  # as os.path.relpath on Windows, for a path on another drive
+
+        def relpath(*_: object) -> str:
+            raise ValueError(drive)
+
+        monkeypatch.setattr(os.path, "relpath", relpath)
+    src = tmp_path / "w" / "src"
+    places = [(src, "<src>"), (tmp_path, "<cwd>")]
+    assert normalize(text.format(src=src), places) == expected

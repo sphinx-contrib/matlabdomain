@@ -656,10 +656,16 @@ def place(page: str, line: int) -> str:
     return f"{(SRC / f'{page}.rst').as_posix()}:{line}"
 
 
-def duplicate(text: str, page: str, line: int, other: str) -> str:
+def duplicate(
+    text: str,
+    page: str,
+    line: int,
+    other: str,
+    advice: str = "use :no-index: for one of them",
+) -> str:
     return (
         f"{page}.rst:{line}: duplicate object description of {text}, other instance "
-        f"in {other}, use :no-index: for one of them"
+        f"in {other}, {advice}"
     )
 
 
@@ -700,15 +706,20 @@ def test_a_duplicate_on_three_pages_names_the_page_before_each():
 
 
 @pytest.mark.parametrize(
-    ("text", "object_type"),
+    ("text", "object_type", "advice"),
     [
-        pytest.param("tools/", FOLDER.name, id="folder"),
-        pytest.param("pkg.sub", NAMESPACE.name, id="namespace"),
-        pytest.param("guide.md", SIDECAR.name, id="sidecar"),
+        pytest.param(
+            "tools/", FOLDER.name, "use :no-index: for one of them", id="folder"
+        ),
+        pytest.param(
+            "pkg.sub", NAMESPACE.name, "use :no-index: for one of them", id="namespace"
+        ),
+        # mat:autosidecar has no :no-index:.
+        pytest.param("guide.md", SIDECAR.name, "remove one of them", id="sidecar"),
     ],
 )
 def test_a_folder_a_namespace_or_a_sidecar_doc_may_be_on_several_pages(
-    text, object_type
+    text, object_type, advice
 ):
     """CH-NSPACE-04: but twice on one page is a duplicate."""
     first = described(text, "a", 1, object_type)
@@ -716,7 +727,7 @@ def test_a_folder_a_namespace_or_a_sidecar_doc_may_be_on_several_pages(
         first, replace(first, page="b", path=SRC / "b.rst"), replace(first, line=7)
     )
     assert messages(records.reconcile()) == [
-        duplicate(str(first.reference), "a", 7, place("a", 1))
+        duplicate(str(first.reference), "a", 7, place("a", 1), advice)
     ]
 
 

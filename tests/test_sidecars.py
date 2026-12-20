@@ -181,12 +181,37 @@ def page_of(text: str) -> str:
             [],
             id="two-top-headings",
         ),
+        pytest.param(
+            "a/empty.md",
+            "",
+            ["Page", ""],
+            ("empty.md", "id1"),
+            [
+                "src/a/empty.md:1: WARNING: [sphinxcontrib-matlabdomain] "
+                "a/empty.md has an empty first heading; its file name is its "
+                "title. [mat.sidecar]"
+            ],
+            id="empty-heading",
+        ),
+        pytest.param(
+            "a/empty.md",
+            "   :no-title:\n",
+            ["Page"],
+            ("empty.md", ""),
+            [],
+            id="empty-heading-no-title",
+        ),
     ],
 )
 def test_the_title_and_the_section(
     make_app, tmp_path, file, option, titles, described, warned
 ):
-    page = build(make_app, tmp_path, page_of(f".. mat:autosidecar:: {file}\n{option}"))
+    page = build(
+        make_app,
+        tmp_path,
+        page_of(f".. mat:autosidecar:: {file}\n{option}"),
+        files={"a/empty.md": "# \n\nBody.\n"},
+    )
     assert page.titles() == titles
     assert page.described() == [(file, *described)]
     assert page.lines() == warned
@@ -217,31 +242,67 @@ def test_a_markdown_sidecar_doc_is_below_the_section_of_the_directive(
 # --- What the directive finds -----------------------------------------------
 
 
+SUFFIXES = "(see matlab_src_sidecar_suffixes)."
+NO_FILE = ": no file below matlab_src_code_project_root has this path reference."
+
+
 @pytest.mark.parametrize(
-    ("argument", "found"),
+    ("argument", "found", "extra"),
     [
-        pytest.param("a/titled.rst", "a/titled.rst", id="reference"),
-        pytest.param("  a/titled.rst  ", "a/titled.rst", id="stripped"),
-        pytest.param('"a/titled.rst"', "a/titled.rst", id="quoted"),
-        pytest.param('" n/intro.md"', " n/intro.md", id="quoted-space"),
-        pytest.param('"a/titled.rst', None, id="unclosed-quote"),
-        pytest.param('"a/titled.rst" x', None, id="text-after-the-quote"),
-        pytest.param("titled.rst", None, id="file-name-alone"),
-        pytest.param("./a/titled.rst", None, id="dot-slash"),
-        pytest.param("a/f.m", None, id="code-file"),
-        pytest.param("f", None, id="matlab-name"),
+        pytest.param("a/titled.rst", "a/titled.rst", "", id="reference"),
+        pytest.param("  a/titled.rst  ", "a/titled.rst", "", id="stripped"),
+        pytest.param('"a/titled.rst"', "a/titled.rst", "", id="quoted"),
+        pytest.param('" n/intro.md"', " n/intro.md", "", id="quoted-space"),
+        pytest.param('"a/titled.rst', f" {SUFFIXES}", "", id="unclosed-quote"),
+        pytest.param('"a/titled.rst" x', f" {SUFFIXES}", "", id="text-after-the-quote"),
+        pytest.param("titled.rst", NO_FILE, "", id="file-name-alone"),
+        pytest.param("top.rst", "top.rst", "", id="file-at-the-root"),
+        pytest.param("./a/titled.rst", NO_FILE, "", id="dot-slash"),
+        pytest.param("a//titled.rst", NO_FILE, "", id="empty-folder-name"),
+        pytest.param("a/f.m", f" {SUFFIXES}", "", id="code-file"),
+        pytest.param("f", f" {SUFFIXES}", "", id="matlab-name"),
+        pytest.param(
+            "README.md",
+            ": matlab_src_exclude_patterns has 'README.*'.",
+            "",
+            id="excluded",
+        ),
+        pytest.param(
+            "n/intro.md",
+            ": matlab_src_exclude_patterns has 'n/'.",
+            "matlab_src_exclude_patterns = ['n/']",
+            id="in-an-excluded-folder",
+        ),
+        pytest.param(
+            "README.md",
+            ": no pattern of matlab_src_include_patterns selects it.",
+            "matlab_src_include_patterns = ['a/**']",
+            id="not-included",
+        ),
     ],
 )
-def test_the_argument_is_the_text_of_a_reference(make_app, tmp_path, argument, found):
-    files = {" n/intro.md": "# Spaced\n", "n/intro.md": "# Unspaced\n"}
+def test_the_argument_is_the_text_of_a_reference(
+    make_app, tmp_path, argument, found, extra
+):
+    """``found`` is the reference found, or the end of the warning."""
+    files = {
+        " n/intro.md": "# Spaced\n",
+        "n/intro.md": "# Unspaced\n",
+        "README.md": "# Read me\n",
+        "top.rst": "Top\n===\n",
+    }
     page = build(
-        make_app, tmp_path, page_of(f".. mat:autosidecar:: {argument}\n"), files=files
+        make_app,
+        tmp_path,
+        page_of(f".. mat:autosidecar:: {argument}\n"),
+        files=files,
+        extra=extra,
     )
-    if found is None:
+    if found.startswith((" (see", ":")):
         assert page.described() == []
         assert [line for line in page.lines() if line.startswith("index")] == [
             f"index.rst:4: WARNING: [sphinxcontrib-matlabdomain] {argument.strip()} "
-            "is not a sidecar doc (see matlab_src_sidecar_suffixes). [mat.sidecar]"
+            f"is not a sidecar doc{found} [mat.sidecar]"
         ]
     else:
         assert [each[0] for each in page.described()] == [found]
@@ -318,6 +379,12 @@ def test_a_second_rendering_on_a_page_renders_it_again(make_app, tmp_path):
     assert chosen is not None
     assert chosen.anchor == first[2]
     assert first[2] != second[2]
+    assert page.lines() == [
+        "index.rst:6: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
+        "description of a/titled.rst, other instance in "
+        f"{Path(page.app.srcdir).as_posix()}/index.rst:4, remove one of them "
+        "[mat.duplicate]"
+    ]
 
 
 def test_a_sidecar_doc_that_renders_itself_is_rendered_once(make_app, tmp_path):
@@ -447,11 +514,14 @@ def test_a_sidecar_doc_is_utf_8(make_app, tmp_path, data, text, warned):
 
 
 def test_links_of_a_markdown_sidecar_doc(make_app, tmp_path):
+    # Each link has a class, an id and a title of its own, which it keeps as
+    # it does on a Markdown page (attrs_inline).
     files = {
         "a/links.md": (
-            "# Links\n\n[*the* title](titled.rst), [](titled.rst), [](f.m), "
-            "[data](data.csv), [](data.csv), [web](https://example.org), "
-            "[gone](gone.md)\n"
+            '# Links\n\n[*the* title](titled.rst "T1"){#l1 .c1}, [](titled.rst), '
+            '[](f.m "T3"){#l3 .c3}, [data](data.csv "T4"){#l4 .c4}, [](data.csv), '
+            '[web](https://example.org "T6"){#l6 .c6}, [gone](gone.md), '
+            '[jump](#links "T8"){#l8 .c8}\n'
         ),
         "a/data.csv": "1,2\n",
     }
@@ -459,21 +529,30 @@ def test_links_of_a_markdown_sidecar_doc(make_app, tmp_path):
         ".. mat:autosidecar:: a/titled.rst\n\n.. mat:autosidecar:: a/links.md\n\n"
         ".. mat:autofunction:: a/f.m\n"
     )
-    page = build(make_app, tmp_path, rst, files=files)
+    extra = "myst_heading_anchors = 2\nmyst_enable_extensions = ['attrs_inline']"
+    page = build(make_app, tmp_path, rst, files=files, extra=extra)
     paragraph = page.tree.ids["links"][1]
     shown = [
-        (child.tagname, child.astext(), child.get("refuri") or child.get("refid", ""))
+        (
+            child.tagname,
+            child.astext(),
+            child.get("refuri") or child.get("refid", ""),
+            child["ids"],
+            [name for name in child["classes"] if name.startswith("c")],
+            child.get("reftitle"),
+        )
         for child in paragraph.children
         if not isinstance(child, nodes.Text)
     ]
     assert shown == [
-        ("reference", "the title", "title"),
-        ("reference", "Title", "title"),
-        ("reference", "f", "mat-a/f.m"),
-        ("download_reference", "data", ""),
-        ("download_reference", "data.csv", ""),
-        ("reference", "web", "https://example.org"),
-        ("reference", "gone", "gone.md"),
+        ("reference", "the title", "title", ["l1"], ["c1"], "T1"),
+        ("reference", "Title", "title", [], [], None),
+        ("reference", "f", "mat-a/f.m", ["l3"], ["c3"], "T3"),
+        ("download_reference", "data", "", ["l4"], ["c4"], "T4"),
+        ("download_reference", "data.csv", "", [], [], None),
+        ("reference", "web", "https://example.org", ["l6"], ["c6"], "T6"),
+        ("reference", "gone", "gone.md", [], [], None),
+        ("reference", "jump", "links", ["l8"], ["c8"], "T8"),
     ]
     assert page.lines() == [
         "src/a/links.md:3: WARNING: 'myst' cross-reference target not found: "
@@ -553,21 +632,41 @@ def test_merge_slugs_keeps_the_page_s_own():
 
 
 def test_a_fragment_finds_the_heading_of_its_own_sidecar_doc(make_app, tmp_path):
+    # a/guide.md is rendered again last: links go to its first rendering. A
+    # fragment alone is of the file it is written in, or of the sidecar doc
+    # that includes that file.
     files = {
-        "b/guide.md": "# Other guide\n\n## Usage\n",
+        "b/guide.md": (
+            "# Other guide\n\n[here](#usage)\n\n```{include} part.txt\n```\n\n"
+            "## Usage\n"
+        ),
+        "b/part.txt": "[in part](#usage)\n",
         "a/to.md": "# To\n\n[go a](guide.md#usage), [go b](../b/guide.md#usage)\n",
     }
     rst = page_of(
         ".. mat:autosidecar:: a/guide.md\n\n.. mat:autosidecar:: b/guide.md\n\n"
-        ".. mat:autosidecar:: a/to.md\n"
+        ".. mat:autosidecar:: a/to.md\n\n.. mat:autosidecar:: a/guide.md\n"
     )
     page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
     go_a, go_b = page.tree.ids["to"].findall(nodes.reference)
+    here, in_part = page.tree.ids["other-guide"].findall(nodes.reference)
     usage_a = page.tree.ids["guide"].next_node(nodes.section)
     usage_b = page.tree.ids["other-guide"].next_node(nodes.section)
     assert go_a["refid"] == usage_a["ids"][0]
     assert go_b["refid"] == usage_b["ids"][0]
     assert go_a["refid"] != go_b["refid"]
+    assert here["refid"] == in_part["refid"] == usage_b["ids"][0]
+
+
+def test_a_fragment_alone_in_a_file_with_a_hash_in_its_name_is_myst_s(
+    make_app, tmp_path
+):
+    # No link target names the file, so the link is left as MyST makes it.
+    files = {"b/c#d.md": "# Hash\n\n[here](#usage)\n"}
+    rst = page_of(".. mat:autosidecar:: a/guide.md\n\n.. mat:autosidecar:: b/c#d.md\n")
+    page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
+    here = page.tree.ids["hash"].next_node(nodes.reference)
+    assert here["refuri"] == "#usage"
 
 
 def test_importing_the_module_does_not_import_myst():

@@ -273,7 +273,8 @@ def test_pull_step_by_label():
     assert findings["threads"] == ["https://example.test/T1"]
     all_answered = step(labels=[loop.FINDINGS], threads=[answered("T1")])
     assert all_answered["do"] == "request"
-    assert step(labels=[loop.CLEAN])["do"] == "close"
+    clean = step(labels=[loop.CLEAN], reviews=ROUND_1)
+    assert (clean["do"], clean["round"]) == ("close", 1)
     assert step(labels=[loop.MAINTAINER])["wait"] == "maintainer, to decide"
     assert step()["wait"] == "author, building"
     assert step(draft=False)["wait"] == "maintainer, to merge"
@@ -292,8 +293,10 @@ def test_pull_step_reports_a_round_that_did_not_start():
 
 def test_pull_step_keeps_a_ready_pr_on_its_base():
     ready = pull(draft=False, base="1.0-pr-00-x")
-    assert loop.pull_step(ready, 2, False, NOW)["do"] == "merge-base"
-    assert loop.pull_step(ready, 2, True, NOW)["do"] == "retarget"
+    behind = loop.pull_step(ready, 2, False, NOW)
+    assert (behind["do"], behind["head"]) == ("merge-base", SHA)
+    merged = loop.pull_step(ready, 2, True, NOW)
+    assert (merged["do"], merged["head"]) == ("retarget", SHA)
     assert loop.pull_step(pull(), 2, True, NOW)["wait"] == "author, building"
 
 
@@ -333,15 +336,33 @@ def test_a_claimed_step_is_not_offered_again_until_the_claim_is_old():
         {"pr": 381, "wait": "reviewer"},
         {"pr": 382, "do": "answer", "round": 2},
         {"do": "start", "ticket": 3},
+        {"pr": 383, "do": "merge-base", "head": "bbb2222"},
     ]
     now = time.time()
     assert loop.claim_key(steps[1]) == "answer:382:2"
     assert loop.claim_key(steps[2]) == "start:3"
+    assert loop.claim_key(steps[3]) == "merge-base:383:bbb2222"
     assert loop.unclaimed(steps, {}, now) == steps[1:]
-    claims = {"answer:382:2": now - 3600, "start:3": now - 7 * 3600}
+    claims = {
+        "answer:382:2": now - 3600,
+        "start:3": now - 7 * 3600,
+        "merge-base:383:bbb2222": now - 3600,
+    }
     assert loop.unclaimed(steps, claims, now) == []
-    claims = {"answer:382:2": now - 7 * 3600, "answer:382:1": now}
+    # A head that was brought up to date and fell behind again is a new step.
+    claims = {
+        "answer:382:2": now - 7 * 3600,
+        "answer:382:1": now,
+        "merge-base:383:aaa1111": now,
+    }
     assert loop.unclaimed(steps, claims, now) == steps[1:]
+    assert loop.unclaimed(steps[3:], {"merge-base:383:bbb2222": now - 3 * 3600}, now)
+
+
+def test_claims_older_than_the_longest_claim_are_dropped():
+    now = time.time()
+    claims = {"start:3": now - 23 * 3600, "merge-base:383:aaa1111": now - 25 * 3600}
+    assert loop.fresh_claims(claims, now) == {"start:3": now - 23 * 3600}
 
 
 # ---- one system: settings, lock, agent ----

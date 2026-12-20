@@ -1,5 +1,5 @@
 <src>/src/util/plain.rst:1: WARNING: [sphinxcontrib-matlabdomain] util/plain.rst has no heading; its file name is its title. [mat.sidecar]
-<src>/warn.rst:6: WARNING: [sphinxcontrib-matlabdomain] util/missing.rst is not a sidecar doc (see matlab_src_sidecar_suffixes). [mat.sidecar]
+<src>/warn.rst:6: WARNING: [sphinxcontrib-matlabdomain] util/missing.rst is not a sidecar doc: no file below matlab_src_code_project_root has this path reference. [mat.sidecar]
 <src>/warn.rst:8: WARNING: [sphinxcontrib-matlabdomain] util/scale.m is not a sidecar doc (see matlab_src_sidecar_suffixes). [mat.sidecar]
 <src>/warn.rst:10: WARNING: [sphinxcontrib-matlabdomain] scale is not a sidecar doc (see matlab_src_sidecar_suffixes). [mat.sidecar]
 <src>/roles.rst:6: WARNING: undefined label: 'usage' [ref.ref]

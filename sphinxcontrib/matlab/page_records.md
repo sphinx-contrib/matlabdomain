@@ -265,11 +265,13 @@ It stores `pages` for the output and returns the pages stored for it before that
 
 The module raises no exception of its own and gives no warning to Sphinx. `domain` passes the lists to `reporting.warn_all`.
 
-| Condition                                                       | Subtype         | Message                                                                                                  | Location                                   |
-| --------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| an object is described a second time, on one page or on another | `mat.duplicate` | `duplicate object description of <reference>, other instance in <place>, use :no-index: for one of them` | `path` and `line` of the later description |
+| Condition                                                       | Subtype         | Message                                                                            | Location                                   |
+| --------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------- | ------------------------------------------ |
+| an object is described a second time, on one page or on another | `mat.duplicate` | `duplicate object description of <reference>, other instance in <place>, <advice>` | `path` and `line` of the later description |
 
 `<reference>` is the text of the path reference. `<place>` is where the other description is written, worded here because the message holds it: `Described.path` with `/` on every system (`Path.as_posix()`), then `:<line>` when the line is known. It has the form of a location that `reporting` words: `<src>/index.rst:10`.
+
+`<advice>` is `remove one of them` when the later description is of a sidecar doc, which `mat:autosidecar` describes wherever it renders it, and which has no `:no-index:`; `use :no-index: for one of them` otherwise.
 
 The parse-stage warnings of `parse_warnings` are returned as the file types and `objects` made them; this module changes neither text nor location.
 

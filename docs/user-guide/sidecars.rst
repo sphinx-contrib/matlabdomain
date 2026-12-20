@@ -27,7 +27,10 @@ Which files are sidecar docs
 
 * The files with one of the suffixes below the project root that
   :confval:`matlab_src_include_patterns` and
-  :confval:`matlab_src_exclude_patterns` select, as for code.
+  :confval:`matlab_src_exclude_patterns` select, as for code. The default
+  exclude patterns leave out ``README.*``, ``CHANGES.*`` and the like at the
+  project root: to render the README there, set the exclude patterns
+  without ``"README.*"``.
 * A folder below the project root with a ``conf.py`` of its own is the
   Sphinx source folder of another project: its files are that project's
   pages, not sidecar docs. Code there is still read.
@@ -65,17 +68,20 @@ root and renders it where the directive stands:
 
    .. mat:autosidecar:: +demo/getting-started.md
 
-The argument is the path reference exactly: not a MATLAB name, not a path
-from the current folder, and not a file name alone. A reference with white
+The argument is the path reference exactly: not a MATLAB name and not a
+path from the current folder. A file name alone is the reference of a file
+directly below the project root, and finds no file in a folder below it.
+A reference with white
 space at its start or end is written in double quotes, as
 ``" notes/intro.md"``. An argument that names no sidecar doc writes nothing
 and warns ``mat.sidecar``; when it lies in a folder with a ``conf.py``, the
-warning names that folder.
+warning names that folder, and when a pattern leaves it out, the setting and
+the pattern.
 
 The sidecar doc's headings become sections below the section the directive
 stands in, in reST and in Markdown alike, and its first heading is its
-title. One without a heading gets its file name as title, with a
-``mat.sidecar`` warning. ``:no-title:`` leaves the first heading out, so
+title. One without a heading, or whose first heading is empty, gets its
+file name as title, with a ``mat.sidecar`` warning. ``:no-title:`` leaves the first heading out, so
 the rest goes on in the current section, for a page that writes its own
 heading above the directive.
 
@@ -99,12 +105,15 @@ resolve: images and downloads are copied into the output, ``include`` and
 the file and the line it is written in, also in an included file.
 
 A relative link, written in Markdown (``[notes](notes.rst)``) or as a reST
-hyperlink (```notes <notes.rst>`_``), goes to:
+hyperlink (```notes <notes.rst>`_``, or ``notes_`` with a target
+``.. _notes: notes.rst`` in the same file), goes to:
 
 * another sidecar doc: the page that renders it, with its title when the
   link has no text (``[](notes.rst)``). A fragment
   (``[usage](guide.md#usage)``) goes to the section with that id, or with
-  that slug of a Markdown heading when ``myst_heading_anchors`` is set;
+  that slug of a Markdown heading when ``myst_heading_anchors`` is set. In
+  Markdown, a fragment alone (``[usage](#usage)``) is one of the sidecar doc
+  it is written in, as when the file is read on its own;
 * a code file (``[](scale.m)``): its description, with its MATLAB name when
   the link has no text;
 * any other file that exists: a download;
@@ -119,7 +128,9 @@ doc by its path reference, with its title as text:
 where a page renders it; under ``-n`` a role to one that no page renders
 warns ``ref.sidecar``. A sidecar doc has no item in ``objects.inv``.
 
-A sidecar doc rendered twice is linked at its first rendering. One that
+A sidecar doc may be rendered on several pages, and is linked at its
+first rendering. Twice on one page warns ``mat.duplicate``: remove one
+of them. One that
 renders itself, through a directive that comes round to it, is shown once
 and warns ``mat.directive``.
 
