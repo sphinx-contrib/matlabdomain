@@ -48,3 +48,4 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-20: PR 13 found that a warning Sphinx logs while `conf.py` is read (`language = None`) is printed bare and not counted when `command.read_conf` runs before the `count_warnings` block, as step 1 of `apidoc.command.md` has it. `command.md` now says a command reads `conf.py` inside a block without `suppress` and adds its count; this PR changes steps 1 and 6 to do so, with a test.
+- 2026-12-20: work is on the branch `1.0-pr-14-apidoc-command-and-cli`, stacked on `1.0-pr-13-command-and-apidoc-pages` (PR 13, #396, a draft whose agent review is not asked for yet). [lessons.md](../loop/lessons.md) gets the lessons of PR 12 (#395).

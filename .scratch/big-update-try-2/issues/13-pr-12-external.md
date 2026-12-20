@@ -4,7 +4,7 @@
 
 Blocked by: 05 (PR 4), 10 (PR 9). In the series it follows PR 11, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`external`](../../../sphinxcontrib/matlab/external.md).
 
@@ -60,3 +60,4 @@ Status: ready-for-agent
 - 2026-12-20: the review in a fresh session before the review was asked for found seven faults, each fixed with a test: the folder link and the hint above, the chooser item of a folder `mat/name/`, the quoted name, a two-inventory warning that quoted the text before cleaning, two tests that passed with the kept tables or the suffix check removed, and four sentences of the user docs (a wrong role finds nothing in another project, a 0.x item shows its text with `()`, `~` shortens nothing for a 1.0 item, intersphinx warns without `-n` too) (f31c905, d7350c9, e689687).
 - 2026-12-20: the rewrite of `external.md`: the six open questions went through three rounds of approval; the question on what a link shows was not approved (its key point said a folder's shown name is `-`) and is left out, so five open questions and three sealed ones were measured (`rewrites/pr-12/external/`). Q4 (c) was corrected to the folder hint before the grading. The sentence on the address of a local inventory was made exact after the grading, where two of three readers of each page misread it.
 - 2026-12-20: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/395, from `1.0-pr-12-external` into `1.0-pr-11-mlapp`. Its description opens with the 20-minute path; the agent review is asked for once CI is green.
+- 2026-12-20: merged into `1.0-rc` as dc1e912: https://github.com/sphinx-contrib/matlabdomain/pull/395. Its agent review had two findings in the first round, both closed in the second.
