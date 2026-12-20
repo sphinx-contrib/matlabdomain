@@ -53,6 +53,7 @@ ROWS = [
     Entry(ref("back\\slash/sl.m"), "sl", FUNCTION),
     Entry(ref("two  sp/sp.m"), "sp", FUNCTION),
     Entry(ref("a<b/lt.m"), "lt", FUNCTION),
+    Entry(ref("tools/v.m"), "v", FUNCTION),
 ]
 NAMES = NameTable(ROWS, SYNTAX)
 CIRCLE = ref("geom/Circle.m")
@@ -89,6 +90,7 @@ SCALE = ":mat:func:`scale() <tools/scale.m>`"
 RUN = ":mat:scpt:`run <tools/run.m>`"
 AREA = ":mat:meth:`area() <geom/Circle.m.area>`"
 R = ":mat:attr:`r <geom/Circle.m.r>`"
+V = ":mat:func:`v() <tools/v.m>`"
 
 # --- Steps 1 and 2 ----------------------------------------------------------
 
@@ -443,6 +445,10 @@ def test_member_lists(text, context, expected):
         ("The `page https://example.org/scale`_ here.", None),
         ("*Use scale here*. **scale x** |my scale| *scale\nscale*", None),
         (
+            r"*Use scale here\\* and scale, **scale\\** scale.",
+            [rf"*Use scale here\\* and {SCALE}, **scale\\** {SCALE}."],
+        ),
+        (
             "F.\n\nExample::\n\n> scale(2)\n> scale\n\nscale",
             ["F.", "", "Example::", "", "> scale(2)", "> scale", "", SCALE],
         ),
@@ -461,10 +467,20 @@ def test_member_lists(text, context, expected):
         ),
         ("F.\n\n.. |pic| image:: pic.png\n   :alt: scale\n   :name: scale", None),
         (
+            "F.\n\n.. |pic\n   scale| image:: pic.png\n   :alt: scale\n\n"
+            ".. |run|\n   image:: pic.png\n   :alt: scale\n\nHere |pic scale|.",
+            None,
+        ),
+        (
+            "F.\n\n.. |scale\n\n.. |run\nscale",
+            ["F.", "", ".. |scale", "", ".. |run", SCALE],
+        ),
+        (
             "F.\n\n.. note:: x\n   Use scale.\n   :class: scale",
             ["F.", "", ".. note:: x", f"   Use {SCALE}.", "   :class: scale"],
         ),
         ("F.\n\nscale\n=====\n\n======\nscale\n======\n\nrun\n---", None),
+        ("F.\n\nv\n=\n\n=\nv\n=\n\nv", ["F.", "", "v", "=", "", "=", "v", "=", "", V]),
         ("F.\n\nscale and run\n---", ["F.", "", f"{SCALE} and {RUN}", "---"]),
         (
             "F.\n\n+-------+-----+\n| scale | run |\n+=======+=====+\n| scale |"
@@ -531,11 +547,15 @@ def test_member_lists(text, context, expected):
         "markup-over-two-lines",
         "url-in-markup",
         "emphasis-and-substitution",
+        "escaped-backslash-before-the-end",
         "quoted-literal-block",
         "directive-options",
         "substitution-options",
+        "substitution-over-lines",
+        "substitution-without-end",
         "options-after-content",
         "section-title",
+        "one-character-title",
         "short-underline",
         "grid-table",
         "simple-table",
@@ -644,6 +664,7 @@ def _blocks(lines) -> list[str]:
         "F.\n\n.. _scale: https://example.com\n\nSee also :ref:`a, b <x>`, scale\n",
         "=scale= #scale# (scale) scale's",
         "F uses scale.\n\nscale\n=====\n\nText.\n",
+        "F uses v.\n\nv\n=\n\n=\nv\n=\n\nText.\n",
         "F uses scale.\n\n+-------+\n| scale |\n+-------+\n",
         "F uses scale.\n\n=====  =====\nscale  run\n=====  =====\n",
         "F uses scale.\n\nExample::\n\n> scale(2)\n",
@@ -658,6 +679,7 @@ def _blocks(lines) -> list[str]:
         "target-and-role",
         "touching",
         "heading",
+        "one-character-heading",
         "grid-table",
         "simple-table",
         "quoted-literal-block",

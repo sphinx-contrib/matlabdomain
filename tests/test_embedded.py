@@ -319,8 +319,24 @@ def test_a_file_the_page_includes_is_parsed_as_sphinx_parses_it(make_app, tmp_pa
             "   First `gone <gone.txt>`_ link,\n   second `gone <gone.txt>`_ link.\n",
             ["missing link gone.txt f.m:10", "missing link gone.txt f.m:11"],
         ),
+        (
+            "   Literal ``prefix `gone <gone.txt>`_ suffix`` text,\n"
+            "   first `gone <gone.txt>`_ link,\n"
+            "   second `gone <gone.txt>`_ link.\n",
+            ["missing link gone.txt f.m:11", "missing link gone.txt f.m:12"],
+        ),
+        (
+            "   :download:`data.csv` and :download:`gone.txt`,\n"
+            "   then :download:`gone.txt`.\n",
+            ["missing link gone.txt f.m:10", "missing link gone.txt f.m:11"],
+        ),
+        (
+            "   A `here <data.csv>`_ link to :pep:`8`,\n"
+            "   a `gone <gone.txt>`_ link.\n",
+            ["missing link gone.txt f.m:11"],
+        ),
     ],
-    ids=["third-line", "twice"],
+    ids=["third-line", "twice", "after-a-literal", "role-text", "after-other-nodes"],
 )
 def test_a_missing_link_has_its_own_line_in_its_paragraph(
     make_app, tmp_path, text, missing
