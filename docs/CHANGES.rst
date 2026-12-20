@@ -109,7 +109,9 @@ Breaking changes:
   :doc:`user-guide/auto-directives`.
 * An option an auto directive does not have, or a value the option refuses,
   is an error with the subtype ``mat.directive``; the directive documents
-  nothing.
+  nothing. A flag such as ``:no-index:``, ``:noindex:``, ``:undoc-members:``
+  or ``:show-inheritance:`` takes no value: ``:noindex: false`` was read as
+  set, and is now an error. Remove the option to turn it off.
 * ``autodoc-process-signature`` and ``autodoc-process-docstring`` get the
   path reference of the object as its name, and the package's parsed object.
 

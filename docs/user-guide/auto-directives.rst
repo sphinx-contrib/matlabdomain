@@ -94,6 +94,8 @@ Options
 
 ``:no-index:`` (or its old name ``:noindex:``) writes the description
 without an anchor and an index entry, as for a directive written by hand.
+It takes no value: ``:no-index: false`` is an error, as are a value on
+``:undoc-members:`` and ``:show-inheritance:``.
 ``autodoc_default_options`` in ``conf.py`` gives every auto directive the
 options of its names; ``:no-<option>:`` turns one off for one directive. An
 option a directive does not have is an error:

@@ -10,7 +10,7 @@ would be. The tables call ``read_options``, ``split_argument``,
 import inspect
 import re
 from pathlib import Path
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from typing import Any, cast
 
 import pytest
@@ -603,6 +603,12 @@ NOT_FOUND = (
             "[mat.directive]",
         ),
         (
+            ".. mat:autofunction:: greet\n   :noindex: false",
+            "<src>/index.rst:4: ERROR: [sphinxcontrib-matlabdomain] An option to "
+            "mat:autofunction is either unknown or has an invalid value: no argument "
+            'is allowed; "false" supplied [mat.directive]',
+        ),
+        (
             ".. mat:autofunction:: greet\n   :bogus:",
             "<src>/index.rst:4: ERROR: [sphinxcontrib-matlabdomain] An option to "
             "mat:autofunction is either unknown or has an invalid value: unknown "
@@ -702,8 +708,14 @@ class Members(MatDocumenter):
         ({}, {"members": "+b"}, None, False, {"members": ["b"]}),
         ({"members": True}, {"members": "+b"}, None, False, {"members": ["b"]}),
         ({}, {"exclude-members": None}, None, False, {"exclude-members": EMPTY}),
-        # A + on an option without names is read as written.
-        ({}, {"undoc-members": "+"}, None, False, {"undoc-members": True}),
+        # A written value replaces a default that its converter refuses.
+        (
+            {"member-order": "random"},
+            {"member-order": "alphabetical"},
+            None,
+            False,
+            {"member-order": "alphabetical"},
+        ),
         (
             {},
             {"member-order": "groupwise", "undoc-members": None},
@@ -761,21 +773,74 @@ def test_read_options(defaults, written, handed_on, inherited, expected):
 
 
 @pytest.mark.parametrize(
-    ("written", "message"),
+    ("defaults", "written", "message"),
     [
-        ({"bogus": None}, "unknown option 'bogus'"),
-        ({"no-bogus": None}, "unknown option 'no-bogus'"),
-        ({"member-order": "random"}, "invalid value for member-order option: random"),
+        ({}, {"bogus": None}, "unknown option 'bogus'"),
+        ({}, {"no-bogus": None}, "unknown option 'no-bogus'"),
+        (
+            {},
+            {"member-order": "random"},
+            "invalid value for member-order option: random",
+        ),
         # A + adds names; an option without names reads it as written.
         (
+            {},
             {"member-order": "+alphabetical"},
             "invalid value for member-order option: +alphabetical",
         ),
+        (
+            {},
+            {"member-order": "+random"},
+            "invalid value for member-order option: +random",
+        ),
+        ({}, {"undoc-members": "+"}, 'no argument is allowed; "+" supplied'),
+        # A flag takes no value, as on a description written by hand.
+        ({}, {"no-index": "false"}, 'no argument is allowed; "false" supplied'),
+        ({}, {"noindex": "True"}, 'no argument is allowed; "True" supplied'),
+        ({}, {"show-inheritance": "no"}, 'no argument is allowed; "no" supplied'),
+        # A default is converted when it is used.
+        (
+            {"member-order": "random"},
+            {},
+            "invalid value for member-order option: random",
+        ),
     ],
 )
-def test_read_options_refuses(written, message):
+def test_read_options_refuses(defaults, written, message):
     with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
-        read_options(Members, config(), written)
+        read_options(Members, config(defaults), written)
+
+
+def _colours(value: str) -> list[str]:
+    """Convert colours as a file type might: refuse a name it does not know."""
+    words = [word.strip() for word in value.split(",")]
+    if any(word not in {"blue", "red"} for word in words):
+        raise ValueError("colour is blue or red")
+    return words
+
+
+class Colours(MatDocumenter):
+    option_spec = MappingProxyType({**BASE_OPTIONS, "colour": _colours})
+
+
+@pytest.mark.parametrize(
+    ("defaults", "written", "expected"),
+    [
+        # The converter reads the names after the +, never the + itself.
+        ({"colour": "blue"}, {"colour": "+red"}, {"colour": ["blue", "red"]}),
+        ({}, {"colour": "+red"}, {"colour": ["red"]}),
+        ({"colour": "blue"}, {"colour": "red"}, {"colour": ["red"]}),
+    ],
+)
+def test_a_file_types_converter_reads_the_names_a_plus_adds(
+    defaults, written, expected
+):
+    assert dict(read_options(Colours, config(defaults), written)) == expected
+
+
+def test_a_file_types_converter_refuses_a_plus_with_names_it_does_not_know():
+    with pytest.raises(ValueError, match=r"^colour is blue or red$"):
+        read_options(Colours, config({"colour": "blue"}), {"colour": "+green"})
 
 
 def test_a_documenter_with_base_options_takes_no_member_option():

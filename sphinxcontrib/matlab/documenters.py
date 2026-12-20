@@ -18,6 +18,7 @@ from dataclasses import dataclass, replace
 from typing import Any, ClassVar, NamedTuple, cast
 
 from docutils.nodes import Node
+from docutils.parsers.rst import directives
 from docutils.statemachine import StringList
 from sphinx.config import Config
 from sphinx.environment import BuildEnvironment
@@ -25,7 +26,6 @@ from sphinx.ext.autodoc import (
     ALL,
     Documenter,
     Options,
-    bool_option,
     exclude_members_option,
     member_order_option,
     members_option,
@@ -92,9 +92,15 @@ def _inherited_members_option(argument: Any) -> set[str]:
     return {name.strip() for name in str(argument).split(",") if name.strip()}
 
 
+def _flag(argument: Any) -> bool:
+    """Convert a flag: no value, as docutils' ``flag`` of a description."""
+    directives.flag(argument)
+    return True
+
+
 BASE_OPTIONS: Mapping[str, Callable[[Any], Any]] = {
-    "no-index": bool_option,
-    "noindex": bool_option,
+    "no-index": _flag,
+    "noindex": _flag,
 }
 """The options of every documenter."""
 
@@ -109,8 +115,8 @@ MEMBER_OPTIONS: Mapping[str, Callable[[Any], Any]] = {
     "exclude-members": exclude_members_option,
     "member-order": member_order_option,
     "inherited-members": _inherited_members_option,
-    "undoc-members": bool_option,
-    "show-inheritance": bool_option,
+    "undoc-members": _flag,
+    "show-inheritance": _flag,
 }
 """The options of an object with members and of a listing."""
 
@@ -355,6 +361,22 @@ def _added(default: Any, extra: Any) -> Any:
     return [*default, *(name for name in extra if name not in default)]
 
 
+def _plus_names(converter: Callable[[Any], Any], value: Any) -> Any:
+    """Return the names a ``+`` value adds; `None` when it adds none.
+
+    The converter reads the value without its ``+``. Names it refuses, and a
+    value that is no list or set of names, add none: the value is then
+    converted as written.
+    """
+    if not (isinstance(value, str) and value.startswith("+")):
+        return None
+    try:
+        names = converter(value[1:])
+    except ValueError:
+        return None
+    return names if _names(names) else None
+
+
 def _convert(spec: Mapping[str, Callable[[Any], Any]], name: str, value: Any) -> Any:
     try:
         return spec[name](value)
@@ -405,20 +427,22 @@ def read_options(
         for name, value in dict(config.autodoc_default_options).items()
         if name in spec and value is not False and name not in negated
     }
-    options = Options()
-    for name, value in defaults.items():
-        options[name] = _convert(spec, name, value)
+    used = dict(defaults)
+    added: dict[str, Any] = {}
     for name, value in written.items():
         if name not in spec:
             continue
-        converted = _convert(spec, name, value)
-        if isinstance(value, str) and value.startswith("+"):
-            # A + adds names; an option that takes no names reads it as written.
-            names = _convert(spec, name, value[1:])
-            if _names(names):
-                default = options.get(name)
-                converted = _added(default, names) if _names(default) else names
-        options[name] = converted
+        names = _plus_names(spec[name], value)
+        if names is None:
+            used[name] = value
+        else:
+            added[name] = names
+    options = Options()
+    for name, value in used.items():
+        options[name] = _convert(spec, name, value)
+    for name, names in added.items():
+        default = options.get(name)
+        options[name] = _added(default, names) if _names(default) else names
     if "friend-members" in options:
         friends = options.pop("friend-members")
         if "access-list-members" not in written:
