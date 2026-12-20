@@ -886,7 +886,7 @@ def test_a_description_is_written_where_written_at_says(make_app, tmp_path):
         "   .. probe-written:: code/notes.md\n\n"
         "      .. mat:function:: tools/scale.m\n"
     )
-    conf = "matlab_src_sidecar_suffixes = ['.md']"
+    conf = "extensions = ['myst_parser']\nmatlab_src_sidecar_suffixes = ['.md']"
     app = build(make_app, source, page, conf)
     duplicates = [line for line in warnings_of(app) if "duplicate" in line]
     assert [line.partition(": WARNING")[0] for line in duplicates] == [

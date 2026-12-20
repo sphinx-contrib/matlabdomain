@@ -1,0 +1,440 @@
+"""``sidecars``: a sidecar doc rendered into the page that names it.
+
+``mat:autosidecar`` renders a reST or Markdown file that sits beside the code.
+The module reads and decodes the file, has `embedded` parse it, gives it a
+title and a section, and records it in the page records, so that
+``:mat:sidecar:`` links to it, the page is read again when the file changes,
+and the API check knows its missing targets. It also keeps sidecar docs out of
+Sphinx's own documents.
+
+It hides how a Markdown file is parsed with MyST into the middle of a page:
+MyST is imported when the first Markdown sidecar doc is rendered, never when
+the module is imported, so only a project with Markdown sidecar docs needs it.
+"""
+
+import os
+import unicodedata
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, cast
+
+from docutils import nodes
+from docutils.nodes import Element, Node
+from docutils.parsers.rst import directives
+from docutils.parsers.rst.states import RSTState
+from docutils.statemachine import StringList
+from sphinx.util.docutils import SphinxDirective
+from sphinx.util.nodes import clean_astext
+
+from sphinxcontrib.matlab import config as config_values
+from sphinxcontrib.matlab.domain import Project, of, source_file, warning_at
+from sphinxcontrib.matlab.embedded import (
+    IMAGE,
+    Origin,
+    Parse,
+    lines_from,
+    link_node,
+    parse_into,
+)
+from sphinxcontrib.matlab.file_text import decode
+from sphinxcontrib.matlab.filetype import FileTypes
+from sphinxcontrib.matlab.model import SIDECAR, ProjectWarning
+from sphinxcontrib.matlab.naming import QUOTE, PathReference, read_quoted
+from sphinxcontrib.matlab.page_records import Described, MissingTarget
+from sphinxcontrib.matlab.reporting import warn
+from sphinxcontrib.matlab.walk import SIDECAR_SUFFIXES, is_within, walk
+
+if TYPE_CHECKING:
+    from sphinx.application import Sphinx
+    from sphinx.config import Config
+    from sphinx.environment import BuildEnvironment
+
+_SUFFIXES = "matlab_src_sidecar_suffixes"
+_ROOT = "matlab_src_code_project_root"
+_MARKDOWN, _REST = SIDECAR_SUFFIXES
+# The heading slugs of the Markdown sidecar docs a page rendered, kept on the
+# page's document until `merge_slugs`.
+_SLUGS = "mat:sidecar-slugs"
+_MYST_SLUGS = "myst_slugs"
+
+
+# --- The directive ----------------------------------------------------------
+
+
+def _wanted(argument: str) -> str | None:
+    """Return the reference text an argument asks for; `None` when it finds none.
+
+    A quoted reference keeps the white space between its quotes; one that does
+    not read, or has text after its closing quote, finds nothing.
+    """
+    text = argument.strip()
+    if text.startswith(QUOTE):
+        read = read_quoted(text)
+        if read is None or read[1]:
+            return None
+        text = read[0]
+    return unicodedata.normalize("NFC", text)
+
+
+class AutoSidecar(SphinxDirective):
+    """``.. mat:autosidecar:: <path reference>``: render one sidecar doc."""
+
+    required_arguments = 1
+    final_argument_whitespace = True
+    option_spec = {"no-title": directives.flag}  # noqa: RUF012 - docutils reads it from the class
+
+    def run(self) -> list[Node]:
+        """Render the sidecar doc, or warn that the argument names none."""
+        project = of(self.env)
+        project.records.note_lookup(self.env.docname)
+        argument = self.arguments[0].strip()
+        text = _wanted(argument)
+        index = project.index
+        reference = next(
+            (found for found in index.sidecars if str(found) == text), None
+        )
+        if reference is None:
+            source, line = self.get_source_info()
+            warn(
+                warning_at("sidecar", _not_found(argument, text, project), source, line)
+            )
+            return []
+        rendered = render(
+            self.state, self.lineno, reference, no_title="no-title" in self.options
+        )
+        return rendered or []
+
+
+def _not_found(argument: str, text: str | None, project: Project) -> str:
+    """Return the warning for an argument that is no sidecar doc."""
+    folders = [
+        str(folder.reference)
+        for folder in project.index.folders.values()
+        if folder.sphinx_project
+        and text is not None
+        and text.startswith(str(folder.reference))
+    ]
+    if folders:
+        folder = max(folders, key=len)
+        return (
+            f"{argument} is not a sidecar doc: {folder} has a conf.py, so its "
+            "files are the pages of another Sphinx project."
+        )
+    return f"{argument} is not a sidecar doc (see {_SUFFIXES})."
+
+
+# --- Rendering --------------------------------------------------------------
+
+
+def render(
+    state: RSTState, lineno: int, reference: PathReference, *, no_title: bool = False
+) -> list[Node] | None:
+    """Render a sidecar doc into the page being read.
+
+    Parameters
+    ----------
+    state : RSTState
+        The state of the directive that asks.
+    lineno : int
+        The line of that directive.
+    reference : PathReference
+        The sidecar doc's path reference.
+    no_title : bool
+        Leave the sidecar doc's own heading out.
+
+    Returns
+    -------
+    list of Node or None
+        The nodes; an empty list when the file cannot be read. `None` when the
+        index has no such sidecar doc, or the sidecar doc is being rendered
+        already; nothing is noted then by this function.
+    """
+    env: BuildEnvironment = state.document.settings.env
+    project = of(env)
+    record = project.index.sidecars.get(reference)
+    if record is None:
+        return None
+    page = env.docname
+    records = project.records
+    records.note_rendered(page, reference, record.stamp)
+    path = record.path
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        reason = error.strerror or str(error)
+        warn(
+            ProjectWarning(
+                "parse_error", f"{reference} cannot be read ({reason}).", path, 1
+            )
+        )
+        env.note_reread()
+        return []
+    decoded = decode(data, "utf-8")
+    if decoded.replaced:
+        warn(
+            ProjectWarning(
+                "encoding",
+                f"{reference} is not valid {decoded.encoding}; the invalid bytes "
+                "are replaced.",
+                path,
+                decoded.line,
+            )
+        )
+    origin = Origin(path)
+    lines = lines_from(decoded.text.splitlines(), origin)
+    markdown = path.suffix == _MARKDOWN
+    parsed = parse_into(
+        state, lines, origin, parse=_markdown(state) if markdown else None
+    )
+    if parsed.refused:
+        return None
+    for missing in parsed.missing:
+        records.note_missing(
+            page,
+            MissingTarget(
+                reference,
+                missing.what == IMAGE,
+                missing.target,
+                missing.path,
+                missing.line,
+            ),
+        )
+    result, title, anchor = _titled(state, reference, path, parsed.nodes, no_title)
+    source, line = state.state_machine.get_source_and_line(lineno)
+    written = source_file(source) or Path(env.doc2path(page))
+    records.note_described(
+        Described(
+            reference, None, SIDECAR.name, page, anchor, written, line, title=title
+        )
+    )
+    return result
+
+
+def _titled(
+    state: RSTState,
+    reference: PathReference,
+    path: Path,
+    result: list[Node],
+    no_title: bool,
+) -> tuple[list[Node], str, str]:
+    """Return the nodes with their title and section, the title and the anchor."""
+    first = next(
+        (i for i, node in enumerate(result) if isinstance(node, nodes.section)), None
+    )
+    name = path.name
+    if first is None:
+        if no_title:
+            return result, name, ""
+        warn(
+            ProjectWarning(
+                "sidecar",
+                f"{reference} has no heading; its file name is its title.",
+                path,
+                1,
+            )
+        )
+        section = nodes.section("", nodes.title(name, name), *result)
+        section["names"].append(nodes.fully_normalize_name(name))
+        state.document.note_implicit_target(section, section)
+        return [section], name, section["ids"][0]
+    section = cast(nodes.section, result[first])
+    title = clean_astext(cast(Element, section[0]))
+    if no_title:
+        result[first : first + 1] = section.children[1:]
+        return result, title, ""
+    return result, title, section["ids"][0]
+
+
+# --- Markdown ---------------------------------------------------------------
+
+
+def _markdown(state: RSTState) -> Parse:
+    """Return what parses the lines of a Markdown sidecar doc below an element."""
+    document = state.document
+    env = document.settings.env
+
+    def parse(lines: StringList, holder: Element) -> None:
+        from myst_parser.parsers.mdit import create_md_parser
+
+        parser = create_md_parser(env.myst_config, _renderer_class())
+        parser.options["document"] = document
+        parser.options["current_node"] = holder
+        parser.render("\n".join(lines), {})
+
+    return parse
+
+
+def _renderer_class() -> type:
+    """Make MyST's Sphinx renderer, changed to render into the middle of a page."""
+    from myst_parser.mdit_to_docutils.sphinx_ import SphinxRenderer
+    from myst_parser.warnings_ import create_warning
+
+    class SidecarRenderer(SphinxRenderer):
+        """MyST's renderer for one sidecar doc below an element of a page."""
+
+        def setup_render(self, options: dict[str, Any], env: Any) -> None:
+            """Put the sections of the file below the element, not the document."""
+            super().setup_render(options, env)
+            self._level_to_section = cast(Any, {0: self.current_node})
+            env["temp_root_node"] = self.current_node
+
+        def create_warning(
+            self,
+            message: str,
+            subtype: Any,
+            *,
+            wtype: str | None = None,
+            line: int | None = None,
+            append_to: Element | None = None,
+        ) -> nodes.system_message | None:
+            """Warn at the line of the file being rendered, not of the page."""
+            where = nodes.Element()
+            where.source, where.line = self.document["source"], line
+            return create_warning(
+                self.document,
+                message,
+                subtype,
+                wtype=wtype,
+                node=where,
+                append_to=append_to,
+            )
+
+        def _render_finalise(self) -> None:
+            """Keep the word count and the heading slugs off the page's own."""
+            self.md_env.pop("wordcount", None)
+            slugs = self._heading_slugs
+            kept = cast(dict[str, Any], self.document.setdefault(_SLUGS, {}))
+            kept.update(slugs)
+            page_slugs = getattr(self.document, _MYST_SLUGS, None)
+            self._heading_slugs = {}
+            try:
+                super()._render_finalise()
+            finally:
+                self._heading_slugs = slugs
+                if page_slugs is None:
+                    vars(self.document).pop(_MYST_SLUGS, None)
+                else:
+                    setattr(self.document, _MYST_SLUGS, page_slugs)
+
+        def render_link_unknown(self, token: Any) -> None:
+            """Link a relative path of the project as `embedded.link_node` says."""
+            target = self.md.normalizeLinkText(str(token.attrGet("href") or ""))
+            explicit = token.info != "auto" and bool(token.children)
+            line = token.map[0] if token.map else None
+            made = link_node(
+                self.sphinx_env,
+                target,
+                Path(self.document["source"]),
+                line,
+                text="" if explicit else None,
+            )
+            if made is None:
+                super().render_link_unknown(token)
+                return
+            self.add_line_and_source_path(made, token)
+            self.current_node.append(made)
+            if explicit:
+                inner = cast(Element, made.children[0])
+                with self.current_node_context(inner):
+                    self.render_children(token)
+
+    return SidecarRenderer
+
+
+# --- Keeping sidecar docs out of Sphinx's documents -------------------------
+
+
+def _pattern(path: str) -> str:
+    """Return an ``exclude_patterns`` entry that matches ``path``.
+
+    ``[`` is written ``[][]``, which matches ``[`` or ``]``: it is the form
+    that Sphinx's pattern syntax turns into a valid expression.
+    """
+    written = {"*": "[*]", "?": "[?]", "[": "[][]"}
+    return "".join(written.get(character, character) for character in path)
+
+
+def _same_drive(one: Path, other: Path) -> bool:
+    return os.path.normcase(one.drive) == os.path.normcase(other.drive)
+
+
+def exclusion(file_types: FileTypes) -> "Callable[[Sphinx, Config], None]":
+    """Return the ``config-inited`` callback that keeps sidecar docs from Sphinx.
+
+    Parameters
+    ----------
+    file_types : FileTypes
+        The file types of the build.
+
+    Returns
+    -------
+    callable
+        It adds to ``exclude_patterns`` one pattern for each sidecar doc and
+        each folder of another Sphinx project below the Sphinx source folder.
+    """
+
+    def excluded(app: "Sphinx", config: "Config") -> None:
+        suffixes = config[_SUFFIXES]
+        if not suffixes:
+            return
+        if _MARKDOWN in suffixes and "myst_parser" not in app.extensions:
+            warn(
+                config_values.bad_value(
+                    config_values.table(file_types),
+                    _SUFFIXES,
+                    f"{_SUFFIXES} has '.md': add 'myst_parser' to extensions "
+                    "(pip install sphinxcontrib-matlabdomain[markdown]).",
+                    frozenset({config_values.Run.PAGES}),
+                )
+            )
+        srcdir = Path(app.srcdir)
+        settings = config_values.project_settings(config, srcdir, file_types)
+        root = cast(Path, settings.root)
+        if not _same_drive(root, srcdir):
+            warn(
+                ProjectWarning(
+                    "sidecar",
+                    f"{_ROOT} {root.as_posix()} is on another drive than the "
+                    "Sphinx source folder: relative paths in sidecar docs "
+                    "(images, downloads, includes) cannot be resolved.",
+                )
+            )
+            return
+        walked = walk(settings, file_types)
+        paths = [
+            *(sidecar.path for sidecar in walked.sidecars),
+            *(folder.path for folder in walked.folders if folder.sphinx_project),
+        ]
+        config.exclude_patterns = [
+            *config.exclude_patterns,
+            *(
+                _pattern(Path(os.path.relpath(path, srcdir)).as_posix())
+                for path in paths
+                if is_within(path, srcdir)
+            ),
+        ]
+
+    return excluded
+
+
+# --- What the role gets -----------------------------------------------------
+
+
+def merge_slugs(app: "Sphinx", doctree: nodes.document) -> None:
+    """Give the page the heading slugs of the Markdown sidecar docs it rendered.
+
+    The ``doctree-read`` callback. A slug the page has itself is kept.
+
+    Parameters
+    ----------
+    app : Sphinx
+        The application.
+    doctree : nodes.document
+        The page's document, just read.
+    """
+    slugs = doctree.attributes.pop(_SLUGS, None)
+    if not slugs:
+        return
+    env = app.env
+    metadata = env.metadata[env.docname]
+    metadata[_MYST_SLUGS] = {**slugs, **metadata.get(_MYST_SLUGS, {})}

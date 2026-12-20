@@ -8,7 +8,7 @@ and it is where a file type that does not fit is refused.
 
 Until all the page modules arrive, it does a part of that: the config table,
 the domain, the auto directives of the page parts it is given, the folder
-listings, and their callbacks.
+listings, the sidecar docs, and their callbacks.
 """
 
 from collections.abc import Sequence
@@ -26,6 +26,7 @@ from sphinxcontrib.matlab import (
     folder_documenters,
     html_output,
     package_version,
+    sidecars,
 )
 from sphinxcontrib.matlab.documenters import AutoDirective, MatDocumenter, Pages
 from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
@@ -33,6 +34,7 @@ from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
 _PREFIX = "sphinxcontrib.matlab: "
 _AUTO = "auto"
 _LISTINGS = ("autofolder", "autonamespace")
+_SIDECAR = "autosidecar"
 
 
 def pages() -> tuple[Pages, ...]:
@@ -106,7 +108,12 @@ def _checked(
     renders: set[type] = set()
     brought: dict[str, type[MatDocumenter]] = {}
     found: dict[str, type[AutoDirective]] = {}
-    taken = {*domain.OWN_DIRECTIVES, *_LISTINGS, *(t.name for t in object_types)}
+    taken = {
+        *domain.OWN_DIRECTIVES,
+        *_LISTINGS,
+        _SIDECAR,
+        *(t.name for t in object_types),
+    }
     for documenter in every:
         try:
             directives = documenters.auto_directives(documenter, object_types)
@@ -183,9 +190,11 @@ def setup_with(
         app.add_directive_to_domain("mat", name, directive)
     for name, directive in zip(_LISTINGS, listings, strict=True):
         app.add_directive_to_domain("mat", name, directive)
+    app.add_directive_to_domain("mat", _SIDECAR, sidecars.AutoSidecar)
     config_inited, builder_inited = config.checks(file_types)
     html = html_output.callbacks()
     app.connect("config-inited", config_inited)
+    app.connect("config-inited", sidecars.exclusion(file_types))
     app.connect("builder-inited", builder_inited)
     app.connect("builder-inited", domain.index_stage)
     app.connect("builder-inited", html.builder_inited)
@@ -193,6 +202,7 @@ def setup_with(
     app.connect("env-get-outdated", html.outdated)
     app.connect("env-get-updated", html.updated)
     app.connect("env-updated", domain.updated)
+    app.connect("doctree-read", sidecars.merge_slugs)
     app.connect("html-page-context", html.page_context)
     app.connect("html-collect-pages", html.collect_pages)
     app.connect("build-finished", html.finished)
