@@ -802,13 +802,22 @@ def test_a_member_directive_given_a_member_of_another_type(make_app, tmp_path, r
     ) in page.warnings
 
 
-def test_a_method_file_has_its_own_lines(make_app, tmp_path):
+def test_a_method_file_has_its_own_lines_after_the_class_file(make_app, tmp_path):
     files = {
-        "@C/C.m": "classdef C\n% C help\nmethods (Sealed)\n    m1(obj)\nend\nend\n",
+        "@C/C.m": (
+            "classdef C\n% C help\nmethods (Sealed)\n"
+            "    function zeta(obj)\n        % ZETA help\n    end\n"
+            "    m1(obj)\nend\nend\n"
+        ),
         "@C/m1.m": "function m1(obj, a)\n% M1 help\n%\n% An `unclosed role.\nend\n",
+        "@C/a1.m": "function a1(obj)\n% A1 help\nend\n",
     }
     page = build(make_app, tmp_path, files, ".. mat:autoclass:: C\n   :members:\n")
     assert page.signatures()["mat-@C/C.m.m1"] == "sealed m1(a)"
+    # bysource: the members of the class file, then the method files by name,
+    # whether the class file declares them or not.
+    methods = ["mat-@C/C.m.zeta", "mat-@C/C.m.a1", "mat-@C/C.m.m1"]
+    assert page.sections() == [[("Method Summary", methods)]]
     method_file = (tmp_path / "src" / "@C" / "m1.m").as_posix()
     assert f"{method_file}:docstring of @C/C.m.m1:4:" in page.warnings
 

@@ -159,9 +159,11 @@ The members are written in up to five sections, in this order:
 Summary" and "Event Summary". A section without a member is not written.
 Within a section they follow ``:member-order:``, else
 ``autodoc_member_order``: ``alphabetical`` (the default), ``bysource``
-(the order of the file), or ``groupwise``, which puts static methods
-before the other methods. ``get.`` and ``set.`` methods and converters
-with a dotted name are no members.
+(the order of the class file, then the methods in files of their own in a
+class folder, by file name, also when the class file declares them), or
+``groupwise``, which puts static methods before the other methods.
+``get.`` and ``set.`` methods and converters with a dotted name are no
+members.
 
 ==============================  ============================================
 Option                          Effect
