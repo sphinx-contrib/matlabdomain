@@ -68,8 +68,10 @@ root and renders it where the directive stands:
 
    .. mat:autosidecar:: +demo/getting-started.md
 
-The argument is the path reference exactly: not a MATLAB name, not a path
-from the current folder, and not a file name alone. A reference with white
+The argument is the path reference exactly: not a MATLAB name and not a
+path from the current folder. A file name alone is the reference of a file
+directly below the project root, and finds no file in a folder below it.
+A reference with white
 space at its start or end is written in double quotes, as
 ``" notes/intro.md"``. An argument that names no sidecar doc writes nothing
 and warns ``mat.sidecar``; when it lies in a folder with a ``conf.py``, the

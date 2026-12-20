@@ -231,6 +231,7 @@ NO_FILE = ": no file below matlab_src_code_project_root has this path reference.
         pytest.param('"a/titled.rst', f" {SUFFIXES}", "", id="unclosed-quote"),
         pytest.param('"a/titled.rst" x', f" {SUFFIXES}", "", id="text-after-the-quote"),
         pytest.param("titled.rst", NO_FILE, "", id="file-name-alone"),
+        pytest.param("top.rst", "top.rst", "", id="file-at-the-root"),
         pytest.param("./a/titled.rst", NO_FILE, "", id="dot-slash"),
         pytest.param("a//titled.rst", NO_FILE, "", id="empty-folder-name"),
         pytest.param("a/f.m", f" {SUFFIXES}", "", id="code-file"),
@@ -263,6 +264,7 @@ def test_the_argument_is_the_text_of_a_reference(
         " n/intro.md": "# Spaced\n",
         "n/intro.md": "# Unspaced\n",
         "README.md": "# Read me\n",
+        "top.rst": "Top\n===\n",
     }
     page = build(
         make_app,

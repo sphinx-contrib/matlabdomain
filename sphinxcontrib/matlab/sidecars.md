@@ -40,7 +40,7 @@ class AutoSidecar(SphinxDirective):
 The directive has no content. Its argument is the **path reference** of a sidecar doc from the **project root**, such as `util/notes.rst` or `+demo/guide.md`, and may hold spaces.
 
 1. **It notes a lookup** first, `records.note_lookup(page)`, found or not (CHF-34, ready). The page asked the index, so it is read again when a sidecar doc is added or removed.
-2. **It reads the argument.** The argument is stripped. A **quoted reference** is read with `naming.read_quoted` and keeps the white space between its quotes; one that does not read, or has text after its closing quote, finds nothing. The text is put in Unicode NFC, and nothing else is done to it: it is not looked up by the lookup order, not relative to the **current folder**, and a file name alone finds nothing.
+2. **It reads the argument.** The argument is stripped. A **quoted reference** is read with `naming.read_quoted` and keeps the white space between its quotes; one that does not read, or has text after its closing quote, finds nothing. The text is put in Unicode NFC, and nothing else is done to it: it is not looked up by the lookup order, not relative to the **current folder**, and a file name alone finds only a file directly below the project root, whose reference it is.
 3. **It finds the sidecar doc** of `ProjectIndex.sidecars` whose reference has exactly this text. The text is compared with the references' texts and is not parsed, because no file type has a sidecar doc's suffix.
 4. **Found:** it returns the result of `render(self.state, self.lineno, reference, no_title=...)`, or no nodes when that is `None`. **Not found:** one `mat.sidecar` warning at the directive, and no nodes.
 
