@@ -1,0 +1,977 @@
+"""``documenters``: the auto directives of files, by the spec.
+
+The builds use a ``conf.py`` whose own ``setup`` calls ``extension.setup_with``
+with ``.m``, the made-up file type of the test suite (``toy_file_type``) and
+its page part (``toy_pages``), so the toy's documenter is run as a file type's
+would be. The tables call ``read_options``, ``split_argument``,
+``select_members`` and ``auto_directives`` on their own.
+"""
+
+import inspect
+import re
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, cast
+
+import pytest
+import toy_pages
+from docutils.statemachine import StringList
+from sphinx.ext.autodoc import ALL, EMPTY, Options
+from toy_file_type import GADGET, PART, Gadget, Part, Toy
+
+from sphinxcontrib.matlab import documenters, extension
+from sphinxcontrib.matlab.documenters import (
+    BASE_OPTIONS,
+    MEMBER_OPTIONS,
+    Auto,
+    FileDocumenter,
+    FunctionDocumenter,
+    MatDocumenter,
+    ScriptDocumenter,
+    Subject,
+    auto_directives,
+    parse_result,
+    read_options,
+    select_members,
+    split_argument,
+)
+from sphinxcontrib.matlab.embedded import Origin
+from sphinxcontrib.matlab.index import FileRecord, Stamp
+from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
+    DATA,
+    FUNCTION,
+    METHOD,
+    SCRIPT,
+    Attributes,
+    FileObject,
+    FunctionObject,
+    Method,
+    Object,
+    ObjectType,
+    Property,
+    ScriptObject,
+)
+from sphinxcontrib.matlab.naming import ROOT
+
+TESTS = str(Path(__file__).resolve().parent)
+
+CONF = """\
+import sys
+sys.path.insert(0, {tests!r})
+from sphinxcontrib.matlab import extension
+from sphinxcontrib.matlab.filetype import FileTypes
+from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+import toy_pages
+import test_documenters
+{root}
+FILE_TYPES = FileTypes(
+    [MFileType(), test_documenters.{toy}(), test_documenters.Notes()]
+)
+{extra}
+def setup(app):
+    test_documenters.probe(app)
+    return extension.setup_with(
+        app,
+        FILE_TYPES,
+        (*extension.pages(), toy_pages.PAGES, test_documenters.SPARE_PAGES),
+    )
+"""
+
+PROJECT = {
+    "greet.m": (
+        "function out = greet(name, times)\n"
+        "% GREET Say hello.\n"
+        "%\n"
+        "%   It says hello *times* times.\n"
+        "out = name;\n"
+        "end\n"
+    ),
+    "plain.m": "function plain\n% PLAIN Has no inputs.\nend\n",
+    "signed.m": (
+        "function signed(a)\n"
+        "% pkg.signed(x, y) -> z\n"
+        "%\n"
+        "%\n"
+        "% SIGNED Its first line is a signature.\n"
+        "end\n"
+    ),
+    "named.m": "function named(a)\n% named\n% NAMED Its first line is its name.\nend\n",
+    "other.m": "function other(a)\n% shout(x)\n% Another name.\nend\n",
+    "broken.m": (
+        "function broken\n% BROKEN Its help has a problem.\n%\n"
+        "%   An `unclosed role.\nend\n"
+    ),
+    "runme.m": "% RUNME A script.\nx = 1;\n",
+    "alpha/twin.m": "function twin\n% TWIN in alpha.\nend\n",
+    "beta/twin.m": "function twin\n% TWIN in beta.\nend\n",
+    "box.toy": (
+        "gadget\nA box, see :mat:func:`greet`.\n\nSee also Lid, greet.\n"
+        "- Lid\n- Hinge\n+ Spare\n"
+    ),
+    "blue.toy": "gadget\nA blue box.\n- Lid\n",
+    "notes.toy": "not a gadget\n",
+    "readme.note": "note\nA note.\n",
+    "empty.note": "note\n",
+    " lead/f.m": "function f\n% F in a folder with a space before its name.\nend\n",
+}
+
+
+# --- A file type with two member types of one object class -----------------
+
+SPARE = ObjectType(
+    "spare", Part, "spare", "spare", "", "spare", "spares", "%s (%s)", member=True
+)
+
+
+class SpareToy(Toy):
+    """`Toy`, whose lines that start with ``+`` are spares: a second member type."""
+
+    object_types = (GADGET, PART, SPARE, FUNCTION)
+
+    def parse(self, file, classified, settings):
+        """Parse as `Toy` does, then make the ``+`` lines spares."""
+        parsed = super().parse(file, classified, settings)
+        gadget = cast(Gadget, parsed.object)
+        lines = file.path.read_text(encoding="utf-8").splitlines()
+        spares = tuple(
+            Part(object_type=SPARE, key=line[1:].strip(), line=number)
+            for number, line in enumerate(lines, 1)
+            if line.startswith("+")
+        )
+        return type(parsed)(
+            Gadget(
+                object_type=GADGET,
+                help_text=gadget.help_text,
+                help_line=gadget.help_line,
+                line=gadget.line,
+                members=(*gadget.members, *spares),
+                colour=gadget.colour,
+            )
+        )
+
+
+class SpareDocumenter(MatDocumenter):
+    """A documenter of a type that is a member type of `Part` too: none of its own."""
+
+    object_class = Part
+    autos = (Auto("autospare", (SPARE,)),)
+
+
+SPARE_PAGES = documenters.Pages(())
+
+
+# --- A file type whose object class is FileObject ---------------------------
+
+NOTE = ObjectType(
+    "note", FileObject, "note", "note", "Notes", "note", "notes", "%s (note in %s)"
+)
+
+
+class Notes(Toy):
+    """``.note`` files: help text only, documented by `FileDocumenter`."""
+
+    extensions = (".note",)
+    object_types = (NOTE,)
+    member_separator = "/"
+    settings = ()
+
+    def classify(self, file, settings):
+        """Return `NOTE`."""
+        from sphinxcontrib.matlab.filetype import Classified
+
+        return Classified(NOTE)
+
+    def parse(self, file, classified, settings):
+        """Return a note whose help text is the lines after the first."""
+        from sphinxcontrib.matlab.filetype import ParsedFile
+
+        lines = file.path.read_text(encoding="utf-8").splitlines()[1:]
+        return ParsedFile(
+            FileObject(
+                object_type=NOTE,
+                help_text="\n".join(lines),
+                help_line=2 if lines else None,
+                line=1,
+            )
+        )
+
+
+# --- A probe: a documenter without a subject --------------------------------
+
+SEEN: dict[str, Any] = {}
+
+
+def probe(app) -> None:
+    """Register ``probe-bare``: a documenter without a subject writes one line."""
+    from docutils.parsers.rst import directives as rst_directives
+    from sphinx.ext.autodoc.directive import DocumenterBridge
+    from sphinx.util.docutils import SphinxDirective
+
+    class Bare(SphinxDirective):
+        has_content = False
+
+        def run(self):
+            bridge = DocumenterBridge(
+                self.env,
+                self.state.document.reporter,
+                Options(),
+                self.lineno,
+                self.state,
+            )
+            documenter = MatDocumenter(bridge, None, None, place=self.get_source_info())
+            documenter.write("A line of a documenter without a subject.")
+            documenter.warn("directive", "a warning of a documenter")
+            SEEN["bare"] = list(
+                zip(bridge.result.data, bridge.result.items, strict=True)
+            )
+            SEEN["empty"] = parse_result(self, StringList(), Origin(Path("x")))
+            return []
+
+    del rst_directives
+    app.add_directive("probe-bare", Bare)
+
+
+def write(
+    source: Path,
+    page: str,
+    *,
+    extra: str = "",
+    root: bool = True,
+    toy: str = "SpareToy",
+) -> None:
+    """Write the project in ``source/code``, a conf.py and ``index.rst``."""
+    for name, text in PROJECT.items():
+        target = source / "code" / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    (source / "index.rst").write_text(f"Title\n=====\n\n{page}", encoding="utf-8")
+    (source / "conf.py").write_text(
+        CONF.format(
+            tests=TESTS,
+            root="matlab_src_code_project_root = 'code'" if root else "",
+            toy=toy,
+            extra=extra,
+        ),
+        encoding="utf-8",
+    )
+
+
+def build(make_app, source: Path, page: str, **kwargs):
+    """Build ``page`` and return the application."""
+    builder = kwargs.pop("builder", "html")
+    write(source, page, **kwargs)
+    app = make_app(builder, srcdir=source)
+    app.build()
+    return app
+
+
+INDEX_STAGE = ("[mat.name_spacing]", "[mat.toy]")
+"""The warnings of the index stage that `PROJECT` always gives."""
+
+
+def warnings_of(app, source: Path) -> list[str]:
+    """Return the warning lines but the index stage's, with the folder as ``<src>``."""
+    text = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue())
+    text = text.replace(source.as_posix(), "<src>").replace(str(source), "<src>")
+    return [line for line in text.splitlines() if not line.endswith(INDEX_STAGE)]
+
+
+def resolved(app, page: str):
+    """Return the doctree of a page with its references resolved."""
+    resolve = app.env.get_and_resolve_doctree
+    tags = (
+        {"tags": app.builder.tags}
+        if "tags" in inspect.signature(resolve).parameters
+        else {}
+    )
+    return resolve(page, app.builder, **tags)
+
+
+def doctree(app) -> str:
+    """Return the pseudo-XML of the page ``index`` as read."""
+    return app.env.get_doctree("index").pformat()
+
+
+# --- Writing one object -----------------------------------------------------
+
+
+def test_a_function_is_written_with_its_signature_help_and_content(make_app, tmp_path):
+    page = ".. mat:autofunction:: greet\n\n   The content of the directive.\n"
+    app = build(make_app, tmp_path, page)
+    tree = doctree(app)
+    assert warnings_of(app, tmp_path) == []
+    assert re.search(r"desc_name[^\n]*\n\s+greet", tree)
+    assert [
+        p.strip() for p in re.findall(r"desc_parameter [^\n]*\n(\s+\S+)", tree)
+    ] == ["name", "times"]
+    assert "GREET Say hello." in tree
+    assert "times" in tree
+    assert "The content of the directive." in tree
+    assert tree.index("GREET Say hello.") < tree.index("The content of the directive.")
+
+
+def test_each_help_line_has_the_source_and_line_of_its_file(make_app, tmp_path):
+    app = build(make_app, tmp_path, ".. mat:autofunction:: broken\n")
+    code = "<src>/code"
+    assert warnings_of(app, tmp_path) == [
+        f"{code}/broken.m:docstring of broken.m:4: WARNING: Inline interpreted text "
+        "or phrase reference start-string without end-string. [docutils]"
+    ]
+
+
+def test_a_function_without_inputs_has_no_arguments_but_its_parentheses(
+    make_app, tmp_path
+):
+    app = build(make_app, tmp_path, ".. mat:autofunction:: plain\n")
+    tree = doctree(app)
+    assert "desc_parameterlist" in tree
+    assert "desc_parameter " not in tree
+
+
+@pytest.mark.parametrize(
+    ("page", "extra", "shown", "help"),
+    [
+        # The first help line names the function: it is the signature.
+        (".. mat:autofunction:: signed\n", "", ["x", "y"], "SIGNED Its first line"),
+        # Without parentheses, the code gives the arguments; the line is gone.
+        (".. mat:autofunction:: named\n", "", ["a"], "NAMED Its first line"),
+        # Another name is no signature: the line stays help text.
+        (".. mat:autofunction:: other\n", "", ["a"], "shout(x)"),
+        # A signature in the directive wins over the help line.
+        (".. mat:autofunction:: signed(given)\n", "", ["given"], "pkg.signed(x, y)"),
+        # Sphinx's switch turns the rule off.
+        (
+            ".. mat:autofunction:: signed\n",
+            "autodoc_docstring_signature = False",
+            ["a"],
+            "pkg.signed(x, y)",
+        ),
+    ],
+)
+def test_the_signature_comes_from_the_directive_the_help_or_the_code(
+    make_app, tmp_path, page, extra, shown, help
+):
+    app = build(make_app, tmp_path, page, extra=extra)
+    tree = doctree(app)
+    assert [
+        p.strip() for p in re.findall(r"desc_parameter [^\n]*\n(\s+\S+)", tree)
+    ] == shown
+    assert help in tree
+
+
+def test_a_help_signature_line_and_the_blank_lines_after_it_keep_file_lines(
+    make_app, tmp_path
+):
+    PROJECT_LINE = (
+        "function signed2(a)\n% signed2(x) -> z\n%\n%   An `unclosed role.\nend\n"
+    )
+    (tmp_path / "code").mkdir(parents=True)
+    (tmp_path / "code" / "signed2.m").write_text(PROJECT_LINE, encoding="utf-8")
+    app = build(make_app, tmp_path, ".. mat:autofunction:: signed2\n")
+    code = "<src>/code"
+    assert warnings_of(app, tmp_path) == [
+        f"{code}/signed2.m:docstring of signed2.m:4: WARNING: Inline interpreted text "
+        "or phrase reference start-string without end-string. [docutils]"
+    ]
+    assert "desc_returns" in doctree(app)
+
+
+def test_the_two_events_may_change_the_signature_and_the_lines(make_app, tmp_path):
+    extra = (
+        "def _signature(app, what, name, obj, options, args, retann):\n"
+        "    return ('(changed)', 'out') if what == 'function' else None\n"
+        "def _docstring(app, what, name, obj, options, lines):\n"
+        "    lines[:] = ['Replaced.', '', '`unclosed' ]\n"
+        "_old = setup\n"
+        "def setup(app):\n"
+        "    metadata = _old(app)\n"
+        "    app.connect('autodoc-process-signature', _signature)\n"
+        "    app.connect('autodoc-process-docstring', _docstring)\n"
+        "    return metadata\n"
+    )
+    source = tmp_path
+    write(source, ".. mat:autofunction:: greet\n")
+    conf = source / "conf.py"
+    conf.write_text(conf.read_text(encoding="utf-8") + extra, encoding="utf-8")
+    app = make_app("html", srcdir=source)
+    app.build()
+    tree = doctree(app)
+    assert "changed" in tree
+    assert "Replaced." in tree
+    assert "GREET" not in tree
+    code = "<src>/code"
+    # The rewritten lines take the lines of the old ones.
+    assert warnings_of(app, tmp_path) == [
+        f"{code}/greet.m:docstring of greet.m:4: WARNING: Inline interpreted text "
+        "or phrase reference start-string without end-string. [docutils]"
+    ]
+
+
+def test_a_blank_help_text_emits_the_event_with_no_lines(make_app, tmp_path):
+    extra = (
+        "SEEN = []\n"
+        "_old = setup\n"
+        "def setup(app):\n"
+        "    metadata = _old(app)\n"
+        "    app.connect(\n"
+        "        'autodoc-process-docstring', lambda *a: SEEN.append(list(a[-1]))\n"
+        "    )\n"
+        "    return metadata\n"
+    )
+    write(tmp_path, ".. mat:autonote:: empty.note\n")
+    conf = tmp_path / "conf.py"
+    conf.write_text(conf.read_text(encoding="utf-8") + extra, encoding="utf-8")
+    app = make_app("html", srcdir=tmp_path)
+    app.build()
+    assert app.config._raw_config["SEEN"] == [[]]
+
+
+def test_a_script_is_written_as_a_script_and_as_data(make_app, tmp_path):
+    page = ".. mat:autoscript:: runme\n\n.. mat:autodata:: runme\n   :no-index:\n"
+    app = build(make_app, tmp_path, page)
+    tree = doctree(app)
+    assert warnings_of(app, tmp_path) == []
+    assert 'desctype="script"' in tree
+    assert 'desctype="data"' in tree
+    assert tree.count("RUNME A script.") == 2
+
+
+def test_a_plain_file_is_documented_by_its_own_type(make_app, tmp_path):
+    app = build(make_app, tmp_path, ".. mat:autonote:: readme.note\n")
+    tree = doctree(app)
+    assert 'desctype="note"' in tree
+    assert "A note." in tree
+
+
+def test_a_quoted_reference_documents_its_file_and_reads_back(make_app, tmp_path):
+    # Finding 5 of the agent review of #380.
+    page = '.. mat:autofunction:: " lead/f.m"\n\nSee :mat:func:`" lead/f.m"`.\n'
+    app = build(make_app, tmp_path, page)
+    assert warnings_of(app, tmp_path) == []
+    tree = resolved(app, "index").pformat()
+    assert "F in a folder with a space" in tree
+    assert 'refid="mat-' in tree
+
+
+# --- The page part of a file type -------------------------------------------
+
+
+def test_a_file_types_documenter_writes_its_object_and_its_members(make_app, tmp_path):
+    toy_pages.GadgetDocumenter.missing.clear()
+    page = (
+        ".. mat:autogadget:: blue.toy\n\n"
+        ".. mat:autogadget:: box.toy\n"
+        "   :members: Lid, Hinge, Wheel\n"
+        "   :undoc-members:\n"
+    )
+    app = build(make_app, tmp_path, page, extra="matlab_toy_colour = 'blue'")
+    tree = doctree(app)
+    assert warnings_of(app, tmp_path) == []
+    # The flag of the toy's own directive, the annotation and the lead line.
+    assert tree.count("painted ") == 2
+    assert tree.count(" blue") >= 2
+    assert "*A gadget.*" not in tree
+    assert re.search(r"<emphasis>\s+A gadget\.", tree)
+    assert 'desctype="part"' in tree
+    assert tree.count('desctype="part"') == 2
+    assert toy_pages.GadgetDocumenter.missing == ["Wheel"]
+    assert toy_pages.SEEN
+    # The help of a file type's object links like any.
+    assert "greet" in tree
+
+
+def test_names_in_help_text_link_and_the_page_notes_the_lookup(make_app, tmp_path):
+    page = ".. mat:autogadget:: box.toy\n   :members: Lid\n"
+    app = build(make_app, tmp_path, page, extra="matlab_auto_link = 'basic'")
+    assert warnings_of(app, tmp_path) == []
+    tree = doctree(app)
+    assert 'reftarget="box.toy/Lid"' in tree
+    assert 'reftarget="greet.m"' in tree
+
+
+def test_a_member_is_found_by_its_reference(make_app, tmp_path):
+    app = build(make_app, tmp_path, ".. mat:autopart:: box.toy/Lid\n")
+    assert warnings_of(app, tmp_path) == []
+    assert 'desctype="part"' in doctree(app)
+
+
+def test_no_documenter_is_in_sphinxs_registry(make_app, tmp_path):
+    app = build(make_app, tmp_path, "")
+    assert not [
+        documenter
+        for documenter in app.registry.documenters.values()
+        if issubclass(documenter, MatDocumenter)
+    ]
+
+
+def test_a_documenter_without_a_subject_writes_at_its_directive(make_app, tmp_path):
+    app = build(make_app, tmp_path, ".. probe-bare::\n")
+    index = (tmp_path / "index.rst").as_posix()
+    assert SEEN["bare"] == [
+        ("A line of a documenter without a subject.", (str(tmp_path / "index.rst"), 3))
+    ]
+    assert SEEN["empty"] == []
+    assert any(
+        line.endswith("a warning of a documenter [mat.directive]")
+        and "index.rst:4" in line
+        for line in warnings_of(app, tmp_path)
+    ), (index, warnings_of(app, tmp_path))
+
+
+# --- What find_object warns -------------------------------------------------
+
+NOT_FOUND = (
+    "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] don't know which object "
+    "to document for {name!r} (use a path reference, a MATLAB name, or a "
+    '"mat:currentfolder" directive) [mat.not_found]'
+)
+
+
+@pytest.mark.parametrize(
+    ("page", "message"),
+    [
+        (".. mat:autofunction:: nothing", NOT_FOUND.format(name="nothing")),
+        (".. mat:autopart:: box.toy/Nope", NOT_FOUND.format(name="box.toy/Nope")),
+        (".. mat:autopart:: notes.toy", NOT_FOUND.format(name="notes.toy")),
+        (
+            ".. mat:autofunction:: twin",
+            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'twin' matches "
+            "several objects: alpha/twin.m, beta/twin.m; use a path reference "
+            "[mat.ambiguous]",
+        ),
+        (
+            ".. mat:autofunction:: runme",
+            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction "
+            "cannot document runme.m, whose object type is script, not function "
+            "[mat.directive]",
+        ),
+        (
+            ".. mat:autoscript:: greet",
+            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autoscript "
+            "cannot document greet.m, whose object type is function, not script "
+            "[mat.directive]",
+        ),
+        (
+            ".. mat:autogadget:: box.toy/Lid",
+            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autogadget "
+            "cannot document box.toy/Lid, whose object type is part, not gadget "
+            "[mat.directive]",
+        ),
+        (
+            ".. mat:autopart:: box.toy/Spare",
+            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autopart "
+            "cannot document box.toy/Spare, whose object type is spare, not part "
+            "[mat.directive]",
+        ),
+        (
+            ".. mat:autofunction:: greet\n   :bogus:",
+            "<src>/index.rst:4: ERROR: [sphinxcontrib-matlabdomain] An option to "
+            "mat:autofunction is either unknown or has an invalid value: unknown "
+            "option 'bogus' [mat.directive]",
+        ),
+        (
+            ".. mat:autogadget:: box.toy\n   :inherited-members:",
+            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] "
+            ":inherited-members: needs matlab_inherited_members = True in conf.py; the "
+            "inherited members are left out [mat.directive]",
+        ),
+    ],
+)
+def test_a_name_that_is_not_one_object_of_the_directives_types_is_a_warning(
+    make_app, tmp_path, page, message
+):
+    app = build(make_app, tmp_path, page + "\n")
+    lines = [line for line in warnings_of(app, tmp_path) if "index.rst" in line]
+    assert lines == [message]
+
+
+def test_without_a_project_root_the_warning_names_the_setting(make_app, tmp_path):
+    app = build(make_app, tmp_path, ".. mat:autofunction:: greet\n", root=False)
+    assert [line for line in warnings_of(app, tmp_path) if "index.rst" in line] == [
+        "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] don't know which "
+        "object to document for 'greet': matlab_src_code_project_root is not set, so "
+        "the project has no files [mat.not_found]"
+    ]
+
+
+def test_a_file_without_a_classification_is_documented_without_content(
+    make_app, tmp_path
+):
+    app = build(make_app, tmp_path, ".. mat:autogadget:: notes.toy\n")
+    tree = doctree(app)
+    assert 'desctype="gadget"' in tree
+    assert "not a gadget" not in tree
+
+
+def test_a_member_of_a_file_without_a_classification_is_not_found(make_app, tmp_path):
+    app = build(make_app, tmp_path, ".. mat:autopart:: notes.toy/Lid\n")
+    assert [line for line in warnings_of(app, tmp_path) if "index.rst" in line] == [
+        NOT_FOUND.format(name="notes.toy/Lid")
+    ]
+
+
+def test_the_files_a_page_shows_are_noted_and_one_lookup_each(make_app, tmp_path):
+    app = build(make_app, tmp_path, ".. mat:autofunction:: greet\n")
+    from sphinxcontrib.matlab import domain
+
+    records = domain.of(app.env).records
+    assert [str(reference) for reference in records.rendered["index"]] == ["greet.m"]
+    assert "index" in records.lookups
+
+
+# --- Options ----------------------------------------------------------------
+
+
+def config(defaults=None, inherited=False):
+    """Return what `read_options` reads of Sphinx's config."""
+    return cast(
+        Any,
+        SimpleNamespace(
+            autodoc_default_options=defaults or {}, matlab_inherited_members=inherited
+        ),
+    )
+
+
+class Members(MatDocumenter):
+    option_spec = MEMBER_OPTIONS  # pyright: ignore[reportAssignmentType] - a mapping
+
+
+@pytest.mark.parametrize(
+    ("defaults", "written", "handed_on", "inherited", "expected"),
+    [
+        # Defaults: only the documenter's own names, none of False.
+        (
+            {"members": True, "undoc-members": False, "special-members": True},
+            {},
+            None,
+            False,
+            {"members": ALL},
+        ),
+        ({"exclude-members": "a, b"}, {}, None, False, {"exclude-members": {"a", "b"}}),
+        # :no-<option>: removes a default.
+        ({"members": True}, {"no-members": None}, None, False, {}),
+        # A written value replaces the default; + adds to it.
+        ({"members": "a"}, {"members": "b"}, None, False, {"members": ["b"]}),
+        ({"members": "a"}, {"members": "+b, a"}, None, False, {"members": ["a", "b"]}),
+        (
+            {"exclude-members": "a"},
+            {"exclude-members": "+b"},
+            None,
+            False,
+            {"exclude-members": {"a", "b"}},
+        ),
+        ({}, {"members": "+b"}, None, False, {"members": ["b"]}),
+        ({"members": True}, {"members": "+b"}, None, False, {"members": ["b"]}),
+        ({}, {"exclude-members": None}, None, False, {"exclude-members": EMPTY}),
+        (
+            {},
+            {"member-order": "groupwise", "undoc-members": None},
+            None,
+            False,
+            {"member-order": "groupwise", "undoc-members": True},
+        ),
+        # The old name of access-list-members.
+        ({}, {"friend-members": "A"}, None, False, {"access-list-members": ["A"]}),
+        (
+            {},
+            {"friend-members": "A", "access-list-members": "B"},
+            None,
+            False,
+            {"access-list-members": ["B"]},
+        ),
+        # inherited-members only while matlab_inherited_members is on.
+        ({}, {"inherited-members": None}, None, False, {}),
+        ({}, {"inherited-members": None}, None, True, {"inherited-members": set()}),
+        (
+            {},
+            {"inherited-members": "Base, Root"},
+            None,
+            True,
+            {"inherited-members": {"Base", "Root"}},
+        ),
+        # What an outer documenter hands on wins; a name outside the spec is not taken.
+        (
+            {"members": True},
+            {},
+            {"members": ["x"], "colour": "red"},
+            False,
+            {"members": ["x"]},
+        ),
+        (
+            {},
+            {"no-index": None, "noindex": None},
+            None,
+            False,
+            {"no-index": True, "noindex": True},
+        ),
+    ],
+)
+def test_read_options(defaults, written, handed_on, inherited, expected):
+    found = read_options(Members, config(defaults, inherited), written, handed_on)
+    assert dict(found) == expected
+    assert isinstance(found, Options)
+
+
+@pytest.mark.parametrize(
+    ("written", "message"),
+    [
+        ({"bogus": None}, "unknown option 'bogus'"),
+        ({"no-bogus": None}, "unknown option 'no-bogus'"),
+        ({"member-order": "random"}, "invalid value for member-order option: random"),
+    ],
+)
+def test_read_options_refuses(written, message):
+    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+        read_options(Members, config(), written)
+
+
+def test_a_documenter_with_base_options_takes_no_member_option():
+    assert dict(read_options(FunctionDocumenter, config({"members": True}), {})) == {}
+    assert FunctionDocumenter.option_spec is BASE_OPTIONS
+
+
+@pytest.mark.parametrize(
+    ("argument", "expected"),
+    [
+        ("greet", ("greet", None, None)),
+        ("  greet  ", ("greet", None, None)),
+        ("greet(a, b)", ("greet", "a, b", None)),
+        ("greet (a) -> out", ("greet", "a", "out")),
+        ("greet -> out", ("greet", None, "out")),
+        ("lead/f.m()", ("lead/f.m", "", None)),
+        ('" lead/f.m"', ('" lead/f.m"', None, None)),
+        ('" lead/(f).m"(x)', ('" lead/(f).m"', "x", None)),
+        ('"a""b.m" -> y', ('"a""b.m"', None, "y")),
+        ('"unclosed', ('"unclosed', None, None)),
+        ('"a.m" (x', ('"a.m" (x', None, None)),
+        ("f(a(b))", ("f(a(b))", None, None)),
+        ("(a)", ("(a)", None, None)),
+    ],
+)
+def test_split_argument(argument, expected):
+    assert split_argument(argument) == expected
+
+
+# --- select_members -----------------------------------------------------------
+
+RECORD = FileRecord(ROOT.with_file("Thing.m"), Path("/p/Thing.m"), Stamp(0, 0))
+
+
+def subject(
+    key: str, *, help: str = "Help.", access: str | None = None, hidden: bool = False
+) -> Subject:
+    """Return a member subject with these attributes."""
+    items: list[tuple[str, Any]] = []
+    if access is not None:
+        items.append(("Access", tuple(access.split(",")) if "," in access else access))
+    if hidden:
+        items.append(("Hidden", True))
+    member: Object = Method(
+        object_type=METHOD, key=key, help_text=help, attributes=Attributes(tuple(items))
+    )
+    reference = RECORD.reference.with_member(key, ".")
+    return Subject(reference, member, RECORD, owner=RECORD.reference)
+
+
+def outer(
+    options: dict[str, Any], *, skip=None, order: str = "alphabetical"
+) -> MatDocumenter:
+    """Return a stand-in of an outer documenter: options, events and config."""
+    calls: list[tuple] = []
+
+    def emit_firstresult(*args: Any) -> Any:
+        calls.append(args)
+        return None if skip is None else skip(*args)
+
+    stand_in = SimpleNamespace(
+        options=Options(options),
+        env=SimpleNamespace(events=SimpleNamespace(emit_firstresult=emit_firstresult)),
+        objtype="class",
+        config=SimpleNamespace(autodoc_member_order=order),
+        calls=calls,
+    )
+    return cast(MatDocumenter, stand_in)
+
+
+CANDIDATES = (
+    subject("zeta"),
+    subject("Alpha"),
+    subject("quiet", help="  "),
+    subject("secret", access="private"),
+    subject("guarded", access="protected"),
+    subject("hush", hidden=True),
+    subject("friendly", access="?Pal"),
+    subject("both", access="private", hidden=True),
+)
+
+
+def keys(selected) -> list[str]:
+    return [member.reference.member for member in selected.members]
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ({}, []),
+        ({"members": ALL}, ["Alpha", "zeta"]),
+        ({"members": ALL, "undoc-members": True}, ["Alpha", "quiet", "zeta"]),
+        ({"members": ALL, "exclude-members": {"zeta"}}, ["Alpha"]),
+        ({"members": ALL, "private-members": ALL}, ["Alpha", "both", "secret", "zeta"]),
+        ({"members": ALL, "private-members": ["secret"]}, ["Alpha", "secret", "zeta"]),
+        ({"members": ALL, "protected-members": ALL}, ["Alpha", "guarded", "zeta"]),
+        ({"members": ALL, "hidden-members": ALL}, ["Alpha", "hush", "zeta"]),
+        ({"members": ALL, "access-list-members": ALL}, ["Alpha", "friendly", "zeta"]),
+        (
+            {"members": ALL, "access-list-members": ["?Pal"]},
+            ["Alpha", "friendly", "zeta"],
+        ),
+        ({"members": ALL, "access-list-members": ["Other"]}, ["Alpha", "zeta"]),
+        # Named members pass whatever their access; without help, only with
+        # undoc-members.
+        ({"members": ["secret", "quiet"]}, ["secret"]),
+        ({"members": ["secret", "quiet"], "undoc-members": True}, ["quiet", "secret"]),
+        ({"members": ALL, "member-order": "bysource"}, ["zeta", "Alpha"]),
+    ],
+)
+def test_select_members(options, expected):
+    assert keys(select_members(outer(options), CANDIDATES)) == expected
+
+
+def test_select_members_reports_names_no_candidate_has():
+    selected = select_members(outer({"members": ["zeta", "gone"]}), CANDIDATES)
+    assert keys(selected) == ["zeta"]
+    assert selected.missing == ("gone",)
+
+
+def test_select_members_groupwise_and_documented():
+    found = select_members(
+        outer({"members": ALL, "member-order": "groupwise", "undoc-members": True}),
+        CANDIDATES[:3],
+        group=lambda member: 0 if member.reference.member == "zeta" else 1,
+    )
+    assert keys(found) == ["zeta", "Alpha", "quiet"]
+    found = select_members(
+        outer({"members": ALL}),
+        CANDIDATES[:3],
+        documented=lambda member: member.reference.member == "quiet",
+    )
+    assert keys(found) == ["quiet"]
+    found = select_members(
+        outer({"members": ALL, "member-order": "groupwise"}), CANDIDATES[:2]
+    )
+    assert keys(found) == ["Alpha", "zeta"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        (True, []),
+        (False, ["Alpha", "quiet", "secret", "zeta"]),
+        (None, ["Alpha", "zeta"]),
+    ],
+)
+def test_autodoc_skip_member_decides(answer, expected):
+    stand_in = outer({"members": ALL}, skip=lambda *_: answer)
+    assert keys(select_members(stand_in, CANDIDATES[:4])) == expected
+    event, objtype, name, _, skip, options = cast(Any, stand_in).calls[0]
+    assert (event, objtype, name, skip) == (
+        "autodoc-skip-member",
+        "class",
+        "zeta",
+        False,
+    )
+    assert options is stand_in.options
+
+
+def test_the_names_of_a_file_and_of_a_member():
+    record = FileRecord(ROOT.with_file("greet.m"), Path("/p/greet.m"), Stamp(0, 0))
+    assert Subject(
+        record.reference, FunctionObject(object_type=FUNCTION), record
+    ).names == ("greet", "greet.m")
+    assert subject("zeta").names == ("zeta",)
+
+
+def test_the_object_that_is_no_class_member_is_public():
+    member = Subject(
+        ROOT.with_file("p.m").with_member("x", "."),
+        Property(object_type=ATTRIBUTE, key="x"),
+        RECORD,
+    )
+    assert keys(select_members(outer({"members": ALL}), [member])) == []
+
+
+# --- auto_directives ----------------------------------------------------------
+
+
+def test_the_default_auto_directives_are_derived_from_the_object_types():
+    found = auto_directives(FileDocumenter, [NOTE, FUNCTION, SCRIPT])
+    assert list(found) == ["autonote"]
+    directive = found["autonote"]
+    assert directive.documenter is FileDocumenter
+    assert directive.auto == Auto("autonote", (NOTE,))
+    assert list(auto_directives(ScriptDocumenter, [SCRIPT, DATA])) == [
+        "autoscript",
+        "autodata",
+    ]
+    assert list(auto_directives(FunctionDocumenter, [FUNCTION])) == ["autofunction"]
+
+
+class NoClass(MatDocumenter):
+    pass
+
+
+class Undeclared(MatDocumenter):
+    object_class = ScriptObject
+    autos = (Auto("autodata", (SCRIPT,), DATA),)
+
+
+class Stranger(MatDocumenter):
+    object_class = ScriptObject
+    autos = (Auto("autoscript", (SCRIPT, FUNCTION)),)
+
+
+@pytest.mark.parametrize(
+    ("documenter", "message"),
+    [
+        (NoClass, "NoClass has no object class."),
+        (Undeclared, "Undeclared must declare the auto directive 'autoscript'."),
+        (
+            Stranger,
+            "Stranger: 'autoscript' accepts the object type 'function', which has "
+            "another object class.",
+        ),
+    ],
+)
+def test_auto_directives_refuses(documenter, message):
+    with pytest.raises(ValueError, match=f"^{re.escape(message)}$"):
+        auto_directives(documenter, [SCRIPT, FUNCTION])
+
+
+def test_a_member_type_needs_no_auto_directive_of_its_own():
+    assert list(auto_directives(SpareDocumenter, [PART, SPARE])) == ["autospare"]
+
+
+@pytest.mark.parametrize(
+    ("documenter", "object_type", "expected"),
+    [
+        (FunctionDocumenter, FUNCTION, Auto("autofunction", (FUNCTION,))),
+        (FunctionDocumenter, SCRIPT, None),
+        (ScriptDocumenter, SCRIPT, Auto("autoscript", (SCRIPT,))),
+        (ScriptDocumenter, FUNCTION, None),
+        (NoClass, FUNCTION, None),
+    ],
+)
+def test_auto_for(documenter, object_type, expected):
+    assert documenter.auto_for(object_type) == expected
+
+
+def test_the_page_part_of_the_core():
+    assert documenters.PAGES.documenters == (
+        FunctionDocumenter,
+        ScriptDocumenter,
+        FileDocumenter,
+    )
+    assert documenters.PAGES.callbacks == ()
+    assert extension.pages() == (documenters.PAGES,)
+    assert extension.pages() is not extension.pages()
