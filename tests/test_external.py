@@ -68,6 +68,8 @@ LIB = (
     ("private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "secret"),
     ("app/Viewer.xyz", "mat:widget", "mat/ref/app/Viewer.xyz.html", "Viewer"),
     ("a//b", "mat:function", "mat/ref/a--b.html", "b"),
+    # A path that only a quoted reference can write.
+    ("two  sp/g2.m", "mat:function", "mat/ref/two~20~20sp/g2.m.html", "g2"),
     ("scale", "py:function", "py.html#scale", "-"),
 )
 
@@ -551,6 +553,14 @@ def test_a_prefix_names_one_inventory_and_is_not_shown(built):
         "util/",
         "(in lib v1.2)",
     )
+    assert link(lookups.missing("folder", 'lib:"util/"'))[:2] == (
+        SITE + "mat/ref/util/index.html",
+        "util/",
+    )
+    assert link(lookups.missing("func", 'lib:"two  sp/g2.m"'))[:2] == (
+        SITE + "mat/ref/two~20~20sp/g2.m.html",
+        "g2",
+    )
     assert isinstance(
         lookups.missing("func", "lib:helper", title="Help"), nodes.literal
     )
@@ -750,6 +760,7 @@ Page
 * :external:mat:func:`scale`, :external+lib:mat:func:`util/scale.m`
 * :external:mat:func:`local`
 * :external:mat:func:`helper`
+* :mat:func:`lib:"two  sp/g2.m"`, :mat:func:`lib:"two  sp/g2.m"()`
 * :mat:class:`handle`, :mat:func:`nowhere`
 
 .. mat:function:: typed(x)
@@ -793,14 +804,19 @@ def links_of(app: Any) -> list[tuple[str, str]]:
 
 
 SCALE = SITE + "mat/ref/util/scale.m.html"
+G2 = SITE + "mat/ref/two~20~20sp/g2.m.html"
 
 
 @pytest.mark.parametrize(
     ("extra", "linked"),
     [
-        pytest.param("", [SCALE] * 4 + [SITE + "mat/ref/%2Bgeom/Circle.m.html"]),
+        pytest.param(
+            "", [SCALE] * 4 + [G2] * 2 + [SITE + "mat/ref/%2Bgeom/Circle.m.html"]
+        ),
         # Only the plain roles without lib: keep the opt-out of intersphinx.
-        pytest.param("intersphinx_disabled_reftypes = ['*']", [SCALE] * 3, id="off"),
+        pytest.param(
+            "intersphinx_disabled_reftypes = ['*']", [SCALE] * 3 + [G2] * 2, id="off"
+        ),
     ],
 )
 def test_a_build_links_by_role_and_external_role(make_app, tmp_path, extra, linked):

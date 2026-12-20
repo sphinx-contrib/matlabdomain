@@ -332,7 +332,8 @@ than a plain space (such as a no-break space), when it starts with ``!``,
 ``~`` or ``.``, or when it holds ``(``, ``)``, ``<``, ``>``, ``,`` or ``"``.
 In the quotes, ``""`` stands for one ``"``. ``~`` and an explicit text work
 with quotes as without: ``:mat:func:`~"two  spaces/f.m"``` and
-``:mat:func:`text <"two  spaces/f.m">```. The ``mat.name_spacing`` warning
+``:mat:func:`text <"two  spaces/f.m">```. The ``lib:`` of an inventory goes
+before the quotes: ``:mat:func:`lib:"two  spaces/f.m"```. The ``mat.name_spacing`` warning
 gives the reference as a page writes it.
 
 On Windows a name that ends in ``.`` or a space cannot be opened by an

@@ -173,7 +173,7 @@ For example, after `.. mat:currentfolder:: alpha` the role `` :mat:func:`f` `` f
 
 A role is read as Sphinx's `XRefRole` reads it: `!` in front makes no link, `Text <target>` gives an explicit text, and `~` in front shortens the shown text.
 
-**Quoted references.** After `!` and `~`, a target that starts with `"` is a **quoted reference**, and the role keeps it exactly as written: its `process_link` takes the target before `XRefRole`'s own, which makes each run of white space one space (Sphinx 8.0 to 9.2 alike). Any other target is read as `XRefRole` reads it. The node's target is the quoted text with its quotes; `resolution` reads it.
+**Quoted references.** After `!` and `~`, a target that starts with `"` is a **quoted reference**, and the role keeps it exactly as written: its `process_link` takes the target before `XRefRole`'s own, which makes each run of white space one space (Sphinx 8.0 to 9.2 alike). A target that starts with a name of no white space, `:` or `"`, then `:` and `"`, is kept as written too: `lib:"two  spaces/f.m"`, which `external` reads as a quoted reference in the inventory `lib`. Any other target is read as `XRefRole` reads it. The node's target is the quoted text with its quotes; `resolution` reads it.
 
 **No lookup while reading.** The role stores the context on its node; `process_doc` notes its page with `records.note_link`. It is no lookup in the index: it is resolved when its page is written, and `page_records.pages_to_write` names the page when what it links to moved.
 

@@ -227,11 +227,19 @@ def _link(
 
 
 def _without_prefix(contnode: TextElement, prefix: str | None) -> TextElement:
-    """Drop a leading ``<inventory>:`` from the role's content."""
+    """Drop a leading ``<inventory>:`` from the role's content.
+
+    A quoted reference after it shows its name, as a role shows one in this
+    project: ``lib:"two  spaces/"`` shows ``two  spaces/``.
+    """
     text = contnode.astext()
     if prefix is None or not text.startswith(f"{prefix}:"):
         return contnode
-    return _content(contnode, text.removeprefix(f"{prefix}:"))
+    text = text.removeprefix(f"{prefix}:")
+    quoted = read_quoted(text)
+    if quoted is not None:
+        text = "".join(quoted)
+    return _content(contnode, text)
 
 
 def _namespace_folder(

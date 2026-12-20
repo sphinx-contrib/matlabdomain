@@ -1278,6 +1278,10 @@ class _CurrentFolderDirective(SphinxDirective):
 # --- Roles ------------------------------------------------------------------
 
 
+_PREFIXED_QUOTE = re.compile(r'[^\s:"]+:"')
+"""A quoted target after a name and ``:``, which `external` reads as an inventory."""
+
+
 class _MatXRefRole(XRefRole):
     """A role of the domain: it keeps a quoted target and notes its context."""
 
@@ -1291,7 +1295,7 @@ class _MatXRefRole(XRefRole):
     ) -> tuple[str, str]:
         """Read the target, store the context, and make the shown text."""
         target = target.removeprefix("~")
-        if not target.startswith(QUOTE):
+        if not target.startswith(QUOTE) and not _PREFIXED_QUOTE.match(target):
             title, target = super().process_link(
                 env, refnode, has_explicit_title, title, target
             )
