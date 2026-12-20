@@ -210,7 +210,7 @@ The title of a link is the target's shown name; for a folder object or namespace
 2. The build writes stable addresses: `writes_stable_addresses(builder)`.
 3. The name has a chooser page that lists every candidate: `name_objects(records)` has two or more objects for it, the candidates among them.
 
-The address is `output_names.address_uri(output_names.name_addresses(names, suffix=builder.out_suffix)[name], link_suffix=builder.link_suffix)`, relative to the page, with `names` the keys of `name_objects(records)`: the whole set, which `html_output` passes too. The link's title is the MATLAB name (CH-ANCHORS-04).
+The address is `output_names.address_uri(output_names.name_addresses(names, suffix=builder.out_suffix, folds_case=...)[name], link_suffix=builder.link_suffix)`, relative to the page, with `names` the keys of `name_objects(records)`: the whole set, which `html_output` passes too, and `folds_case` the test that `use_folds_case` gave. `html_output` gives it at `env-get-updated`, in a build with stable addresses, to the function it works its own addresses out with, which asks `owned_files.folds_case` once a build for each folder; it is `None` until then, which keeps the exact names. The domain never probes the output folder itself. So where the output folder takes names that differ only in case as one, the link leads to the chooser page that the name shares with its case twins. The addresses are worked out at the first such link and kept until the records change (`forget`). The link's title is the MATLAB name (CH-ANCHORS-04).
 
 - When 1 holds and 2 does not (a LaTeX or `singlehtml` build), the text stays text without a warning.
 - When 1 and 2 hold and 3 does not, the role warns `mat.ambiguous` (E2E-F1, ready).
@@ -282,6 +282,9 @@ def written_at(
     env: BuildEnvironment, source: str | None, line: int | None
 ) -> AbstractContextManager[None]: ...
 def writes_stable_addresses(builder: Builder) -> bool: ...
+def use_folds_case(
+    env: BuildEnvironment, folds_case: Callable[[str], bool]
+) -> None: ...
 def name_objects(records: PageRecords) -> dict[str, tuple[Described, ...]]: ...
 def split_signature(sig: str) -> tuple[str, str | None, str | None] | None: ...
 def folder_argument(
@@ -301,6 +304,7 @@ NO_PATH: str
 - `source_file`: the file a docutils source names: the path itself, or the path part of a help-text source. `None` for no source and for one that is no absolute path.
 - `warning_at`: a `ProjectWarning` with the file of `source` and the line. A module that may not import `model` makes its page warnings with it.
 - `written_at`: until it ends, a description is recorded as written at this place and not at its own line. It takes effect when none is in force, or when `source` is a sidecar doc of the index; otherwise the outer one stays. An auto directive wraps what its documenter wrote in it, so a `mat.duplicate` names the directive a person wrote.
+- `use_folds_case`: gives the domain the test of whether an output folder takes case twins as one, for the links to chooser pages (see The chooser page). `html_output` calls it at `env-get-updated`; nothing is stored.
 - `writes_stable_addresses`: whether a build writes stable addresses and chooser pages. It is true when all of these hold:
   - `matlab_stable_urls` is true;
   - the build is an HTML run (`config.runs_of`);

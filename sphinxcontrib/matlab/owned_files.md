@@ -9,15 +9,15 @@
 - An existing file is given the case of its new name.
 - Only a file that carries the marker is removed. A file that does not carry the marker it is asked about is written over or renamed only when the caller passes `force`; a caller that passes no marker writes over and renames any file.
 
-`apidoc.command`, `html_output` and `quickstart.write` call it, and decide what to write and what to say. `walk` uses its test for a link. The module hides how a marker is found, how two names are told to be one file on a file system that ignores case, and when a file counts as unchanged. It knows nothing about pages or addresses.
+`apidoc.command`, `html_output` and `quickstart.write` call it, and decide what to write and what to say. `walk` uses its test for a link, and `domain` and `html_output` its test of whether a folder takes names that differ only in case as one. The module hides how a marker is found, how two names are told to be one file on a file system that ignores case, and when a file counts as unchanged. It knows nothing about pages or addresses.
 
 ## Layer and imports
 
 Layer 2.
 
-- Imports: none; also the standard library (`os`, `stat`, `unicodedata`, `collections.abc`, `dataclasses`, `enum`, `pathlib`).
+- Imports: none; also the standard library (`os`, `stat`, `tempfile`, `unicodedata`, `uuid`, `collections.abc`, `contextlib`, `dataclasses`, `enum`, `pathlib`).
 - Imports no Sphinx and no docutils.
-- Called by: `apidoc.command` (the API pages), `html_output` (the stable address files, and the marker of API pages), `quickstart.write` (the docs folder), `walk` (`is_link`).
+- Called by: `apidoc.command` (the API pages), `html_output` (the stable address files, the marker of API pages, and `folds_case`), `quickstart.write` (the docs folder), `walk` (`is_link`), `domain` (`folds_case`).
 - Calls at run time: nothing that is passed in.
 
 ## Public interface
@@ -118,6 +118,7 @@ A path is followed part by part. Where a folder has no entry spelled like the pa
 
 - "Differs only by case": equal after Unicode normalization to NFC and `str.casefold`.
 - "The same file": `os.path.samefile`.
+- "Renamed": in two steps, through a free name `.~case-<32 hex digits>` in the same folder. A Linux folder that folds case (ext4 or tmpfs with `casefold`) takes a rename from one spelling to the other as done and changes nothing, since both name one file; a rename to another name and back works on every system. When the second step fails, the first is undone, so the entry keeps its old name, and the path is in `failed` with the second step's message.
 
 The result has three fields:
 
@@ -135,6 +136,20 @@ For example, on a file system that ignores case, `root` holds `NMPKG/X.rst` with
 | `a/foo.rst`                  | `A` to `a`                             | `renamed`: `a`. `kept`: (`a/foo.rst`, `a/Foo.rst`).                                    |
 
 It is one call for all paths of a run, because a call lists each folder once for each spelling of it in `paths`.
+
+### Whether a folder folds case
+
+```python
+def folds_case(root: Path, folder: str, marker: Marker | None = None) -> bool: ...
+```
+
+Says whether a folder takes two names that differ only in case as one file, as on Windows and on macOS by default. `folder` is below `root`, with `/`; `""` is `root`. The file system of the folder answers, not the name of the system: a Linux drive can ignore case, a macOS volume can keep it apart, and on Windows a folder can keep case apart while the others do not.
+
+- It makes a probe file with `tempfile.mkstemp` in the folder, named `.Case-` and random characters, writes the text of `marker` into it (nothing for `None`), and tells whether the probe's name in lower case is the same file (`os.path.samefile`). It removes the probe before it returns. An `OSError` of the removal, as from a file that another process holds open on Windows or that is gone, is no error: the probe stays, with the marker, and the caller's removal of its marked files takes it later. A process that is killed leaves the probe too.
+- A folder that does not exist yet, or that is reached through a link below `root`, is judged by the nearest folder above it that is neither, up to `root`. A new folder takes the case rule of the one it is made in, on Windows, on a Linux folder that folds case and on a macOS volume alike. So the probe never goes through a link, and makes no folder.
+- It is false when the probe cannot be made or written, such as when `root` does not exist.
+
+`html_output` and `domain` pass it to `output_names.ref_addresses` and `name_addresses` for the HTML output folder, so that case twins share one address only where their files would be one.
 
 ### Removing files and empty folders
 
@@ -190,7 +205,7 @@ Removes every empty folder below `folder`, also one that was empty before, and r
 - `write_if_changed` with a `marker` refuses a `text` that does not carry it. So what the package wrote, it can find and remove later.
 - A second `write_if_changed` with the same arguments returns `UNCHANGED` and leaves the file's time stamp.
 - With `dry_run`, no function changes anything on disk, and each returns what it would return without it.
-- `write_if_changed` touches `path` and makes the folders above it. `rename_case` renames only below `root`. `remove_owned` removes only paths it was given and empty folders below `root`, and `remove_empty_folders` only empty folders below `folder`. Neither removes anything reached through a link below `root`, nor such a link; `root` itself may be a link. Nothing else is written, renamed or removed.
+- `write_if_changed` touches `path` and makes the folders above it. `rename_case` renames only below `root`. `folds_case` makes one probe file at or below `root` and removes it before it returns, unless the removal fails. `remove_owned` removes only paths it was given and empty folders below `root`, and `remove_empty_folders` only empty folders below `folder`. Neither removes anything reached through a link below `root`, nor such a link; `root` itself may be a link. Nothing else is written, renamed or removed.
 - `rename_case` lists each folder at most once for each spelling of it in `paths`. Only `remove_empty_folders` walks a folder tree, with `os.walk`, pruning links; nothing is recursive.
 - Nothing is kept between calls, and the module names no tool, page or address beyond the text of `API_PAGE_MARKER`.
 
@@ -217,7 +232,9 @@ This module gives no warning and prints nothing. The callers word what they repo
 | CH-QSTART-03               | Without a marker, the package's files are written over a person's edits (`UPDATED`), and other files in the folder are not looked at.                                                                          | As pinned.                                                                                                                                                                 |
 | CH-INCR-04                 | The stable address files of an earlier build, when stable addresses are turned off.                                                                                                                            | Changes with CHF-32 (ready): `html_output` removes them with `remove_owned`, by their marker, so the output equals a clean build's. A file there without the marker stays. |
 
-No scenario covers a marker that stands anywhere in a file, CRLF as no change, `bytes`, a failed rename, the removal of emptied folders, a link, a `..` part, or a `ValueError`. Unit tests on a temporary folder cover them. The renaming itself is covered on the Windows and macOS runs, whose file systems ignore case.
+No scenario covers a marker that stands anywhere in a file, CRLF as no change, `bytes`, a failed rename, the removal of emptied folders, a link, a `..` part, a `ValueError`, or `folds_case`. Unit tests on a temporary folder cover them. The renaming itself is covered on the Windows and macOS runs, whose file systems ignore case, and on every system by the rows of the renaming table run once more on a simulated Linux folder that folds case: two spellings of a name are one file, and a rename between them changes nothing. Those rows fail with a rename in one step. A second step that fails leaves the old name.
+
+Unit tests of `folds_case` ask the real file system of the temporary folder and compare with a file of their own: true on Windows and macOS, false on Linux. They check the folder it probes, one not made yet, a file where a folder goes, a link below `root`, and a missing `root`, and that no probe is left; and a probe whose removal fails, which stays with its marker and gives no error.
 
 The link tests (the agent review of #380, sixth round) put a symbolic link, and on Windows a junction, below the folder. It points to a folder outside it with an empty folder and a marked file in it. The tests check that:
 
