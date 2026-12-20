@@ -1740,19 +1740,20 @@ def excluded_target(
     domain: Domain | None,  # noqa: ARG001 - the event's; the node names its domain
     node: pending_xref,
 ) -> bool | None:
-    """``warn-missing-reference``: say that a file is left out, or keep quiet.
+    """``warn-missing-reference``: say that a file is left out.
+
+    A quiet node never gets here: `external`'s ``keep_quiet`` answers it at
+    ``missing-reference``.
 
     Returns
     -------
     bool or None
-        `True` for a quiet node, and for a ``mat`` node whose text is the
-        reference of a file that the patterns leave out and that exists below
-        the project root, which gets ``mat.not_found``. Otherwise `None`.
+        `True` for a ``mat`` node whose text is the reference of a file that
+        the patterns leave out and that exists below the project root, which
+        gets ``mat.not_found``. Otherwise `None`.
     """
     if node.get("refdomain") != _NAME:
         return None
-    if node.get(_QUIET):
-        return True
     project = of(app.env)
     root = project.settings.root
     text = _unquoted(lookup_of(app.env, node).text)
