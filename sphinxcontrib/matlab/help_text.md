@@ -120,11 +120,13 @@ The link is `` :mat:<role>:`<text> <<reference>>` ``:
 
 ### What is never linked
 
-**Lines left as written.** Steps 3 to 5 change no line of a literal block, of the content of a comment, or of the content of a directive whose content is no reST: `code`, `code-block`, `sourcecode`, `math`, `raw` and `csv-table`.
+**Lines left as written.** Steps 3 to 5 change no line of a literal block, of the content of a comment, of the content of a directive whose content is no reST (`code`, `code-block`, `sourcecode`, `math`, `raw` and `csv-table`), of a section title or of a table. A longer line would break the layout of a title or a table.
 
 - A literal block is the lines after a line that ends in `::`, which is no explicit markup, and a blank line, that are indented more than that line.
 - The content of a comment or a directive is the lines after its `..` line that are indented more than it, with or without a blank line between.
 - Blank lines between them belong to them; they end at the first line that is not blank and not indented more. The content of every other directive, such as `note`, is linked as any text.
+- A section title is a line followed by an underline that docutils takes for one: one punctuation character repeated, at least four times or as long as the title. An overline changes nothing.
+- A table is a grid table, from its top border (`+---+`) to the next blank line, or a simple table, from a top border of two columns or more (`===  ===`) to the border that ends it as docutils finds it: the second after the top, or one followed by a blank line.
 
 **Markup of the help text** is not searched, and stays as written:
 
@@ -200,4 +202,4 @@ The module raises no exception of its own. A `ValueError` of `naming` or an exce
 | CH-HELP-11       | A reST problem in a help text is reported with the line of the file: `line_of`.                                                                                                 | As pinned.                                                                                                                                                                                                                               |
 | CH-HELP-01 to 07 | The indentation of a help text and its first line, whatever place in the file it came from.                                                                                     | As pinned.                                                                                                                                                                                                                               |
 
-No scenario covers tabs, the continuation lines of "See also", a literal block, the characters that stop a link, `has_section` on its own, or `follow` with a line added or dropped. Unit tests with tables of help texts cover them; the rows of `has_section` are those of `big-update`'s tests of the API check's sections.
+No scenario covers tabs, the continuation lines of "See also", a literal block, a title, a table, the characters that stop a link, `has_section` on its own, or `follow` with a line added or dropped. Unit tests with tables of help texts cover them; the rows of `has_section` are those of `big-update`'s tests of the API check's sections.

@@ -91,7 +91,7 @@ hand. Breaking changes:
   scripts too, and not only classes and functions. An object's own name is
   not linked in its own help, a word of a class's member list links only
   when the class has that member, and no name is linked inside inline
-  markup. See :doc:`user-guide/help-text`.
+  markup, in a section title or in a table. See :doc:`user-guide/help-text`.
 * A relative path in help text (an image, an include, a download, a link) is
   a path from the folder of the file it is written in, also in a file it
   includes; 0.x took it from the page's folder.

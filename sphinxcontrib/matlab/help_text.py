@@ -157,6 +157,15 @@ _EXPLICIT = re.compile(r"[ \t]*\.\.(?:[ \t]|$)")
 _DIRECTIVE = re.compile(r"[ \t]*\.\.[ \t]+(?P<name>[\w:.+-]+?)::")
 _NOT_COMMENT = re.compile(r"[ \t]*\.\.[ \t]+[_\[|]")
 _VERBATIM = frozenset({"code", "code-block", "sourcecode", "math", "raw", "csv-table"})
+# The underline or overline of a section title, and the borders of tables.
+_ADORNMENT = re.compile(r"[ \t]*([!-/:-@\[-`{-~])\1+[ \t]*$")
+_GRID_TOP = re.compile(r"[ \t]*\+-[-+]*\+[ \t]*$")
+_SIMPLE_TOP = re.compile(r"[ \t]*=+(?: +=+)+[ \t]*$")
+_SIMPLE_BORDER = re.compile(r"[ \t]*=+[ =]*$")
+# docutils takes a shorter underline than its title for one from this length.
+_SHORTEST_UNDERLINE = 4
+# A simple table has at most three borders: the top and two after it.
+_BORDERS_AFTER_TOP = 2
 
 
 def _hides_content(line: str) -> bool:
@@ -170,13 +179,24 @@ def _hides_content(line: str) -> bool:
 def _verbatim_lines(lines: Sequence[str]) -> list[bool]:
     """Return, for each line, whether it is left as written.
 
-    These are the lines of a literal block: after a line that ends in ``::``,
-    which is no explicit markup, and a blank line, the lines indented more
-    than it. And the content of a comment or of a directive of `_VERBATIM`:
-    the lines after it indented more than it. Blank lines between them belong
-    to them.
+    These are the lines of a block whose text is no reST or whose layout a
+    longer text would break: a literal block, the content of a comment or of
+    a directive of `_VERBATIM`, a section title and a table.
     """
     verbatim = [False] * len(lines)
+    _hide_blocks(lines, verbatim)
+    _hide_titles_and_tables(lines, verbatim)
+    return verbatim
+
+
+def _hide_blocks(lines: Sequence[str], verbatim: list[bool]) -> None:
+    """Mark the literal blocks and the content of comments and directives.
+
+    A literal block is the lines after a line that ends in ``::``, which is no
+    explicit markup, and a blank line: the lines indented more than it. The
+    content of a comment or of a directive of `_VERBATIM` is the lines after
+    it indented more than it. Blank lines between them belong to them.
+    """
     opener: int | None = None  # the indentation of the line that opens
     needs_blank = blank = inside = False
     for index, line in enumerate(lines):
@@ -197,7 +217,51 @@ def _verbatim_lines(lines: Sequence[str]) -> list[bool]:
                 opener, needs_blank = indent, False
         elif line.rstrip().endswith("::"):
             opener, needs_blank = indent, True
-    return verbatim
+
+
+def _hide_titles_and_tables(lines: Sequence[str], verbatim: list[bool]) -> None:
+    """Mark the section titles and the tables, whose layout is in their text.
+
+    A title is a line followed by an underline that docutils takes for one:
+    one punctuation character repeated, at least four times or as long as
+    the title. A grid table runs from its top border to the next blank line;
+    a simple table from its top border to the border that ends it.
+    """
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if verbatim[index]:
+            index += 1
+        elif _GRID_TOP.match(line):
+            while index < len(lines) and lines[index].strip():
+                verbatim[index] = True
+                index += 1
+        elif _SIMPLE_TOP.match(line):
+            end = _simple_table_end(lines, index)
+            verbatim[index : end + 1] = [True] * (end + 1 - index)
+            index = end + 1
+        else:
+            after = lines[index + 1] if index + 1 < len(lines) else ""
+            title = line.strip()
+            if title and _ADORNMENT.match(after):
+                length = len(after.strip())
+                verbatim[index] = length >= _SHORTEST_UNDERLINE or length >= len(title)
+            index += 1
+
+
+def _simple_table_end(lines: Sequence[str], top: int) -> int:
+    """Return the last line of a simple table, as docutils finds it."""
+    found = 0
+    for index in range(top + 1, len(lines)):
+        if _SIMPLE_BORDER.match(lines[index]):
+            found += 1
+            if (
+                found == _BORDERS_AFTER_TOP
+                or index + 1 == len(lines)
+                or not lines[index + 1].strip()
+            ):
+                return index
+    return len(lines) - 1
 
 
 # --- Pieces of a line -------------------------------------------------------
@@ -221,6 +285,9 @@ class _Piece:
 _INLINE = re.compile(
     r"``(?:[^`\n]|`(?!`)|\n(?![ \t]*\n))+?``"
     r"|(?::[\w.+:-]+:)?`(?:[^`\n]|\n(?![ \t]*\n))+`(?::[\w.+:-]+:)?_{0,2}"
+    r"|(?<![\w*\\])\*\*(?=\S)(?:[^\n]|\n(?![ \t]*\n))+?(?<![\s\\])\*\*(?![\w*])"
+    r"|(?<![\w*\\])\*(?=[^\s*])(?:[^\n]|\n(?![ \t]*\n))+?(?<![\s\\*])\*(?![\w*])"
+    r"|(?<![\w|\\])\|(?=[^\s|])(?:[^|\n]|\n(?![ \t]*\n))+?(?<![\s\\])\|_{0,2}(?![\w|])"
 )
 # Markup of one line: an explicit markup line, a field name, an option, a URL.
 _LINE_MARKUP = re.compile(

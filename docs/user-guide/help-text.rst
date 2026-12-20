@@ -60,6 +60,7 @@ help text is in. These are never linked:
   content of a comment or of ``code``, ``code-block``, ``sourcecode``,
   ``math``, ``raw`` and ``csv-table``; the content of other directives, such
   as ``note``, is linked;
+* a section title and a table, whose layout a link would break;
 * a field name or an option at the start of a line, such as
   ``:param scale:`` or ``--scale``, and a URL;
 * a name with one of ``` . + < @ * / |`` or a no-break space right before
