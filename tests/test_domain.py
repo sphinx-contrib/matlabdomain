@@ -1397,7 +1397,10 @@ def test_a_problem_found_after_the_field_transform_has_the_fields_line(
         "   :returns: see missing_e_.\n"
     )
     app = build(make_app, tmp_path / "docs", page)
-    found = sorted(line for line in warnings_of(app) if "Unknown target" in line)
+    # Sphinx words the location of an error with the system's separator.
+    found = sorted(
+        line.replace("\\", "/") for line in warnings_of(app) if "Unknown target" in line
+    )
     assert found == sorted(
         f'SRC/index.rst:{line}: ERROR: Unknown target name: "missing_{x}". [docutils]'
         for line, x in ((6, "a"), (7, "b"), (8, "c"), (9, "d"), (10, "e"))
