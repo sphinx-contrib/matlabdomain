@@ -104,7 +104,9 @@ hyperlink (```notes <notes.rst>`_``), goes to:
 * another sidecar doc: the page that renders it, with its title when the
   link has no text (``[](notes.rst)``). A fragment
   (``[usage](guide.md#usage)``) goes to the section with that id, or with
-  that slug of a Markdown heading when ``myst_heading_anchors`` is set;
+  that slug of a Markdown heading when ``myst_heading_anchors`` is set. In
+  Markdown, a fragment alone (``[usage](#usage)``) is one of the sidecar doc
+  it is written in, as when the file is read on its own;
 * a code file (``[](scale.m)``): its description, with its MATLAB name when
   the link has no text;
 * any other file that exists: a download;

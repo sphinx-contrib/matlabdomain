@@ -191,7 +191,7 @@ def render(
     lines = lines_from(decoded.text.splitlines(), origin)
     markdown = path.suffix == _MARKDOWN
     parsed = parse_into(
-        state, lines, origin, parse=_markdown(state) if markdown else None
+        state, lines, origin, parse=_markdown(state, path) if markdown else None
     )
     if parsed.refused:
         return None
@@ -255,15 +255,15 @@ def _titled(
 # --- Markdown ---------------------------------------------------------------
 
 
-def _markdown(state: RSTState) -> Parse:
-    """Return what parses the lines of a Markdown sidecar doc below an element."""
+def _markdown(state: RSTState, path: Path) -> Parse:
+    """Return what parses the lines of the Markdown sidecar doc ``path``."""
     document = state.document
     env = document.settings.env
 
     def parse(lines: StringList, holder: Element) -> None:
         from myst_parser.parsers.mdit import create_md_parser
 
-        parser = create_md_parser(env.myst_config, _renderer_class())
+        parser = create_md_parser(env.myst_config, _renderer_class(path))
         parser.options["document"] = document
         parser.options["current_node"] = holder
         parser.render("\n".join(lines), {})
@@ -271,8 +271,8 @@ def _markdown(state: RSTState) -> Parse:
     return parse
 
 
-def _renderer_class() -> type:
-    """Make MyST's Sphinx renderer, changed to render into the middle of a page."""
+def _renderer_class(sidecar: Path) -> type:
+    """Make MyST's Sphinx renderer, changed to render ``sidecar`` into a page."""
     from myst_parser.mdit_to_docutils.sphinx_ import SphinxRenderer
     from myst_parser.warnings_ import create_warning
 
@@ -336,27 +336,44 @@ def _renderer_class() -> type:
             finally:
                 self.reporter.get_source_and_line = outer
 
+        def render_link_anchor(self, token: Any, target: str) -> None:
+            """Link ``#fragment`` to a heading of the sidecar doc being rendered.
+
+            MyST would look the fragment up among the slugs of the whole page,
+            where another sidecar doc may have one of that name first. A file
+            that the sidecar doc includes is part of it, as of a page.
+            """
+            if "#" in sidecar.name:  # no link target can name it
+                super().render_link_anchor(token, target)
+                return
+            fragment = self.md.normalizeLinkText(target)
+            self._linked(token, f"{sidecar.name}{fragment}", sidecar)
+
         def render_link_unknown(self, token: Any) -> None:
             """Link a relative path of the project as `embedded.link_node` says."""
             target = self.md.normalizeLinkText(str(token.attrGet("href") or ""))
+            if not self._linked(token, target, Path(self.document["source"])):
+                super().render_link_unknown(token)
+
+        def _linked(self, token: Any, target: str, file: Path) -> bool:
+            """Append the node of `embedded.link_node`; `False` when it has none.
+
+            ``target`` is a path from the folder of ``file``.
+            """
             explicit = token.info != "auto" and bool(token.children)
             line = token.map[0] if token.map else None
             made = link_node(
-                self.sphinx_env,
-                target,
-                Path(self.document["source"]),
-                line,
-                text="" if explicit else None,
+                self.sphinx_env, target, file, line, text="" if explicit else None
             )
             if made is None:
-                super().render_link_unknown(token)
-                return
+                return False
             self.add_line_and_source_path(made, token)
             self.current_node.append(made)
             if explicit:
                 inner = cast(Element, made.children[0])
                 with self.current_node_context(inner):
                     self.render_children(token)
+            return True
 
     return SidecarRenderer
 

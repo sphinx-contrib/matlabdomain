@@ -553,9 +553,15 @@ def test_merge_slugs_keeps_the_page_s_own():
 
 
 def test_a_fragment_finds_the_heading_of_its_own_sidecar_doc(make_app, tmp_path):
-    # a/guide.md is rendered again last: links go to its first rendering.
+    # a/guide.md is rendered again last: links go to its first rendering. A
+    # fragment alone is of the file it is written in, or of the sidecar doc
+    # that includes that file.
     files = {
-        "b/guide.md": "# Other guide\n\n## Usage\n",
+        "b/guide.md": (
+            "# Other guide\n\n[here](#usage)\n\n```{include} part.txt\n```\n\n"
+            "## Usage\n"
+        ),
+        "b/part.txt": "[in part](#usage)\n",
         "a/to.md": "# To\n\n[go a](guide.md#usage), [go b](../b/guide.md#usage)\n",
     }
     rst = page_of(
@@ -564,11 +570,24 @@ def test_a_fragment_finds_the_heading_of_its_own_sidecar_doc(make_app, tmp_path)
     )
     page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
     go_a, go_b = page.tree.ids["to"].findall(nodes.reference)
+    here, in_part = page.tree.ids["other-guide"].findall(nodes.reference)
     usage_a = page.tree.ids["guide"].next_node(nodes.section)
     usage_b = page.tree.ids["other-guide"].next_node(nodes.section)
     assert go_a["refid"] == usage_a["ids"][0]
     assert go_b["refid"] == usage_b["ids"][0]
     assert go_a["refid"] != go_b["refid"]
+    assert here["refid"] == in_part["refid"] == usage_b["ids"][0]
+
+
+def test_a_fragment_alone_in_a_file_with_a_hash_in_its_name_is_myst_s(
+    make_app, tmp_path
+):
+    # No link target names the file, so the link is left as MyST makes it.
+    files = {"b/c#d.md": "# Hash\n\n[here](#usage)\n"}
+    rst = page_of(".. mat:autosidecar:: a/guide.md\n\n.. mat:autosidecar:: b/c#d.md\n")
+    page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
+    here = page.tree.ids["hash"].next_node(nodes.reference)
+    assert here["refuri"] == "#usage"
 
 
 def test_importing_the_module_does_not_import_myst():
