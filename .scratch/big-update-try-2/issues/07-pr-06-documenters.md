@@ -69,3 +69,7 @@ Status: ready-for-agent
 **Notes:**
 
 - These seven scenarios snapshot a page and its warnings. A scenario that snapshots the inventory waits for PR 7.
+
+## Comments
+
+- 2026-12-20: PR 4 took `mat:autonamespace` out of the two hints of `resolution.advice`, since no build registers it before this PR (finding 6 of the first review of #386). This PR puts it back, as `resolution.md` says under the advice, with the rows of `tests/test_resolution.py` and `tests/test_domain.py` that pin the hints.
