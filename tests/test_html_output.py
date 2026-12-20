@@ -968,11 +968,17 @@ def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(tmp_p
     (out / "mat" / "ref" / "c").write_text(
         "<!-- sphinxcontrib-matlabdomain stable address -->"
     )
-    # The probe of owned_files.folds_case that a killed build left.
+    # The probe of owned_files.folds_case that a killed build left, and the
+    # probes of a build that another process holds open, as on Windows: the
+    # build clears the rest, and the next build takes them.
     with pytest.MonkeyPatch.context() as patch:
         leave_probe(patch)
         owned_files.folds_case(out, "mat/ref", html_output.MARKER)
-    (probe,) = (out / "mat" / "ref").glob(".Case-*")
+        (probe,) = (out / "mat" / "ref").glob(".Case-*")
+        _, warnings = run(source, out)
+    assert warnings == ""
+    assert probe.exists()
+    assert not stale.exists()
     _, warnings = run(source, out)
     assert warnings == ""
     assert marked(out) == STABLE
