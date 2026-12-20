@@ -41,8 +41,21 @@ PR 5 (#387) had no finding when PR 6 started; these come from the first round of
 - A change to what a hand-written directive accepts is tried with the 0.x release on what it refuses now (nested parentheses, a `(` inside a quoted text, a transpose after a text); it is undone, or `CHANGES.rst` lists it.
 - A sentence of the user docs that sounds like a check ("may follow its namespace") is tried with an input that such a check would refuse.
 
+## From PR 7 (#389)
+
+PR 7's threads came after PR 8 started; PR 8 did not take them in.
+
+- A path that a build removes or reads as its own (`404.html`, a script of `_static/`) is tested as a folder of the project too, in every mode that cleans it: the setting off and each other builder.
+- A table of the docs that lists what a build writes is tried with each builder it names (`html`, `dirhtml`, `singlehtml`), and says which of them writes each file.
+- An address that must not change after the release is tried with a case twin added in a later build, on a system that folds case.
+
 ## From PR 8 (#390)
 
 - A name that a setting adds to a page (an inherited member) is found by every way of naming it: the role, the auto-link of help text in each mode and `See also`; a table gives each way with the setting on and off.
 - An option that the guide says follows "the order of the file" is tried with members stored outside that file (method files, a folder's files, a namespace over several folders), and the guide says where those go.
 - A list joined into a signature is tested with no item for each kind that shows it: an empty list and no list read the same in code and differ on the page.
+
+## From PR 9 (#391)
+
+- A listing that hands options on to the documenters of its files is tested with each `:no-<option>:` against a default of `autodoc_default_options`, beside the same pair at the directive of the file itself.
+- A part taken from a name by splitting it at its dots (an entry of the contents, a short name) is tested with a path reference (`private/Secret.m`) as well as with a MATLAB name.

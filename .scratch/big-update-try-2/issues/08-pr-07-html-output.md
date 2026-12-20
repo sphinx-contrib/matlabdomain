@@ -4,7 +4,7 @@
 
 Blocked by: 07 (PR 6).
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`html_output`](../../../sphinxcontrib/matlab/html_output.md).
 
@@ -61,3 +61,4 @@ Status: ready-for-agent
   - "On `big-update` only `mat/choosers.json` was removed, and a site copied from the folder served the old redirect files."
   - The rounds of the agent review of #380 that each rule of "Ownership" and of the test list came from: the check at `updated` with `os.lstat` alone (ninth round); a junction named as a file of the build (tenth round); the empty folder `SCALE.M.HTM/` and the EPUB build after an HTML build (fifth round); a junction and a symbolic link below `mat/` (sixth round); a link at `mat/ref/<folder>` (eighth and ninth rounds); a symbolic link `404.html` and `_static/` as a link (ninth round); the suffixes and the 21-byte suffix (finding 2, third round); `html_link_suffix = "/"`, the folder `SCALE.M.HTM/` in a second build on Sphinx 8.0 (fourth round).
 - 2026-12-20: the review in a fresh session before the push found five faults, each fixed with a test that fails without it (113fa72): a page that only describes objects kept an old "¶" link when another object took its MATLAB name; a `mat_urls.js` of `html_static_path` replaced the script without an error; a file where a folder goes was no error; the writes did not pass the marker; a state file that is no JSON stayed without stable addresses. The spec rewrite measured worse by one question (evaluation in `rewrites/pr-07/html_output/`). The PR description opens with the 20-minute path; the agent review is asked for once CI is green.
+- 2026-12-20: merged into `1.0-rc` as 5fb4e68: https://github.com/sphinx-contrib/matlabdomain/pull/389. Its agent review had three findings, all closed; the case twins of the first went into ADR 0005.
