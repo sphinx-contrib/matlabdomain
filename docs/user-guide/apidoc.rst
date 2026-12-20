@@ -143,7 +143,9 @@ page is the command's:
   folder itself may be a link.
 
 A page whose text did not change is not written, so its time stamp stays and
-a build reads it only when it did change. The command writes only below the
+a build reads it only when it did change. A page file whose line ends were
+changed to CRLF (by a checkout that does so) counts as not changed: it is not
+written again and keeps its CRLF. The command writes only below the
 output folder.
 
 What a run prints

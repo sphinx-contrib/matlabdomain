@@ -128,7 +128,7 @@ def generate(
 - `removed`: marked files that are no page of this run.
 - `changed`: something is in `created`, `updated`, `renamed` or `removed`. `kept` does not count.
 
-The rules of writing: a file is written over or renamed only when it carries `API_PAGE_MARKER`, or with `force`. A file is removed only when it carries the marker, and `force` does not change that. A page whose text did not change is not written, so its time stamp stays. A page whose file is a link, or has a link in a folder of its path below `output_dir`, is not written or renamed, with or without `force`: it gives a warning and is in `kept`. `output_dir` itself may be a link, as the user's choice.
+The rules of writing: a file is written over or renamed only when it carries `API_PAGE_MARKER`, or with `force`. A file is removed only when it carries the marker, and `force` does not change that. A page whose text did not change is not written, so its time stamp stays. A file that holds the page's text with CRLF in place of LF (a checkout with `autocrlf`) counts as unchanged: it is not written and keeps its CRLF. A page whose file is a link, or has a link in a folder of its path below `output_dir`, is not written or renamed, with or without `force`: it gives a warning and is in `kept`. `output_dir` itself may be a link, as the user's choice.
 
 The steps:
 
@@ -203,7 +203,7 @@ On stderr: the warnings, as `command.count_warnings` prints them; an error line;
 - With `--dry-run`, `--check` or `dry_run`, nothing is written, renamed, removed or made, and `Result` and the printed numbers are those of the run without it.
 - A file that does not carry `API_PAGE_MARKER` is never removed, and is written over or renamed only with `--force`.
 - Every page that is written starts with the marker line, is UTF-8 with LF and ends in one line break.
-- A second run on an unchanged project writes no file, changes no time stamp, and has every page in `unchanged`; `--check` then exits with 0.
+- A second run on an unchanged project writes no file, changes no time stamp, and has every page in `unchanged`, also when the files have CRLF line ends; `--check` then exits with 0.
 - `created`, `updated`, `unchanged` and `kept` together hold each page once.
 - One run makes one `rename_case` call and at most one `remove_owned` call, and renders every page before it writes the first.
 - Folders whose names start with `.` or `_`, files without the marker and files with another suffix than `.rst` are never removed.

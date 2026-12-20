@@ -112,6 +112,20 @@ def test_a_run_writes_the_pages_and_a_second_run_changes_nothing(tmp_path, capsy
     assert out.startswith("Check: 4 pages: 0 created, 0 updated, 4 unchanged,")
 
 
+def test_a_page_file_with_crlf_counts_as_unchanged_and_keeps_its_line_ends(
+    tmp_path, capsys
+):
+    docs = project(tmp_path)
+    run(capsys, "-c", "docs", "-q")
+    page = docs / "api" / "pk.rst"
+    crlf = page.read_bytes().replace(b"\n", b"\r\n")
+    page.write_bytes(crlf)
+    code, out, err = run(capsys, "-c", "docs", "-k")
+    assert (code, err) == (EXIT_OK, "")
+    assert "4 unchanged" in out
+    assert page.read_bytes() == crlf
+
+
 def test_the_default_conf_dir_is_the_working_folder(tmp_path, capsys, monkeypatch):
     docs = project(tmp_path)
     monkeypatch.chdir(docs)
