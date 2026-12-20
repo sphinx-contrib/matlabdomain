@@ -27,6 +27,11 @@ Directive                      Documents
                                ``mat:<type>``
 =============================  ==============================================
 
+``<type>`` is the name of an object type that a file-type extension brings,
+not a file's extension. The extension brings the object types of ``.m``
+files only, so a plain file has an auto directive only when an installed
+file-type extension brings one; ``mat:automd5`` is no directive.
+
 What to write
 -------------
 
