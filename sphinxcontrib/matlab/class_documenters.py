@@ -67,9 +67,22 @@ class ClassDirective(ObjectDirective):
     """
 
     flags = ("abstract", "sealed")
+    _by_path = False
+
+    def handle_signature(
+        self, sig: str, signode: desc_signature
+    ) -> tuple[PathReference, str]:
+        """Show the signature, and note whether the class is shown by its path."""
+        reference, shown = super().handle_signature(sig, signode)
+        self._by_path = self._found[reference].matlab_name is None
+        return reference, shown
 
     def _object_hierarchy_parts(self, sig_node: desc_signature) -> tuple[str, ...]:
-        """Return the parts of the shown name: ``("geom", "Circle")``."""
+        """Return the parts of the shown name: ``("geom", "Circle")``.
+
+        A class shown by its path reference has one part, the path, whose dots
+        are not separators.
+        """
         shown = "".join(
             node.astext()
             for node in sig_node.findall(
@@ -78,6 +91,8 @@ class ClassDirective(ObjectDirective):
                 )
             )
         )
+        if self._by_path:
+            return (shown,)
         return tuple(part for part in shown.split(".") if part)
 
     def _toc_entry_name(self, sig_node: desc_signature) -> str:
