@@ -16,3 +16,13 @@ One line for each thing that a finding of an agent review showed, and that the a
 
 - A rule that decides when a page is written again reads its fields from every spec that shows them (a link's title in `domain.md` shows a folder's synopsis, platform and deprecation), not only from the spec of its own module.
 - A test that a change leaves a page alone changes the very thing the rule compares (the chosen description), so that it would fail if the rule ignored a field; adding a second description beside the first changes nothing the rule reads.
+
+## From PR 4 (#386), first round
+
+PR 5 (#387) had no finding when PR 6 started; these come from the first round of PR 4, whose answers were still open.
+
+- A docs page that says what a second build reads again is tried with two builds into the same folders, the second with `-n -W`, and a file of the project changed in between.
+- A directive that refuses its argument leaves what it would have set (the current folder, the current class) as it was, and a test writes a name after it that the old state finds.
+- A warning that advises a directive, a role or an option names one that is registered; a test follows the advice and gets no warning.
+- A PR that makes a thing possible that a page says comes later searches the docs for "later", "not yet" and "PR <n>" and rewrites what it now does.
+- A quoted value that does not close, or has text after its closing quote, is refused with a warning, never read in part.

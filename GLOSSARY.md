@@ -100,6 +100,13 @@ The **object** that `ObjectType.empty()` makes: its **object type**, every other
 **Auto directive**:
 A directive that documents an **object** from its file: `mat:autofunction`, `mat:autoclass`, `mat:autofolder`. It writes the directive of the **object type**, with the **help text** as content.
 
+**Documenter**:
+What writes the reST of one **object** for an **auto directive**: the description directive of its **object type**, its signature, its **help text** and its **members**, as a person would write them by hand. One documenter renders one object class; a **file type** with a **page part** brings its own.
+_Avoid_: autodocumenter (Sphinx's registry, which the package does not use)
+
+**Written type**:
+The **object type** of the description directive an **auto directive** writes: its own, or another it names, as `mat:autodata` writes a script as `mat:data`. The autodoc events get its name.
+
 **Described object**:
 An **object** that a page of the documentation describes, by an **auto directive** or by a directive written by hand. Only a described object can be linked to.
 

@@ -7,20 +7,30 @@ it. When the rows disagree with the contract, the message holds the rows the
 contract implies, ready to paste into the page. Check 4 compares the imports of
 each module, from import-linter's graph, with the Imports line of the spec
 beside it.
+
+The last part checks the contract itself for a file type's page module: it
+builds an empty copy of the package from the contracts, with the package
+``filetype_pages`` turned on, and runs import-linter on it.
 """
 
 import json
+import os
 import re
+import subprocess
+import sys
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from itertools import pairwise
 from pathlib import Path
+from typing import Any
 
 import grimp
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = "sphinxcontrib.matlab"
+FOLDER = ROOT.joinpath(*PACKAGE.split("."))
 PAGE = ROOT / "docs" / "developer-guide" / "architecture.md"
 PYPROJECT = ROOT / "pyproject.toml"
 LAYERS_CONTRACT = "Layers: a module imports only from the layers below it"
@@ -373,15 +383,17 @@ def spec_imports(spec: str) -> set[str]:
     raise ValueError("the spec has no line '- Imports: ...'")
 
 
-def package_imports() -> dict[str, set[str]]:
-    """Return each module of the package with the package modules it imports.
+def package_imports(
+    package: str = PACKAGE, folder: Path = FOLDER
+) -> dict[str, set[str]]:
+    """Return each module of a package with the package modules it imports.
 
     Names are relative to the package: ``naming``, ``filetypes.m.parser``. A
     package (a folder with ``__init__.py``) has no spec and is left out.
+    ``folder`` is the package's folder.
     """
-    graph = grimp.build_graph(PACKAGE)
-    prefix = f"{PACKAGE}."
-    folder = ROOT.joinpath(*PACKAGE.split("."))
+    graph = grimp.build_graph(package, cache_dir=None)
+    prefix = f"{package}."
     return {
         module.removeprefix(prefix): {
             imported.removeprefix(prefix)
@@ -414,12 +426,11 @@ def check_spec_imports(
 
 def test_each_module_imports_only_what_its_spec_lists():
     imports = package_imports()
-    assert "package_version" in imports
-    folder = ROOT.joinpath(*PACKAGE.split("."))
+    assert {"package_version", "documenters"} <= imports.keys()
     specs = {
         module: spec.read_text(encoding="utf-8")
         for module in imports
-        if (spec := folder.joinpath(*module.split(".")).with_suffix(".md")).is_file()
+        if (spec := FOLDER.joinpath(*module.split(".")).with_suffix(".md")).is_file()
     }
     assert check_spec_imports(imports, specs) == []
 
@@ -459,4 +470,248 @@ def test_check_4_finds_an_import_the_spec_does_not_list_and_a_missing_spec():
     assert check_spec_imports(imports, specs) == [
         "stray has no spec beside it (stray.md)",
         "walk imports index, which the Imports line of its spec does not list",
+    ]
+
+
+# The contract and a file type's page module. The copy is named COPY, not
+# sphinxcontrib.matlab, so the real package, imported already, is not found
+# in its place. Layers are counted from the bottom, as the architecture page
+# counts them.
+COPY = "copy_of_matlab"
+PAGES_PACKAGE = "filetype_pages"
+PAGE_MODULE = f"{PAGES_PACKAGE}.toy"
+OWN_FILE_TYPE = "filetypes.toy"
+COMMANDS_CONTRACT = "The commands import no page code"
+NAMES_A_FILE_TYPE = "Only the list of file types names a file type"
+
+
+def importlinter_options() -> dict:
+    """Return ``[tool.importlinter]`` of ``pyproject.toml``."""
+    pyproject = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    return pyproject["tool"]["importlinter"]
+
+
+def layer(number: int) -> list[str]:
+    """Return the modules of a layer of the contract, counted from the bottom."""
+    layers = contract_layers(PYPROJECT.read_text(encoding="utf-8"))
+    return layers[len(layers) - number]
+
+
+def renamed(value: Any) -> Any:
+    """Return ``value`` with the package's name changed to ``COPY``."""
+    if isinstance(value, list):
+        return [renamed(item) for item in value]
+    if isinstance(value, dict):
+        return {key: renamed(item) for key, item in value.items()}
+    if isinstance(value, str):
+        return re.sub(rf"\b{re.escape(PACKAGE)}\b", COPY, value)
+    return value
+
+
+def turned_on(contract: dict) -> dict:
+    """Return a contract with the package of page modules turned on.
+
+    As "Adding a file type" of the architecture page says: its layer loses its
+    parentheses, and the package joins the commands contract.
+    """
+    if contract["name"] == LAYERS_CONTRACT:
+        off = f"({PAGES_PACKAGE})"
+        layers = [text.replace(off, PAGES_PACKAGE) for text in contract["layers"]]
+        return {**contract, "layers": layers}
+    pages = f"{COPY}.{PAGES_PACKAGE}"
+    return (
+        {**contract, "forbidden_modules": [*contract["forbidden_modules"], pages]}
+        if contract["name"] == COMMANDS_CONTRACT
+        else contract
+    )
+
+
+def copy_contracts() -> dict:
+    """Return ``[tool.importlinter]`` for the copy, with page modules turned on."""
+    options = renamed(importlinter_options())
+    return {**options, "contracts": [turned_on(c) for c in options["contracts"]]}
+
+
+def named_modules(contract: dict) -> set[str]:
+    """Return the modules of the copy that a contract names, relative to it.
+
+    A name with a wildcard names the package before it. The modules of the
+    layers of a contract with containers are in each container.
+    """
+    names = [
+        *contract.get("containers", []),
+        *contract.get("modules", []),
+        *contract.get("source_modules", []),
+        *contract.get("forbidden_modules", []),
+        *(
+            side.strip()
+            for ignored in contract.get("ignored_imports", [])
+            for side in ignored.split("->")
+        ),
+        *(
+            f"{container}.{module.strip(' ()')}"
+            for container in contract.get("containers", [])
+            for text in contract["layers"]
+            for module in re.split(r"[|:]", text)
+        ),
+    ]
+    prefix = f"{COPY}."
+    return {
+        name.removeprefix(prefix).split(".*")[0]
+        for name in names
+        if name.startswith(prefix) and not name.startswith(f"{prefix}*")
+    }
+
+
+def write_copy(folder: Path, imports: list[tuple[str, str]]) -> None:
+    """Write an empty copy of the package, and its contracts, in ``folder``.
+
+    The copy holds every module the contracts name, the page module
+    ``PAGE_MODULE`` and its file type ``OWN_FILE_TYPE``. Each module is empty
+    but for its imports: the pairs of importer and imported in ``imports``,
+    and each ignored import without a wildcard, which import-linter refuses
+    when nothing matches it. A module that has modules below it is a package.
+    The contracts go to ``importlinter.toml``, each value written as JSON,
+    which TOML reads too.
+    """
+    options = copy_contracts()
+    prefix = f"{COPY}."
+    imports = [(a, prefix + b) for a, b in imports] + [
+        (a.strip().removeprefix(prefix), b.strip())
+        for contract in options["contracts"]
+        for ignored in contract.get("ignored_imports", [])
+        if "*" not in ignored
+        for a, b in [ignored.split("->")]
+    ]
+    modules = {PAGE_MODULE, OWN_FILE_TYPE}.union(
+        *map(named_modules, options["contracts"])
+    )
+    packages = {
+        module.rsplit(".", end)[0]
+        for module in modules
+        for end in range(1, module.count(".") + 1)
+    }
+    for module in modules | {""}:
+        path = folder.joinpath(COPY, *filter(None, module.split(".")))
+        is_package = module in packages | {""}
+        file = path / "__init__.py" if is_package else path.with_suffix(".py")
+        file.parent.mkdir(parents=True, exist_ok=True)
+        lines = [f"import {b}\n" for a, b in imports if a == module]
+        file.write_text("".join(lines), encoding="utf-8")
+    toml = ["[tool.importlinter]"]
+    toml.extend(
+        f"{k} = {json.dumps(v)}" for k, v in options.items() if k != "contracts"
+    )
+    for contract in options["contracts"]:
+        toml.append("[[tool.importlinter.contracts]]")
+        toml.extend(f"{k} = {json.dumps(v)}" for k, v in contract.items())
+    (folder / "importlinter.toml").write_text("\n".join(toml) + "\n", encoding="utf-8")
+
+
+def _without_coverage(environ: Mapping[str, str]) -> dict[str, str]:
+    """Return ``environ`` without the variables that measure a subprocess.
+
+    pytest-cov before 7 starts coverage in a Python subprocess through
+    ``COV_CORE_*``; the copy of the package is no code of the suite, and the
+    data of such a run cannot be combined with the suite's branch data.
+    """
+    return {
+        name: value
+        for name, value in environ.items()
+        if not name.startswith(("COV_CORE_", "COVERAGE_PROCESS_START"))
+    }
+
+
+def broken_contracts(folder: Path) -> list[str]:
+    """Run ``lint-imports`` on the copy in ``folder``; return the broken contracts.
+
+    ``python -c`` puts the working folder first on ``sys.path``, so the copy
+    is found. ``COLUMNS`` keeps each contract's line whole.
+    """
+    run = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from importlinter.cli import lint_imports_command; lint_imports_command()",
+            "--no-cache",
+            "--no-logo",
+            "importlinter.toml",
+        ],
+        cwd=folder,
+        env={
+            **_without_coverage(os.environ),
+            "COLUMNS": "1000",
+            "PYTHONIOENCODING": "utf-8",
+        },
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert re.search(r"Contracts: \d+ kept, \d+ broken\.", run.stdout), run.stdout
+    found = re.findall(r"^(.*) (KEPT|BROKEN)\b", run.stdout, re.MULTILINE)
+    assert len(found) == len(importlinter_options()["contracts"]), run.stdout
+    return [name for name, result in found if result == "BROKEN"]
+
+
+@pytest.mark.parametrize(
+    ("importer", "imported", "broken"),
+    [
+        pytest.param(PAGE_MODULE, OWN_FILE_TYPE, [], id="page-module-own-file-type"),
+        pytest.param(
+            "class_documenters",
+            OWN_FILE_TYPE,
+            [NAMES_A_FILE_TYPE],
+            id="class_documenters-file-type",
+        ),
+        pytest.param(
+            "documenters",
+            OWN_FILE_TYPE,
+            [NAMES_A_FILE_TYPE],
+            id="documenters-file-type",
+        ),
+        pytest.param(
+            PAGE_MODULE, layer(13)[0], [LAYERS_CONTRACT], id="page-module-layer-13"
+        ),
+        pytest.param(
+            layer(14)[0],
+            PAGE_MODULE,
+            [COMMANDS_CONTRACT],
+            id="command-page-module",
+            marks=pytest.mark.xfail(
+                COMMANDS_CONTRACT
+                not in {c["name"] for c in importlinter_options()["contracts"]},
+                raises=AssertionError,
+                reason=f'"{COMMANDS_CONTRACT}" arrives with command (PR 13)',
+                strict=True,
+            ),
+        ),
+    ],
+)
+def test_the_contract_lets_a_page_module_import_its_own_file_type(
+    importer, imported, broken, tmp_path
+):
+    # Finding 1 of the agent review of #380. The page module imports its own
+    # file type in every case; each case adds one import, which breaks one
+    # contract or none. Once the commands contract is in pyproject.toml, the
+    # last case passes and its xfail mark must go.
+    write_copy(tmp_path, [(PAGE_MODULE, OWN_FILE_TYPE), (importer, imported)])
+    assert broken_contracts(tmp_path) == broken
+
+
+def test_check_4_refuses_a_page_module_importing_another_file_type(
+    tmp_path, monkeypatch
+):
+    # import-linter lets a page module import any file type; check 4 holds it
+    # to the one its spec lists.
+    imports = [(PAGE_MODULE, OWN_FILE_TYPE), (PAGE_MODULE, "filetypes.m")]
+    write_copy(tmp_path, imports)
+    assert broken_contracts(tmp_path) == []
+    monkeypatch.syspath_prepend(tmp_path)
+    imported = package_imports(COPY, tmp_path / COPY)[PAGE_MODULE]
+    assert imported == {OWN_FILE_TYPE, "filetypes.m"}
+    spec = f"- Imports: `{OWN_FILE_TYPE}`, `documenters`; also `sphinx`."
+    assert check_spec_imports({PAGE_MODULE: imported}, {PAGE_MODULE: spec}) == [
+        f"{PAGE_MODULE} imports filetypes.m, which the Imports line of its "
+        "spec does not list"
     ]

@@ -94,11 +94,14 @@ These values say which files are the project and how they are read.
 The pages
 ---------
 
-These values are checked by every build. Most of them shape what the auto
-directives write, which arrive in a later part of 1.0, and have no effect
-yet. Two already apply to the directives and roles written by hand:
+These values are checked by every build. Three already apply:
+:confval:`matlab_auto_link` to the help text the auto directives write, and
 :confval:`matlab_add_namespace_names` and
-:confval:`matlab_link_shadowed_files_to_chooser_pages`.
+:confval:`matlab_link_shadowed_files_to_chooser_pages` to the directives and
+roles written by hand too. :confval:`matlab_inherited_members` decides
+whether ``:inherited-members:`` is taken. The others shape what the auto
+directives of classes write, which arrive in a later part of 1.0, and have
+no effect yet.
 
 .. confval:: matlab_show_property_default_value
    :type: ``bool``

@@ -71,7 +71,9 @@ exclude_patterns = ['code/**']
 {extra}
 def setup(app):
     embedded_probe.setup(app)
-    return extension.setup_with(app, FileTypes([MFileType()]))
+    return extension.setup_with(
+        app, FileTypes([MFileType()]), extension.pages()
+    )
 """
 
 TESTS = str(Path(__file__).resolve().parent)

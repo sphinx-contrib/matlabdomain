@@ -64,6 +64,7 @@ from sphinxcontrib.matlab import extension
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
 from toy_file_type import Toy
+import toy_pages
 import domain_probe
 matlab_src_code_project_root = 'code'
 matlab_src_exclude_patterns = ['excluded/*']
@@ -72,7 +73,9 @@ AFTER = []
 {extra}
 def setup(app):
     domain_probe.setup(app)
-    metadata = extension.setup_with(app, FILE_TYPES)
+    metadata = extension.setup_with(
+        app, FILE_TYPES, (*extension.pages(), toy_pages.PAGES)
+    )
     for step in AFTER:
         step(app)
     return metadata
@@ -346,6 +349,22 @@ SIGNATURES = [
     # A quoted :reference: must read, with nothing after its closing quote.
     ('.. mat:function:: alpha\n   :reference: "alpha.m" discarded', ["- alpha"]),
     ('.. mat:function:: unclosed\n   :reference: "unclosed', ["- unclosed"]),
+    # Parentheses inside the arguments pair up, as on 0.x; the text after -> may
+    # hold some too.
+    (".. mat:function:: Manual3(A(:))", ["mat-alpha/Manual3 Manual3(A(:))"]),
+    (".. mat:function:: Manual4(x) -> g(y)", ["mat-alpha/Manual4 Manual4(x) -> g(y)"]),
+    (".. mat:function:: Manual5(x", ["- Manual5(x"]),
+    # A parenthesis inside a MATLAB text is part of the text, as on 0.x; a text
+    # that does not close leaves the ( open.
+    (
+        '.. mat:function:: Manual6(delimiter="(")',
+        ['mat-alpha/Manual6 Manual6(delimiter="(")'],
+    ),
+    (
+        """.. mat:function:: Manual7(c = ')', x', s = "x"')""",
+        ["""mat-alpha/Manual7 Manual7(c = ')', x', s = "x"')"""],
+    ),
+    ('.. mat:function:: Manual8(s = ")', ['- Manual8(s = ")']),
 ]
 
 
@@ -384,6 +403,12 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "SRC/index.rst:104: WARNING: [sphinxcontrib-matlabdomain] '\"unclosed' names "
         "no object of the project and cannot be the path of one; write a MATLAB "
         "name or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:111: WARNING: [sphinxcontrib-matlabdomain] 'Manual5(x' names "
+        "no object of the project and cannot be the path of one; write a MATLAB "
+        "name or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:117: WARNING: [sphinxcontrib-matlabdomain] 'Manual8(s = \")' "
+        "names no object of the project and cannot be the path of one; write a "
+        "MATLAB name or a path such as tools/written [mat.directive]",
         "SRC/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
         "description of +geom/Circle.m.area, other instance in SRC/index.rst:8, use "
         ":no-index: for one of them [mat.duplicate]",
@@ -436,6 +461,10 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "alpha/x() (function in alpha/) -> mat-alpha/x",
         "x() (function in ./) -> mat-x",
         "alpha/no-name.m() (function in alpha/) -> mat-alpha/no-name.m",
+        "Manual3() (function in alpha/) -> mat-alpha/Manual3",
+        "Manual4() (function in alpha/) -> mat-alpha/Manual4",
+        "Manual6() (function in alpha/) -> mat-alpha/Manual6",
+        "Manual7() (function in alpha/) -> mat-alpha/Manual7",
     ]
 
 
@@ -1412,3 +1441,28 @@ def test_the_pages_with_links_are_noted(make_app, tmp_path):
     }
     app = build(make_app, tmp_path / "docs", pages)
     assert app.env.domaindata["mat"]["records"].linking == {"roles", "any"}
+
+
+def test_a_problem_found_after_the_field_transform_has_the_fields_line(
+    make_app, tmp_path
+):
+    # CHF-29: Sphinx's field transform makes new nodes; an unknown target in
+    # them is reported at the line of its own entry.
+    page = (
+        "Title\n=====\n\n"
+        ".. mat:function:: written\n\n"
+        "   :param a: see missing_a_.\n"
+        "   :param b: see missing_b_.\n"
+        "   :raises Err: see missing_c_.\n"
+        "   :raises Other: see missing_d_.\n"
+        "   :returns: see missing_e_.\n"
+    )
+    app = build(make_app, tmp_path / "docs", page)
+    # Sphinx words the location of an error with the system's separator.
+    found = sorted(
+        line.replace("\\", "/") for line in warnings_of(app) if "Unknown target" in line
+    )
+    assert found == sorted(
+        f'SRC/index.rst:{line}: ERROR: Unknown target name: "missing_{x}". [docutils]'
+        for line, x in ((6, "a"), (7, "b"), (8, "c"), (9, "d"), (10, "e"))
+    )

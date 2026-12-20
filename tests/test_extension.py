@@ -7,15 +7,22 @@ type of the test suite (``toy_file_type.Toy``), as another extension would.
 
 import io
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import toy_pages
 from sphinx.errors import ConfigError, ExtensionError
-from toy_file_type import Toy
+from toy_file_type import GADGET, PART, Gadget, Toy
 
 from sphinxcontrib.matlab import config, extension, package_version
+from sphinxcontrib.matlab.documenters import Auto, AutoDirective, MatDocumenter, Pages
+from sphinxcontrib.matlab.domain import ObjectDirective
 from sphinxcontrib.matlab.filetype import FileTypes, Setting
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+from sphinxcontrib.matlab.model import FUNCTION, FunctionObject, ObjectType
+
+_PREFIX = "sphinxcontrib.matlab: "
 
 M_AND_TOY = "FileTypes([MFileType(), Toy()])"
 M_ALONE = "FileTypes([MFileType()])"
@@ -35,15 +42,21 @@ def write_project(source: Path, file_types: str, conf: str = "") -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
     (source / "index.rst").write_text("Title\n=====\n", encoding="utf-8")
+    pages = (
+        "(*extension.pages(), toy_pages.PAGES)"
+        if "Toy" in file_types
+        else "extension.pages()"
+    )
     (source / "conf.py").write_text(
         "from sphinxcontrib.matlab import extension\n"
         "from sphinxcontrib.matlab.filetype import FileTypes\n"
         "from sphinxcontrib.matlab.filetypes.m.file_type import MFileType\n"
         "from toy_file_type import Toy\n"
+        "import toy_pages\n"
         "matlab_src_code_project_root = 'code'\n"
         f"{conf}\n"
         "def setup(app):\n"
-        f"    return extension.setup_with(app, {file_types})\n",
+        f"    return extension.setup_with(app, {file_types}, {pages})\n",
         encoding="utf-8",
     )
 
@@ -169,6 +182,140 @@ def test_a_refused_file_type_registers_nothing(make_app, tmp_path):
         "is taken by the package."
     )
     with pytest.raises(ExtensionError, match=f"^{re.escape(message)}$"):
-        extension.setup_with(app, FileTypes([MFileType(), Clash()]))
+        extension.setup_with(app, FileTypes([MFileType(), Clash()]), extension.pages())
     assert "sphinx.ext.autodoc" not in app.extensions
     assert "matlab_src_code_project_root" not in app.config
+
+
+# --- The checks of the page parts -------------------------------------------
+
+
+class _NoClass(MatDocumenter):
+    pass
+
+
+class _Undeclared(MatDocumenter):
+    object_class = Gadget
+    autos = (Auto("autoshiny", (GADGET,)),)
+
+
+class _Stranger(MatDocumenter):
+    object_class = Gadget
+    autos = (Auto("autogadget", (GADGET, FUNCTION)),)
+
+
+class _SecondFunction(MatDocumenter):
+    object_class = FunctionObject
+
+
+class _Twin(MatDocumenter):
+    object_class = Gadget
+    autos = (Auto("autogadget", (GADGET,)), Auto("autofunction", (GADGET,)))
+
+
+class _Taken(MatDocumenter):
+    object_class = Gadget
+    autos = (Auto("autogadget", (GADGET,)), Auto("function", (GADGET,)))
+
+
+def _toy_with(object_type: ObjectType) -> FileTypes:
+    """Return ``.m`` and a `Toy` whose gadget type is ``object_type``."""
+
+    class Odd(Toy):
+        object_types = (object_type, PART)
+
+    return FileTypes([MFileType(), Odd()])
+
+
+def _gadget(name: str = "gadget", role: str = "gadget") -> ObjectType:
+    return replace(GADGET, name=name, role=role)
+
+
+GADGET_PAGES = toy_pages.PAGES
+
+
+@pytest.mark.parametrize(
+    ("file_types", "parts", "message"),
+    [
+        (None, (Pages((_NoClass,)),), "_NoClass has no object class."),
+        (
+            None,
+            (Pages((_Undeclared,)),),
+            "_Undeclared must declare the auto directive 'autogadget'.",
+        ),
+        (
+            None,
+            (Pages((_Stranger,)),),
+            "_Stranger: 'autogadget' accepts the object type 'function', which has "
+            "another object class.",
+        ),
+        (
+            None,
+            (Pages((_SecondFunction,)),),
+            "FunctionDocumenter and _SecondFunction both render FunctionObject.",
+        ),
+        (
+            None,
+            (Pages((_Twin,)),),
+            "FunctionDocumenter and _Twin both bring the directive mat:autofunction.",
+        ),
+        (
+            None,
+            (Pages((_Taken,)),),
+            "_Taken brings the directive mat:function, which is taken.",
+        ),
+        (
+            _toy_with(_gadget("folder")),
+            (GADGET_PAGES,),
+            "the object type 'folder' of Odd would take the directive mat:folder, "
+            "which is taken.",
+        ),
+        (
+            _toy_with(_gadget("autogizmo")),
+            (GADGET_PAGES,),
+            "the object type 'autogizmo' of Odd would take the directive "
+            "mat:autogizmo, which is taken.",
+        ),
+        (
+            _toy_with(_gadget(role="obj")),
+            (GADGET_PAGES,),
+            "the object type 'gadget' of Odd has the role 'obj', which is the "
+            "domain's own.",
+        ),
+        (
+            _toy_with(_gadget(role="enum")),
+            (GADGET_PAGES,),
+            "the object type 'gadget' of Odd has the role 'enum', which is the "
+            "domain's own.",
+        ),
+    ],
+)
+def test_page_parts_that_do_not_fit_are_refused(
+    make_app, tmp_path, file_types, parts, message
+):
+    source = tmp_path / "docs"
+    source.mkdir()
+    (source / "index.rst").write_text("Title\n=====\n", encoding="utf-8")
+    (source / "conf.py").write_text("", encoding="utf-8")
+    app = make_app("html", srcdir=source)
+    given = file_types or FileTypes([MFileType(), Toy()])
+    with pytest.raises(ExtensionError, match=f"^{re.escape(_PREFIX + message)}$"):
+        extension.setup_with(app, given, (*extension.pages(), *parts))
+    assert "sphinx.ext.autodoc" not in app.extensions
+    assert "matlab_src_code_project_root" not in app.config
+    assert "mat" not in app.registry.domains
+
+
+def test_the_auto_directives_and_the_directive_of_a_documenter_are_registered(
+    make_app, tmp_path
+):
+    app = make(make_app, tmp_path / "docs", M_AND_TOY)
+    directives = {
+        **app.registry.domains["mat"].directives,
+        **app.registry.domain_directives["mat"],
+    }
+    for name in ("autofunction", "autoscript", "autodata", "autogadget", "autopart"):
+        assert issubclass(directives[name], AutoDirective)
+    assert directives["gadget"] is toy_pages.GadgetDirective
+    assert directives["function"] is ObjectDirective
+    assert "autoapplication" not in directives

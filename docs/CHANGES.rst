@@ -5,8 +5,9 @@ Release notes
 ------------------
 
 1.0 is built anew as a series of pull requests; until the series is merged,
-the extension documents only what pages describe with directives written by
-hand. Breaking changes:
+the extension documents what pages describe with directives written by
+hand, and functions, scripts and plain files with their auto directives.
+Breaking changes:
 
 * Python 3.11 or later and Sphinx 8.0 or later are required.
 * The 0.x modules are removed: ``sphinxcontrib.mat_directives``,
@@ -100,6 +101,19 @@ hand. Breaking changes:
   ``<file>:<line>``.
 * Control characters are removed from help text; a NUL byte no longer drops
   the character after it.
+* ``mat:autofunction``, ``mat:autoscript`` and ``mat:autodata`` take a MATLAB
+  name, a path from the current folder or a path reference, as a role does,
+  in place of a dotted path below ``matlab_src_dir``. Each documents only
+  files of its own type: a script given to ``mat:autofunction`` warns
+  ``mat.directive`` and documents nothing. See
+  :doc:`user-guide/auto-directives`.
+* An option an auto directive does not have, or a value the option refuses,
+  is an error with the subtype ``mat.directive``; the directive documents
+  nothing. A flag such as ``:no-index:``, ``:noindex:``, ``:undoc-members:``
+  or ``:show-inheritance:`` takes no value: ``:noindex: false`` was read as
+  set, and is now an error. Remove the option to turn it off.
+* ``autodoc-process-signature`` and ``autodoc-process-docstring`` get the
+  path reference of the object as its name, and the package's parsed object.
 
 New settings, described in :doc:`reference/configuration`:
 
@@ -117,9 +131,23 @@ Fixed:
 * Fixed `Issue 264`_. ``setup()`` returns the version of the package.
 * Fixed `Issue 339`_. No Sphinx 11 deprecation warning; the extension does
   not use ``self.env.app``.
+* Fixed `Issue 243`_ again. A function's short name links to the function
+  when a folder has the same name.
+* Fixed `Issue 269`_. A comment block above the ``function`` line is the
+  help text.
+* Fixed `Issue 271`_. Files that :confval:`matlab_src_exclude_patterns`
+  leaves out are not indexed and not documented.
+* Fixed `Issue 336`_. A ``%{ ... %}`` block comment after an entry of an
+  ``arguments`` block parses, and the function is documented.
+* Fixed `Issue 337`_. Files below a folder whose name starts with ``_`` are
+  indexed and documented.
 
 .. _Issue 264: https://github.com/sphinx-contrib/matlabdomain/issues/264
 .. _Issue 339: https://github.com/sphinx-contrib/matlabdomain/issues/339
+.. _Issue 269: https://github.com/sphinx-contrib/matlabdomain/issues/269
+.. _Issue 271: https://github.com/sphinx-contrib/matlabdomain/issues/271
+.. _Issue 336: https://github.com/sphinx-contrib/matlabdomain/issues/336
+.. _Issue 337: https://github.com/sphinx-contrib/matlabdomain/issues/337
 
 .. _PR 232: https://github.com/sphinx-contrib/matlabdomain/pull/253
 

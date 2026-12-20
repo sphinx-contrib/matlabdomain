@@ -68,3 +68,4 @@ Status: ready-for-agent
 **Notes:**
 
 - Several ready issues of lower modules become visible here for the first time, because their scenarios document a folder. They are listed as parts.
+- `mat:autonamespace` joins `mat:namespace` in the two hints of `resolution.advice` when this PR registers it, as `resolution.md` says under the advice, with the rows of `tests/test_resolution.py` and `tests/test_domain.py` that pin the hints (finding 6 of the first review of #386).

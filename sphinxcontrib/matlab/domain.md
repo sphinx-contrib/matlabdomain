@@ -29,10 +29,14 @@ Layer 9.
 
 ```python
 DATA_VERSION: int = 37
+OWN_DIRECTIVES: tuple[str, ...] = ("folder", "namespace", "currentfolder")
+OWN_ROLES: tuple[str, ...] = (ANY_ROLE, "const", "enum")
 
 
 def domain_class(file_types: FileTypes) -> type[Domain]: ...
 ```
+
+`OWN_DIRECTIVES` and `OWN_ROLES` are the directives and roles of the domain that no object type brings; `extension.setup_with` refuses an object type whose name or role would take one of them.
 
 `domain_class` returns a new class for one `setup()` call, with the name `mat`, the label `MATLAB` and `data_version = DATA_VERSION`. The class carries the file types; two calls give two classes that share nothing. Its object types are `file_types.object_types()` followed by `model.FOLDER`, `model.NAMESPACE` and `model.SIDECAR` where no file type declares them.
 
@@ -101,7 +105,7 @@ A worked example. The project has `tools/scale.m`, the class `+geom/Circle.m`, a
 | `.. mat:function:: tools/written`                                        | `tools/written`, no MATLAB name            | `tools/written()`             |
 | `.. mat:function:: a//b`                                                 | `mat.directive`; nothing                   | `a//b`                        |
 
-**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)`, then optionally `->` and a text. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
+**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)`, whose parentheses pair up, such as `f(A(:))`; a parenthesis inside a MATLAB text, `"..."` or `'...'`, is part of the text, such as `f(delimiter="(")`, and a `'` after a name, a closing bracket, `.`, `'` or the closing quote of a text is the transpose, such as `f(s = "x"')`; then optionally `->` and a text, which may hold parentheses too. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
 
 **The object.** The directive decides the **path reference** and the **MATLAB name**, by the first of these that applies:
 
@@ -131,7 +135,7 @@ So a member in its owner's content shows its key also when it has no MATLAB name
 
 **Content.** Roles in the content stand in the folder of the object. The content of an object whose type has `has_members` also stands in that object as the current class, and so does the content of a description in it, such as a method's. Both end with the directive.
 
-**Fields.** Parameters (`param`, `parameter`, `arg`, `argument`, `keyword`, `kwarg`, `kwparam`, with `type` or `paramtype`), variables (`var`, `ivar`, `cvar`, with `vartype`), exceptions (`raises`, `raise`, `exception`, `except`), the return value (`returns`, `return`) and its type (`rtype`). A type named in a field is an `obj` lookup that is marked as quiet: when it finds nothing, nothing warns.
+**Fields.** Parameters (`param`, `parameter`, `arg`, `argument`, `keyword`, `kwarg`, `kwparam`, with `type` or `paramtype`), variables (`var`, `ivar`, `cvar`, with `vartype`), exceptions (`raises`, `raise`, `exception`, `except`), the return value (`returns`, `return`) and its type (`rtype`). A type named in a field is an `obj` lookup that is marked as quiet: when it finds nothing, nothing warns. Before Sphinx's field transform, which moves the inline nodes of each field into nodes it makes without a line, every node of a field that has no source or line gets the field's (`transform_content`). So a problem docutils finds later in a field, such as an unknown target, is reported at the line of its own entry (CHF-29, ready).
 
 ### Folders, namespaces and where a text stands
 
@@ -279,8 +283,14 @@ def written_at(
 ) -> AbstractContextManager[None]: ...
 def writes_stable_addresses(builder: Builder) -> bool: ...
 def name_objects(records: PageRecords) -> dict[str, tuple[Described, ...]]: ...
+def split_signature(sig: str) -> tuple[str, str | None, str | None] | None: ...
+
+
+NO_PATH: str
 ```
 
+- `split_signature`: a signature as "The signature" above reads it: the name as written (a quoted reference with its quotes), the arguments or `None`, the text after `->` or `None`; `None` for a text of another form. `documenters.split_argument` reads an auto directive's argument with it.
+- `NO_PATH`: the warning of a name that finds nothing and cannot be the path of an object, with `{name}` for the name as written. An auto directive gives it as a hand-written directive does.
 - `context`: where a directive's argument stands at this point of the page, with no role and `accepts=None`. An auto directive looks its argument up with it.
 - `lookup_of`: what a `mat` reference node or an `:any:` node asks: its text without `~`, its context with the node's role and the object types the role accepts (no role and `None` for `:any:`), and whether it is quiet. `external` resolves the same lookup against an inventory.
 - `help_source`: the docutils source of a line of **help text**: `<path with />:docstring of <reference>`. It is the form the suite pins for a warning of docutils in help text (CH-HELP-11); the word in it is Python's, kept because users' tools read it. `embedded` writes it and a role reads it.

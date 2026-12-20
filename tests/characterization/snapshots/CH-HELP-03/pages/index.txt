@@ -1,0 +1,33 @@
+<document source="<src>/index.rst">
+    <section ids="comments-that-are-not-help" names="comments\ that\ are\ not\ help">
+        <title>
+            Comments that are not help
+        <index entries="('single',\ 'decl_comment()\ (function\ in\ ./)',\ 'mat-decl_comment.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-decl_comment.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    decl_comment
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+        <index entries="('single',\ 'decl_then_block()\ (function\ in\ ./)',\ 'mat-decl_then_block.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-decl_then_block.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    decl_then_block
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    DECL_THEN_BLOCK The block after the declaration line.
+        <index entries="('single',\ 'late_comment()\ (function\ in\ ./)',\ 'mat-late_comment.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-late_comment.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    late_comment
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>

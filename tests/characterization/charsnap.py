@@ -17,7 +17,10 @@ macOS: the folders of a run become ``<src>``, ``<out>``, ``<tmp>`` and
 its backslashes), line ends become LF, ANSI colours go (and ``NO_COLOR`` is
 set, see ``tests/conftest.py``), the package's version becomes
 ``<version>``, Sphinx's ``<sphinx-version>`` and the path of Sphinx's crash
-report ``<systemtmp>/sphinx-err-<id>.log``.
+report ``<systemtmp>/sphinx-err-<id>.log``; the reference after "docstring of"
+in a warning gets ``/`` (G4-n). A page's pseudo-XML (`build`) leaves out
+attributes that change with the Sphinx and docutils releases
+(``translation_progress``, ``xmlns:*``).
 
 The snapshots were taken on ``big-update`` (branch
 ``big-update-characterize``) and are amended by the ready issues of each
@@ -29,6 +32,7 @@ import contextlib
 import dataclasses
 import difflib
 import importlib
+import inspect
 import io
 import os
 import re
@@ -36,9 +40,11 @@ import shutil
 import tempfile
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 import pytest
 import sphinx
+from sphinx.application import Sphinx
 from sphinx.cmd.build import build_main
 from sphinx.util.docutils import docutils_namespace, patch_docutils
 
@@ -229,6 +235,9 @@ def normalize(text: str, places: Iterable[tuple[Path, str]]) -> str:
         text,
     )
     text = text.replace(sphinxcontrib.matlab.__version__, "<version>")
+    # On Windows Sphinx makes the whole location of a help warning a path, so
+    # the reference after "docstring of" gets backslashes (G4-n).
+    text = re.sub(r"docstring of \S+", lambda m: m[0].replace("\\", "/"), text)
     # Sphinx's crash report file, in the system's temporary folder
     text = re.sub(r"\S*sphinx-err-[\w-]+\.log", "<systemtmp>/sphinx-err-<id>.log", text)
     return re.sub(r"Sphinx v\d+\.\d+\.\d+\S*", "Sphinx v<sphinx-version>", text)
@@ -323,6 +332,119 @@ def crash_report(text: str) -> str:
         else:
             kept.append(section)
     return "\n".join(kept)
+
+
+# --- builds ----------------------------------------------------------------
+
+
+@dataclasses.dataclass
+class Build:
+    """The result of `build`.
+
+    Its folders, the warning text (raw) and the pseudo-XML of the resolved
+    doctrees of the pages it was asked for.
+    """
+
+    srcdir: Path
+    outdir: Path
+    doctreedir: Path
+    tmp_path: Path
+    warning_text: str
+    doctrees: dict[str, str]
+
+    @property
+    def places(self) -> list[tuple[Path, str]]:
+        """The folders of the build and their placeholders, for `normalize`."""
+        return [
+            (self.srcdir, "<src>"),
+            (self.outdir, "<out>"),
+            (self.doctreedir, "<doctrees>"),
+            (self.tmp_path, "<tmp>"),
+        ]
+
+    def norm(self, text: str) -> str:
+        """Return `normalize` of ``text`` with the folders of this build."""
+        return normalize(text, self.places)
+
+    def warnings(self) -> str:
+        """Return the normalized warnings, one per line, with a final newline."""
+        lines = self.norm(self.warning_text).splitlines()
+        return "".join(f"{line}\n" for line in lines)
+
+    def pages(self) -> dict[str, str]:
+        """Return ``{"pages/<docname>.txt": pseudo-XML}`` of the kept doctrees.
+
+        The pseudo-XML is normalized, and so are the attributes that change
+        with the Sphinx and docutils releases (see `_VERSION_NOISE`). Lines
+        lose their trailing white space, as pre-commit keeps every file.
+        """
+        return {
+            f"pages/{name}.txt": _quiet_versions(self.norm(tree))
+            for name, tree in self.doctrees.items()
+        }
+
+
+#: Attributes of a document that depend on the Sphinx or docutils release, not
+#: on the extension: they are left out of a page's snapshot.
+_VERSION_NOISE = re.compile(r' (translation_progress|xmlns:\w+)="[^"]*"')
+
+
+#: A boolean attribute is written "0" and "1" by docutils 0.22 and later, and
+#: "False" and "True" before.
+_BOOLEAN = re.compile(r'( [\w-]+=)"(False|True)"')
+
+
+def _quiet_versions(text: str) -> str:
+    text = _VERSION_NOISE.sub("", text)
+    text = _BOOLEAN.sub(lambda m: f'{m[1]}"{int(m[2] == "True")}"', text)
+    return "".join(f"{line.rstrip()}\n" for line in text.splitlines())
+
+
+def build(
+    srcdir: Path,
+    tmp_path: Path,
+    *,
+    conf: Mapping[str, object] | None = None,
+    nitpicky: bool = False,
+    pages: Sequence[str] = ("index",),
+) -> Build:
+    """Build ``srcdir`` with the HTML builder in process; return a `Build`.
+
+    The output goes to ``tmp_path/out/html`` and the doctrees to
+    ``tmp_path/out/doctrees``. ``conf`` are ``-D`` overrides, ``nitpicky`` is
+    ``-n``, ``pages`` are the docnames whose resolved doctree is kept. An
+    exception from Sphinx or the extension fails the test.
+    """
+    outdir = tmp_path / "out" / "html"
+    doctreedir = tmp_path / "out" / "doctrees"
+    warning = io.StringIO()
+    overrides = {**(conf or {}), **({"nitpicky": True} if nitpicky else {})}
+    doctrees: dict[str, str] = {}
+    with patch_docutils(srcdir), docutils_namespace():
+        app = Sphinx(
+            srcdir,
+            srcdir,
+            outdir,
+            doctreedir,
+            "html",
+            confoverrides=dict(overrides),
+            status=io.StringIO(),
+            warning=warning,
+            freshenv=True,
+        )
+        app.build(force_all=True)
+        # Before resolving again below, which repeats the ref.* warnings.
+        warning_text = warning.getvalue()
+        resolve = app.env.get_and_resolve_doctree
+        # Sphinx 8.0 has no tags parameter; from 9.1 on it is asked for.
+        tags: dict[str, Any] = (
+            {"tags": app.tags}
+            if "tags" in inspect.signature(resolve).parameters
+            else {}
+        )
+        for name in pages:
+            doctrees[name] = resolve(name, app.builder, **tags).pformat()
+    return Build(srcdir, outdir, doctreedir, tmp_path, warning_text, doctrees)
 
 
 # --- snapshots -------------------------------------------------------------

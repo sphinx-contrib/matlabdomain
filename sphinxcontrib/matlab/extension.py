@@ -6,17 +6,40 @@ and it holds no behaviour of its own: each thing it registers is made by the
 module that owns it. It hides the order in which Sphinx must be told things,
 and it is where a file type that does not fit is refused.
 
-Until the page modules arrive, it registers the config table and the domain
-and connects their callbacks.
+Until all the page modules arrive, it does a part of that: the config table,
+the domain, the auto directives of the page parts it is given, and their
+callbacks.
 """
+
+from collections.abc import Sequence
+from typing import cast
 
 from sphinx.application import Sphinx
 from sphinx.errors import ExtensionError
 
-from sphinxcontrib.matlab import config, domain, file_type_list, package_version
+from sphinxcontrib.matlab import (
+    config,
+    documenters,
+    domain,
+    file_type_list,
+    package_version,
+)
+from sphinxcontrib.matlab.documenters import AutoDirective, MatDocumenter, Pages
 from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
 
 _PREFIX = "sphinxcontrib.matlab: "
+_AUTO = "auto"
+
+
+def pages() -> tuple[Pages, ...]:
+    """Return the page parts the package ships.
+
+    Returns
+    -------
+    tuple of Pages
+        A new value on every call.
+    """
+    return (documenters.PAGES,)
 
 
 def setup(app: Sphinx) -> dict[str, object]:
@@ -32,10 +55,80 @@ def setup(app: Sphinx) -> dict[str, object]:
     dict
         The extension's metadata (see `setup_with`).
     """
-    return setup_with(app, file_type_list.file_types())
+    return setup_with(app, file_type_list.file_types(), pages())
 
 
-def setup_with(app: Sphinx, file_types: FileTypes) -> dict[str, object]:
+def _owner(file_types: FileTypes, name: str) -> str:
+    """Return the name of the class of the file type that declares a type."""
+    for file_type in file_types:
+        if any(object_type.name == name for object_type in file_type.object_types):
+            return type(file_type).__name__
+    return "?"  # pragma: no cover - every object type comes from a file type
+
+
+def _checked(
+    file_types: FileTypes, parts: Sequence[Pages]
+) -> dict[str, type[AutoDirective]]:
+    """Check the parts; return the auto directives by name.
+
+    Raises
+    ------
+    ExtensionError
+        With the reason, when the parts do not fit.
+    """
+    try:
+        config.table(file_types)
+    except FileTypeError as error:
+        raise ExtensionError(f"{_PREFIX}{error}") from error
+    object_types = file_types.object_types()
+    for object_type in object_types:
+        owner = _owner(file_types, object_type.name)
+        name = object_type.name
+        if name in domain.OWN_DIRECTIVES or name.startswith(_AUTO):
+            raise ExtensionError(
+                f"{_PREFIX}the object type '{name}' of {owner} would take the "
+                f"directive mat:{name}, which is taken."
+            )
+        if object_type.role in domain.OWN_ROLES:
+            raise ExtensionError(
+                f"{_PREFIX}the object type '{name}' of {owner} has the role "
+                f"'{object_type.role}', which is the domain's own."
+            )
+    renders: dict[type, type[MatDocumenter]] = {}
+    brought: dict[str, type[MatDocumenter]] = {}
+    found: dict[str, type[AutoDirective]] = {}
+    taken = {*domain.OWN_DIRECTIVES, *(t.name for t in object_types)}
+    for documenter in (d for part in parts for d in part.documenters):
+        object_class = documenter.object_class
+        if object_class is not None and object_class in renders:
+            raise ExtensionError(
+                f"{_PREFIX}{renders[object_class].__name__} and "
+                f"{documenter.__name__} both render {object_class.__name__}."
+            )
+        try:
+            directives = documenters.auto_directives(documenter, object_types)
+        except ValueError as error:
+            raise ExtensionError(f"{_PREFIX}{error}") from error
+        renders[cast(type, object_class)] = documenter
+        for name, directive in directives.items():
+            if name in brought:
+                raise ExtensionError(
+                    f"{_PREFIX}{brought[name].__name__} and {documenter.__name__} "
+                    f"both bring the directive mat:{name}."
+                )
+            if name in taken:
+                raise ExtensionError(
+                    f"{_PREFIX}{documenter.__name__} brings the directive "
+                    f"mat:{name}, which is taken."
+                )
+            brought[name] = documenter
+            found[name] = directive
+    return found
+
+
+def setup_with(
+    app: Sphinx, file_types: FileTypes, pages: Sequence[Pages]
+) -> dict[str, object]:
     """Register everything for one application, with the given file types.
 
     Nothing is kept in a module: the file types reach the callbacks through
@@ -47,6 +140,8 @@ def setup_with(app: Sphinx, file_types: FileTypes) -> dict[str, object]:
         The application.
     file_types : FileTypes
         The file types of the build, exactly.
+    pages : sequence of Pages
+        The page parts of the build: `pages()` and those of other file types.
 
     Returns
     -------
@@ -60,13 +155,20 @@ def setup_with(app: Sphinx, file_types: FileTypes) -> dict[str, object]:
         When the file types do not fit the package, before anything is
         registered. The message starts with ``sphinxcontrib.matlab: ``.
     """
-    try:
-        table = config.table(file_types)
-    except FileTypeError as error:
-        raise ExtensionError(f"{_PREFIX}{error}") from error
+    auto_directives = _checked(file_types, pages)
     app.setup_extension("sphinx.ext.autodoc")
-    config.register(app.add_config_value, table)
+    config.register(app.add_config_value, config.table(file_types))
     app.add_domain(domain.domain_class(file_types))
+    object_types = file_types.object_types()
+    for documenter in (d for part in pages for d in part.documenters):
+        if documenter.described_by is not domain.ObjectDirective:
+            for object_type in object_types:
+                if object_type.object_class is documenter.object_class:
+                    app.add_directive_to_domain(
+                        "mat", object_type.name, documenter.described_by, override=True
+                    )
+    for name, directive in auto_directives.items():
+        app.add_directive_to_domain("mat", name, directive)
     config_inited, builder_inited = config.checks(file_types)
     app.connect("config-inited", config_inited)
     app.connect("builder-inited", builder_inited)
@@ -74,6 +176,9 @@ def setup_with(app: Sphinx, file_types: FileTypes) -> dict[str, object]:
     app.connect("env-get-outdated", domain.outdated)
     app.connect("env-updated", domain.updated)
     app.connect("warn-missing-reference", domain.excluded_target)
+    for part in pages:
+        for callback in part.callbacks:
+            app.connect(callback.event, callback.function, callback.priority)
     return {
         "version": package_version.version(),
         "parallel_read_safe": True,

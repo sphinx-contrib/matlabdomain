@@ -16,7 +16,7 @@ It holds no behaviour of its own: each thing it registers is made by the module 
 
 Layer 17.
 
-- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`; also `sphinx.application`, `sphinx.errors` and the standard library (`collections.abc`, `pathlib`).
+- Imports: `file_type_list`, `filetype`, `config`, `domain`, `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `external`, `html_output`, `api_check.builder`, `package_version`; also `sphinx.application`, `sphinx.errors` and the standard library (`collections.abc`, `typing`).
 - No module imports it but the package root, `sphinxcontrib/matlab/__init__.py`, which imports it inside its own `setup(app)`. A contract checks that.
 - Called by: Sphinx, through the package root's `setup(app)`; a test, through a small extension of its own that calls `setup_with` with the file types and page parts it wants.
 - Calls at run time: `app`'s registration methods, and the factory functions of the modules it imports. It calls no file type.
@@ -100,8 +100,8 @@ sphinxcontrib.matlab: the object type 'gadget' of Toy has the object class Gadge
 | two documenters for one object class                                                                                                                                                                   | `folder_documenters.directives` (`ValueError`) |
 | a documenter without an object class; a documenter that does not declare `auto<name>` for an object type that is no member type; an auto directive that accepts an object type of another object class | `documenters.auto_directives` (`ValueError`)   |
 | an object type with an object class that no documenter of `pages` renders                                                                                                                              | here                                           |
-| an object type whose `name` is a directive name of the domain's own (`folder`, `namespace`, `currentfolder`) or starts with `auto`                                                                     | here                                           |
-| an object type whose `role` is one of the domain's own roles (`resolution.ANY_ROLE`, and the others `domain.md` lists)                                                                                 | here                                           |
+| an object type whose `name` is a directive name of the domain's own (`domain.OWN_DIRECTIVES`) or starts with `auto`                                                                                    | here                                           |
+| an object type whose `role` is one of the domain's own roles (`domain.OWN_ROLES`)                                                                                                                      | here                                           |
 | two auto directives of one name, or an auto directive named like a directive that is registered                                                                                                        | here                                           |
 
 ### The package root
@@ -119,12 +119,11 @@ It is above every layer, and no module imports it (a contract checks that). Impo
 
 ### Before the page modules
 
-Until the page modules arrive, `setup_with` does a part of the list above:
+Until all the page modules arrive, `setup_with` does a part of the list above:
 
-- It takes no page parts. It is `setup_with(app, file_types)`, and `setup` is `setup_with(app, file_type_list.file_types())`. `pages()` and the `pages` parameter arrive with `documenters` (PR 6).
-- Of the steps, it runs 1 (the check of `config.table` only), 2, 3, 4, the two callbacks of `config`, the four callbacks of `domain` (`index_stage`, `outdated`, `updated`, `excluded_target`) in the order of the table, and 10.
-
-The checks of the parts that name the domain's own directives and roles arrive with the documenters, which also bring the page parts.
+- `pages()` is `(documenters.PAGES,)`; `class_documenters.PAGES` joins it with PR 8.
+- Of the steps, it runs 1, 2, 3, 4, 5, 6 (the auto directives of the page parts it is given), the two callbacks of `config`, the four callbacks of `domain` (`index_stage`, `outdated`, `updated`, `excluded_target`) in the order of the table, the callbacks of the page parts, and 10. Steps 7 and 8 and the other callbacks arrive with their modules.
+- Of the checks of the parts, all run but one. An object type whose object class no documenter renders is refused from PR 8 on: until `class_documenters` arrives, nothing renders the classes, methods, properties and events of `.m`, and `setup()` itself would be refused. Two documenters of one object class are refused here, with the message of `folder_documenters.directives`, until that function arrives with PR 9 and the check moves there.
 
 ## Invariants
 
@@ -149,6 +148,7 @@ Every refusal is a `sphinx.errors.ExtensionError`, raised before anything is reg
 | an object type named like a directive of the domain, or `auto...`                                                       | `the object type '<name>' of <FileType> would take the directive mat:<name>, which is taken.`                          |
 | a role of the domain's own                                                                                              | `the object type '<name>' of <FileType> has the role '<role>', which is the domain's own.`                             |
 | an auto directive name twice                                                                                            | `<Documenter> and <Documenter> both bring the directive mat:<name>.`                                                   |
+| an auto directive named like a directive of the domain (`mat:<T.name>`, `domain.OWN_DIRECTIVES`)                        | `<Documenter> brings the directive mat:<name>, which is taken.`                                                        |
 
 A test cannot reach these with a `FileTypes` that has a clash `filetype` refuses: `FileTypes(...)` raises first, and the test's own extension shows that error.
 

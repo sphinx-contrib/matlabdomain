@@ -9,9 +9,10 @@ directives that read the help text of MATLAB files.
 
    These are the docs of version 1.0, which is being built. The pages of each
    part arrive with the code they describe. So far a build checks the
-   settings and reads the project, and pages describe MATLAB objects and
-   link to them with directives and roles written by hand; the auto
-   directives, which read help text, arrive later. The docs of 0.x are in
+   settings and reads the project, pages describe MATLAB objects and link
+   to them with directives and roles, and the auto directives of functions,
+   scripts and plain files read their help text; those of classes and
+   folders arrive later. The docs of 0.x are in
    the ``README.rst`` of the 0.x releases on `PyPI`_.
 
 .. toctree::
@@ -20,6 +21,7 @@ directives that read the help text of MATLAB files.
 
    user-guide/building
    user-guide/directives-and-roles
+   user-guide/auto-directives
    user-guide/help-text
 
 .. toctree::
