@@ -565,7 +565,7 @@ def test_a_pattern_matches_its_own_path(path, pattern):
 
 
 def test_the_exclusion_adds_each_sidecar_doc_and_each_other_project(make_app, tmp_path):
-    files = {"other/conf.py": "", "other/x.rst": "X\n=\n", "z*/odd.rst": "Odd\n===\n"}
+    files = {"other/conf.py": "", "other/x.rst": "X\n=\n", "z[1]/odd.rst": "Odd\n===\n"}
     page = build(
         make_app,
         tmp_path,
@@ -580,7 +580,7 @@ def test_the_exclusion_adds_each_sidecar_doc_and_each_other_project(make_app, tm
         "src/a/plain.rst",
         "src/a/titled.rst",
         "src/a/two.rst",
-        "src/z[*]/odd.rst",
+        "src/z[][]1]/odd.rst",
         "src/other",
     ]
     assert not [name for name in page.app.env.found_docs if name.startswith("src")]
