@@ -105,7 +105,7 @@ A worked example. The project has `tools/scale.m`, the class `+geom/Circle.m`, a
 | `.. mat:function:: tools/written`                                        | `tools/written`, no MATLAB name            | `tools/written()`             |
 | `.. mat:function:: a//b`                                                 | `mat.directive`; nothing                   | `a//b`                        |
 
-**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)`, whose parentheses pair up, such as `f(A(:))`, then optionally `->` and a text, which may hold parentheses too. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
+**The signature.** A name or a **quoted reference** (`naming.read_quoted`, which gives the rest after the closing quote), then optionally `(arguments)`, whose parentheses pair up, such as `f(A(:))`; a parenthesis inside a MATLAB text, `"..."` or `'...'`, is part of the text, such as `f(delimiter="(")`, and a `'` after a name, a closing bracket, `.` or `'` is the transpose; then optionally `->` and a text, which may hold parentheses too. A name is what docutils leaves of the line, stripped; a quoted reference keeps its white space. Arguments in `[...]` are shown as optional. Without arguments, `()` is shown when the type has `parentheses`. The text of `:annotation:` follows.
 
 **The object.** The directive decides the **path reference** and the **MATLAB name**, by the first of these that applies:
 

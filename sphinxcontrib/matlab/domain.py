@@ -501,16 +501,37 @@ _NAME_AND_REST = re.compile(r"(?P<name>[^(]*?)\s*(?P<rest>(?:\(.*|->.*)?)", re.D
 _RETURNS = "->"
 
 
+_TRANSPOSED = re.compile(r"[\w)\]}.']")
+"""What a ``'`` that is MATLAB's transpose follows, and not a text's opening quote."""
+
+
 def _closing(text: str) -> int | None:
-    """Return the index of the ``)`` that closes the ``(`` ``text`` starts with."""
+    """Return the index of the ``)`` that closes the ``(`` ``text`` starts with.
+
+    A ``(`` or ``)`` inside a MATLAB text, ``"..."`` or ``'...'`` with its
+    quote doubled inside, is part of the text; a ``'`` after a name, a closing
+    bracket, ``.`` or ``'`` is the transpose. A text that does not close leaves
+    the ``(`` without its ``)``.
+    """
     depth = 0
-    for index, character in enumerate(text):
-        if character == "(":
+    index = 0
+    while index < len(text):
+        character = text[index]
+        if character == '"' or (
+            character == "'" and not _TRANSPOSED.match(text, max(index - 1, 0), index)
+        ):
+            index = text.find(character, index + 1)
+            while index != -1 and text.startswith(character, index + 1):
+                index = text.find(character, index + 2)
+            if index == -1:
+                return None
+        elif character == "(":
             depth += 1
         elif character == ")":
             depth -= 1
             if not depth:
                 return index
+        index += 1
     return None
 
 

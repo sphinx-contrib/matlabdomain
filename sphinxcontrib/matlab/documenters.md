@@ -282,7 +282,7 @@ def directive_options(
 5. `inherited-members` is not set while `matlab_inherited_members` is off.
 6. **Handed on.** `handed_on` holds converted values an outer documenter gives; each whose name is in the spec replaces what steps 1 to 5 gave.
 
-`split_argument` splits an auto directive's argument into a name, the arguments and the text after `->`: a name or a **quoted reference**, then optionally `(arguments)`, whose parentheses pair up, then optionally `->` and a text: `domain.split_signature`, as for a directive written by hand. A quoted reference is read with `naming.read_quoted`, and the name keeps its quotes for `find_object`, whose lookup reads them; a `(` inside the quotes is no argument. An argument of another form is all name.
+`split_argument` splits an auto directive's argument into a name, the arguments and the text after `->`: a name or a **quoted reference**, then optionally `(arguments)`, whose parentheses pair up outside MATLAB texts, then optionally `->` and a text: `domain.split_signature`, as for a directive written by hand. A quoted reference is read with `naming.read_quoted`, and the name keeps its quotes for `find_object`, whose lookup reads them; a `(` inside the quotes is no argument. An argument of another form is all name.
 
 | Argument           | Name            | Arguments | Text after `->` |
 | ------------------ | --------------- | --------- | --------------- |

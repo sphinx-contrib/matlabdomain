@@ -354,6 +354,17 @@ SIGNATURES = [
     (".. mat:function:: Manual3(A(:))", ["mat-alpha/Manual3 Manual3(A(:))"]),
     (".. mat:function:: Manual4(x) -> g(y)", ["mat-alpha/Manual4 Manual4(x) -> g(y)"]),
     (".. mat:function:: Manual5(x", ["- Manual5(x"]),
+    # A parenthesis inside a MATLAB text is part of the text, as on 0.x; a text
+    # that does not close leaves the ( open.
+    (
+        '.. mat:function:: Manual6(delimiter="(")',
+        ['mat-alpha/Manual6 Manual6(delimiter="(")'],
+    ),
+    (
+        ".. mat:function:: Manual7(c = ')', x')",
+        ["mat-alpha/Manual7 Manual7(c = ')', x')"],
+    ),
+    ('.. mat:function:: Manual8(s = ")', ['- Manual8(s = ")']),
 ]
 
 
@@ -395,6 +406,9 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "SRC/index.rst:111: WARNING: [sphinxcontrib-matlabdomain] 'Manual5(x' names "
         "no object of the project and cannot be the path of one; write a MATLAB "
         "name or a path such as tools/written [mat.directive]",
+        "SRC/index.rst:117: WARNING: [sphinxcontrib-matlabdomain] 'Manual8(s = \")' "
+        "names no object of the project and cannot be the path of one; write a "
+        "MATLAB name or a path such as tools/written [mat.directive]",
         "SRC/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
         "description of +geom/Circle.m.area, other instance in SRC/index.rst:8, use "
         ":no-index: for one of them [mat.duplicate]",
@@ -449,6 +463,8 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "alpha/no-name.m() (function in alpha/) -> mat-alpha/no-name.m",
         "Manual3() (function in alpha/) -> mat-alpha/Manual3",
         "Manual4() (function in alpha/) -> mat-alpha/Manual4",
+        "Manual6() (function in alpha/) -> mat-alpha/Manual6",
+        "Manual7() (function in alpha/) -> mat-alpha/Manual7",
     ]
 
 
