@@ -121,7 +121,7 @@ The `doctree-read` callback. It puts the heading slugs of the Markdown sidecar d
 
 `domain` resolves `:mat:sidecar:` and needs three things of this module, and nothing else:
 
-- the description: reference, page, anchor and `title`, which a role without text shows;
+- the description: reference, page, anchor and `title`, which a role without text shows. A role on the page of the description links to the anchor; one on another page links to that page, at the top, unless it has a fragment;
 - the slugs, above;
 - that a sidecar doc is described only where it is rendered, so a role to one that no page renders is not found (`ref.sidecar` under `-n`).
 
