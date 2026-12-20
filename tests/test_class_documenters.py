@@ -583,10 +583,13 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
         # A key that is no member of the class is looked up as anywhere else.
         ("class:: C\n\n   .. mat:automethod:: C.plain", "method", "plain(a, b)"),
         ("class:: Nofile\n\n   .. mat:automethod:: C.se", "method", "sealed se()"),
+        # A member does not hide a file of its name from the file's directive.
+        ("class:: C\n\n   .. mat:autofunction:: plain", "function", "plain(x)"),
     ],
 )
 def test_the_auto_directive_of_a_method(make_app, tmp_path, directive, kind, text):
-    page = build(make_app, tmp_path, {"C.m": METHODS}, f".. mat:{directive}\n")
+    files = {"C.m": METHODS, "plain.m": "function plain(x)\n% PLAIN the file.\nend\n"}
+    page = build(make_app, tmp_path, files, f".. mat:{directive}\n")
     *_, desc = page.tree.findall(addnodes.desc)
     assert desc["desctype"] == kind
     assert list(page.signatures().values())[-1] == text
@@ -912,7 +915,12 @@ def test_inherited_members_without_the_setting(make_app, tmp_path):
     rst = ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n"
     page = build(make_app, tmp_path, FAMILY, rst)
     assert page.sections() == [[("Method Summary", ["mat-Sub.m.own"])]]
-    assert "[mat.directive]" in page.warnings
+    assert page.warnings.splitlines() == [
+        f"{(tmp_path / 'index.rst').as_posix()}:4: WARNING: "
+        "[sphinxcontrib-matlabdomain] :inherited-members: needs "
+        "matlab_inherited_members = True in conf.py; the inherited members are "
+        "left out [mat.directive]"
+    ]
 
 
 @pytest.mark.parametrize(

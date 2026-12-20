@@ -330,16 +330,14 @@ def _unclassified(
 
 
 def _in_current_class(
-    directive: SphinxDirective,
-    table: NameTable,
-    name: str,
-    current_class: PathReference | None,
-) -> Found | None:
+    directive: SphinxDirective, table: NameTable, name: str
+) -> tuple[Found, Object] | None:
     """Return the member of the current class whose key is ``name``, or `None`.
 
     The project's table has no rows of members, so `resolve` does not find a
     key alone; in the content of a class it names that class's member.
     """
+    current_class = domain.context(directive.env).current_class
     if current_class is None or not is_member_key(name):
         return None
     entry = table.by_reference(current_class)
@@ -347,7 +345,8 @@ def _in_current_class(
         return None
     found = Found(entry, name)
     load(directive.env, current_class)
-    return found if domain.of(directive.env).objects.member(found.reference) else None
+    member = domain.of(directive.env).objects.member(found.reference)
+    return None if member is None else (found, member)
 
 
 def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | None:
@@ -373,10 +372,13 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
     project.records.note_lookup(env.docname)
     context = replace(domain.context(env), accepts=frozenset(auto.accepts))
     table = project.index.names(project.file_types)
-    in_class = _in_current_class(directive, table, name, context.current_class)
-    if in_class is not None:
-        return _member_subject(directive, name, auto, in_class)
+    in_class = _in_current_class(directive, table, name)
+    if in_class is not None and in_class[1].object_type in auto.accepts:
+        return _member_subject(directive, name, auto, in_class[0])
     result = resolve(table, name, context)
+    if in_class is not None and isinstance(result, NotFound) and result.other is None:
+        # A member of another type, and nothing else of the name.
+        return _member_subject(directive, name, auto, in_class[0])
     if isinstance(result, Ambiguous):
         _warn_at(directive, "ambiguous", advice(result))
         return None
