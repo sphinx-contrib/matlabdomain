@@ -4,7 +4,7 @@
 
 Blocked by: 06 (PR 5).
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`documenters`](../../../sphinxcontrib/matlab/documenters.md).
 
@@ -90,3 +90,4 @@ Status: ready-for-agent
   - "The error of an option had no subtype on `big-update`; it has one because `reporting` gives every record of the package to Sphinx."
   - "So the level wins over `hidden`, and `hidden` over a list, as on `big-update`."
 - 2026-12-20: the PR description opens with the 20-minute path; the agent review is asked for once CI is green. Of the refusals of `setup_with`, the one of an object class that no documenter renders has no test yet: it arrives with PR 8.
+- 2026-12-20: merged into `1.0-rc` as 0a12eeb: https://github.com/sphinx-contrib/matlabdomain/pull/388. Its agent review had eight findings in two passes of the first round, all closed.

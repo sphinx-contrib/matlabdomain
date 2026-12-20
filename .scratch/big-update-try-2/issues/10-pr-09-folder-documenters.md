@@ -69,3 +69,7 @@ Status: ready-for-agent
 
 - Several ready issues of lower modules become visible here for the first time, because their scenarios document a folder. They are listed as parts.
 - `mat:autonamespace` joins `mat:namespace` in the two hints of `resolution.advice` when this PR registers it, as `resolution.md` says under the advice, with the rows of `tests/test_resolution.py` and `tests/test_domain.py` that pin the hints (finding 6 of the first review of #386).
+
+## Comments
+
+- 2026-12-20: work is on the branch `1.0-pr-09-folder-documenters`, stacked on `1.0-pr-08-class-documenters` (PR 8, #390, whose agent review is closed). [lessons.md](../loop/lessons.md) gets the lessons of PR 8.

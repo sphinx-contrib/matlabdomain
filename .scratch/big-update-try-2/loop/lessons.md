@@ -40,3 +40,9 @@ PR 5 (#387) had no finding when PR 6 started; these come from the first round of
 - A rule of several steps (collect the defaults, replace them, convert) is tested with an input that only the spec's order accepts: a bad default that a written value replaces, a converter that refuses the raw `+` form.
 - A change to what a hand-written directive accepts is tried with the 0.x release on what it refuses now (nested parentheses, a `(` inside a quoted text, a transpose after a text); it is undone, or `CHANGES.rst` lists it.
 - A sentence of the user docs that sounds like a check ("may follow its namespace") is tried with an input that such a check would refuse.
+
+## From PR 8 (#390)
+
+- A name that a setting adds to a page (an inherited member) is found by every way of naming it: the role, the auto-link of help text in each mode and `See also`; a table gives each way with the setting on and off.
+- An option that the guide says follows "the order of the file" is tried with members stored outside that file (method files, a folder's files, a namespace over several folders), and the guide says where those go.
+- A list joined into a signature is tested with no item for each kind that shows it: an empty list and no list read the same in code and differ on the page.
