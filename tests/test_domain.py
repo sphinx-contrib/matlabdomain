@@ -361,8 +361,8 @@ SIGNATURES = [
         ['mat-alpha/Manual6 Manual6(delimiter="(")'],
     ),
     (
-        ".. mat:function:: Manual7(c = ')', x')",
-        ["mat-alpha/Manual7 Manual7(c = ')', x')"],
+        """.. mat:function:: Manual7(c = ')', x', s = "x"')""",
+        ["""mat-alpha/Manual7 Manual7(c = ')', x', s = "x"')"""],
     ),
     ('.. mat:function:: Manual8(s = ")', ['- Manual8(s = ")']),
 ]

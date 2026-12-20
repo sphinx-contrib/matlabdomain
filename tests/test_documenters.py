@@ -879,13 +879,15 @@ def test_a_documenter_with_base_options_takes_no_member_option():
         ("f(a))", ("f(a))", None, None)),
         ("data (1).txt", ("data (1).txt", None, None)),
         ("(a)", ("(a)", None, None)),
-        # A parenthesis inside a MATLAB text is part of it; ' after a name or a
-        # bracket is the transpose.
+        # A parenthesis inside a MATLAB text is part of it; ' after a name, a
+        # bracket or a text is the transpose.
         ('f(delimiter="(")', ("f", 'delimiter="("', None)),
         ('f(s = "a"")(") -> g', ("f", 's = "a"")("', "g")),
         ("f(c = ')', x')", ("f", "c = ')', x'", None)),
         ("f(c = 'it''s (')", ("f", "c = 'it''s ('", None)),
         ("f(A(1)', b.', c'')", ("f", "A(1)', b.', c''", None)),
+        ('f(s = "x"\')', ("f", 's = "x"\'', None)),
+        ("f(\"a\"', ')')", ("f", "\"a\"', ')'", None)),
         ('f(s = ")', ('f(s = ")', None, None)),
     ],
 )
