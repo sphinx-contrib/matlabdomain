@@ -344,6 +344,11 @@ def crash_report(text: str) -> str:
 
 # --- builds ----------------------------------------------------------------
 
+#: What Sphinx writes differently before 8.1 (see `Build.warnings` and
+#: `Build.html`).
+_NOT_INCLUDED = re.compile(r"(document isn't included in any toctree)$", re.MULTILINE)
+_PROPERTY = re.compile(r'<em class="property">(.*?)</em>')
+
 
 @dataclasses.dataclass
 class Build:
@@ -380,9 +385,12 @@ class Build:
     def warnings(self, *, sort: bool = False) -> str:
         """Return the normalized warnings, one per line, with a final newline.
 
-        ``sort`` sorts them, for builds whose order differs (``-j``).
+        ``sort`` sorts them, for builds whose order differs (``-j``). Sphinx
+        before 8.1 gives the warning of a page outside every table of
+        contents without its subtype; it gets the subtype of later releases.
         """
-        lines = self.norm(self.warning_text).splitlines()
+        text = self.norm(self.warning_text)
+        lines = _NOT_INCLUDED.sub(r"\1 [toc.not_included]", text).splitlines()
         return "".join(f"{line}\n" for line in (sorted(lines) if sort else lines))
 
     def pages(self) -> dict[str, str]:
@@ -402,8 +410,13 @@ class Build:
         return self.norm(inventory_text(self.outdir / "objects.inv"))
 
     def html(self, path: str) -> str:
-        """Return the normalized main part of an HTML file; see `html_main`."""
-        return self.norm(html_main(self.outdir / path))
+        """Return the normalized main part of an HTML file; see `html_main`.
+
+        Sphinx before 8.1 writes the annotation of a signature as ``em``; it
+        gets the ``span`` of later releases.
+        """
+        text = html_main(self.outdir / path)
+        return self.norm(_PROPERTY.sub(r'<span class="property">\1</span>', text))
 
     def output_files(self, pattern: str = "**/*") -> str:
         """Return the output files that match ``pattern``, one per line.

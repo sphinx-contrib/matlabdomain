@@ -11,9 +11,15 @@ warnings are reported.
 """
 
 from collections.abc import Mapping
+from importlib.metadata import version
 from pathlib import Path
 
+import pytest
+
 from characterization.charsnap import Build, build, copy_project, scenario
+
+#: The release of myst-parser, as numbers.
+MYST = tuple(int(part) for part in version("myst-parser").split(".")[:2])
 
 #: The pages of ``sidecar-basic`` besides ``index``.
 BASIC_PAGES = ("api", "roles", "demo", "warn", "media")
@@ -147,6 +153,10 @@ def test_ch_sidecar_04_eval_rst_include(tmp_path, snapshot):
     defects=("LOC-3",),
     note="before myst-parser 5.2 the line in part.md is one too high (MyST #1165)",
 )
+@pytest.mark.skipif(
+    MYST < (5, 2),
+    reason="the snapshot is of myst-parser 5.2 and later (MyST #1165)",
+)
 def test_ch_sidecar_05_myst_include(tmp_path, snapshot):
     """Unknown roles around and in a file included with MyST's ``{include}``.
 
@@ -203,7 +213,10 @@ def test_ch_sidecar_07_paths_and_links(tmp_path, snapshot):
     result = _basic(tmp_path, "api", "media")
     snapshot(
         {
-            "pages/media.txt": result.pages()["pages/media.txt"],
+            # myst-parser before 5 leaves a link it cannot resolve with refid.
+            "pages/media.txt": result.pages()["pages/media.txt"].replace(
+                '<reference refid="gone.md">', '<reference refuri="gone.md">'
+            ),
             "output.txt": result.output_files("_images/*")
             + result.output_files("_downloads/**/*"),
             "warnings.txt": result.warnings(),

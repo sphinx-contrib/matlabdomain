@@ -309,6 +309,20 @@ def _renderer_class() -> type:
             super()._render_finalise()
             setattr(self.document, _MYST_SLUGS, page_slugs)
 
+        def render_restructuredtext(self, token: Any) -> None:
+            """Let an ``{eval-rst}`` block report its own lines.
+
+            docutils binds the reporter's line lookup to the block's own state
+            machine only when the reporter has none; myst-parser 5.2 drops it
+            itself, the releases before do not, and a warning after an
+            ``include`` in the block lands at a later line.
+            """
+            outer = vars(self.reporter).pop("get_source_and_line")
+            try:
+                super().render_restructuredtext(token)
+            finally:
+                self.reporter.get_source_and_line = outer
+
         def render_link_unknown(self, token: Any) -> None:
             """Link a relative path of the project as `embedded.link_node` says."""
             target = self.md.normalizeLinkText(str(token.attrGet("href") or ""))
