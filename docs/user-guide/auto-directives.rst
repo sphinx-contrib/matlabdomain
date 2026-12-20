@@ -122,7 +122,7 @@ option a directive does not have is an error:
 Classes
 -------
 
-``mat:autoclass`` documents a class: its attribute words, its signature,
+``mat:autoclass`` documents a class: its flags, its signature,
 its help text and, with ``:members:``, its members in sections.
 
 .. code-block:: rst
@@ -131,7 +131,7 @@ its help text and, with ``:members:``, its members in sections.
       :members:
       :show-inheritance:
 
-The class line shows ``abstract`` and ``sealed`` when the class's
+The class line shows the flags ``abstract`` and ``sealed`` when the class's
 ``Abstract`` and ``Sealed`` attributes are true; no other class attribute
 is shown. ``:show-inheritance:`` writes a line ``Bases:`` with the base
 classes in the order of the ``classdef`` line. A base class of the project
@@ -207,22 +207,27 @@ from" that links to the class it comes from; its help text keeps the file
 and lines of that class. A class inherits what the first base, depth-first,
 declares; the constructor, enumeration members and private members are not
 inherited. ``:inherited-members:`` in ``autodoc_default_options`` while
-:confval:`matlab_inherited_members` is off warns once for the build.
+:confval:`matlab_inherited_members` is off warns once for the build. The
+``Bases:`` line and the "Inherited from" line link to a class of the
+project as a role does: under ``-n``, a class that no page describes warns
+that the reference target is not found.
 
 A member's description shows what its block says:
 
 * a method: its inputs, without a first ``obj`` or ``self`` (a static
-  method and the constructor keep it), and ``abstract`` and ``sealed``. A
-  method without a body is abstract. A method in its own file of a class
-  folder has the attributes the ``classdef`` file declares for it, and the
-  help text and lines of its file. Its signature may come from the first
-  line of its help, as for a function.
+  method and the constructor keep it), and ``abstract`` and ``sealed`` when
+  its ``methods`` block says so: a method declared without a body in a
+  ``methods (Abstract)`` block is documented as abstract. A method in its
+  own file of a class folder has the attributes the ``classdef`` file
+  declares for it, and the help text and lines of its file. Its signature
+  may come from the first line of its help, as for a function.
 * a property: ``abstract``, ``constant``, ``dependent`` and ``read-only``,
   then its size, class and validators (:confval:`matlab_show_property_specs`)
   and its default (:confval:`matlab_show_property_default_value`):
   ``Radius (1,1) double {mustBePositive} = 1``. A property is read-only when
-  its ``SetAccess`` (or ``Access``) is not public and differs from its
-  ``GetAccess``.
+  it is not constant, its ``SetAccess`` (else its ``Access``) is given and
+  is not public, and it differs from its ``GetAccess`` (else its
+  ``Access``, public when neither is given).
 * an enumeration member: its arguments, ``Red (1, 0, 0)``, with
   :confval:`matlab_show_property_default_value`.
 * an event: its name.
@@ -230,7 +235,9 @@ A member's description shows what its block says:
 ``mat:automethod``, ``mat:autoattribute``, ``mat:autoenum`` and
 ``mat:autoevent`` document one member: ``.. mat:automethod:: Circle.area``,
 or ``.. mat:autoattribute:: +geom/Circle.m.Radius``. In the content of a
-class, the member's name alone is enough. ``:annotation: text`` writes
+class, the member's name alone is enough. A member that a class only
+inherits is documented on its own by its own class's name
+(``Shape.area``), not by the name of the class that inherits it. ``:annotation: text`` writes
 ``= text`` after a property's or an enumeration member's name in place of
 what the code says; ``:annotation:`` without a value writes nothing there.
 

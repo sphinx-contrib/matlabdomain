@@ -170,8 +170,8 @@ Fixed:
   :confval:`matlab_inherited_members`. Thanks to `PR 346`_, which proposed it.
 * Fixed `Issue 184`_. A member's name alone links from the help text of its
   class.
-* Fixed `Issue 222`_. A method without a body is documented and flagged
-  ``abstract``.
+* Fixed `Issue 222`_. An abstract method, declared without a body in a
+  ``methods (Abstract)`` block, is documented and flagged ``abstract``.
 * Fixed `Issue 246`_. A role links to the object, not to a section of the
   same name.
 * Fixed `Issue 247`_. ``mat:autoclass`` of a class folder after
@@ -189,7 +189,7 @@ Fixed:
 * Fixed `Issue 299`_. A private method in its own file is left out unless
   ``:private-members:`` is given.
 * Fixed `Issue 335`_. A namespaced validator of a property, ``{a.b.v}``,
-  parses.
+  parses. Thanks to `PR 347`_, which proposed it.
 
 .. _Issue 264: https://github.com/sphinx-contrib/matlabdomain/issues/264
 .. _Issue 339: https://github.com/sphinx-contrib/matlabdomain/issues/339
@@ -214,6 +214,7 @@ Fixed:
 .. _Issue 335: https://github.com/sphinx-contrib/matlabdomain/issues/335
 .. _PR 248: https://github.com/sphinx-contrib/matlabdomain/pull/248
 .. _PR 346: https://github.com/sphinx-contrib/matlabdomain/pull/346
+.. _PR 347: https://github.com/sphinx-contrib/matlabdomain/pull/347
 
 .. _PR 232: https://github.com/sphinx-contrib/matlabdomain/pull/253
 

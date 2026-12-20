@@ -94,6 +94,13 @@ The options of every object directive:
    name that is shown; a signature that is the path reference itself means
    the object has no MATLAB name.
 
+Some directives also take flags, options without a value that show a word
+before the name: ``mat:class`` takes ``:abstract:`` and ``:sealed:``,
+``mat:method`` and ``mat:staticmethod`` take ``:abstract:`` and
+``:sealed:``, and ``mat:attribute`` takes ``:abstract:``, ``:constant:``,
+``:dependent:`` and ``:read-only:``. The auto directives write them from
+the code (:doc:`auto-directives`).
+
 An object should be described once in the whole project. A second
 description of it, on the same page or another, warns ``mat.duplicate``
 in every build until one of them has ``:no-index:`` or is removed; links go
