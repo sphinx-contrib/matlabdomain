@@ -1,0 +1,1 @@
+<src>/roles.rst:10: WARNING: mat:namespace reference target not found: geom.io [ref.namespace]

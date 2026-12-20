@@ -1,0 +1,1 @@
+<src>/src/+demo/guide.md:15: WARNING: mat:func reference target not found: demo.nothing [ref.func]

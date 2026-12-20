@@ -1,0 +1,7 @@
+sidecar-basic
+=============
+
+.. toctree::
+   :glob:
+
+   *

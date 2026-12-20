@@ -1,0 +1,7 @@
+refs-basic
+==========
+
+.. toctree::
+   :glob:
+
+   *

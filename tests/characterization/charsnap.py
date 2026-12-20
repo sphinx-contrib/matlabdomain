@@ -361,6 +361,7 @@ class Build:
     warning_text: str
     doctrees: dict[str, str]
     exit: int = 0
+    read: tuple[str, ...] = ()
 
     @property
     def places(self) -> list[tuple[Path, str]]:
@@ -376,10 +377,13 @@ class Build:
         """Return `normalize` of ``text`` with the folders of this build."""
         return normalize(text, self.places)
 
-    def warnings(self) -> str:
-        """Return the normalized warnings, one per line, with a final newline."""
+    def warnings(self, *, sort: bool = False) -> str:
+        """Return the normalized warnings, one per line, with a final newline.
+
+        ``sort`` sorts them, for builds whose order differs (``-j``).
+        """
         lines = self.norm(self.warning_text).splitlines()
-        return "".join(f"{line}\n" for line in lines)
+        return "".join(f"{line}\n" for line in (sorted(lines) if sort else lines))
 
     def pages(self) -> dict[str, str]:
         """Return ``{"pages/<docname>.txt": pseudo-XML}`` of the kept doctrees.
@@ -505,23 +509,31 @@ def _quiet_versions(text: str) -> str:
     return "".join(f"{line.rstrip()}\n" for line in text.splitlines())
 
 
-def build(
+def build(  # noqa: PLR0913 - the options of sphinx-build that scenarios use
     srcdir: Path,
     tmp_path: Path,
     *,
+    builder: str = "html",
     conf: Mapping[str, object] | None = None,
     nitpicky: bool = False,
     pages: Sequence[str] = ("index",),
+    fresh: bool = True,
+    jobs: int = 1,
+    on_app: Callable[[Sphinx], object] | None = None,
 ) -> Build:
-    """Build ``srcdir`` with the HTML builder in process; return a `Build`.
+    """Build ``srcdir`` in process; return a `Build`.
 
-    The output goes to ``tmp_path/out/html`` and the doctrees to
+    The output goes to ``tmp_path/out/<builder>`` and the doctrees to
     ``tmp_path/out/doctrees``. ``conf`` are ``-D`` overrides, ``nitpicky`` is
-    ``-n``, ``pages`` are the docnames whose resolved doctree is kept. An
-    exception from Sphinx or the extension fails the test.
+    ``-n``, ``pages`` are the docnames whose resolved doctree is kept.
+    ``fresh=False`` builds again into the same folders, as ``sphinx-build``
+    without ``-E`` and ``-a`` does; ``jobs`` is ``-j``; ``on_app`` gets the
+    application before it builds. An exception from Sphinx or the extension
+    fails the test.
     """
-    outdir = tmp_path / "out" / "html"
+    outdir = tmp_path / "out" / builder
     doctreedir = tmp_path / "out" / "doctrees"
+    read: list[str] = []
     warning = io.StringIO()
     overrides = {**(conf or {}), **({"nitpicky": True} if nitpicky else {})}
     doctrees: dict[str, str] = {}
@@ -531,13 +543,17 @@ def build(
             srcdir,
             outdir,
             doctreedir,
-            "html",
+            builder,
             confoverrides=dict(overrides),
             status=io.StringIO(),
             warning=warning,
-            freshenv=True,
+            freshenv=fresh,
+            parallel=jobs if jobs > 1 else 0,
         )
-        app.build(force_all=True)
+        app.connect("source-read", lambda _app, name, _source: read.append(name))
+        if on_app is not None:
+            on_app(app)
+        app.build(force_all=fresh)
         # Before resolving again below, which repeats the ref.* warnings.
         warning_text = warning.getvalue()
         resolve = app.env.get_and_resolve_doctree
@@ -550,7 +566,14 @@ def build(
         for name in pages:
             doctrees[name] = resolve(name, app.builder, **tags).pformat()
     return Build(
-        srcdir, outdir, doctreedir, tmp_path, warning_text, doctrees, app.statuscode
+        srcdir,
+        outdir,
+        doctreedir,
+        tmp_path,
+        warning_text,
+        doctrees,
+        app.statuscode,
+        tuple(sorted(read)),
     )
 
 

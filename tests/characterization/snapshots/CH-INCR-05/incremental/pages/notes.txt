@@ -1,0 +1,4 @@
+<document source="<src>/notes.rst">
+    <section ids="notes" names="notes">
+        <title>
+            Notes

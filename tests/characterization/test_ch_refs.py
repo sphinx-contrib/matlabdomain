@@ -1,11 +1,77 @@
 """CH-REFS: reference resolution and names of several objects.
 
-``projects/refs-shadow`` has one global ``helper.m`` in two folders, both
-described, and roles to them by MATLAB name and by path;
-``projects/refs-nsmulti`` has the namespace ``p`` in two folders.
+``projects/refs-basic`` documents one object of each type on ``api.rst`` and
+names them from other pages; each scenario builds only the pages it is about,
+through ``exclude_patterns``. ``projects/refs-shadow`` has one global
+``helper.m`` in two folders, both described, and roles to them by MATLAB
+name and by path; ``projects/refs-nsmulti`` has the namespace ``p`` in two
+folders.
 """
 
-from characterization.charsnap import build, copy_project, scenario
+from pathlib import Path
+
+from characterization.charsnap import Build, build, copy_project, scenario
+
+#: The pages of ``refs-basic`` besides ``index`` and ``api``.
+BASIC_PAGES = ("roles", "context", "missing")
+
+
+def _basic(
+    tmp_path: Path,
+    page: str,
+    *,
+    nitpicky: bool = False,
+) -> Build:
+    """Build ``refs-basic`` with ``index``, ``api`` and ``page`` only."""
+    src = copy_project("refs-basic", tmp_path)
+    others = [f"{name}.rst" for name in BASIC_PAGES if name != page]
+    return build(
+        src,
+        tmp_path,
+        conf={"exclude_patterns": others},
+        nitpicky=nitpicky,
+        pages=(page,),
+    )
+
+
+@scenario(
+    "CH-REFS-01",
+    fixture="refs-basic",
+    intent="every mat role (func, class, meth, attr, event, folder, namespace, "
+    "scpt, data, obj, const, enum, sidecar) by MATLAB name and by path to "
+    "autodoc'd objects on another page: refuri and link text, under -n",
+    defects=("CHF-12", "CHF-13", "CHF-17"),
+    note="the app and its role come back with the .mlapp file type (PR 11)",
+)
+def test_ch_refs_01_every_role(tmp_path, snapshot):
+    """One object of each type on ``api.rst``, the roles on ``roles.rst``.
+
+    ``geom.io`` is a namespace with no documented folder or namespace.
+    """
+    result = _basic(tmp_path, "roles", nitpicky=True)
+    snapshot(
+        {
+            **result.pages(),
+            "objects.inv.txt": result.inventory(),
+            "warnings.txt": result.warnings(),
+        }
+    )
+
+
+@scenario(
+    "CH-REFS-02",
+    fixture="refs-basic",
+    intent="short names from mat:currentfolder (a plain folder with its "
+    "private/ files, a namespace folder, None), from mat:namespace, with a "
+    "leading dot and inside autoclass content: what links, under -n",
+)
+def test_ch_refs_02_relative_names(tmp_path, snapshot):
+    """``context.rst`` changes the current folder and namespace between roles.
+
+    It also names members in the content of an ``autoclass``.
+    """
+    result = _basic(tmp_path, "context", nitpicky=True)
+    snapshot({**result.pages(), "warnings.txt": result.warnings()})
 
 
 @scenario(

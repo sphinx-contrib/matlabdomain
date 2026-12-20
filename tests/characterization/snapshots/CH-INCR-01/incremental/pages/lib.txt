@@ -1,0 +1,35 @@
+<document source="<src>/lib.rst">
+    <section ids="lib" names="lib">
+        <title>
+            Lib
+        <index entries="('single',\ 'lib/\ (folder)',\ 'mat-lib/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/">
+                <desc_annotation xml:space="preserve">
+                    folder
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    lib/
+            <desc_content>
+        <index entries="('single',\ 'alpha()\ (function\ in\ lib/)',\ 'mat-lib/alpha.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/alpha.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    alpha
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    ALPHA Show a value, with new and longer help.
+                    alpha(x) shows x on the screen.
+        <index entries="('single',\ 'beta()\ (function\ in\ lib/)',\ 'mat-lib/beta.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/beta.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    beta
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    BETA Show a value twice.

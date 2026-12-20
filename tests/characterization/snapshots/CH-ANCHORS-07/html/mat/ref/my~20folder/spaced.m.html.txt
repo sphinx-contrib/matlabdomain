@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<!-- sphinxcontrib-matlabdomain stable address -->
+<html><head><meta charset="utf-8">
+<title>spaced</title>
+<meta http-equiv="refresh" content="0; url=../../../names.html#mat-my~20folder/spaced.m">
+<script>location.replace("../../../names.html#mat-my~20folder/spaced.m")</script>
+</head><body><p><a href="../../../names.html#mat-my~20folder/spaced.m">spaced</a></p></body></html>

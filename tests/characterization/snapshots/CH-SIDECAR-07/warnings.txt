@@ -1,0 +1,3 @@
+<src>/src/media/tour.rst:6: WARNING: image file not readable: src/media/img/missing.svg [image.not_readable]
+<src>/src/media/walk.md:5: WARNING: image file not readable: src/media/img/missing.svg [image.not_readable]
+<src>/src/media/walk.md:7: WARNING: 'myst' cross-reference target not found: 'gone.md' [myst.xref_missing]

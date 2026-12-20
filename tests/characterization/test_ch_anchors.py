@@ -1,6 +1,8 @@
-"""CH-ANCHORS: stable addresses and chooser pages.
+"""CH-ANCHORS: anchors, stable addresses and chooser pages.
 
-``projects/anchors-shadow`` has one global ``helper.m`` in two folders and a
+``projects/anchors`` documents an object of each kind, renders a sidecar doc
+and names each with a role; its page ``names`` holds names that addresses
+encode. ``projects/anchors-shadow`` has one global ``helper.m`` in two folders and a
 file whose help says "See also helper"; ``projects/anchors-private`` has
 private files that share a name. The rules are in the user guide, under
 ``matlab_stable_urls`` and the chooser pages.
@@ -17,6 +19,82 @@ def _build(
 ) -> Build:
     """Build a copy of the fixture ``name`` with ``-n``."""
     return build(copy_project(name, tmp_path), tmp_path, conf=conf, nitpicky=True)
+
+
+def _html(result: Build, *paths: str) -> dict[str, str]:
+    """Return ``{"html/<path>.txt": main part}`` of the output files ``paths``."""
+    return {f"html/{path}.txt": result.html(path) for path in paths}
+
+
+@scenario(
+    "CH-ANCHORS-01",
+    fixture="anchors",
+    intent="mat- anchor ids of a namespace, class, method, property, event, "
+    "enumeration value, folder, function, script and sidecar doc, the roles "
+    "that point to them, and their objects.inv entries",
+    note="the app and its role come back with the .mlapp file type (PR 11)",
+)
+def test_ch_anchors_01_anchor_ids(tmp_path, snapshot):
+    """One page documents an object of every kind and names each with a role."""
+    result = _build("anchors", tmp_path)
+    snapshot(
+        {
+            **result.pages(),
+            "objects.inv.txt": result.inventory(),
+            "warnings.txt": result.warnings(),
+        }
+    )
+
+
+@scenario(
+    "CH-ANCHORS-02",
+    fixture="anchors",
+    intent="matlab_stable_urls on (default): the redirect files of mat/ref/ "
+    "and mat/name/, mat/refs.js and the 404 page an HTML build writes, a few "
+    'redirect files, and the "¶" links that point to them',
+    defects=("CHF-21",),
+)
+def test_ch_anchors_02_stable_urls_on(tmp_path, snapshot):
+    """The ``anchors`` fixture as it is: stable addresses are on by default."""
+    result = build(copy_project("anchors", tmp_path), tmp_path)
+    snapshot(
+        {
+            "output.txt": result.output_files(),
+            **_html(
+                result,
+                "mat/ref/tools/scale.m.html",
+                "mat/name/scale.html",
+                "mat/ref/+shapes.html",
+                "mat/ref/tools/index.html",
+                "mat/ref/+shapes/Circle.m.area.html",
+                "mat/refs.js",
+                "404.html",
+                "names.html",
+            ),
+            "warnings.txt": result.warnings(),
+        }
+    )
+
+
+@scenario(
+    "CH-ANCHORS-03",
+    fixture="anchors",
+    intent="matlab_stable_urls = False: no mat/ files and no 404 page, "
+    'objects.inv points to the page anchors and "¶" stays on the page',
+    defects=("CHF-21",),
+)
+def test_ch_anchors_03_stable_urls_off(tmp_path, snapshot):
+    """The ``anchors`` fixture with ``matlab_stable_urls = False``."""
+    conf = {"matlab_stable_urls": False}
+    result = build(copy_project("anchors", tmp_path), tmp_path, conf=conf)
+    snapshot(
+        {
+            "output.txt": result.output_files(),
+            "objects.inv.txt": result.inventory(),
+            **_html(result, "names.html"),
+            "warnings.txt": result.warnings(),
+        }
+    )
 
 
 def _chooser_files(result: Build) -> dict[str, str]:
@@ -111,6 +189,42 @@ def test_ch_anchors_08_duplicates(tmp_path, snapshot):
     snapshot(
         {
             **result.pages(),
+            "objects.inv.txt": result.inventory(),
+            "warnings.txt": result.warnings(),
+        }
+    )
+
+
+@scenario(
+    "CH-ANCHORS-07",
+    fixture="anchors",
+    intent="anchors, roles, objects.inv URIs and redirect files of names in "
+    "'my folder/', 'données/', +shapes/ and @Box/: ~20 for a space, the "
+    "non-ASCII name kept in the id but %-encoded or ~XX in addresses",
+    defects=("CHF-21",),
+)
+def test_ch_anchors_07_encoded_names(tmp_path, snapshot):
+    """The page ``names`` documents files in folders whose names are encoded.
+
+    A function in ``my folder/``, one in ``données/`` and the class folder
+    ``@Box/``, named by MATLAB name and by path reference; ``+shapes/`` is on
+    ``index``.
+    """
+    src = copy_project("anchors", tmp_path)
+    result = build(src, tmp_path, pages=("names",))
+    snapshot(
+        {
+            **result.pages(),
+            **_html(
+                result,
+                "names.html",
+                "mat/ref/my~20folder/spaced.m.html",
+                "mat/ref/donn~C3~A9es/fonction.m.html",
+                "mat/name/fonction.html",
+                "mat/ref/@Box/Box.m.open.html",
+                "mat/ref/+shapes/Circle.m.html",
+            ),
+            "output.txt": result.output_files("mat/ref/**/*"),
             "objects.inv.txt": result.inventory(),
             "warnings.txt": result.warnings(),
         }

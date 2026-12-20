@@ -1,0 +1,2 @@
+/* sphinxcontrib-matlabdomain stable address */
+window.matStableRefs = {"+shapes": "", "+shapes/Circle.m": "", "+shapes/Circle.m.Changed": "", "+shapes/Circle.m.Circle": "", "+shapes/Circle.m.area": "", "+shapes/Circle.m.radius": "", "+shapes/Color.m": "", "+shapes/Color.m.blue": "", "+shapes/Color.m.red": "", "@Box/Box.m": "", "@Box/Box.m.Box": "", "@Box/Box.m.open": "", "donn\u00e9es/fonction.m": "donn~C3~A9es/fonction.m", "my~20folder/spaced.m": "", "tools/": "tools/index", "tools/run_demo.m": "", "tools/scale.m": ""};
