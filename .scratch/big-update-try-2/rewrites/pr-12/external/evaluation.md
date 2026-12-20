@@ -4,7 +4,7 @@ Reader: a maintainer who knows Sphinx and Python but not this module. Five open 
 
 ## Verdict
 
-**No clear change.** Every answer to the open questions was partial on both pages, so the grade could not tell the pages apart; the key-point share is the finer number, and it went from 47% to 42%, with no question changed for every reader. On the sealed questions the mean grade went from 0.83 to 1.17 of 3, under a tenth of the maximum, and the key-point share from 48% to 56%.
+**No clear change.** Every answer to the open questions was partial on both pages, so the grade could not tell the pages apart; the key-point share is the finer number, and it went from 47% to 42%, with no question changed for every reader. On the sealed questions the mean grade went from 0.83 to 1.17 of 3, a ninth of the maximum ((7/6 - 5/6) / 3 = 1/9), and the key-point share from 48% to 56%.
 
 |                                 | Old                       | New                       |
 | ------------------------------- | ------------------------- | ------------------------- |
