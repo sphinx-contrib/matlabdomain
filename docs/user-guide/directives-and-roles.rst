@@ -266,8 +266,22 @@ warning.
 What is read again
 ------------------
 
-A build reads a page again when a file it shows changed, or when the page
-looked a name up (a hand-written signature, a folder argument) and a file,
-folder or sidecar doc was added, removed or became another kind of object.
-Every warning of the project, ``mat.duplicate`` included, is given in every
-build, also for a page that was not read again.
+A build reads a page again when the page looked a name up (a hand-written
+signature, a folder argument) and a file, folder or sidecar doc was added,
+removed or became another kind of object. A description written by hand
+shows nothing of its file, so an edit of the file alone does not read the
+page again. The auto directives of a later part of 1.0 show a file's help
+text, and their page is read again when the file changes.
+
+The warnings of the MATLAB files, such as ``mat.parse_error``, and
+``mat.duplicate`` are given in every build, also for a page that was not
+read again. The warnings of a directive or a role, such as
+``mat.directive`` and ``mat.ambiguous``, are given when its page is read
+or written, as Sphinx gives its own: a second build that reads and writes
+no page gives none of them, also with ``-W``. A build with ``-E`` reads
+every page and gives them all.
+
+In this pre-release, a page is written again only when it is read again.
+When a description moves to another page, the links to it on the pages
+that were not read again lead to the old page until a later part of 1.0;
+build with ``-E`` after moving a description.

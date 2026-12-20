@@ -46,3 +46,7 @@ Status: ready-for-agent
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+## Comments
+
+- 2026-12-20: until this PR, a page is written again only when it is read again, so after a description moved to another page the links to it on the pages that were not read again lead to the old page (finding 1 of the second pass of the first review of #386). The user guide says so under "What is read again", with the advice to build with `-E`; this PR, which calls `pages_to_write`, takes that paragraph out.
