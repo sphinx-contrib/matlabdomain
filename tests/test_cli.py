@@ -68,6 +68,16 @@ def test_file_types_that_cannot_be_made_are_an_error_line(given, monkeypatch, ca
             ["nope", "-c"], "argument command: invalid choice: 'nope'", id="with-rest"
         ),
         pytest.param(["--nope", "apidoc"], "unrecognized arguments: --nope", id="opt"),
+        pytest.param(
+            ["--vers"],
+            "the following arguments are required: command",
+            id="abbreviation-without-a-command",
+        ),
+        pytest.param(
+            ["--nope"],
+            "the following arguments are required: command",
+            id="opt-without-a-command",
+        ),
     ],
 )
 def test_a_missing_or_unknown_command_is_a_usage_error(given, capsys, argv, message):
@@ -78,6 +88,15 @@ def test_a_missing_or_unknown_command_is_a_usage_error(given, capsys, argv, mess
     assert err.startswith("usage: scmd [-h] [-V] {apidoc} ...\n")
     assert f"scmd: error: {message}" in err
     assert given == []
+
+
+def test_a_double_dash_does_not_pass_the_rest_on_to_the_command_s_parser(capsys):
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["apidoc", "-c", "docs", "-n", "--", "-h"])
+    assert stop.value.code == EXIT_USAGE
+    assert capsys.readouterr().err.endswith(
+        "scmd apidoc: error: unrecognized arguments: -- -h\n"
+    )
 
 
 @pytest.mark.parametrize("flag", ["-V", "--version"])
