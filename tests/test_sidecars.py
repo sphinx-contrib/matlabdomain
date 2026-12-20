@@ -354,6 +354,12 @@ def test_a_second_rendering_on_a_page_renders_it_again(make_app, tmp_path):
     assert chosen is not None
     assert chosen.anchor == first[2]
     assert first[2] != second[2]
+    assert page.lines() == [
+        "index.rst:6: WARNING: [sphinxcontrib-matlabdomain] duplicate object "
+        "description of a/titled.rst, other instance in "
+        f"{Path(page.app.srcdir).as_posix()}/index.rst:4, remove one of them "
+        "[mat.duplicate]"
+    ]
 
 
 def test_a_sidecar_doc_that_renders_itself_is_rendered_once(make_app, tmp_path):

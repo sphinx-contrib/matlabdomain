@@ -79,7 +79,7 @@ The title and the section:
 
 **Heading levels.** The top heading of a sidecar doc becomes a section directly below the section the directive stands in, and its lower headings follow below that, in reST and in Markdown alike. A sidecar doc with two top headings gives two sections side by side; the first is the title.
 
-**Twice, and inside itself.** A second rendering of one sidecar doc on one page renders it again; `note_described` then returns `False`, and links go to the first. `render` does not use `domain.written_at`: a description written in a sidecar doc is recorded at its own line there. When `embedded.Parsed.refused` is true, the sidecar doc is already being rendered, because it renders itself: `render` returns `None` for the inner call, describes nothing and gives no warning of its own, since `embedded` has given the refusal.
+**Twice, and inside itself.** A second rendering of one sidecar doc on one page renders it again; `note_described` then returns `False`, and links go to the first. `page_records.reconcile` gives the second one `mat.duplicate`, whose advice for a sidecar doc is to remove one of them, since the directive has no `:no-index:`. `render` does not use `domain.written_at`: a description written in a sidecar doc is recorded at its own line there. When `embedded.Parsed.refused` is true, the sidecar doc is already being rendered, because it renders itself: `render` returns `None` for the inner call, describes nothing and gives no warning of its own, since `embedded` has given the refusal.
 
 ### Markdown
 

@@ -128,7 +128,9 @@ doc by its path reference, with its title as text:
 where a page renders it; under ``-n`` a role to one that no page renders
 warns ``ref.sidecar``. A sidecar doc has no item in ``objects.inv``.
 
-A sidecar doc rendered twice is linked at its first rendering. One that
+A sidecar doc may be rendered on several pages, and is linked at its
+first rendering. Twice on one page warns ``mat.duplicate``: remove one
+of them. One that
 renders itself, through a directive that comes round to it, is shown once
 and warns ``mat.directive``.
 
