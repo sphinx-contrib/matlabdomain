@@ -59,6 +59,23 @@ def make(root: Path, files: dict[str, bytes]) -> None:
         path.write_bytes(data)
 
 
+def needs_case_twins(folder: Path) -> None:
+    """Skip the test where ``folder`` cannot hold two names that differ by case.
+
+    macOS and Windows fold case: ``A.m`` and ``a.m`` are one file there.
+    """
+    probe = folder / "case-probe"
+    probe.mkdir()
+    (probe / "x").touch()
+    (probe / "X").touch()
+    twins = len(list(probe.iterdir())) == 2
+    for path in probe.iterdir():
+        path.unlink()
+    probe.rmdir()
+    if not twins:
+        pytest.skip("needs a file system that keeps names that differ by case")
+
+
 def function(name: str) -> bytes:
     return FUNCTION % name.encode()
 
@@ -442,7 +459,6 @@ def test_namespace_grouping(tmp_path):
         {
             "+b/f.m": function("f"),
             "one/+b/g.m": function("g"),
-            "+B/h.m": function("h"),
             "+a/@C/C.m": CLASS % b"C",
             "+for/kw.m": function("kw"),
             "+a/private/p.m": function("p"),
@@ -457,7 +473,7 @@ def test_namespace_grouping(tmp_path):
     # that gives no names (+for/) is in the global namespace, and a namespace
     # in two folders is one group.
     root = page(model, "index")
-    assert root.context["pages"] == ("global", "a", "~42", "b")
+    assert root.context["pages"] == ("global", "a", "b")
     assert listing(page(model, "global")) == [("Functions", ["+for/kw.m", "top.m"])]
     assert listing(page(model, "b")) == [("Functions", ["+b/f.m", "one/+b/g.m"])]
     a = page(model, "a")
@@ -610,21 +626,45 @@ def test_the_order_of_the_folders(tmp_path):
     make(
         tmp_path,
         {
-            "b/f.m": function("f"),
+            "c/f.m": function("f"),
             "B/f.m": function("f"),
             "a/z/f.m": function("f"),
             "a b/f.m": function("f"),
-            "A/f.m": function("f"),
+            "Ab/f.m": function("f"),
         },
     )
     model = pages_of(tmp_path, group="folder")
+    # Without case, folder by folder: a/z/ before "a b/".
     assert page(model, "index").context["pages"] == (
-        "~41/index",
         "a/z/index",
         "a~20b/index",
+        "Ab/index",
+        "B/index",
+        "c/index",
+    )
+
+
+def test_the_order_of_namespaces_and_folders_that_differ_by_case(tmp_path):
+    needs_case_twins(tmp_path)
+    make(
+        tmp_path,
+        {
+            "b/f.m": function("f"),
+            "B/f.m": function("f"),
+            "+n/g.m": function("g"),
+            "+N/h.m": function("h"),
+        },
+    )
+    # Then by reference: B/ before b/, N before n.
+    folder = pages_of(tmp_path, group="folder")
+    assert page(folder, "index").context["pages"] == (
+        "+~4E/index",
+        "+n/index",
         "~42/index",
         "b/index",
     )
+    namespace = pages_of(tmp_path)
+    assert page(namespace, "index").context["pages"] == ("global", "~4E", "n")
 
 
 # --- Ranged pages -------------------------------------------------------------
@@ -784,6 +824,7 @@ def test_the_shared_variables(tmp_path):
 
 
 def test_collisions_are_warned_about_in_both_groupings(tmp_path):
+    needs_case_twins(tmp_path)
     make(
         tmp_path,
         {"a/Foo.m": function("Foo"), "a/foo.m": function("foo")},
@@ -830,6 +871,7 @@ def test_the_warning_of_each_collision(collision, message):
 
 
 def test_a_collision_at_the_top_names_the_output_folder(tmp_path):
+    needs_case_twins(tmp_path)
     make(tmp_path, {"Foo.m": function("Foo"), "foo.m": function("foo")})
     model = pages_of(tmp_path, group="folder", separate=True)
     assert messages(model) == [
@@ -839,6 +881,7 @@ def test_a_collision_at_the_top_names_the_output_folder(tmp_path):
 
 
 def test_the_warnings_are_in_the_order_of_the_table(tmp_path):
+    needs_case_twins(tmp_path)
     make(
         tmp_path,
         {
