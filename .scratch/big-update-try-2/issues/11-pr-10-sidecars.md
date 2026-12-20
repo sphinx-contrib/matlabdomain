@@ -68,3 +68,10 @@ Status: ready-for-agent
   - CHF-32 is resolved by PR 7's `html_output`: CH-INCR-04 now asserts that an incremental build with `matlab_stable_urls` off equals a clean one. Sphinx keeps the old `.buildinfo` as `.buildinfo.bak` from some release on; the scenario leaves that file out of the comparison.
   - The scenarios hold on the oldest dependencies too (Sphinx 8.0, myst-parser 4.0): the harness gives the toctree warning of Sphinx 8.0 and 8.1 its later subtype, and the `em` annotation of Sphinx before 9.0 the later `span`; CH-SIDECAR-07 reads myst-parser 4's `refid` of a missing link as `refuri`; CH-SIDECAR-05 is skipped before myst-parser 5.2, whose line in a file included with `{include}` is one too high (MyST #1165). For `{eval-rst}`, the renderer itself gives the block its own lines on every release (LOC-2).
   - The `markdown` extra (`myst-parser>=4,<6`) is added to `pyproject.toml`, which the error for `.md` without MyST names; the pyright hooks get myst-parser to check the renderer.
+- Moved out of `sidecars.md` by its rewrite for readers, verbatim (history of `big-update`):
+  - "On `big-update` the directive noted a dependency on the path it did not find, which missed a sidecar doc that stopped being one." (of the lookup that `mat:autosidecar` notes)
+  - "On `big-update` they were kept per page in a part of the domain's data of their own." (of the missing targets)
+  - "On `big-update` each was reported at a later line of the sidecar doc." (of the warnings in an `{eval-rst}` block, a file it includes, and a file included with `{include}`)
+  - "On `big-update` the domain's `process_doc` did this; `domain.md` no longer has it there." (of `merge_slugs`)
+  - "The second row is new (CHF-33, ready): on `big-update` the first text was given, which names the wrong setting. The issue gives no text; this one is proposed."
+  - "The warning for a file that cannot be read had no location on `big-update` (CHF-22, ready)."
