@@ -10,7 +10,7 @@ It hides the grouping by **namespace** or by folder, where a **class folder**, a
 
 ## Layer and imports
 
-Layer 15, in the package `apidoc`, whose `__init__.py` holds only its docstring. It is below `apidoc.command` (the contract "apidoc: the command over the page model", which arrives with `apidoc.command` in PR 14).
+Layer 15, in the package `apidoc`, whose `__init__.py` holds only its docstring. It is below `apidoc.command` (the contract "apidoc: the command over the page model").
 
 - Imports: `index`, `filetype`, `output_names`, `model`, `naming`; also only the standard library.
 - Imports no Sphinx, no docutils and no jinja2; the contract "The project model does not import Sphinx or docutils" lists it. It imports nothing of layers 9 to 13 and no other tool.

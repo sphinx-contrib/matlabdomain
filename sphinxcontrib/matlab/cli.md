@@ -10,7 +10,7 @@ It hides nothing else. Each command owns its options, its messages and its exit 
 
 Layer 17, beside `extension`. Neither imports the other.
 
-- Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `filetype`; also the standard library (`argparse`, `sys`, `pathlib`).
+- Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `filetype`; also the standard library (`argparse`, `sys`, `collections.abc`). In PR 14 it imports `file_type_list`, `apidoc.command`, `command` and `filetype`; each other command adds its import with its PR.
 - It imports no page code; the contract "The commands import no page code" checks it. So `scmd` loads no domain and no documenter.
 - Called by: the console scripts `scmd` and `sphinxcontrib-matlabdomain`, both `sphinxcontrib.matlab.cli:main`, and `python -m sphinxcontrib.matlab.cli`.
 - It calls `command.add_version_flag` and `command.fail`. The version line comes from `command.add_version_flag`, so `cli` does not import `package_version`. From `filetype` it takes `FileTypeError`.
@@ -28,6 +28,8 @@ Runs `scmd` with the arguments `argv`, by default those of the process, and retu
 scmd [-h] [-V] {apidoc,quickstart,skills} ...
 ```
 
+The table lists the three commands of 1.0. Each PR adds its own row: PR 14 has `apidoc` alone, so until `quickstart` and `skills` arrive the usage line and the `invalid choice` text name `apidoc` only, and `scmd quickstart` is an unknown command.
+
 | Command      | Calls                                             | Line in `scmd -h`                   |
 | ------------ | ------------------------------------------------- | ----------------------------------- |
 | `apidoc`     | `apidoc.command.main(rest, file_types, prog)`     | `Generate API pages.`               |
@@ -35,7 +37,7 @@ scmd [-h] [-V] {apidoc,quickstart,skills} ...
 | `skills`     | `skills.command.main(rest, prog)`                 | `List or install the agent skills.` |
 
 - The command name is required and is one of the three; no abbreviation of it or of an option is taken.
-- `rest` is everything after the command name, unchanged. `cli` reads no option of a command: `scmd apidoc -h` and `scmd apidoc -V` are answered by the command.
+- `rest` is everything after the command name, unchanged. `cli` parses only what comes before the name: argparse's `REMAINDER` cannot hold an option as its first argument, so `cli` cuts `argv` after the first argument that is no option, and the command's arguments never reach its parser. `cli` reads no option of a command: `scmd apidoc -h` and `scmd apidoc -V` are answered by the command.
 - `prog` is the program's name, a space and the command name: `scmd apidoc`. The command uses it in its usage and error lines.
 - The program's name is `scmd`. It is `sphinxcontrib-matlabdomain` when `argv` is `None` and the process was started under that name.
 - `file_types` is `file_type_list.file_types()`, called once, and only for a command that takes it.
