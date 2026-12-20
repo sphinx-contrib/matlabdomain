@@ -50,3 +50,4 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-20: until this PR, moving a description does not make Sphinx write the pages that link to it, so after a description moved to another page the links to it on the pages that Sphinx does not otherwise write again lead to the old page (finding 1 of the second pass of the first review of #386). The user guide says so under "What is read again", with the advice to build with `-E` or `-a`; this PR, which calls `pages_to_write`, takes that paragraph out.
+- 2026-12-20: work is on the branch `1.0-pr-07-html-output`, stacked on `1.0-pr-06-documenters` (PR 6, #388, under review). [lessons.md](../loop/lessons.md) gets the lessons of PR 5 (#387), whose threads came after PR 6 started, and of PR 6 (#388).
