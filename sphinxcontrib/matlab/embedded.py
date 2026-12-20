@@ -417,11 +417,14 @@ def _resolve_paths(env: BuildEnvironment, holder: Element, run: _Run) -> None:
     The ``:target:`` of an image is left as written, as on a page.
     """
     seen = cast(dict[int, Node], env.temp_data.setdefault(_SEEN, {}))
+    targets = _named_targets(holder)
     for node in list(holder.findall(nodes.Element)):
         if id(node) in seen:
             continue
         seen[id(node)] = node
-        if isinstance(node, nodes.image):
+        if isinstance(node, nodes.reference) and node in targets:
+            _resolve_link(env, node, run, targets[node])
+        elif isinstance(node, nodes.image):
             _resolve_file(env, node, "uri", IMAGE, run)
         elif isinstance(node, download_reference):
             _resolve_file(env, node, "reftarget", LINK, run)
@@ -449,9 +452,45 @@ def _resolve_file(
     node[attribute] = f"/{relative}"
 
 
-def _resolve_link(env: BuildEnvironment, node: Element, run: _Run) -> None:
+def _named_targets(holder: Element) -> dict[Element, Element]:
+    """Return the external target of each reference to one by name below ``holder``.
+
+    docutils gives such a reference its target's address only after the page
+    is parsed. A named reference (``notes_``) finds the target of its name
+    below ``holder``; the anonymous ones (``notes__``) find the anonymous
+    targets in their order, when there are as many of each. A target
+    elsewhere on the page is the page's.
+    """
+    named: dict[str, Element] = {}
+    anonymous: list[Element] = []
+    for target in holder.findall(nodes.target):
+        if target.get("anonymous"):
+            anonymous.append(target)
+        elif "refuri" in target:
+            named.update(dict.fromkeys(target["names"], target))
+    found: dict[Element, Element] = {}
+    references = [
+        node for node in holder.findall(nodes.reference) if "refuri" not in node
+    ]
+    by_order = [node for node in references if node.get("anonymous")]
+    if len(by_order) == len(anonymous):
+        found.update(zip(by_order, anonymous, strict=True))
+    for node in references:
+        target = named.get(node.get("refname", ""))
+        if target is not None:
+            found[node] = target
+    return {node: target for node, target in found.items() if "refuri" in target}
+
+
+def _resolve_link(
+    env: BuildEnvironment, node: Element, run: _Run, target_node: Element | None = None
+) -> None:
+    """Resolve a reST hyperlink, by its own address or by that of its target.
+
+    The link is at the reference's file and line: a target has no source.
+    """
     path, line = _where(node)
-    target = str(node["refuri"])
+    target = str((node if target_node is None else target_node)["refuri"])
     if path is None or path not in run.embedded:
         return
     own = node.astext()
@@ -460,6 +499,9 @@ def _resolve_link(env: BuildEnvironment, node: Element, run: _Run) -> None:
     if made is not None:
         made.source, made.line = node.source or path.as_posix(), line
         node.replace_self(made)
+        if target_node is not None and target_node.get("anonymous"):
+            # docutils counts the anonymous references against these targets.
+            target_node.parent.remove(target_node)
 
 
 # --- Parsing ----------------------------------------------------------------

@@ -99,7 +99,8 @@ resolve: images and downloads are copied into the output, ``include`` and
 the file and the line it is written in, also in an included file.
 
 A relative link, written in Markdown (``[notes](notes.rst)``) or as a reST
-hyperlink (```notes <notes.rst>`_``), goes to:
+hyperlink (```notes <notes.rst>`_``, or ``notes_`` with a target
+``.. _notes: notes.rst`` in the same file), goes to:
 
 * another sidecar doc: the page that renders it, with its title when the
   link has no text (``[](notes.rst)``). A fragment
