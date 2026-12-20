@@ -1,9 +1,10 @@
 """A small extension that calls ``embedded`` as the documenters and sidecars will.
 
 ``probe-help <file>`` parses its content as the help text of a project file,
-from the file line ``:line:``; ``probe-file <file>`` parses a whole project
-file, as a sidecar doc. ``:parse: links`` gives a ``parse`` of its own, which
-makes a paragraph of each line and a link of each line ``-> <target>``;
+or of its member ``:member:``, from the file line ``:line:``; ``probe-file
+<file>`` parses a whole project file, as a sidecar doc. ``:parse: links``
+gives a ``parse`` of its own, which makes a paragraph of each line and a link
+of each line ``-> <target>``;
 ``:parse: raise`` gives one that raises, and the page shows what was put
 back. The lines after a line ``--page--`` carry the page's own source. Each
 ``Missing`` becomes a paragraph ``missing <what> <target> <file>:<line>``, so
@@ -68,6 +69,7 @@ class Embed(SphinxDirective):
     option_spec: ClassVar = {
         "line": directives.positive_int,
         "parse": directives.unchanged,
+        "member": directives.unchanged,
     }
 
     def origin(self, path: Path) -> tuple[embedded.Origin, list[str]]:
@@ -77,6 +79,8 @@ class Embed(SphinxDirective):
         first = self.options.get("line", 1)
         line_of = [first + index for index in range(len(self.content))]
         reference = _reference(self.arguments[0])
+        if "member" in self.options:
+            reference = reference.with_member(self.options["member"], ".")
         return embedded.Origin(path, line_of, reference), list(self.content)
 
     def run(self) -> list[Node]:
@@ -97,8 +101,9 @@ class Embed(SphinxDirective):
             parsed = embedded.parse_into(self.state, lines, origin, parse=parse)
         except OSError as error:
             kept = "relfn2path" not in vars(self.env)
-            source = self.state.document["source"]
-            return [nodes.paragraph(text=f"raised {error}; put back {kept} {source}")]
+            page = Path(self.env.doc2path(self.env.docname))
+            same = Path(self.state.document["source"]) == page
+            return [nodes.paragraph(text=f"raised {error}; put back {kept} {same}")]
         found = [
             nodes.paragraph(text=f"missing {m.what} {m.target} {m.path.name}:{m.line}")
             for m in parsed.missing

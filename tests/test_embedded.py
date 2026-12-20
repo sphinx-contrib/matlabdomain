@@ -51,6 +51,7 @@ PROJECT: dict[str, str | bytes] = {
         "-> /docs/a.txt\n"
         "plain text\n"
     ),
+    "tools/many.rst": "".join(f"`d{i} <data.csv>`_\n" for i in range(15)),
     "tools/links.rst": (
         "`The guide <guide.md>`_, `<f.m>`_, `data <data.csv>`_, "
         "`gone <gone.txt>`_, `web <https://example.org>`_.\n"
@@ -239,24 +240,90 @@ def test_an_image_path(make_app, tmp_path, written, uri, missing):
     assert [p for p in paragraphs(app) if p.startswith("missing")] == missing
 
 
+def test_every_link_of_many_calls_on_a_page_is_resolved(make_app, tmp_path):
+    page = ".. probe-file:: tools/many.rst\n\n" * 25
+    app = build(make_app, tmp_path, page)
+    doctree = app.env.get_doctree("index")
+    assert len(list(doctree.findall(download_reference))) == 25 * 15
+    assert not [node for node in doctree.findall(nodes.reference) if "refuri" in node]
+
+
+def test_a_nested_call_on_the_same_file_reports_a_missing_link_once(make_app, tmp_path):
+    page = (
+        ".. probe-help:: tools/f.m\n\n"
+        "   A `gone <gone.txt>`_ link.\n\n"
+        "   .. probe-help:: tools/f.m\n"
+        "      :member: area\n\n"
+        "      A `gone too <gone2.txt>`_ link.\n"
+    )
+    app = build(make_app, tmp_path, page)
+    assert [p for p in paragraphs(app) if p.startswith("missing")] == [
+        "missing link gone2.txt f.m:1",
+        "missing link gone.txt f.m:1",
+    ]
+
+
+def test_the_target_of_an_image_is_left_as_written(make_app, tmp_path):
+    page = (
+        ".. probe-help:: tools/f.m\n\n"
+        "   .. figure:: img/pic.png\n"
+        "      :target: data.csv\n"
+    )
+    app = build(make_app, tmp_path, page)
+    doctree = app.env.get_doctree("index")
+    (image,) = doctree.findall(nodes.image)
+    assert image["uri"] == "code/tools/img/pic.png"
+    (reference,) = doctree.findall(nodes.reference)
+    assert reference["refuri"] == "data.csv"
+
+
+def test_a_file_the_page_includes_is_parsed_as_sphinx_parses_it(make_app, tmp_path):
+    """Its lines are not embedded text: an image in them is the page's."""
+    write(tmp_path, ".. include:: sub/inc.txt\n")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "inc.txt").write_text(
+        ".. probe-help:: tools/f.m\n\n   F.\n   --page--\n\n   .. image:: pic.png\n",
+        encoding="utf-8",
+    )
+    app = make_app("html", srcdir=tmp_path)
+    app.build()
+    (image,) = app.env.get_doctree("index").findall(nodes.image)
+    assert image["uri"] == "pic.png"
+
+
+def test_a_missing_link_has_its_own_line_in_its_paragraph(make_app, tmp_path):
+    page = (
+        ".. probe-help:: tools/f.m\n"
+        "   :line: 10\n\n"
+        "   One line,\n"
+        "   two lines,\n"
+        "   a `gone <gone.txt>`_ link.\n"
+    )
+    app = build(make_app, tmp_path, page)
+    assert paragraphs(app)[-1] == "missing link gone.txt f.m:12"
+
+
 def test_an_image_on_another_drive_is_left_as_written(make_app, tmp_path, monkeypatch):
     monkeypatch.setattr(embedded, "_from_srcdir", lambda *_: None)
     page = (
         ".. probe-help:: tools/f.m\n\n"
-        "   .. image:: img/pic.png\n"
-        "   .. include:: parts/nested.txt\n"
+        "   .. image:: img/pic.png\n\n"
+        "   .. include:: parts/nested.txt\n\n"
+        "   A `download <data.csv>`_.\n"
     )
     app = build(make_app, tmp_path, page)
     (image,) = app.env.get_doctree("index").findall(nodes.image)
     assert image["uri"] == "img/pic.png"
     assert "Nested text." in html(app)
+    assert 'href="data.csv"' in html(app)
+    assert not [p for p in paragraphs(app) if p.startswith("missing")]
 
 
 def test_a_link_outside_parse_into_is_no_missing_of_a_call(make_app, tmp_path):
     app = build(make_app, tmp_path, ".. probe-link:: gone.txt\n")
     assert paragraphs(app) == ["link None"]
-    assert Path(app.srcdir, "gone.txt") in {
-        Path(path) for path in app.env.dependencies["index"]
+    assert (Path(app.srcdir).name, "gone.txt") in {
+        Path(path).parts[-2:] for path in app.env.dependencies["index"]
     }
 
 
@@ -307,8 +374,8 @@ def test_links_of_a_caller_s_parse(make_app, tmp_path):
         "plain text",
         "missing link gone.txt links.txt:7",
     ]
-    assert str(Path(app.srcdir, "code/tools/gone.txt")) in {
-        str(path) for path in app.env.dependencies["index"]
+    assert ("code", "tools", "gone.txt") in {
+        Path(path).parts[-3:] for path in app.env.dependencies["index"]
     }
 
 
@@ -328,9 +395,7 @@ def test_rest_hyperlinks_in_a_sidecar_doc(make_app, tmp_path):
 def test_what_is_changed_is_put_back_when_the_parse_raises(make_app, tmp_path):
     page = ".. probe-file:: tools/links.txt\n   :parse: raise\n"
     app = build(make_app, tmp_path, page)
-    assert paragraphs(app) == [
-        f"raised the parse failed; put back True {Path(app.srcdir, 'index.rst')}"
-    ]
+    assert paragraphs(app) == ["raised the parse failed; put back True True"]
 
 
 # --- The parts without a build ----------------------------------------------

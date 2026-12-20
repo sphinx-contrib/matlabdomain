@@ -201,12 +201,20 @@ def _exists(path: Path) -> bool:
     return path.exists()
 
 
-def _where(node: Node) -> tuple[Path | None, int | None]:
-    """Return the file and line of a node, or of the nearest node above it."""
-    current: Node | None = node
+def _where(node: Element) -> tuple[Path | None, int | None]:
+    """Return the file and line of a node.
+
+    A node without a source, such as a reference in a paragraph, has those of
+    the nearest node above it, and its line is counted on in that node's text.
+    """
+    current: Element | None = node
     while current is not None:
         if current.source:
-            return source_file(current.source), current.line
+            line = current.line
+            found = current.rawsource.find(node.rawsource) if node.rawsource else -1
+            if line is not None and found > 0:
+                line += current.rawsource.count("\n", 0, found)
+            return source_file(current.source), line
         current = current.parent
     return None, None
 
@@ -228,12 +236,13 @@ def _relfn2path(env: BuildEnvironment, state: RSTState, run: _Run) -> Iterator[N
             return relative, os.fspath(target)
         return outer(filename, docname)
 
+    # An instance attribute in place of the method, for this parse only.
     env.relfn2path = relfn2path  # type: ignore[method-assign] - put back below
     try:
         yield
     finally:
         if had:
-            env.relfn2path = outer  # type: ignore[method-assign]
+            env.relfn2path = outer  # type: ignore[method-assign] - what was there
         else:
             del env.relfn2path
 
@@ -293,7 +302,9 @@ def link_node(
         node["refexplicit"] = text is not None
         return node
     relative = _from_srcdir(env, file)
-    if file.is_file() and relative is not None:
+    if file.is_file():
+        if relative is None:  # another drive: left as written
+            return None
         shown = text if text is not None else uri
         node = download_reference(
             "",
@@ -338,18 +349,24 @@ def _reference(
 def _resolve_paths(env: BuildEnvironment, holder: Element, run: _Run) -> None:
     """Resolve the relative paths of the embedded text below ``holder``.
 
-    A node that a call met is not met again by an outer call.
+    A node that a call met is not met again by an outer call. The nodes are
+    kept, not only their ids, so no id is used again while the page is read.
+    The ``:target:`` of an image is left as written, as on a page.
     """
-    seen = cast(set[int], env.temp_data.setdefault(_SEEN, set()))
+    seen = cast(dict[int, Node], env.temp_data.setdefault(_SEEN, {}))
     for node in list(holder.findall(nodes.Element)):
         if id(node) in seen:
             continue
-        seen.add(id(node))
+        seen[id(node)] = node
         if isinstance(node, nodes.image):
             _resolve_file(env, node, "uri", IMAGE, run)
         elif isinstance(node, download_reference):
             _resolve_file(env, node, "reftarget", LINK, run)
-        elif isinstance(node, nodes.reference) and "refuri" in node:
+        elif (
+            isinstance(node, nodes.reference)
+            and "refuri" in node
+            and node.next_node(nodes.image) is None
+        ):
             _resolve_link(env, node, run)
 
 
@@ -383,6 +400,14 @@ def _resolve_link(env: BuildEnvironment, node: Element, run: _Run) -> None:
 
 
 # --- Parsing ----------------------------------------------------------------
+
+
+def _help_files(lines: StringList) -> Iterator[Path]:
+    """Yield the file of each line of help text: its source names an object."""
+    for source, _ in lines.items:
+        file = source_file(source)
+        if file is not None and Path(source) != file:
+            yield file
 
 
 def parse_into(
@@ -424,9 +449,7 @@ def parse_into(
         )
         warn(warning_at("directive", message, source, line))
         return Parsed([], refused=True)
-    page = Path(env.doc2path(env.docname))
-    files = {source_file(source) for source, _ in lines.items}
-    run = _Run(key, {file for file in files if file is not None and file != page})
+    run = _Run(key, {origin.path, *_help_files(lines)})
     holder = nodes.container()
     document = state.document
     saved: tuple[Any, Any] = (document.get("source"), document.current_source)
