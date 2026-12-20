@@ -4,7 +4,7 @@
 
 Blocked by: 08 (PR 7), 09 (PR 8). In the series it follows PR 8, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`folder_documenters`](../../../sphinxcontrib/matlab/folder_documenters.md).
 
@@ -84,3 +84,4 @@ CH-CONFIG-08's pinned `objects.inv` has `mat:class Manual 1 mat/ref/~4Danual.htm
 - 2026-12-20: the rewrite of `folder_documenters.md`: the six open questions went through three rounds of approval; the question on the names in `:members:` was not approved (its key point on what a name matches left out the class files of a namespace listing) and is left out, so five open questions and three sealed ones were measured (`rewrites/pr-09/folder_documenters/`). Q5 (b) was corrected to the new `mat.not_found` advice of `mat:autofolder` before the grading. The rewrite follows the three review fixes: a folder name with parentheses, the advice, and the handed-on options with a refused default.
 - 2026-12-20: F12, the cost of not keeping parsed objects between builds, is measured against `big-update` on matpower and fieldtrip (module-map notes, F12): a page read again after an edit to one file costs at most about 0.6 s more; kept as it is. The larger cost of every build, about 2.3 s, is `owned_files.remove_owned`, a matter of its own.
 - 2026-12-20: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/391, from `1.0-pr-09-folder-documenters` into `1.0-pr-08-class-documenters`. Its description opens with the 20-minute path; the agent review is asked for once CI is green.
+- 2026-12-20: merged into `1.0-rc` as 786fa4e: https://github.com/sphinx-contrib/matlabdomain/pull/391. Its agent review had two findings in two passes of the first round, both closed in the second.

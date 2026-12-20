@@ -13,7 +13,9 @@ Markdown sidecar docs need the ``markdown`` extra, which installs
 myst-parser. An
 HTML build gives every documented object a stable address and every MATLAB
 name of several objects a chooser page
-(:doc:`user-guide/stable-addresses`). Breaking changes:
+(:doc:`user-guide/stable-addresses`). Roles link into other projects
+through the inventories of intersphinx
+(:ref:`links-into-other-projects`). Breaking changes:
 
 * Python 3.11 or later and Sphinx 8.0 or later are required.
 * The 0.x modules are removed: ``sphinxcontrib.mat_directives``,

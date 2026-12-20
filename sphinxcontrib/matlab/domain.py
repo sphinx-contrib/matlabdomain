@@ -1278,6 +1278,10 @@ class _CurrentFolderDirective(SphinxDirective):
 # --- Roles ------------------------------------------------------------------
 
 
+_PREFIXED_QUOTE = re.compile(r'[^\s:"]+:"')
+"""A quoted target after a name and ``:``, which `external` reads as an inventory."""
+
+
 class _MatXRefRole(XRefRole):
     """A role of the domain: it keeps a quoted target and notes its context."""
 
@@ -1291,7 +1295,7 @@ class _MatXRefRole(XRefRole):
     ) -> tuple[str, str]:
         """Read the target, store the context, and make the shown text."""
         target = target.removeprefix("~")
-        if not target.startswith(QUOTE):
+        if not target.startswith(QUOTE) and not _PREFIXED_QUOTE.match(target):
             title, target = super().process_link(
                 env, refnode, has_explicit_title, title, target
             )
@@ -1756,19 +1760,20 @@ def excluded_target(
     domain: Domain | None,  # noqa: ARG001 - the event's; the node names its domain
     node: pending_xref,
 ) -> bool | None:
-    """``warn-missing-reference``: say that a file is left out, or keep quiet.
+    """``warn-missing-reference``: say that a file is left out.
+
+    A quiet node never gets here: `external`'s ``keep_quiet`` answers it at
+    ``missing-reference``.
 
     Returns
     -------
     bool or None
-        `True` for a quiet node, and for a ``mat`` node whose text is the
-        reference of a file that the patterns leave out and that exists below
-        the project root, which gets ``mat.not_found``. Otherwise `None`.
+        `True` for a ``mat`` node whose text is the reference of a file that
+        the patterns leave out and that exists below the project root, which
+        gets ``mat.not_found``. Otherwise `None`.
     """
     if node.get("refdomain") != _NAME:
         return None
-    if node.get(_QUIET):
-        return True
     project = of(app.env)
     root = project.settings.root
     text = _unquoted(lookup_of(app.env, node).text)

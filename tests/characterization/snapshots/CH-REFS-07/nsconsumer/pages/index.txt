@@ -1,0 +1,20 @@
+<document source="<src>/index.rst">
+    <section ids="nsconsumer" names="nsconsumer">
+        <title>
+            nsconsumer
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    namespace:
+                    <literal classes="xref mat mat-namespace">
+                        p
+            <list_item>
+                <paragraph>
+                    folder:
+                    <literal classes="xref mat mat-folder">
+                        p
+            <list_item>
+                <paragraph>
+                    any type:
+                    <literal classes="xref mat mat-obj">
+                        p

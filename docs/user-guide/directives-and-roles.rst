@@ -240,7 +240,82 @@ Under ``-n``, a role that finds nothing gives Sphinx's own warning, such as
 ``[ref.func]``; a role to a file that
 :confval:`matlab_src_include_patterns` and
 :confval:`matlab_src_exclude_patterns` leave out gives ``mat.not_found``
-and says so. Without ``-n`` such a role stays text without a warning.
+and says so. A role whose whole text matches a regular expression of
+:confval:`matlab_external_names`, such as ``:mat:class:`handle```, and a
+type in a field (``:type x: double``) give no warning. Without ``-n`` such
+a role stays text without a warning.
+
+.. _links-into-other-projects:
+
+Links into other projects
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+With ``sphinx.ext.intersphinx`` among the extensions, a role that no
+object of the project describes is looked up in the inventories that
+``intersphinx_mapping`` names, by the rules of the project: by path
+reference, by MATLAB name, and a folder with or without its ``/``. An
+object of the project always wins, and a name that is ambiguous in the
+project is not looked up elsewhere.
+
+.. code-block:: python
+
+   extensions = ["sphinxcontrib.matlab", "sphinx.ext.intersphinx"]
+   intersphinx_mapping = {"lib": ("https://lib.example.org/", None)}
+
+.. code-block:: rst
+
+   :mat:func:`scale`, :mat:func:`util/scale.m`, :mat:folder:`util`
+   :mat:func:`lib:util/scale.m`
+   :external:mat:class:`geom.Circle`, :external+lib:mat:func:`scale`
+
+In another project a lookup differs from one in this project in four ways:
+
+* There is no current folder, namespace or class: write the MATLAB name or
+  the path reference from the other project's root. A text with a leading
+  dot, ``.area``, is not looked up there.
+* A role finds objects of its own kind only, and ``:mat:obj:`` any kind:
+  ``:mat:func:`geom.Circle``` does not link to a class of another project.
+* ``lib:`` in front of the text looks in that inventory alone. The
+  ``:external:`` roles of intersphinx look in other projects only, never in
+  this one, and ``:external+lib:`` in one.
+* ``intersphinx_disabled_reftypes`` holds as in intersphinx: with ``["*"]``,
+  ``["mat:*"]`` or a type such as ``["mat:function"]``, a role without
+  ``lib:`` does not find the items of the inventories that it leaves out,
+  ``:mat:obj:`` neither, and ``lib:`` and the ``:external:`` roles still do.
+  A type is that of the item in the other project's inventory, so
+  ``["mat:folder"]`` also leaves out the one folder of a namespace, and
+  ``["mat:module"]`` the modules of a 0.x project.
+
+What the link shows:
+
+* A role with its own text shows that text: ``:mat:func:`Scale <scale>```
+  shows ``Scale``.
+* A role to a file or a member of a 1.0 project shows the other project's
+  name of it, whole and without ``()``: ``:mat:func:`scale``` shows
+  ``scale``, and ``:mat:meth:`~geom.Circle.area``` shows
+  ``geom.Circle.area``.
+* A role to a folder shows its text, without ``lib:``:
+  ``:mat:folder:`lib:util/``` shows ``util/``.
+* A role to an object of a 0.x project shows its text, as in this project.
+
+A namespace that the other project does not describe, but whose only
+folder it does, is found by ``:mat:namespace:``. A name of several objects
+of another project warns ``mat.ambiguous`` with their path references, and
+a name that several inventories have lists them as ``<inventory>:<path
+reference>``, which a role can name. With
+:confval:`matlab_link_shadowed_files_to_chooser_pages`, a name of several
+files links to the chooser page of the other project instead, when its
+inventory has one: when that project was built with
+:confval:`matlab_stable_urls` on.
+
+The inventories of 0.x projects name their objects by MATLAB name, and
+roles find those names. A 0.x ``module`` stands for a folder or a namespace,
+and the inventory does not say which: ``:mat:obj:`` finds it, and
+``:mat:folder:`` and ``:mat:namespace:`` do not. ``:any:`` is left to intersphinx, which looks the
+text up as written: in a 1.0 inventory it finds a path reference, such as
+``util/scale.m``. Under ``-n`` a role that no inventory answers gives
+Sphinx's warning. An ``:external:`` role that finds nothing gives the
+warning of intersphinx, also without ``-n``.
 
 Quoted references
 -----------------
@@ -262,7 +337,8 @@ than a plain space (such as a no-break space), when it starts with ``!``,
 ``~`` or ``.``, or when it holds ``(``, ``)``, ``<``, ``>``, ``,`` or ``"``.
 In the quotes, ``""`` stands for one ``"``. ``~`` and an explicit text work
 with quotes as without: ``:mat:func:`~"two  spaces/f.m"``` and
-``:mat:func:`text <"two  spaces/f.m">```. The ``mat.name_spacing`` warning
+``:mat:func:`text <"two  spaces/f.m">```. The ``lib:`` of an inventory goes
+before the quotes: ``:mat:func:`lib:"two  spaces/f.m"```. The ``mat.name_spacing`` warning
 gives the reference as a page writes it.
 
 On Windows a name that ends in ``.`` or a space cannot be opened by an
