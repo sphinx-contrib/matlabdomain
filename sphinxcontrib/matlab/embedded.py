@@ -217,35 +217,69 @@ def _file_of(source: str | None) -> Path | None:
 def _where(node: Element) -> tuple[Path | None, int | None]:
     """Return the file and line of a node.
 
-    A node without a source, such as a reference in a paragraph, has those of
-    the nearest node above it, and its line is counted on in that node's text,
-    to the place of its own text: the n-th node of its kind with that text
-    below that node stands at the n-th place.
+    They are those of the node that holds it (`_holder`), and the line is
+    counted on in that node's text, to the place of its own text there
+    (`_place`).
     """
+    holder = _holder(node)
+    if holder is None:
+        return None, None
+    line = holder.line
+    if line is not None and holder is not node and node.rawsource:
+        found = _place(holder, node)
+        line += holder.rawsource.count("\n", 0, max(found, 0))
+    return _file_of(holder.source), line
+
+
+def _holder(node: Element) -> Element | None:
+    """Return the node whose file and line hold those of ``node``.
+
+    It is the nearest node with a source, from ``node`` up, but a node in the
+    text of a paragraph or another text element with a source is held by that
+    element: docutils gives such a node no line, or, as Sphinx gives the node
+    of a role, the line where that text starts.
+    """
+    parent = node.parent
+    if isinstance(parent, nodes.TextElement) and parent.source:
+        return parent
     current: Element | None = node
-    while current is not None:
-        if current.source:
-            line = current.line
-            if line is not None and node.rawsource:
-                found = _place(current, node)
-                line += current.rawsource.count("\n", 0, max(found, 0))
-            return _file_of(current.source), line
+    while current is not None and not current.source:
         current = current.parent
-    return None, None
+    return current
 
 
 def _place(holder: Element, node: Element) -> int:
-    """Return where the text of ``node`` stands in that of ``holder``, or -1."""
-    same = [
-        other
-        for other in holder.findall(type(node))
-        if other.rawsource == node.rawsource
-    ]
-    place = next(index for index, other in enumerate(same) if other is node)
-    found = -1
-    for _ in range(place + 1):
-        found = holder.rawsource.find(node.rawsource, found + 1)
-    return found
+    """Return where the text of ``node`` stands in that of ``holder``, or -1.
+
+    The nodes below ``holder`` stand in its text in their order, so each is
+    looked for after the end of the one before it: the same text in a node
+    before ``node``, such as a literal, is not its place. A node that holds
+    ``node`` or stands in the text of another, such as the text of a role or
+    the target of a link, is passed over.
+    """
+    below = list(holder.findall(nodes.Element, include_self=False))
+    cursor = 0
+    last: Element | None = None
+    for other in below[: below.index(node)]:
+        if (
+            not other.rawsource
+            or isinstance(other, nodes.Invisible)
+            or _below(node, other)
+            or (last is not None and _below(other, last))
+        ):
+            continue
+        found = holder.rawsource.find(other.rawsource, cursor)
+        if found >= 0:
+            cursor, last = found + len(other.rawsource), other
+    return holder.rawsource.find(node.rawsource, cursor)
+
+
+def _below(node: Node, other: Node) -> bool:
+    """Whether ``node`` stands below ``other`` in the tree."""
+    parent = node.parent
+    while parent is not None and parent is not other:
+        parent = parent.parent
+    return parent is other
 
 
 @contextmanager
