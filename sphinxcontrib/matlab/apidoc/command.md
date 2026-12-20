@@ -88,7 +88,7 @@ A run has three stages. Steps 1 to 5 read and check, and an error there ends the
 6. Inside `command.count_warnings(conf.suppress_warnings)`, which counts in `counter`: the `mat.config` warnings go to `reporting.warn_all` with the prefix `[scmd apidoc]`; `index.build(settings, file_types)`; `index.warnings()` goes to `reporting.warn_all` with the default prefix; then `generate`.
 7. What a run prints (below), and the exit code. `<warnings>` of the summary counts `early.count + counter.count`.
 
-Two failures can still end the run after step 5, each through `command.fail`: a `jinja2.TemplateError` that `generate` lets pass (exit code 2: `generate` renders every page before it writes one, so nothing is written), and an `OSError` that `generate` lets pass (exit code 1: the pages written before it stay). Their messages are in "Errors and warnings".
+Two failures can still end the run after step 5, each through `command.fail`: a `jinja2.TemplateError` that `generate` lets pass, which also stands for any other exception that a template raises (exit code 2: `generate` renders every page before it writes one, so nothing is written), and an `OSError` that `generate` lets pass (exit code 1: the pages written before it stay). Their messages are in "Errors and warnings".
 
 ### Writing the pages
 
@@ -133,7 +133,7 @@ The rules of writing: a file is written over or renamed only when it carries `AP
 The steps:
 
 1. `pages.build_pages(index, file_types, options)`.
-2. Every page is rendered, before anything is written.
+2. Every page is rendered, before anything is written. Whatever loading or running a template raises, not only a `jinja2.TemplateError` (`{{ 1 / 0 }}` raises `ZeroDivisionError`, a template file that is not UTF-8 raises `UnicodeDecodeError`), is raised as a `jinja2.TemplateError` whose message is `<exception name>: <its text>`.
 3. A page's file is `output_dir/<name>.rst`. On Windows, a path longer than 259 characters gives a warning, and the page is still written.
 4. One call `owned_files.rename_case(output_dir, <all page files>, API_PAGE_MARKER, force=force, dry_run=dry_run)`. A path in its `kept` gives a warning and is in `kept`, not written. A path in its `failed` is raised as `OSError`.
 5. Each other page, in the order of the names: `owned_files.write_if_changed(file, text, API_PAGE_MARKER, force=force, dry_run=dry_run)`. `CREATED`, `UPDATED` and `UNCHANGED` fill the fields of those names. `KEPT` gives a warning and is in `kept`.
@@ -217,14 +217,14 @@ On stderr: the warnings, as `command.count_warnings` prints them; an error line;
 
 Errors of this module. Each is one `<prog>: error: <message>` line on stderr, through `command.fail`. The first four are raised as `ConfigError`. Those of `command.read_conf` and of `config` have the same form and the code 2; their texts are in `command.md` and `config.md`.
 
-| Condition                                                                                      | Message                                                                                                                              | Exit code |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| `matlab_src_code_project_root` is `None`                                                       | `matlab_src_code_project_root is required in conf.py.`                                                                               | 2         |
-| `matlab_apidoc_output_dir` is `None`                                                           | `matlab_apidoc_output_dir is required in conf.py.`                                                                                   | 2         |
-| the output folder exists and is no folder                                                      | `matlab_apidoc_output_dir '<path>' is not a folder.`                                                                                 | 2         |
-| the template folder is no folder                                                               | `matlab_apidoc_templatedir '<path>' is not a folder.`                                                                                | 2         |
-| a template cannot be compiled or rendered (`jinja2.TemplateError`, which `generate` lets pass) | `matlab_apidoc_templatedir '<path>': <jinja2's message>`, with `<template file>:<line>: ` before the message when the error has them | 2         |
-| a page cannot be read, written, renamed or removed (`OSError`, which `generate` lets pass)     | `cannot write <path> (<the system's message>).`; `<path>` is the file of the error, or the output folder                             | 1         |
+| Condition                                                                                                                                                        | Message                                                                                                                              | Exit code |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| `matlab_src_code_project_root` is `None`                                                                                                                         | `matlab_src_code_project_root is required in conf.py.`                                                                               | 2         |
+| `matlab_apidoc_output_dir` is `None`                                                                                                                             | `matlab_apidoc_output_dir is required in conf.py.`                                                                                   | 2         |
+| the output folder exists and is no folder                                                                                                                        | `matlab_apidoc_output_dir '<path>' is not a folder.`                                                                                 | 2         |
+| the template folder is no folder                                                                                                                                 | `matlab_apidoc_templatedir '<path>' is not a folder.`                                                                                | 2         |
+| a template cannot be loaded, compiled or rendered (a `jinja2.TemplateError`, which `generate` lets pass; any other exception of the template is turned into one) | `matlab_apidoc_templatedir '<path>': <jinja2's message>`, with `<template file>:<line>: ` before the message when the error has them | 2         |
+| a page cannot be read, written, renamed or removed (`OSError`, which `generate` lets pass)                                                                       | `cannot write <path> (<the system's message>).`; `<path>` is the file of the error, or the output folder                             | 1         |
 
 `<path>` is absolute, with `/`. Pages written before an `OSError` stay.
 

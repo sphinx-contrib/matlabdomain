@@ -348,6 +348,16 @@ def test_the_filters_give_what_sphinx_gives(text, level):
             r"matlab_apidoc_templatedir '{t}': ",
             id="undefined",
         ),
+        pytest.param(
+            {"root.rst.jinja": "{{ 1 / 0 }}"},
+            r"matlab_apidoc_templatedir '{t}': ZeroDivisionError: ",
+            id="runtime-error",
+        ),
+        pytest.param(
+            {"root.rst.jinja": b"\xff\xfe not utf-8"},
+            r"matlab_apidoc_templatedir '{t}': UnicodeDecodeError: ",
+            id="not-utf-8",
+        ),
     ],
 )
 def test_a_template_that_fails_ends_the_run_before_a_page_is_written(
@@ -356,8 +366,12 @@ def test_a_template_that_fails_ends_the_run_before_a_page_is_written(
     docs = project(
         tmp_path,
         CONF + 'matlab_apidoc_templatedir = "../templates"\n',
-        {f"templates/{name}": text for name, text in files.items()},
+        {f"templates/{n}": t for n, t in files.items() if isinstance(t, str)},
     )
+    (tmp_path / "templates").mkdir(exist_ok=True)
+    for name, text in files.items():
+        if isinstance(text, bytes):
+            (tmp_path / "templates" / name).write_bytes(text)
     code, out, err = run(capsys, "-c", "docs")
     assert (code, out) == (EXIT_USAGE, "")
     assert re.match(

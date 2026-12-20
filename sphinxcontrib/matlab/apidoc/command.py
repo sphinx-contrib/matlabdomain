@@ -84,8 +84,18 @@ def _environment(templatedir: Path | None) -> jinja2.Environment:
 
 
 def _render(environment: jinja2.Environment, page: Page) -> str:
-    """Return the text of a page: the marker, a blank line, the template's text."""
-    body = environment.get_template(page.template).render(dict(page.context))
+    """Return the text of a page: the marker, a blank line, the template's text.
+
+    Whatever loading or running the template raises (a syntax error, a missing
+    template, ``{{ 1 / 0 }}``, a file that is not UTF-8) is raised as a
+    ``jinja2.TemplateError``.
+    """
+    try:
+        body = environment.get_template(page.template).render(dict(page.context))
+    except jinja2.TemplateError:
+        raise
+    except Exception as error:
+        raise jinja2.TemplateError(f"{type(error).__name__}: {error}") from error
     return f"{API_PAGE_MARKER.text}\n\n{body.strip(chr(10))}\n"
 
 
@@ -188,7 +198,7 @@ def generate(  # noqa: PLR0913 - the interface of the spec
     Raises
     ------
     jinja2.TemplateError
-        When a template cannot be compiled or rendered.
+        When a template cannot be loaded, compiled or rendered.
     OSError
         When a page cannot be read, written, renamed or removed.
     """
