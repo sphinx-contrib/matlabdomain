@@ -638,7 +638,10 @@ def is_name_address(uri: str) -> bool:
     -------
     bool
         True when the URL's path, with a ``/`` put in front, holds
-        ``/mat/name/``.
+        ``/mat/name/`` before any ``/mat/ref/``: an object of a folder
+        ``mat/name/`` of the project is at ``mat/ref/mat/name/...``.
     """
     path = "/" + urllib.parse.urlsplit(uri).path
-    return f"/{STABLE_FOLDER}/name/" in path
+    name = path.find(f"/{STABLE_FOLDER}/name/")
+    ref = path.find(f"/{STABLE_FOLDER}/ref/")
+    return name >= 0 and (ref < 0 or name < ref)

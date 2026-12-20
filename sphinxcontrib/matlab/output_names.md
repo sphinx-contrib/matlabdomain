@@ -233,7 +233,7 @@ The address as a relative URL, for an inventory and for links, built as Sphinx's
 def is_name_address(uri: str) -> bool: ...
 ```
 
-True when the path of the URL `uri` holds `/mat/name/`, with a `/` put in front of the path first. An inventory entry at such an address stands for a MATLAB name that several objects have. `https://x.org/docs/mat/name/helper.html` and `mat/name/helper.html` are; `mat/ref/a/helper.m.html` and `x.html?to=/mat/name/` are not.
+True when the path of the URL `uri` holds `/mat/name/` before any `/mat/ref/`, with a `/` put in front of the path first. An inventory entry at such an address stands for a MATLAB name that several objects have. `https://x.org/docs/mat/name/helper.html` and `mat/name/helper.html` are; `mat/ref/a/helper.m.html`, `x.html?to=/mat/name/` and `mat/ref/mat/name/f.m.html`, the object of a file in a folder `mat/name/` of the project, are not.
 
 ## Invariants
 

@@ -902,6 +902,9 @@ def test_the_uri_of_an_address(address, link_suffix, uri):
         ("x.html?to=/mat/name/", False),
         ("x.html#/mat/name/", False),
         ("format/name/x.html", False),
+        ("mat/ref/mat/name/f.m.html", False),
+        ("https://x.org/mat/ref/a/mat/name/f.m.html", False),
+        ("https://x.org/mat/name/mat/ref.html", True),
     ],
 )
 def test_a_name_address_is_recognized(uri, expected):
