@@ -314,6 +314,13 @@ def test_read_conf_gives_what_a_build_gives(tmp_path, folder):
 _logger = getLogger("sphinxcontrib.matlab.test_command")
 
 
+def _log_with_traceback():
+    try:
+        raise RuntimeError("detail")
+    except RuntimeError:
+        _logger.warning("text", type="mat", subtype="apidoc", exc_info=True)
+
+
 @pytest.mark.parametrize(
     ("log", "line"),
     [
@@ -338,6 +345,19 @@ _logger = getLogger("sphinxcontrib.matlab.test_command")
             lambda: _logger.warning("text", type="misc"),
             "WARNING: text [misc]",
             id="type-without-subtype",
+        ),
+        pytest.param(
+            lambda: _logger.warning("text", subtype="only"),
+            "WARNING: text",
+            id="subtype-without-type",
+        ),
+        pytest.param(
+            lambda: _log_with_traceback(),
+            "WARNING: text [mat.apidoc]\nTraceback (most recent call last):\n"
+            '  File "<TB>", line 0, in _log_with_traceback\n'
+            '    raise RuntimeError("detail")\n'
+            "RuntimeError: detail",
+            id="exception-information",
         ),
         pytest.param(
             lambda: _logger.error("text", type="mat", subtype="config"),
@@ -366,6 +386,7 @@ def test_each_record_is_printed_as_a_build_prints_it(capsys, monkeypatch, log, l
     with count_warnings() as counter:
         log()
     out, err = capsys.readouterr()
+    err = re.sub(r'File ".*", line \d+', 'File "<TB>", line 0', err)
     assert (out, err) == ("", f"{line}\n")
     assert counter.count == 1
     assert ESCAPE not in err
