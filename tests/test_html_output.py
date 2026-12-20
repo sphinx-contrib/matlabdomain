@@ -775,14 +775,22 @@ def test_a_folder_in_the_way_of_a_plain_chooser_page_is_an_error(tmp_path):
     assert target.read_text(encoding="utf-8") == "mine"
 
 
+@pytest.mark.parametrize(
+    ("builder", "conf"),
+    [
+        pytest.param("html", {}, id="html"),
+        pytest.param("html", {"matlab_stable_urls": False}, id="html-off"),
+        pytest.param("singlehtml", {}, id="singlehtml"),
+    ],
+)
 @pytest.mark.parametrize("folder", [False, True])
-def test_a_404_page_of_the_project_stays(tmp_path, folder):
+def test_a_404_page_of_the_project_stays(tmp_path, folder, builder, conf):
     source = project(tmp_path)
     out = tmp_path / "out"
     own = out / "404.html" / "index.html" if folder else out / "404.html"
     own.parent.mkdir(parents=True)
     own.write_text("<p>own</p>", encoding="utf-8")
-    _, warnings = run(source, out)
+    _, warnings = run(source, out, builder, conf)
     assert warnings == ""
     assert own.read_text(encoding="utf-8") == "<p>own</p>"
 

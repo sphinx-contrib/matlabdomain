@@ -704,8 +704,10 @@ def _remove_all(outdir: Path) -> None:
     state = _path(outdir, _STATE)
     if _on_the_way(outdir, _STATE) is None and _is_state(state, outdir):
         state.unlink()
+    # A folder of the project's at either path stays, and is not read.
+    single = [outdir / _NOT_FOUND, _path(outdir, _SCRIPT_PATH)]
     owned_files.remove_owned(
-        [*_walk(outdir / _FOLDER), outdir / _NOT_FOUND, _path(outdir, _SCRIPT_PATH)],
+        [*_walk(outdir / _FOLDER), *(path for path in single if not path.is_dir())],
         MARKER,
         root=outdir,
     )

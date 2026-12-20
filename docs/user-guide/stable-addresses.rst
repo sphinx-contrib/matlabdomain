@@ -31,8 +31,12 @@ Below the output folder, besides Sphinx's own pages:
        name of one object it leads to that object; for a name of several
        it is the chooser page. A private file and a file MATLAB cannot
        call have no such address.
-   * - ``mat/refs.js``, ``mat/choosers.json``
-     - What the script reads, and what the chooser pages were made from.
+   * - ``mat/refs.js``
+     - What the script reads.
+   * - ``mat/choosers.json``
+     - What the chooser pages were made from, so that the next build can
+       leave them alone. Only an ``html`` build writes it: a ``dirhtml``
+       build writes its chooser pages without the theme and needs none.
    * - ``_static/mat_urls.js``
      - A script that every page loads.
    * - ``404.html``
