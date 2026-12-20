@@ -4,7 +4,7 @@
             Property, enumeration and argument help
         <index entries="('single',\ 'Gauge\ (class\ in\ ./)',\ 'mat-Gauge.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Gauge.m">
+            <desc_signature _toc_name="Gauge" _toc_parts="('Gauge',)" classes="sig sig-object mat" ids="mat-Gauge.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -62,7 +62,7 @@
                                             Help on Rate’s line.
         <index entries="('single',\ 'Mode\ (class\ in\ ./)',\ 'mat-Mode.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Mode.m">
+            <desc_signature _toc_name="Mode" _toc_parts="('Mode',)" classes="sig sig-object mat" ids="mat-Mode.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">

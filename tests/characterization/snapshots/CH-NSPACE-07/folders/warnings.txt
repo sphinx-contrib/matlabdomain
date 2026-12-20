@@ -1,0 +1,3 @@
+<src>/folders.rst:13: WARNING: mat:class reference target not found: a.b.Cls [ref.class]
+<src>/folders.rst:13: WARNING: mat:meth reference target not found: a.b.Cls.extra [ref.meth]
+<src>/folders.rst:13: WARNING: mat:class reference target not found: a.Top [ref.class]

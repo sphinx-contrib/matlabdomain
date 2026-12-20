@@ -1,0 +1,10 @@
+mat:attribute Temp.m.Value 1 mat/ref/Temp.m.Value.html Temp.Value
+mat:class Temp.m 1 mat/ref/Temp.m.html Temp
+mat:method Temp.m.Temp 1 mat/ref/Temp.m.Temp.html Temp.Temp
+mat:method Temp.m.double 1 mat/ref/Temp.m.double.html Temp.double
+std:doc getset -1 getset.html Property methods and converters
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

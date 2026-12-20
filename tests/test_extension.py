@@ -218,6 +218,11 @@ class _Taken(MatDocumenter):
     autos = (Auto("autogadget", (GADGET,)), Auto("function", (GADGET,)))
 
 
+class _Listing(MatDocumenter):
+    object_class = Gadget
+    autos = (Auto("autogadget", (GADGET,)), Auto("autonamespace", (GADGET,)))
+
+
 def _toy_with(object_type: ObjectType) -> FileTypes:
     """Return ``.m`` and a `Toy` whose gadget type is ``object_type``."""
 
@@ -271,6 +276,11 @@ GADGET_PAGES = toy_pages.PAGES
             "_Taken brings the directive mat:function, which is taken.",
         ),
         (
+            None,
+            (Pages((_Listing,)),),
+            "_Listing brings the directive mat:autonamespace, which is taken.",
+        ),
+        (
             _toy_with(_gadget("folder")),
             (GADGET_PAGES,),
             "the object type 'folder' of Odd would take the directive mat:folder, "
@@ -322,6 +332,8 @@ def test_the_auto_directives_and_the_directive_of_a_documenter_are_registered(
     }
     for name in ("autofunction", "autoscript", "autodata", "autogadget", "autopart"):
         assert issubclass(directives[name], AutoDirective)
+    for name in ("autofolder", "autonamespace"):
+        assert directives[name].documenters[Gadget] is toy_pages.GadgetDocumenter
     assert directives["gadget"] is toy_pages.GadgetDirective
     assert directives["function"] is ObjectDirective
     assert "autoapplication" not in directives

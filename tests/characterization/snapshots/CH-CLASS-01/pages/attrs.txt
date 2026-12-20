@@ -1,0 +1,79 @@
+<document source="<src>/attrs.rst">
+    <section ids="class-attributes-and-bases" names="class\ attributes\ and\ bases">
+        <title>
+            Class attributes and bases
+        <index entries="('single',\ 'Shape\ (class\ in\ ./)',\ 'mat-Shape.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Shape" _toc_parts="('Shape',)" classes="sig sig-object mat" ids="mat-Shape.m">
+                <desc_annotation xml:space="preserve">
+                    abstract class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Shape
+            <desc_content>
+                <paragraph>
+                    Bases:
+                    <literal classes="xref mat mat-class">
+                        handle
+                <paragraph>
+                    SHAPE An abstract shape on a handle.
+        <index entries="('single',\ 'Locked\ (class\ in\ ./)',\ 'mat-Locked.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Locked" _toc_parts="('Locked',)" classes="sig sig-object mat" ids="mat-Locked.m">
+                <desc_annotation xml:space="preserve">
+                    sealed class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Locked
+            <desc_content>
+                <paragraph>
+                    LOCKED A sealed, handle-compatible value class.
+        <index entries="('single',\ 'Ghost\ (class\ in\ ./)',\ 'mat-Ghost.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Ghost" _toc_parts="('Ghost',)" classes="sig sig-object mat" ids="mat-Ghost.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Ghost
+            <desc_content>
+                <paragraph>
+                    Bases:
+                    <reference internal="1" refid="mat-Shape.m" reftitle="Shape">
+                        <literal classes="xref mat mat-class">
+                            Shape
+                <paragraph>
+                    GHOST A hidden class built on load, based on a project class.
+        <index entries="('single',\ 'Parent\ (class\ in\ ./)',\ 'mat-Parent.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Parent" _toc_parts="('Parent',)" classes="sig sig-object mat" ids="mat-Parent.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Parent
+            <desc_content>
+                <paragraph>
+                    Bases:
+                    <literal classes="xref mat mat-class">
+                        handle
+                <paragraph>
+                    PARENT Only Kid may subclass it.
+        <index entries="('single',\ 'Kid\ (class\ in\ ./)',\ 'mat-Kid.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Kid" _toc_parts="('Kid',)" classes="sig sig-object mat" ids="mat-Kid.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Kid
+            <desc_content>
+                <paragraph>
+                    Bases:
+                    <reference internal="1" refid="mat-Parent.m" reftitle="Parent">
+                        <literal classes="xref mat mat-class">
+                            Parent
+                    ,
+                    <reference internal="1" refid="mat-Shape.m" reftitle="Shape">
+                        <literal classes="xref mat mat-class">
+                            Shape
+                    ,
+                    <literal classes="xref mat mat-class">
+                        matlab.mixin.Copyable
+                <paragraph>
+                    KID A class of several bases.

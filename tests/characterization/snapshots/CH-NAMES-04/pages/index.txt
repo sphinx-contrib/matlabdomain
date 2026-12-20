@@ -1,0 +1,121 @@
+<document source="<src>/index.rst">
+    <section ids="class-folders" names="class\ folders">
+        <title>
+            Class folders
+        <index entries="('single',\ 'NmBox\ (class\ in\ @NmBox/)',\ 'mat-@NmBox/NmBox.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="NmBox" _toc_parts="('NmBox',)" classes="sig sig-object mat" ids="mat-@NmBox/NmBox.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    NmBox
+            <desc_content>
+                <paragraph>
+                    Class folder class.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'nm_open()\ (NmBox\ method)',\ 'mat-@NmBox/NmBox.m.nm_open',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@NmBox/NmBox.m.nm_open">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            nm_open
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            NM_OPEN A method file that NmBox.m does not declare.
+        <index entries="('single',\ 'nmpkg.NmCls\ (class\ in\ +nmpkg/@NmCls/)',\ 'mat-+nmpkg/@NmCls/NmCls.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="NmCls" _toc_parts="('nmpkg', 'NmCls')" classes="sig sig-object mat" ids="mat-+nmpkg/@NmCls/NmCls.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    nmpkg.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    NmCls
+            <desc_content>
+                <paragraph>
+                    Class folder class in a package.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'NmCls()\ (nmpkg.NmCls\ method)',\ 'mat-+nmpkg/@NmCls/NmCls.m.NmCls',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+nmpkg/@NmCls/NmCls.m.NmCls">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            NmCls
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Constructor.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'nm_helper()\ (nmpkg.NmCls\ method)',\ 'mat-+nmpkg/@NmCls/NmCls.m.nm_helper',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+nmpkg/@NmCls/NmCls.m.nm_helper">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            nm_helper
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                x
+                                    <desc_content>
+                                        <paragraph>
+                                            Class folder method.
+        <section ids="links" names="links">
+            <title>
+                Links
+            <paragraph>
+                <reference internal="1" refid="mat-@NmBox/NmBox.m" reftitle="NmBox">
+                    <literal classes="xref mat mat-class">
+                        NmBox
+                ,
+                <reference internal="1" refid="mat-@NmBox/NmBox.m" reftitle="NmBox">
+                    <literal classes="xref mat mat-class">
+                        @NmBox/NmBox.m
+                ,
+                <reference internal="1" refid="mat-@NmBox/NmBox.m.nm_open" reftitle="NmBox.nm_open">
+                    <literal classes="xref mat mat-meth">
+                        NmBox.nm_open()
+                ,
+                <reference internal="1" refid="mat-@NmBox/NmBox.m.nm_open" reftitle="NmBox.nm_open">
+                    <literal classes="xref mat mat-meth">
+                        @NmBox/NmBox.m.nm_open()
+                ,
+                <literal classes="xref mat mat-func">
+                    @NmBox/nm_open.m()
+                ,
+                <reference internal="1" refid="mat-+nmpkg/@NmCls/NmCls.m" reftitle="nmpkg.NmCls">
+                    <literal classes="xref mat mat-class">
+                        nmpkg.NmCls
+                ,
+                <reference internal="1" refid="mat-+nmpkg/@NmCls/NmCls.m.nm_helper" reftitle="nmpkg.NmCls.nm_helper">
+                    <literal classes="xref mat mat-meth">
+                        nmpkg.NmCls.nm_helper()
+                ,
+                <reference internal="1" refid="mat-+nmpkg/@NmCls/NmCls.m.nm_helper" reftitle="nmpkg.NmCls.nm_helper">
+                    <literal classes="xref mat mat-meth">
+                        +nmpkg/@NmCls/NmCls.m.nm_helper()
+                ,
+                <literal classes="xref mat mat-func">
+                    +nmpkg/@NmCls/nm_helper.m()
+                ,
+                <literal classes="xref mat mat-folder">
+                    @NmBox/
+                ,
+                <literal classes="xref mat mat-folder">
+                    +nmpkg/@NmCls/
+                ,
+                <literal classes="xref mat mat-meth">
+                    NmBox.nm_legacy()
+                .

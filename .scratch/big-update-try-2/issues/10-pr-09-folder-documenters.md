@@ -71,3 +71,16 @@ CH-CONFIG-08's pinned `objects.inv` has `mat:class Manual 1 mat/ref/~4Danual.htm
 
 - Several ready issues of lower modules become visible here for the first time, because their scenarios document a folder. They are listed as parts.
 - `mat:autonamespace` joins `mat:namespace` in the two hints of `resolution.advice` when this PR registers it, as `resolution.md` says under the advice, with the rows of `tests/test_resolution.py` and `tests/test_domain.py` that pin the hints (finding 6 of the first review of #386).
+
+## Comments
+
+- 2026-12-20: work is on the branch `1.0-pr-09-folder-documenters`, stacked on `1.0-pr-08-class-documenters` (PR 8, #390, whose agent review is closed). [lessons.md](../loop/lessons.md) gets the lessons of PR 8.
+- Moved out of `folder_documenters.md` by its rewrite for readers, verbatim (history of `big-update`):
+  - "On `big-update` the argument was looked up from the current folder; one reading for `mat:folder` and `mat:autofolder` is simpler."
+  - "On `big-update` a listing showed a file that could not be read as a placeholder."
+  - "On `big-update` such a path was one." (of a path below the folder, written in `:members:`)
+  - "`big-update` listed the first." (of several files of one name without extension)
+  - "The folder's warning for `:members:` said `in :members: or __all__: folder tools` on `big-update`, with the folder's name on disk."
+- 2026-12-20: the rewrite of `folder_documenters.md`: the six open questions went through three rounds of approval; the question on the names in `:members:` was not approved (its key point on what a name matches left out the class files of a namespace listing) and is left out, so five open questions and three sealed ones were measured (`rewrites/pr-09/folder_documenters/`). Q5 (b) was corrected to the new `mat.not_found` advice of `mat:autofolder` before the grading. The rewrite follows the three review fixes: a folder name with parentheses, the advice, and the handed-on options with a refused default.
+- 2026-12-20: F12, the cost of not keeping parsed objects between builds, is measured against `big-update` on matpower and fieldtrip (module-map notes, F12): a page read again after an edit to one file costs at most about 0.6 s more; kept as it is. The larger cost of every build, about 2.3 s, is `owned_files.remove_owned`, a matter of its own.
+- 2026-12-20: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/391, from `1.0-pr-09-folder-documenters` into `1.0-pr-08-class-documenters`. Its description opens with the 20-minute path; the agent review is asked for once CI is green.

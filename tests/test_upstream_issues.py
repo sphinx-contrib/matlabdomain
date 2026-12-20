@@ -54,8 +54,12 @@ def build(make_app, source: Path, files: dict[str, str], rst: str, conf: str = "
 
 
 def links(page: str) -> list[str]:
-    """Return the targets of the page's internal links of a role."""
-    return re.findall(r'<a class="reference internal" href="([^"]*)"[^>]*><code', page)
+    """Return the targets of the internal links of a role in the page's main part.
+
+    The sidebar's table of contents links to a class too, which is no role.
+    """
+    body = page[page.index('role="main"') : page.index('class="sphinxsidebar"')]
+    return re.findall(r'<a class="reference internal" href="([^"]*)"[^>]*><code', body)
 
 
 def build_with_timeout(source: Path, files: dict[str, str], rst: str):
@@ -259,6 +263,18 @@ def test_issue_271_excluded_files_are_left_out(make_app, tmp_path):
     assert "T help" not in text
     assert "don't know which object to document for 'tests/t.m'" in warnings
     assert warnings.count("WARNING") == 1
+
+
+def test_issue_272_missing_folder_is_a_warning(make_app, tmp_path):
+    # #272: a folder that does not exist stopped the build with an exception.
+    files = {"a.m": "function a\n% A\nend\n"}
+    rst = (
+        ".. mat:autofolder:: mech/nothere/\n   :members:\n\n"
+        ".. mat:autofunction:: nothere\n"
+    )
+    warnings, _, _ = build(make_app, tmp_path, files, rst)
+    assert warnings.count("[mat.not_found]") == 2
+    assert "don't know which object to document for 'mech/nothere/'" in warnings
 
 
 def test_issue_273_all_help_lines_are_rendered(make_app, tmp_path):

@@ -1,13 +1,70 @@
 """CH-NAMES: MATLAB names and path references.
 
+``projects/names-edge`` holds root files, private and class folders, two
+``f.m`` and special files, with one page per scenario: a build keeps only
+that page (the others are removed from the copy, ``root_doc`` is the page).
 ``projects/names-namespace`` holds functions and a class in a namespace;
 ``projects/names-release`` holds names whose rules depend on the MATLAB
-release that ``matlab_version`` names.
+release that ``matlab_version`` names; ``projects/roots/test_naming`` holds
+namespaces, class folders and odd folder names.
 """
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from characterization.charsnap import Build, build, copy_project, scenario
+
+# The pages of ``projects/names-edge``: each scenario builds one alone.
+_EDGE_PAGES = ("index", "objects", "private", "roles", "filelike", "hidden")
+
+
+def _edge_build(
+    tmp_path: Path,
+    page: str,
+    files: Mapping[str, str] | None = None,
+    conf: Mapping[str, object] | None = None,
+) -> Build:
+    """Build ``names-edge`` with ``page`` as its only page, with ``-n``.
+
+    ``page`` is the root page; the other pages are removed from the copy.
+    ``files`` are written over the copy, ``conf`` are ``-D`` overrides.
+    """
+    source = copy_project("names-edge", tmp_path, files=files)
+    for name in _EDGE_PAGES:
+        if name != page:
+            (source / f"{name}.rst").unlink()
+    return build(
+        source,
+        tmp_path,
+        conf={"root_doc": page, **(conf or {})},
+        nitpicky=True,
+        pages=(page,),
+    )
+
+
+def _snapshot_files(result: Build) -> dict[str, str]:
+    """Return the page, inventory and warnings of ``result`` for a snapshot."""
+    return {
+        **result.pages(),
+        "objects.inv.txt": result.inventory(),
+        "warnings.txt": result.warnings(),
+    }
+
+
+@scenario(
+    "CH-NAMES-01",
+    fixture="names-edge",
+    intent="a root function, class and script: their signatures, MATLAB "
+    "names, path references, inventory entries and links by name and by path",
+    defects=("CHF-10",),
+)
+def test_ch_names_01_root_objects(tmp_path, snapshot):
+    """Page ``objects``: the three root files and roles to them.
+
+    Auto directives of the files, roles by MATLAB name and by path
+    reference, with ``-n``.
+    """
+    snapshot(_snapshot_files(_edge_build(tmp_path, "objects")))
 
 
 def _namespace_build(tmp_path: Path, add_names: bool) -> dict[str, str]:
@@ -52,6 +109,122 @@ def test_ch_names_03_namespace_names_off(tmp_path, snapshot):
     snapshot(_namespace_build(tmp_path, add_names=False))
 
 
+_CLASS_FOLDERS = """\
+Class folders
+=============
+
+.. mat:autoclass:: NmBox
+   :members:
+
+.. mat:autoclass:: nmpkg.NmCls
+   :members:
+
+Links
+-----
+
+:mat:class:`NmBox`, :mat:class:`@NmBox/NmBox.m`, :mat:meth:`NmBox.nm_open`,
+:mat:meth:`@NmBox/NmBox.m.nm_open`, :mat:func:`@NmBox/nm_open.m`,
+:mat:class:`nmpkg.NmCls`, :mat:meth:`nmpkg.NmCls.nm_helper`,
+:mat:meth:`+nmpkg/@NmCls/NmCls.m.nm_helper`,
+:mat:func:`+nmpkg/@NmCls/nm_helper.m`, :mat:folder:`@NmBox/`,
+:mat:folder:`+nmpkg/@NmCls/`, :mat:meth:`NmBox.nm_legacy`.
+"""
+
+_NM_OPEN = """\
+function nm_open(obj)
+% NM_OPEN A method file that NmBox.m does not declare.
+end
+"""
+
+
+@scenario(
+    "CH-NAMES-04",
+    fixture="roots/test_naming",
+    intent="class folders @NmBox (an undeclared method file) and +nmpkg/@NmCls "
+    "(a declared one): names of the class and its methods, and links to them "
+    "by MATLAB name, by path and by the method file's own path",
+)
+def test_ch_names_04_class_folders(tmp_path, snapshot):
+    """The root ``test_naming`` with ``@NmBox/nm_open.m`` added and its own page.
+
+    ``@NmBox/sub/nm_legacy.m`` stays; the root's conf has ``nitpicky`` on.
+    """
+    source = copy_project(
+        "roots/test_naming",
+        tmp_path,
+        files={"index.rst": _CLASS_FOLDERS, "@NmBox/nm_open.m": _NM_OPEN},
+    )
+    snapshot(_snapshot_files(build(source, tmp_path)))
+
+
+@scenario(
+    "CH-NAMES-05",
+    fixture="names-edge",
+    intent="private/ and @EdgeBox/private/ functions: their names, that the "
+    "class-folder private function is not a method, and which links to them "
+    "resolve (no folder, root folder, See also in a method file)",
+)
+def test_ch_names_05_private_files(tmp_path, snapshot):
+    """Page ``private``: the class with its method file and two private functions.
+
+    Also roles to them; ``matlab_auto_link = "basic"`` links the "See also"
+    line of ``@EdgeBox/open.m``.
+    """
+    result = _edge_build(tmp_path, "private", conf={"matlab_auto_link": "basic"})
+    snapshot(_snapshot_files(result))
+
+
+@scenario(
+    "CH-NAMES-06",
+    fixture="roots/test_naming",
+    intent="namespaces, class folders, plain, spaced, private and keyword "
+    "folders: MATLAB names, path references and roles on one page",
+    defects=("CHF-37", "CHF-71"),
+)
+def test_ch_names_06_path_references(tmp_path, snapshot):
+    """The root ``test_naming`` as it is: its conf has ``nitpicky`` on."""
+    source = copy_project("roots/test_naming", tmp_path)
+    snapshot(_snapshot_files(build(source, tmp_path)))
+
+
+@scenario(
+    "CH-NAMES-07",
+    fixture="names-edge",
+    intent="path references in roles (files, folders, members, ~ and explicit "
+    "titles, without .m, backslash, ./ and ../, relative to a current folder): "
+    "the text and target each renders",
+    defects=("CHF-09", "CHF-12"),
+)
+def test_ch_names_07_role_path_references(tmp_path, snapshot):
+    """Page ``roles``: roles of every form.
+
+    Two ``f.m`` files, the folder ``lib/`` and the class ``EdgeCls``, and
+    roles of every form to them, with ``-n``.
+    """
+    snapshot(_snapshot_files(_edge_build(tmp_path, "roles")))
+
+
+_FILE_LIKE = {
+    "x.m/inner_x.m": "function inner_x()\n% In the folder x.m.\nend\n",
+    "y.rst/inner_y.m": "function inner_y()\n% In the folder y.rst.\nend\n",
+    "notes.MD/inner_md.m": "function inner_md()\n% In the folder notes.MD.\nend\n",
+}
+
+
+@scenario(
+    "CH-NAMES-09",
+    fixture="names-edge",
+    intent="folders named like a supported file (x.m/, y.rst/, notes.MD/): one "
+    "mat.folder_name error each, at the folder, exit code 0, and nothing in "
+    "them is documented or linked",
+    defects=("CHF-07", "CHF-22"),
+)
+def test_ch_names_09_file_like_folders(tmp_path, snapshot):
+    """Page ``filelike``; the test adds the three folders, with ``-n``."""
+    result = _edge_build(tmp_path, "filelike", files=_FILE_LIKE)
+    snapshot({**_snapshot_files(result), "exit.txt": f"{result.exit}\n"})
+
+
 @scenario(
     "CH-NAMES-10",
     fixture="names-release",
@@ -76,3 +249,41 @@ def test_ch_names_10_release_rules(tmp_path, snapshot):
             }
         )
     snapshot(files)
+
+
+@scenario(
+    "CH-NAMES-11",
+    fixture="names-edge",
+    intent="Contents.m, pathdef.m, slblocks.m, matlabrc.m and "
+    "sl_customization.m: left out of folder listings, and which roles to them "
+    "resolve (one documented explicitly)",
+)
+def test_ch_names_11_special_files(tmp_path, snapshot):
+    """Page ``hidden``: special files.
+
+    ``mat:autofolder`` with ``:members:`` of ``lib/`` and the root,
+    ``slblocks.m`` documented explicitly, and roles to every special file,
+    with ``-n``.
+    """
+    snapshot(_snapshot_files(_edge_build(tmp_path, "hidden")))
+
+
+@scenario(
+    "CH-NAMES-12",
+    fixture="names-edge",
+    intent='the folders of CH-NAMES-09 with suppress_warnings = ["mat.folder_name"]: '
+    "the mat.folder_name errors still show",
+    defects=("CHF-07",),
+)
+def test_ch_names_12_file_like_folders_suppressed(tmp_path, snapshot):
+    """CH-NAMES-09 with ``suppress_warnings = ["mat.folder_name"]``.
+
+    Its page is the same, so only the warnings and the exit code are kept.
+    """
+    result = _edge_build(
+        tmp_path,
+        "filelike",
+        files=_FILE_LIKE,
+        conf={"suppress_warnings": ["mat.folder_name"]},
+    )
+    snapshot({"warnings.txt": result.warnings(), "exit.txt": f"{result.exit}\n"})

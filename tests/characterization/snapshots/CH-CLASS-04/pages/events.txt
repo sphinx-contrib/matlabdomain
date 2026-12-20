@@ -1,0 +1,172 @@
+<document source="<src>/events.rst">
+    <section ids="events-and-enumerations" names="events\ and\ enumerations">
+        <title>
+            Events and enumerations
+        <index entries="('single',\ 'Signal\ (class\ in\ ./)',\ 'mat-Signal.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Signal" _toc_parts="('Signal',)" classes="sig sig-object mat" ids="mat-Signal.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Signal
+            <desc_content>
+                <paragraph>
+                    SIGNAL Events with attributes.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Event Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Changed\ (Signal\ event)',\ 'mat-Signal.m.Changed',\ '',\ None)">
+                                <desc classes="mat event" desctype="event" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="event">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Signal.m.Changed">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Changed
+                                    <desc_content>
+                                        <paragraph>
+                                            CHANGED A public event.
+                                <index entries="('single',\ 'Sent\ (Signal\ event)',\ 'mat-Signal.m.Sent',\ '',\ None)">
+                                <desc classes="mat event" desctype="event" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="event">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Signal.m.Sent">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Sent
+                                    <desc_content>
+                                        <paragraph>
+                                            SENT Only the class notifies, help above.
+        <index entries="('single',\ 'Color\ (class\ in\ ./)',\ 'mat-Color.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Color" _toc_parts="('Color',)" classes="sig sig-object mat" ids="mat-Color.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Color
+            <desc_content>
+                <paragraph>
+                    COLOR An enumeration with arguments.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Color()\ (Color\ method)',\ 'mat-Color.m.Color',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Color.m.Color">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Color
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                r
+                                            <desc_parameter xml:space="preserve">
+                                                g
+                                            <desc_parameter xml:space="preserve">
+                                                b
+                                    <desc_content>
+                                        <paragraph>
+                                            COLOR Make a color.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'B\ (Color\ attribute)',\ 'mat-Color.m.B',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Color.m.B">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            B
+                                    <desc_content>
+                                        <paragraph>
+                                            B Blue part.
+                                <index entries="('single',\ 'G\ (Color\ attribute)',\ 'mat-Color.m.G',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Color.m.G">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            G
+                                    <desc_content>
+                                        <paragraph>
+                                            G Green part.
+                                <index entries="('single',\ 'R\ (Color\ attribute)',\ 'mat-Color.m.R',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Color.m.R">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            R
+                                    <desc_content>
+                                        <paragraph>
+                                            R Red part.
+                        <definition_list_item>
+                            <term>
+                                Enumeration Values
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Black\ (Color\ attribute)',\ 'mat-Color.m.Black',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Color.m.Black">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Black
+                                        <desc_annotation xml:space="preserve">
+                                             (0, 0, 0)
+                                    <desc_content>
+                                <index entries="('single',\ 'Gray\ (Color\ attribute)',\ 'mat-Color.m.Gray',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Color.m.Gray">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Gray
+                                        <desc_annotation xml:space="preserve">
+                                             (0.5, 0.5, 0.5)
+                                    <desc_content>
+                                        <paragraph>
+                                            GRAY Half of each.
+                                <index entries="('single',\ 'Red\ (Color\ attribute)',\ 'mat-Color.m.Red',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Color.m.Red">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Red
+                                        <desc_annotation xml:space="preserve">
+                                             (1, 0, 0)
+                                    <desc_content>
+                                        <paragraph>
+                                            RED Pure red.
+        <index entries="('single',\ 'Level\ (class\ in\ ./)',\ 'mat-Level.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Level" _toc_parts="('Level',)" classes="sig sig-object mat" ids="mat-Level.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Level
+            <desc_content>
+                <paragraph>
+                    Bases:
+                    <literal classes="xref mat mat-class">
+                        int32
+                <paragraph>
+                    LEVEL An enumeration on a built-in type.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Enumeration Values
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'High\ (Level\ attribute)',\ 'mat-Level.m.High',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Level.m.High">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            High
+                                        <desc_annotation xml:space="preserve">
+                                             (10)
+                                    <desc_content>
+                                        <paragraph>
+                                            HIGH The high level.
+                                <index entries="('single',\ 'Low\ (Level\ attribute)',\ 'mat-Level.m.Low',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Level.m.Low">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Low
+                                        <desc_annotation xml:space="preserve">
+                                             (1)
+                                    <desc_content>
+                                        <paragraph>
+                                            LOW The low level.

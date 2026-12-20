@@ -240,10 +240,8 @@ def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
     return loaded
 
 
-_NOT_FOUND = (
-    "don't know which object to document for {argument!r} (use a path reference, "
-    'a MATLAB name, or a "mat:currentfolder" directive)'
-)
+_NOT_FOUND = "don't know which object to document for {argument!r} ({advice})"
+_ADVICE = 'use a path reference, a MATLAB name, or a "mat:currentfolder" directive'
 _NOT_FOUND_NO_ROOT = (
     "don't know which object to document for {argument!r}: "
     "matlab_src_code_project_root is not set, so the project has no files"
@@ -254,9 +252,21 @@ def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
     warn(domain.warning_at(subtype, message, *directive.get_source_info()))
 
 
-def _not_found(directive: SphinxDirective, project: Project, name: str) -> None:
-    text = _NOT_FOUND if project.settings.root is not None else _NOT_FOUND_NO_ROOT
-    _warn_at(directive, "not_found", text.format(argument=name))
+def not_found(directive: SphinxDirective, name: str, advice: str = _ADVICE) -> None:
+    """Warn ``mat.not_found`` at an auto directive whose argument names nothing.
+
+    Parameters
+    ----------
+    directive : SphinxDirective
+        The auto directive a person wrote.
+    name : str
+        Its argument without a signature.
+    advice : str
+        What to write instead, in the parentheses of the text.
+    """
+    root = domain.of(directive.env).settings.root
+    text = _NOT_FOUND if root is not None else _NOT_FOUND_NO_ROOT
+    _warn_at(directive, "not_found", text.format(argument=name, advice=advice))
 
 
 def _no_path(name: str, folder: PathReference) -> bool:
@@ -296,7 +306,7 @@ def _member_subject(
     reference = found.reference
     member = project.objects.member(reference)
     if member is None:
-        _not_found(directive, project, name)
+        not_found(directive, name)
         return None
     if member.object_type not in auto.accepts:
         label = member.object_type.label if member.object_type else "unknown"
@@ -317,7 +327,7 @@ def _unclassified(
     written = auto.writes or auto.accepts[0]
     if entry.object_type is None and other.member is None:
         if written.member:
-            _not_found(directive, project, name)
+            not_found(directive, name)
             return None
         load(env, entry.reference)
         record = _record(project, entry.reference)
@@ -389,7 +399,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
         if _no_path(name, context.current_folder or ROOT):
             _warn_at(directive, "directive", domain.NO_PATH.format(name=name))
         else:
-            _not_found(directive, project, name)
+            not_found(directive, name)
         return None
     if result.member is not None:
         return _member_subject(directive, name, auto, result)
@@ -477,10 +487,11 @@ def read_options(
             if not (name.startswith(_NEGATION) and name[len(_NEGATION) :] in spec):
                 raise ValueError(f"unknown option {name!r}")
             negated.add(name[len(_NEGATION) :])
+    replaced = {*negated, *(handed_on or {})}
     defaults = {
         name: None if value is True else value
         for name, value in dict(config.autodoc_default_options).items()
-        if name in spec and value is not False and name not in negated
+        if name in spec and value is not False and name not in replaced
     }
     used = dict(defaults)
     added: dict[str, Any] = {}
@@ -1071,6 +1082,7 @@ def run_inside(
     documenter: type[MatDocumenter],
     subject: Subject,
     handed_on: Mapping[str, Any] | None = None,
+    turned_off: Iterable[str] = (),
 ) -> None:
     """Write one object into the result of ``outer``.
 
@@ -1084,16 +1096,28 @@ def run_inside(
         The object.
     handed_on : mapping or None
         Converted options the outer documenter gives it by name.
+    turned_off : iterable of str
+        Options whose defaults it does not get, as if ``:no-<option>:`` were
+        written at it; those not in its option spec are passed over.
     """
-    options = read_options(documenter, outer.config, {}, handed_on)
+    object_type = subject.object.object_type
+    auto = None if object_type is None else documenter.auto_for(object_type)
+    spec = documenter.option_spec
+    written = {f"{_NEGATION}{name}": None for name in turned_off if name in spec}
+    try:
+        options = read_options(documenter, outer.config, written, handed_on)
+    except ValueError as error:
+        # A default of autodoc_default_options that the documenter refuses.
+        name = documenter.__name__ if auto is None else f"mat:{auto.name}"
+        message = _OPTION_ERROR.format(directive=name) + str(error)
+        warn(domain.warning_at("directive", message, *outer.place), error=True)
+        return
     bridge = outer.directive
     reporter = bridge.state.document.reporter
     inner_bridge = DocumenterBridge(
         outer.env, reporter, options, bridge.lineno, bridge.state
     )
     inner_bridge.result = bridge.result
-    object_type = subject.object.object_type
-    auto = None if object_type is None else documenter.auto_for(object_type)
     inner = documenter(inner_bridge, subject, auto, outer.indent, place=outer.place)
     inner.generate()
 

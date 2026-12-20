@@ -1,0 +1,67 @@
+<document source="<src>/index_second.rst">
+    <section ids="second-class" names="second\ class">
+        <title>
+            Second Class
+        <index entries="('single',\ 'SecondClass\ (class\ in\ target/)',\ 'mat-target/SecondClass.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="SecondClass" _toc_parts="('SecondClass',)" classes="sig sig-object mat" ids="mat-target/SecondClass.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    SecondClass
+            <desc_content>
+                <paragraph>
+                    Second class with methods and properties
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'SecondClass()\ (SecondClass\ method)',\ 'mat-target/SecondClass.m.SecondClass',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-target/SecondClass.m.SecondClass">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            SecondClass
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                a
+                                    <desc_content>
+                                        <paragraph>
+                                            The second class constructor
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'a\ (SecondClass\ attribute)',\ 'mat-target/SecondClass.m.a',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-target/SecondClass.m.a">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            a
+                                    <desc_content>
+                                        <paragraph>
+                                            The a property
+                                <index entries="('single',\ 'b\ (SecondClass\ attribute)',\ 'mat-target/SecondClass.m.b',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-target/SecondClass.m.b">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            b
+                                    <desc_content>
+                                        <paragraph>
+                                            The b property
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'first_method()\ (SecondClass\ method)',\ 'mat-target/SecondClass.m.first_method',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-target/SecondClass.m.first_method">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            first_method
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                b
+                                    <desc_content>

@@ -17,6 +17,8 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from docutils.parsers.rst import directives
+from sphinx import addnodes
+from sphinx.addnodes import desc_signature
 from sphinx.application import Sphinx
 from sphinx.config import Config
 from sphinx.locale import _
@@ -58,9 +60,47 @@ from sphinxcontrib.matlab.reporting import warn
 
 
 class ClassDirective(ObjectDirective):
-    """``mat:class``, with the flags ``abstract`` and ``sealed``."""
+    """``mat:class``, with the flags ``abstract`` and ``sealed``.
+
+    A class has an entry in the table of contents of its page, under the
+    section it stands in, as Sphinx gives one to a Python class.
+    """
 
     flags = ("abstract", "sealed")
+    _by_path = False
+
+    def handle_signature(
+        self, sig: str, signode: desc_signature
+    ) -> tuple[PathReference, str]:
+        """Show the signature, and note whether the class is shown by its path."""
+        reference, shown = super().handle_signature(sig, signode)
+        self._by_path = self._found[reference].matlab_name is None
+        return reference, shown
+
+    def _object_hierarchy_parts(self, sig_node: desc_signature) -> tuple[str, ...]:
+        """Return the parts of the shown name: ``("geom", "Circle")``.
+
+        A class shown by its path reference has one part, the path, whose dots
+        are not separators.
+        """
+        shown = "".join(
+            node.astext()
+            for node in sig_node.findall(
+                lambda node: isinstance(
+                    node, addnodes.desc_addname | addnodes.desc_name
+                )
+            )
+        )
+        if self._by_path:
+            return (shown,)
+        return tuple(part for part in shown.split(".") if part)
+
+    def _toc_entry_name(self, sig_node: desc_signature) -> str:
+        """Return the class's name, with its namespace when the config says ``all``."""
+        parts = sig_node["_toc_parts"]
+        if self.config.toc_object_entries_show_parents == "all":
+            return ".".join(parts)
+        return ".".join(parts[-1:])
 
 
 class MethodDirective(ObjectDirective):

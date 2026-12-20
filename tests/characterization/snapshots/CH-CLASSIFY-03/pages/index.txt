@@ -1,0 +1,40 @@
+<document source="<src>/index.rst">
+    <section ids="help-files" names="help\ files">
+        <title>
+            Help files
+        <index entries="('single',\ './\ (folder)',\ 'mat-./',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-./">
+                <desc_annotation xml:space="preserve">
+                    folder
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ./
+            <desc_content>
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cm_help.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cm_help
+            <desc_content>
+                <paragraph>
+                    CM_HELP Help of a script without a MEX file.
+                    It has no code.
+        <index entries="('single',\ 'cm_mexed()\ (function\ in\ ./)',\ 'mat-cm_mexed.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cm_mexed.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cm_mexed
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    CM_MEXED Add numbers quickly.
+                    y = cm_mexed(x) adds the elements of x.
+        <paragraph>
+            <reference internal="1" refid="mat-cm_mexed.m" reftitle="cm_mexed">
+                <literal classes="xref mat mat-func">
+                    cm_mexed()
+            ,
+            <reference internal="1" refid="mat-cm_help.m" reftitle="cm_help">
+                <literal classes="xref mat mat-scpt">
+                    cm_help
+            .

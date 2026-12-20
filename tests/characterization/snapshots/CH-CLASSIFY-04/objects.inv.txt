@@ -1,0 +1,12 @@
+mat:class cd_broken.m 1 mat/ref/cd_broken.m.html cd_broken
+mat:class cd_classvar.m 1 mat/ref/cd_classvar.m.html cd_classvar
+mat:folder ./ 0 mat/ref/index.html -
+mat:function +cdpkg/cd_dotted.m 1 mat/ref/%2Bcdpkg/cd_dotted.m.html cdpkg.cd_dotted
+mat:function cd_bad.m 1 mat/ref/cd_bad.m.html cd_bad
+mat:method cd_broken.m.cd_broken 1 mat/ref/cd_broken.m.cd_broken.html cd_broken.cd_broken
+std:doc index -1 index.html Disagreement
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

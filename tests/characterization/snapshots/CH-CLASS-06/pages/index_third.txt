@@ -1,0 +1,74 @@
+<document source="<src>/index_third.rst">
+    <section ids="third" names="third">
+        <title>
+            Third
+        <index entries="('single',\ 'pkg.Third\ (class\ in\ src/+pkg/@Third/)',\ 'mat-src/+pkg/@Third/Third.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Third" _toc_parts="('pkg', 'Third')" classes="sig sig-object mat" ids="mat-src/+pkg/@Third/Third.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    pkg.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Third
+            <desc_content>
+                <paragraph>
+                    The third class
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Third()\ (pkg.Third\ method)',\ 'mat-src/+pkg/@Third/Third.m.Third',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/+pkg/@Third/Third.m.Third">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Third
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                c
+                                    <desc_content>
+                                        <paragraph>
+                                            Constructor for Third
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'c\ (pkg.Third\ attribute)',\ 'mat-src/+pkg/@Third/Third.m.c',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/+pkg/@Third/Third.m.c">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            c
+                                    <desc_content>
+                                        <paragraph>
+                                            a property of a class folder
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'method_in_folder()\ (pkg.Third\ method)',\ 'mat-src/+pkg/@Third/Third.m.method_in_folder',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/+pkg/@Third/Third.m.method_in_folder">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            method_in_folder
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                varargin
+                                    <desc_content>
+                                        <paragraph>
+                                            A method defined in the folder
+                                <index entries="('single',\ 'method_inside_classdef()\ (pkg.Third\ method)',\ 'mat-src/+pkg/@Third/Third.m.method_inside_classdef',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/+pkg/@Third/Third.m.method_inside_classdef">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            method_inside_classdef
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                d
+                                    <desc_content>
+                                        <paragraph>
+                                            Method inside class definition

@@ -287,12 +287,16 @@ def use_folds_case(
 ) -> None: ...
 def name_objects(records: PageRecords) -> dict[str, tuple[Described, ...]]: ...
 def split_signature(sig: str) -> tuple[str, str | None, str | None] | None: ...
+def folder_argument(
+    env: BuildEnvironment, text: str, location: tuple[str | None, int | None]
+) -> PathReference | None: ...
 
 
 NO_PATH: str
 ```
 
 - `split_signature`: a signature as "The signature" above reads it: the name as written (a quoted reference with its quotes), the arguments or `None`, the text after `->` or `None`; `None` for a text of another form. `documenters.split_argument` reads an auto directive's argument with it.
+- `folder_argument`: a folder argument read as "A folder argument" above reads it, with its warnings at `location`: the folder, which in step 5 is one the project does not have; `None` after a warning, for a text that is no folder (`mat.directive`) or names several (`mat.ambiguous`). `mat:autofolder` reads its argument with it.
 - `NO_PATH`: the warning of a name that finds nothing and cannot be the path of an object, with `{name}` for the name as written. An auto directive gives it as a hand-written directive does.
 - `context`: where a directive's argument stands at this point of the page, with no role and `accepts=None`. An auto directive looks its argument up with it.
 - `lookup_of`: what a `mat` reference node or an `:any:` node asks: its text without `~`, its context with the node's role and the object types the role accepts (no role and `None` for `:any:`), and whether it is quiet. `external` resolves the same lookup against an inventory.

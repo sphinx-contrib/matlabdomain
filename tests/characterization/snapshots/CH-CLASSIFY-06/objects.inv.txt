@@ -1,0 +1,11 @@
+mat:class le_crlf.m 1 mat/ref/le_crlf.m.html le_crlf
+mat:folder ./ 0 mat/ref/index.html -
+mat:function +lepkg/le_mixed.m 1 mat/ref/%2Blepkg/le_mixed.m.html lepkg.le_mixed
+mat:function le_cr.m 1 mat/ref/le_cr.m.html le_cr
+mat:script le_script.m 1 mat/ref/le_script.m.html le_script
+std:doc index -1 index.html Line ends
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

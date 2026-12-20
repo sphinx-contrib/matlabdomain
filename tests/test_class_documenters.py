@@ -313,6 +313,63 @@ def test_the_signature_of_a_class(make_app, tmp_path, conf, expected):
 
 
 @pytest.mark.parametrize(
+    ("conf", "entries"),
+    [
+        (
+            "",
+            {
+                "mat-+geom/Circle.m": "Circle",
+                "mat-C.m": "C",
+                "mat-private/Secret.m": "private/Secret.m",
+            },
+        ),
+        (
+            "toc_object_entries_show_parents = 'all'\n",
+            {
+                "mat-+geom/Circle.m": "geom.Circle",
+                "mat-C.m": "C",
+                "mat-private/Secret.m": "private/Secret.m",
+            },
+        ),
+        (
+            "matlab_add_namespace_names = False\n"
+            "toc_object_entries_show_parents = 'all'\n",
+            {
+                "mat-+geom/Circle.m": "Circle",
+                "mat-C.m": "C",
+                "mat-private/Secret.m": "Secret.m",
+            },
+        ),
+        (
+            "toc_object_entries = False\n",
+            {"mat-+geom/Circle.m": "", "mat-C.m": "", "mat-private/Secret.m": ""},
+        ),
+    ],
+    ids=["domain", "all", "no-namespace-names", "off"],
+)
+def test_a_class_has_an_entry_in_the_table_of_contents(
+    make_app, tmp_path, conf, entries
+):
+    # A class shown by its path keeps the path whole, dots and all.
+    files = {
+        "C.m": classdef(""),
+        "+geom/Circle.m": classdef("", "classdef Circle"),
+        "private/Secret.m": classdef("", "classdef Secret"),
+    }
+    rst = (
+        ".. mat:autoclass:: C\n\n.. mat:autoclass:: geom.Circle\n\n"
+        ".. mat:autoclass:: private/Secret.m\n\n.. mat:function:: f\n"
+    )
+    page = build(make_app, tmp_path, files, rst, conf)
+    found = {
+        signature["ids"][0]: signature["_toc_name"]
+        for signature in page.tree.findall(addnodes.desc_signature)
+    }
+    assert found == {**entries, "mat-f": ""}
+    assert page.warnings == ""
+
+
+@pytest.mark.parametrize(
     ("content", "name", "helps", "sections"),
     [
         ("class", "C", ["C A class."], ["Constructor Summary"]),

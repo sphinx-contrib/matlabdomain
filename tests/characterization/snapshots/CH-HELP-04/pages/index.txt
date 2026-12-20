@@ -4,7 +4,7 @@
             Methods and local functions
         <index entries="('single',\ 'Counter\ (class\ in\ ./)',\ 'mat-Counter.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Counter.m">
+            <desc_signature _toc_name="Counter" _toc_parts="('Counter',)" classes="sig sig-object mat" ids="mat-Counter.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -46,7 +46,7 @@
                                             BOTH Help after the function line.
         <index entries="('single',\ 'Dial\ (class\ in\ @Dial/)',\ 'mat-@Dial/Dial.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@Dial/Dial.m">
+            <desc_signature _toc_name="Dial" _toc_parts="('Dial',)" classes="sig sig-object mat" ids="mat-@Dial/Dial.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">

@@ -71,13 +71,17 @@ project unless the warning says it is left out.
        an auto directive or a name in help text names several objects. The warning lists them and says what to write instead,
        usually a path reference. The role stays text; the directive
        describes an object without a file, and ``mat:folder`` describes
-       nothing, and so does the auto directive. See
+       nothing, and so does the auto directive. Also files of one name in
+       two folders of a namespace listing: each is listed. See
        :doc:`../user-guide/directives-and-roles`.
    * - ``mat.directive``
      - A directive cannot do what it was given: a signature that cannot be
        read or cannot be the path of an object, such as ``a//b``; a folder
        argument that is no folder, such as the path of a file; ``mat:folder``
-       of a class folder. The directive describes nothing. Also a help text or
+       or ``mat:autofolder`` of a class folder. The directive describes
+       nothing. Also arguments given to ``mat:autofolder`` or
+       ``mat:autonamespace``: the folder or namespace is documented without
+       them; a help text or
        a sidecar doc that would be shown inside itself: it is shown once. An
        auto directive given a file of another object type, or written with
        ``:inherited-members:`` while
@@ -86,8 +90,9 @@ project unless the warning says it is left out.
        value the option refuses. See :doc:`../user-guide/auto-directives`.
    * - ``mat.not_found``
      - ``mat:namespace`` is given a name that is no namespace of the
-       project; an auto directive names nothing of the project, or a
-       member its file does not have (without
+       project, and so is ``mat:autonamespace``; an auto directive names
+       nothing of the project, a member its file does not have, or, in a
+       listing's ``:members:``, a file the folder does not have (without
        :confval:`matlab_src_code_project_root` the warning says the project
        has no files); a role's text starts with a dot, such as ``.area``; or,
        under ``-n``, a role names a file that the include and exclude

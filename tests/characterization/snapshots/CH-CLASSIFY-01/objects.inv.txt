@@ -1,0 +1,27 @@
+mat:attribute standardClass.m.Value 1 mat/ref/standardClass.m.Value.html standardClass.Value
+mat:attribute standardClassWithBOM.m.Value 1 mat/ref/standardClassWithBOM.m.Value.html standardClassWithBOM.Value
+mat:attribute standardClassWithBlockComment.m.Value 1 mat/ref/standardClassWithBlockComment.m.Value.html standardClassWithBlockComment.Value
+mat:attribute standardClassWithBlockCommentBlankLine.m.Value 1 mat/ref/standardClassWithBlockCommentBlankLine.m.Value.html standardClassWithBlockCommentBlankLine.Value
+mat:attribute standardClassWithCommentBlankLine.m.Value 1 mat/ref/standardClassWithCommentBlankLine.m.Value.html standardClassWithCommentBlankLine.Value
+mat:attribute standardClassWithTabSpace.m.Value 1 mat/ref/standardClassWithTabSpace.m.Value.html standardClassWithTabSpace.Value
+mat:class standardClass.m 1 mat/ref/standardClass.m.html standardClass
+mat:class standardClassWithBOM.m 1 mat/ref/standardClassWithBOM.m.html standardClassWithBOM
+mat:class standardClassWithBlockComment.m 1 mat/ref/standardClassWithBlockComment.m.html standardClassWithBlockComment
+mat:class standardClassWithBlockCommentBlankLine.m 1 mat/ref/standardClassWithBlockCommentBlankLine.m.html standardClassWithBlockCommentBlankLine
+mat:class standardClassWithCommentBlankLine.m 1 mat/ref/standardClassWithCommentBlankLine.m.html standardClassWithCommentBlankLine
+mat:class standardClassWithTabSpace.m 1 mat/ref/standardClassWithTabSpace.m.html standardClassWithTabSpace
+mat:folder ./ 0 mat/ref/index.html -
+mat:function standardFunction.m 1 mat/ref/standardFunction.m.html standardFunction
+mat:function standardFunctionWithBOM.m 1 mat/ref/standardFunctionWithBOM.m.html standardFunctionWithBOM
+mat:method standardClass.m.standardClass 1 mat/ref/standardClass.m.standardClass.html standardClass.standardClass
+mat:script blankFile.m 1 mat/ref/blankFile.m.html blankFile
+mat:script blockCommentComplete.m 1 mat/ref/blockCommentComplete.m.html blockCommentComplete
+mat:script blockCommentIncomplete.m 1 mat/ref/blockCommentIncomplete.m.html blockCommentIncomplete
+mat:script commentFile.m 1 mat/ref/commentFile.m.html commentFile
+mat:script standardScript.m 1 mat/ref/standardScript.m.html standardScript
+std:doc index -1 index.html Classify cases
+std:label genindex -1 genindex.html Index
+std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index
+std:label modindex -1 py-modindex.html Module Index
+std:label py-modindex -1 py-modindex.html Python Module Index
+std:label search -1 search.html Search Page

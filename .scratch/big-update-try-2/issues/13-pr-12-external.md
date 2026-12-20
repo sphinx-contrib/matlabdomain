@@ -39,3 +39,7 @@ Status: ready-for-agent
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+## Comments
+
+- 2026-12-20: PR 9 (ticket 10) brought over CH-CLASS-01, 04 and 07, whose snapshots pin a `ref.class` warning under `-n` for the `Bases:` line's role to `handle`, `int32` and `matlab.mixin.Copyable`: `matlab_external_names` is checked but not used until `keep_quiet` arrives here. This PR takes those warnings out of the three snapshots, removes the note in their rows of `class_documenters.md`, and the sentence "does not use it yet" from `matlab_external_names` in `docs/reference/configuration.rst`.

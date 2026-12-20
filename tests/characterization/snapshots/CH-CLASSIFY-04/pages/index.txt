@@ -1,0 +1,62 @@
+<document source="<src>/index.rst">
+    <section ids="disagreement" names="disagreement">
+        <title>
+            Disagreement
+        <index entries="('single',\ './\ (folder)',\ 'mat-./',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-./">
+                <desc_annotation xml:space="preserve">
+                    folder
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    ./
+            <desc_content>
+        <index entries="('single',\ 'cd_bad()\ (function\ in\ ./)',\ 'mat-cd_bad.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cd_bad.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cd_bad
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+        <index entries="('single',\ 'cd_broken\ (class\ in\ ./)',\ 'mat-cd_broken.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="cd_broken" _toc_parts="('cd_broken',)" classes="sig sig-object mat" ids="mat-cd_broken.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cd_broken
+            <desc_content>
+                <paragraph>
+                    CD_BROKEN A class whose method has no end.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'cd_broken()\ (cd_broken\ method)',\ 'mat-cd_broken.m.cd_broken',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cd_broken.m.cd_broken">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            cd_broken
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+        <index entries="('single',\ 'cd_classvar\ (class\ in\ ./)',\ 'mat-cd_classvar.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="cd_classvar" _toc_parts="('cd_classvar',)" classes="sig sig-object mat" ids="mat-cd_classvar.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cd_classvar
+            <desc_content>
+        <index entries="('single',\ 'cdpkg.cd_dotted()\ (function\ in\ +cdpkg/)',\ 'mat-+cdpkg/cd_dotted.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+cdpkg/cd_dotted.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    cdpkg.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    cd_dotted
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    CD_DOTTED A file comment before the code.

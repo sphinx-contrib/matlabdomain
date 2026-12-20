@@ -6,8 +6,8 @@ Loading the extension
    This is a pre-release. A build checks the settings and reads the
    project, pages can describe objects and link to them with
    :doc:`directives-and-roles`, and :doc:`auto-directives` document
-   functions, scripts, plain files, and classes with their members, from
-   their help text. Those of folders arrive in later parts of 1.0.
+   functions, scripts, plain files, classes with their members, and the
+   files of folders and namespaces, from their help text.
 
 Add the extension to ``conf.py`` and name the folder of the MATLAB code:
 

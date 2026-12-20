@@ -1,0 +1,3 @@
+<src>/FtGarbage.m:4: WARNING: [sphinxcontrib-matlabdomain] FtGarbage.m has a syntax error at line 4; it is documented as far as it could be read. [mat.invalid_matlab]
+<src>/FtMissingEnd.m:1: WARNING: [sphinxcontrib-matlabdomain] FtMissingEnd.m: its first line of code makes it a class, but the file reads as a script; the file may be invalid MATLAB. It is documented as a class. [mat.invalid_matlab]
+<src>/FtParens.m:4: WARNING: [sphinxcontrib-matlabdomain] FtParens.m has a syntax error at line 4; it is documented as far as it could be read. [mat.invalid_matlab]

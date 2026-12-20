@@ -7,8 +7,8 @@ module that owns it. It hides the order in which Sphinx must be told things,
 and it is where a file type that does not fit is refused.
 
 Until all the page modules arrive, it does a part of that: the config table,
-the domain, the auto directives of the page parts it is given, and their
-callbacks.
+the domain, the auto directives of the page parts it is given, the folder
+listings, and their callbacks.
 """
 
 from collections.abc import Sequence
@@ -23,6 +23,7 @@ from sphinxcontrib.matlab import (
     documenters,
     domain,
     file_type_list,
+    folder_documenters,
     html_output,
     package_version,
 )
@@ -31,6 +32,7 @@ from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
 
 _PREFIX = "sphinxcontrib.matlab: "
 _AUTO = "auto"
+_LISTINGS = ("autofolder", "autonamespace")
 
 
 def pages() -> tuple[Pages, ...]:
@@ -70,8 +72,8 @@ def _owner(file_types: FileTypes, name: str) -> str:
 
 def _checked(
     file_types: FileTypes, parts: Sequence[Pages]
-) -> dict[str, type[AutoDirective]]:
-    """Check the parts; return the auto directives by name.
+) -> tuple[dict[str, type[AutoDirective]], tuple[type, ...]]:
+    """Check the parts; return the auto directives by name, and the listings.
 
     Raises
     ------
@@ -96,22 +98,21 @@ def _checked(
                 f"{_PREFIX}the object type '{name}' of {owner} has the role "
                 f"'{object_type.role}', which is the domain's own."
             )
-    renders: dict[type, type[MatDocumenter]] = {}
+    every = [d for part in parts for d in part.documenters]
+    try:
+        listings = folder_documenters.directives(every)
+    except ValueError as error:
+        raise ExtensionError(f"{_PREFIX}{error}") from error
+    renders: set[type] = set()
     brought: dict[str, type[MatDocumenter]] = {}
     found: dict[str, type[AutoDirective]] = {}
-    taken = {*domain.OWN_DIRECTIVES, *(t.name for t in object_types)}
-    for documenter in (d for part in parts for d in part.documenters):
-        object_class = documenter.object_class
-        if object_class is not None and object_class in renders:
-            raise ExtensionError(
-                f"{_PREFIX}{renders[object_class].__name__} and "
-                f"{documenter.__name__} both render {object_class.__name__}."
-            )
+    taken = {*domain.OWN_DIRECTIVES, *_LISTINGS, *(t.name for t in object_types)}
+    for documenter in every:
         try:
             directives = documenters.auto_directives(documenter, object_types)
         except ValueError as error:
             raise ExtensionError(f"{_PREFIX}{error}") from error
-        renders[cast(type, object_class)] = documenter
+        renders.add(cast(type, documenter.object_class))
         for name, directive in directives.items():
             if name in brought:
                 raise ExtensionError(
@@ -134,7 +135,7 @@ def _checked(
                 f"{object_class.__name__}, which no documenter renders; add its "
                 "page part."
             )
-    return found
+    return found, listings
 
 
 def setup_with(
@@ -166,7 +167,7 @@ def setup_with(
         When the file types do not fit the package, before anything is
         registered. The message starts with ``sphinxcontrib.matlab: ``.
     """
-    auto_directives = _checked(file_types, pages)
+    auto_directives, listings = _checked(file_types, pages)
     app.setup_extension("sphinx.ext.autodoc")
     config.register(app.add_config_value, config.table(file_types))
     app.add_domain(domain.domain_class(file_types))
@@ -179,6 +180,8 @@ def setup_with(
                         "mat", object_type.name, documenter.described_by, override=True
                     )
     for name, directive in auto_directives.items():
+        app.add_directive_to_domain("mat", name, directive)
+    for name, directive in zip(_LISTINGS, listings, strict=True):
         app.add_directive_to_domain("mat", name, directive)
     config_inited, builder_inited = config.checks(file_types)
     html = html_output.callbacks()

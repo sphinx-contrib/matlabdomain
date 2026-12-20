@@ -237,14 +237,14 @@ The module returns no warning. It words one, which the caller reports as `mat.am
 
 `<text>` is quoted as Python's `repr` does; `<references>` are the candidates' references, joined by `, `. The hint must not name what the user already wrote or did (E2E-F7 and CHF-16, ready). It is the first row of this table that holds:
 
-| Candidates                                               | Hint                                                                                               |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| not all folders                                          | `use a path reference`                                                                             |
-| all folders, and `role` is the role of `model.NAMESPACE` | `use a path reference for one folder, or document the namespace with mat:namespace`                |
-| all folders, no role or another, and `namespace_listed`  | `use a path reference for one folder, or :mat:namespace: for the whole namespace`                  |
-| all folders                                              | `use a path reference for one folder, or mat:namespace or :mat:namespace: for the whole namespace` |
+| Candidates                                               | Hint                                                                                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| not all folders                                          | `use a path reference`                                                                                                |
+| all folders, and `role` is the role of `model.NAMESPACE` | `use a path reference for one folder, or document the namespace with mat:namespace or mat:autonamespace`              |
+| all folders, no role or another, and `namespace_listed`  | `use a path reference for one folder, or :mat:namespace: for the whole namespace`                                     |
+| all folders                                              | `use a path reference for one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the whole namespace` |
 
-Until `folder_documenters` registers `mat:autonamespace` (PR 9), the hints name `mat:namespace` alone; then the second hint ends `with mat:namespace or mat:autonamespace` and the fourth reads `mat:namespace, mat:autonamespace or :mat:namespace:`. The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None` (a directive or help text) with `namespace_listed` gets the third hint: mat:namespace is already on a page. The texts for a name that finds nothing are the callers'.
+The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None` (a directive or help text) with `namespace_listed` gets the third hint: mat:namespace is already on a page. The texts for a name that finds nothing are the callers'.
 
 ## Scenarios
 

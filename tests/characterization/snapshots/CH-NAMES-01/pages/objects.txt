@@ -1,0 +1,125 @@
+<document source="<src>/objects.rst">
+    <section ids="root-objects" names="root\ objects">
+        <title>
+            Root objects
+        <index entries="('single',\ 'edge_func()\ (function\ in\ ./)',\ 'mat-edge_func.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-edge_func.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    edge_func
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        values
+                    <desc_parameter xml:space="preserve">
+                        scale
+            <desc_content>
+                <paragraph>
+                    EDGE_FUNC Sum the scaled values.
+        <index entries="('single',\ 'EdgeCls\ (class\ in\ ./)',\ 'mat-EdgeCls.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="EdgeCls" _toc_parts="('EdgeCls',)" classes="sig sig-object mat" ids="mat-EdgeCls.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    EdgeCls
+            <desc_content>
+                <paragraph>
+                    EDGECLS A root class.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'EdgeCls()\ (EdgeCls\ method)',\ 'mat-EdgeCls.m.EdgeCls',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-EdgeCls.m.EdgeCls">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            EdgeCls
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                width
+                                    <desc_content>
+                                        <paragraph>
+                                            EDGECLS Make one.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Width\ (EdgeCls\ attribute)',\ 'mat-EdgeCls.m.Width',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-EdgeCls.m.Width">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Width
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            The width.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'grow()\ (EdgeCls\ method)',\ 'mat-EdgeCls.m.grow',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-EdgeCls.m.grow">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            grow
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                factor
+                                    <desc_content>
+                                        <paragraph>
+                                            GROW Scale the width.
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-edge_script.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    edge_script
+            <desc_content>
+                <paragraph>
+                    EDGE_SCRIPT A root script.
+        <section ids="links" names="links">
+            <title>
+                Links
+            <paragraph>
+                <reference internal="1" refid="mat-edge_func.m" reftitle="edge_func">
+                    <literal classes="xref mat mat-func">
+                        edge_func()
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m" reftitle="EdgeCls">
+                    <literal classes="xref mat mat-class">
+                        EdgeCls
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m.grow" reftitle="EdgeCls.grow">
+                    <literal classes="xref mat mat-meth">
+                        EdgeCls.grow()
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m.Width" reftitle="EdgeCls.Width">
+                    <literal classes="xref mat mat-attr">
+                        EdgeCls.Width
+                ,
+                <reference internal="1" refid="mat-edge_script.m" reftitle="edge_script">
+                    <literal classes="xref mat mat-scpt">
+                        edge_script
+                .
+            <paragraph>
+                <reference internal="1" refid="mat-edge_func.m" reftitle="edge_func">
+                    <literal classes="xref mat mat-func">
+                        edge_func.m()
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m" reftitle="EdgeCls">
+                    <literal classes="xref mat mat-class">
+                        EdgeCls.m
+                ,
+                <reference internal="1" refid="mat-EdgeCls.m.grow" reftitle="EdgeCls.grow">
+                    <literal classes="xref mat mat-meth">
+                        EdgeCls.m.grow()
+                ,
+                <reference internal="1" refid="mat-edge_script.m" reftitle="edge_script">
+                    <literal classes="xref mat mat-scpt">
+                        edge_script.m
+                .

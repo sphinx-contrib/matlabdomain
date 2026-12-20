@@ -344,17 +344,20 @@ ADVICE = [
     (
         _folders(),
         "'pkg' matches several objects: +pkg/, lib/+pkg/; use a path reference for "
-        "one folder, or mat:namespace or :mat:namespace: for the whole namespace",
+        "one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
+        "whole namespace",
     ),
     (
         _folders(role="namespace"),
         "'pkg' matches several objects: +pkg/, lib/+pkg/; use a path reference for "
-        "one folder, or document the namespace with mat:namespace",
+        "one folder, or document the namespace with mat:namespace or "
+        "mat:autonamespace",
     ),
     (
         _folders(role="namespace", namespace_listed=True),
         "'pkg' matches several objects: +pkg/, lib/+pkg/; use a path reference for "
-        "one folder, or document the namespace with mat:namespace",
+        "one folder, or document the namespace with mat:namespace or "
+        "mat:autonamespace",
     ),
     (
         _folders(namespace_listed=True),

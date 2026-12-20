@@ -4,8 +4,8 @@ Auto directives
 .. note::
 
    This is a pre-release. The auto directives of functions, scripts, plain
-   files, classes and their members work; those of folders and namespaces,
-   and the sidecar docs, arrive in later parts of 1.0.
+   files, classes and their members, folders and namespaces work; the
+   sidecar docs arrive in a later part of 1.0.
 
 An auto directive documents a file from its code: it reads the file's
 signature and its :doc:`help-text`, and writes the description that
@@ -29,6 +29,10 @@ Directive                      Documents
 ``mat:autoattribute``,         a property or an enumeration member, as
 ``mat:autoenum``               ``mat:attribute``
 ``mat:autoevent``              an event, as ``mat:event``
+``mat:autofolder``             a folder, as ``mat:folder``, and with
+                               ``:members:`` its files
+``mat:autonamespace``          a namespace, as ``mat:namespace``, and with
+                               ``:members:`` the files of all its folders
 ``mat:auto<type>``             a file of another file type, as
                                ``mat:<type>``
 =============================  ==============================================
@@ -123,7 +127,10 @@ Classes
 -------
 
 ``mat:autoclass`` documents a class: its flags, its signature,
-its help text and, with ``:members:``, its members in sections.
+its help text and, with ``:members:``, its members in sections. The class
+has an entry in the table of contents of its page, as a Python class has;
+Sphinx's ``toc_object_entries`` and ``toc_object_entries_show_parents``
+apply.
 
 .. code-block:: rst
 
@@ -243,6 +250,81 @@ inherits is documented on its own by its own class's name
 ``= text`` after a property's or an enumeration member's name in place of
 what the code says; ``:annotation:`` without a value writes nothing there.
 
+Folders and namespaces
+----------------------
+
+``mat:autofolder`` describes a folder as ``mat:folder`` does, and
+``mat:autonamespace`` a namespace as ``mat:namespace`` does. With
+``:members:`` each lists files after the description, each written by the
+auto directive of its own type: a function as by ``mat:autofunction``, a
+class with its members as by ``mat:autoclass``, a script as by
+``mat:autoscript``.
+
+.. code-block:: rst
+
+   .. mat:autofolder:: tools/
+      :members:
+
+   .. mat:autonamespace:: geom
+      :members:
+      :undoc-members:
+
+The argument of ``mat:autofolder`` is read as that of ``mat:folder``: a path
+reference, with or without its last ``/``, ``.`` or ``./`` for the project
+root, or the MATLAB name of a namespace that has one folder. It is not read
+from the current folder. The argument of ``mat:autonamespace`` is the MATLAB
+name of a namespace, ``a.b`` for ``+a/+b/``. A folder that is not there
+warns ``mat.not_found``, a name of several folders ``mat.ambiguous``, a
+text that cannot be a folder, such as ``a//b`` or the path of a file,
+``mat.directive`` as for ``mat:folder``. Then nothing is described or
+listed. A class folder warns ``mat.directive`` as for ``mat:folder``:
+document its class instead; nothing is listed. A folder whose name has
+parentheses, such as ``v(2)``, is that folder; after any other name,
+arguments in parentheses warn ``mat.directive`` and are left out. The directive takes ``:synopsis:``, ``:platform:`` and
+``:deprecated:`` as ``mat:folder`` does, and its content follows the
+description, outside it.
+
+What is listed:
+
+* A folder listing has the files directly in the folder. A namespace
+  listing has those of every folder of the namespace, and the class of each
+  class folder directly in one of them. No listing goes into a subfolder:
+  ``private/``, a plain subfolder, a class folder in a folder listing and an
+  inner namespace are not listed; give each its own directive. A private
+  folder is listed when the directive names it.
+* ``:members:`` alone lists the files that their file type lists:
+  ``Contents.m``, ``pathdef.m``, ``matlabrc.m``, ``slblocks.m`` and
+  ``sl_customization.m`` are not. The help of ``Contents.m`` is not shown as
+  the folder's. A file that cannot be classified is never listed.
+* ``:members: a, b`` lists the files named, also those not listed above. A
+  name is the file's name, ``area.m``, or its name without the extension,
+  ``area``, which names every file of that name in the folder, one for
+  each file type that has one. Only files directly in the folder are
+  named: ``sub/f`` is no name. A name no file has warns ``mat.not_found``:
+
+  .. code-block:: text
+
+     index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder tools/, attribute nosuch [mat.not_found]
+
+* A file without help text is listed with ``:undoc-members:``.
+  ``:exclude-members:`` leaves files out by name. The access options do
+  nothing to a file.
+* ``:member-order:`` and ``autodoc_member_order`` order the files:
+  ``alphabetical`` by the name without the extension, upper case first;
+  ``groupwise`` by the documenter's group (scripts and files of other
+  types, then classes, then functions) and then by name; ``bysource`` by the path
+  reference, which for a namespace puts its folders one after the other.
+* When files of two folders of a namespace have one name, each is listed,
+  with one ``mat.ambiguous`` warning that names them; link to one by its
+  path reference.
+
+The member options written at the listing reach every file it lists:
+``:undoc-members:``, ``:exclude-members:``, ``:member-order:``, the access
+options, ``:inherited-members:``, ``:show-inheritance:`` and ``:no-index:``
+reach a class in the listing as if written at its ``mat:autoclass``, and
+the class always shows its members. A sidecar doc is not listed; see
+:doc:`help-text`.
+
 Other extensions
 ----------------
 
@@ -259,7 +341,9 @@ own entry in the file.
   help lines, which a callback changes in place.
 * ``autodoc-skip-member`` gets the class's written type (``class``), the
   member's name, its parsed object, whether the rules above leave it out,
-  and the class's options. ``True`` leaves it out, ``False`` keeps it.
+  and the class's options. ``True`` leaves it out, ``False`` keeps it. For
+  a file of a listing it gets ``folder`` or ``namespace``, the file's name
+  without its extension, its parsed object, and the listing's options.
 
 Where help text comes from, and where a problem in it is reported, is on
 :doc:`help-text`.

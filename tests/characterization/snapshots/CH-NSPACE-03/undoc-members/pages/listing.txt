@@ -1,0 +1,38 @@
+<document source="<src>/listing.rst">
+    <section ids="folder-listings" names="folder\ listings">
+        <title>
+            Folder listings
+        <index entries="('single',\ 'tools/\ (folder)',\ 'mat-tools/',\ '',\ None)">
+        <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/">
+                <desc_annotation xml:space="preserve">
+                    folder
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    tools/
+            <desc_content>
+        <index entries="('single',\ 't_one()\ (function\ in\ tools/)',\ 'mat-tools/t_one.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/t_one.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    t_one
+                <desc_parameterlist xml:space="preserve">
+                    <desc_parameter xml:space="preserve">
+                        x
+            <desc_content>
+                <paragraph>
+                    T_ONE A documented tool.
+        <index entries="">
+        <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/t_script.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    t_script
+            <desc_content>
+                <paragraph>
+                    T_SCRIPT A script among the tools.
+        <index entries="('single',\ 't_undoc()\ (function\ in\ tools/)',\ 'mat-tools/t_undoc.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/t_undoc.m">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    t_undoc
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>

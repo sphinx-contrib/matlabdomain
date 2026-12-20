@@ -1,0 +1,72 @@
+<document source="<src>/index_second.rst">
+    <section ids="second" names="second">
+        <title>
+            Second
+        <index entries="('single',\ 'Second\ (class\ in\ src/@Second/)',\ 'mat-src/@Second/Second.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Second" _toc_parts="('Second',)" classes="sig sig-object mat" ids="mat-src/@Second/Second.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Second
+            <desc_content>
+                <paragraph>
+                    The second class
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Second()\ (Second\ method)',\ 'mat-src/@Second/Second.m.Second',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/@Second/Second.m.Second">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Second
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                b
+                                    <desc_content>
+                                        <paragraph>
+                                            Constructor for Second
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'b\ (Second\ attribute)',\ 'mat-src/@Second/Second.m.b',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/@Second/Second.m.b">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            b
+                                    <desc_content>
+                                        <paragraph>
+                                            a property of a class folder
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'method_in_folder()\ (Second\ method)',\ 'mat-src/@Second/Second.m.method_in_folder',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/@Second/Second.m.method_in_folder">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            method_in_folder
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                varargin
+                                    <desc_content>
+                                        <paragraph>
+                                            A method defined in the folder
+                                <index entries="('single',\ 'method_inside_classdef()\ (Second\ method)',\ 'mat-src/@Second/Second.m.method_inside_classdef',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/@Second/Second.m.method_inside_classdef">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            method_inside_classdef
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter xml:space="preserve">
+                                                c
+                                    <desc_content>
+                                        <paragraph>
+                                            Method inside class definition

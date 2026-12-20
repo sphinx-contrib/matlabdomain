@@ -152,6 +152,9 @@ roles written by hand too.
 
    Regular expressions of names that the project does not document, such
    as MATLAB's own classes. Each entry must be a ``str`` that compiles.
+   This pre-release checks the value and does not use it yet: under ``-n``,
+   a role to ``handle``, and the ``Bases:`` line of a class derived from
+   it, warn that the reference target is not found.
 
    .. code-block:: python
 
