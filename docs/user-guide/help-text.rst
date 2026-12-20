@@ -4,8 +4,9 @@ Help text
 .. note::
 
    This is a pre-release. This page says how help text is read and how text
-   of a project file is placed in a page. The auto directives that show help
-   text arrive in later parts of 1.0, and with them the sidecar docs.
+   of a project file is placed in a page. :doc:`auto-directives` show the
+   help text of functions, scripts and plain files; those of classes arrive
+   in later parts of 1.0, and with them the sidecar docs.
 
 The help text of a MATLAB file is the comment block MATLAB's ``help`` shows.
 The extension reads it as reStructuredText: whatever you write there is
