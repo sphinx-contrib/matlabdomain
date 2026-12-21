@@ -9,15 +9,20 @@ copies them into a project, where the agent finds them:
 .. code-block:: console
 
    $ scmd skills list
+   migrating-from-0x
+       Move the Sphinx docs of a MATLAB project from sphinxcontrib-matlabdomain
+       0.x (0.22 and earlier) to 1.0 - the removed settings and their
+       ...
    setting-up-a-project
        Set up Sphinx documentation for a MATLAB project with
        sphinxcontrib-matlabdomain 1.0 from scratch - the decisions to ask for, the
        ...
    $ scmd skills install
+   Installed migrating-from-0x in .github/skills/migrating-from-0x.
    Installed setting-up-a-project in .github/skills/setting-up-a-project.
 
-Then ask the agent to set up the docs of the project; it reads the skill when
-the task matches its description.
+Then ask the agent to set up the docs of the project, or to move them from
+0.x; it reads the skill when the task matches its description.
 
 The skills
 ----------
@@ -32,9 +37,31 @@ The skills
    ``scripts/group_warnings.py`` groups the warnings of a build by type, with
    counts and examples.
 
+``migrating-from-0x``
+   The steps to move the docs of a project from 0.x (0.22 and earlier) to
+   1.0: learn the project, keep a baseline build of 0.x, the environment,
+   ``conf.py`` (each removed setting with its replacement), the layout, the
+   pages, help text, :doc:`scmd apidoc <apidoc>` pages, the first build and
+   its warnings, the comparison with the baseline, :doc:`the API check
+   <api-check>`, CI and preview, and a checklist. Its scripts:
+
+   * ``scripts/rewrite_pages.py`` rewrites the pages: ``module``,
+     ``automodule``, ``currentmodule`` and ``:mat:mod:`` to their folder or
+     namespace forms, dotted names to path references, ``exception`` to
+     ``class``, ``modindex`` to ``mat-folderindex``; it removes
+     ``:special-members:`` and lists what it cannot rewrite. Without
+     ``--write`` it prints a diff and changes nothing.
+   * ``scripts/find_help_before_declaration.py`` lists the ``.m`` files with
+     comments above their ``function`` or ``classdef`` line, which 1.0 takes
+     as the help, as MATLAB's ``help`` does.
+   * ``scripts/compare_inventories.py`` counts the objects of an
+     ``objects.inv``, or compares the inventory of a 0.x build with that of a
+     1.0 build and lists what only one side has.
+   * ``scripts/group_warnings.py``, the same as in ``setting-up-a-project``.
+
 A script of a skill is run by the agent or by you, from the installed copy,
-with ``python <script>``. It needs only the standard library and imports
-nothing of the package.
+with ``python <script>``; ``-h`` gives its usage. It needs only the standard
+library and imports nothing of the package, so it also runs beside 0.x.
 
 Where to install them
 ---------------------

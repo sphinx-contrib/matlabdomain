@@ -205,7 +205,9 @@ New commands:
 * ``scmd skills`` lists the agent skills that ship with the package and
   copies them into a project, for GitHub Copilot, Claude or Codex. The skill
   ``setting-up-a-project`` tells an agent how to set up the docs of a project
-  with ``scmd quickstart``. See :doc:`user-guide/skills`.
+  with ``scmd quickstart``, and the skill ``migrating-from-0x`` how to move the
+  docs of a project from 0.x to 1.0, with scripts that rewrite the pages and
+  find what must change by hand. See :doc:`user-guide/skills`.
 
 Fixed:
 

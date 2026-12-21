@@ -83,6 +83,11 @@ def test_the_wheel_leaves_out_the_specs_and_keeps_the_templates_and_skill_files(
     assert {
         "sphinxcontrib/matlab/skills/setting-up-a-project/SKILL.md",
         "sphinxcontrib/matlab/skills/setting-up-a-project/scripts/group_warnings.py",
+        "sphinxcontrib/matlab/skills/migrating-from-0x/SKILL.md",
+        "sphinxcontrib/matlab/skills/migrating-from-0x/scripts/compare_inventories.py",
+        "sphinxcontrib/matlab/skills/migrating-from-0x/scripts/find_help_before_declaration.py",
+        "sphinxcontrib/matlab/skills/migrating-from-0x/scripts/group_warnings.py",
+        "sphinxcontrib/matlab/skills/migrating-from-0x/scripts/rewrite_pages.py",
     } <= names
     assert names >= TEMPLATES
     assert "sphinxcontrib/matlab/package_version.py" in names

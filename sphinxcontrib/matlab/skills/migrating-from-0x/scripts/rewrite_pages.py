@@ -1,0 +1,388 @@
+"""Rewrite the pages of a 0.x matlabdomain project to 1.0, or list hand fixes.
+
+Usage: python rewrite_pages.py --root ROOT [--write | --summary] PATH...
+
+ROOT is the MATLAB project root, the folder ``matlab_src_dir`` named in 0.x.
+PATH is a page (``.rst``, ``.md``) or a folder searched for them, outside
+``_build``. Without ``--write`` it prints a diff and changes nothing;
+``--summary`` prints only the pages that would change and the notes.
+
+It turns ``module``, ``automodule`` and ``currentmodule`` into
+``mat:namespace``, ``mat:autonamespace`` (a ``+`` folder, by its MATLAB name)
+or ``mat:folder``, ``mat:autofolder`` and ``mat:currentfolder`` (any other
+folder, by path reference), and ``:mat:mod:`` into ``:mat:namespace:`` or
+``:mat:folder:``. A 0.x dotted name in an auto directive or a role that names
+a file below ROOT becomes its path reference (``target/+pkg/Cls.m.area``).
+``exception`` and ``:mat:exc:`` become ``class`` and ``:mat:class:``,
+``:ref:`` links to ``modindex`` link to ``mat-folderindex``,
+``:friend-members:`` becomes ``:access-list-members:``, and
+``:special-members:`` is removed. A directive or a role without ``mat:`` is
+read as one of the MATLAB domain. Everything it cannot rewrite is listed
+under "Check by hand". Help text in ``.m`` files is not changed.
+
+Standard library only; it imports nothing of sphinxcontrib-matlabdomain.
+"""
+
+import argparse
+import difflib
+import re
+import sys
+from collections import Counter
+from collections.abc import Iterable, Iterator, Sequence
+from pathlib import Path
+
+#: The auto directives of 0.x for one object, which 1.0 has too.
+AUTO = r"auto(?:class|function|method|script|attribute|enum|data|application)"
+MODULE = r"(?:auto|current)?module"
+EXCEPTION = r"(?:auto)?exception"
+# The prefix allows Markdown block quotes ("> ") around an eval-rst block.
+RST_DIRECTIVE = re.compile(
+    rf"^(?P<lead>[ \t>]*)\.\. (?P<mat>mat:)?(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})::"
+    r"[ \t]*(?P<name>\S*)(?P<rest>.*)$"
+)
+MD_DIRECTIVE = re.compile(
+    rf"^(?P<lead>[ \t>]*)(?P<fence>`{{3,}}|~{{3,}})\{{(?P<mat>mat:)?"
+    rf"(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})\}}[ \t]*(?P<name>\S*)(?P<rest>.*)$"
+)
+REMOVED_OPTION = re.compile(r"^[ \t>]*:special-members:")
+FRIEND_OPTION = re.compile(r"^([ \t>]*):friend-members:")
+MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)modindex(>?`)")
+REMOVED_DIRECTIVE = re.compile(
+    r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?:mat:)?"
+    r"(?:decorator|decoratormethod|classmethod)(?:::|\})"
+)
+#: The roles of 0.x.
+KINDS = r"class|func|meth|attr|mod|obj|scpt|app|exc|data|const|enum"
+ROLE = re.compile(rf":(?P<mat>mat:)?(?P<kind>{KINDS}):`(?P<target>[^`]+)`")
+MD_ROLE = re.compile(rf"\{{(?P<mat>mat:)?(?P<kind>{KINDS})\}}`(?P<target>[^`]+)`")
+EXTENSIONS = (".m", ".mlapp")
+
+
+def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
+    """Return the path reference of the dotted ``parts`` below ``root/base``.
+
+    Each part is a file (``f`` for ``f.m`` or ``f.mlapp``), or a folder
+    (``f``, ``+f`` or ``@f``): the rest of the name after a file is a member
+    (``Cls.m.area``). A class folder ``@C`` with a ``C.m`` is that class: the
+    rest is its member, also one in a method file of the folder
+    (``@C/C.m.open``). A name that ends at another folder gives the folder
+    (``target/+pkg/``). ``None`` when a part is not found.
+    """
+    folder = root.joinpath(*base)
+    found = list(base)
+    for index, part in enumerate(parts):
+        rest = list(parts[index + 1 :])
+        for extension in EXTENSIONS:
+            if (folder / f"{part}{extension}").is_file():
+                return ".".join(["/".join([*found, f"{part}{extension}"]), *rest])
+        for name in (part, f"+{part}", f"@{part}"):
+            if (folder / name).is_dir():
+                folder, found = folder / name, [*found, name]
+                break
+        else:
+            return None
+        if name.startswith("@") and (folder / f"{name[1:]}.m").is_file():
+            # A method file of the class folder is a member of the class too.
+            return ".".join(["/".join([*found, f"{name[1:]}.m"]), *rest])
+    return "/".join(found) + "/" if found else "./"
+
+
+def walk_folder(root: Path, name: str) -> str | None:
+    """Return the path reference of the folder of the 0.x module ``name``.
+
+    ``.`` is the root, ``./``. ``None`` when it names no folder below ``root``.
+    """
+    if name in {".", ""}:
+        return "./"
+    folder, found = root, []
+    for part in name.split("."):
+        for candidate in (part, f"+{part}", f"@{part}"):
+            if (folder / candidate).is_dir():
+                folder, found = folder / candidate, [*found, candidate]
+                break
+        else:
+            return None
+    return "/".join(found) + "/"
+
+
+def resolve(root: Path, current: Sequence[str], name: str) -> str | None:
+    """Return the path reference of the 0.x ``name``, or ``None``.
+
+    It looks below the folder of the current module first, then below the root.
+    """
+    parts = name.removesuffix("()").split(".")
+    if current:
+        found = walk(root, current, parts)
+        if found is not None:
+            return found
+    return walk(root, [], parts)
+
+
+def folder_parts(reference: str) -> list[str]:
+    """Return the folder names of a folder reference: ``a/+p/`` gives ``a``, ``+p``."""
+    return [part for part in reference.rstrip("/").split("/") if part not in {"", "."}]
+
+
+def namespace_of(reference: str) -> str | None:
+    """Return the MATLAB name of a folder reference's namespace, or ``None``.
+
+    ``a/+p/+q/`` gives ``p.q``. ``None`` when it is no ``+`` folder, or is
+    below a class folder.
+    """
+    parts = folder_parts(reference)
+    if not parts or not parts[-1].startswith("+"):
+        return None
+    if any(part.startswith("@") for part in parts):
+        return None
+    names: list[str] = []
+    for part in reversed(parts):
+        if not part.startswith("+"):
+            break
+        names.append(part[1:])
+    return ".".join(reversed(names))
+
+
+class Page:
+    """The rewrite of one page: its notes and the current module's folder."""
+
+    def __init__(self, root: Path, where: str) -> None:
+        self.root = root
+        self.where = where
+        self.notes: list[str] = []
+        self.current: list[str] = []
+
+    def note(self, line: int, text: str) -> None:
+        """Note what the line ``line`` needs, located as ``page:line``."""
+        self.notes.append(f"{self.where}:{line}: {text}")
+
+    def rewrite(self, text: str) -> str:
+        """Return ``text`` rewritten; what needs a hand fix goes to the notes."""
+        out = []
+        for number, line in enumerate(text.splitlines(keepends=True), 1):
+            body = line.rstrip("\r\n")
+            end = line[len(body) :]
+            if REMOVED_OPTION.match(body):
+                self.note(number, "removed :special-members:")
+                continue
+            if REMOVED_DIRECTIVE.match(body):
+                self.note(number, f"check by hand (no such directive): {body.strip()}")
+            body = FRIEND_OPTION.sub(r"\1:access-list-members:", body)
+            body = MODINDEX.sub(r"\1mat-folderindex\2", body)
+            match = RST_DIRECTIVE.match(body) or MD_DIRECTIVE.match(body)
+            if match and match["kind"].endswith("module"):
+                body = self.module(match, number)
+            elif match:
+                body = self.directive(match, number)
+            body = self.roles(body, number)
+            out.append(body + end)
+        return "".join(out)
+
+    def module(self, match: re.Match[str], number: int) -> str:
+        """Return a module directive in its folder or namespace form.
+
+        Its folder becomes the current one.
+        """
+        kind, name, rest = match["kind"], match["name"], match["rest"]
+        # A 0.x module name starts at the root.
+        reference = walk_folder(self.root, name)
+        if reference is None:
+            self.note(number, f"check by hand (no such folder): {match[0].strip()}")
+            return match[0]
+        self.current = folder_parts(reference)
+        class_folder = bool(self.current) and self.current[-1].startswith("@")
+        namespace = namespace_of(reference)
+        if reference == "./" or class_folder or kind == "currentmodule":
+            new = "mat:currentfolder"
+            if kind == "automodule":
+                self.note(
+                    number,
+                    "check by hand (an automodule of a class folder or the root "
+                    "documents nothing now; document its class or its files): "
+                    + match[0].strip(),
+                )
+        elif namespace is not None:
+            new = "mat:autonamespace" if kind == "automodule" else "mat:namespace"
+            return _line(match, new, f"{namespace}{rest}")
+        else:
+            new = "mat:autofolder" if kind == "automodule" else "mat:folder"
+        target = "." if reference == "./" else reference
+        return _line(match, new, f"{target}{rest}")
+
+    def directive(self, match: re.Match[str], number: int) -> str:
+        """Return an auto directive, or ``exception``, in its 1.0 form.
+
+        Its 0.x name becomes a path reference; a name not found is noted and
+        kept.
+        """
+        kind, name, rest = match["kind"], match["name"], match["rest"]
+        if kind.endswith("exception"):
+            kind = kind.replace("exception", "class")
+            self.note(number, f"{match['kind']} is now {kind}")
+        if not kind.startswith("auto") or not name or "/" in name or name[0] == ".":
+            # A description written by hand, no name, or a path that 1.0 reads.
+            return _line(match, f"{match['mat'] or ''}{kind}", f"{name}{rest}")
+        reference = resolve(self.root, self.current, name)
+        if reference is not None and not reference.endswith("/"):
+            return _line(match, f"{match['mat'] or ''}{kind}", f"{reference}{rest}")
+        if reference is None and "." in name:
+            self.note(number, f"check by hand (not found below the root): {name}")
+        elif reference is None:
+            self.note(number, f"check by hand (kept as a MATLAB name): {name}")
+        else:
+            self.note(number, f"check by hand (a folder, not a file): {name}")
+        return _line(match, f"{match['mat'] or ''}{kind}", f"{name}{rest}")
+
+    def roles(self, body: str, number: int) -> str:
+        """Return the line ``body`` with the 0.x targets of its roles rewritten."""
+        body = ROLE.sub(lambda found: self.role(found, number, markdown=False), body)
+        return MD_ROLE.sub(lambda found: self.role(found, number, markdown=True), body)
+
+    def role(self, match: re.Match[str], number: int, *, markdown: bool) -> str:
+        """Return the role of ``match`` rewritten; what it cannot do is noted."""
+        prefix, kind, target = match["mat"] or "", match["kind"], match["target"]
+        if kind == "mod":
+            title, name = _split_target(target)
+            tilde = "~" if name.startswith("~") else ""
+            reference = walk_folder(self.root, name.lstrip("~"))
+            namespace = namespace_of(reference) if reference else None
+            if namespace is not None:
+                new = f"{title}{tilde}{namespace}{'>' if title else ''}"
+                return _role("mat:", "namespace", new, markdown)
+            if reference is not None:
+                new = f"{title}{reference}{'>' if title else ''}"
+                return _role("mat:", "folder", new, markdown)
+            self.note(number, f"check by hand (a module role): {match[0]}")
+            return match[0]
+        if kind == "exc":
+            kind = "class"
+            self.note(number, ":exc: is now :class:")
+        new = self.target(target)
+        return _role(prefix, kind, target if new is None else new, markdown)
+
+    def target(self, text: str) -> str | None:
+        """Return a role's text with its name as a path reference, or ``None``.
+
+        The text may be ``~x`` or ``title <x>``. ``None`` when it stays as it is.
+        """
+        title, name = _split_target(text)
+        tilde = "~" if name.startswith("~") else ""
+        name = name.lstrip("~")
+        if name.startswith(".") or "/" in name:
+            return None
+        reference = resolve(self.root, self.current, name)
+        if reference is None or reference == name:
+            return None
+        return f"{title}{tilde}{reference}{'>' if title else ''}"
+
+
+def _split_target(text: str) -> tuple[str, str]:
+    """Return ``(title <, name)`` of a role's text; ``("", text)`` untitled."""
+    match = re.fullmatch(r"(.*<)([^<>]+)>", text, flags=re.DOTALL)
+    return (match[1], match[2]) if match else ("", text)
+
+
+def _line(match: re.Match[str], directive: str, argument: str) -> str:
+    """Return the line of ``match`` in its markup, with a new directive and argument."""
+    lead = match["lead"]
+    if "fence" in match.groupdict() and match["fence"]:
+        return f"{lead}{match['fence']}{{{directive}}} {argument}".rstrip()
+    return f"{lead}.. {directive}:: {argument}".rstrip()
+
+
+def _role(prefix: str, kind: str, target: str, markdown: bool) -> str:
+    """Return the role ``kind`` with ``target``, in MyST's form with ``markdown``."""
+    if markdown:
+        return f"{{{prefix}{kind}}}`{target}`"
+    return f":{prefix}{kind}:`{target}`"
+
+
+def pages(paths: Iterable[Path]) -> Iterator[Path]:
+    """Yield each file of ``paths``, and the pages below each of its folders.
+
+    A page is a ``.rst`` or ``.md`` file outside ``_build``; they come sorted.
+    """
+    for path in paths:
+        if path.is_dir():
+            yield from sorted(
+                page
+                for page in path.rglob("*")
+                if page.suffix in {".rst", ".md"}
+                and page.is_file()
+                and "_build" not in page.relative_to(path).parts
+            )
+        else:
+            yield path
+
+
+def _say(text: str) -> None:
+    """Print ``text``; escape what the encoding of stdout cannot hold."""
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    sys.stdout.write(text.encode(encoding, "backslashreplace").decode(encoding))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Rewrite the pages, or print the diff, then list what to check by hand."""
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
+    parser.add_argument(
+        "--root", required=True, type=Path, help="the MATLAB project root"
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--write", action="store_true", help="change the pages (default: print a diff)"
+    )
+    mode.add_argument(
+        "--summary", action="store_true", help="no diff: only the pages and the notes"
+    )
+    parser.add_argument("paths", nargs="+", type=Path, metavar="PATH")
+    args = parser.parse_args(argv)
+    if not args.root.is_dir():
+        parser.error(f"--root {args.root.as_posix()} is no folder")
+    root = args.root.resolve()
+    notes: list[str] = []
+    changed: list[str] = []
+    for path in pages(args.paths):
+        where = path.as_posix()
+        try:
+            raw = path.read_bytes()
+        except OSError as error:
+            parser.error(f"cannot read {where} ({error.strerror or error})")
+        try:
+            text = raw.decode(
+                "utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-8"
+            )
+        except UnicodeDecodeError:
+            notes.append(f"{where}: check by hand (not UTF-8; left as it is)")
+            continue
+        page = Page(root, where)
+        new = page.rewrite(text)
+        notes.extend(page.notes)
+        if new == text:
+            continue
+        changed.append(where)
+        if args.write:
+            bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
+            path.write_bytes(bom + new.encode("utf-8"))
+        elif not args.summary:
+            # Without \r, so that a page with CRLF does not print double-spaced.
+            old_lines = text.replace("\r\n", "\n").splitlines(keepends=True)
+            new_lines = new.replace("\r\n", "\n").splitlines(keepends=True)
+            _say("".join(difflib.unified_diff(old_lines, new_lines, where, where)))
+    if args.summary:
+        _say("".join(f"{where}\n" for where in changed))
+    _say(f"\n{len(changed)} page(s) {'changed' if args.write else 'would change'}\n")
+    counted = Counter(
+        note.split(": ", 1)[1] for note in notes if ": check by" not in note
+    )
+    for text, count in sorted(counted.items()):
+        _say(f"{count:6}  {text}\n")
+    by_hand = [note for note in notes if ": check by" in note]
+    if by_hand:
+        _say("\nCheck by hand:\n" + "".join(f"{note}\n" for note in by_hand))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

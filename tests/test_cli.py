@@ -113,7 +113,7 @@ def test_skills_runs_without_the_file_types(monkeypatch, capsys):
     made = Mock()
     monkeypatch.setattr(cli, "file_types", made)
     assert cli.main(["skills", "list"]) == EXIT_OK
-    assert capsys.readouterr().out.startswith("setting-up-a-project\n")
+    assert capsys.readouterr().out.startswith("migrating-from-0x\n")
     made.assert_not_called()
 
 

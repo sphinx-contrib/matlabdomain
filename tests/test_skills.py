@@ -7,13 +7,16 @@ module of the package imports them.
 """
 
 import contextlib
+import importlib.util
 import io
 import os
 import runpy
 import shutil
 import subprocess
 import sys
+import zlib
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -108,7 +111,9 @@ def test_the_package_s_skills_are_its_folders_with_a_skill_md():
     assert list(command._skills(command._package_root())) == [
         path.name for path in SHIPPED
     ]
-    assert "setting-up-a-project" in command._skills(command._package_root())
+    assert {"migrating-from-0x", "setting-up-a-project"} <= set(
+        command._skills(command._package_root())
+    )
 
 
 # --- list ---------------------------------------------------------------------
@@ -140,7 +145,7 @@ def test_a_line_of_list_breaks_only_at_a_space(made_up, capsys):
 def test_list_of_the_shipped_skills_keeps_every_line_to_79_columns(capsys):
     assert run(["list"]) == EXIT_OK
     lines = capsys.readouterr().out.splitlines()
-    assert lines[0] == "setting-up-a-project"
+    assert lines[0] == "migrating-from-0x"
     assert all(len(line) <= command._WIDTH for line in lines)
     assert any("sphinxcontrib-matlabdomain" in line for line in lines)
     assert any("matlab-api-check" in line for line in lines)
@@ -610,4 +615,592 @@ def test_group_warnings_prints_no_colour_code(tmp_path, capsys, monkeypatch, col
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.setenv(colour, "1")
     assert group_warnings([str(tmp_path / "none.txt")]) == 2
+    assert "\x1b" not in capsys.readouterr().err
+
+
+# --- the scripts of migrating-from-0x -------------------------------------------
+
+MIGRATING = PACKAGE / "migrating-from-0x" / "scripts"
+
+
+def load_script(name: str) -> ModuleType:
+    """Load a script of ``migrating-from-0x`` as a module, as no package does."""
+    spec = importlib.util.spec_from_file_location(name, MIGRATING / f"{name}.py")
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_script(name: str, argv: list[str]) -> int:
+    """Run a script of ``migrating-from-0x`` as ``python <script>`` does."""
+    old = sys.argv
+    sys.argv = [str(MIGRATING / f"{name}.py"), *argv]
+    try:
+        runpy.run_path(str(MIGRATING / f"{name}.py"), run_name="__main__")
+    except SystemExit as stop:
+        code = stop.code
+        assert isinstance(code, int)
+        return code
+    finally:
+        sys.argv = old
+    raise AssertionError("the script did not exit")  # pragma: no cover
+
+
+REWRITE = load_script("rewrite_pages")
+INVENTORIES = load_script("compare_inventories")
+HELP_ABOVE = load_script("find_help_before_declaration")
+
+#: A 0.x project: a plain folder target/ with namespaces, a nested namespace,
+#: a class folder with a method file, and a namespace at the root.
+OLD_SOURCES = [
+    "target/f.m",
+    "target/app.mlapp",
+    "target/+pkg/g.m",
+    "target/+pkg/+sub/s.m",
+    "target/@Cls/Cls.m",
+    "target/@Cls/open.m",
+    "target/@Bare/helper.m",
+    "+top/t.m",
+]
+
+
+@pytest.fixture
+def old_root(tmp_path):
+    root = tmp_path / "code"
+    for reference in OLD_SOURCES:
+        (root / reference).parent.mkdir(parents=True, exist_ok=True)
+        (root / reference).write_text("function x\nend\n", encoding="utf-8")
+    return root
+
+
+def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
+    page = REWRITE.Page(root, "page.rst")
+    return page.rewrite(text), page.notes
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        # a + folder: its namespace, by MATLAB name
+        (".. automodule:: target.+pkg", ".. mat:autonamespace:: pkg"),
+        (".. mat:automodule:: target.pkg", ".. mat:autonamespace:: pkg"),
+        (".. module:: target.+pkg", ".. mat:namespace:: pkg"),
+        (".. automodule:: target.+pkg.+sub", ".. mat:autonamespace:: pkg.sub"),
+        (".. automodule:: +top", ".. mat:autonamespace:: top"),
+        (".. automodule:: target.+pkg\t:x", ".. mat:autonamespace:: pkg\t:x"),
+        ("```{automodule} target.+pkg", "```{mat:autonamespace} pkg"),
+        ("~~~~{mat:module} target.+pkg", "~~~~{mat:namespace} pkg"),
+        ("> > ```{automodule} target", "> > ```{mat:autofolder} target/"),
+        # another folder, a current module and a class folder: folder forms
+        (".. automodule:: target", ".. mat:autofolder:: target/"),
+        (".. module:: target", ".. mat:folder:: target/"),
+        (".. currentmodule:: target.+pkg", ".. mat:currentfolder:: target/+pkg/"),
+        (".. automodule:: target.@Cls", ".. mat:currentfolder:: target/@Cls/"),
+        (".. automodule:: target.Cls", ".. mat:currentfolder:: target/@Cls/"),
+        (".. automodule:: .", ".. mat:currentfolder:: ."),
+        ("   .. module:: target", "   .. mat:folder:: target/"),
+        # auto directives of one object: a path reference
+        (".. autofunction:: target.f", ".. autofunction:: target/f.m"),
+        (".. mat:autofunction:: target.f()", ".. mat:autofunction:: target/f.m"),
+        (".. autoapplication:: target.app", ".. autoapplication:: target/app.mlapp"),
+        (".. autoclass:: target.@Cls", ".. autoclass:: target/@Cls/Cls.m"),
+        (".. autoclass:: target.Cls", ".. autoclass:: target/@Cls/Cls.m"),
+        (".. automethod:: target.Cls.open", ".. automethod:: target/@Cls/Cls.m.open"),
+        (".. autoattribute:: target.f.x", ".. autoattribute:: target/f.m.x"),
+        (".. autoenum:: +top.t.Red", ".. autoenum:: +top/t.m.Red"),
+        (".. autodata:: target.+pkg.g", ".. autodata:: target/+pkg/g.m"),
+        (".. autoscript:: target.pkg.sub.s", ".. autoscript:: target/+pkg/+sub/s.m"),
+        ("```{autofunction} target.f", "```{autofunction} target/f.m"),
+        # an exception is a class
+        (".. autoexception:: target.f", ".. autoclass:: target/f.m"),
+        (".. mat:exception:: E", ".. mat:class:: E"),
+        ("```{mat:autoexception} target.f", "```{mat:autoclass} target/f.m"),
+        # what 1.0 has, as it is
+        (".. autoclass:: target/@Cls/Cls.m", ".. autoclass:: target/@Cls/Cls.m"),
+        (".. autofunction::", ".. autofunction::"),
+        (".. mat:function:: target.f", ".. mat:function:: target.f"),
+        # roles
+        (":mat:mod:`target.+pkg`", ":mat:namespace:`pkg`"),
+        (":mat:mod:`~target.+pkg.+sub`", ":mat:namespace:`~pkg.sub`"),
+        (":mod:`The package <target.+pkg>`", ":mat:namespace:`The package <pkg>`"),
+        ("{mat:mod}`target.+pkg`", "{mat:namespace}`pkg`"),
+        (":mod:`target`", ":mat:folder:`target/`"),
+        (":mod:`Code <target>`", ":mat:folder:`Code <target/>`"),
+        (":func:`target.f`", ":func:`target/f.m`"),
+        (":mat:func:`~target.f`", ":mat:func:`~target/f.m`"),
+        (":func:`the f <target.f>`", ":func:`the f <target/f.m>`"),
+        (":meth:`target.Cls.open`", ":meth:`target/@Cls/Cls.m.open`"),
+        (":scpt:`target.+pkg.+sub.s`", ":scpt:`target/+pkg/+sub/s.m`"),
+        (":app:`target.app`", ":app:`target/app.mlapp`"),
+        (":obj:`+top.t`", ":obj:`+top/t.m`"),
+        (":data:`target.f`", ":data:`target/f.m`"),
+        (":const:`target.f.c`", ":const:`target/f.m.c`"),
+        (":enum:`+top.t.Red`", ":enum:`+top/t.m.Red`"),
+        (":attr:`target.f.x`", ":attr:`target/f.m.x`"),
+        (":exc:`target.f`", ":class:`target/f.m`"),
+        (":mat:exc:`E`", ":mat:class:`E`"),
+        ("{mat:func}`target.f`", "{mat:func}`target/f.m`"),
+        ("{exc}`target.f`", "{class}`target/f.m`"),
+        # a role 1.0 reads as it is: a path, a relative name, no such name
+        (":func:`target/f.m`", ":func:`target/f.m`"),
+        (":meth:`.open`", ":meth:`.open`"),
+        (":class:`missing.Thing`", ":class:`missing.Thing`"),
+        (":func:`f`", ":func:`f`"),
+        (":func:`target`", ":func:`target/`"),
+        # the folder index and the options
+        (":ref:`modindex`", ":ref:`mat-folderindex`"),
+        (":ref:`Index <modindex>`", ":ref:`Index <mat-folderindex>`"),
+        ("   :friend-members: a", "   :access-list-members: a"),
+        (">  :friend-members:", ">  :access-list-members:"),
+        ("   :inherited-members: Base", "   :inherited-members: Base"),
+    ],
+)
+def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
+    for end in ("\n", "\r\n", ""):
+        text, _ = rewritten(old_root, f"{old}{end}")
+        assert text == f"{new}{end}"
+
+
+@pytest.mark.parametrize(
+    ("line", "note"),
+    [
+        (":special-members:", "removed :special-members:"),
+        (".. autoexception:: target.f", "autoexception is now autoclass"),
+        (".. mat:exception:: E", "exception is now class"),
+        (":exc:`target.f`", ":exc: is now :class:"),
+        (
+            ".. mat:classmethod:: m",
+            "check by hand (no such directive): .. mat:classmethod:: m",
+        ),
+        ("```{decorator} d", "check by hand (no such directive): ```{decorator} d"),
+        (
+            ".. decoratormethod:: d",
+            "check by hand (no such directive): .. decoratormethod:: d",
+        ),
+        (
+            ".. automodule:: target.@Cls",
+            "check by hand (an automodule of a class folder or the root documents "
+            "nothing now; document its class or its files): "
+            ".. automodule:: target.@Cls",
+        ),
+        (
+            ".. automodule:: .",
+            "check by hand (an automodule of a class folder or the root documents "
+            "nothing now; document its class or its files): .. automodule:: .",
+        ),
+        (".. module:: nowhere", "check by hand (no such folder): .. module:: nowhere"),
+        (
+            ".. automodule:: target.f",
+            "check by hand (no such folder): .. automodule:: target.f",
+        ),
+        (
+            ".. autofunction:: target.nowhere",
+            "check by hand (not found below the root): target.nowhere",
+        ),
+        (".. autofunction:: f", "check by hand (kept as a MATLAB name): f"),
+        (
+            ".. autoclass:: target.+pkg",
+            "check by hand (a folder, not a file): target.+pkg",
+        ),
+        (":mod:`nowhere`", "check by hand (a module role): :mod:`nowhere`"),
+        (":mod:`target.f`", "check by hand (a module role): :mod:`target.f`"),
+    ],
+)
+def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
+    old_root, line, note
+):
+    _, notes = rewritten(old_root, f"text\n{line}\n")
+    assert notes == [f"page.rst:2: {note}"]
+
+
+def test_rewrite_pages_drops_only_the_line_of_special_members(old_root):
+    text, _ = rewritten(
+        old_root,
+        ".. autoclass:: target.Cls\n   :members:\n   :special-members:\n"
+        "   :inherited-members: Base\n",
+    )
+    assert text == (
+        ".. autoclass:: target/@Cls/Cls.m\n   :members:\n   :inherited-members: Base\n"
+    )
+
+
+def test_rewrite_pages_looks_in_the_folder_of_the_module_above_first(old_root):
+    (old_root / "+top" / "f.m").write_text("function f\nend\n", encoding="utf-8")
+    text, notes = rewritten(
+        old_root,
+        ".. automodule:: target.+pkg\n   :members:\n\n"
+        ".. autofunction:: g\n\n.. autofunction:: +sub.s\n\nSee :func:`g`.\n\n"
+        ".. module:: +top\n\n.. autofunction:: f\n\n.. autofunction:: target.f\n",
+    )
+    assert text == (
+        ".. mat:autonamespace:: pkg\n   :members:\n\n"
+        ".. autofunction:: target/+pkg/g.m\n\n"
+        ".. autofunction:: target/+pkg/+sub/s.m\n\n"
+        "See :func:`target/+pkg/g.m`.\n\n"
+        ".. mat:namespace:: top\n\n.. autofunction:: +top/f.m\n\n"
+        ".. autofunction:: target/f.m\n"
+    )
+    assert notes == []
+
+
+def test_rewrite_pages_keeps_the_module_above_after_a_folder_it_does_not_find(
+    old_root,
+):
+    text, _ = rewritten(
+        old_root, ".. module:: target.+pkg\n.. module:: nowhere\n.. autofunction:: g\n"
+    )
+    assert text.endswith(".. autofunction:: target/+pkg/g.m\n")
+
+
+@pytest.mark.parametrize(
+    ("reference", "namespace"),
+    [
+        ("target/+pkg/+sub/", "pkg.sub"),
+        ("+top/", "top"),
+        ("target/", None),
+        ("./", None),
+        ("target/@Cls/+p/", None),
+        ("+a/plain/+b/", "b"),
+    ],
+)
+def test_rewrite_pages_names_the_namespace_of_a_folder(reference, namespace):
+    assert REWRITE.namespace_of(reference) == namespace
+
+
+@pytest.fixture
+def old_docs(tmp_path, old_root):
+    docs = tmp_path / "docs"
+    (docs / "_build" / "html").mkdir(parents=True)
+    (docs / "sub").mkdir()
+    (docs / "index.rst").write_bytes(
+        b"\xef\xbb\xbf.. automodule:: target\r\n   :special-members:\r\n"
+    )
+    (docs / "sub" / "page.md").write_text(":mod:`target.+pkg`\n", encoding="utf-8")
+    (docs / "same.rst").write_text("Nothing to do.\n", encoding="utf-8")
+    (docs / "latin.rst").write_bytes(b".. module:: target\n\xe9\n")
+    (docs / "notes.txt").write_text(":mod:`target`\n", encoding="utf-8")
+    (docs / "_build" / "html" / "old.rst").write_text(
+        ":mod:`target`\n", encoding="utf-8"
+    )
+    return docs
+
+
+def test_rewrite_pages_prints_a_diff_and_changes_nothing(
+    old_docs, old_root, capsys, monkeypatch
+):
+    monkeypatch.chdir(old_docs.parent)
+    before = files(old_docs)
+    assert run_script("rewrite_pages", ["--root", "code", "docs"]) == 0
+    assert files(old_docs) == before
+    out = capsys.readouterr().out
+    assert "--- docs/index.rst\n+++ docs/index.rst\n" in out
+    assert (
+        "-.. automodule:: target\n-   :special-members:\n+.. mat:autofolder:: target/\n"
+    ) in out
+    assert "\r" not in out
+    assert "--- docs/sub/page.md" in out
+    assert "same.rst" not in out
+    assert "old.rst" not in out
+    assert "notes.txt" not in out
+    assert "\n2 page(s) would change\n     1  removed :special-members:\n" in out
+    assert out.endswith(
+        "\nCheck by hand:\ndocs/latin.rst: check by hand (not UTF-8; left as it is)\n"
+    )
+
+
+def test_rewrite_pages_writes_the_pages_with_their_bom_and_line_ends(
+    old_docs, old_root, capsys, monkeypatch
+):
+    monkeypatch.chdir(old_docs.parent)
+    argv = ["--root", "code", "--write", "docs", "docs/same.rst"]
+    assert run_script("rewrite_pages", argv) == 0
+    assert (old_docs / "index.rst").read_bytes() == (
+        b"\xef\xbb\xbf.. mat:autofolder:: target/\r\n"
+    )
+    assert (old_docs / "sub" / "page.md").read_text(encoding="utf-8") == (
+        ":mat:namespace:`pkg`\n"
+    )
+    assert (old_docs / "latin.rst").read_bytes() == b".. module:: target\n\xe9\n"
+    out = capsys.readouterr().out
+    assert out.startswith("\n2 page(s) changed\n")
+
+
+def test_rewrite_pages_summary_lists_the_pages_without_a_diff(
+    old_docs, old_root, capsys, monkeypatch
+):
+    monkeypatch.chdir(old_docs.parent)
+    assert run_script("rewrite_pages", ["--root", "code", "--summary", "docs"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("docs/index.rst\ndocs/sub/page.md\n\n2 page(s) would change")
+
+
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        (["--root", "none", "docs"], "--root none is no folder"),
+        (["--root", "code", "missing.rst"], "cannot read missing.rst"),
+        (["--root", "code", "--write", "--summary", "docs"], "not allowed with"),
+        (["docs"], "the following arguments are required: --root"),
+    ],
+)
+def test_rewrite_pages_of_a_bad_command_line_is_a_usage_error(
+    old_docs, old_root, capsys, monkeypatch, argv, message
+):
+    monkeypatch.chdir(old_docs.parent)
+    assert run_script("rewrite_pages", argv) == 2
+    err = capsys.readouterr().err
+    assert message in err
+    assert "Traceback" not in err
+
+
+def test_rewrite_pages_escapes_what_stdout_cannot_hold(old_root, monkeypatch):
+    page = old_root.parent / "資料.rst"
+    page.write_text(":mod:`target`\n", encoding="utf-8")
+    stream = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", stream)
+    assert REWRITE.main(["--root", str(old_root), str(page)]) == 0
+    stream.flush()
+    assert b"\\u8cc7\\u6599.rst" in stream.buffer.getvalue()  # type: ignore[attr-defined]
+
+
+def make_inventory(path: Path, lines: list[str]) -> Path:
+    """Write an ``objects.inv`` of version 2 with the item ``lines``."""
+    header = (
+        b"# Sphinx inventory version 2\n# Project: p\n# Version: \n"
+        b"# The remainder of this file is compressed using zlib.\n"
+    )
+    body = "".join(f"{line}\n" for line in lines).encode("utf-8")
+    path.write_bytes(header + zlib.compress(body))
+    return path
+
+
+OLD_INVENTORY = [
+    "target mat:module 0 index.html#module-target -",
+    "target.+pkg mat:module 0 index.html#module-target.+pkg -",
+    "target.@Cls mat:module 0 index.html#module-target.@Cls -",
+    ". mat:module 0 index.html#module-. -",
+    "nowhere mat:module 0 index.html#module-nowhere -",
+    "target.f mat:function 1 index.html#$ -",
+    "target.Cls mat:class 1 index.html#$ -",
+    "target.Cls.open mat:method 1 index.html#$ -",
+    "target.+pkg.g mat:exception 1 index.html#$ -",
+    "target.gone mat:function 1 index.html#$ -",
+    "mat-modindex std:label -1 mat-modindex.html MATLAB Module Index",
+    "index std:doc -1 index.html Home",
+]
+NEW_INVENTORY = [
+    "target/ mat:folder 0 mat/ref/target/index.html -",
+    "target/+pkg/ mat:folder 0 mat/ref/target/%2Bpkg/index.html pkg",
+    "./ mat:folder 0 mat/ref/index.html -",
+    "+pkg mat:namespace 0 mat/ref/%2Bpkg.html pkg",
+    "target/f.m mat:function 1 mat/ref/target/f.m.html f",
+    "target/@Cls/Cls.m mat:class 1 mat/ref/target/%40Cls/Cls.m.html Cls",
+    "target/@Cls/Cls.m.open mat:method 1 mat/ref/x.html Cls.open",
+    "target/+pkg/g.m mat:function 1 mat/ref/x.html pkg.g",
+    "mat-folderindex std:label -1 mat-folderindex.html MATLAB Folder Index",
+    "index std:doc -1 index.html Home",
+]
+
+
+def test_compare_inventories_counts_the_objects_of_one(tmp_path, capsys):
+    # A line that is no item is skipped.
+    new = make_inventory(tmp_path / "new.inv", [*NEW_INVENTORY, "no-item"])
+    assert run_script("compare_inventories", [str(new)]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"{'mat:class':20} {1:6}",
+        f"{'mat:folder':20} {3:6}",
+        f"{'mat:function':20} {2:6}",
+        f"{'mat:method':20} {1:6}",
+        f"{'mat:namespace':20} {1:6}",
+        f"{'std:doc':20} {1:6}",
+        f"{'std:label':20} {1:6}",
+    ]
+
+
+def test_compare_inventories_maps_the_0x_names_through_the_root(
+    tmp_path, old_root, capsys
+):
+    old = make_inventory(tmp_path / "old.inv", OLD_INVENTORY)
+    new = make_inventory(tmp_path / "new.inv", NEW_INVENTORY)
+    argv = [str(old), str(new), "--root", str(old_root)]
+    assert run_script("compare_inventories", argv) == 0
+    out = capsys.readouterr().out
+    rows = {line.split()[0]: line.split()[1:] for line in out.splitlines()[1:8]}
+    assert rows["mat:class"] == ["2", "1", "1", "0"]
+    assert rows["mat:folder"] == ["4", "3", "1", "0"]
+    assert rows["mat:function"] == ["2", "2", "1", "1"]
+    assert rows["mat:method"] == ["1", "1", "0", "0"]
+    assert rows["std:label"] == ["1", "1", "0", "0"]
+    assert "\nkind changed, mat:class -> mat:function: 1\n" in out
+    assert "\nmat:folder, old only:\n  nowhere\n" in out
+    assert "\nmat:function, old only:\n  target.gone\n" in out
+    assert out.endswith(
+        "\n0.x names not found below the root (2):\n"
+        "  mat:function target.gone\n  mat:module nowhere\n"
+    )
+
+
+def test_compare_inventories_compares_two_builds_as_they_are(tmp_path, capsys):
+    old = make_inventory(
+        tmp_path / "a.inv", [f"f{n}.m mat:function 1 x -" for n in range(4)]
+    )
+    new = make_inventory(tmp_path / "b.inv", ["f0.m mat:script 1 x -"])
+    assert run_script("compare_inventories", [str(old), str(new), "--show", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "\nkind changed, mat:function -> mat:script: 1\n" in out
+    assert "\nmat:function, old only:\n  f0.m\n  f1.m\n  (and 2 more)\n" in out
+    assert "not found below the root" not in out
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        (b"", "is no Sphinx inventory"),
+        (b"# Sphinx inventory version 1\n# P\n# V\nx y\n", "is no Sphinx inventory"),
+        (
+            b"# Sphinx inventory version 2\n# P\n# V\n# zlib\nnot zlib",
+            "is damaged",
+        ),
+        (
+            b"# Sphinx inventory version 2\n# P\n# V\n# zlib\n"
+            + zlib.compress(b"\xff"),
+            "is damaged",
+        ),
+    ],
+)
+def test_compare_inventories_of_no_inventory_is_a_usage_error(
+    tmp_path, capsys, content, message
+):
+    (tmp_path / "bad.inv").write_bytes(content)
+    assert run_script("compare_inventories", [str(tmp_path / "bad.inv")]) == 2
+    err = capsys.readouterr().err
+    assert message in err
+    assert "Traceback" not in err
+
+
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        (["a.inv", "a.inv", "a.inv"], "give one inventory, or two to compare"),
+        (["a.inv", "a.inv", "--root", "none"], "--root none is no folder"),
+        (["none.inv"], "cannot read none.inv"),
+    ],
+)
+def test_compare_inventories_of_a_bad_command_line_is_a_usage_error(
+    tmp_path, capsys, monkeypatch, argv, message
+):
+    monkeypatch.chdir(tmp_path)
+    make_inventory(tmp_path / "a.inv", [])
+    assert run_script("compare_inventories", argv) == 2
+    err = capsys.readouterr().err
+    assert message in err
+    assert "Traceback" not in err
+
+
+def test_compare_inventories_escapes_what_stdout_cannot_hold(tmp_path, monkeypatch):
+    new = make_inventory(tmp_path / "new.inv", ["資料.m mat:function 1 x -"])
+    stream = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", stream)
+    assert INVENTORIES.main([str(new), str(new), "--root", str(tmp_path)]) == 0
+    stream.flush()
+    assert b"\\u8cc7\\u6599.m" in stream.buffer.getvalue()  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    ("content", "first"),
+    [
+        pytest.param(
+            b"% (c) Me\nfunction f\n% F does.\nend\n", "% (c) Me", id="header"
+        ),
+        pytest.param(b"\n  %#ok<x>\n\n  classdef C\nend\n", "%#ok<x>", id="classdef"),
+        pytest.param(b"%% Title\n%% More\nfunction f\n", "%% Title", id="section"),
+        pytest.param(b"\xef\xbb\xbf% Bom\nfunction f\n", "% Bom", id="bom"),
+        pytest.param(b"% caf\xe9\nfunction f\n", "% café", id="latin-1"),
+        pytest.param(
+            b"% " + b"x" * 200 + b"\nfunction f\n", "% " + "x" * 98, id="long"
+        ),
+        pytest.param(b"function f\n% F does.\nend\n", None, id="help-below"),
+        pytest.param(b"% A script.\nx = 1;\n", None, id="script"),
+        pytest.param(b"% Only comments.\n", None, id="only-comments"),
+        pytest.param(b"", None, id="empty"),
+        pytest.param(b"% functions = 1\nfunctions = 1;\n", None, id="not-a-word"),
+    ],
+)
+def test_find_help_before_declaration_reads_the_first_lines(tmp_path, content, first):
+    (tmp_path / "f.m").write_bytes(content)
+    found = HELP_ABOVE.help_above(tmp_path / "f.m")
+    assert found == first if first is None else found[: HELP_ABOVE.SHOWN] == first
+
+
+def test_find_help_before_declaration_lists_the_files_and_counts_them(
+    tmp_path, capsys, monkeypatch
+):
+    root = tmp_path / "code"
+    for name in ("a.m", "tests/t.m", "sub/b.m", "sub/c.m"):
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text("% Header.\nfunction x\n", encoding="utf-8")
+    (root / "sub" / "c.m").write_text("function c\n% C.\n", encoding="utf-8")
+    (root / "folder.m").mkdir()
+    monkeypatch.chdir(tmp_path)
+    argv = ["code", "--exclude", "tests/*", "--exclude", "none"]
+    assert run_script("find_help_before_declaration", argv) == 0
+    assert capsys.readouterr().out == (
+        "a.m: % Header.\nsub/b.m: % Header.\n\n2 file(s)\n"
+    )
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a mode that forbids reading")
+def test_find_help_before_declaration_counts_a_file_it_cannot_read(tmp_path, capsys):
+    (tmp_path / "f.m").write_text("% H.\nfunction f\n", encoding="utf-8")
+    (tmp_path / "f.m").chmod(0)
+    try:
+        if os.access(tmp_path / "f.m", os.R_OK):  # pragma: no cover - as root
+            pytest.skip("this user reads every file")
+        assert HELP_ABOVE.main([str(tmp_path)]) == 0
+    finally:
+        (tmp_path / "f.m").chmod(0o644)
+    out = capsys.readouterr().out
+    assert out.startswith("f.m: cannot be read (")
+    assert out.endswith("\n0 file(s); 1 not read\n")
+
+
+def test_find_help_before_declaration_of_no_folder_is_a_usage_error(tmp_path, capsys):
+    argv = [(tmp_path / "none").as_posix()]
+    assert run_script("find_help_before_declaration", argv) == 2
+    err = capsys.readouterr().err
+    assert "none is no folder" in err
+    assert "Traceback" not in err
+
+
+def test_find_help_before_declaration_escapes_what_stdout_cannot_hold(
+    tmp_path, monkeypatch
+):
+    (tmp_path / "資料.m").write_text("% H.\nfunction f\n", encoding="utf-8")
+    stream = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", stream)
+    assert HELP_ABOVE.main([str(tmp_path)]) == 0
+    stream.flush()
+    assert b"\\u8cc7\\u6599.m: % H." in stream.buffer.getvalue()  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    "name", ["rewrite_pages", "compare_inventories", "find_help_before_declaration"]
+)
+def test_a_script_of_migrating_from_0x_loaded_as_a_module_runs_nothing(name, capsys):
+    runpy.run_path(str(MIGRATING / f"{name}.py"), run_name=name)
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize(
+    "name", ["rewrite_pages", "compare_inventories", "find_help_before_declaration"]
+)
+@pytest.mark.parametrize("colour", ["PYTHON_COLORS", "FORCE_COLOR"])
+def test_a_script_of_migrating_from_0x_prints_no_colour_code(
+    capsys, monkeypatch, name, colour
+):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv(colour, "1")
+    assert run_script(name, ["--bad"]) == 2
     assert "\x1b" not in capsys.readouterr().err
