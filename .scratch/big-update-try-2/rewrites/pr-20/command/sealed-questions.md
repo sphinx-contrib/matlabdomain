@@ -28,7 +28,7 @@ Source: sphinxcontrib/matlab/skills/command.py, imports and `_install`; sphinxco
 
 Key points:
 
-- (a) nothing in the module or in `pyproject.toml`: the package-data glob `"sphinxcontrib.matlab.skills" = ["*/**/*"]` puts every file of a skill folder in the wheel (with `include-package-data = false`), and `tests/test_wheel.py` checks that skill files, nested folders included, are in the wheel
+- (a) nothing in the module or in `pyproject.toml`: the package-data glob `"sphinxcontrib.matlab.skills" = ["*/**/*"]` puts every file of a skill folder in the wheel whose name and folders do not start with `.` (with `include-package-data = false`), and `tests/test_wheel.py` checks that skill files, nested folders included, are in the wheel
 - (b) the script is measured for coverage as a file of its folder (`source` includes `sphinxcontrib/matlab/skills`), and the combined report fails under 100% line and branch coverage, so it needs tests; those load it from its file with `runpy.run_path`, as an agent runs it, never by import
 - (c) it must not import the package (`test_no_script_imports_the_package`), `SKILL.md` must name it by the path `setting-up-a-project/scripts/check_links.py` (`test_a_skill_names_only_scripts_of_its_own_folder`), and a script of the same name in another skill must be the same bytes (`test_scripts_of_one_name_are_the_same_file_in_every_skill`)
 

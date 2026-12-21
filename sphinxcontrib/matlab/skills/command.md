@@ -115,7 +115,7 @@ The five scripts are 715 lines (99 + 145 + 66 + 99 + 306). A skill's scripts imp
 
 **The skill folders**
 
-- `list` and `install` find the skills through `importlib.resources`, so they work from an installed wheel. The wheel test checks that every `SKILL.md` and every script is in the wheel, and that this spec is not.
+- `list` and `install` find the skills through `importlib.resources`, so they work from an installed wheel. The wheel test checks that every `SKILL.md` and every script is in the wheel, and that this spec is not. The package data takes a skill folder by the glob `*/**/*`, which matches no name that starts with `.`: a hidden file or folder of a skill is not in the wheel, so a skill has none.
 - Nothing in the package imports or runs a script of a skill, and no script imports the package.
 - Each skill works alone: its `SKILL.md` names only scripts of its own folder. So `group_warnings.py` is in both skills, and a test keeps the two files identical (module-map notes, flag F13).
 - In every `SKILL.md`, the front matter's `name` is the folder's name, and `description` is one line of 1 to 1024 characters, without `: `, which YAML would read as a mapping. A test checks it; agent tools load a skill only when the two names agree.
