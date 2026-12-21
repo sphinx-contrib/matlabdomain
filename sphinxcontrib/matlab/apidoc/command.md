@@ -169,7 +169,7 @@ Open (CHF-66): the namespace and the folder template get a toctree of the child 
 
 ### What a run prints
 
-On stdout, unless `--quiet`. `<output>` is the absolute output folder. Every path is printed with `/` on every system.
+On stdout, unless `--quiet`. `<output>` is the absolute output folder. Every path is printed with `/` on every system. A character that the encoding of stdout does not hold (a redirected stdout of Windows) is printed as a backslash escape, as on stderr.
 
 | Line                                                                                                                            | When                                        |
 | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |

@@ -447,6 +447,16 @@ def _settings(
     return warnings, settings, options, output_dir, templatedir
 
 
+def _say(line: str) -> None:
+    """Print a line on stdout; escape what its encoding cannot hold.
+
+    A redirected stdout of Windows has the code page of the system, which holds
+    not every name of a folder or file.
+    """
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    print(line.encode(encoding, "backslashreplace").decode(encoding))
+
+
 def _print_changes(result: Result, output_dir: Path, dry_run: bool) -> None:
     verbs = (
         ("Would create file", "Would update file", "Would rename", "Would remove file")
@@ -456,7 +466,7 @@ def _print_changes(result: Result, output_dir: Path, dry_run: bool) -> None:
     changes = (result.created, result.updated, result.renamed, result.removed)
     for verb, paths in zip(verbs, changes, strict=True):
         for path in paths:
-            print(f"{verb} {output_dir.as_posix()}/{path}.")
+            _say(f"{verb} {output_dir.as_posix()}/{path}.")
 
 
 def _summary(
@@ -549,7 +559,7 @@ def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") 
     if not args.quiet:
         _print_changes(result, output_dir, dry_run)
         count = early.count + counter.count
-        print(_summary(args, result, len(index.files), count, elapsed))
+        _say(_summary(args, result, len(index.files), count, elapsed))
     if args.check and result.changed:
         message = f"{prog}: the pages in {output_dir.as_posix()} are out of date."
         print(message, file=sys.stderr)
