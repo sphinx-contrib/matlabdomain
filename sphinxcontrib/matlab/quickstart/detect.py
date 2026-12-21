@@ -240,7 +240,7 @@ def _uv(root: Path, pyproject: dict[str, Any] | None) -> str:
     if os.path.isfile(root / "uv.lock"):
         return "uv.lock"
     tool = (pyproject or {}).get("tool")
-    if isinstance(tool, dict) and "uv" in tool:
+    if isinstance(tool, dict) and isinstance(tool.get("uv"), dict):
         return "[tool.uv]"
     return ""
 

@@ -82,7 +82,7 @@ def matlab_version(text: object) -> MatlabVersion: ...
 
 So `version` is always a `MatlabVersion` that `MatlabVersion.parse` accepts.
 
-**`uv` and `pyproject`.** `uv` says why the project is a uv project: `uv.lock` when that file is there, whatever it holds; else `[tool.uv]` when `pyproject.toml` has that table; else `""`. `pyproject` is true when `root/pyproject.toml` exists and is valid TOML.
+**`uv` and `pyproject`.** `uv` says why the project is a uv project: `uv.lock` when that file is there, whatever it holds; else `[tool.uv]` when `pyproject.toml` has that table (a `tool.uv` that is no table, such as `uv = false`, does not count); else `""`. `pyproject` is true when `root/pyproject.toml` exists and is valid TOML.
 
 **`submodules`** are the `path` value of each section of `root/.gitmodules`, in file order, as written: the `conf.py` that `quickstart.write` writes reads them again at each build. The file is read as git reads it, as far as `configparser` can: as UTF-8 with other bytes replaced, without interpolation, so a `%` stays; a key is found in any letter case; `;` and `#` start a comment; and no section holds defaults for the others, so `[DEFAULT]` is a section like any other. A file that `configparser` refuses, such as one with a section twice, gives `()`.
 

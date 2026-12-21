@@ -241,6 +241,9 @@ DEEP = "x = " + "[" * 1200 + "]" * 1200 + "\n"
         pytest.param({"pyproject.toml": "[tool.ruff]\n"}, "", True, id="no-uv"),
         pytest.param({"pyproject.toml": "tool = 1\n"}, "", True, id="tool-no-table"),
         pytest.param({"pyproject.toml": "[tool.uv]\n"}, "[tool.uv]", True, id="tool"),
+        pytest.param(
+            {"pyproject.toml": "[tool]\nuv = false\n"}, "", True, id="tool-uv-no-table"
+        ),
         pytest.param({"uv.lock": ""}, "uv.lock", False, id="lock"),
         pytest.param(
             {"uv.lock": "", "pyproject.toml": "[tool.uv]\n"},
