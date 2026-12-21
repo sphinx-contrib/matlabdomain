@@ -71,6 +71,8 @@ def needs_case_rename(folder: Path, monkeypatch) -> None:
     """Let two names that differ by case be one file, as CH-APIDOC-10 does.
 
     Where the system folds case they are one already; elsewhere the test says so.
+    A test renames by case with ``owned_files._rename_case``, in two steps: a
+    Linux folder that folds case takes a direct rename by case as done.
     """
     probe = folder / "case-probe"
     probe.touch()
@@ -741,8 +743,8 @@ def test_a_folder_that_differs_by_case_is_renamed(tmp_path, capsys, monkeypatch)
     docs = project(tmp_path, CONF + 'matlab_apidoc_group = "folder"\n')
     run(capsys, "-c", "docs", "-q")
     shown = (docs / "api").as_posix()
-    (docs / "api" / "+pk").rename(docs / "api" / "+PK")
-    (docs / "api" / "+PK" / "index.rst").rename(docs / "api" / "+PK" / "INDEX.rst")
+    owned_files._rename_case(docs / "api", "+pk", "+PK")
+    owned_files._rename_case(docs / "api" / "+PK", "index.rst", "INDEX.rst")
     code, out, err = run(capsys, "-c", "docs")
     assert (code, err) == (EXIT_OK, "")
     assert f"Renaming {shown}/+pk.\nRenaming {shown}/+pk/index.rst." in out
@@ -756,7 +758,7 @@ def test_a_dry_run_says_what_it_would_rename_and_renames_nothing(
     needs_case_rename(tmp_path, monkeypatch)
     docs = project(tmp_path)
     run(capsys, "-c", "docs", "-q")
-    (docs / "api" / "pk.rst").rename(docs / "api" / "PK.rst")
+    owned_files._rename_case(docs / "api", "pk.rst", "PK.rst")
     code, out, err = run(capsys, "-c", "docs", "-k")
     assert (code, err) == (
         EXIT_PROBLEMS,

@@ -269,15 +269,31 @@ def step(**changes: object) -> dict:
 def test_pull_step_by_label():
     findings = step(labels=[loop.FINDINGS], reviews=ROUND_1, threads=[thread(FINDING)])
     assert findings["do"] == "answer"
-    assert findings["round"] == 1
+    assert (findings["round"], findings["pass"]) == (1, "contract")
     assert findings["threads"] == ["https://example.test/T1"]
     all_answered = step(labels=[loop.FINDINGS], threads=[answered("T1")])
     assert all_answered["do"] == "request"
+    assert (all_answered["round"], all_answered["pass"]) == (0, "")
     clean = step(labels=[loop.CLEAN], reviews=ROUND_1)
     assert (clean["do"], clean["round"]) == ("close", 1)
     assert step(labels=[loop.MAINTAINER])["wait"] == "maintainer, to decide"
     assert step()["wait"] == "author, building"
     assert step(draft=False)["wait"] == "maintainer, to merge"
+
+
+@pytest.mark.parametrize(
+    ("reviews", "threads", "found"),
+    [
+        ([], [], ""),
+        (ROUND_1[:1], [], "user"),
+        (ROUND_1, [], "contract"),
+        (ROUND_1[1:], [], "contract"),
+        (ROUND_1, [thread(FINDING, "Fixed.", check(2, "still open"))], "follow-up"),
+        ([*ROUND_1, (summary("follow-up", 2), "bbb2222")], [], "follow-up"),
+    ],
+)
+def test_last_pass_names_the_pass_of_the_last_round(reviews, threads, found):
+    assert pull(reviews=reviews, threads=threads).last_pass() == found
 
 
 def test_pull_step_reports_a_round_that_did_not_start():
@@ -334,29 +350,32 @@ def test_tickets_are_read_from_the_file_names():
 def test_a_claimed_step_is_not_offered_again_until_the_claim_is_old():
     steps = [
         {"pr": 381, "wait": "reviewer"},
-        {"pr": 382, "do": "answer", "round": 2},
+        {"pr": 382, "do": "answer", "round": 2, "pass": "follow-up"},
         {"do": "start", "ticket": 3},
         {"pr": 383, "do": "merge-base", "head": "bbb2222"},
     ]
     now = time.time()
-    assert loop.claim_key(steps[1]) == "answer:382:2"
+    assert loop.claim_key(steps[1]) == "answer:382:2:follow-up"
     assert loop.claim_key(steps[2]) == "start:3"
     assert loop.claim_key(steps[3]) == "merge-base:383:bbb2222"
     assert loop.unclaimed(steps, {}, now) == steps[1:]
     claims = {
-        "answer:382:2": now - 3600,
+        "answer:382:2:follow-up": now - 3600,
         "start:3": now - 7 * 3600,
         "merge-base:383:bbb2222": now - 3600,
     }
     assert loop.unclaimed(steps, claims, now) == []
     # A head that was brought up to date and fell behind again is a new step.
     claims = {
-        "answer:382:2": now - 7 * 3600,
-        "answer:382:1": now,
+        "answer:382:2:follow-up": now - 7 * 3600,
+        "answer:382:1:user": now,
         "merge-base:383:aaa1111": now,
     }
     assert loop.unclaimed(steps, claims, now) == steps[1:]
     assert loop.unclaimed(steps[3:], {"merge-base:383:bbb2222": now - 3 * 3600}, now)
+    # The contract pass of round 1 comes after the user pass was answered.
+    contract = [{"pr": 384, "do": "answer", "round": 1, "pass": "contract"}]
+    assert loop.unclaimed(contract, {"answer:384:1:user": now}, now) == contract
 
 
 def test_claims_older_than_the_longest_claim_are_dropped():
