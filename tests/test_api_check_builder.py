@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+import sphinx
 from sphinx.application import Sphinx
 from sphinx.errors import ConfigError, SphinxWarning
 from sphinx.util.docutils import docutils_namespace, patch_docutils
@@ -80,9 +81,18 @@ def run(
     builder_name: str = BUILDER,
     parallel: int = 0,
     fresh: bool = False,
+    stop: bool = False,
 ) -> tuple[Sphinx, str, str]:
-    """Build ``source`` into ``out``; return the application, status and warnings."""
+    """Build ``source`` into ``out``; return the application, status and warnings.
+
+    With ``stop`` the build stops at its first warning: ``-W`` without
+    ``--keep-going`` on Sphinx 8.0, ``--exception-on-warning`` from 8.1 on.
+    """
     status, warning = io.StringIO(), io.StringIO()
+    stopping: dict[str, Any] = {}
+    if stop:
+        old = tuple(map(int, sphinx.version_info[:2])) < (8, 1)
+        stopping = {"warningiserror" if old else "exception_on_warning": True}
     with patch_docutils(source), docutils_namespace():
         app = Sphinx(
             source,
@@ -95,6 +105,7 @@ def run(
             warning=warning,
             freshenv=fresh,
             parallel=parallel,
+            **stopping,
         )
         app.build()
     clean = re.compile(r"\x1b\[[0-9;]*m")
@@ -445,20 +456,28 @@ def test_the_epilog_has_the_whole_path_on_another_drive(tmp_path, monkeypatch):
     )
 
 
-def test_the_reports_are_written_before_a_finding_can_stop_the_build(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    ("index", "first", "written"),
+    [
+        pytest.param(INDEX, "has no description", True, id="a-finding"),
+        pytest.param(
+            INDEX + "\n.. no-such-directive::\n",
+            "no-such-directive",
+            False,
+            id="a-warning-of-a-page",
+        ),
+    ],
+)
+def test_a_build_that_stops_at_its_first_warning_has_the_reports_after_a_finding(
+    tmp_path, index, first, written
 ):
-    def stop(*_args, **_kwargs):
-        # As Sphinx 8.0 does at the first warning under -W.
-        raise SphinxWarning("stopped")
-
-    monkeypatch.setattr(builder.reporting, "warn", stop)
+    """As Sphinx 8.0 does under ``-W``: a page's warning comes before the check."""
     code = {**CODE, "hidden.m": "function hidden()\nend\n"}
-    source = project(tmp_path, code)
-    with pytest.raises(SphinxWarning, match="stopped"):
-        run(source, tmp_path / "out")
+    source = project(tmp_path, code, {"index": index})
+    with pytest.raises(SphinxWarning, match=first):
+        run(source, tmp_path / "out", stop=True)
     for name in (rules.REPORT_TXT, rules.REPORT_JSON):
-        assert (tmp_path / "out" / name).is_file()
+        assert (tmp_path / "out" / name).is_file() == written
 
 
 def test_set_status_changes_only_a_failed_check_that_ended_without_an_exception():

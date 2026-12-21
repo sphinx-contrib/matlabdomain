@@ -20,7 +20,7 @@ Key points:
 
 - (a) the status is 1, set by Sphinx's `-W` rule, not by the builder: the report has not failed, so `set_status` leaves the status alone
 - (b) the two reports are the same as without `-W` and are written before anything is logged, so they are in the output folder
-- (c) on Sphinx 8.0 without `--keep-going`, `-W` stops at the first warning with status 2; the reports are already written by then
+- (c) on Sphinx 8.0 without `--keep-going`, `-W` stops at the first warning with status 2; when that is a finding the reports are already written by then, and when it is a warning of a page no report is written
 
 Source: builder.py, `finish`, `_write`, `_log`, `set_status`; tests/characterization/test_ch_apicheck.py, `test_ch_apicheck_05_exit_status`; docs/user-guide/api-check.rst, "The exit status".
 
