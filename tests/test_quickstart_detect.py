@@ -1018,7 +1018,8 @@ def test_path_suggestions(tmp_path, folders, hooks, suggestions):
 # matlab.toml that names a folder and a start-up file. Its project path is
 # spelt as the index spells it: as the folder lists it, where the system
 # finds a name under another case (`folds`), and in NFC. So only code that
-# MATLAB does not find on the path is suggested: sub, and a hook.
+# MATLAB does not find on the path is suggested: sub, and a hook. A name
+# that no system can list (a null) stays as written, and raises nothing.
 NFD = "cafe\u0301"
 WRITTEN_PATHS = [
     pytest.param(
@@ -1052,6 +1053,14 @@ WRITTEN_PATHS = [
         ({"gone/x"}, ("gone.m",)),
         ("src",),
         id="not-there",
+    ),
+    pytest.param(
+        "src",
+        ("bad\\u0000/nested", "src/bad\\u0000/up.m"),
+        True,
+        ({"bad\0/nested"}, ("src/bad\0/up.m",)),
+        ("src",),
+        id="a-null-in-a-name",
     ),
 ]
 

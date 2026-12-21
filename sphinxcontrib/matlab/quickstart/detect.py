@@ -334,7 +334,8 @@ def _same_file(first: Path, second: Path) -> bool:
     """Return whether two paths are one existing file."""
     try:
         return os.path.samefile(first, second)
-    except OSError:
+    except (OSError, ValueError):
+        # Not there, or a name no system takes (a null).
         return False
 
 
@@ -343,14 +344,16 @@ def _as_indexed(root: Path, path: str) -> str:
 
     Each part is spelt as its folder lists it, when the system finds it
     under another spelling (a system that folds case), and the whole is in
-    NFC. A part that is not there, or not listed, stays as written.
+    NFC. A part that is not there, or not listed, stays as written; so does
+    one below a name that no system takes (a null).
     """
     folder = root
     parts: list[str] = []
     for part in path.split("/") if path else ():
         try:
             names = os.listdir(folder)
-        except OSError:
+        except (OSError, ValueError):
+            # Not there, or a name no system takes (a null) on the way.
             names = []
         if part not in names:
             part = next(
