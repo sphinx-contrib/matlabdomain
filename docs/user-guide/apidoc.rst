@@ -156,8 +156,9 @@ stdout, with the absolute path, written with ``/`` on every system:
 ``Creating file``, ``Updating file``, ``Renaming`` and ``Removing file``, and
 ``Would create file`` and the three others with ``-n`` and ``-k``. A last line
 counts the pages, the files it indexed, the warnings and the time. A page that
-is kept without its marker line adds ``, 1 kept (-f overwrites)`` to it, and a
-folder or file renamed ``, 1 renamed``. ``--dry-run`` and ``--check`` start
+is kept without its marker line adds ``, 1 kept (-f overwrites)`` to it, a page
+that is kept because it is behind a link ``, 1 kept (a link)``, and a folder or
+file renamed ``, 1 renamed``. ``--dry-run`` and ``--check`` start
 that line with ``Dry run:`` and ``Check:``.
 
 Warnings go to stderr, as in a build, with the file and the line when they

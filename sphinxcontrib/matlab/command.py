@@ -8,6 +8,7 @@ messages and decides which exit code a result gets.
 """
 
 import argparse
+import copy
 import logging
 import sys
 from collections.abc import Collection, Iterator, Sequence
@@ -191,9 +192,14 @@ class _Printer(logging.Handler):
         location = getattr(record, "location", None)
         where = f"{location}: " if location else ""
         level = "WARNING" if record.levelno == logging.WARNING else "ERROR"
-        tag = ".".join(part for part in (kind, subtype) if part)
-        tag = f" [{tag}]" if tag else ""
-        print(f"{where}{level}: {record.getMessage()}{tag}", file=sys.stderr)
+        tag = (
+            f" [{kind}.{subtype}]" if kind and subtype else f" [{kind}]" if kind else ""
+        )
+        # Sphinx puts the tag on the first line, before a traceback.
+        shown = copy.copy(record)
+        shown.msg = f"{record.getMessage()}{tag}"
+        shown.args = None
+        print(f"{where}{level}: {logging.Formatter().format(shown)}", file=sys.stderr)
         self.counter.count += 1
 
 

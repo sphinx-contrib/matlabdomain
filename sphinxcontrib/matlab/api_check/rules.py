@@ -307,7 +307,11 @@ def _section(section: str, given: object) -> tuple[tuple[str, ...], str | None]:
     for label in given:
         written.setdefault(" ".join(label.lower().split()), " ".join(label.split()))
     builtin = written.pop(BUILTIN_LABELS, None) is not None
-    custom = tuple(" ".join(map(re.escape, label.split())) for label in sorted(written))
+    # The pattern is of the label as written: the lower case of "İ" is two code
+    # points, which match no "İ".
+    custom = tuple(
+        " ".join(map(re.escape, label.split())) for _, label in sorted(written.items())
+    )
     if builtin:
         return _BUILTIN[section] + custom, _HEADINGS[section]
     first = next(iter(written.values()), None)
@@ -776,6 +780,8 @@ def check_file(
     settings: Settings,
     ignored: Callable[[str], bool],
     owner: ClassObject | None = None,
+    *,
+    unreadable: bool,
 ) -> Outcome:
     """Check a parsed file.
 
@@ -794,12 +800,16 @@ def check_file(
     owner : ClassObject, optional
         For a method file of a class folder, the object of the class file. A
         file that no method of it has is checked as the function it is.
+    unreadable : bool
+        Whether the file could not be read when it was parsed.
 
     Returns
     -------
     Outcome
         The findings and counts of the file.
     """
+    if unreadable:
+        return _left_out(UNREADABLE)
     if any(w.subtype == "parse_error" and w.path == target.path for w in warnings):
         return _left_out(NOT_PARSED)
     found = _Collector(settings)

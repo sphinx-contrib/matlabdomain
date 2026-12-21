@@ -291,12 +291,14 @@ def check_file(
     settings: Settings,
     ignored: Callable[[str], bool],
     owner: ClassObject | None = None,
+    *,
+    unreadable: bool,
 ) -> Outcome: ...
 ```
 
-Checks a parsed file. `object` and `warnings` are those of `objects.ObjectStore.get(target.reference)`. `owner` is given for a method file of a **class folder** (the record's `method_of`): it is the object of that class file.
+Checks a parsed file. `object`, `warnings` and `unreadable` are those of `objects.ObjectStore.get(target.reference)`. `owner` is given for a method file of a **class folder** (the record's `method_of`): it is the object of that class file.
 
-A warning of the subtype `parse_error` whose `path` is `target.path` gives one `NOT_PARSED`, and nothing else. Otherwise:
+`unreadable` true gives one `UNREADABLE`, and nothing else: the file could be read when it was indexed, but not when it was parsed (CHF-44). Else a warning of the subtype `parse_error` whose `path` is `target.path` gives one `NOT_PARSED`, and nothing else. Otherwise:
 
 | The file            | Rules                                                            | Line                             |
 | ------------------- | ---------------------------------------------------------------- | -------------------------------- |

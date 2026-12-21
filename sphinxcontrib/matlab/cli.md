@@ -14,7 +14,7 @@ This PR ships `apidoc` alone. `quickstart` and `skills` arrive with later PRs, e
 
 Layer 17, beside `extension`. Neither imports the other.
 
-- Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `filetype`; also the standard library (`argparse`, `sys`, `collections.abc`). In PR 14 it imports `file_type_list`, `apidoc.command`, `command` and `filetype`; each other command adds its import with its PR.
+- Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `filetype`; also the standard library (`argparse`, `sys`, `collections.abc`, `pathlib`). In PR 14 it imports `file_type_list`, `apidoc.command`, `command` and `filetype`; each other command adds its import with its PR.
 - It imports no page code; the contract "The commands import no page code" checks it. So `scmd` loads no domain and no documenter.
 - Called by: the console scripts `scmd` and `sphinxcontrib-matlabdomain`, both `sphinxcontrib.matlab.cli:main`, and `python -m sphinxcontrib.matlab.cli`.
 - It calls `command.add_version_flag` and `command.fail`. The version line comes from `command.add_version_flag`, so `cli` does not import `package_version`. From `filetype` it takes `FileTypeError`.
@@ -45,7 +45,7 @@ That is the usage line of 1.0. Until `quickstart` and `skills` arrive, only `api
 - The command name is required and is one of the commands in the table (in this PR, `apidoc`); no abbreviation of it or of an option is taken.
 - `rest` is everything after the command name, unchanged. `cli` reads no option of a command: `scmd apidoc -h` and `scmd apidoc -V` are answered by the command.
 - `prog` is the program's name, a space and the command name: `scmd apidoc`. The command uses it in its usage and error lines.
-- The program's name is `scmd`. It is `sphinxcontrib-matlabdomain` when `argv` is `None` and the process was started under that name.
+- The program's name is `scmd`. It is `sphinxcontrib-matlabdomain` when `argv` is `None` and the process was started under that name: the file name of `sys.argv[0]` without its suffix, not a folder of its path.
 - `file_types` is `file_type_list.file_types()`, called once, and only for a command that takes it.
 - `-V` and `--version` come from `command.add_version_flag`: `scmd <version>`.
 
@@ -54,6 +54,7 @@ How `cli` cuts the command line: argparse's `REMAINDER` cannot hold an option as
 ## Invariants
 
 - `cli` returns the command's exit code unchanged and prints nothing of its own but argparse's usage, help and error lines, the version line, and the error line of a `FileTypeError`.
+- The usage, help and error texts of `scmd` hold no colour code: the colour that argparse has from Python 3.14 on is switched off.
 - `scmd skills` runs without the file types being made.
 - A test that wants other file types calls a command's `main` with its own `FileTypes`; `cli` has no way to change the list.
 - The module holds no command's option and no file type's name, keeps no state, and nothing here is recursive.

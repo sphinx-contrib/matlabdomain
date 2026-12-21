@@ -49,7 +49,7 @@ Source: (a), (b) `cli.py` `main` (`allow_abbrev=False`, `required=True`), `tests
 Key points:
 
 - (a) The name is `scmd` by default.
-- (b) It is `sphinxcontrib-matlabdomain` only when `argv` is `None` (the process's own arguments are used) and `sys.argv[0]` contains that name, for example `/home/x/bin/sphinxcontrib-matlabdomain` or a Windows `.exe` path.
+- (b) It is `sphinxcontrib-matlabdomain` only when `argv` is `None` (the process's own arguments are used) and the file name of `sys.argv[0]` without its suffix is that name, for example `/home/x/bin/sphinxcontrib-matlabdomain` or a Windows `.exe` path; a folder of the path with that name does not count.
 - (c) When `argv` is given to `main`, the name is always `scmd`; the command gets `prog` as `<name> <command>`.
 
 Source: `cli.py` `main`, `_PROGRAM`, `_ALIAS`; `pyproject.toml` `[project.scripts]`; `tests/test_cli.py::test_the_name_is_scmd_unless_it_was_started_as_the_long_name` and `test_the_name_is_scmd_when_the_arguments_are_given`.
@@ -58,7 +58,7 @@ Source: `cli.py` `main`, `_PROGRAM`, `_ALIAS`; `pyproject.toml` `[project.script
 
 Key points:
 
-- (a) It returns the command's exit code unchanged, and prints nothing of its own apart from argparse's usage, help and error lines and the version line. `-h`, `-V` and a usage error raise `SystemExit`; run as a program (`python -m sphinxcontrib.matlab.cli`) the module exits with what `main` returns.
+- (a) It returns the command's exit code unchanged, and prints nothing of its own apart from argparse's usage, help and error lines, the version line and the error line of a `FileTypeError`. `-h`, `-V` and a usage error raise `SystemExit`; run as a program (`python -m sphinxcontrib.matlab.cli`) the module exits with what `main` returns.
 - (b) It imports no page code (no domain, no documenter): the import-linter contract "The commands import no page code" lists `cli` as a source module. It sits in the top layer beside `extension`, and neither imports the other.
 - (c) It keeps no state and holds no command's options or file type's name.
 

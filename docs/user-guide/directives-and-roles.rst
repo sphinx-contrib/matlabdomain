@@ -309,7 +309,9 @@ inventory has one: when that project was built with
 :confval:`matlab_stable_urls` on.
 
 The inventories of 0.x projects name their objects by MATLAB name, and
-roles find those names. ``:any:`` is left to intersphinx, which looks the
+roles find those names. A 0.x ``module`` stands for a folder or a namespace,
+and the inventory does not say which: ``:mat:obj:`` finds it, and
+``:mat:folder:`` and ``:mat:namespace:`` do not. ``:any:`` is left to intersphinx, which looks the
 text up as written: in a 1.0 inventory it finds a path reference, such as
 ``util/scale.m``. Under ``-n`` a role that no inventory answers gives
 Sphinx's warning. An ``:external:`` role that finds nothing gives the

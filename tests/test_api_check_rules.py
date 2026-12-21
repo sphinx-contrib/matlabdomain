@@ -70,7 +70,8 @@ def function(inputs=(), outputs=(), help_text="Do it.\nExample:", line=1):
 
 def check(obj, settings=None, **kwargs):
     of = target(object_type=obj.object_type, **kwargs)
-    return rules.check_file(of, obj, (), settings or rules.settings(config()), never)
+    settings = settings or rules.settings(config())
+    return rules.check_file(of, obj, (), settings, never, unreadable=False)
 
 
 def found(outcome):
@@ -172,6 +173,7 @@ def test_description_and_example(help_text, expected):
             {"inputs": ["<built-in>", "Args"]}, "Inputs:", "Inputs:", True, id="both"
         ),
         pytest.param({"inputs": ["In (x)"]}, "In (x):", "In (x):", True, id="plain"),
+        pytest.param({"inputs": ["İnputs"]}, "İnputs:", "İnputs:", True, id="dotted-i"),
         pytest.param({"inputs": []}, "Inputs:", None, False, id="none"),
     ],
 )
@@ -333,11 +335,16 @@ def test_a_parse_error_of_the_file_only():
     obj = function()
     settings = rules.settings(config())
     own = ProjectWarning("parse_error", "m", ROOT / "f.m")
-    assert rules.check_file(target(), obj, (own,), settings, never) == rules.Outcome(
-        not_checked=(("not_parsed", 1),)
-    )
+    assert rules.check_file(
+        target(), obj, (own,), settings, never, unreadable=False
+    ) == rules.Outcome(not_checked=(("not_parsed", 1),))
+    assert rules.check_file(
+        target(), obj, (own,), settings, never, unreadable=True
+    ) == rules.Outcome(not_checked=(("unreadable", 1),))
     other = ProjectWarning("parse_error", "m", ROOT / "g.m")
-    outcome = rules.check_file(target(), obj, (other,), settings, never)
+    outcome = rules.check_file(
+        target(), obj, (other,), settings, never, unreadable=False
+    )
     assert outcome.checked == (("function", 1),)
 
 
@@ -381,7 +388,9 @@ def klass(*members, attributes=()):
 
 def check_class(obj, ignored=never, **kwargs):
     of = target("C.m", model.CLASS, **kwargs)
-    return rules.check_file(of, obj, (), rules.settings(config()), ignored)
+    return rules.check_file(
+        of, obj, (), rules.settings(config()), ignored, unreadable=False
+    )
 
 
 @pytest.mark.parametrize(
@@ -476,7 +485,9 @@ def test_a_method_file(attributes, class_attributes, checked):
         attributes=class_attributes,
     )
     settings = rules.settings(config())
-    outcome = rules.check_file(of, function(), (), settings, never, owner)
+    outcome = rules.check_file(
+        of, function(), (), settings, never, owner, unreadable=False
+    )
     assert outcome.checked == checked
     assert {(str(f.reference), f.matlab_name, f.path, f.line) for f in
             outcome.findings} == (
@@ -489,7 +500,9 @@ def test_a_method_file_that_no_member_has_is_a_function():
     of = target("@Box/open.m", matlab_name=None)
     settings = rules.settings(config())
     owner = klass(method("open"))
-    outcome = rules.check_file(of, function(help_text=""), (), settings, never, owner)
+    outcome = rules.check_file(
+        of, function(help_text=""), (), settings, never, owner, unreadable=False
+    )
     assert outcome.checked == (("function", 1),)
     assert [f.rule for f in outcome.findings] == ["description", "example"]
 
@@ -720,16 +733,20 @@ def test_a_selection(entries, ignore, head):
         pytest.param({"description": "warning"}, False, False, False, id="warning"),
         pytest.param({"description": "ignore"}, True, False, True, id="unmatched"),
         pytest.param({"description": "ignore"}, True, True, False, id="ignored"),
+        pytest.param({"description": "ignore"}, False, False, True, id="unreadable"),
     ],
 )
-def test_the_exit_rule(severities, unmatched, ignore, failed):
+def test_the_exit_rule(request, severities, unmatched, ignore, failed):
     settings = rules.settings(config(severities))
     outcome = check(function(help_text="\nExample:"), settings)
     selection = None
     if unmatched:
         entry = rules.Unmatched("x", rules.Why.NO_MATCH)
         selection = rules.Selection(("x",), (entry,), ignore)
-    assert make_report([outcome], selection, severities).failed is failed
+    outcomes = [outcome]
+    if request.node.callspec.id == "unreadable":
+        outcomes.append(rules.UNREADABLE_FOLDER)
+    assert make_report(outcomes, selection, severities).failed is failed
 
 
 @pytest.mark.parametrize(

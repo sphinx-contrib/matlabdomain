@@ -113,7 +113,9 @@ class _Loader(jinja2.FileSystemLoader):
 def _environment(templatedir: Path | None) -> jinja2.Environment:
     """Return the environment: the project's templates first, then the defaults."""
     folders = [TEMPLATES] if templatedir is None else [templatedir, TEMPLATES]
-    environment = jinja2.Environment(loader=_Loader(folders))
+    environment = jinja2.Environment(
+        loader=_Loader(folders), undefined=jinja2.StrictUndefined
+    )
     environment.filters["e"] = environment.filters["escape"] = _escape
     environment.filters["heading"] = _heading
     return environment
@@ -207,6 +209,28 @@ def _stale_pages(output_dir: Path) -> list[Path]:
         )
         found.extend(Path(folder, f) for f in sorted(files) if f.endswith(".rst"))
     return found
+
+
+def _as_renamed(
+    files: Sequence[Path], output_dir: Path, renamed: Sequence[str]
+) -> tuple[Path, ...]:
+    """Return the files as a run finds them after the planned renames.
+
+    A dry run renames nothing, so it spells each renamed folder or file as it
+    will be, and gives the files the order of a walk over those names.
+    """
+    found: list[list[str]] = []
+    for file in files:
+        parts = list(file.relative_to(output_dir).parts)
+        for path in renamed:
+            new = path.split("/")
+            head = parts[: len(new)]
+            if [p.casefold() for p in head] == [p.casefold() for p in new]:
+                parts[: len(new)] = new
+        found.append(parts)
+    # The files of a folder come before those of its subfolders.
+    found.sort(key=lambda parts: (parts[:-1], parts[-1]))
+    return tuple(output_dir.joinpath(*parts) for parts in found)
 
 
 def _behind_link(output_dir: Path, file: str) -> bool:
@@ -336,6 +360,8 @@ def generate(  # noqa: PLR0913 - the interface of the spec
             root=output_dir,
             dry_run=dry_run,
         )
+        if dry_run:
+            removed = _as_renamed(removed, output_dir, cases.renamed)
     return Result(
         tuple(texts),
         tuple(outcomes[Outcome.CREATED]),
@@ -366,6 +392,7 @@ def _parser(prog: str) -> argparse.ArgumentParser:
             "values, matlab_version and the other matlab_apidoc_* values."
         ),
     )
+    parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
     add_version_flag(parser)
     parser.add_argument(
         "-c",
@@ -445,6 +472,16 @@ def _settings(
     return warnings, settings, options, output_dir, templatedir
 
 
+def _say(line: str) -> None:
+    """Print a line on stdout; escape what its encoding cannot hold.
+
+    A redirected stdout of Windows has the code page of the system, which holds
+    not every name of a folder or file.
+    """
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    print(line.encode(encoding, "backslashreplace").decode(encoding))
+
+
 def _print_changes(result: Result, output_dir: Path, dry_run: bool) -> None:
     verbs = (
         ("Would create file", "Would update file", "Would rename", "Would remove file")
@@ -454,13 +491,21 @@ def _print_changes(result: Result, output_dir: Path, dry_run: bool) -> None:
     changes = (result.created, result.updated, result.renamed, result.removed)
     for verb, paths in zip(verbs, changes, strict=True):
         for path in paths:
-            print(f"{verb} {output_dir.as_posix()}/{path}.")
+            _say(f"{verb} {output_dir.as_posix()}/{path}.")
 
 
 def _summary(
-    args: argparse.Namespace, result: Result, files: int, warnings: int, seconds: float
+    args: argparse.Namespace,
+    result: Result,
+    output_dir: Path,
+    files: int,
+    warnings: int,
+    seconds: float,
 ) -> str:
-    kept = f", {len(result.kept)} kept (-f overwrites)" if result.kept else ""
+    linked = sum(_behind_link(output_dir, file) for file in result.kept)
+    unmarked = len(result.kept) - linked
+    kept = f", {unmarked} kept (-f overwrites)" if unmarked else ""
+    kept += f", {linked} kept (a link)" if linked else ""
     renamed = f", {len(result.renamed)} renamed" if result.renamed else ""
     mode = "Check: " if args.check else "Dry run: " if args.dry_run else ""
     return (
@@ -536,7 +581,8 @@ def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") 
                 dry_run=dry_run,
             )
     except _TemplateFailed as error:
-        return fail(prog, _template_error(error, templatedir))
+        message = _template_error(error, templatedir)
+        return fail(prog, " ".join(message.splitlines()))
     except OSError as error:
         path = Path(error.filename) if error.filename else output_dir
         return fail(
@@ -546,7 +592,7 @@ def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") 
     if not args.quiet:
         _print_changes(result, output_dir, dry_run)
         count = early.count + counter.count
-        print(_summary(args, result, len(index.files), count, elapsed))
+        _say(_summary(args, result, output_dir, len(index.files), count, elapsed))
     if args.check and result.changed:
         message = f"{prog}: the pages in {output_dir.as_posix()} are out of date."
         print(message, file=sys.stderr)

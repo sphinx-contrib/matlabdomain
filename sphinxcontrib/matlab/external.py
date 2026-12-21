@@ -265,7 +265,7 @@ def _namespace_folder(
     """Step 5: the one public folder of a namespace that has no namespace object.
 
     The name is the text as `resolution.resolve` cleans it: unquoted, without
-    a final ``()``, in NFC.
+    a final ``()``, in NFC. Folders with one address count once, as in step 6.
     """
     if accepts is not None and NAMESPACE not in accepts:
         return []
@@ -276,7 +276,10 @@ def _namespace_folder(
         for entry in inventory.table.named(name)
         if entry.is_folder and not entry.private
     ]
-    return folders if len(folders) == 1 else []
+    unique: dict[str, _Candidate] = {}
+    for folder in folders:
+        unique.setdefault(folder.item.uri, folder)
+    return list(unique.values()) if len(unique) == 1 else []
 
 
 def _several(

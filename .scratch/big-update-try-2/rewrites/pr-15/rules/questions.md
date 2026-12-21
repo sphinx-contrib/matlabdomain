@@ -30,7 +30,7 @@ Key points:
 
 - (a) members that are not public (private, protected, access list or hidden)
 - (b) enumeration members
-- (c) abstract methods are not checked; a method in its own file of the class folder is left out here and is checked and counted through its own file
+- (c) with the class file, abstract methods are left out, and so is a method in its own file of the class folder; that method is checked and counted through its own file if it is public and the class is not hidden, and a file that joins no class is checked as the function it is
 
 Source: rules.py, `_members`, `_method_file`; tests/test_api_check_rules.py, `test_which_members_are_checked`, `test_the_members_of_a_class`.
 

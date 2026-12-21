@@ -28,3 +28,14 @@
 - **Questions:** approved by a fresh agent in the third round; three rounds changed Q2, Q3, Q4 and Q6.
 - **Words:** 4503 → 4744 before the fix of Q4.
 - **Departures:** no outline stop and no stop at the end, as `spec-rewrite.md` says. The page was not looked at rendered on GitHub.
+
+## Graded again after round 1 of the agent review
+
+One key point changed: Q3 (c) now says when a method file of a class folder is checked as a method and when as a function, not only that abstract methods are not checked. `questions.sha256` is that of the questions as frozen, not of the file now. The saved answers to Q3, old and new, were graded again, blind (Sonnet). All six state (a) and (b) and not all of (c). The other questions keep their grades, and the sealed questions were not graded again.
+
+| Open questions    | Old  | New  |
+| ----------------- | ---- | ---- |
+| Mean grade (of 6) | 2.83 | 3.50 |
+| Key points stated | 62%  | 70%  |
+
+The difference in mean grade, 0.67 of 6, is now just over a tenth of the maximum: by the rule of the skill the new page is **better** on the open questions. It is not better on the sealed ones (1.67 → 1.17 of 3), so the page may be fitted to its questions.

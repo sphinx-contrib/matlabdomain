@@ -7,6 +7,7 @@ project: docutils and argparse then meet paths that are relative to it, as on
 a user's machine. Printed paths are compared with ``/`` on every system.
 """
 
+import io
 import os
 import re
 import subprocess
@@ -396,10 +397,22 @@ def test_the_filters_give_what_sphinx_gives(text, level):
             id="undefined",
         ),
         pytest.param(
+            {"root.rst.jinja": "a\n{{ absent }}"},
+            r"matlab_apidoc_templatedir '{t}': "
+            r"{t}/root.rst.jinja:2: 'absent' is undefined",
+            id="undefined-name-alone",
+        ),
+        pytest.param(
             {"root.rst.jinja": "{{ 1 / 0 }}"},
             r"matlab_apidoc_templatedir '{t}': "
             r"{t}/root.rst.jinja:1: ZeroDivisionError: ",
             id="runtime-error",
+        ),
+        pytest.param(
+            {"root.rst.jinja": '{{ "abc".encode("no-codec\\nnext\\r\\nlast") }}'},
+            r"matlab_apidoc_templatedir '{t}': {t}/root.rst.jinja:1: "
+            r"LookupError: unknown encoding: no-codec next last\n",
+            id="message-over-lines",
         ),
         pytest.param(
             {"root.rst.jinja": b"\xff\xfe not utf-8"},
@@ -470,6 +483,24 @@ def test_a_failing_default_template_is_named_as_the_packages_not_by_the_setting(
 def test_a_template_error_that_knows_no_file_is_the_message_alone():
     error = command._TemplateFailed("x went wrong")
     assert command._template_error(error, None) == "x went wrong"
+
+
+@pytest.mark.parametrize("encoding", ["cp1252", "ascii", "utf-8"])
+def test_a_path_that_stdout_cannot_encode_is_printed_with_escapes(
+    tmp_path, monkeypatch, encoding
+):
+    conf = CONF.replace('"api"', '"api-\u8cc7"')
+    docs = project(tmp_path, conf)
+    stream = io.TextIOWrapper(io.BytesIO(), encoding=encoding)
+    # Undone here: at teardown it would give back the stream that capsys closed.
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stdout", stream)
+        assert main(["-c", "docs"], file_types()) == EXIT_OK
+    stream.flush()
+    printed = stream.buffer.getvalue().decode(encoding)
+    name = "api-\u8cc7" if encoding == "utf-8" else "api-\\u8cc7"
+    assert f"Creating file {docs.as_posix()}/{name}/index.rst." in printed
+    assert "4 pages: 4 created" in printed
 
 
 # --- Writing -----------------------------------------------------------------
@@ -687,7 +718,8 @@ def test_a_link_below_the_output_folder_is_not_followed_out_of_it(
         "the output folder; it is kept, since a run writes only below the output "
         "folder. [mat.apidoc]\n"
     ) in err
-    assert " kept (-f overwrites)" in out
+    assert f", {2 if what == 'folder' else 1} kept (a link)" in out
+    assert "(-f overwrites)" not in out
     assert [p.name for p in outside.iterdir()] == ["index.rst"]
     assert (outside / "index.rst").read_text(encoding="utf-8") == kept
 
@@ -734,6 +766,24 @@ def test_a_dry_run_says_what_it_would_rename_and_renames_nothing(
     assert out.splitlines()[-1].startswith("Check: 4 pages:")
     assert ", 1 renamed," in out
     assert "PK.rst" in os.listdir(docs / "api")
+
+
+def test_a_dry_run_names_old_pages_below_a_renamed_folder_as_the_run_does(
+    tmp_path, monkeypatch
+):
+    mark = f"{API_PAGE_MARKER.text}\n"
+    files = {"docs/api/+PK/gone.rst": mark, "docs/api/+Q/gone.rst": mark}
+    docs = project(tmp_path, files=files)
+    api = docs / "api"
+    needs_case_rename(api, monkeypatch)
+    index = build(
+        ProjectSettings(root=tmp_path / "code", source_folder=docs), file_types()
+    )
+    options = ApidocOptions(group="folder")
+    dry = generate(index, file_types(), options, api, dry_run=True)
+    real = generate(index, file_types(), options, api)
+    assert dry == real
+    assert dry.removed == ("+Q/gone.rst", "+pk/gone.rst")
 
 
 def test_a_page_that_differs_by_case_and_has_no_marker_is_kept(

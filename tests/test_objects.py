@@ -331,7 +331,10 @@ def test_a_failed_parse_gives_the_object_without_content_and_one_warning(
     warning = ProjectWarning(
         "parse_error", f"{file} {problem}; {WITHOUT_CONTENT}", project.root / file
     )
-    assert project.get(file) == Loaded(object_type.empty(), (warning,), (ref(file),))
+    unreadable = problem.startswith("cannot be read")
+    assert project.get(file) == Loaded(
+        object_type.empty(), (warning,), (ref(file),), unreadable
+    )
 
 
 NO_FILES = [
@@ -741,6 +744,13 @@ def test_a_class_whose_parse_failed_gets_its_method_files_too(project):
     for member in loaded.object.members:
         assert isinstance(member, Method)
         assert (member.object_type, member.attributes) == (METHOD, Attributes())
+
+
+def test_a_class_file_that_is_gone_at_the_parse_is_unreadable(project):
+    (project.root / "@Box" / "Box.m").unlink()
+    loaded = project.get("@Box/Box.m")
+    assert loaded.unreadable
+    assert texts(loaded.files) == BOX_FILES
 
 
 def test_a_method_file_whose_parse_failed_is_a_method_without_content(project):

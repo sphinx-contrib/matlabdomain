@@ -189,6 +189,7 @@ def _check_file(
         settings,
         ignore.matches,
         owner,
+        unreadable=loaded.unreadable,
     )
     return outcome, loaded.warnings
 

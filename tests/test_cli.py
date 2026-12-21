@@ -108,6 +108,16 @@ def test_the_version_is_the_programs(given, capsys, flag):
     assert given == []
 
 
+@pytest.mark.parametrize("argv", [["-h"], ["apidoc", "-h"]])
+def test_no_help_text_holds_a_colour_code(capsys, monkeypatch, argv):
+    # Python 3.14 colours argparse's texts when the environment asks for it.
+    monkeypatch.setenv("PYTHON_COLORS", "1")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    with pytest.raises(SystemExit):
+        cli.main(argv)
+    assert "\x1b" not in capsys.readouterr().out
+
+
 def test_the_version_of_a_command_is_answered_by_the_command(given):
     assert cli.main(["apidoc", "-V"]) == 7
     assert given[0][0] == ["-V"]
@@ -130,6 +140,8 @@ def test_the_help_lists_the_commands(given, capsys, monkeypatch):
         ("/home/x/bin/scmd", "scmd"),
         ("/home/x/bin/sphinxcontrib-matlabdomain", "sphinxcontrib-matlabdomain"),
         ("C:\\x\\sphinxcontrib-matlabdomain.exe", "sphinxcontrib-matlabdomain"),
+        ("C:\\sphinxcontrib-matlabdomain\\Scripts\\scmd.exe", "scmd"),
+        ("/home/x/sphinxcontrib-matlabdomain/.venv/bin/scmd", "scmd"),
     ],
 )
 def test_the_name_is_scmd_unless_it_was_started_as_the_long_name(
