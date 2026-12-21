@@ -24,8 +24,11 @@ and the options of another domain's directive, are left alone. Names of
 directives, roles, options and domains are read in any case, a directive
 may start a list item, and have more than one space after its ``..`` or one
 before its ``::``, as for docutils; a tab before the ``::`` goes to the
-next 8 columns, as there. A name on the line after a directive's
-``::`` is its argument, also of ``default-domain``, as for docutils. A name
+next 8 columns, as there; in an ``eval-rst`` fence of Markdown, the
+columns start where MyST starts the fence's body, after its block quotes,
+list item and indent, and a line with a tab among those is listed. A name
+on the line after a directive's ``::`` is its argument, also of
+``default-domain``, as for docutils. A name
 that is already a path reference from ROOT (``demo.mlapp``) is found there
 first, as 1.0 finds it, also after a module directive. A code block
 (``code-block``, a paragraph that ends in ``::``, a Markdown code fence) is
@@ -235,8 +238,9 @@ class Page:
     ``owner`` is the domain of the directive whose options follow: ``mat``,
     ``other``, or ``None`` after a blank line. ``literal`` is the indent of
     the line above a literal block of reST that is open, and ``fences`` the
-    Markdown fences that are open: the fence, its directive and whether its
-    body is code.
+    Markdown fences that are open: the fence, its directive, whether its
+    body is code, and what Markdown takes off the lines of its body: its
+    block quotes and its indent.
     """
 
     def __init__(self, root: Path, where: str) -> None:
@@ -247,7 +251,7 @@ class Page:
         self.domain = "mat"
         self.owner: str | None = None
         self.literal: int | None = None
-        self.fences: list[tuple[str, str | None, bool]] = []
+        self.fences: list[tuple[str, str | None, bool, tuple[int, int, bool]]] = []
         self.markdown = where.endswith(".md")
 
     def matlab(self, match: re.Match[str]) -> bool:
@@ -268,7 +272,7 @@ class Page:
             index += 1
             original = line.rstrip("\r\n")
             end = line[len(original) :]
-            seen = _as_docutils(original) if self.rst() else original
+            seen = self.as_docutils(original, number)
             body = seen
             if self.in_literal(body):
                 if _forms(body):
@@ -321,8 +325,34 @@ class Page:
         fence.
         """
         return not self.markdown or any(
-            name == "eval-rst" for _, name, _ in self.fences
+            name == "eval-rst" for _, name, _, _ in self.fences
         )
+
+    def as_docutils(self, line: str, number: int) -> str:
+        """Return the line ``line`` as docutils reads it, in reST; else as it is.
+
+        A line of an ``eval-rst`` fence whose columns MyST may count
+        otherwise is noted.
+        """
+        if not self.rst():
+            return line
+        seen = _as_docutils(line, self.cut())
+        if "::" in seen and not _sure(line, self.cut()):
+            self.note(
+                number,
+                "check by hand (a tab before the text of a line of an eval-rst "
+                f"fence, which MyST may read otherwise): {line.strip()}",
+            )
+        return seen
+
+    def cut(self) -> tuple[int, int, bool]:
+        """Return what Markdown takes off a line of reST before docutils reads it.
+
+        In an ``eval-rst`` fence: its block quotes (``> ``) and the indent of
+        the fence, see ``_md_cut``. Nothing in a reST page.
+        """
+        found = [cut for _, name, _, cut in self.fences if name == "eval-rst"]
+        return found[-1] if found else (0, 0, False)
 
     def in_literal(self, body: str) -> bool:
         """Return whether the line ``body`` is code: in a literal block or fence.
@@ -332,7 +362,7 @@ class Page:
         """
         fence = FENCE.match(body)
         if fence and self.fences and not fence["info"]:
-            mark, _, code = self.fences[-1]
+            mark, _, code, _ = self.fences[-1]
             if fence["fence"].startswith(mark):
                 self.fences.pop()
                 return code
@@ -342,7 +372,8 @@ class Page:
             info = fence["info"]
             name = info[1 : info.find("}")].lower() if info.startswith("{") else None
             code = name is None or name in CODE
-            self.fences.append((fence["fence"], name, code))
+            cut = _md_cut(body[: fence.start("fence")])
+            self.fences.append((fence["fence"], name, code, cut))
             return code
         if self.literal is not None:
             lead = LEAD.match(body)
@@ -519,15 +550,74 @@ def _domain(match: re.Match[str], after: list[str]) -> str:
     return match["domain"].lower()
 
 
-def _as_docutils(body: str) -> str:
+def _as_docutils(body: str, cut: tuple[int, int, bool] = (0, 0, False)) -> str:
     r"""Return the line ``body`` of reST with its tabs before ``::`` as spaces.
 
     As docutils reads them: it puts each tab to the next 8 columns, so
     ``.. note\t::`` is a directive and ``.. notes\t::`` none. A tab after
-    the ``::`` stays.
+    the ``::`` stays. In an ``eval-rst`` fence of Markdown, docutils counts
+    from the start of the fence's body, after what ``cut`` (its block quotes
+    and indent) takes off.
     """
+    outer, body = _unfence(body, *cut[:2])
     head, colons, tail = body.partition("::")
-    return head.expandtabs(8) + colons + tail if colons else body
+    return outer + (head.expandtabs(8) + colons + tail if colons else body)
+
+
+def _unfence(body: str, quotes: int, indent: int) -> tuple[str, str]:
+    """Return the line ``body`` of a fence cut where the fence's body starts.
+
+    As markdown-it, MyST's parser, cuts it: the marks of ``quotes`` block
+    quotes, each with a space after it, then up to ``indent`` spaces. A tab
+    there ends the cut: markdown-it counts its columns in ways of its own,
+    and ``_sure`` lists such a line.
+    """
+    start = end = _unquote(body, quotes)
+    while end < len(body) and end - start < indent and body[end] == " ":
+        end += 1
+    return body[:end], body[end:]
+
+
+def _unquote(body: str, quotes: int) -> int:
+    """Return the index where the body of ``quotes`` block quotes starts on ``body``."""
+    index = 0
+    for _ in range(quotes):
+        while index < len(body) and body[index] in " \t\0":
+            index += 1
+        if body[index : index + 1] != ">":
+            break
+        index += 1
+        if body[index : index + 1] == " ":
+            index += 1
+    return index
+
+
+def _md_cut(lead: str) -> tuple[int, int, bool]:
+    """Return what Markdown takes off the lines of a fence that ``lead`` starts.
+
+    ``lead`` is what comes before the fence: block quotes, list items and
+    blanks. Returns the number of block quotes, the indent after them, and
+    whether ``lead`` holds a tab.
+    """
+    # A list item's marker takes its columns, but is no space after a mark.
+    blanks = re.sub(
+        BULLET, lambda found: "\0" * len(found[0][:-1]) + found[0][-1], lead
+    )
+    quotes = blanks.count(">")
+    return quotes, len(blanks) - _unquote(blanks, quotes), "\t" in lead
+
+
+def _sure(body: str, cut: tuple[int, int, bool]) -> bool:
+    """Return whether ``_unfence`` cuts the line ``body`` as markdown-it does.
+
+    It does when nothing is cut, or no tab comes before the fence or the text
+    of the line: markdown-it counts the columns of a tab in a block quote or
+    a list item in ways of its own.
+    """
+    quotes, indent, tab = cut
+    lead = LEAD.match(body)
+    assert lead is not None  # it matches any line
+    return not (quotes or indent) or not (tab or "\t" in lead[0])
 
 
 def _forms(body: str) -> bool:

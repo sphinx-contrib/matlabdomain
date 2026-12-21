@@ -1129,25 +1129,102 @@ def test_rewrite_pages_drops_special_members_only_of_a_matlab_directive(
 
 
 @pytest.mark.parametrize(
-    ("old", "new"),
+    ("old", "new", "notes"),
     [
         # Markdown has no literal block after "::"; an eval-rst fence does
-        ("Write::\n\n    {func}`target.f`\n", "Write::\n\n    {func}`target/f.m`\n"),
+        (
+            "Write::\n\n    {func}`target.f`\n",
+            "Write::\n\n    {func}`target/f.m`\n",
+            [],
+        ),
         (
             "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
-            "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
+            None,
+            ["page.md:4: check by hand (in a code block): :func:`target.f`"],
         ),
         # a tab goes to the next 8 columns in reST, not in Markdown
         (
             "```{eval-rst}\n.. autofunction\t:: target.f\n```\n",
             "```{eval-rst}\n.. autofunction:: target/f.m\n```\n",
+            [],
         ),
-        (".. autofunction\t:: target.f\n", ".. autofunction\t:: target.f\n"),
+        (".. autofunction\t:: target.f\n", None, []),
+        # in reST of Markdown the columns start where MyST starts the
+        # fence's body: past its block quotes (">" and a space), list item
+        # or indent
+        (
+            "> ```{eval-rst}\n> ..       Default-Domain\t:: py\n>\n"
+            "> .. autoclass:: pathlib.PurePath\n>    :special-members: __str__\n"
+            "> ```\n",
+            None,
+            [],
+        ),
+        (
+            "> ```{eval-rst}\n> .. currentmodule:: target.+pkg\n>\n"
+            "> * .. Code-Block\t:: rst\n>\n>      .. automodule:: target\n>\n"
+            "> See :func:`g`.\n> ```\n",
+            "> ```{eval-rst}\n> .. mat:currentfolder:: target/+pkg/\n>\n"
+            "> * .. Code-Block\t:: rst\n>\n>      .. automodule:: target\n>\n"
+            "> See :func:`target/+pkg/g.m`.\n> ```\n",
+            [
+                "page.md:6: check by hand (in a code block): "
+                ">      .. automodule:: target"
+            ],
+        ),
+        (
+            "> ```{eval-rst}\n>..         autofunction\t:: target.f\n> ```\n",
+            "> ```{eval-rst}\n>.. autofunction:: target/f.m\n> ```\n",
+            [],
+        ),
+        (
+            "- ```{eval-rst}\n  ..         Autofunction\t:: target.f\n  ```\n",
+            "- ```{eval-rst}\n  .. Autofunction:: target/f.m\n  ```\n",
+            [],
+        ),
+        (
+            "1. ```{eval-rst}\n   .. autofunction\t:: target.f\n   ```\n",
+            "1. ```{eval-rst}\n   .. autofunction:: target/f.m\n   ```\n",
+            [],
+        ),
+        (
+            ">* ```{eval-rst}\n>   ..         autofunction\t:: target.f\n>   ```\n",
+            ">* ```{eval-rst}\n>   .. autofunction:: target/f.m\n>   ```\n",
+            [],
+        ),
+        ("  ```{eval-rst}\n  ..       autofunction\t:: target.f\n  ```\n", None, []),
+        (
+            "- > ```{eval-rst}\n  > ..         autofunction\t:: target.f\n  > ```\n",
+            "- > ```{eval-rst}\n  > .. autofunction:: target/f.m\n  > ```\n",
+            [],
+        ),
+        # a line without the mark ends the block quote: nothing is cut
+        (
+            "> ```{eval-rst}\n\n.. autofunction:: target.f\n```\n",
+            "> ```{eval-rst}\n\n.. autofunction:: target/f.m\n```\n",
+            [],
+        ),
+        # markdown-it counts a tab in a block quote or a list item in ways of
+        # its own: such a line is listed
+        (
+            "> ```{eval-rst}\n>\t..       autofunction\t:: target.f\n> ```\n",
+            None,
+            [
+                "page.md:2: check by hand (a tab before the text of a line of an "
+                "eval-rst fence, which MyST may read otherwise): "
+                ">\t..       autofunction\t:: target.f"
+            ],
+        ),
+        (
+            "-\t```{eval-rst}\n    See :func:`target.f`.\n  ```\n",
+            "-\t```{eval-rst}\n    See :func:`target/f.m`.\n  ```\n",
+            [],
+        ),
     ],
 )
-def test_rewrite_pages_reads_rest_only_in_rest(old_root, old, new):
+def test_rewrite_pages_reads_rest_only_in_rest(old_root, old, new, notes):
     page = REWRITE.Page(old_root, "page.md")
-    assert page.rewrite(old) == new
+    assert page.rewrite(old) == (old if new is None else new)
+    assert page.notes == notes
 
 
 def test_rewrite_pages_looks_in_the_folder_of_the_module_above_first(old_root):
