@@ -12,14 +12,15 @@ directives that read the help text of MATLAB files.
    settings and reads the project, pages describe MATLAB objects and link
    to them with directives and roles, and the auto directives of functions,
    scripts, plain files, apps, classes, folders and namespaces read their help
-   text, and sidecar docs are rendered into pages, and ``scmd apidoc`` writes the API
-   pages of a project. The docs of 0.x are in
+   text, and sidecar docs are rendered into pages, ``scmd apidoc`` writes the API
+   pages of a project, and ``scmd quickstart`` sets up its docs. The docs of 0.x are in
    the ``README.rst`` of the 0.x releases on `PyPI`_.
 
 .. toctree::
    :maxdepth: 2
    :caption: User guide
 
+   user-guide/quickstart
    user-guide/building
    user-guide/directives-and-roles
    user-guide/auto-directives

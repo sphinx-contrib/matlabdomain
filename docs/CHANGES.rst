@@ -198,6 +198,10 @@ New commands:
   It writes the API pages of a project from the settings of ``conf.py``,
   removes the pages it wrote earlier for files that are gone, and leaves every
   other file alone. See :doc:`user-guide/apidoc`.
+* ``scmd quickstart`` sets up the docs of a project that has none: it asks
+  one question for each choice, writes the docs folder and the first API
+  pages, adds the docs dependencies and the lines for git, and reports what it
+  found. See :doc:`user-guide/quickstart`.
 
 Fixed:
 

@@ -47,3 +47,6 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-21: work is on the branch `1.0-pr-19-quickstart-command`, stacked on `1.0-pr-18-quickstart-report-and-write` (PR 18, #401, in the first round of its agent review). [lessons.md](../loop/lessons.md) gets the lessons of the contract pass of PR 17 (#400) and of the first round of PR 18.
+- 2026-12-21: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/402, from `1.0-pr-19-quickstart-command` into `1.0-pr-18-quickstart-report-and-write`.
+- 2026-12-21: built on the branch. `quickstart.command` is in, `cli` knows `quickstart`, the CH-QSTART scenarios and their two fixtures are brought over, and the user guide has `user-guide/quickstart.rst`. The snapshots change where the specs said (CHF-45, CHF-46, CHF-22, and the changes of `write.md` and `report.md`). The characterization snapshots are now left alone by pre-commit, ruff, pyright and coverage, since they hold a `conf.py` and Markdown that the command wrote.
+- 2026-12-21: the acceptance criterion "an `exclude` reply `"x,y"/, build/` excludes the folders" is out of date: since `walk.md` refuses text after a closing quote, that reply is refused with a message, and the folder is typed `"x,y/", build/`. A test gives both replies.
