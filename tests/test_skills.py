@@ -494,15 +494,21 @@ def test_no_script_imports_the_package():
 # --- group_warnings.py ----------------------------------------------------------
 
 
+# A docutils message can hold the lines it is about, with its type at the end
+# of its last line; a blank line ends the file.
 WARNINGS = """\
+Traceback (most recent call last):
 /p/src/a.m:1: WARNING: [sphinxcontrib-matlabdomain] a is not callable [mat.not_callable]
 /p/src/b.m:1: WARNING: [sphinxcontrib-matlabdomain] b is not callable [mat.not_callable]
 /p/docs/index.rst:4: WARNING: py:class reference target not found: 'Foo' [ref.class]
 /p/src/c.m:docstring of c:2: ERROR: Unexpected indentation. [docutils]
+/p/docs/index.rst:7: ERROR: Unknown directive type "unknown".
+
+.. unknown:: a sample [docutils]
 /p/docs/x.rst:1: WARNING: undefined label: 'one'
 /p/docs/y.rst:2: WARNING: undefined label: "two"
-Traceback (most recent call last):
 WARNING: no location, café and 資料
+
 """
 
 
@@ -532,9 +538,9 @@ def test_group_warnings_groups_by_type_then_by_message(tmp_path, capsys):
     ]
     assert "     2  WARNING: undefined label: <x>" in out
     assert "     1  WARNING: ref.class" in out
-    assert "     1  ERROR: docutils" in out
+    assert "     2  ERROR: docutils" in out
     assert "     1  WARNING: no location, café and 資料" in out
-    assert out[-1] == "7 warning(s) in 5 group(s); 1 other line(s)"
+    assert out[-1] == "8 warning(s) in 5 group(s); 1 other line(s)"
 
 
 def test_group_warnings_shows_three_examples_by_default(tmp_path, capsys):
@@ -566,7 +572,7 @@ def test_group_warnings_of_a_missing_file_is_a_usage_error(tmp_path, capsys):
 def test_group_warnings_loaded_as_a_module_runs_nothing(capsys):
     script = runpy.run_path(str(GROUP_WARNINGS), run_name="group_warnings")
     assert capsys.readouterr().out == ""
-    groups, examples, other = script["group"](["WARNING: x", "x"], 0)
+    groups, examples, other = script["group"](["x", "WARNING: x", "y"], 0)
     assert (dict(groups), examples, other) == ({"WARNING: x": 1}, {"WARNING: x": []}, 1)
 
 

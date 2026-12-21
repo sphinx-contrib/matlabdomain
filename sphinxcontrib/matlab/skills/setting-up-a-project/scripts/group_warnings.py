@@ -2,11 +2,14 @@
 
 Usage: python group_warnings.py WARNINGS_FILE [--show N]
 
-WARNINGS_FILE is the file of ``sphinx-build -w``. A warning with a type
+WARNINGS_FILE is the file of ``sphinx-build -w``. A warning starts at a line
+with its level (``WARNING:``, ``ERROR:``) and goes on until the next one: a
+docutils message can hold the lines of the text it is about, and its type
+comes at the end of its last line. A warning with a type
 (``[mat.not_callable]``, ``[ref.class]``) is grouped by it; the others by
-their message with quoted names replaced, so that the same problem in many
-files is one group. The groups come most frequent first. Standard library
-only; it imports nothing of sphinxcontrib-matlabdomain.
+their first line with quoted names replaced, so that the same problem in
+many files is one group. The groups come most frequent first. Standard
+library only; it imports nothing of sphinxcontrib-matlabdomain.
 """
 
 import argparse
@@ -16,10 +19,10 @@ from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 
-LINE = re.compile(
-    r"^(?:(?P<loc>.*?): )?(?P<level>WARNING|ERROR|CRITICAL|SEVERE): "
-    r"(?P<msg>.*?)(?: \[(?P<type>[\w.-]+)\])?$"
+START = re.compile(
+    r"^(?:(?P<loc>.*?): )?(?P<level>WARNING|ERROR|CRITICAL|SEVERE): (?P<msg>.*)$"
 )
+TYPE = re.compile(r" \[(?P<type>[\w.-]+)\]$")
 QUOTED = re.compile(r"[`'\"][^`'\"]*[`'\"]")
 KEY_LENGTH = 90
 EXAMPLE_LENGTH = 240
@@ -36,23 +39,32 @@ def group(
 ) -> tuple[Counter[str], dict[str, list[str]], int]:
     """Group the lines of a warnings file.
 
-    Returns the count of each group, up to ``show`` examples of each, and the
-    number of lines that are no warning, such as those of a traceback.
+    Returns the count of each group, up to ``show`` examples of each (the
+    first line of a warning), and the number of lines before the first
+    warning.
     """
-    groups: Counter[str] = Counter()
-    examples: dict[str, list[str]] = {}
+    warnings: list[tuple[re.Match[str], list[str]]] = []
     other = 0
     for line in lines:
-        match = LINE.match(line)
-        if not match:
+        start = START.match(line)
+        if start:
+            warnings.append((start, [line]))
+        elif warnings:
+            warnings[-1][1].append(line)
+        else:
             other += 1
-            continue
-        kind = match["type"] or QUOTED.sub("<x>", match["msg"])[:KEY_LENGTH]
-        key = f"{match['level']}: {kind}"
+    groups: Counter[str] = Counter()
+    examples: dict[str, list[str]] = {}
+    for start, warning in warnings:
+        while not warning[-1].strip():
+            warning.pop()
+        typed = TYPE.search(warning[-1])
+        kind = typed["type"] if typed else QUOTED.sub("<x>", start["msg"])[:KEY_LENGTH]
+        key = f"{start['level']}: {kind}"
         groups[key] += 1
         shown = examples.setdefault(key, [])
         if len(shown) < show:
-            shown.append(line[:EXAMPLE_LENGTH])
+            shown.append(warning[0][:EXAMPLE_LENGTH])
     return groups, examples, other
 
 
