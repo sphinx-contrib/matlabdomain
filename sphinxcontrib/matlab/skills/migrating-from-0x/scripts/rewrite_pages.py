@@ -88,7 +88,8 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
     Each part is a file (``f`` for ``f.m`` or ``f.mlapp``), or a folder
     (``f``, ``+f`` or ``@f``): the rest of the name after a file is a member
     (``Cls.m.area``). A file part already followed by its extension
-    (``f.m``) is a path reference of 1.0, and stays one. A class folder
+    (``f.m``, ``f.mlapp``) is a path reference of 1.0, and stays one, also
+    beside a file of the same name and another extension. A class folder
     ``@C`` with a ``C.m``, also one that ``base`` ends in, is that class
     (see `_in_class`). A name that ends at another folder gives the folder
     (``target/+pkg/``). ``None`` when a part is not found.
@@ -101,7 +102,9 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
             return member
     for index, part in enumerate(parts):
         rest = list(parts[index + 1 :])
-        for extension in EXTENSIONS:
+        # The extension the name gives (``demo.mlapp``) before the others.
+        named = [extension for extension in EXTENSIONS if rest[:1] == [extension[1:]]]
+        for extension in [*named, *EXTENSIONS]:
             if (folder / f"{part}{extension}").is_file():
                 if rest[:1] == [extension[1:]]:
                     # Already a path reference of 1.0 (``f.m``, ``f.m.x``).

@@ -654,7 +654,8 @@ INVENTORIES = load_script("compare_inventories")
 HELP_ABOVE = load_script("find_help_before_declaration")
 
 #: A 0.x project: a plain folder target/ with namespaces, a nested namespace,
-#: a class folder with a method file, and a namespace at the root.
+#: a class folder with a method file, a namespace at the root, and a
+#: function and an app of one name at the root.
 OLD_SOURCES = [
     "target/f.m",
     "target/app.mlapp",
@@ -665,6 +666,8 @@ OLD_SOURCES = [
     "target/@Bare/helper.m",
     "+top/t.m",
     "ping.m",
+    "demo.m",
+    "demo.mlapp",
 ]
 
 
@@ -751,6 +754,10 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (".. autofunction:: ping", ".. autofunction:: ping.m"),
         (":func:`~ping.m`", ":func:`~ping.m`"),
         (":attr:`ping.m.x`", ":attr:`ping.m.x`"),
+        (".. mat:autoapplication:: demo.mlapp", ".. mat:autoapplication:: demo.mlapp"),
+        (":mat:app:`demo.mlapp`", ":mat:app:`demo.mlapp`"),
+        (":func:`demo.m`", ":func:`demo.m`"),
+        (".. autofunction:: demo", ".. autofunction:: demo.m"),
         (
             ".. currentmodule:: target.@Cls\n.. automethod:: Cls.m.open",
             ".. mat:currentfolder:: target/@Cls/\n"
