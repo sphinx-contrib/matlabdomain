@@ -388,7 +388,8 @@ KEEPS_GOING = pytest.mark.skipif(
     "passed' line); warning findings only exit 0 ('build succeeded, 1 "
     "warning' and 'The MATLAB API check passed; see out/api-check.txt'); no "
     "finding exits 0; with -W both exit 1 '(with warnings treated as "
-    "errors)' and the reports are still written",
+    "errors)' and the reports are still written; with -W and suppress_warnings "
+    "= mat.api_check warning findings only exit 0 and log nothing",
     defects=("CHF-43",),
 )
 def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
@@ -396,8 +397,9 @@ def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
 
     ``clean.m`` passes, ``warned.m`` has no example, ``failing.m`` no help:
     all three files (``errors``), without ``failing.m`` (``warnings``), only
-    ``clean.m`` (``clean``), and the first two again with ``-W``; the files in
-    the output folder are listed.
+    ``clean.m`` (``clean``), the first two again with ``-W``, and ``warnings``
+    with ``-W`` and ``mat.api_check`` suppressed; the files in the output
+    folder are listed.
     """
 
     def run(
@@ -416,6 +418,11 @@ def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
             **run("clean", remove=both),
             **run("errors-w", ["-W"]),
             **run("warnings-w", ["-W"], fail),
+            **run(
+                "warnings-w-suppressed",
+                ["-W", "-D", "suppress_warnings=mat.api_check"],
+                fail,
+            ),
         }
     )
 

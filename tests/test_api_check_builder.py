@@ -12,6 +12,7 @@ the selection as read, and the errors of the config.
 import base64
 import io
 import json
+import logging
 import os
 import re
 import subprocess
@@ -22,6 +23,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+import sphinx
 from sphinx.application import Sphinx
 from sphinx.errors import ConfigError, SphinxWarning
 from sphinx.util.docutils import docutils_namespace, patch_docutils
@@ -72,7 +74,7 @@ def project(
     return source
 
 
-def run(
+def run(  # noqa: PLR0913 - the parts of one build
     source: Path,
     out: Path,
     conf: Mapping[str, object] | None = None,
@@ -80,23 +82,42 @@ def run(
     builder_name: str = BUILDER,
     parallel: int = 0,
     fresh: bool = False,
+    stop: bool = False,
+    doctrees: Path | None = None,
 ) -> tuple[Sphinx, str, str]:
-    """Build ``source`` into ``out``; return the application, status and warnings."""
+    """Build ``source`` into ``out``; return the application, status and warnings.
+
+    With ``stop`` the build stops at its first warning: ``-W`` without
+    ``--keep-going`` on Sphinx 8.0, ``--exception-on-warning`` from 8.1 on.
+    The doctrees are in ``doctrees``, else beside ``out``. Sphinx's logger
+    gets back the handlers it had, so a stopped build's handler, which raises
+    at a warning, does not reach the tests after it.
+    """
     status, warning = io.StringIO(), io.StringIO()
-    with patch_docutils(source), docutils_namespace():
-        app = Sphinx(
-            source,
-            source,
-            out,
-            out.parent / f"{out.name}-doctrees",
-            builder_name,
-            confoverrides=dict(conf or {}),
-            status=status,
-            warning=warning,
-            freshenv=fresh,
-            parallel=parallel,
-        )
-        app.build()
+    stopping: dict[str, Any] = {}
+    if stop:
+        old = tuple(map(int, sphinx.version_info[:2])) < (8, 1)
+        stopping = {"warningiserror" if old else "exception_on_warning": True}
+    logger = logging.getLogger("sphinx")
+    handlers = logger.handlers[:]
+    try:
+        with patch_docutils(source), docutils_namespace():
+            app = Sphinx(
+                source,
+                source,
+                out,
+                doctrees or out.parent / f"{out.name}-doctrees",
+                builder_name,
+                confoverrides=dict(conf or {}),
+                status=status,
+                warning=warning,
+                freshenv=fresh,
+                parallel=parallel,
+                **stopping,
+            )
+            app.build()
+    finally:
+        logger.handlers = handlers
     clean = re.compile(r"\x1b\[[0-9;]*m")
     return app, clean.sub("", status.getvalue()), clean.sub("", warning.getvalue())
 
@@ -210,6 +231,24 @@ def test_a_build_that_reads_no_page_writes_the_reports_of_a_clean_one(tmp_path):
     assert "0 changed" in status
     for name, text in first.items():
         assert (tmp_path / "out" / name).read_bytes() == text
+
+
+@pytest.mark.parametrize(
+    ("fresh", "logged"), [(False, False), (True, True)], ids=["shared", "fresh"]
+)
+def test_an_html_build_on_the_doctrees_of_the_check_logs_no_page_warning_again(
+    tmp_path, fresh, logged
+):
+    """The guide: without ``-E``, HTML ``-W`` does not see the page's warning."""
+    source = project(tmp_path, pages={"index": INDEX + "\n.. no-such-directive::\n"})
+    doctrees = tmp_path / "doctrees"
+    _, _, checked = run(source, tmp_path / "check", doctrees=doctrees)
+    assert "no-such-directive" in checked
+    _, status, html = run(
+        source, tmp_path / "html", builder_name="html", doctrees=doctrees, fresh=fresh
+    )
+    assert ("no-such-directive" in html) == logged
+    assert ("0 added, 0 changed" in status) != fresh
 
 
 # --- The selection -----------------------------------------------------------
@@ -445,20 +484,36 @@ def test_the_epilog_has_the_whole_path_on_another_drive(tmp_path, monkeypatch):
     )
 
 
-def test_the_reports_are_written_before_a_finding_can_stop_the_build(
-    tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    ("index", "extra", "first", "written"),
+    [
+        pytest.param(INDEX, {}, "has no description", True, id="a-finding"),
+        pytest.param(
+            INDEX + "\n.. no-such-directive::\n",
+            {},
+            "no-such-directive",
+            False,
+            id="a-warning-of-a-page",
+        ),
+        pytest.param(
+            INDEX,
+            {"NotZip.mlapp": "Not a zip container.\n"},
+            "is not a zip container",
+            False,
+            id="a-warning-of-the-index",
+        ),
+    ],
+)
+def test_a_build_that_stops_at_its_first_warning_has_the_reports_after_a_finding(
+    tmp_path, index, extra, first, written
 ):
-    def stop(*_args, **_kwargs):
-        # As Sphinx 8.0 does at the first warning under -W.
-        raise SphinxWarning("stopped")
-
-    monkeypatch.setattr(builder.reporting, "warn", stop)
-    code = {**CODE, "hidden.m": "function hidden()\nend\n"}
-    source = project(tmp_path, code)
-    with pytest.raises(SphinxWarning, match="stopped"):
-        run(source, tmp_path / "out")
+    """As Sphinx 8.0 does under ``-W``: index and page warnings come first."""
+    code = {**CODE, "hidden.m": "function hidden()\nend\n", **extra}
+    source = project(tmp_path, code, {"index": index})
+    with pytest.raises(SphinxWarning, match=first):
+        run(source, tmp_path / "out", stop=True)
     for name in (rules.REPORT_TXT, rules.REPORT_JSON):
-        assert (tmp_path / "out" / name).is_file()
+        assert (tmp_path / "out" / name).is_file() == written
 
 
 def test_set_status_changes_only_a_failed_check_that_ended_without_an_exception():
@@ -522,11 +577,13 @@ def selection_of(docs: Path) -> dict[str, Any]:
 
 
 def shell_env() -> dict[str, str]:
-    """Return an environment whose shell finds this Python's ``sphinx-build``.
+    r"""Return an environment whose shell finds this Python's ``sphinx-build``.
 
     Without the variables of coverage: pytest-cov 5 would measure the build in
     its working folder, without the branch setting, and that data file cannot
-    be combined with the suite's.
+    be combined with the suite's. With ``NoDefaultCurrentDirectoryInExePath``,
+    as some Windows systems set it: ``cmd.exe`` then runs a batch file of the
+    working folder only by a path, such as ``.\make.bat``.
     """
     scripts = str(Path(sys.executable).parent)
     env = {
@@ -534,7 +591,8 @@ def shell_env() -> dict[str, str]:
         for name, value in os.environ.items()
         if not name.startswith(("COV_CORE", "COVERAGE"))
     }
-    return {**env, "PATH": scripts + os.pathsep + os.environ.get("PATH", "")}
+    path = scripts + os.pathsep + os.environ.get("PATH", "")
+    return {**env, "PATH": path, "NoDefaultCurrentDirectoryInExePath": "1"}
 
 
 def powershell(program: str, script: str) -> list[str]:
@@ -596,7 +654,7 @@ def test_the_cmd_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
     docs = comma_project(tmp_path)
     (command,) = guide_commands("cmd.exe")
     (tmp_path / "run.bat").write_text(f"@{command}\n", encoding="ascii")
-    run_shell(["cmd", "/d", "/c", "run.bat"], tmp_path)
+    run_shell(["cmd", "/d", "/c", ".\\run.bat"], tmp_path)
     assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
 
 
@@ -611,5 +669,5 @@ def test_the_make_bat_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
     (docs / "run.bat").write_text(
         "".join(f"@{line}\n" for line in lines), encoding="ascii"
     )
-    run_shell(["cmd", "/d", "/c", "run.bat"], docs)
+    run_shell(["cmd", "/d", "/c", ".\\run.bat"], docs)
     assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
