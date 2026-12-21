@@ -289,7 +289,7 @@ def test_force_replaces_only_dir_name_and_never_follows_a_link(made_up, capsys, 
     there = skills / "beta"
     elsewhere = Path("elsewhere")
     elsewhere.mkdir()
-    (elsewhere / "keep.txt").write_text("keep\n", encoding="utf-8")
+    (elsewhere / "keep.txt").write_bytes(b"keep\n")
     if kind == "folder":
         (there / "old").mkdir(parents=True)
         (there / "old" / "stale.txt").write_text("old\n", encoding="utf-8")
