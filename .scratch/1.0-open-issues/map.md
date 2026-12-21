@@ -28,12 +28,13 @@ Decided before this map, on 2026-12-21, and recorded in [triage.md](triage.md):
 - [C. Resolution and lookup](triage.md#c-resolution-and-lookup): C2 before, both the property and the method file are documented.
 
 - [01: Quoted paths in MyST directive options](issues/01-myst-quoted-options.md): MyST drops the quotes of an option value that starts with one, and every option when text follows; quotes survive in roles and argument lines. Recommended: no option depends on quotes.
+- [02: Which files leave the index](issues/02-files-left-out-of-the-index.md): each file type says whether a file's own name is valid; invalid names (characters, length at `matlab_version`, keywords outside class folders) and invalid `+`/`@` folders (`+for/` first in a run included) are left out with `mat.invalid_name`; "not callable" keeps placement quirks only.
 
 ## Not yet specified
 
 - **The shape of the nested toctrees (A5).** `apidoc/pages.md` proposes a pattern for deep and wide levels; it becomes a grilling ticket once the stack's PRs are drawn, since it is the largest "before" item after the quotes.
 - **What the quotes PR reads from 0.x pages.** The skill `migrating-from-0x` rewrites 0.x names; once the P3 edge cases are settled, what it writes (a MATLAB name first, a quoted path on a collision) may need its own decision.
-- **The page "Where matlabdomain differs from MATLAB" (P6).** Which deviations it lists depends on the section tickets.
+- **The page "Where matlabdomain differs from MATLAB" (P6).** Which deviations it lists depends on the section tickets. Ticket 02 adds two: keyword-named scripts left out, and invalid names that `what` lists.
 
 ## Out of scope
 

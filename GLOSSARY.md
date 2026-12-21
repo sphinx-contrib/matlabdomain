@@ -61,7 +61,11 @@ The MATLAB release whose naming and calling rules the tool applies.
 _Avoid_: MATLAB release (for the setting)
 
 **Callable**:
-Whether MATLAB, at the configured **MATLAB version**, can call a file by its **MATLAB name**. A file that is not callable is still documented, by **path reference**.
+Whether MATLAB, at the configured **MATLAB version**, can call a file in the index by its **MATLAB name**. A file that is not callable has a valid name in valid folders, but its place keeps MATLAB from calling it (`@C/sub/x.m` from R2026a, `@Bad/Other.m`, `@C/+p/f.m`); it is documented by **path reference**. A file or folder whose own name is not valid is **left out** instead.
+
+**Left out**:
+Not in the index, so no auto directive, folder listing or link reaches it: a file or folder whose own name is not a valid name for its **file type**, or a folder whose name is not valid for MATLAB. A page can still describe it by hand.
+_Avoid_: dropped, excluded, skipped
 
 **Precedence**:
 MATLAB's choice between several files of the same name. The tool deliberately does not model it; same-named files are all documented.
