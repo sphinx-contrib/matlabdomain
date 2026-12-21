@@ -56,10 +56,11 @@ Breaking changes that stop the install or the build:
   each file it cannot read or classify or MATLAB cannot call
   (``mat.parse_error``, ``mat.invalid_matlab`` for a ``.m`` file with NUL
   bytes, ``mat.empty_code_file``, ``mat.not_callable``); under ``-W`` they
-  stop the build. A syntax error is reported only in a file that an auto
-  directive documents, as ``mat.invalid_matlab`` at its line: a strict
-  build checks no syntax of other files. Fix the file, or
-  leave out what is not the project's with
+  stop the build. A build of pages reports a syntax error only in a file
+  that an auto directive documents, as ``mat.invalid_matlab`` at its line:
+  a strict HTML build checks no syntax of other files. The API check
+  (:doc:`user-guide/api-check`) reports it in every file it checks. Fix the
+  file, or leave out what is not the project's with
   :confval:`matlab_src_exclude_patterns`. See :doc:`reference/warnings`.
 
 Breaking changes in pages, where an old directive, role or name documents or

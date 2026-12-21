@@ -39,7 +39,8 @@ build reads no MATLAB file.
 
 The help text and the members of a file are read when an auto directive
 documents it. A syntax error is reported then, at its line; a file that no
-page documents is not read that far.
+page documents is not read that far, except by :doc:`api-check`, which reads
+every file it checks.
 
 A wrong setting
 ---------------
