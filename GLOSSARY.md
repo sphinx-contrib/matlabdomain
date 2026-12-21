@@ -124,7 +124,7 @@ An **object**'s identity: its path from the **project root**, with extension and
 _Avoid_: dotted name, ref (in prose)
 
 **Quoted reference**:
-A **path reference** written in double quotes on a page, `"two  spaces/f.m"`, and taken exactly as written between them, `""` standing for one `"`. It keeps the white space that Sphinx strips from a directive and squeezes in a role.
+How a page writes a **path reference** in a directive or a role: in double quotes, `"tools/f.m"`, taken exactly as written between them, `""` standing for one `"`. Unquoted text there is a **MATLAB name**. A member follows the closing quote after its file type's separator, `"Cls.m".area`. Help text is not a page: it names files as MATLAB's "See also" does, without quotes.
 
 **MATLAB name**:
 The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unlike a **path reference**, it need not be unique.
