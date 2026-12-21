@@ -73,8 +73,8 @@ _SECTIONS_SHAPE = "a list of headings and [heading, style] pairs"
 _MARKDOWN = ".md"
 _DISTRIBUTION = detect.DISTRIBUTION
 _NOT_PRINTED = (
-    "Not printed: the command that installs matlabdomain from {folder}, since a "
-    'shell may change its $, %, `, " or !. Install it from that folder yourself.'
+    "Not printed: the command that installs matlabdomain from {source}, since a "
+    'shell may change its $, %, `, " or !. Install it from there yourself.'
 )
 _GIT_SPECIAL = frozenset("\\*?[]!#")
 """The characters that a line of ``.gitignore`` reads as more than themselves."""
@@ -480,11 +480,12 @@ def _ask_sections(run: _Run, headings: detect.Headings) -> None:
 def _guide_install(install: detect.Install) -> detect.Install:
     """Return the install a contributor's guide names: no folder of this machine.
 
-    In place of a folder it names the running version as the lowest, so that
-    pip takes no older release, which cannot build the pages written here.
+    In place of a folder, or of an address that a shell may change, it names the
+    running version as the lowest, so that pip takes no older release, which
+    cannot build the pages written here.
     """
     local = install.requirement.startswith(f"{_DISTRIBUTION} @ file:")
-    if install.form == "editable" or local:
+    if install.form == "editable" or local or not write.printable(install):
         # A requirement cannot name a local version (+g<sha>).
         lowest = version().split("+")[0]
         return detect.Install("version", f"{_DISTRIBUTION}>={lowest}")
@@ -536,9 +537,9 @@ def _dependencies(run: _Run) -> bool:
     shown = [write.shell(command) for command in commands]
     hidden = ""
     if not write.printable(facts.install):
-        # The last command installs the package from a folder that a shell may
-        # change: it runs without a shell, and is not printed.
-        hidden = _posix(facts.install.requirement)
+        # The last command installs the package from a folder or an address
+        # that a shell may change: it runs without a shell, and is not printed.
+        hidden = _install_source(facts.install)
         shown[-1] = f"the command that installs matlabdomain from {hidden}"
     printed = shown[:-1] if hidden else shown
     # Without ROOT/pyproject.toml, uv add would edit a project above ROOT.
@@ -565,11 +566,18 @@ def _dependencies(run: _Run) -> bool:
             # pip_lines leaves out the install from a folder it cannot print.
             lines = write.install_lines(needed, facts.install, facts.pyproject)
     if hidden:
-        lines = [*lines, _NOT_PRINTED.format(folder=hidden)]
+        lines = [*lines, _NOT_PRINTED.format(source=hidden)]
     _say(header)
     for line in lines:
         _say(f"  {line}")
     return False
+
+
+def _install_source(install: detect.Install) -> str:
+    """Return where an install is from: its folder with ``/``, or its address."""
+    if install.form == "editable":
+        return _posix(install.requirement)
+    return install.requirement.partition("@ ")[2]
 
 
 def _git_pattern(path: str) -> str:

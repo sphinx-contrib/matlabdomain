@@ -623,28 +623,40 @@ def test_the_dependencies_of_a_project_without_uv(root, capsys, files, answers, 
         assert found.startswith(start)
 
 
+SHELL_CHANGED = "sphinxcontrib-matlabdomain @ https://host/$x.whl"
+
+
 @pytest.mark.parametrize("case", ["run", "dry-run", "plain"])
-def test_an_install_from_a_folder_a_shell_would_change(
-    root, tmp_path, monkeypatch, capsys, case
+@pytest.mark.parametrize(
+    "place",
+    [
+        # The install, where it is from, and the arguments of its uv add.
+        (("editable", "/src/$x"), "/src/$x", ["--editable", "/src/$x"]),
+        (("url", SHELL_CHANGED), "https://host/$x.whl", [SHELL_CHANGED]),
+    ],
+)
+def test_an_install_from_a_place_a_shell_would_change(
+    root, tmp_path, monkeypatch, capsys, case, place
 ):
     """The command that installs it runs, but is never printed."""
+    install, source, added = place
     if case != "plain":
         repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
     log = made_up_uv(tmp_path, monkeypatch)
-    installed(monkeypatch, "editable", "/src/$x")
+    installed(monkeypatch, *install)
     # As in test_uv_add: no < or > for the made-up uv of Windows.
     monkeypatch.setattr(command.write, "requirements", lambda *_: ("furo",))
     assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
     out = capsys.readouterr().out
     not_printed = (
-        "  Not printed: the command that installs matlabdomain from /src/$x, since "
-        'a shell may change its $, %, `, " or !. Install it from that folder '
+        f"  Not printed: the command that installs matlabdomain from {source}, "
+        'since a shell may change its $, %, `, " or !. Install it from there '
         "yourself.\n"
     )
-    added = ["add", "--frozen", "--group", "docs"]
+    uv_add = ["add", "--frozen", "--group", "docs"]
     if case == "run":
-        assert "Running the command that installs matlabdomain from /src/$x\n" in out
-        assert recorded(log)[1][0] == [*added, "--editable", "/src/$x"]
+        assert f"Running the command that installs matlabdomain from {source}\n" in out
+        assert recorded(log)[1][0] == [*uv_add, *added]
         assert "Not printed" not in out
     else:
         first = "  uv add --frozen --group docs furo\n" if case == "dry-run" else ""
@@ -653,6 +665,7 @@ def test_an_install_from_a_folder_a_shell_would_change(
         assert not log.exists()
     assert "--editable" not in out
     assert "pip install -e" not in out
+    assert "$x" not in out.replace(source, "")
 
 
 @pytest.mark.parametrize("submodules", [None, ("lib",)])
@@ -682,6 +695,8 @@ RUNNING = "sphinxcontrib-matlabdomain>=1.1.0.dev4"
             "sphinxcontrib-matlabdomain @ https://host/x.whl",
             "sphinxcontrib-matlabdomain @ https://host/x.whl",
         ),
+        # An address that a shell may change.
+        ("url", SHELL_CHANGED, RUNNING),
     ],
 )
 def test_the_install_a_guide_names(root, monkeypatch, form, requirement, guide):
