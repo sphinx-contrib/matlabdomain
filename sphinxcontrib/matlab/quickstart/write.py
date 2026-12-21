@@ -444,10 +444,12 @@ def printable(install: Install) -> bool:
     Returns
     -------
     bool
-        False for an editable install from a folder that holds one of
-        `SHELL_CHANGES`, which no quoting keeps from both shells.
+        False when the folder of an editable install, or the requirement of
+        another, holds one of `SHELL_CHANGES`, which no quoting keeps from both
+        shells.
     """
-    return install.form != _EDITABLE or not SHELL_CHANGES & set(_folder(install))
+    text = _folder(install) if install.form == _EDITABLE else install.requirement
+    return not SHELL_CHANGES & set(text)
 
 
 def _folder(install: Install) -> str:
@@ -468,11 +470,21 @@ def pip_lines(requirements: Sequence[str], install: Install) -> tuple[str, ...]:
     Returns
     -------
     tuple of str
-        One line, and a second, ``pip install -e`` and the folder with ``/``,
-        for an editable install that is `printable`.
+        One line, without the requirement of an install that is not
+        `printable`; and a second, ``pip install -e`` and the folder with
+        ``/``, for an editable install that is `printable`.
     """
-    lines = [shell(["pip", "install", *requirements])]
-    if install.form == _EDITABLE and printable(install):
+    shown = printable(install)
+    lines = [
+        shell(
+            [
+                "pip",
+                "install",
+                *(req for req in requirements if shown or req != install.requirement),
+            ]
+        )
+    ]
+    if install.form == _EDITABLE and shown:
         lines.append(shell(["pip", "install", "-e", _folder(install)]))
     return tuple(lines)
 
@@ -527,13 +539,20 @@ def uv_commands(
     -------
     tuple of tuple of str
         One command, and a second, ``--editable`` and the folder with ``/``,
-        for an editable install, also one that is not `printable`.
+        for an editable install, also one that is not `printable`. The
+        requirement of another install that is not `printable` is the second
+        command's alone, so that the first can be printed.
     """
     base = ("uv", "add", "--frozen", "--group", "docs")
-    commands = [(*base, *requirements)]
     if install.form == _EDITABLE:
-        commands.append((*base, "--editable", _folder(install)))
-    return tuple(commands)
+        return (
+            (*base, *requirements),
+            (*base, "--editable", _folder(install)),
+        )
+    if printable(install):
+        return ((*base, *requirements),)
+    rest = tuple(req for req in requirements if req != install.requirement)
+    return ((*base, *rest), (*base, install.requirement))
 
 
 # --- Running programs -----------------------------------------------------------
