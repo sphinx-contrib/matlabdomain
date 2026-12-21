@@ -2,13 +2,18 @@
 
 ## Purpose
 
-The report of `scmd quickstart`: the facts of the **project**, the inventory of its index, the headings of its **help text**, the copyright blocks that run into help, and the next steps, as lines of text.
+`quickstart.report` turns what a run of `scmd quickstart` found and did into the lines of its report. `quickstart.command` prints them on stdout near the end of a run, before its summary line. The report has four parts, each under its title:
 
-It hides the wording, the order, the wrapping and the limits of the lists. It is pure: it takes what `quickstart.detect` found and what the run did, returns lines and prints nothing. Every word for an **object type** is a field of its `ObjectType`; the module types in no object type and no extension.
+- `Project:` the facts of the **project**: the MATLAB releases its files name, the MATLAB version, uv, how this package is installed, the git submodules, the MATLAB project path and the sidecar docs;
+- `Inventory:` the files of the index, counted by **object type**, and the lists to look at: duplicate names, files that are not callable or not UTF-8, and the HTML theme for a large project;
+- `Help headings:` the headings of the **help text** and what napoleon can do with them, then the copyright blocks that run into help;
+- `Next steps:` what to do now, numbered, with the commands to type.
+
+It is pure: it returns lines, prints nothing, reads no file and keeps nothing between calls. It hides the wording, the order, the wrapping and the limits of the lists. It names no object type, no file type and no extension: every word for an object type is a field of its `ObjectType`, so a new file type is counted without a change here.
 
 ## Layer and imports
 
-Layer 16, in the package `quickstart`, above `quickstart.detect` and beside `quickstart.write`; neither of the two imports the other (the contract "quickstart: the command over its parts").
+Layer 16, in the package `quickstart`, above `quickstart.detect` and beside `quickstart.write`; neither of the two imports the other (the contract "quickstart: the command over its parts", which arrives with `quickstart.command` in PR 19).
 
 - Imports: `quickstart.detect`, `index`, `filetype`, `model`; also only the standard library (`textwrap`, `dataclasses`, `collections.abc`).
 - Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. So it does not import `command`, which imports Sphinx, and counts its three plain words itself (below).
@@ -17,6 +22,8 @@ Layer 16, in the package `quickstart`, above `quickstart.detect` and beside `qui
 - Calls at run time: nothing that is passed in. Of the `FileTypes` it reads `object_types()`; it calls no file type.
 
 ## Public interface
+
+`quickstart.command` builds a `Report` from what `quickstart.detect` found, what the user answered and what the run did, and calls `lines` once near the end of a run. Before it asks about `napoleon_custom_sections`, it prints `section_lines`.
 
 ```python
 LIMIT = 10
@@ -46,19 +53,38 @@ def lines(report: Report, file_types: FileTypes) -> tuple[str, ...]: ...
 def section_lines(headings: Headings) -> tuple[str, ...]: ...
 ```
 
-`Report` is everything the report shows. `facts`, `survey`, `headings` and `suggestions` are `quickstart.detect`'s. `candidates` is the number of Markdown files next to the code. `matlab_version`, `theme`, `markdown`, `sidecars`, `make` and `api_pages` are the answers of those names. `docs` is the docs folder relative to the **project root**, with `/`. `installed` says that the run added the docs dependencies with `uv add`.
+`Report` is everything the report shows:
 
-`lines` gives the report, one printed line per item, in four parts and then the next steps. It calls `detect.inventory(report.index)` once. `section_lines` gives what is shown before the question about `napoleon_custom_sections`.
+- `facts`, `survey`, `headings` and `suggestions` are what `quickstart.detect` found; `index` is the built index.
+- `candidates` is the number of Markdown files next to the code.
+- `matlab_version`, `theme`, `markdown`, `sidecars`, `make` and `api_pages` are the answers of those names.
+- `docs` is the docs folder relative to the **project root**, with `/`.
+- `dry_run` says that nothing was written; `installed` that the run added the docs dependencies with `uv add`.
 
-**Form.** A part starts with its title at the left edge. Each row below is one paragraph, wrapped at spaces to `WIDTH` columns; its first line is indented by two spaces and its other lines by four. A word is never broken, also not at a hyphen. A list shows at most `LIMIT` items, joined with `, `, and then `, and <n> more`.
+`lines` gives the report, one printed line per item, in the order of the four parts. It calls `detect.inventory(report.index)` once. `section_lines` gives what is shown before the question about `napoleon_custom_sections`.
 
-**Counting.** `<n> <word>`.
+### Form
+
+- A part starts with its title at the left edge.
+- Each row below it is one paragraph, wrapped at spaces to `WIDTH` characters (a wide character, such as one of Japanese, counts as one). Its first line is indented by two spaces and its other lines by four.
+- A word is never broken, also not at a hyphen. A word longer than the line stands alone on its line.
+- A list shows at most `LIMIT` items, joined with `, `, and then `, and <n> more`.
+
+For example, a row too long for one line:
+
+```text
+Help headings:
+  In napoleon_custom_sections: Description (12), Outputs (12), Inputs (10),
+    Input (2)
+```
+
+### Counting
+
+A count is `<n> <word>`.
 
 - A file's object type: `ObjectType.noun` for 1 and `ObjectType.plural` for any other number: `1 class`, `2 classes`, `3 apps`. Namespaces are counted the same way, with `model.NAMESPACE`.
 - Sidecar docs: `model.SIDECAR.noun`, with `s` unless the number is 1: `2 sidecar docs`. `SIDECAR.plural` is the word of the **API check**'s summary, `sidecars`.
 - `file`, `folder` and `Markdown file`: with `s` unless the number is 1, as `command.counted` gives it. A test compares the two.
-
-On `big-update` the plural of `class` was a case in this module, and the other nouns took `s`.
 
 ### `Project:`
 
@@ -77,6 +103,14 @@ On `big-update` the plural of `class` was a case in this module, and the other n
 
 ### `Inventory:`
 
+The first row counts every file of the index once, and its numbers add up to the number of files:
+
+```text
+Inventory:
+  10 files indexed: 4 functions, 2 classes, 1 script, 2 apps, 1 left out; 2
+    namespaces
+```
+
 | Row                                                                                                                                                                          | When                                                                                                              |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `<n> file(s) indexed<counts><unreadable><left out>; <n> namespace(s)`                                                                                                        | always                                                                                                            |
@@ -91,6 +125,7 @@ On `big-update` the plural of `class` was a case in this module, and the other n
 
 - `<counts>` is `: ` and the counts of `Inventory.counts`, joined with `, `, in the order of `file_types.object_types()`; an object type without a file is left out. With the shipped file types that is functions, classes, scripts, apps. It is empty when no file has a classification.
 - `<unreadable>` is `, <n> unreadable` and `<left out>` is `, <n> left out`; each is left out when its number is 0. A file without a classification is in one of the two and in no count of an object type (CHF-45). `left out` is the word of the warning that the index stage gives for such a file.
+- With a theme other than those two, no row is about the theme.
 
 ### `Help headings:`
 
@@ -106,7 +141,7 @@ On `big-update` the plural of `class` was a case in this module, and the other n
 
 ### The copyright blocks
 
-When `survey.legal` is not empty, two paragraphs follow, the first with no indent and then two spaces, the second as a row:
+When `survey.legal` is not empty, two paragraphs follow the help headings, the first with no indent and then two spaces, the second as a row:
 
 ```text
 Copyright blocks that run into help (<n>; a blank line, not %, before such a
@@ -129,6 +164,15 @@ Numbered from 1. A step is a paragraph that starts with two spaces, the number, 
 | `Commit the API pages. In CI, this fails when they are out of date:`                                                                                  | `make apidoc-check`                  | `api_pages` is `commit`                                                                                  |
 | `The help-text audit; every rule is a warning at first:`                                                                                              | `make matlab-api-check`              | always                                                                                                   |
 
+For example, the first steps of a dry run with the docs folder `docs`, in a project that is not a uv project and with make files that do not use uv:
+
+```text
+Next steps:
+  1. Run again without -n to write the files.
+  2. Install the docs dependencies (above).
+  3. Write an introduction in docs/index.rst.
+```
+
 ### Before the question
 
 `section_lines`: `Help headings in <SECTION_FILES> or more files, and their variants:`, then for each of `headings.sections` two spaces and `detect.section_literal` of it. These lines are not wrapped.
@@ -136,7 +180,7 @@ Numbered from 1. A step is a paragraph that starts with two spaces, the number, 
 ## Invariants
 
 - `lines` and `section_lines` read no file, print nothing and keep nothing between calls. The same arguments give the same lines.
-- No line is longer than `WIDTH` columns unless it holds one word that is longer, and no line ends in a space. The commands and the lines of `section_lines` are not wrapped.
+- No line is longer than `WIDTH` characters unless it holds one word that is longer, and no line ends in a space. The commands and the lines of `section_lines` are not wrapped.
 - The module names no object type, no file type and no extension. Every noun of an object type comes from `ObjectType.noun` or `ObjectType.plural`, so a file type's own object type is counted without a change here.
 - A file without a classification is counted as `unreadable` or `left out` and never under an object type's noun; the numbers of the first inventory row add up to the number of files.
 - The lines hold no colour code and no absolute path but the `requirement` of an editable install, which is the folder the package is installed from.
@@ -159,4 +203,4 @@ The scenarios pass with `quickstart.command` (PR 19).
 | CH-QSTART-04 | No release named, the note after `matlab_version`, no project path, `Sidecar docs off`, the nouns `functions`, `classes`, `script`, `apps`, `namespaces`, two duplicate names, `Help headings:` with `none`.                                                        | Changes with CHF-45 (ready): the file that is no zip container is not an app; the row reads `10 files indexed: 4 functions, 2 classes, 1 script, 2 apps, 1 left out; 2 namespaces`. The duplicates are as pinned. |
 | CH-QSTART-06 | Two files without read permission.                                                                                                                                                                                                                                  | Changes with CHF-45 (ready): `9 files indexed: 3 functions, 2 classes, 1 script, 1 app, 2 unreadable; 2 namespaces`. Changes with CHF-46 (ready): `Duplicate MATLAB names (1; ...)` lists `helper` only.          |
 
-No scenario covers a uv project, `installed`, `api_pages` of `generate`, a list longer than `LIMIT`, more than `LIMIT` duplicates, the not-callable and encoding rows, an index without files, an editable install, the two rows about the theme, or `section_lines`. Unit tests give `lines` a `Report` made by hand for each row of the tables above, as `tests/test_quickstart.py` does on `big-update`, and the made-up file type of the test suite shows its own noun and plural in the first inventory row.
+No scenario covers a uv project, `installed`, `api_pages` of `generate`, a list longer than `LIMIT`, more than `LIMIT` duplicates, the not-callable and encoding rows, an index without files, an editable install, the two rows about the theme, or `section_lines`. The unit tests in `tests/test_quickstart_report.py` give `lines` a `Report` made by hand for each row of the tables above, compare the report of CH-QSTART-01 line by line, and show the plural of the test suite's made-up file type in the first inventory row of a real index (`2 gadgets`).
