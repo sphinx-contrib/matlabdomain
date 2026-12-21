@@ -43,8 +43,10 @@ page documents is not read that far.
 A wrong setting
 ---------------
 
-A wrong ``matlab_*`` name or value stops the build with exit status 2 and a
-``ConfigError`` that says what to change, for example::
+An unknown or removed ``matlab_*`` name, or a wrong value that this build
+uses, stops the build with exit status 2 and a ``ConfigError`` that says what
+to change. A wrong value that only another kind of build uses gives a
+``mat.config`` warning instead. For example::
 
    matlab_src_dir was removed: use matlab_src_code_project_root (relative to
    the Sphinx source directory) and, to select files,
