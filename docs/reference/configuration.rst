@@ -282,6 +282,95 @@ relative to the folder of ``conf.py``.
    List the files below a ``private`` folder. Sidecar docs in a ``private``
    folder are listed either way.
 
+The API check
+-------------
+
+These values are for the API check, which looks for objects without help.
+The check itself, the builder ``matlab-api-check``, is not part of the
+series yet: a build only checks the values. A value of the wrong type gets
+Sphinx's own warning or one ``mat.config`` warning, and the build goes on.
+The names of rules and sections inside a value are not checked yet.
+Changing one reads no page again.
+
+.. confval:: matlab_api_check_rules
+   :type: ``dict``
+   :default: ``{}``
+
+   A severity for each rule it names, ``"error"``, ``"warning"`` or
+   ``"ignore"``. Every other rule keeps its default:
+
+   .. list-table::
+      :header-rows: 1
+      :widths: 30 15 55
+
+      * - Rule
+        - Default
+        - What it wants
+      * - ``description``
+        - error
+        - A function, class, script or app has a first help line.
+      * - ``method-description``
+        - error
+        - A method has a first help line.
+      * - ``property-description``
+        - warning
+        - A property has a comment.
+      * - ``event-description``
+        - warning
+        - An event has a comment.
+      * - ``inputs``, ``outputs``, ``name-value``
+        - error
+        - The help has a section for them, or each has a comment in an
+          ``arguments`` block.
+      * - ``example``, ``method-example``
+        - warning
+        - The help has an example section.
+      * - ``sidecar-documented``
+        - error
+        - A page renders the sidecar doc.
+      * - ``sidecar-links``
+        - error
+        - The links and images of a sidecar doc exist.
+
+.. confval:: matlab_api_check_ignore_patterns
+   :type: ``list`` of ``str``
+   :default: ``[]``
+
+   Glob patterns of path references not to check, such as
+   ``+pkg/Cls.m.helper``, with the rules of
+   :confval:`matlab_src_exclude_patterns`.
+
+.. confval:: matlab_api_check_files
+   :type: ``None``, ``list`` of ``str`` or ``str``
+   :default: ``None``
+
+   The files to check, as paths or glob patterns below the project root;
+   ``None`` for every file. A ``str`` is a list separated by commas or line
+   breaks, as ``-D matlab_api_check_files=a.m,b.m`` gives it; a comma
+   between double quotes separates nothing.
+
+.. confval:: matlab_api_check_files_from
+   :type: ``str`` or ``None``
+   :default: ``None``
+
+   A text file with one more entry of :confval:`matlab_api_check_files` on
+   each line, such as a list of changed files.
+
+.. confval:: matlab_api_check_ignore_unmatched
+   :type: ``bool``
+   :default: ``False``
+
+   ``True``: an entry that selects no file does not fail the check.
+
+.. confval:: matlab_api_check_section_labels
+   :type: ``dict``
+   :default: ``{}``
+
+   For each section it names, the labels that start it, in place of the
+   built-in ones. The sections are ``inputs``, ``outputs``, ``name-value``
+   and ``example``. A label is text without ``:``, matched in any case. The
+   entry ``"<built-in>"`` adds the built-in labels.
+
 Removed values
 --------------
 

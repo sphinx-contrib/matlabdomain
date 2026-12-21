@@ -10,7 +10,7 @@ It hides the rule names and their severities, the section labels, which objects 
 
 Layer 15, in the package `api_check`, below `api_check.builder` (the contract "api_check: the builder over the rules").
 
-- Imports: `help_text`, `model`, `naming`; also only the standard library (`re`, `json`, `dataclasses`, `enum`, `pathlib`, `typing`).
+- Imports: `help_text`, `model`, `naming`; also only the standard library (`re`, `json`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
 - Imports no Sphinx and no docutils (the contract "The project model does not import Sphinx or docutils").
 - Called by: `api_check.builder` (everything below); `quickstart.command` (`RULES`, for the `conf.py` it writes).
 - Calls at run time what it does not import: `ignored`, a callable the builder passes in. It tells whether a `matlab_api_check_ignore_patterns` pattern matches the text of a **path reference**.
@@ -53,7 +53,7 @@ SUBTYPE: str  # "api_check"
 | `inputs`     | `inputs?(?:\(s\))?`, `input (?:arguments?\|parameters?)`, `arguments?`, `param(?:eter)?s?`, `required (?:inputs?\|arguments?)`, `optional (?:inputs?\|arguments?\|parameters?)`, `input arguments? \(name[-/\s]?value arguments?\)` |
 | `outputs`    | `outputs?(?:\(s\))?`, `output (?:arguments?\|parameters?)`, `returns?`, `return (?:values?\|arguments?)`                                                                                                                            |
 | `name-value` | `options?`, `optional (?:inputs?\|arguments?\|parameters?)`, `(?:optional )?name[-/\s]?value (?:arguments?\|pairs?\|pair arguments?\|parameters?\|options?)`, `input arguments? \(name[-/\s]?value arguments?\)`                    |
-| `example`    | `examples?(?:\(s\))?(?:[ \t]+\d+)?`, `usage`, `example usage`, `usage examples?(?:\(s\))?`                                                                                                                                          |
+| `example`    | `examples?(?:\(s\))?(?: \d+)?`, `usage`, `example usage`, `usage examples?(?:\(s\))?`                                                                                                                                               |
 
 ### The config
 
@@ -270,6 +270,11 @@ class Report:
     warnings: int
     failed: bool
     unmatched: tuple[Unmatched, ...]
+    severities: tuple[tuple[str, str], ...]
+    checked: tuple[tuple[str, str, int], ...]  # key, plural, count
+    not_checked: tuple[tuple[str, str, int], ...]  # key, words, count
+    selection: Selection | None = None
+    selected: int = 0
 
     def text(self) -> str: ...
     def json(self) -> str: ...

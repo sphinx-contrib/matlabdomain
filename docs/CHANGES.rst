@@ -161,6 +161,13 @@ New settings, described in :doc:`reference/configuration`:
   :confval:`matlab_external_names`,
   :confval:`matlab_link_shadowed_files_to_chooser_pages` and
   :confval:`matlab_stable_urls`.
+* The settings of the API check: :confval:`matlab_api_check_rules`,
+  :confval:`matlab_api_check_ignore_patterns`,
+  :confval:`matlab_api_check_files`,
+  :confval:`matlab_api_check_files_from`,
+  :confval:`matlab_api_check_ignore_unmatched` and
+  :confval:`matlab_api_check_section_labels`. A build checks their types; the
+  builder ``matlab-api-check`` that reads them is not part of the series yet.
 
 New commands:
 

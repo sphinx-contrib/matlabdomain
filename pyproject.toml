@@ -191,6 +191,7 @@ type = "forbidden"
 forbidden_modules = ["sphinx", "docutils"]
 name = "The project model does not import Sphinx or docutils"
 source_modules = [
+    "sphinxcontrib.matlab.api_check.rules",
     "sphinxcontrib.matlab.apidoc.pages",
     "sphinxcontrib.matlab.container",
     "sphinxcontrib.matlab.file_text",

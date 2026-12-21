@@ -12,7 +12,7 @@ The module promises three things:
 
 It hides which run uses which value, the order of the checks, the wording of every config error, and what Sphinx's own type check already reports. No other module raises an error about the value of a `matlab_*` setting alone.
 
-The table holds the core's rows, the rows of `scmd apidoc`, and one row for each setting of the **file types**; the `.m` file type brings none. The rows of the API check arrive with PR 15. This spec gives their contract now and marks each with its PR.
+The table holds the core's rows, the rows of `scmd apidoc`, and one row for each setting of the **file types**; the `.m` file type brings none. Then the rows of the API check, built in PR 15.
 
 ## Layer and imports
 

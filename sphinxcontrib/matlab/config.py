@@ -37,6 +37,7 @@ from sphinxcontrib.matlab.walk import (
     Selection,
     is_within,
     normalize_pattern,
+    split_patterns,
 )
 
 if TYPE_CHECKING:
@@ -198,6 +199,12 @@ _AUTO_LINK = "matlab_auto_link"
 _EXTERNAL_NAMES = "matlab_external_names"
 _TOCFILE = "matlab_apidoc_tocfile"
 _GROUP = "matlab_apidoc_group"
+_CHECK_RULES = "matlab_api_check_rules"
+_CHECK_IGNORE = "matlab_api_check_ignore_patterns"
+_CHECK_FILES = "matlab_api_check_files"
+_CHECK_FROM = "matlab_api_check_files_from"
+_CHECK_UNMATCHED = "matlab_api_check_ignore_unmatched"
+_CHECK_LABELS = "matlab_api_check_section_labels"
 
 # The values of matlab_apidoc_group; apidoc.pages.GROUPS holds the same, and a
 # test keeps them equal.
@@ -366,6 +373,38 @@ def _check_group(value: object) -> str | None:
     return f"{_GROUP} must be 'namespace' or 'folder', not {value!r}."
 
 
+@dataclass(frozen=True)
+class _Mapping:
+    """The check that a value is a `dict`, whose content a tool checks."""
+
+    name: str
+    what: str
+
+    def __call__(self, value: object) -> str | None:
+        if isinstance(value, dict):
+            return None
+        return f"{self.name} must be a dict of {self.what}."
+
+
+def _check_files(value: object) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = split_patterns(value)
+    elif not isinstance(value, list | tuple):
+        return (
+            f"{_CHECK_FILES} must be None, a list of paths or glob patterns, "
+            "or a string of them separated by commas."
+        )
+    return _Patterns(_CHECK_FILES)(value)
+
+
+def _check_files_from(value: object) -> str | None:
+    if value is None or (isinstance(value, str) and value):
+        return None
+    return f"{_CHECK_FROM} must be None or the path of a file."
+
+
 # --- The rows of the core ---------------------------------------------------
 
 _SOURCES = frozenset({Run.PAGES, Run.APIDOC})
@@ -464,6 +503,33 @@ _APIDOC_ROWS: tuple[Row, ...] = (
 )
 
 
+# --- The rows of the API check ----------------------------------------------
+
+_API_CHECK = frozenset({Run.API_CHECK})
+
+
+def _check_row(
+    name: str,
+    default: object,
+    types: tuple[type, ...],
+    check: Callable[[object], str | None],
+) -> Row:
+    """Return a row that only the API check uses."""
+    return Row(name, default, types, "", _API_CHECK, check)
+
+
+_API_CHECK_ROWS: tuple[Row, ...] = (
+    _check_row(_CHECK_RULES, {}, (dict,), _Mapping(_CHECK_RULES, "rule -> severity")),
+    _check_row(_CHECK_IGNORE, [], _LISTS, _Patterns(_CHECK_IGNORE)),
+    _check_row(_CHECK_FILES, None, (), _check_files),
+    _check_row(_CHECK_FROM, None, (), _check_files_from),
+    _check_row(_CHECK_UNMATCHED, False, (bool,), _ExactType(_CHECK_UNMATCHED, (bool,))),
+    _check_row(
+        _CHECK_LABELS, {}, (dict,), _Mapping(_CHECK_LABELS, "section -> labels")
+    ),
+)
+
+
 def _labels(file_types: FileTypes) -> dict[type, str]:
     """Return the name a message gives each class of the file types.
 
@@ -515,8 +581,8 @@ def table(file_types: FileTypes) -> Table:
     Returns
     -------
     Table
-        The core's rows, the rows of ``scmd apidoc``, then one row for each
-        setting of the file types, in that order.
+        The core's rows, those of ``scmd apidoc`` and of the API check, then one
+        for each setting of the file types, in that order.
 
     Raises
     ------
@@ -524,7 +590,7 @@ def table(file_types: FileTypes) -> Table:
         When a file type's setting has the name of a row of the package or of
         a removed name.
     """
-    package = (*_CORE_ROWS, *_APIDOC_ROWS)
+    package = (*_CORE_ROWS, *_APIDOC_ROWS, *_API_CHECK_ROWS)
     taken = {row.name for row in package} | set(REMOVED)
     return Table((*package, *_file_type_rows(file_types, taken)))
 
