@@ -58,20 +58,23 @@ def _submodule_paths(gitmodules):
         except OSError:
             pass  # git cannot be started: read the file below
         else:
-            # A key, a line break and the value, each ended by a NUL; no
-            # output without the file, or for a file git refuses.
-            paths = []
+            # A key, a line break and the value, each ended by a NUL. Git
+            # exits with 128 without the file, and for a file it refuses
+            # after what it read before.
+            if done.returncode != 0:
+                return []
+            paths = {}
             for entry in filter(None, done.stdout.split("\0")):
                 key, _, value = entry.partition("\n")
                 section, _, rest = key.partition(".")
                 if section == "submodule" and rest.rpartition(".")[1:] == (".", "path"):
-                    paths.append(value)
-            return paths
+                    paths[key] = value  # as in git, the last value of a key counts
+            return [path for path in paths.values() if path]
     # Without git: the path values, git's quotes and escapes left as they are.
     parser = configparser.ConfigParser(interpolation=None, default_section="\0")
     try:
         parser.read(gitmodules, encoding="utf-8")
-        return [parser[s]["path"] for s in parser.sections() if "path" in parser[s]]
+        return [parser[s]["path"] for s in parser.sections() if parser[s].get("path")]
     except (configparser.Error, UnicodeDecodeError):
         return []
 

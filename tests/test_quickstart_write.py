@@ -250,13 +250,19 @@ AS_GIT_READS = [
     ),
     pytest.param(CONTINUED, ("vendor/100% ready",), id="continued"),
     pytest.param(
-        '[submodule "a"]\n\tpath = one\n\tpath = two\n', ("one", "two"), id="two-paths"
+        '[submodule "a"]\n\tpath = one\n\tpath = two\n', ("two",), id="the-last-path"
     ),
     pytest.param(
         '[submodule]\n\tpath = x\n[submodule ""]\n\tpath = y\n',
         ("y",),
         id="a-section-without-a-name",
     ),
+    pytest.param(
+        '[submodule "a"]\n\tpath = ok\n[submodule "b"]\n\tpath = "open\n',
+        (),
+        id="refused-after-a-good-section",
+    ),
+    pytest.param('[submodule "a"]\n\tpath\n', (), id="a-path-without-a-value"),
 ]
 
 
@@ -682,6 +688,38 @@ def test_write_files_passes_an_oserror_through(tmp_path):
         pytest.param(
             ".gitattributes", b"\ta\t\n", ["a"], (), b"\ta\t\n", id="attributes-tabs"
         ),
+        pytest.param(
+            ".gitattributes",
+            b"a   b\tc\n",
+            ["a b c"],
+            (),
+            b"a   b\tc\n",
+            id="attributes-aligned",
+        ),
+        # Git parts a line at spaces, tabs and CRs alone, and ends one at LF.
+        pytest.param(
+            ".gitattributes", b"\va\n", ["a"], ("a",), b"\va\na\n", id="attributes-vt"
+        ),
+        pytest.param(
+            ".gitattributes",
+            "\u00a0a\n".encode(),
+            ["a"],
+            ("a",),
+            "\u00a0a\na\n".encode(),
+            id="attributes-no-break-space",
+        ),
+        pytest.param(
+            ".gitattributes",
+            b"x\ra\n",
+            ["a"],
+            ("a",),
+            b"x\ra\na\n",
+            id="attributes-lone-cr",
+        ),
+        pytest.param(".gitignore", b"a\r\n", ["a"], (), b"a\r\n", id="ignore-crlf"),
+        pytest.param(
+            ".gitignore", b"x\ra\n", ["a"], ("a",), b"x\ra\na\n", id="ignore-lone-cr"
+        ),
     ],
 )
 def test_missing_and_appended_lines(tmp_path, name, before, lines, missing, after):
@@ -757,6 +795,24 @@ def test_the_builtin_themes_are_sphinx_s():
             ["pip", "install", "-e", "C:/A&B/(x)", "a|b", "^%$'"],
             'pip install -e "C:/A&B/(x)" "a|b" "^%$\'"',
         ),
+        # What a POSIX shell expands or parts unquoted: braces, globs, a tab,
+        # a comment, a backslash; and an empty part.
+        (
+            [
+                "pip",
+                "install",
+                "-e",
+                "/a{x,y}",
+                "a*b",
+                "a?[b]",
+                "a\tb",
+                "#c",
+                "a\\b",
+                "",
+            ],
+            'pip install -e "/a{x,y}" "a*b" "a?[b]" "a\tb" "#c" "a\\b" ""',
+        ),
+        (["uv", "add", "C:/x/y_z-1.0+é=2:3"], "uv add C:/x/y_z-1.0+é=2:3"),
     ],
 )
 def test_shell(command, line):
@@ -812,8 +868,13 @@ def test_the_uv_commands():
                 ("`", "backtick"),
                 ('"', "quote"),
                 ("!", "bang"),
+                ("\n", "line-break"),
+                ("\r", "carriage-return"),
             )
         ),
+        # A folder of Windows has \ as its separator, printed as /; elsewhere a
+        # \ is part of a name, which a POSIX shell reads as an escape.
+        pytest.param("/src/a\\b", sys.platform == "win32", id="a-backslash"),
     ],
 )
 def test_an_editable_folder_that_a_shell_would_change(folder, printed):

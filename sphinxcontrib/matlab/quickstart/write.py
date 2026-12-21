@@ -299,14 +299,20 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     except FileNotFoundError:
         data = b""
     text = data.decode("utf-8-sig", errors="surrogateescape")
-    # Git drops white space at both ends of a line of .gitattributes, and
-    # spaces at the end of one of .gitignore, where a space before a pattern
-    # is part of it.
+    # As git reads it: lines end at LF, a CR before it dropped. In .gitignore
+    # spaces at the end do not count, and a space before a pattern is part of
+    # it; in .gitattributes, spaces, tabs and CRs part the words of a line.
+    found = [line.removesuffix("\r") for line in text.split("\n")]
     if path.name == ".gitignore":
-        have = {line.rstrip(" ") for line in text.splitlines()}
-    else:
-        have = {line.strip() for line in text.splitlines()}
-    return tuple(line for line in lines if line not in have)
+        have = {line.rstrip(" ") for line in found}
+        return tuple(line for line in lines if line not in have)
+    have = {_words(line) for line in found}
+    return tuple(line for line in lines if _words(line) not in have)
+
+
+def _words(line: str) -> tuple[str, ...]:
+    """Return the words of a line of .gitattributes, as git parts them."""
+    return tuple(filter(None, line.replace("\t", " ").replace("\r", " ").split(" ")))
 
 
 def append_lines(path: Path, lines: Sequence[str]) -> None:
@@ -367,8 +373,10 @@ THEME_OPTIONS: Mapping[str, Mapping[str, object]] = MappingProxyType(
 """The ``html_theme_options`` that ``conf.py`` sets for a theme."""
 
 _EDITABLE = "editable"
-_SPECIAL = frozenset(" <>;@&|()^%$'")
-SHELL_CHANGES = frozenset('$%`"!')
+# What a part may hold and be typed without quotes in a POSIX shell and in
+# cmd.exe; letters and digits too.
+_PLAIN = frozenset("_-./:=+")
+SHELL_CHANGES = frozenset('$%`"!\\\n\r')
 """What a POSIX shell or ``cmd.exe`` may change inside double quotes."""
 
 
@@ -417,7 +425,12 @@ def shell(command: Sequence[str]) -> str:
         shell from replacing ``$NAME``, nor ``cmd.exe`` ``%NAME%``, and no
         quoting keeps both.
     """
-    return " ".join(f'"{part}"' if _SPECIAL & set(part) else part for part in command)
+    return " ".join(part if _plain(part) else f'"{part}"' for part in command)
+
+
+def _plain(part: str) -> bool:
+    """Return whether a part needs no quotes: letters, digits and `_PLAIN`."""
+    return bool(part) and all(char.isalnum() or char in _PLAIN for char in part)
 
 
 def printable(install: Install) -> bool:
@@ -434,7 +447,7 @@ def printable(install: Install) -> bool:
         False for an editable install from a folder that holds one of
         `SHELL_CHANGES`, which no quoting keeps from both shells.
     """
-    return install.form != _EDITABLE or not SHELL_CHANGES & set(install.requirement)
+    return install.form != _EDITABLE or not SHELL_CHANGES & set(_folder(install))
 
 
 def _folder(install: Install) -> str:
@@ -624,14 +637,15 @@ def _submodule_paths(listed: str) -> tuple[str, ...]:
 
     Each entry is a key, a line break and the value, ended by a NUL.
     """
-    paths = []
+    paths: dict[str, str] = {}
     for entry in filter(None, listed.split("\0")):
         key, _, value = entry.partition("\n")
         section, _, rest = key.partition(".")
         _, dot, last = rest.rpartition(".")
         if section == "submodule" and dot and last == "path":
-            paths.append(value)
-    return tuple(paths)
+            paths[key] = value  # as in git, the last value of a key counts
+    # A path without a value is no folder.
+    return tuple(path for path in paths.values() if path)
 
 
 def git_state(root: Path) -> GitState:
