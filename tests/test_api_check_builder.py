@@ -1,0 +1,430 @@
+"""``api_check.builder``: the run of the API check.
+
+Every test builds a small project with Sphinx in process: ``project`` writes
+it, ``run`` builds it and gives the application, its status output and its
+warnings. The characterization scenarios CH-APICHECK-01 to 06 show the
+reports and the exit status on larger projects; these tests show what the
+scenarios do not: what is parsed in a serial and a ``-j`` build and with a
+selection, the reason of each unmatched entry, the pages of a sidecar doc,
+the selection as read, and the errors of the config.
+"""
+
+import io
+import json
+import os
+import re
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, cast
+
+import pytest
+from sphinx.application import Sphinx
+from sphinx.errors import ConfigError
+from sphinx.util.docutils import docutils_namespace, patch_docutils
+from sphinx.util.parallel import parallel_available
+
+from sphinxcontrib.matlab.api_check import builder, rules
+from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+
+BUILDER = "matlab-api-check"
+
+HELP = "%{0} Do {0}.\n%\n% Example:\n%   {0}()\n"
+
+CODE = {
+    "shown.m": "function shown()\n" + HELP.format("shown") + "end\n",
+    "hidden.m": "function hidden()\n" + HELP.format("hidden") + "end\n",
+    "@Box/Box.m": "classdef Box\n" + HELP.format("Box") + "end\n",
+    "@Box/open.m": "function open(obj)\n" + HELP.format("open") + "end\n",
+    "sub/deep.m": "function deep()\n" + HELP.format("deep") + "end\n",
+    "notes.txt": "Not MATLAB.\n",
+}
+
+CONF = (
+    "extensions = ['sphinxcontrib.matlab']\n"
+    "matlab_src_code_project_root = 'code'\n"
+    "exclude_patterns = ['code']\n"
+)
+
+INDEX = "Title\n=====\n\n.. mat:autofunction:: shown.m\n"
+
+
+def project(
+    root: Path,
+    code: Mapping[str, str] | None = None,
+    pages: Mapping[str, str] | None = None,
+    conf: str = CONF,
+) -> Path:
+    """Write the project below ``root/docs``; return that folder."""
+    source = root / "docs"
+    files = {
+        **{f"code/{name}": text for name, text in (code or CODE).items()},
+        **{f"{name}.rst": text for name, text in (pages or {"index": INDEX}).items()},
+        "conf.py": conf,
+    }
+    for name, text in files.items():
+        path = source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return source
+
+
+def run(
+    source: Path,
+    out: Path,
+    conf: Mapping[str, object] | None = None,
+    *,
+    builder_name: str = BUILDER,
+    parallel: int = 0,
+    fresh: bool = False,
+    before: Callable[[Sphinx], object] | None = None,
+) -> tuple[Sphinx, str, str]:
+    """Build ``source`` into ``out``; return the application, status and warnings."""
+    status, warning = io.StringIO(), io.StringIO()
+    with patch_docutils(source), docutils_namespace():
+        app = Sphinx(
+            source,
+            source,
+            out,
+            out.parent / f"{out.name}-doctrees",
+            builder_name,
+            confoverrides=dict(conf or {}),
+            status=status,
+            warning=warning,
+            freshenv=fresh,
+            parallel=parallel,
+        )
+        if before is not None:
+            before(app)
+        app.build()
+    clean = re.compile(r"\x1b\[[0-9;]*m")
+    return app, clean.sub("", status.getvalue()), clean.sub("", warning.getvalue())
+
+
+def report(out: Path) -> dict[str, Any]:
+    """Return the JSON report of a build."""
+    return json.loads((out / rules.REPORT_JSON).read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def parsed(monkeypatch) -> list[str]:
+    """Count each parse of a ``.m`` file in this process, by its path reference."""
+    found: list[str] = []
+    parse = MFileType.parse
+
+    def counting(self, file, classified, settings):
+        found.append(str(file.reference))
+        return parse(self, file, classified, settings)
+
+    monkeypatch.setattr(MFileType, "parse", counting)
+    return found
+
+
+# --- What is parsed ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("selection", "expected", "checked"),
+    [
+        pytest.param(
+            None,
+            ["@Box/Box.m", "@Box/open.m", "hidden.m", "shown.m", "sub/deep.m"],
+            (3, 1, 1),
+            id="all",
+        ),
+        pytest.param(["hidden.m"], ["hidden.m", "shown.m"], (1, 0, 0), id="one-file"),
+        # A method file selected, its class file not: the class is parsed with
+        # every method file of its folder, and only the method is checked.
+        pytest.param(
+            ["@Box/open.m"],
+            ["@Box/Box.m", "@Box/open.m", "shown.m"],
+            (0, 0, 1),
+            id="method-file",
+        ),
+        pytest.param([], ["shown.m"], (0, 0, 0), id="none"),
+    ],
+)
+def test_each_file_is_parsed_once_in_a_serial_build(
+    tmp_path, parsed, selection, expected, checked
+):
+    """``shown.m`` is parsed by its page, the others by the check, none twice."""
+    source = project(tmp_path)
+    run(source, tmp_path / "out", {"matlab_api_check_files": selection})
+    assert sorted(parsed) == expected
+    counts = report(tmp_path / "out")["summary"]["checked"]
+    assert (counts["function"], counts["class"], counts["method"]) == checked
+
+
+def test_a_parallel_build_parses_in_the_main_process_and_reports_the_same(
+    tmp_path, parsed
+):
+    if not parallel_available:  # pragma: no cover - Windows has no fork
+        pytest.skip("needs fork")
+    pages = {"index": INDEX + "\n.. toctree::\n\n   other\n"}
+    pages["other"] = "Other\n=====\n\n.. mat:autofunction:: hidden.m\n"
+    source = project(tmp_path, pages=pages)
+    run(source, tmp_path / "serial")
+    serial = list(parsed)
+    parsed.clear()
+    run(source, tmp_path / "parallel", parallel=2)
+    # The workers parse what their pages render; no object comes back, so the
+    # main process parses every file the check takes.
+    assert sorted(parsed) == sorted(serial)
+    for name in (rules.REPORT_TXT, rules.REPORT_JSON):
+        assert (tmp_path / "parallel" / name).read_bytes() == (
+            tmp_path / "serial" / name
+        ).read_bytes()
+
+
+def test_a_build_that_reads_no_page_writes_the_reports_of_a_clean_one(tmp_path):
+    source = project(tmp_path)
+    run(source, tmp_path / "out")
+    first = {
+        name: (tmp_path / "out" / name).read_bytes()
+        for name in (rules.REPORT_TXT, rules.REPORT_JSON)
+    }
+    _, status, _ = run(source, tmp_path / "out")
+    assert "0 changed" in status
+    for name, text in first.items():
+        assert (tmp_path / "out" / name).read_bytes() == text
+
+
+# --- The selection -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("entry", "why"),
+    [
+        ("gone.m", rules.Why.MISSING),
+        ("notes.txt", rules.Why.NOT_INDEXED),
+        ("sub", rules.Why.FOLDER),
+        ("sub/", rules.Why.NO_MATCH),
+        ("none/", rules.Why.NO_MATCH),
+        ("zz*.m", rules.Why.NO_MATCH),
+        ("zz?.m", rules.Why.NO_MATCH),
+        ("[z].m", rules.Why.NO_MATCH),
+    ],
+)
+def test_the_reason_of_an_unmatched_entry(tmp_path, entry, why):
+    code = {name: text for name, text in CODE.items() if name != "sub/deep.m"}
+    code["sub/notes.txt"] = "Not MATLAB.\n"
+    source = project(tmp_path, code)
+    app, _, warnings = run(
+        source, tmp_path / "out", {"matlab_api_check_files": [entry]}
+    )
+    assert report(tmp_path / "out")["summary"]["selection"]["unmatched"] == [
+        {"entry": entry, "reason": why.value}
+    ]
+    assert f"selection entry {entry!r} matches no" in warnings
+    assert app.statuscode == 1
+
+
+def test_without_a_project_root_every_entry_is_unmatched(tmp_path):
+    conf = "extensions = ['sphinxcontrib.matlab']\n"
+    source = project(tmp_path, pages={"index": "Title\n=====\n"}, conf=conf)
+    run(source, tmp_path / "out", {"matlab_api_check_files": ["shown.m"]})
+    unmatched = report(tmp_path / "out")["summary"]["selection"]["unmatched"]
+    assert unmatched == [{"entry": "shown.m", "reason": rules.Why.NO_ROOT.value}]
+
+
+def entries_of(app: Sphinx) -> tuple[str, ...] | None:
+    return cast(builder.ApiCheckBuilder, app.builder).entries
+
+
+@pytest.mark.parametrize(
+    ("files", "listing", "expected"),
+    [
+        pytest.param(None, None, None, id="no-selection"),
+        pytest.param([], None, (), id="empty-list"),
+        pytest.param("", None, (), id="empty-str"),
+        pytest.param(None, "", (), id="empty-file"),
+        # What -D matlab_api_check_files="x,y.m",utils/ gives.
+        pytest.param('"x,y.m",utils/', None, ("x,y.m", "utils/"), id="quoted-comma"),
+        pytest.param("a.m,\nb.m , ,", None, ("a.m", "b.m"), id="commas-and-lines"),
+        pytest.param(
+            ("a.m", "./a.m", "b/../b.m"), None, ("a.m", "b.m"), id="duplicates"
+        ),
+        pytest.param(
+            ["a.m"],
+            '﻿  b.m  \n\n"x,y.m"\nc.m,d.m\na.m\r\n',
+            ("a.m", "b.m", "x,y.m", "c.m,d.m"),
+            id="list-then-file",
+        ),
+    ],
+)
+def test_the_selection_as_read(tmp_path, monkeypatch, files, listing, expected):
+    """A line of the file is one entry: a comma separates nothing there."""
+    monkeypatch.chdir(tmp_path)
+    conf: dict[str, object] = {"matlab_api_check_files": files}
+    if listing is not None:
+        # Relative to the working folder, not to the source folder.
+        (tmp_path / "changed.txt").write_text(listing, encoding="utf-8")
+        conf["matlab_api_check_files_from"] = "changed.txt"
+    app, _, _ = run(project(tmp_path), tmp_path / "out", conf)
+    assert entries_of(app) == expected
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        pytest.param(None, "cannot read 'changed.txt': ", id="missing"),
+        pytest.param(
+            b"a.m\n\xff\n", "cannot read 'changed.txt': 'utf-8' codec", id="not-utf8"
+        ),
+        pytest.param(b"a.m\n/abs.m\n", "'/abs.m' must be relative to", id="bad-line"),
+        pytest.param(
+            b'"a.m\n', "must end with its closing double quote", id="open-quote"
+        ),
+    ],
+)
+def test_a_file_of_entries_that_cannot_be_read_stops_the_check(
+    tmp_path, monkeypatch, data, message
+):
+    monkeypatch.chdir(tmp_path)
+    if data is not None:
+        (tmp_path / "changed.txt").write_bytes(data)
+    source = project(tmp_path)
+    conf = {"matlab_api_check_files_from": "changed.txt"}
+    with pytest.raises(ConfigError, match=re.escape(message)) as raised:
+        run(source, tmp_path / "out", conf)
+    assert str(raised.value).startswith("matlab_api_check_files_from: ")
+    assert not (tmp_path / "out" / rules.REPORT_TXT).exists()
+    # Another build reads no file of entries.
+    app, _, warnings = run(source, tmp_path / "html", conf, builder_name="html")
+    assert app.statuscode == 0
+    assert "matlab_api_check_files_from" not in warnings
+
+
+def test_a_config_message_stops_the_check_and_warns_in_another_build(tmp_path):
+    source = project(tmp_path)
+    conf = {"matlab_api_check_rules": {"nope": "warning"}}
+    with pytest.raises(ConfigError, match="matlab_api_check_rules"):
+        run(source, tmp_path / "out", conf)
+    _, _, warnings = run(source, tmp_path / "html", conf, builder_name="html")
+    assert "matlab_api_check_rules" in warnings
+    assert "[mat.config]" in warnings
+
+
+# --- The pages of a sidecar doc ----------------------------------------------
+
+
+def test_the_pages_of_a_sidecar_doc(tmp_path, monkeypatch):
+    """``root``, ``in_toctree`` and ``orphan`` of each page that renders it."""
+    code = {"guide.rst": "Guide\n=====\n\nText.\n"}
+    side = ".. mat:autosidecar:: guide.rst\n"
+    pages = {
+        "index": "Title\n=====\n\n" + side + "\n.. toctree::\n\n   listed\n",
+        "listed": "Listed\n======\n\n" + side,
+        "lone": ":orphan:\n\nLone\n====\n\n" + side,
+        "stray": "Stray\n=====\n\n" + side,
+    }
+    conf = CONF + "matlab_src_sidecar_suffixes = ['.rst']\n"
+    source = project(tmp_path, code, pages, conf)
+    seen: list[rules.Sidecar] = []
+    check = rules.check_sidecar
+
+    def spy(sidecar, settings, ignored):
+        seen.append(sidecar)
+        return check(sidecar, settings, ignored)
+
+    monkeypatch.setattr(rules, "check_sidecar", spy)
+    run(source, tmp_path / "out", {"suppress_warnings": ["toc.not_included"]})
+    assert [(p.name, p.root, p.in_toctree, p.orphan) for p in seen[0].pages] == [
+        ("index", True, False, False),
+        ("listed", False, True, False),
+        ("lone", False, False, True),
+        ("stray", False, False, False),
+    ]
+
+
+# --- The log, the reports and the exit status --------------------------------
+
+
+#: A class with a syntax error at line 5, which only its parse finds.
+BROKEN = (
+    "classdef {0}\n%{0} Broken.\nmethods\n  function r = f(obj)\n"
+    "    r = (1;\n  end\nend\nend\n"
+)
+
+
+def test_parse_warnings_are_logged_once_and_only_for_files_no_page_renders(tmp_path):
+    code = {"shown.m": BROKEN.format("shown"), "hidden.m": BROKEN.format("hidden")}
+    source = project(tmp_path, code)
+    _, _, warnings = run(source, tmp_path / "out")
+    lines = [line for line in warnings.splitlines() if "[mat.invalid_matlab]" in line]
+    # shown.m's is the domain's, at env-updated; hidden.m's is the check's,
+    # before its findings.
+    assert sorted(line.split(": WARNING")[0].rsplit("/", 1)[1] for line in lines) == [
+        "hidden.m:5",
+        "shown.m:5",
+    ]
+    findings = warnings.index("hidden.m (hidden): has no")
+    assert warnings.index("hidden.m has a syntax error") < findings
+
+
+def test_a_parse_warning_of_a_file_that_is_not_selected_is_not_logged(tmp_path):
+    code = {**CODE, "@Box/Box.m": BROKEN.format("Box")}
+    source = project(tmp_path, code)
+    selected = {"matlab_api_check_files": ["@Box/open.m"]}
+    _, _, warnings = run(source, tmp_path / "out", selected)
+    # Box.m is parsed for its method file, which is checked; Box.m is not.
+    assert "[mat.invalid_matlab]" not in warnings
+    _, _, warnings = run(source, tmp_path / "all")
+    assert "Box.m has a syntax error" in warnings
+
+
+def test_suppress_warnings_hides_the_records_but_not_the_reports(tmp_path):
+    code = {**CODE, "hidden.m": "function hidden()\nend\n"}
+    source = project(tmp_path, code)
+    conf = {"matlab_api_check_files": ["hidden.m", "gone.m"]}
+    shown, _, warnings = run(source, tmp_path / "shown", conf)
+    hidden, _, quiet = run(
+        source, tmp_path / "hidden", {**conf, "suppress_warnings": ["mat.api_check"]}
+    )
+    assert "[mat.api_check]" in warnings
+    assert "[mat.api_check]" not in quiet
+    assert shown.statuscode == hidden.statuscode == 1
+    for name in (rules.REPORT_TXT, rules.REPORT_JSON):
+        assert (tmp_path / "shown" / name).read_bytes() == (
+            tmp_path / "hidden" / name
+        ).read_bytes()
+
+
+def test_the_epilog_names_the_output_folder_with_a_slash(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    source = project(tmp_path)
+    app, status, _ = run(source, Path("out 100%"))
+    assert app.statuscode == 0
+    assert "The MATLAB API check passed; see out 100%/api-check.txt." in status
+    assert app.builder.get_target_uri("index") == ""
+
+
+def test_the_epilog_has_the_whole_path_on_another_drive(tmp_path, monkeypatch):
+    def other_drive(path, start=os.curdir):
+        raise ValueError("path is on mount 'D:', start on mount 'C:'")
+
+    monkeypatch.setattr(
+        builder, "os", SimpleNamespace(path=SimpleNamespace(relpath=other_drive))
+    )
+    app, _, _ = run(project(tmp_path), tmp_path / "out")
+    assert cast(builder.ApiCheckBuilder, app.builder).epilog == (
+        f"The MATLAB API check passed; see {(tmp_path / 'out').as_posix()}"
+        "/api-check.txt."
+    )
+
+
+def test_set_status_changes_only_a_failed_check_that_ended_without_an_exception():
+    failed = SimpleNamespace(failed=True)
+    check = builder.ApiCheckBuilder.__new__(builder.ApiCheckBuilder)
+    for app_builder, report_, exception, status in [
+        (check, failed, None, 1),
+        (check, failed, RuntimeError("stop"), 0),
+        (check, SimpleNamespace(failed=False), None, 0),
+        (check, None, None, 0),
+        (SimpleNamespace(report=failed), None, None, 0),
+    ]:
+        if app_builder is check:
+            check.report = cast(rules.Report | None, report_)
+        app = SimpleNamespace(builder=app_builder, statuscode=0)
+        builder.set_status(cast(Sphinx, app), exception)
+        assert app.statuscode == status

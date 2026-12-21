@@ -6,9 +6,8 @@ and it holds no behaviour of its own: each thing it registers is made by the
 module that owns it. It hides the order in which Sphinx must be told things,
 and it is where a file type that does not fit is refused.
 
-Until all the page modules arrive, it does a part of that: the config table,
-the domain, the auto directives of the page parts it is given, the folder
-listings, the sidecar docs, and their callbacks.
+Until all the page modules arrive, the auto directives are those of the page
+parts it is given.
 """
 
 from collections.abc import Sequence
@@ -29,6 +28,7 @@ from sphinxcontrib.matlab import (
     package_version,
     sidecars,
 )
+from sphinxcontrib.matlab.api_check import builder as api_check
 from sphinxcontrib.matlab.documenters import AutoDirective, MatDocumenter, Pages
 from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
 
@@ -192,6 +192,7 @@ def setup_with(
     for name, directive in zip(_LISTINGS, listings, strict=True):
         app.add_directive_to_domain("mat", name, directive)
     app.add_directive_to_domain("mat", _SIDECAR, sidecars.AutoSidecar)
+    app.add_builder(api_check.ApiCheckBuilder)
     config_inited, builder_inited = config.checks(file_types)
     html = html_output.callbacks()
     app.connect("config-inited", config_inited)
@@ -199,6 +200,7 @@ def setup_with(
     app.connect("builder-inited", builder_inited)
     app.connect("builder-inited", domain.index_stage)
     app.connect("builder-inited", html.builder_inited)
+    app.connect("builder-inited", api_check.check_config)
     app.connect("env-get-outdated", domain.outdated)
     app.connect("env-get-outdated", html.outdated)
     app.connect("env-get-updated", html.updated)
@@ -207,6 +209,7 @@ def setup_with(
     app.connect("html-page-context", html.page_context)
     app.connect("html-collect-pages", html.collect_pages)
     app.connect("build-finished", html.finished)
+    app.connect("build-finished", api_check.set_status)
     app.connect("warn-missing-reference", domain.excluded_target)
     links = external.resolvers()
     app.connect("missing-reference", links.resolve_missing, priority=400)
