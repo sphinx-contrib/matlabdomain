@@ -55,3 +55,4 @@ Then make it ready:
 ## Comments
 
 - 2026-12-21: work is on the branch `1.0-pr-22-polish-for-1.0.0`, stacked on `1.0-pr-21-migrating-from-0x-skill` (PR 21, #404, in the first round of its agent review; both findings of its user pass are answered). [lessons.md](../loop/lessons.md) gets the lessons of that user pass.
+- 2026-12-21: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/405, from `1.0-pr-22-polish-for-1.0.0` into `1.0-pr-21-migrating-from-0x-skill`.
