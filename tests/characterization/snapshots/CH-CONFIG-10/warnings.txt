@@ -1,0 +1,3 @@
+WARNING: [sphinxcontrib-matlabdomain] matlab_apidoc_maxdepth must be 1 or more, or -1 for no limit, not 0. It is used only by scmd apidoc; this build ignores it. [mat.config]
+WARNING: The config value `matlab_apidoc_page_size' has type `str'; expected `int'.
+WARNING: [sphinxcontrib-matlabdomain] matlab_api_check_rules: unknown rule 'nope'; the rules are description, method-description, property-description, event-description, inputs, outputs, name-value, example, method-example, sidecar-documented, sidecar-links. It is used only by the matlab-api-check builder; this build ignores it. [mat.config]

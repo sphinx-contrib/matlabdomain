@@ -1,0 +1,5 @@
+WARNING: [sphinxcontrib-matlabdomain] BadXml.mlapp cannot be parsed (ContainerFileError: has invalid XML in metadata/appMetadata.xml (unclosed token: line 1, column 0).); it is documented without content. [mat.parse_error]
+WARNING: [sphinxcontrib-matlabdomain] NotZip.mlapp cannot be parsed (BadZipFile: File is not a zip file); it is documented without content. [mat.parse_error]
+WARNING: [sphinxcontrib-matlabdomain] broken.m: its first line of code makes it a class, but tree-sitter parsed a script; the file may be invalid MATLAB. [mat.invalid_matlab]
+<src>/src/broken.m:1: ERROR: [sphinxcontrib-matlabdomain] broken.m (broken): has no description: its help is empty or starts with a blank line [description] [mat.api_check]
+<src>/src/broken.m:1: WARNING: [sphinxcontrib-matlabdomain] broken.m (broken): has no example section in its help (such as "Example:") [example] [mat.api_check]

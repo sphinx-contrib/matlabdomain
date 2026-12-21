@@ -1,0 +1,2 @@
+WARNING: [sphinxcontrib-matlabdomain] locked.m cannot be read (Permission denied); it is documented without content. [mat.parse_error]
+WARNING: [sphinxcontrib-matlabdomain] closed/ cannot be read (Permission denied); its contents are not documented. [mat.parse_error]

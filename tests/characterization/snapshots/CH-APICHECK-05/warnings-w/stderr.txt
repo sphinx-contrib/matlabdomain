@@ -1,0 +1,1 @@
+<src>/src/warned.m:1: WARNING: [sphinxcontrib-matlabdomain] warned.m (warned): has no example section in its help (such as "Example:") [example] [mat.api_check]

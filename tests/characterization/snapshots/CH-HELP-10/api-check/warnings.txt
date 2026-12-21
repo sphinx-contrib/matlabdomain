@@ -1,0 +1,5 @@
+<src>/src/+demo/parts/part.txt:5: CRITICAL: Problems with "include" directive path:
+InputError: [Errno 2] No such file or directory: '<src>/api/nested.txt'. [docutils]
+<src>/src/+demo/parts/part.txt:3: WARNING: image file not readable: api/img/pic.png [image.not_readable]
+<src>/src/+demo/parts/part.txt:9: WARNING: image file not readable: api/img/gone.png [image.not_readable]
+<src>/src/+demo/scale.m:1: WARNING: [sphinxcontrib-matlabdomain] +demo/scale.m (demo.scale): has no example section in its help (such as "Example:") [example] [mat.api_check]

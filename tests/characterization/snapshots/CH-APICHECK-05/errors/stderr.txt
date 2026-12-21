@@ -1,0 +1,4 @@
+<src>/src/failing.m:1: ERROR: [sphinxcontrib-matlabdomain] failing.m (failing): has no description: its help is empty or starts with a blank line [description] [mat.api_check]
+<src>/src/failing.m:1: WARNING: [sphinxcontrib-matlabdomain] failing.m (failing): has no example section in its help (such as "Example:") [example] [mat.api_check]
+<src>/src/failing.m:1: ERROR: [sphinxcontrib-matlabdomain] failing.m (failing): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: x [inputs] [mat.api_check]
+<src>/src/warned.m:1: WARNING: [sphinxcontrib-matlabdomain] warned.m (warned): has no example section in its help (such as "Example:") [example] [mat.api_check]
