@@ -764,12 +764,16 @@ def test_uv_that_is_not_found(tmp_path, monkeypatch):
 
 
 def git_program(state: dict[str, tuple[int, str]]) -> str:
-    """Return a made-up git that answers each subcommand as ``state`` says."""
+    """Return a made-up git that answers each subcommand as ``state`` says.
+
+    ``core.ignorecase`` is unset unless ``state`` names it, and the answer of
+    ``--icase-pathspecs`` is the ``status`` of a git that got that option.
+    """
     return f"""\
 import sys
-answers = {state!r}
+answers = {{"core.ignorecase": (1, ""), **{state!r}}}
 sys.stderr.write("warning: unable to access 'x': Permission denied\\n")
-for word in ("config", "rev-parse", "status"):
+for word in ("core.ignorecase", "--icase-pathspecs", "config", "rev-parse", "status"):
     if word in sys.argv:
         status, output = answers[word]
         sys.stdout.write(output)
@@ -819,6 +823,28 @@ for word in ("config", "rev-parse", "status"):
             },
             GitState(work_tree=True),
             id="status-fails",
+        ),
+        pytest.param(
+            {
+                "config": (1, ""),
+                "rev-parse": (0, "true\n"),
+                "core.ignorecase": (0, "true\n"),
+                "--icase-pathspecs": (0, "AM PYPROJECT.toml\0"),
+                "status": (0, ""),
+            },
+            GitState(work_tree=True, dirty=("PYPROJECT.toml",)),
+            id="a-file-system-that-folds-case",
+        ),
+        pytest.param(
+            {
+                "config": (1, ""),
+                "rev-parse": (0, "true\n"),
+                "core.ignorecase": (0, "false\n"),
+                "--icase-pathspecs": (0, "AM PYPROJECT.toml\0"),
+                "status": (0, ""),
+            },
+            GitState(work_tree=True),
+            id="a-file-system-that-keeps-case",
         ),
     ],
 )
@@ -901,6 +927,15 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
     )
     assert index.stat().st_mtime_ns == stamp
     assert git_state(repository / ".git") == GitState(author="Test Author")
+    # Where the file system folds case, git sets core.ignorecase and the file
+    # PYPROJECT.toml is the pyproject.toml that uv add changes.
+    folding = tmp_path / "folding"
+    folding.mkdir()
+    git(folding, "init", "-q")
+    git(folding, "config", "core.ignorecase", "true")
+    (folding / "PYPROJECT.toml").write_text("x\n", encoding="utf-8")
+    git(folding, "add", ".")
+    assert git_state(folding).dirty == ("PYPROJECT.toml",)
 
 
 def test_the_module_prints_nothing():

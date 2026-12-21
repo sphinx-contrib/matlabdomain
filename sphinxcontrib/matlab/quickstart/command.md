@@ -136,7 +136,7 @@ On stderr: the warnings, as `command.count_warnings` prints them, and an error l
 ## Invariants
 
 - A run writes only where it is pointed: below the docs folder; the missing lines in `ROOT/.gitignore` and `ROOT/.gitattributes`; `ROOT/pyproject.toml`, through `uv add`; and the answers file the user names. It never touches `uv.lock`, the project's MATLAB code or its CI files, and never commits.
-- With `--dry-run` none of these is written or changed but the answers file, after the user's yes, and no program runs but the three `git` commands of `write.git_state`, which change nothing. The printed numbers are those of the run without it.
+- With `--dry-run` none of these is written or changed but the answers file, after the user's yes, and no program runs but the four `git` commands of `write.git_state`, which change nothing. The printed numbers are those of the run without it.
 - A run that ends with `EXIT_USAGE` has written nothing and run no `uv`.
 - Without `--force`, no file that exists is written over: the docs folder is new or empty. With `--force`, only the files of `write.DOCS_FILES` and the API pages are written; any other file of the docs folder stays.
 - The index is built once per run, and `generate` gets that index. `walk.walk` runs at most once besides.

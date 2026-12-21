@@ -533,7 +533,6 @@ class Ran:
 _NOT_STARTED = 127
 # Untracked files are listed whatever status.showUntrackedFiles says.
 _GIT_STATUS = (
-    "git",
     "--no-optional-locks",
     "status",
     "--porcelain",
@@ -602,7 +601,12 @@ def git_state(root: Path) -> GitState:
     status, inside, _ = _run(["git", "rev-parse", "--is-inside-work-tree"], root)
     if status != 0 or inside.strip() != "true":
         return GitState(author=author)
-    status, changed, _ = _run([*_GIT_STATUS, "--", *OUTSIDE_FILES], root)
+    # Git matches a path in its letter case, also where core.ignorecase says
+    # that the file system folds case and PYPROJECT.toml is pyproject.toml.
+    status, fold, _ = _run(["git", "config", "--type=bool", "core.ignorecase"], root)
+    icase = ["--icase-pathspecs"] if status == 0 and fold.strip() == "true" else []
+    command = ["git", *icase, *_GIT_STATUS, "--", *OUTSIDE_FILES]
+    status, changed, _ = _run(command, root)
     dirty = _changed(changed) if status == 0 else ()
     return GitState(work_tree=True, author=author, dirty=dirty)
 
