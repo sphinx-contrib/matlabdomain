@@ -211,6 +211,28 @@ def _stale_pages(output_dir: Path) -> list[Path]:
     return found
 
 
+def _as_renamed(
+    files: Sequence[Path], output_dir: Path, renamed: Sequence[str]
+) -> tuple[Path, ...]:
+    """Return the files as a run finds them after the planned renames.
+
+    A dry run renames nothing, so it spells each renamed folder or file as it
+    will be, and gives the files the order of a walk over those names.
+    """
+    found: list[list[str]] = []
+    for file in files:
+        parts = list(file.relative_to(output_dir).parts)
+        for path in renamed:
+            new = path.split("/")
+            head = parts[: len(new)]
+            if [p.casefold() for p in head] == [p.casefold() for p in new]:
+                parts[: len(new)] = new
+        found.append(parts)
+    # The files of a folder come before those of its subfolders.
+    found.sort(key=lambda parts: (parts[:-1], parts[-1]))
+    return tuple(output_dir.joinpath(*parts) for parts in found)
+
+
 def _behind_link(output_dir: Path, file: str) -> bool:
     """Return whether a page's file, or a folder of its path, is a link.
 
@@ -338,6 +360,8 @@ def generate(  # noqa: PLR0913 - the interface of the spec
             root=output_dir,
             dry_run=dry_run,
         )
+        if dry_run:
+            removed = _as_renamed(removed, output_dir, cases.renamed)
     return Result(
         tuple(texts),
         tuple(outcomes[Outcome.CREATED]),

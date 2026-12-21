@@ -140,7 +140,7 @@ The steps:
 6. With `remove_old`, when `output_dir` is a folder: one `os.walk` over it.
    - The walk is top down, with names sorted.
    - It does not enter a folder whose name starts with `.` or `_`, nor one for which `owned_files.is_link` is true, so a junction or a symbolic link in the output folder leads nothing outside it to be removed. `output_dir` itself may be a link, as the user's choice.
-   - The files whose names end in `.rst` go to one call `owned_files.remove_owned(files, API_PAGE_MARKER, keep=<all page files>, root=output_dir, dry_run=dry_run)`.
+   - The files whose names end in `.rst` go to one call `owned_files.remove_owned(files, API_PAGE_MARKER, keep=<all page files>, root=output_dir, dry_run=dry_run)`. A dry run renames nothing, so it spells the removed paths below a folder of `CaseRenames.renamed` as that rename would, in the order a run would give them.
 
 ### Templates and text
 

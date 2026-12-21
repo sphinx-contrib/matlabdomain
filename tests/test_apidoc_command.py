@@ -766,6 +766,24 @@ def test_a_dry_run_says_what_it_would_rename_and_renames_nothing(
     assert "PK.rst" in os.listdir(docs / "api")
 
 
+def test_a_dry_run_names_old_pages_below_a_renamed_folder_as_the_run_does(
+    tmp_path, monkeypatch
+):
+    mark = f"{API_PAGE_MARKER.text}\n"
+    files = {"docs/api/+PK/gone.rst": mark, "docs/api/+Q/gone.rst": mark}
+    docs = project(tmp_path, files=files)
+    api = docs / "api"
+    needs_case_rename(api, monkeypatch)
+    index = build(
+        ProjectSettings(root=tmp_path / "code", source_folder=docs), file_types()
+    )
+    options = ApidocOptions(group="folder")
+    dry = generate(index, file_types(), options, api, dry_run=True)
+    real = generate(index, file_types(), options, api)
+    assert dry == real
+    assert dry.removed == ("+Q/gone.rst", "+pk/gone.rst")
+
+
 def test_a_page_that_differs_by_case_and_has_no_marker_is_kept(
     tmp_path, capsys, monkeypatch
 ):
