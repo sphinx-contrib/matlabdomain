@@ -14,7 +14,7 @@ import sys
 import time
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePath
 from typing import Any, cast
 
@@ -72,6 +72,10 @@ _CHOICES: Mapping[str, tuple[str, ...]] = {
 _SECTIONS_SHAPE = "a list of headings and [heading, style] pairs"
 _MARKDOWN = ".md"
 _DISTRIBUTION = detect.DISTRIBUTION
+_NOT_PRINTED = (
+    "Not printed: the command that installs matlabdomain from {folder}, since a "
+    'shell may change its $, %, `, " or !. Install it from that folder yourself.'
+)
 _GIT_SPECIAL = frozenset("\\*?[]!#")
 """The characters that a line of ``.gitignore`` reads as more than themselves."""
 
@@ -530,6 +534,13 @@ def _dependencies(run: _Run) -> bool:
     )
     commands = write.uv_commands(needed, facts.install)
     shown = [write.shell(command) for command in commands]
+    hidden = ""
+    if not write.printable(facts.install):
+        # The last command installs the package from a folder that a shell may
+        # change: it runs without a shell, and is not printed.
+        hidden = _posix(facts.install.requirement)
+        shown[-1] = f"the command that installs matlabdomain from {hidden}"
+    printed = shown[:-1] if hidden else shown
     # Without ROOT/pyproject.toml, uv add would edit a project above ROOT.
     if facts.uv and facts.pyproject:
         if run.args.dry_run:
@@ -545,13 +556,16 @@ def _dependencies(run: _Run) -> bool:
                 if ran.status:
                     raise _Stop(f"{line} failed:\n{ran.output}", EXIT_PROBLEMS)
             return True
-        lines: Sequence[str] = shown
+        lines: Sequence[str] = printed
     else:
         header = "Install the docs dependencies:"
         if answers.text("make") == "uv":
-            lines = shown if facts.pyproject else ["uv init --bare", *shown]
+            lines = printed if facts.pyproject else ["uv init --bare", *printed]
         else:
+            # pip_lines leaves out the install from a folder it cannot print.
             lines = write.install_lines(needed, facts.install, facts.pyproject)
+    if hidden:
+        lines = [*lines, _NOT_PRINTED.format(folder=hidden)]
     _say(header)
     for line in lines:
         _say(f"  {line}")
@@ -709,6 +723,9 @@ def _start(args: argparse.Namespace, file_types: FileTypes) -> None:
     except FileTypeError as error:
         raise _Stop(str(error)) from error
     facts = detect.facts(Path(root))
+    if git.submodules is not None:
+        # As conf.py reads .gitmodules at each build: through git.
+        facts = replace(facts, submodules=git.submodules)
     answers = _Answers(given, args.quiet)
     run = _Run(args, file_types, table, root, docs, git, facts, answers)
     with count_warnings() as warnings:

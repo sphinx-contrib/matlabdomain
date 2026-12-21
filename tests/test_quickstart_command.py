@@ -623,6 +623,50 @@ def test_the_dependencies_of_a_project_without_uv(root, capsys, files, answers, 
         assert found.startswith(start)
 
 
+@pytest.mark.parametrize("case", ["run", "dry-run", "plain"])
+def test_an_install_from_a_folder_a_shell_would_change(
+    root, tmp_path, monkeypatch, capsys, case
+):
+    """The command that installs it runs, but is never printed."""
+    if case != "plain":
+        repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
+    log = made_up_uv(tmp_path, monkeypatch)
+    installed(monkeypatch, "editable", "/src/$x")
+    # As in test_uv_add: no < or > for the made-up uv of Windows.
+    monkeypatch.setattr(command.write, "requirements", lambda *_: ("furo",))
+    assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
+    out = capsys.readouterr().out
+    not_printed = (
+        "  Not printed: the command that installs matlabdomain from /src/$x, since "
+        'a shell may change its $, %, `, " or !. Install it from that folder '
+        "yourself.\n"
+    )
+    added = ["add", "--frozen", "--group", "docs"]
+    if case == "run":
+        assert "Running the command that installs matlabdomain from /src/$x\n" in out
+        assert recorded(log)[1][0] == [*added, "--editable", "/src/$x"]
+        assert "Not printed" not in out
+    else:
+        first = "  uv add --frozen --group docs furo\n" if case == "dry-run" else ""
+        assert first or "  pip install furo\n" in out
+        assert f"{first}{not_printed}" in out
+        assert not log.exists()
+    assert "--editable" not in out
+    assert "pip install -e" not in out
+
+
+@pytest.mark.parametrize("submodules", [None, ("lib",)])
+def test_git_reads_the_submodules(root, monkeypatch, submodules):
+    """What git reads in .gitmodules replaces what detect reads without it."""
+    put(root, {"lib/g.m": FUNCTION.replace("f(x)", "g(x)")})
+    state = command.write.GitState(submodules=submodules)
+    monkeypatch.setattr(command.write, "git_state", lambda _root: state)
+    assert run("-q") == EXIT_OK
+    pages = (root / "docs" / "API").rglob("*.rst")
+    text = "".join(page.read_text(encoding="utf-8") for page in pages)
+    assert ("g.m" in text) is (submodules is None)
+
+
 RUNNING = "sphinxcontrib-matlabdomain>=1.1.0.dev4"
 
 
