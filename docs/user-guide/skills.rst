@@ -49,8 +49,8 @@ The skills
      ``automodule``, ``currentmodule`` and ``:mat:mod:`` to their folder or
      namespace forms, dotted names to path references, ``exception`` to
      ``class``, ``modindex`` to ``mat-folderindex``; it removes
-     ``:special-members:`` and lists what it cannot rewrite. Without
-     ``--write`` it prints a diff and changes nothing.
+     ``:special-members:`` of MATLAB directives and lists what it cannot
+     rewrite. Without ``--write`` it prints a diff and changes nothing.
    * ``scripts/find_help_before_declaration.py`` lists the ``.m`` files with
      comments above their ``function`` or ``classdef`` line, which 1.0 takes
      as the help, as MATLAB's ``help`` does.

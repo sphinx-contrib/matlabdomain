@@ -17,10 +17,12 @@ a file below ROOT becomes its path reference (``target/+pkg/Cls.m.area``).
 ``:ref:`` links to ``modindex`` and ``mat-modindex``, and links to
 ``mat-modindex.html``, lead to ``mat-folderindex``,
 ``:friend-members:`` becomes ``:access-list-members:``, and
-``:special-members:`` is removed. A directive or a role without ``mat:`` is
-read as one of the MATLAB domain; ``:py:class:`` and the like are left
-alone. A name on the line after a directive's ``::`` is its argument, as
-for docutils. Everything it cannot rewrite is listed under "Check by hand", also a
+``:special-members:`` is removed from a MATLAB directive. A directive or a
+role without ``mat:`` is read as one of the MATLAB domain, until a
+``default-domain`` of the page names another; ``:py:class:`` and the like,
+and the options of another domain's directive, are left alone. A name on
+the line after a directive's ``::`` is its argument, as for docutils.
+Everything it cannot rewrite is listed under "Check by hand", also a
 page that cannot be read or written, which makes the exit status 1. Help
 text in ``.m`` files is not changed.
 
@@ -53,8 +55,16 @@ FRIEND_OPTION = re.compile(r"^([ \t>]*):friend-members:")
 MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)(?:mat-)?modindex(>?`)")
 MODINDEX_PAGE = re.compile(r"\bmat-modindex\.html\b")
 REMOVED_DIRECTIVE = re.compile(
-    r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?:mat:)?"
+    r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?P<mat>mat:)?"
     r"(?:decorator|decoratormethod|classmethod)(?:::|\})"
+)
+#: Any directive, and the one that names the page's default domain.
+ANY_DIRECTIVE = re.compile(
+    r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?P<name>[\w:.+-]+)(?:::|\})"
+)
+DEFAULT_DOMAIN = re.compile(
+    r"^[ \t>]*(?:\.\. default-domain::|(?:`{3,}|~{3,})\{default-domain\})"
+    r"[ \t]*(?P<domain>\S*)"
 )
 #: A line that goes on with a directive's argument: indented below it, no option.
 CONTINUED = re.compile(r"^(?P<lead>[ \t>]*)(?P<text>[^\s:].*)$")
@@ -171,13 +181,23 @@ def namespace_of(reference: str) -> str | None:
 
 
 class Page:
-    """The rewrite of one page: its notes and the current module's folder."""
+    """The rewrite of one page: its notes, the current module's folder and domain.
+
+    ``owner`` is the domain of the directive whose options follow: ``mat``,
+    ``other``, or ``None`` after a blank line.
+    """
 
     def __init__(self, root: Path, where: str) -> None:
         self.root = root
         self.where = where
         self.notes: list[str] = []
         self.current: list[str] = []
+        self.domain = "mat"
+        self.owner: str | None = None
+
+    def matlab(self, match: re.Match[str]) -> bool:
+        """Return whether the directive or role of ``match`` is of the MATLAB domain."""
+        return bool(match["mat"]) or self.domain == "mat"
 
     def note(self, line: int, text: str) -> None:
         """Note what the line ``line`` needs, located as ``page:line``."""
@@ -193,15 +213,26 @@ class Page:
             index += 1
             body = line.rstrip("\r\n")
             end = line[len(body) :]
-            if REMOVED_OPTION.match(body):
-                self.note(number, "removed :special-members:")
-                continue
-            if REMOVED_DIRECTIVE.match(body):
+            if not body.strip(" \t>"):
+                self.owner = None
+            if domain := DEFAULT_DOMAIN.match(body):
+                self.domain = domain["domain"]
+            if self.owner != "other":
+                if REMOVED_OPTION.match(body):
+                    self.note(number, "removed :special-members:")
+                    continue
+                body = FRIEND_OPTION.sub(r"\1:access-list-members:", body)
+            removed = REMOVED_DIRECTIVE.match(body)
+            if removed and self.matlab(removed):
                 self.note(number, f"check by hand (no such directive): {body.strip()}")
-            body = FRIEND_OPTION.sub(r"\1:access-list-members:", body)
             body = MODINDEX.sub(r"\1mat-folderindex\2", body)
             body = MODINDEX_PAGE.sub("mat-folderindex.html", body)
             match = RST_DIRECTIVE.match(body) or MD_DIRECTIVE.match(body)
+            if match and not self.matlab(match):
+                match = None
+            if directive := ANY_DIRECTIVE.match(body):
+                mat = match or directive["name"].startswith("mat:")
+                self.owner = "mat" if mat else "other"
             if match and match.re is RST_DIRECTIVE and not match["name"]:
                 joined = _continued(match, lines[index : index + 1])
                 if joined is not None:
@@ -282,6 +313,8 @@ class Page:
     def role(self, match: re.Match[str], number: int, *, markdown: bool) -> str:
         """Return the role of ``match`` rewritten; what it cannot do is noted."""
         prefix, kind, target = match["mat"] or "", match["kind"], match["target"]
+        if not self.matlab(match):
+            return match[0]
         if kind == "mod":
             title, name = _split_target(target)
             tilde = "~" if name.startswith("~") else ""

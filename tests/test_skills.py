@@ -782,6 +782,27 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (":py:mod:`target`", ":py:mod:`target`"),
         (":py:class:`target.f`", ":py:class:`target.f`"),
         ("x:func:`target.f`", "x:func:`target.f`"),
+        # a default domain of another: only what says mat: is MATLAB's
+        (
+            ".. default-domain:: py\n:func:`target.f`",
+            ".. default-domain:: py\n:func:`target.f`",
+        ),
+        (
+            ".. default-domain:: py\n.. automodule:: target",
+            ".. default-domain:: py\n.. automodule:: target",
+        ),
+        (
+            ".. default-domain:: py\n:mat:func:`target.f`",
+            ".. default-domain:: py\n:mat:func:`target/f.m`",
+        ),
+        (
+            "```{default-domain} py\n```\n{exc}`target.f`",
+            "```{default-domain} py\n```\n{exc}`target.f`",
+        ),
+        (
+            ".. default-domain:: py\n.. default-domain:: mat\n:func:`target.f`",
+            ".. default-domain:: py\n.. default-domain:: mat\n:func:`target/f.m`",
+        ),
         # the folder index and the options
         (":ref:`modindex`", ":ref:`mat-folderindex`"),
         (":ref:`Index <modindex>`", ":ref:`Index <mat-folderindex>`"),
@@ -853,15 +874,40 @@ def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
     assert notes == [f"page.rst:2: {note}"]
 
 
-def test_rewrite_pages_drops_only_the_line_of_special_members(old_root):
-    text, _ = rewritten(
-        old_root,
-        ".. autoclass:: target.Cls\n   :members:\n   :special-members:\n"
-        "   :inherited-members: Base\n",
-    )
-    assert text == (
-        ".. autoclass:: target/@Cls/Cls.m\n   :members:\n   :inherited-members: Base\n"
-    )
+@pytest.mark.parametrize(
+    ("old", "new", "notes"),
+    [
+        (
+            ".. autoclass:: target.Cls\n   :members:\n   :special-members:\n"
+            "   :inherited-members: Base\n",
+            ".. autoclass:: target/@Cls/Cls.m\n   :members:\n"
+            "   :inherited-members: Base\n",
+            ["page.rst:3: removed :special-members:"],
+        ),
+        (
+            ".. default-domain:: py\n\n.. mat:autoclass:: target.Cls\n"
+            "   :special-members:\n",
+            ".. default-domain:: py\n\n.. mat:autoclass:: target/@Cls/Cls.m\n",
+            ["page.rst:4: removed :special-members:"],
+        ),
+        # an option of another domain's directive stays, and so do its own
+        # directives that 1.0 does not have
+        (
+            ".. default-domain:: py\n\n.. autoclass:: pathlib.PurePath\n"
+            "   :members: name\n   :special-members: __str__\n",
+            None,
+            [],
+        ),
+        (".. py:class:: C\n   :special-members:\n   :friend-members: a\n", None, []),
+        ("```{py:class} C\n:special-members:\n```\n", None, []),
+        (".. default-domain:: py\n.. decorator:: d\n.. classmethod:: m\n", None, []),
+    ],
+)
+def test_rewrite_pages_drops_special_members_only_of_a_matlab_directive(
+    old_root, old, new, notes
+):
+    text, noted = rewritten(old_root, old)
+    assert (text, noted) == (old if new is None else new, notes)
 
 
 def test_rewrite_pages_looks_in_the_folder_of_the_module_above_first(old_root):

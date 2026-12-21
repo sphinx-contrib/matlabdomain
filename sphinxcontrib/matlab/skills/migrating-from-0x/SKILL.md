@@ -179,13 +179,16 @@ It turns:
   `mat-modindex.html`, into links to the folder index, `mat-folderindex`;
   and `:friend-members:` into `:access-list-members:`;
 
-and it removes `:special-members:`. `:inherited-members:` stays: it works
-in 1.0 once `conf.py` sets `matlab_inherited_members = True`, and until
-then a page with it builds without the inherited members. A directive or a
-role without `mat:` is read as one of the MATLAB domain, as with
-`primary_domain = "mat"`: in a project whose primary domain is another,
-check those lines of the diff. A role of another domain, such as
-`:py:class:`, is left alone.
+and it removes `:special-members:` from a MATLAB directive.
+`:inherited-members:` stays: it works in 1.0 once `conf.py` sets
+`matlab_inherited_members = True`, and until then a page with it builds
+without the inherited members. A directive or a role without `mat:` is
+read as one of the MATLAB domain, as with `primary_domain = "mat"`, until a
+`.. default-domain::` of the page names another domain: from there only
+what says `mat:` is rewritten. In a project whose primary domain is
+another, check those lines of the diff. A role of another domain, such as
+`:py:class:`, and the options of another domain's directive, such as
+`:special-members:` of Python's `autoclass`, are left alone.
 
 It lists what it cannot do under "Check by hand":
 
