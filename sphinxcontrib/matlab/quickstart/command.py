@@ -71,6 +71,8 @@ _CHOICES: Mapping[str, tuple[str, ...]] = {
 _SECTIONS_SHAPE = "a list of headings and [heading, style] pairs"
 _MARKDOWN = ".md"
 _DISTRIBUTION = detect.DISTRIBUTION
+_GIT_SPECIAL = frozenset("\\*?[]!#")
+"""The characters that a line of ``.gitignore`` reads as more than themselves."""
 
 
 class _Stop(Exception):
@@ -549,11 +551,17 @@ def _dependencies(run: _Run) -> bool:
     return False
 
 
+def _git_pattern(path: str) -> str:
+    """Return a path as a pattern of ``.gitignore`` that matches it alone."""
+    return "".join(f"\\{char}" if char in _GIT_SPECIAL else char for char in path)
+
+
 def _git_lines(run: _Run) -> None:
     """Add the lines of ``.gitignore`` and ``.gitattributes``, or print them."""
-    ignored = [f"{run.docs_rel}/_build/"]
+    docs = _git_pattern(run.docs_rel)
+    ignored = [f"{docs}/_build/"]
     if run.answers.text("api_pages") == "generate":
-        ignored.append(f"{run.docs_rel}/{write.API_DIR}/")
+        ignored.append(f"{docs}/{write.API_DIR}/")
     wanted = {".gitignore": ignored, ".gitattributes": [write.GITATTRIBUTES_LINE]}
     for name, lines in wanted.items():
         file = Path(run.root, name)

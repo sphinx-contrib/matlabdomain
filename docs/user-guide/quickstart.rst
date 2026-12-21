@@ -33,7 +33,9 @@ project:
 * ``API/``, the pages that :doc:`scmd apidoc <apidoc>` writes.
 
 Outside the docs folder it adds ``<docs>/_build/`` (and ``<docs>/API/`` when
-the API pages are generated before each build) to ``.gitignore``, and
+the API pages are generated before each build) to ``.gitignore``, with a ``\``
+before each character of ``<docs>`` that git reads as a pattern, such as
+``[``, and
 ``*.bat text eol=crlf`` to ``.gitattributes``. Outside a git work tree it only
 prints these lines.
 

@@ -483,21 +483,55 @@ def test_uncommitted_changes(root, capsys, dry_run):
 # --- Git and the dependencies ---------------------------------------------------
 
 
+def ignored(root, *paths):
+    """Return the paths that git ignores in ``root``, as written."""
+    found = subprocess.run(
+        ["git", "check-ignore", "-z", "--stdin"],
+        cwd=root,
+        input="\0".join(paths).encode("utf-8"),
+        capture_output=True,
+        check=False,
+    )
+    return set(found.stdout.decode("utf-8").split("\0")) - {""}
+
+
 @pytest.mark.parametrize(
-    ("dry_run", "verb"), [(False, "Adding to"), (True, "Would add to")]
+    ("dry_run", "docs", "line"),
+    [
+        (False, "docs", "docs"),
+        (True, "docs", "docs"),
+        # git reads these as a pattern; unescaped, [docs] would ignore d/,
+        # and a line that starts with # would be a comment.
+        (False, "#[docs] !", "\\#\\[docs\\] \\!"),
+        pytest.param(
+            False,
+            "a*?\\",
+            "a\\*\\?\\\\",
+            marks=pytest.mark.skipif(
+                sys.platform == "win32", reason="no * ? or \\ in a Windows name"
+            ),
+        ),
+    ],
 )
-def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, verb):
-    repository(root, {".gitignore": "docs/_build/\n"})
+def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs, line):
+    repository(root, {".gitignore": f"{line}/_build/\n"})
     replies(monkeypatch, *[""] * 9, "generate")
-    assert run(*(["-n"] if dry_run else [])) == EXIT_OK
+    assert run("-o", docs, *(["-n"] if dry_run else [])) == EXIT_OK
     out = capsys.readouterr().out
-    assert f"{verb} .gitignore: docs/API/\n" in out
+    verb = "Would add to" if dry_run else "Adding to"
+    assert f"{verb} .gitignore: {line}/API/\n" in out
     assert f"{verb} .gitattributes: *.bat text eol=crlf\n" in out
-    assert ".gitignore: docs/_build/" not in out
+    assert f".gitignore: {line}/_build/" not in out
     assert (root / ".gitattributes").exists() is not dry_run
+    pages, built = f"{docs}/API/index.rst", f"{docs}/_build/html/index.html"
+    expected = set() if dry_run else {pages}
+    assert ignored(root, pages, built, "d/API/x.rst", "a/API/x.rst") == {
+        *expected,
+        built,
+    }
     # A second run finds the lines and adds none.
     replies(monkeypatch, *[""] * 9, "generate")
-    assert run("-f", "-n") == EXIT_OK
+    assert run("-o", docs, "-f", "-n") == EXIT_OK
     assert ("add to .git" in capsys.readouterr().out.lower()) is dry_run
 
 
