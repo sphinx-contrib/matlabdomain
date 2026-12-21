@@ -78,13 +78,13 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 2. The answers file, when one is given, is read and checked.
 3. The docs folder must be below `ROOT` and not `ROOT` itself. It is in use when it exists, has no `conf.py`, and is a file or a folder with anything in it. Then the command prints `<docs> is in use: it has files but no conf.py.` and asks `> Sphinx source folder, relative to ROOT: ` until the reply is not empty, and checks that folder the same way; with `--quiet` it stops. A docs folder with a `conf.py` stops the run unless `--force` is given.
 4. `write.git_state(ROOT)`. A file of `write.OUTSIDE_FILES` with uncommitted changes stops the run; a dry run prints `Would stop: <the error's text>` and goes on.
-5. `detect.facts(ROOT)`.
+5. `detect.facts(ROOT)`. When `GitState.submodules` of step 4 is not `None`, it takes the place of `Facts.submodules`: git reads `.gitmodules` as `conf.py` reads it at each build, where `quickstart.detect` reads it without git.
 6. The questions up to `api_pages`, but for `theme`.
 7. The settings of the project: `walk.ProjectSettings` with the root `ROOT`; the exclude patterns `walk.DEFAULT_EXCLUDE`, then `Facts.submodules`, then the `exclude` answer, each through `walk.normalize_pattern`; the sidecar suffix `.md` when `sidecars` is true; the docs folder as the source folder; the `matlab_version` answer; no encoding and no value of a file type, so those are the defaults.
 8. Inside `command.count_warnings()`, with nothing suppressed:
    1. `index.build(settings, file_types)`, once. `index.warnings()` goes to `reporting.warn_all` with the default prefix.
    2. `detect.inventory` and the `theme` question; `detect.survey`, `detect.napoleon_headings` and the last question; `detect.path_suggestions`.
-   3. `write.render` of a `write.Context` made from the answers, the facts and the defaults. `copyright` is the year and the author. `install` is `write.pip_lines` for the guide; an editable install or one from a `file:` address is written there as the distribution's name alone, so the guide names no folder of this machine.
+   3. `write.render` of a `write.Context` made from the answers, the facts and the defaults. `copyright` is the year and the author. `install` is `write.pip_lines` for the guide; an editable install, one from a `file:` address or one that is not `write.printable` is written there as the distribution's name alone, so the guide names no folder of this machine and no address that a shell may change.
    4. The docs dependencies (below).
    5. The lines for git: `<docs>/_build/` in `ROOT/.gitignore`, also `<docs>/API/` when `api_pages` is `generate`, and `write.GITATTRIBUTES_LINE` in `ROOT/.gitattributes`. Only the lines of `write.missing_lines` are taken. In a git work tree they are added with `write.append_lines`; outside one, and in a dry run, they are only printed.
    6. `write.write_files(docs, files, dry_run=...)`.
@@ -102,7 +102,7 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 | no uv project, `make` is `uv`                            | `Install the docs dependencies:`, then `uv init --bare` when there is no `pyproject.toml`, then the commands   |
 | no uv project, `make` is `plain`                         | `Install the docs dependencies:` and `write.install_lines`                                                     |
 
-A command is printed as `write.shell` gives it, and every line below a header is indented by two spaces. `uv add` runs only in a git work tree because step 4 has then shown that `git restore` undoes exactly what the run changes.
+A command is printed as `write.shell` gives it, and every line below a header is indented by two spaces. When `write.printable(Facts.install)` is false, the command that installs the package from its folder or address is not printed, in any case of the table: its place has one line, ``Not printed: the command that installs matlabdomain from <from>, since a shell may change its $, %, `, " or !. Install it from there yourself.``. `<from>` is the folder of an editable install, in `/`, and else the requirement after its `@ `. In the first case of the table that command, the second of `write.uv_commands`, still runs, without a shell, and its line is `Running the command that installs matlabdomain from <from>`. It is a line of the output, not a warning: there is no `conf.py` yet to suppress one, and the exit code does not change. `uv add` runs only in a git work tree because step 4 has then shown that `git restore` undoes exactly what the run changes.
 
 ### What a run prints
 
@@ -136,7 +136,7 @@ On stderr: the warnings, as `command.count_warnings` prints them, and an error l
 ## Invariants
 
 - A run writes only where it is pointed: below the docs folder; the missing lines in `ROOT/.gitignore` and `ROOT/.gitattributes`; `ROOT/pyproject.toml`, through `uv add`; and the answers file the user names. It never touches `uv.lock`, the project's MATLAB code or its CI files, and never commits.
-- With `--dry-run` none of these is written or changed but the answers file, after the user's yes, and no program runs but the three `git` commands of `write.git_state`, which change nothing. The printed numbers are those of the run without it.
+- With `--dry-run` none of these is written or changed but the answers file, after the user's yes, and no program runs but the five `git` commands of `write.git_state`, which change nothing. The printed numbers are those of the run without it.
 - A run that ends with `EXIT_USAGE` has written nothing and run no `uv`.
 - Without `--force`, no file that exists is written over: the docs folder is new or empty. With `--force`, only the files of `write.DOCS_FILES` and the API pages are written; any other file of the docs folder stays.
 - The index is built once per run, and `generate` gets that index. `walk.walk` runs at most once besides.

@@ -215,6 +215,7 @@ source_modules = [
     "sphinxcontrib.matlab.package_version",
     "sphinxcontrib.matlab.page_records",
     "sphinxcontrib.matlab.quickstart.detect",
+    "sphinxcontrib.matlab.quickstart.report",
     "sphinxcontrib.matlab.resolution",
     "sphinxcontrib.matlab.walk"
 ]
@@ -262,8 +263,7 @@ type = "forbidden"
 [[tool.importlinter.contracts]]
 allow_indirect_imports = true
 forbidden_modules = ["subprocess"]
-# ignored_imports arrives with quickstart.write ("What waits" in
-# .scratch/big-update-try-2/module-map-notes.md).
+ignored_imports = ["sphinxcontrib.matlab.quickstart.write -> subprocess"]
 name = "Only quickstart.write runs other programs"
 source_modules = ["sphinxcontrib.matlab"]
 type = "forbidden"
@@ -282,7 +282,9 @@ exclude = [
     "**/.venv",
     "**/.tox",
     "build",
-    "test_slow"
+    "test_slow",
+    # Files that quickstart.write renders, stored as it writes them.
+    "tests/quickstart_write"
 ]
 include = ["sphinxcontrib", "tests", "docs"]
 pythonVersion = "3.11"
@@ -309,6 +311,8 @@ testpaths = ["tests"]
 xfail_strict = true
 
 [tool.ruff]
+# Files that quickstart.write renders, stored as it writes them.
+extend-exclude = ["tests/quickstart_write"]
 indent-width = 4
 line-length = 88
 
@@ -381,6 +385,7 @@ include-package-data = false
 
 [tool.setuptools.package-data]
 "sphinxcontrib.matlab.apidoc" = ["templates/*.jinja"]
+"sphinxcontrib.matlab.quickstart" = ["templates/*.jinja"]
 "sphinxcontrib.matlab.skills" = ["*/**/*"]
 
 [tool.setuptools.packages.find]

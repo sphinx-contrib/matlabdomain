@@ -5,8 +5,9 @@ on the package, not for its users (decision 14). A skill folder
 (``sphinxcontrib/matlab/skills/<skill>/``) is package data that ``scmd
 skills`` copies out, Markdown files and scripts alike. The test builds a
 wheel of a copy of the package with a skill folder added, as the first
-skill will arrive. The five default templates of ``scmd apidoc`` are package
-data too: the command reads them from the installed package.
+skill will arrive. The five default templates of ``scmd apidoc`` and the
+five templates of the docs folder that ``scmd quickstart`` writes are package
+data too: the commands read them from the installed package.
 """
 
 import os
@@ -26,6 +27,9 @@ SKILL_FILES = {
 TEMPLATES = {
     f"sphinxcontrib/matlab/apidoc/templates/{name}.rst.jinja"
     for name in ("namespace", "folder", "object", "sidecar", "root")
+} | {
+    f"sphinxcontrib/matlab/quickstart/templates/{name}.jinja"
+    for name in ("conf.py", "index.rst", "Makefile", "make.bat", "BUILDING_DOCS.md")
 }
 BUILD_WHEEL = (
     "import sys; from setuptools import build_meta; build_meta.build_wheel(sys.argv[1])"
@@ -72,3 +76,4 @@ def test_the_wheel_leaves_out_the_specs_and_keeps_the_templates_and_skill_files(
     assert "sphinxcontrib/matlab/package_version.py" in names
     assert "sphinxcontrib/matlab/filetypes/m/parser.py" in names
     assert "sphinxcontrib/matlab/filetypes/m/parser.md" in specs
+    assert "sphinxcontrib/matlab/quickstart/write.md" in specs

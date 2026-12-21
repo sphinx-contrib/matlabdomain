@@ -300,11 +300,13 @@ def _submodules(root: Path) -> tuple[str, ...]:
     parser = configparser.ConfigParser(interpolation=None, default_section="\0")
     try:
         parser.read_string(text)
-        return tuple(
+        paths = (
             _git_value(parser[section]["path"])
             for section in parser.sections()
             if "path" in parser[section]
         )
+        # A path without a value is no folder.
+        return tuple(path for path in paths if path)
     except (configparser.Error, ValueError):
         # configparser's errors, or a value that git refuses.
         return ()

@@ -129,3 +129,9 @@ PR 17 started while the contract pass of this round ran; its lessons come later.
 - A promise that a file is written whatever the build finds is tried with a warning that comes before the step that writes it (a page that does not read, Sphinx 8.0 with `-W`).
 - Advice to share a folder between builders (the doctrees) is tried in each order with an error that only a read of the pages shows, and the strict gate after it.
 - A change to `CHANGES.rst` is read rendered: a new paragraph does not move items of an existing list under it.
+
+## From PR 16 (#399), contract pass of the first round
+
+PR 17 (#400) had no finding in its user pass when PR 18 started; its contract pass was still running.
+
+- A batch file that a test or a page runs from its own folder is called by a path (`.\make.bat`, `.\run.bat`), and the test's shell sets `NoDefaultCurrentDirectoryInExePath=1`, so that a bare name fails on every Windows system and not only where the policy is set.

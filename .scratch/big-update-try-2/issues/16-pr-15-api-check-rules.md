@@ -4,7 +4,7 @@
 
 Blocked by: 06 (PR 5). In the series it follows PR 14, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`api_check.rules`](../../../sphinxcontrib/matlab/api_check/rules.md).
 
@@ -54,3 +54,4 @@ History moved out of the spec `api_check/rules.md` in its rewrite:
 - On `big-update` `<path>` in the text report had the system's separator.
 - On `big-update` a finding without a line had no location (CHF-22).
 - The JSON of a project is the one `big-update` writes. Two things add to it: an unreadable folder raises `unreadable`, and a file type whose object class has no rules adds a key to `not_checked`.
+- 2026-12-21: merged into `1.0-rc` as 66324e9: https://github.com/sphinx-contrib/matlabdomain/pull/398. Its agent review had five findings in the two passes of the first round.
