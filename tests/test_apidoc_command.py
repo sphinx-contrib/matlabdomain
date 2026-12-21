@@ -487,13 +487,15 @@ def test_a_template_error_that_knows_no_file_is_the_message_alone():
 
 @pytest.mark.parametrize("encoding", ["cp1252", "ascii", "utf-8"])
 def test_a_path_that_stdout_cannot_encode_is_printed_with_escapes(
-    tmp_path, capsys, monkeypatch, encoding
+    tmp_path, monkeypatch, encoding
 ):
     conf = CONF.replace('"api"', '"api-\u8cc7"')
     docs = project(tmp_path, conf)
     stream = io.TextIOWrapper(io.BytesIO(), encoding=encoding)
-    monkeypatch.setattr(sys, "stdout", stream)
-    assert main(["-c", "docs"], file_types()) == EXIT_OK
+    # Undone here: at teardown it would give back the stream that capsys closed.
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stdout", stream)
+        assert main(["-c", "docs"], file_types()) == EXIT_OK
     stream.flush()
     printed = stream.buffer.getvalue().decode(encoding)
     name = "api-\u8cc7" if encoding == "utf-8" else "api-\\u8cc7"
