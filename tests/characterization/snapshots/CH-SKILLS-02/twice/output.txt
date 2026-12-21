@@ -1,0 +1,2 @@
+skills/setting-up-a-project/SKILL.md
+skills/setting-up-a-project/scripts/group_warnings.py

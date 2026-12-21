@@ -145,7 +145,8 @@ def scenario(
     """Mark a test function as the scenario ``scenario_id``.
 
     ``fixture`` is the project it runs on: a folder name below ``projects/``,
-    or several joined by ``", "`` when the test lays one over another.
+    or several joined by ``", "`` when the test lays one over another, or
+    ``none`` for a scenario that makes its own folder.
     ``defects`` are IDs from ``open-items.md`` (FT1-R*, E2E-F*, G4-*, LOC-*),
     or ``CHF-NN`` for the issue ``.scratch/characterization/issues/NN-*.md``.
     """
@@ -156,7 +157,7 @@ def scenario(
         if not _DEFECT.fullmatch(defect):
             raise ValueError(f"{scenario_id}: {defect!r} is not a defect ID")
     for name in fixture.split(", "):
-        if not (PROJECTS / name).is_dir():
+        if name != "none" and not (PROJECTS / name).is_dir():
             raise ValueError(f"{scenario_id}: fixture {name!r} does not exist")
     found = Scenario(scenario_id, fixture, intent, tuple(defects), note)
 
@@ -377,14 +378,18 @@ def run_cli(
 
     ``cwd`` becomes ``<cwd>`` in the output, after ``places`` (see
     `normalize`). The run time of ``scmd apidoc``'s summary line becomes
-    ``<time>``.
+    ``<time>``. A usage error, ``-h`` and ``--version`` end in argparse's
+    `SystemExit`, whose code is the run's.
     """
     stdout, stderr = io.StringIO(), io.StringIO()
     previous = Path.cwd()
     try:
         os.chdir(cwd)
         with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
-            code = scmd_main(list(argv))
+            try:
+                code = scmd_main(list(argv))
+            except SystemExit as stop:
+                code = int(stop.code or 0)
     finally:
         os.chdir(previous)
     places = [*places, (cwd, "<cwd>")]

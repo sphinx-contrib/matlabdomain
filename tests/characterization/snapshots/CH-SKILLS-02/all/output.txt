@@ -1,0 +1,7 @@
+.agents/skills/migrating-from-0x/SKILL.md
+.agents/skills/migrating-from-0x/scripts/compare_inventories.py
+.agents/skills/migrating-from-0x/scripts/find_help_before_declaration.py
+.agents/skills/migrating-from-0x/scripts/group_warnings.py
+.agents/skills/migrating-from-0x/scripts/rewrite_pages.py
+.agents/skills/setting-up-a-project/SKILL.md
+.agents/skills/setting-up-a-project/scripts/group_warnings.py

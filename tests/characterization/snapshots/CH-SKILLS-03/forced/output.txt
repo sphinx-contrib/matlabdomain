@@ -1,0 +1,8 @@
+skills/migrating-from-0x/SKILL.md
+skills/migrating-from-0x/scripts/compare_inventories.py
+skills/migrating-from-0x/scripts/find_help_before_declaration.py
+skills/migrating-from-0x/scripts/group_warnings.py
+skills/migrating-from-0x/scripts/rewrite_pages.py
+skills/other/SKILL.md
+skills/setting-up-a-project/SKILL.md
+skills/setting-up-a-project/scripts/group_warnings.py

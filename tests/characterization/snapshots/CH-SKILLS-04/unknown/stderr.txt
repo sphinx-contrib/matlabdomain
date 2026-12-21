@@ -1,0 +1,2 @@
+usage: scmd skills install [-h] [-d DIR] [-f] [NAME ...]
+scmd skills install: error: unknown skill nope, nada (the skills: migrating-from-0x, setting-up-a-project)

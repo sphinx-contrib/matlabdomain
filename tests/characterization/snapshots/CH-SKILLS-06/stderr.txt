@@ -1,0 +1,1 @@
+scmd skills install: error: DIR 'skills' is not a folder.
