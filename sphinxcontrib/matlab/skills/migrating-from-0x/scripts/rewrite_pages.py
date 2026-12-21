@@ -21,9 +21,10 @@ a file below ROOT becomes its path reference (``target/+pkg/Cls.m.area``).
 role without ``mat:`` is read as one of the MATLAB domain, until a
 ``default-domain`` of the page names another; ``:py:class:`` and the like,
 and the options of another domain's directive, are left alone. Names of
-directives, roles, options and domains are read in any case, and a
-directive may start a list item, as for docutils. A name on the line after
-a directive's ``::`` is its argument, as for docutils. A code block
+directives, roles, options and domains are read in any case, a directive
+may start a list item, and have more than one space after its ``..`` or one
+before its ``::``, as for docutils. A name on the line after a directive's
+``::`` is its argument, as for docutils. A code block
 (``code-block``, a paragraph that ends in ``::``, a Markdown code fence) is
 an example and stays as it is. Everything it cannot rewrite is
 listed under "Check by hand", also a page that cannot be read or written,
@@ -49,11 +50,15 @@ EXCEPTION = r"(?:auto)?exception"
 #: ``(a)``), whose width is the indent of their body.
 BULLET = r"(?:[-*+\u2022\u2023\u2043]|\(?(?:\d+|#|[a-z]|[ivxlcdm]+)[.)])[ \t]"
 START = rf"(?:[ \t>]|{BULLET})*"
+#: The start of a directive of reST, and the end of its name, as docutils
+#: reads them: ``..  note ::`` is a directive too.
+DOTS = r"\.\.[ \t]+"
+COLONS = r" ?::"
 # docutils and Sphinx read the names of directives, roles, options and
 # domains in any case (``.. Default-Domain:: PY``): so does every pattern.
 ANY_CASE = re.IGNORECASE
 RST_DIRECTIVE = re.compile(
-    rf"^(?P<lead>{START})\.\. (?P<mat>mat:)?(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})::"
+    rf"^(?P<lead>{START}){DOTS}(?P<mat>mat:)?(?P<kind>{AUTO}|{MODULE}|{EXCEPTION}){COLONS}"
     r"[ \t]*(?P<name>\S*)(?P<rest>.*)$",
     ANY_CASE,
 )
@@ -67,16 +72,17 @@ FRIEND_OPTION = re.compile(r"^([ \t>]*):friend-members:", ANY_CASE)
 MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)(?:mat-)?modindex(>?`)", ANY_CASE)
 MODINDEX_PAGE = re.compile(r"\bmat-modindex\.html\b")
 REMOVED_DIRECTIVE = re.compile(
-    rf"^{START}(?:\.\. |(?:`{{3,}}|~{{3,}})\{{)(?P<mat>mat:)?"
-    r"(?:decorator|decoratormethod|classmethod)(?:::|\})",
+    rf"^{START}(?:{DOTS}|(?:`{{3,}}|~{{3,}})\{{)(?P<mat>mat:)?"
+    rf"(?:decorator|decoratormethod|classmethod)(?:{COLONS}|\}})",
     ANY_CASE,
 )
 #: Any directive, and the one that names the page's default domain.
 ANY_DIRECTIVE = re.compile(
-    rf"^{START}(?:\.\. |(?:`{{3,}}|~{{3,}})\{{)(?P<name>[\w:.+-]+)(?:::|\}})", ANY_CASE
+    rf"^{START}(?:{DOTS}|(?:`{{3,}}|~{{3,}})\{{)(?P<name>[\w:.+-]+?)(?:{COLONS}|\}})",
+    ANY_CASE,
 )
 DEFAULT_DOMAIN = re.compile(
-    rf"^{START}(?:\.\. default-domain::|(?:`{{3,}}|~{{3,}})\{{default-domain\}})"
+    rf"^{START}(?:{DOTS}default-domain{COLONS}|(?:`{{3,}}|~{{3,}})\{{default-domain\}})"
     r"[ \t]*(?P<domain>\S*)",
     ANY_CASE,
 )
@@ -85,7 +91,11 @@ CONTINUED = re.compile(r"^(?P<lead>[ \t>]*)(?P<text>[^\s:].*)$")
 #: A Markdown fence, and the directives whose body is code.
 FENCE = re.compile(rf"^{START}(?P<fence>`{{3,}}|~{{3,}})[ \t]*(?P<info>.*)$", ANY_CASE)
 CODE = {"code", "code-block", "sourcecode", "doctest", "testcode", "testoutput"}
-CODE_DIRECTIVE = re.compile(rf"^{START}\.\. (?:{'|'.join(sorted(CODE))})::", ANY_CASE)
+CODE_DIRECTIVE = re.compile(
+    rf"^{START}{DOTS}(?:{'|'.join(sorted(CODE))}){COLONS}", ANY_CASE
+)
+#: The start of explicit markup of reST: no paragraph, also when it ends in ``::``.
+EXPLICIT = re.compile(r"\.\.(?:[ \t]|$)")
 LEAD = re.compile(r"[ \t>]*")
 OPENER = re.compile(START, ANY_CASE)
 #: The roles of 0.x.
@@ -334,7 +344,7 @@ class Page:
         assert lead is not None  # it matches any line
         # After the marker of a list item: ``* .. note::`` is no paragraph.
         text = body[lead.end() :].rstrip()
-        paragraph = text.endswith("::") and not text.startswith(".. ")
+        paragraph = text.endswith("::") and not EXPLICIT.match(text)
         if rst and (CODE_DIRECTIVE.match(body) or paragraph):
             self.literal = _indent(lead[0])
 

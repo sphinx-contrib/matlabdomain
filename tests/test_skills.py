@@ -812,6 +812,27 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
             ".. Default-Domain:: PY\n:func:`target.f`",
             ".. Default-Domain:: PY\n:func:`target.f`",
         ),
+        # more than one space after "..", one before "::", as docutils reads it
+        ("..  automodule:: target", ".. mat:autofolder:: target/"),
+        ("..\tmodule:: target", ".. mat:folder:: target/"),
+        (".. autofunction :: target.f", ".. autofunction:: target/f.m"),
+        (
+            "..  Default-Domain:: py\n:func:`target.f`",
+            "..  Default-Domain:: py\n:func:`target.f`",
+        ),
+        (
+            "..  Code-Block :: rst\n\n   :func:`target.f`\n:func:`target.f`",
+            "..  Code-Block :: rst\n\n   :func:`target.f`\n:func:`target/f.m`",
+        ),
+        (
+            "* ..  code-block:: rst\n\n     .. automodule:: target\n\n:func:`target.f`",
+            "* ..  code-block:: rst\n\n     .. automodule:: target\n\n"
+            ":func:`target/f.m`",
+        ),
+        (
+            "* ..  note::\n\n     .. automodule:: target",
+            "* ..  note::\n\n     .. mat:autofolder:: target/",
+        ),
         (
             ".. Code-Block:: rst\n\n   :func:`target.f`\n:func:`target.f`",
             ".. Code-Block:: rst\n\n   :func:`target.f`\n:func:`target/f.m`",
@@ -936,6 +957,10 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
         ),
         ("```{decorator} d", "check by hand (no such directive): ```{decorator} d"),
         (
+            "..  decorator :: d",
+            "check by hand (no such directive): ..  decorator :: d",
+        ),
+        (
             ".. decoratormethod:: d",
             "check by hand (no such directive): .. decoratormethod:: d",
         ),
@@ -1016,6 +1041,12 @@ def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
         (
             ".. Default-Domain:: PY\n\n.. autoclass:: pathlib.PurePath\n"
             "   :members: name\n   :Special-Members: __str__\n",
+            None,
+            [],
+        ),
+        (
+            "..  Default-Domain:: py\n\n..  autoclass:: pathlib.PurePath\n"
+            "   :special-members: __str__\n",
             None,
             [],
         ),
