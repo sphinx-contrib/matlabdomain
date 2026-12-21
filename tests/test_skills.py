@@ -6,16 +6,19 @@ scripts of a skill are loaded from their files, as an agent runs them: no
 module of the package imports them.
 """
 
+import contextlib
 import io
 import os
 import runpy
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
 from sphinxcontrib.matlab.command import EXIT_OK, EXIT_PROBLEMS, EXIT_USAGE
+from sphinxcontrib.matlab.owned_files import is_link
 from sphinxcontrib.matlab.package_version import version
 from sphinxcontrib.matlab.skills import command
 
@@ -217,14 +220,34 @@ def test_a_dir_that_is_no_folder_is_an_error_and_nothing_is_copied(
     assert Path("skills").read_text(encoding="utf-8") == "a file\n"
 
 
-def make_link(target: Path, link: Path) -> None:
+def make_link(target: Path, link: Path, kind: str) -> None:
+    if kind == "junction":
+        # A junction needs no right of its own, unlike a symbolic link.
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+            check=True,
+            capture_output=True,
+        )
+        return
     try:
         link.symlink_to(target, target_is_directory=target.is_dir())
     except OSError:  # pragma: no cover - Windows without the right to make links
         pytest.skip("this system makes no symbolic links")
 
 
-@pytest.mark.parametrize("kind", ["folder", "file", "link", "broken-link"])
+KINDS = [
+    "folder",
+    "file",
+    "link",
+    "broken-link",
+    pytest.param(
+        "junction",
+        marks=pytest.mark.skipif(os.name != "nt", reason="needs a Windows junction"),
+    ),
+]
+
+
+@pytest.mark.parametrize("kind", KINDS)
 def test_anything_at_dir_name_stops_the_run_without_force(made_up, capsys, kind):
     Path("skills").mkdir()
     there = Path("skills", "beta")
@@ -235,7 +258,7 @@ def test_anything_at_dir_name_stops_the_run_without_force(made_up, capsys, kind)
     elif kind == "file":
         there.write_text("mine\n", encoding="utf-8")
     else:
-        make_link(elsewhere if kind == "link" else Path("gone"), there)
+        make_link(elsewhere if kind != "broken-link" else Path("gone"), there, kind)
     assert run(["install", "-d", "skills"]) == EXIT_PROBLEMS
     out, err = capsys.readouterr()
     assert out == ""
@@ -258,7 +281,7 @@ def test_each_name_that_exists_is_reported(made_up, capsys):
     ]
 
 
-@pytest.mark.parametrize("kind", ["folder", "file", "link", "broken-link"])
+@pytest.mark.parametrize("kind", KINDS)
 def test_force_replaces_only_dir_name_and_never_follows_a_link(made_up, capsys, kind):
     skills = Path("skills")
     skills.mkdir()
@@ -273,12 +296,13 @@ def test_force_replaces_only_dir_name_and_never_follows_a_link(made_up, capsys, 
     elif kind == "file":
         there.write_text("old\n", encoding="utf-8")
     else:
-        make_link(elsewhere if kind == "link" else Path("gone"), there)
+        make_link(elsewhere if kind != "broken-link" else Path("gone"), there, kind)
     assert run(["install", "-d", "skills", "-f"]) == EXIT_OK
     assert capsys.readouterr().out == (
         "Installed alpha in skills/alpha.\nInstalled beta in skills/beta.\n"
     )
     assert not there.is_symlink()
+    assert not is_link(os.lstat(there))
     assert files(there) == files(made_up / "beta")
     assert sorted(os.listdir(skills)) == ["alpha", "beta", "mine.txt"]
     assert files(elsewhere) == {"keep.txt": b"keep\n"}
@@ -314,6 +338,38 @@ def test_a_folder_above_dir_that_is_a_file_fails_the_copy(made_up, capsys):
     )
     assert err.count("\n") == 1
     assert Path("top").read_text(encoding="utf-8") == "a file\n"
+
+
+@pytest.mark.parametrize(
+    ("argv", "line"),
+    [
+        pytest.param(
+            ["install", "a\nb", "-d", "skills"],
+            "scmd skills install: error: unknown skill a b (the skills: alpha, beta)",
+            id="unknown-name",
+        ),
+        pytest.param(
+            ["install", "-d", "sk\nills"],
+            "scmd skills install: error: DIR 'sk ills' is not a folder.",
+            id="dir-no-folder",
+        ),
+        pytest.param(
+            ["install", "alpha", "-d", "sk\nills/x"],
+            "scmd skills install: error: cannot copy alpha to sk ills/x/alpha (",
+            id="copy-fails",
+        ),
+    ],
+)
+@pytest.mark.skipif(os.name == "nt", reason="Windows allows no line break in a name")
+def test_a_line_break_in_a_name_or_dir_leaves_the_error_on_one_line(
+    made_up, capsys, argv, line
+):
+    Path("sk\nills").write_text("a file\n", encoding="utf-8")
+    with pytest.raises(SystemExit) if argv[1] == "a\nb" else contextlib.nullcontext():
+        run(argv)
+    err = capsys.readouterr().err
+    assert err.splitlines()[-1].startswith(line)
+    assert err.count("\n") == (2 if argv[1] == "a\nb" else 1)
 
 
 def test_an_error_without_a_system_message_gives_the_error_s_text(
@@ -512,3 +568,11 @@ def test_group_warnings_loaded_as_a_module_runs_nothing(capsys):
     assert capsys.readouterr().out == ""
     groups, examples, other = script["group"](["WARNING: x", "x"], 0)
     assert (dict(groups), examples, other) == ({"WARNING: x": 1}, {"WARNING: x": []}, 1)
+
+
+@pytest.mark.parametrize("colour", ["PYTHON_COLORS", "FORCE_COLOR"])
+def test_group_warnings_prints_no_colour_code(tmp_path, capsys, monkeypatch, colour):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv(colour, "1")
+    assert group_warnings([str(tmp_path / "none.txt")]) == 2
+    assert "\x1b" not in capsys.readouterr().err

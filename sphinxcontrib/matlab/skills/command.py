@@ -24,6 +24,7 @@ from sphinxcontrib.matlab.command import (
     add_version_flag,
     fail,
 )
+from sphinxcontrib.matlab.owned_files import is_link
 
 #: The folder GitHub Copilot reads a project's skills from.
 _DEFAULT_DEST = ".github/skills"
@@ -86,8 +87,13 @@ def _say(line: str) -> None:
 
 
 def _reason(error: OSError) -> str:
-    """Return the system's message of an error, on one line."""
-    return " ".join((error.strerror or str(error)).splitlines())
+    """Return the system's message of an error."""
+    return error.strerror or str(error)
+
+
+def _one_line(text: str) -> str:
+    """Return ``text`` with each line break, of a name or a message, a space."""
+    return " ".join(text.splitlines())
 
 
 def _parsers(prog: str) -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
@@ -160,12 +166,16 @@ def _list(available: dict[str, str]) -> int:
     return EXIT_OK
 
 
-def _remove(target: str) -> None:
-    """Remove a folder with all it holds, or a file or a link alone."""
-    if os.path.isdir(target) and not os.path.islink(target):
-        shutil.rmtree(target)
-    else:
+def _remove(target: Path) -> None:
+    """Remove a folder with all it holds, or a file or a link alone.
+
+    A Windows junction is a link too: `os.unlink` removes it, where
+    `shutil.rmtree` refuses it.
+    """
+    if is_link(os.lstat(target)) or not target.is_dir():
         os.unlink(target)
+    else:
+        shutil.rmtree(target)
 
 
 def _install(
@@ -178,11 +188,14 @@ def _install(
     unknown = [name for name in asked if name not in available]
     if unknown:
         install.error(
-            f"unknown skill {', '.join(unknown)} (the skills: {', '.join(available)})"
+            _one_line(
+                f"unknown skill {', '.join(unknown)} "
+                f"(the skills: {', '.join(available)})"
+            )
         )
     prog = install.prog
     dest = Path(args.dest)
-    shown = dest.as_posix()
+    shown = _one_line(dest.as_posix())
     if os.path.exists(dest) and not os.path.isdir(dest):
         return fail(prog, f"DIR '{shown}' is not a folder.", EXIT_USAGE)
     names = asked or list(available)
@@ -197,7 +210,7 @@ def _install(
             target = dest / name
             try:
                 if name in existing:
-                    _remove(str(target))
+                    _remove(target)
                 shutil.copytree(
                     folder / name,
                     target,
@@ -206,7 +219,9 @@ def _install(
             except OSError as error:
                 return fail(
                     prog,
-                    f"cannot copy {name} to {shown}/{name} ({_reason(error)}).",
+                    _one_line(
+                        f"cannot copy {name} to {shown}/{name} ({_reason(error)})."
+                    ),
                     EXIT_PROBLEMS,
                 )
             _say(f"Installed {name} in {shown}/{name}.")

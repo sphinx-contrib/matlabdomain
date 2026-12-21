@@ -61,6 +61,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
+    parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
     parser.add_argument("warnings", type=Path, metavar="WARNINGS_FILE")
     parser.add_argument(
         "--show", type=int, default=3, help="examples per group (default: 3)"

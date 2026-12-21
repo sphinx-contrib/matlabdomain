@@ -42,7 +42,7 @@ in the project root unless a step says otherwise; on Windows PowerShell use
 - Markdown pages and Markdown notes next to the code as pages (sidecar
   docs), the HTML theme, and when the help-text audit may fail a build
   (the command sets every rule to `"warning"`).
-- The Python environment (uv is the default of the command), how
+- The Python environment (the command takes uv in a project that uses it), how
   sphinxcontrib-matlabdomain is pinned, whether a build guide for
   contributors is wanted, and what CI runs.
 
@@ -169,9 +169,9 @@ step 0 allows it (comment-only changes):
 | A property gets commented-out code as its help                                         | a blank line between that comment and the property                                  |
 | An unedited template help (a wrong name, `TBD`)                                        | rewrite it in the project's style                                                   |
 
-A warning about help text names the MATLAB file and a line: for docutils,
-`<file>:docstring of <file>:<n>`, where `<n>` counts lines of the help text
-after napoleon's rewrite, not of the file. Search for the text.
+A warning about help text names the MATLAB file and the line in it: for
+docutils, `<file>:docstring of <file>:<n>`, where `<n>` is the line of the
+file.
 
 Code the project may not edit (third-party, vendored): exclude it, list its
 warnings for its owners only, or turn off all docutils warnings with
@@ -203,7 +203,8 @@ python <skills>/setting-up-a-project/scripts/group_warnings.py _build/warnings.t
 
 On Windows: `set SPHINXOPTS=-n -w _build/warnings.txt`, then `make clean`
 and `make html` (`make.bat` takes one target). `group_warnings.py` groups by
-type, so all docutils warnings are one group: read them in the file.
+type and level, so the docutils warnings are one group for each level: read
+them in the file.
 "Warnings" in the sphinxcontrib-matlabdomain docs says when each `mat.*`
 warning comes.
 
