@@ -9,9 +9,10 @@ number of objects of each kind. With two, it prints the counts side by side,
 the objects only one side has (``--show`` of each kind and side) and the
 objects whose kind changed. With ``--root`` the first is a 0.x build: its
 dotted names are mapped to the path references of 1.0 through ROOT, the
-MATLAB project root, as ``rewrite_pages.py`` maps them (a module to a folder,
-an exception to a class, ``mat-modindex`` to ``mat-folderindex``); the names
-it cannot map are listed. Without ``--root`` the two are compared as they are.
+MATLAB project root, as ``rewrite_pages.py`` maps them (a module of a ``+``
+folder to a namespace, another module to a folder, an exception to a class,
+``mat-modindex`` to ``mat-folderindex``); the names it cannot map are
+listed. Without ``--root`` the two are compared as they are.
 
 Standard library only; it imports nothing of sphinxcontrib-matlabdomain.
 """
@@ -68,6 +69,25 @@ def _rewrite_pages() -> ModuleType:
     return module
 
 
+def _module(rules: ModuleType, root: Path, name: str) -> tuple[str | None, str | None]:
+    """Return the kind and the name in 1.0 of the 0.x module ``name``.
+
+    A module of a ``+`` folder is a namespace (``+pkg/+sub``), another one a
+    folder (``target/``). A class folder has no object of its own: the kind
+    is ``None``.
+    """
+    reference = rules.walk_folder(root, name)
+    if reference is None:
+        return "mat:folder", None
+    parts = rules.folder_parts(reference)
+    if parts and parts[-1].startswith("@"):
+        return None, None
+    namespace = rules.namespace_of(reference)
+    if namespace is not None:
+        return "mat:namespace", "+" + "/+".join(namespace.split("."))
+    return "mat:folder", reference
+
+
 def map_old_names(old: Inventory, root: Path) -> list[str]:
     """Map the 0.x names of ``old`` to path references through ``root``.
 
@@ -83,10 +103,8 @@ def map_old_names(old: Inventory, root: Path) -> list[str]:
             continue
         for name in names:
             if kind == "mat:module":
-                # A 0.x module is a folder; a class folder has no object of its own.
-                new_kind, reference = "mat:folder", rules.walk_folder(root, name)
-                parts = rules.folder_parts(reference) if reference else []
-                if parts and parts[-1].startswith("@"):
+                new_kind, reference = _module(rules, root, name)
+                if new_kind is None:
                     continue
             else:
                 new_kind = "mat:class" if kind == "mat:exception" else kind

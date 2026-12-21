@@ -12,6 +12,7 @@ import io
 import os
 import runpy
 import shutil
+import stat
 import subprocess
 import sys
 import zlib
@@ -707,6 +708,19 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (".. autoapplication:: target.app", ".. autoapplication:: target/app.mlapp"),
         (".. autoclass:: target.@Cls", ".. autoclass:: target/@Cls/Cls.m"),
         (".. autoclass:: target.Cls", ".. autoclass:: target/@Cls/Cls.m"),
+        (".. autoclass:: target.@Cls.Cls", ".. autoclass:: target/@Cls/Cls.m"),
+        (
+            ".. automethod:: target.@Cls.Cls.Cls",
+            ".. automethod:: target/@Cls/Cls.m.Cls",
+        ),
+        (
+            ".. automethod:: target.@Cls.Cls.open",
+            ".. automethod:: target/@Cls/Cls.m.open",
+        ),
+        (
+            ".. autofunction:: target.@Bare.helper",
+            ".. autofunction:: target/@Bare/helper.m",
+        ),
         (".. automethod:: target.Cls.open", ".. automethod:: target/@Cls/Cls.m.open"),
         (".. autoattribute:: target.f.x", ".. autoattribute:: target/f.m.x"),
         (".. autoenum:: +top.t.Red", ".. autoenum:: +top/t.m.Red"),
@@ -732,6 +746,11 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (":mat:func:`~target.f`", ":mat:func:`~target/f.m`"),
         (":func:`the f <target.f>`", ":func:`the f <target/f.m>`"),
         (":meth:`target.Cls.open`", ":meth:`target/@Cls/Cls.m.open`"),
+        (":meth:`~target.@Cls.Cls.open`", ":meth:`~target/@Cls/Cls.m.open`"),
+        (
+            ":class:`The class <target.@Cls.Cls>`",
+            ":class:`The class <target/@Cls/Cls.m>`",
+        ),
         (":scpt:`target.+pkg.+sub.s`", ":scpt:`target/+pkg/+sub/s.m`"),
         (":app:`target.app`", ":app:`target/app.mlapp`"),
         (":obj:`+top.t`", ":obj:`+top/t.m`"),
@@ -748,10 +767,18 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (":meth:`.open`", ":meth:`.open`"),
         (":class:`missing.Thing`", ":class:`missing.Thing`"),
         (":func:`f`", ":func:`f`"),
-        (":func:`target`", ":func:`target/`"),
+        (":class:`target`", ":class:`target`"),
+        (":class:`target.+pkg`", ":class:`target.+pkg`"),
+        # roles of another domain
+        (":py:mod:`target`", ":py:mod:`target`"),
+        (":py:class:`target.f`", ":py:class:`target.f`"),
+        ("x:func:`target.f`", "x:func:`target.f`"),
         # the folder index and the options
         (":ref:`modindex`", ":ref:`mat-folderindex`"),
         (":ref:`Index <modindex>`", ":ref:`Index <mat-folderindex>`"),
+        (":ref:`mat-modindex`", ":ref:`mat-folderindex`"),
+        ("`Index <mat-modindex.html>`_", "`Index <mat-folderindex.html>`_"),
+        ("my-mat-modindex.htmlx", "my-mat-modindex.htmlx"),
         ("   :friend-members: a", "   :access-list-members: a"),
         (">  :friend-members:", ">  :access-list-members:"),
         ("   :inherited-members: Base", "   :inherited-members: Base"),
@@ -832,7 +859,10 @@ def test_rewrite_pages_looks_in_the_folder_of_the_module_above_first(old_root):
         old_root,
         ".. automodule:: target.+pkg\n   :members:\n\n"
         ".. autofunction:: g\n\n.. autofunction:: +sub.s\n\nSee :func:`g`.\n\n"
-        ".. module:: +top\n\n.. autofunction:: f\n\n.. autofunction:: target.f\n",
+        ".. module:: +top\n\n.. autofunction:: f\n\n.. autofunction:: target.f\n\n"
+        ".. currentmodule:: target.@Cls\n\n.. automethod:: open\n\n"
+        ".. autoclass:: Cls\n\n.. automethod:: Cls.open\n\n"
+        ".. currentmodule:: target.@Bare\n\n.. autofunction:: helper\n",
     )
     assert text == (
         ".. mat:autonamespace:: pkg\n   :members:\n\n"
@@ -840,7 +870,13 @@ def test_rewrite_pages_looks_in_the_folder_of_the_module_above_first(old_root):
         ".. autofunction:: target/+pkg/+sub/s.m\n\n"
         "See :func:`target/+pkg/g.m`.\n\n"
         ".. mat:namespace:: top\n\n.. autofunction:: +top/f.m\n\n"
-        ".. autofunction:: target/f.m\n"
+        ".. autofunction:: target/f.m\n\n"
+        ".. mat:currentfolder:: target/@Cls/\n\n"
+        ".. automethod:: target/@Cls/Cls.m.open\n\n"
+        ".. autoclass:: target/@Cls/Cls.m\n\n"
+        ".. automethod:: target/@Cls/Cls.m.open\n\n"
+        ".. mat:currentfolder:: target/@Bare/\n\n"
+        ".. autofunction:: target/@Bare/helper.m\n"
     )
     assert notes == []
 
@@ -927,6 +963,46 @@ def test_rewrite_pages_writes_the_pages_with_their_bom_and_line_ends(
     assert out.startswith("\n2 page(s) changed\n")
 
 
+def test_rewrite_pages_notes_a_page_it_cannot_write_and_goes_on(
+    old_docs, old_root, capsys, monkeypatch
+):
+    monkeypatch.chdir(old_docs.parent)
+    index = old_docs / "index.rst"
+    before = index.read_bytes()
+    index.chmod(stat.S_IREAD)
+    try:
+        if os.access(index, os.W_OK):  # pragma: no cover - as root
+            pytest.skip("this user writes every file")
+        assert run_script("rewrite_pages", ["--root", "code", "--write", "docs"]) == 1
+    finally:
+        index.chmod(stat.S_IREAD | stat.S_IWRITE)
+    assert index.read_bytes() == before
+    assert (old_docs / "sub" / "page.md").read_text(encoding="utf-8") == (
+        ":mat:namespace:`pkg`\n"
+    )
+    out = capsys.readouterr().out
+    assert out.startswith("\n1 page(s) changed\n")
+    assert "docs/index.rst: check by hand (cannot be written: " in out
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a mode that forbids reading")
+def test_rewrite_pages_notes_a_page_it_cannot_read_and_goes_on(
+    old_docs, old_root, capsys, monkeypatch
+):
+    monkeypatch.chdir(old_docs.parent)
+    index = old_docs / "index.rst"
+    index.chmod(0)
+    try:
+        if os.access(index, os.R_OK):  # pragma: no cover - as root
+            pytest.skip("this user reads every file")
+        assert run_script("rewrite_pages", ["--root", "code", "--summary", "docs"]) == 1
+    finally:
+        index.chmod(0o644)
+    out = capsys.readouterr().out
+    assert out.startswith("docs/sub/page.md\n\n1 page(s) would change")
+    assert "docs/index.rst: check by hand (cannot be read: " in out
+
+
 def test_rewrite_pages_summary_lists_the_pages_without_a_diff(
     old_docs, old_root, capsys, monkeypatch
 ):
@@ -940,7 +1016,7 @@ def test_rewrite_pages_summary_lists_the_pages_without_a_diff(
     ("argv", "message"),
     [
         (["--root", "none", "docs"], "--root none is no folder"),
-        (["--root", "code", "missing.rst"], "cannot read missing.rst"),
+        (["--root", "code", "docs", "missing.rst"], "missing.rst does not exist"),
         (["--root", "code", "--write", "--summary", "docs"], "not allowed with"),
         (["docs"], "the following arguments are required: --root"),
     ],
@@ -992,7 +1068,6 @@ OLD_INVENTORY = [
 ]
 NEW_INVENTORY = [
     "target/ mat:folder 0 mat/ref/target/index.html -",
-    "target/+pkg/ mat:folder 0 mat/ref/target/%2Bpkg/index.html pkg",
     "./ mat:folder 0 mat/ref/index.html -",
     "+pkg mat:namespace 0 mat/ref/%2Bpkg.html pkg",
     "target/f.m mat:function 1 mat/ref/target/f.m.html f",
@@ -1010,7 +1085,7 @@ def test_compare_inventories_counts_the_objects_of_one(tmp_path, capsys):
     assert run_script("compare_inventories", [str(new)]) == 0
     assert capsys.readouterr().out.splitlines() == [
         f"{'mat:class':20} {1:6}",
-        f"{'mat:folder':20} {3:6}",
+        f"{'mat:folder':20} {2:6}",
         f"{'mat:function':20} {2:6}",
         f"{'mat:method':20} {1:6}",
         f"{'mat:namespace':20} {1:6}",
@@ -1029,7 +1104,8 @@ def test_compare_inventories_maps_the_0x_names_through_the_root(
     out = capsys.readouterr().out
     rows = {line.split()[0]: line.split()[1:] for line in out.splitlines()[1:8]}
     assert rows["mat:class"] == ["2", "1", "1", "0"]
-    assert rows["mat:folder"] == ["4", "3", "1", "0"]
+    assert rows["mat:folder"] == ["3", "2", "1", "0"]
+    assert rows["mat:namespace"] == ["1", "1", "0", "0"]
     assert rows["mat:function"] == ["2", "2", "1", "1"]
     assert rows["mat:method"] == ["1", "1", "0", "0"]
     assert rows["std:label"] == ["1", "1", "0", "0"]

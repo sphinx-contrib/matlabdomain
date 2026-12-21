@@ -84,8 +84,11 @@ python <skills>/migrating-from-0x/scripts/compare_inventories.py old/_build/html
 
 ## 4. `conf.py`
 
-One error lists every removed setting that `conf.py` sets, and what to use
-instead. Each removed setting and its replacement:
+The build stops at the first of two errors: one that lists each `matlab_*`
+name that is no setting, with the closest setting as a hint, and then one
+that lists each removed setting that `conf.py` sets, with what to use
+instead. Fix the first and build again to see the second. Each removed
+setting and its replacement:
 
 | 0.x                                       | 1.0                                                                                                                                                                |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -97,8 +100,7 @@ instead. Each removed setting and its replacement:
 
 Also:
 
-- Any other `matlab_*` name that is not a setting is an error too, with
-  the closest setting as a hint: rename a helper variable (`_matlab_root`).
+- Rename a helper variable that starts with `matlab_` (`_matlab_root`).
 - Every value is checked when the build starts: a `True` or `False`
   setting takes nothing else (`0` and `"yes"` are errors).
 - `matlab_show_property_default_value` and `matlab_show_property_specs`
@@ -163,20 +165,25 @@ It reads `.rst` and `.md` pages, also directives in Markdown block quotes
 - `:mat:mod:` into `:mat:namespace:` (a `+` folder) or `:mat:folder:`;
 - a dotted name in an auto directive or a role that names a file below the
   root into its path reference (`target/+pkg/Cls.m`,
-  `target/+pkg/Cls.m.area`; a method file `@Cls/open.m` is
-  `@Cls/Cls.m.open`), looked for in the folder of the module above it
-  first;
+  `target/+pkg/Cls.m.area`), looked for in the folder of the module above
+  it first. A class folder is its class: `target.@Cls` and
+  `target.@Cls.Cls` are `target/@Cls/Cls.m`, and a method in a method file
+  `@Cls/open.m` is `target/@Cls/Cls.m.open`, also after
+  `.. currentmodule:: target.@Cls`. A name that is a folder stays as it is
+  in a role of an object;
 - `exception`, `autoexception` and `:mat:exc:` into `class`, `autoclass`
   and `:mat:class:`;
-- `:ref:` links to `modindex` into links to `mat-folderindex`, and
-  `:friend-members:` into `:access-list-members:`;
+- `:ref:` links to `modindex` or `mat-modindex`, and links to
+  `mat-modindex.html`, into links to the folder index, `mat-folderindex`;
+  and `:friend-members:` into `:access-list-members:`;
 
 and it removes `:special-members:`. `:inherited-members:` stays: it works
 in 1.0 once `conf.py` sets `matlab_inherited_members = True`, and until
 then a page with it builds without the inherited members. A directive or a
 role without `mat:` is read as one of the MATLAB domain, as with
 `primary_domain = "mat"`: in a project whose primary domain is another,
-check those lines of the diff.
+check those lines of the diff. A role of another domain, such as
+`:py:class:`, is left alone.
 
 It lists what it cannot do under "Check by hand":
 
@@ -188,7 +195,8 @@ It lists what it cannot do under "Check by hand":
   else use its path reference;
 - `decorator`, `decoratormethod` and `classmethod`, which 1.0 does not
   have (`mat:staticmethod` for a static method);
-- a page that is not UTF-8.
+- a page that is not UTF-8, and one that cannot be read or written (the
+  exit status is then 1).
 
 Pages that a generator writes are replaced in step 8 instead. A directive
 that 1.0 does not have, or an option it refuses, is an error that drops the
@@ -196,7 +204,7 @@ object, yet the build exits with 0 without `-W`. After the rewrite, nothing
 should match:
 
 ```console
-grep -rnE "(auto|current)?module::|\{(auto|current)?module\}|:mat:mod:|:special-members:|(exception|decorator|classmethod)(::|\})|:exc:" <docs>
+grep -rnE --exclude-dir=_build '(\.\. |\{)(mat:)?((auto|current)?module|(auto)?exception|decorator(method)?|classmethod)(::|\})|(^|[^[:alnum:]_:.-]):(mat:)?(mod|exc):|\{(mat:)?(mod|exc)\}|:special-members:|mat-modindex' <docs>
 ```
 
 ## 7. Help text
@@ -211,10 +219,13 @@ python <skills>/migrating-from-0x/scripts/find_help_before_declaration.py <root>
 ```
 
 `--exclude` takes patterns of the path from the root; the script does not
-read `conf.py`, so pass the exclusions you set there. A blank line (not
-`%`) between that block and the declaration ends it: then the block below
-is the help. That changes code files: ask the code's owner, and change
-comments only.
+read `conf.py`, so pass the exclusions you set there. A blank line between
+that block and the declaration does not help: the first comment block
+before the declaration is the help, across blank lines, and then nothing
+below the declaration is read. Move the header below the help, after the
+first statement of the body (a comment there is never help), or put the
+help text first, above the header. That changes code files: ask the code's
+owner, and change comments only.
 
 Roles in help text are not rewritten by step 6. A 0.x dotted name there
 (``:class:`~pkg.+sub.Cls` ``) is "reference target not found"; write a path
@@ -305,8 +316,10 @@ object only one side has; group them and give counts. Expected:
 - 1.0 adds enumeration members, events, and members that the 0.x parser
   dropped after a line it could not read ("Expected property", "Invalid
   signature" in the 0.x warnings), and files that 0.x could not place.
-- 1.0 has entries for namespaces (`mat:namespace`) besides their folders;
-  a class folder or the root as a module has no folder of its own.
+- `--root` compares a 0.x module of a `+` folder with the namespace of
+  1.0 (`mat:namespace +pkg/+sub`), and another module with a folder
+  (`mat:folder target/`); a class folder as a module has no object of its
+  own in 1.0.
 - 0.x alone may have the members of a `classdef` inside a `%{ ... %}`
   block comment, pages of a copied tree, one object under a second short
   name (after `.. module:: .`), and files the move removed (the old

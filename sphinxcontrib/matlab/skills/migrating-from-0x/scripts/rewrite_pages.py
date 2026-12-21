@@ -14,11 +14,14 @@ folder, by path reference), and ``:mat:mod:`` into ``:mat:namespace:`` or
 ``:mat:folder:``. A 0.x dotted name in an auto directive or a role that names
 a file below ROOT becomes its path reference (``target/+pkg/Cls.m.area``).
 ``exception`` and ``:mat:exc:`` become ``class`` and ``:mat:class:``,
-``:ref:`` links to ``modindex`` link to ``mat-folderindex``,
+``:ref:`` links to ``modindex`` and ``mat-modindex``, and links to
+``mat-modindex.html``, lead to ``mat-folderindex``,
 ``:friend-members:`` becomes ``:access-list-members:``, and
 ``:special-members:`` is removed. A directive or a role without ``mat:`` is
-read as one of the MATLAB domain. Everything it cannot rewrite is listed
-under "Check by hand". Help text in ``.m`` files is not changed.
+read as one of the MATLAB domain; ``:py:class:`` and the like are left
+alone. Everything it cannot rewrite is listed under "Check by hand", also a
+page that cannot be read or written, which makes the exit status 1. Help
+text in ``.m`` files is not changed.
 
 Standard library only; it imports nothing of sphinxcontrib-matlabdomain.
 """
@@ -46,14 +49,16 @@ MD_DIRECTIVE = re.compile(
 )
 REMOVED_OPTION = re.compile(r"^[ \t>]*:special-members:")
 FRIEND_OPTION = re.compile(r"^([ \t>]*):friend-members:")
-MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)modindex(>?`)")
+MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)(?:mat-)?modindex(>?`)")
+MODINDEX_PAGE = re.compile(r"\bmat-modindex\.html\b")
 REMOVED_DIRECTIVE = re.compile(
     r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?:mat:)?"
     r"(?:decorator|decoratormethod|classmethod)(?:::|\})"
 )
 #: The roles of 0.x.
 KINDS = r"class|func|meth|attr|mod|obj|scpt|app|exc|data|const|enum"
-ROLE = re.compile(rf":(?P<mat>mat:)?(?P<kind>{KINDS}):`(?P<target>[^`]+)`")
+# A role of another domain (``:py:class:``) is no role of 0.x.
+ROLE = re.compile(rf"(?<![\w:.-]):(?P<mat>mat:)?(?P<kind>{KINDS}):`(?P<target>[^`]+)`")
 MD_ROLE = re.compile(rf"\{{(?P<mat>mat:)?(?P<kind>{KINDS})\}}`(?P<target>[^`]+)`")
 EXTENSIONS = (".m", ".mlapp")
 
@@ -63,13 +68,17 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
 
     Each part is a file (``f`` for ``f.m`` or ``f.mlapp``), or a folder
     (``f``, ``+f`` or ``@f``): the rest of the name after a file is a member
-    (``Cls.m.area``). A class folder ``@C`` with a ``C.m`` is that class: the
-    rest is its member, also one in a method file of the folder
-    (``@C/C.m.open``). A name that ends at another folder gives the folder
-    (``target/+pkg/``). ``None`` when a part is not found.
+    (``Cls.m.area``). A class folder ``@C`` with a ``C.m``, also one that
+    ``base`` ends in, is that class (see `_in_class`). A name that ends at
+    another folder gives the folder (``target/+pkg/``). ``None`` when a part
+    is not found.
     """
     folder = root.joinpath(*base)
     found = list(base)
+    if found and found[-1].startswith("@"):
+        member = _in_class(folder, found, list(parts))
+        if member is not None:
+            return member
     for index, part in enumerate(parts):
         rest = list(parts[index + 1 :])
         for extension in EXTENSIONS:
@@ -81,10 +90,26 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
                 break
         else:
             return None
-        if name.startswith("@") and (folder / f"{name[1:]}.m").is_file():
-            # A method file of the class folder is a member of the class too.
-            return ".".join(["/".join([*found, f"{name[1:]}.m"]), *rest])
+        member = _in_class(folder, found, rest) if name.startswith("@") else None
+        if member is not None:
+            return member
     return "/".join(found) + "/" if found else "./"
+
+
+def _in_class(folder: Path, found: Sequence[str], rest: list[str]) -> str | None:
+    """Return the reference of ``rest`` in the class of the class folder ``folder``.
+
+    ``found`` are the folders down to it, the last ``@C``. ``None`` when it
+    holds no ``C.m``. 0.x names the class ``@C.C`` as well as ``@C``, so a
+    first ``C`` of ``rest`` is the class itself. The rest is a member, also
+    one in a method file of the folder (``@C/C.m.open``).
+    """
+    name = found[-1][1:]
+    if not (folder / f"{name}.m").is_file():
+        return None
+    if rest[:1] == [name]:
+        rest = rest[1:]
+    return ".".join(["/".join([*found, f"{name}.m"]), *rest])
 
 
 def walk_folder(root: Path, name: str) -> str | None:
@@ -168,6 +193,7 @@ class Page:
                 self.note(number, f"check by hand (no such directive): {body.strip()}")
             body = FRIEND_OPTION.sub(r"\1:access-list-members:", body)
             body = MODINDEX.sub(r"\1mat-folderindex\2", body)
+            body = MODINDEX_PAGE.sub("mat-folderindex.html", body)
             match = RST_DIRECTIVE.match(body) or MD_DIRECTIVE.match(body)
             if match and match["kind"].endswith("module"):
                 body = self.module(match, number)
@@ -270,7 +296,8 @@ class Page:
         if name.startswith(".") or "/" in name:
             return None
         reference = resolve(self.root, self.current, name)
-        if reference is None or reference == name:
+        # A folder is no object of these roles: 1.0 reads the name as it is.
+        if reference is None or reference == name or reference.endswith("/"):
             return None
         return f"{title}{tilde}{reference}{'>' if title else ''}"
 
@@ -320,6 +347,46 @@ def _say(text: str) -> None:
     sys.stdout.write(text.encode(encoding, "backslashreplace").decode(encoding))
 
 
+CANNOT = "check by hand (cannot be "
+
+
+def _page(path: Path, root: Path, write: bool, summary: bool, notes: list[str]) -> bool:
+    """Rewrite one page, or print its diff; return whether it changes.
+
+    A page that cannot be read or written, or is not UTF-8, is noted and left
+    as it is.
+    """
+    where = path.as_posix()
+    try:
+        raw = path.read_bytes()
+    except OSError as error:
+        notes.append(f"{where}: {CANNOT}read: {error.strerror or error})")
+        return False
+    bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
+    try:
+        text = raw[len(bom) :].decode("utf-8")
+    except UnicodeDecodeError:
+        notes.append(f"{where}: check by hand (not UTF-8; left as it is)")
+        return False
+    page = Page(root, where)
+    new = page.rewrite(text)
+    notes.extend(page.notes)
+    if new == text:
+        return False
+    if write:
+        try:
+            path.write_bytes(bom + new.encode("utf-8"))
+        except OSError as error:
+            notes.append(f"{where}: {CANNOT}written: {error.strerror or error})")
+            return False
+    elif not summary:
+        # Without \r, so that a page with CRLF does not print double-spaced.
+        old_lines = text.replace("\r\n", "\n").splitlines(keepends=True)
+        new_lines = new.replace("\r\n", "\n").splitlines(keepends=True)
+        _say("".join(difflib.unified_diff(old_lines, new_lines, where, where)))
+    return True
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Rewrite the pages, or print the diff, then list what to check by hand."""
     parser = argparse.ArgumentParser(
@@ -340,36 +407,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not args.root.is_dir():
         parser.error(f"--root {args.root.as_posix()} is no folder")
+    missing = [path for path in args.paths if not path.exists()]
+    if missing:
+        parser.error(f"{missing[0].as_posix()} does not exist")
     root = args.root.resolve()
     notes: list[str] = []
-    changed: list[str] = []
-    for path in pages(args.paths):
-        where = path.as_posix()
-        try:
-            raw = path.read_bytes()
-        except OSError as error:
-            parser.error(f"cannot read {where} ({error.strerror or error})")
-        try:
-            text = raw.decode(
-                "utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "utf-8"
-            )
-        except UnicodeDecodeError:
-            notes.append(f"{where}: check by hand (not UTF-8; left as it is)")
-            continue
-        page = Page(root, where)
-        new = page.rewrite(text)
-        notes.extend(page.notes)
-        if new == text:
-            continue
-        changed.append(where)
-        if args.write:
-            bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
-            path.write_bytes(bom + new.encode("utf-8"))
-        elif not args.summary:
-            # Without \r, so that a page with CRLF does not print double-spaced.
-            old_lines = text.replace("\r\n", "\n").splitlines(keepends=True)
-            new_lines = new.replace("\r\n", "\n").splitlines(keepends=True)
-            _say("".join(difflib.unified_diff(old_lines, new_lines, where, where)))
+    changed = [
+        path.as_posix()
+        for path in pages(args.paths)
+        if _page(path, root, args.write, args.summary, notes)
+    ]
     if args.summary:
         _say("".join(f"{where}\n" for where in changed))
     _say(f"\n{len(changed)} page(s) {'changed' if args.write else 'would change'}\n")
@@ -381,7 +428,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     by_hand = [note for note in notes if ": check by" in note]
     if by_hand:
         _say("\nCheck by hand:\n" + "".join(f"{note}\n" for note in by_hand))
-    return 0
+    return 1 if any(CANNOT in note for note in notes) else 0
 
 
 if __name__ == "__main__":
