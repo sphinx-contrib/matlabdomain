@@ -392,6 +392,15 @@ class Page:
             if namespace is not None:
                 new = f"{title}{tilde}{namespace}{'>' if title else ''}"
                 return _role("mat:", "namespace", new, markdown)
+            parts = folder_parts(reference) if reference else []
+            if parts and parts[-1].startswith("@"):
+                # 1.0 describes a class folder by its class, not as a folder.
+                found = _in_class(self.root.joinpath(*parts), parts, [])
+                if found is None:
+                    self.note(number, f"check by hand (a class folder): {match[0]}")
+                    return match[0]
+                new = f"{title}{tilde}{found}{'>' if title else ''}"
+                return _role("mat:", "class", new, markdown)
             if reference is not None:
                 new = f"{title}{reference}{'>' if title else ''}"
                 return _role("mat:", "folder", new, markdown)

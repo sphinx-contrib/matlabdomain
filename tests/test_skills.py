@@ -761,6 +761,12 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         ("{mat:mod}`target.+pkg`", "{mat:namespace}`pkg`"),
         (":mod:`target`", ":mat:folder:`target/`"),
         (":mod:`Code <target>`", ":mat:folder:`Code <target/>`"),
+        (":mod:`target.@Cls`", ":mat:class:`target/@Cls/Cls.m`"),
+        (":mat:mod:`~target.Cls`", ":mat:class:`~target/@Cls/Cls.m`"),
+        (
+            "{mod}`The class <target.@Cls>`",
+            "{mat:class}`The class <target/@Cls/Cls.m>`",
+        ),
         (":func:`target.f`", ":func:`target/f.m`"),
         (":mat:func:`~target.f`", ":mat:func:`~target/f.m`"),
         (":func:`the f <target.f>`", ":func:`the f <target/f.m>`"),
@@ -909,6 +915,10 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
         ),
         (":mod:`nowhere`", "check by hand (a module role): :mod:`nowhere`"),
         (":mod:`target.f`", "check by hand (a module role): :mod:`target.f`"),
+        (
+            ":mod:`target.@Bare`",
+            "check by hand (a class folder): :mod:`target.@Bare`",
+        ),
         (
             "::\n   :mod:`target`",
             "check by hand (in a code block): :mod:`target`",

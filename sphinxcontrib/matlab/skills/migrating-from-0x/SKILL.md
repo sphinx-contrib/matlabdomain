@@ -166,7 +166,9 @@ A code block is an example and stays as it is: the body of `code-block`,
   `mat:autonamespace` with the namespace's MATLAB name (`pkg.sub`); of any
   other folder into `mat:folder` and `mat:autofolder` with its path
   reference (`target/`); `currentmodule` into `mat:currentfolder`;
-- `:mat:mod:` into `:mat:namespace:` (a `+` folder) or `:mat:folder:`;
+- `:mat:mod:` into `:mat:namespace:` (a `+` folder) or `:mat:folder:`,
+  and of a class folder into `:mat:class:` of its class
+  (`target/@Cls/Cls.m`), since 1.0 describes a class folder by its class;
 - a dotted name in an auto directive or a role that names a file below the
   root into its path reference (`target/+pkg/Cls.m`,
   `target/+pkg/Cls.m.area`), looked for in the folder of the module above
@@ -198,7 +200,8 @@ It lists what it cannot do under "Check by hand":
 - an `automodule` of a class folder or of the root: it becomes
   `mat:currentfolder`, which documents nothing; document the class or the
   files;
-- a module directive that names no folder;
+- a module directive that names no folder, and a module role of a class
+  folder without its class file;
 - a 0.x directive or role in a code block, which stays as it is;
 - a name not found below the root, and a bare name it keeps as a MATLAB
   name (after `.. module:: .`, say): a MATLAB name must name one object,
