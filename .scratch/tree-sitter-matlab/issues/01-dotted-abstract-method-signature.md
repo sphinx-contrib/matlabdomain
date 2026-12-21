@@ -4,7 +4,7 @@ Status: ready-for-agent
 Known issue: yes
 Scenarios: none
 
-A defect of the parser `tree-sitter-matlab` 1.3.4, found while building `filetypes.m.parser` in PR 1. No scenario snapshots it. Upstream: https://github.com/acristoffers/tree-sitter-matlab/issues/178
+A defect of the parser `tree-sitter-matlab` 1.3.4, found while building `filetypes.m.parser`. No scenario snapshots it. Upstream: https://github.com/acristoffers/tree-sitter-matlab/issues/178
 
 ## What happens
 
@@ -20,7 +20,7 @@ classdef Base
 end
 ```
 
-The tree holds an error node at `r = pkg.Conv(o)`. The parser drops that declaration, which is no member anyway (decision 25; `parser.md`, "A class" and "Broken code"), and keeps the rest: `other` is a method. The `.m` file type's `parse` gives one `mat.invalid_matlab` warning: `+pkg/Base.m has a syntax error at line 4; it is documented as far as it could be read.`
+The tree holds an error node at `r = pkg.Conv(o)`. The parser drops that declaration, which is no member anyway, since dotted converters are not documented (`parser.md`, "A class" and "Broken code"), and keeps the rest: `other` is a method. The `.m` file type's `parse` gives one `mat.invalid_matlab` warning: `+pkg/Base.m has a syntax error at line 4; it is documented as far as it could be read.`
 
 ## What MATLAB does
 

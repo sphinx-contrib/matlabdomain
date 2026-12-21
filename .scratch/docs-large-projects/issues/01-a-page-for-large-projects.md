@@ -1,8 +1,8 @@
-# 23: Docs: a page for large projects
+# Docs: a page for large projects
 
 **What to build:** A page of the user guide for a project with thousands of files: why its HTML build gets slow, and the layout and theme that keep it fast. It is documentation and no code. It can be done at any time after the tickets below, also after 1.0.0.
 
-Blocked by: 15 (PR 14), 20 (PR 19): the page describes the nested pages `scmd apidoc` writes (CHF-66) and the theme the quickstart suggests.
+Blocked by: the pattern of nested toctrees for the pages `scmd apidoc` writes, which is not settled: the pages are flat today. [The issue on it](https://github.com/sphinx-contrib/matlabdomain/blob/47f57906698aac31f45d36391fbfb5bd4cef1fb4/.scratch/characterization/issues/66-apidoc-flat-root-toctree.md) holds the decision to nest them, a proposed pattern for namespaces six and seven deep, and what is open.
 
 Status: ready-for-agent
 
@@ -18,12 +18,12 @@ Status: ready-for-agent
 - [ ] It documents the problem with furo: furo renders the whole tree on every page and has no option against it. The page gives measured times.
 - [ ] It recommends the way of the Python standard library's documentation as the layout for a large site: no site tree in the sidebar (`html_sidebars` with the page's own contents and previous and next), the tree in page bodies in narrow, nested toctrees, and the indexes, search and the line of parent links to move around.
 - [ ] It says which themes it measured as near linear and with which settings, what `toc_object_entries = False` costs and saves, that one page for each file (`matlab_apidoc_separate`) multiplies the pages, and that a theme's depth options do not make a build faster.
-- [ ] It says how to reach a page in a namespace six or seven deep, as the pattern of CHF-66 settles it.
+- [ ] It says how to reach a page in a namespace six or seven deep, as the pattern of nested toctrees settles it.
 - [ ] Its numbers come from a project whose pages `scmd apidoc` wrote; the study behind this ticket measured plain pages.
 - [ ] The quickstart page and the apidoc page point to it.
 - [ ] The docs build strictly.
 
 **Notes:**
 
-- The study, its numbers and what was not measured are in [notes/navigation-build-time.md](../notes/navigation-build-time.md).
-- Asked for by the maintainer on 2026-12-13. It is outside the series PR 0 to PR 21 and brings no scenario.
+- The study, its numbers and what was not measured are in [navigation-build-time.md](../navigation-build-time.md).
+- Asked for by the maintainer on 2026-12-13. It brings no scenario.

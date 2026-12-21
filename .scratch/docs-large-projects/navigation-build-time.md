@@ -1,6 +1,6 @@
 # Navigation and HTML build time
 
-A study of 2026-12-13, by a subagent, for the question: why does the HTML build of a site with several hundred namespaces and thousands of files grow with pages × navigation entries, and what layout avoids it. The numbers are from synthetic projects, not from MATLAB pages. What follows from it for the design is in [open-points.md](../open-points.md).
+A study of 2026-12-13, by a subagent, for the question: why does the HTML build of a site with several hundred namespaces and thousands of files grow with pages × navigation entries, and what layout avoids it. The numbers are from synthetic projects, not from MATLAB pages.
 
 ## Cause
 
