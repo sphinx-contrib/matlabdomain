@@ -45,11 +45,14 @@ class Loaded:
         after them, for a class, those of putting its method files in.
     files : tuple of PathReference
         The files the object was made from, the file itself first.
+    unreadable : bool
+        Whether the file itself could not be read when it was parsed.
     """
 
     object: Object | None
     warnings: tuple[ProjectWarning, ...] = ()
     files: tuple[PathReference, ...] = ()
+    unreadable: bool = False
 
 
 @dataclass(frozen=True)
@@ -163,7 +166,7 @@ class ObjectStore:
         parsed = loaded.object
         folder = self._index.folders[reference.folder]
         if isinstance(parsed, ClassObject) and folder.class_file == reference:
-            loaded = self._with_method_files(record, parsed, loaded.warnings)
+            loaded = self._with_method_files(record, parsed, loaded)
         # Kept only once it is whole: a call that raised keeps nothing.
         self._loaded[reference] = loaded
         return loaded
@@ -327,14 +330,14 @@ class ObjectStore:
         )
         if isinstance(result, Failed):
             empty = self._file_types.object_type(record.object_type).empty()
-            return Loaded(empty, (result.warning,), (reference,))
+            return Loaded(empty, (result.warning,), (reference,), result.unreadable)
         return Loaded(result.object, result.warnings, (reference,))
 
     def _with_method_files(
         self,
         record: FileRecord,
         parsed: ClassObject,
-        warnings: tuple[ProjectWarning, ...],
+        own: Loaded,
     ) -> Loaded:
         """Return the class of a class folder with its method files put in.
 
@@ -350,7 +353,7 @@ class ObjectStore:
         }
         members: dict[str, Object] = {member.key: member for member in parsed.members}
         files = [reference]
-        parse_warnings = [*warnings]
+        parse_warnings = [*own.warnings]
         clashes: list[ProjectWarning] = []
         stems: set[str] = set()
         for method_record in self._index.files_in(reference.folder):
@@ -398,6 +401,7 @@ class ObjectStore:
             replace(parsed, members=tuple(members.values())),
             (*parse_warnings, *clashes),
             tuple(files),
+            own.unreadable,
         )
 
 

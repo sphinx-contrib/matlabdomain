@@ -37,6 +37,7 @@ class Loaded:
     object: Object | None
     warnings: tuple[ProjectWarning, ...] = ()
     files: tuple[PathReference, ...] = ()
+    unreadable: bool = False
 
 
 @dataclass(frozen=True)
@@ -86,13 +87,14 @@ The object of a project file. `reference` is the reference of a `FileRecord` of 
 - `object`: the object. It is `None` exactly when the file has no **classification**.
 - `warnings`: the parse-stage warnings of every file in `files`, in that order. For a class, the warnings of putting its method files in come after them, in the order of the method files. The caller notes the warnings in the page records, by the `path` of each warning; `domain` reports them once per file at `env-updated`.
 - `files`: the files the object was made from, the file itself first. The caller notes each as rendered, with its stamp from the index, so the page is read again when any of them changes.
+- `unreadable`: whether the file itself could not be read at this stage. A file that was readable when it was indexed can be gone or locked when it is parsed. A method file that cannot be read is told by its own `Loaded`, not by that of its class.
 
 What `get` does depends on the file:
 
 - **A file without a classification** is not parsed. The result is `Loaded(None, (), (reference,))`: the index stage has reported the file, and the directive that names it documents the empty object of its own object type.
 - **Any other file** is parsed on the first request. The store calls `filetype.parse_file` with the file type of the file's name, `record.project_file()`, `record.classified(file_types)` and the read settings.
   - A `ParsedFile` gives its object and its warnings.
-  - A `Failed` gives `classified.object_type.empty()`, the object of the file's object type without content, and its one warning, a `mat.parse_error`.
+  - A `Failed` gives `classified.object_type.empty()`, the object of the file's object type without content, and its one warning, a `mat.parse_error`. `Loaded.unreadable` is that of the `Failed`.
 - **Later requests** for the same reference return the same `Loaded` and read nothing.
 
 #### The class of a class folder

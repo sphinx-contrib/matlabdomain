@@ -776,6 +776,8 @@ def check_file(
     settings: Settings,
     ignored: Callable[[str], bool],
     owner: ClassObject | None = None,
+    *,
+    unreadable: bool,
 ) -> Outcome:
     """Check a parsed file.
 
@@ -794,12 +796,16 @@ def check_file(
     owner : ClassObject, optional
         For a method file of a class folder, the object of the class file. A
         file that no method of it has is checked as the function it is.
+    unreadable : bool
+        Whether the file could not be read when it was parsed.
 
     Returns
     -------
     Outcome
         The findings and counts of the file.
     """
+    if unreadable:
+        return _left_out(UNREADABLE)
     if any(w.subtype == "parse_error" and w.path == target.path for w in warnings):
         return _left_out(NOT_PARSED)
     found = _Collector(settings)
