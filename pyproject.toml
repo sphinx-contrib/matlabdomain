@@ -40,12 +40,18 @@ authors = [
     { name = "Jørgen Cederberg", email = "jorgen@cederberg.be" }
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Environment :: Web Environment",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Documentation",
     "Topic :: Utilities",
     "Framework :: Sphinx :: Extension",
@@ -54,10 +60,12 @@ classifiers = [
 dependencies = [
     # The sphinxmin entry of [tool.tox.env_run_base] deps repeats this floor.
     "Sphinx>=8.0",
+    # Pinned exactly: a release of either can change the tree that the .m
+    # parser reads. Each bump is judged by reading its release notes.
     "tree-sitter==0.27.0",
     "tree-sitter-matlab==1.3.4"
 ]
-description = 'Sphinx "matlabdomain" extension'
+description = "A Sphinx extension that documents MATLAB code"
 dynamic = ["version"]
 license = "BSD-3-Clause"
 name = "sphinxcontrib-matlabdomain"
@@ -76,8 +84,11 @@ scmd = "sphinxcontrib.matlab.cli:main"
 sphinxcontrib-matlabdomain = "sphinxcontrib.matlab.cli:main"
 
 [project.urls]
-Download = "http://pypi.python.org/pypi/sphinxcontrib-matlabdomain"
+Changelog = "https://sphinxcontrib-matlabdomain.readthedocs.io/en/latest/CHANGES.html"
+Documentation = "https://sphinxcontrib-matlabdomain.readthedocs.io/"
+Download = "https://pypi.org/project/sphinxcontrib-matlabdomain/"
 Homepage = "https://github.com/sphinx-contrib/matlabdomain"
+Issues = "https://github.com/sphinx-contrib/matlabdomain/issues"
 
 [tool.codespell]
 builtin = "clear,rare"
@@ -124,11 +135,9 @@ max-line-length = 88
 # The import-linter contract: the layers and rules of the architecture page
 # (docs/developer-guide/architecture.md, "The import contract"). tests/test_architecture.py
 # keeps the page's diagram in step with the layers contract. A layer in
-# parentheses is optional: its module does not exist yet. Each PR of the 1.0
-# series removes the parentheses of the modules it brings, and adds each other
-# contract with the first module that contract names: "What waits" in
-# .scratch/big-update-try-2/module-map-notes.md holds the contracts and lines
-# that wait, and says when each arrives.
+# parentheses is optional: no module of it exists. Only filetype_pages is, since
+# no file type of the package has a page module; the first one removes its
+# parentheses ("Adding a file type" on the architecture page).
 [tool.importlinter]
 include_external_packages = true
 root_packages = ["sphinxcontrib.matlab"]
@@ -139,11 +148,11 @@ exhaustive = true
 layers = [
     "cli | extension",
     "quickstart",
-    "api_check | apidoc | (skills)",
+    "api_check | apidoc | skills",
     "command",
-    "folder_documenters | (external) | html_output",
+    "folder_documenters | external | html_output",
     "class_documenters | (filetype_pages)",
-    "(documenters) | sidecars",
+    "documenters | sidecars",
     "embedded",
     "domain",
     "page_records | help_text | config",
@@ -178,6 +187,13 @@ name = "api_check: the builder over the rules"
 type = "layers"
 
 [[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.quickstart"]
+exhaustive = true
+layers = ["command", "write | report", "detect"]
+name = "quickstart: the command over its parts"
+type = "layers"
+
+[[tool.importlinter.contracts]]
 containers = ["sphinxcontrib.matlab.filetypes.m"]
 exhaustive = true
 layers = ["file_type", "parser"]
@@ -195,8 +211,7 @@ name = "Only the .m parser imports tree-sitter"
 source_modules = ["sphinxcontrib.matlab"]
 type = "forbidden"
 
-# Each module of this list arrives with its module ("What waits" in
-# .scratch/big-update-try-2/module-map-notes.md).
+# A new module that must not import Sphinx or docutils joins this list.
 [[tool.importlinter.contracts]]
 forbidden_modules = ["sphinx", "docutils"]
 name = "The project model does not import Sphinx or docutils"
@@ -239,8 +254,7 @@ source_modules = ["sphinxcontrib.matlab.*"]
 type = "forbidden"
 unmatched_ignored_imports_alerting = "none"
 
-# Each list grows with its modules ("What waits" in
-# .scratch/big-update-try-2/module-map-notes.md).
+# A new command or page module joins these lists.
 [[tool.importlinter.contracts]]
 forbidden_modules = [
     "sphinxcontrib.matlab.extension",
@@ -259,7 +273,8 @@ source_modules = [
     "sphinxcontrib.matlab.cli",
     "sphinxcontrib.matlab.command",
     "sphinxcontrib.matlab.apidoc",
-    "sphinxcontrib.matlab.quickstart"
+    "sphinxcontrib.matlab.quickstart",
+    "sphinxcontrib.matlab.skills"
 ]
 type = "forbidden"
 
@@ -299,7 +314,8 @@ typeCheckingMode = "standard"
 addopts = "-ra --strict-config --strict-markers --show-capture=all --showlocals -s -vv --cov"
 doctest_optionflags = "NORMALIZE_WHITESPACE ELLIPSIS"
 # A deprecation warning attributed to this package's own modules fails the
-# suite (decision 26); warnings of other packages are untouched. The module
+# suite, so that the package leaves an API before Sphinx removes it; warnings
+# of other packages are untouched. The module
 # field is a regular expression matched from the start of the module name;
 # it ends with (\.|$) to leave out names such as sphinxcontrib.matlabfoo.
 # Sphinx's RemovedInSphinxNNWarning classes derive from one of the two
@@ -357,11 +373,6 @@ select = [
 max-complexity = 15
 
 [tool.ruff.lint.per-file-ignores]
-# TEMPORARY: the review loop comes from 1.0-rc, which allows a summary of more
-# than one line (D205) and still supports Python 3.10, whose fromisoformat
-# needs the "Z" replaced (FURB162). It runs from a checkout of 1.0-rc, never
-# from a PR's branch. PR 22 removes the loop and this entry.
-".scratch/big-update-try-2/loop/*" = ["D205", "FURB162"]
 # Pytest passes fixtures by parameter name, used in the body or not (ARG001),
 # and test doubles keep the signature of the method they replace (ARG002).
 # Test names say what they test (D1). Tests compare with literal expected
@@ -382,8 +393,8 @@ max-returns = 8
 max-statements = 60
 
 # Only what the package-data table lists goes into the wheel besides the
-# modules. So the module specs (sphinxcontrib/matlab/**/<module>.md) stay out
-# (decision 14), and the files of each skill folder go in. tests/test_wheel.py
+# modules. So the module specs (sphinxcontrib/matlab/**/<module>.md), which are
+# for maintainers, stay out, and the files of each skill folder go in. tests/test_wheel.py
 # checks both.
 [tool.setuptools]
 include-package-data = false
