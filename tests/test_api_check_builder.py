@@ -12,6 +12,7 @@ the selection as read, and the errors of the config.
 import base64
 import io
 import json
+import logging
 import os
 import re
 import subprocess
@@ -88,28 +89,35 @@ def run(  # noqa: PLR0913 - the parts of one build
 
     With ``stop`` the build stops at its first warning: ``-W`` without
     ``--keep-going`` on Sphinx 8.0, ``--exception-on-warning`` from 8.1 on.
-    The doctrees are in ``doctrees``, else beside ``out``.
+    The doctrees are in ``doctrees``, else beside ``out``. Sphinx's logger
+    gets back the handlers it had, so a stopped build's handler, which raises
+    at a warning, does not reach the tests after it.
     """
     status, warning = io.StringIO(), io.StringIO()
     stopping: dict[str, Any] = {}
     if stop:
         old = tuple(map(int, sphinx.version_info[:2])) < (8, 1)
         stopping = {"warningiserror" if old else "exception_on_warning": True}
-    with patch_docutils(source), docutils_namespace():
-        app = Sphinx(
-            source,
-            source,
-            out,
-            doctrees or out.parent / f"{out.name}-doctrees",
-            builder_name,
-            confoverrides=dict(conf or {}),
-            status=status,
-            warning=warning,
-            freshenv=fresh,
-            parallel=parallel,
-            **stopping,
-        )
-        app.build()
+    logger = logging.getLogger("sphinx")
+    handlers = logger.handlers[:]
+    try:
+        with patch_docutils(source), docutils_namespace():
+            app = Sphinx(
+                source,
+                source,
+                out,
+                doctrees or out.parent / f"{out.name}-doctrees",
+                builder_name,
+                confoverrides=dict(conf or {}),
+                status=status,
+                warning=warning,
+                freshenv=fresh,
+                parallel=parallel,
+                **stopping,
+            )
+            app.build()
+    finally:
+        logger.handlers = handlers
     clean = re.compile(r"\x1b\[[0-9;]*m")
     return app, clean.sub("", status.getvalue()), clean.sub("", warning.getvalue())
 
