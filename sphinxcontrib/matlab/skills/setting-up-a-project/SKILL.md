@@ -251,7 +251,10 @@ the project's choice. Raise a rule to `"error"` once the help passes it.
   when a page or a MATLAB file changes.
 - `<docs>/BUILDING_DOCS.md` is the build guide for contributors: fill in
   the project's own parts (external names, the CI build).
-- CI needs no MATLAB: `uv sync --locked --group docs`; in `<docs>`,
+- CI needs no MATLAB. It installs the docs dependencies: in a uv project
+  `uv sync --locked --group docs`; elsewhere the install lines that the
+  command printed in step 3 (`pip install` of the requirements), which
+  `<docs>/BUILDING_DOCS.md` also gives. Then, in `<docs>`,
   `make apidoc-check` (with committed pages) and
   `make clean html SPHINXOPTS="-n -W"`; the help-text audit with its
   reports kept, if wanted; publishing from the default branch.
@@ -262,7 +265,8 @@ the project's choice. Raise a rule to `"error"` once the help passes it.
 
 - [ ] the decisions of step 0 recorded, with who made them
 - [ ] the report read: namespaces, duplicates, MATLAB path, submodules, help headings, copyright blocks
-- [ ] `.python-version` committed; `uv sync --locked --group docs` works in a fresh clone; sphinxcontrib-matlabdomain pinned to a release or a commit
+- [ ] in a uv project, `.python-version` committed and `uv sync --locked --group docs` works in a fresh clone; elsewhere, the printed install lines work in a fresh environment
+- [ ] sphinxcontrib-matlabdomain pinned to a release or a commit
 - [ ] `scmd quickstart` run with the answers file; `conf.py` reviewed
 - [ ] `scmd apidoc -c <docs> --check` exits with 0
 - [ ] a clean `-n -W` build passes, or each type of warning left is explained
