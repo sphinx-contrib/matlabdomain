@@ -5,4 +5,4 @@ Modules are arranged in layers, and a module may use only modules in lower layer
 ## Considered Options
 
 - **Allow `TYPE_CHECKING` imports upward.** A common Python habit for breaking cycles, rejected: the dependency is still there for the type checker and for the reader, only hidden. A type that a lower module needs moves down to a layer both sides can import.
-- **Count only imports that run when the module loads.** Rejected: on `big-update` this view showed no cycles, while imports inside functions and under `TYPE_CHECKING` hid a cycle of five modules.
+- **Count only imports that run when the module loads.** Rejected: in an earlier design of 1.0 this view showed no cycles, while imports inside functions and under `TYPE_CHECKING` hid a cycle of five modules.

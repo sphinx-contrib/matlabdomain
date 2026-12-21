@@ -4,5 +4,5 @@ In 0.x, `matlab_src_dir` is the folder the MATLAB code is in, and every object i
 
 ## Considered Options
 
-- **Keep `matlab_src_dir` and add include and exclude patterns** (suggested in review of #373). Rejected: the same name with different behaviour is a silent break.
+- **Keep `matlab_src_dir` and add include and exclude patterns** (suggested in a review of the 1.0 work). Rejected: the same name with different behaviour is a silent break.
 - **Keep `matlab_src_dir` as a deprecated alias.** Rejected: 1.0 keeps no legacy aliases, and an alias would carry the 0.x meaning into code that no longer has it.

@@ -10,6 +10,8 @@ How the engineering skills should consume this repo's domain documentation when 
 
 **ADR location override:** this repo keeps ADRs in `.agents/adr/`, not `docs/adr/` (`docs/` is the Sphinx source). Wherever a skill (e.g. `/domain-modeling`) says `docs/adr/`, use `.agents/adr/` instead.
 
+**ADR numbers are not reused:** a new ADR takes the number after the highest that was ever used, also when an ADR was removed. 0001 was removed, so the numbers start at 0002.
+
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
 ## File structure
