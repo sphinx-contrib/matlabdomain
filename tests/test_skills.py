@@ -664,6 +664,7 @@ OLD_SOURCES = [
     "target/@Cls/open.m",
     "target/@Bare/helper.m",
     "+top/t.m",
+    "ping.m",
 ]
 
 
@@ -742,6 +743,15 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         ("```{mat:autoexception} target.f", "```{mat:autoclass} target/f.m"),
         # what 1.0 has, as it is
         (".. autoclass:: target/@Cls/Cls.m", ".. autoclass:: target/@Cls/Cls.m"),
+        (".. mat:autofunction:: ping.m", ".. mat:autofunction:: ping.m"),
+        (".. autofunction:: ping", ".. autofunction:: ping.m"),
+        (":func:`~ping.m`", ":func:`~ping.m`"),
+        (":attr:`ping.m.x`", ":attr:`ping.m.x`"),
+        (
+            ".. currentmodule:: target.@Cls\n.. automethod:: Cls.m.open",
+            ".. mat:currentfolder:: target/@Cls/\n"
+            ".. automethod:: target/@Cls/Cls.m.open",
+        ),
         (".. autofunction::", ".. autofunction::"),
         (".. mat:function:: target.f", ".. mat:function:: target.f"),
         # roles
@@ -818,6 +828,8 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
     for end in ("\n", "\r\n", ""):
         text, _ = rewritten(old_root, f"{old}{end}")
         assert text == f"{new}{end}"
+        # A second run changes nothing.
+        assert rewritten(old_root, text)[0] == text
 
 
 @pytest.mark.parametrize(

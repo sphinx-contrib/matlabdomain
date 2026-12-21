@@ -172,7 +172,8 @@ It turns:
   `target.@Cls.Cls` are `target/@Cls/Cls.m`, and a method in a method file
   `@Cls/open.m` is `target/@Cls/Cls.m.open`, also after
   `.. currentmodule:: target.@Cls`. A name that is a folder stays as it is
-  in a role of an object;
+  in a role of an object, and so does a path reference (`ping.m`), so a
+  second run changes nothing;
 - `exception`, `autoexception` and `:mat:exc:` into `class`, `autoclass`
   and `:mat:class:`;
 - `:ref:` links to `modindex` or `mat-modindex`, and links to

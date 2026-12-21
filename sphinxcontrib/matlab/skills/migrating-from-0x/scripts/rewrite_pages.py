@@ -81,10 +81,11 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
 
     Each part is a file (``f`` for ``f.m`` or ``f.mlapp``), or a folder
     (``f``, ``+f`` or ``@f``): the rest of the name after a file is a member
-    (``Cls.m.area``). A class folder ``@C`` with a ``C.m``, also one that
-    ``base`` ends in, is that class (see `_in_class`). A name that ends at
-    another folder gives the folder (``target/+pkg/``). ``None`` when a part
-    is not found.
+    (``Cls.m.area``). A file part already followed by its extension
+    (``f.m``) is a path reference of 1.0, and stays one. A class folder
+    ``@C`` with a ``C.m``, also one that ``base`` ends in, is that class
+    (see `_in_class`). A name that ends at another folder gives the folder
+    (``target/+pkg/``). ``None`` when a part is not found.
     """
     folder = root.joinpath(*base)
     found = list(base)
@@ -96,6 +97,9 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
         rest = list(parts[index + 1 :])
         for extension in EXTENSIONS:
             if (folder / f"{part}{extension}").is_file():
+                if rest[:1] == [extension[1:]]:
+                    # Already a path reference of 1.0 (``f.m``, ``f.m.x``).
+                    rest = rest[1:]
                 return ".".join(["/".join([*found, f"{part}{extension}"]), *rest])
         for name in (part, f"+{part}", f"@{part}"):
             if (folder / name).is_dir():
@@ -122,6 +126,8 @@ def _in_class(folder: Path, found: Sequence[str], rest: list[str]) -> str | None
         return None
     if rest[:1] == [name]:
         rest = rest[1:]
+        if rest[:1] == ["m"]:  # already the path reference ``@C/C.m``
+            rest = rest[1:]
     return ".".join(["/".join([*found, f"{name}.m"]), *rest])
 
 
