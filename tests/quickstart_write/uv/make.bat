@@ -6,18 +6,19 @@ pushd %~dp0
 REM Command file for Sphinx documentation
 REM Written by scmd quickstart (sphinxcontrib-matlabdomain).
 REM The commands run in the project's uv environment, as locked in uv.lock.
+REM Not UV: uv run sets it to the path of uv.
 
-if "%UV%" == "" (
-	set UV=uv run --frozen --group docs
+if "%UVRUN%" == "" (
+	set UVRUN=uv run --frozen --group docs
 )
 if "%SPHINXBUILD%" == "" (
-	set SPHINXBUILD=%UV% sphinx-build
+	set SPHINXBUILD=%UVRUN% sphinx-build
 )
 if "%APIDOC%" == "" (
-	set APIDOC=%UV% scmd apidoc
+	set APIDOC=%UVRUN% scmd apidoc
 )
 if "%SPHINXAUTOBUILD%" == "" (
-	set SPHINXAUTOBUILD=%UV% sphinx-autobuild
+	set SPHINXAUTOBUILD=%UVRUN% sphinx-autobuild
 )
 set SOURCEDIR=.
 set BUILDDIR=_build

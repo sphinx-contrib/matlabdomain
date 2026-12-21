@@ -401,6 +401,33 @@ def test_the_make_files_of_uv_and_of_generated_pages(name):
     assert "--conf-dir . --quiet" in plain  # livehtml's pre-build
     assert uv.count("--quiet") == plain.count("--quiet") + 1
     assert '--watch ".."' in plain
+    # uv run sets UV to the path of uv, so UV cannot hold the prefix.
+    assert "%UV%" not in uv and "$(UV)" not in uv
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or shutil.which("make") is None, reason="make"
+)
+def test_the_makefile_of_uv_runs_inside_uv_run(tmp_path):
+    """A ``make`` that ``uv run`` starts has ``UV`` set to the path of uv."""
+    bin_, log, docs = tmp_path / "bin", tmp_path / "log.txt", tmp_path / "docs"
+    program(bin_, "uv", RECORDER.format(log=str(log), status=0))
+    put(docs, render(replace(CONTEXT, uv=True)))
+    path = f"{bin_}{os.pathsep}{os.environ['PATH']}"
+    env = {**os.environ, "PATH": path, "UV": str(bin_ / "uv")}
+    done = subprocess.run(
+        ["make", "apidoc-check"],
+        cwd=docs,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    run = ["run", "--frozen", "--group", "docs"]
+    assert recorded(log) == [
+        [[*run, "scmd", "apidoc", "--conf-dir", ".", "--check"], str(docs)]
+    ]
 
 
 def test_make_bat_checks_its_program():

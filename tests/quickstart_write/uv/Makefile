@@ -3,10 +3,11 @@
 
 SPHINXOPTS    ?=
 # The commands run in the project's uv environment, as locked in uv.lock.
-UV            ?= uv run --frozen --group docs
-SPHINXBUILD   ?= $(UV) sphinx-build
-APIDOC        ?= $(UV) scmd apidoc
-SPHINXAUTOBUILD ?= $(UV) sphinx-autobuild
+# Not UV: uv run sets it to the path of uv.
+UVRUN         ?= uv run --frozen --group docs
+SPHINXBUILD   ?= $(UVRUN) sphinx-build
+APIDOC        ?= $(UVRUN) scmd apidoc
+SPHINXAUTOBUILD ?= $(UVRUN) sphinx-autobuild
 SOURCEDIR     = .
 BUILDDIR      = _build
 
