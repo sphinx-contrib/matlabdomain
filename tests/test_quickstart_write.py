@@ -888,10 +888,60 @@ def test_an_editable_folder_that_a_shell_would_change(folder, printed):
         assert pip_lines(reqs, install)[1] == shell(["pip", "install", "-e", posix])
 
 
-def test_only_an_editable_install_is_refused():
-    url = Install("url", "sphinxcontrib-matlabdomain @ file:///C:/my%20code/$x")
-    assert printable(url)
-    assert printable(VERSION)
+@pytest.mark.parametrize(
+    ("install", "printed"),
+    [
+        pytest.param(VERSION, True, id="a-version"),
+        pytest.param(
+            Install("url", "sphinxcontrib-matlabdomain @ file:///C:/my_code/m"),
+            True,
+            id="an-address",
+        ),
+        pytest.param(
+            Install(
+                "vcs",
+                "sphinxcontrib-matlabdomain @ git+https://github.com/o/r@0123abc",
+            ),
+            True,
+            id="a-vcs-address",
+        ),
+        *(
+            pytest.param(
+                Install("url", f"sphinxcontrib-matlabdomain @ file:///C:/a{char}b"),
+                False,
+                id=f"refused-{name}",
+            )
+            for char, name in (
+                ("$", "dollar"),
+                # cmd.exe reads %20a% of %20a%20b as a variable.
+                ("%20", "percent"),
+                ("`", "backtick"),
+                ("!", "bang"),
+            )
+        ),
+        pytest.param(
+            Install("vcs", "sphinxcontrib-matlabdomain @ git+file:///C:/$x@0123abc"),
+            False,
+            id="refused-vcs",
+        ),
+    ],
+)
+def test_a_requirement_that_a_shell_would_change(install, printed):
+    reqs = requirements("furo", False, install)
+    assert printable(install) is printed
+    (pip,) = pip_lines(reqs, install)
+    others = tuple(req for req in reqs if req != install.requirement)
+    if printed:
+        assert pip == shell(["pip", "install", *reqs])
+        assert uv_commands(reqs, install) == (
+            ("uv", "add", "--frozen", "--group", "docs", *reqs),
+        )
+    else:
+        assert pip == shell(["pip", "install", *others])
+        assert uv_commands(reqs, install) == (
+            ("uv", "add", "--frozen", "--group", "docs", *others),
+            ("uv", "add", "--frozen", "--group", "docs", install.requirement),
+        )
 
 
 # --- Running programs: made-up programs ----------------------------------------
