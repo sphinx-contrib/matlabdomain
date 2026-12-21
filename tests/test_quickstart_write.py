@@ -749,7 +749,8 @@ RECORDER = """\
 import json, os, sys
 with open({log!r}, "a", encoding="utf-8") as log:
     log.write(json.dumps([sys.argv[1:], os.getcwd()]) + "\\n")
-sys.stdout.write("out é\\n")
+# UTF-8 whatever the code page: the parent decodes UTF-8.
+sys.stdout.buffer.write("out é\\n".encode("utf-8"))
 sys.stderr.write("err \\n\\n")
 sys.exit({status})
 """
@@ -765,6 +766,8 @@ def test_run_uv_runs_the_command_in_the_root(tmp_path, monkeypatch, status):
     log = tmp_path / "log.txt"
     program(bin_, "uv", RECORDER.format(log=str(log), status=status))
     monkeypatch.setenv("PATH", str(bin_))
+    # A child's text in the code page of Windows does not change its bytes.
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
     root = tmp_path / "project"
     root.mkdir()
     assert uv_found()
