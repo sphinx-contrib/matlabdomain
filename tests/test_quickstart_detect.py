@@ -288,6 +288,35 @@ def test_uv_and_pyproject(tmp_path, files, uv, pyproject):
             ("d",),
             id="no-section-of-defaults",
         ),
+        # Values as git reads them, as `git config --file` gives them.
+        pytest.param(
+            '[submodule "a"]\n\tpath = "ext/a # b"\n[submodule "b"]\n\tpath = "a;b"\n',
+            ("ext/a # b", "a;b"),
+            id="quoted-comment-characters",
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = ext/\\"q\\"\\\\x\\t\n',
+            ('ext/"q"\\x\t',),
+            id="escapes",
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = x"y z"w\t b  # c\n',
+            ("xy zw\t b",),
+            id="quotes-inside-and-inner-white-space",
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = "" a#b\n', ("a",), id="comment-without-space"
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = ext/a\n\t\t  more\n',
+            ("ext/a",),
+            id="an-indented-line-is-git-s-next-line",
+        ),
+        pytest.param('[submodule "a"]\n\tpath = "open\n', (), id="open-quote"),
+        pytest.param('[submodule "a"]\n\tpath = bad\\q\n', (), id="bad-escape"),
+        pytest.param(
+            '[submodule "a"]\n\tpath = a\\\n\tb\n', (), id="goes-on-to-the-next-line"
+        ),
     ],
 )
 def test_the_submodules(tmp_path, text, submodules):

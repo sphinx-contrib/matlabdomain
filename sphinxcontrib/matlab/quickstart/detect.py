@@ -155,6 +155,8 @@ _ATTRIBUTE = re.compile(r'([\w.:-]+)="([^"]*)"')
 _ENTITIES = {"&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&amp;": "&"}
 _ENTITY = re.compile("|".join(_ENTITIES))
 _DRIVE = re.compile(r"[A-Za-z]:")
+_GIT_SPACE = " \t\v\f\r"
+_GIT_ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t", "b": "\b"}
 
 
 def _read_bytes(path: Path) -> bytes | None:
@@ -246,27 +248,65 @@ def _uv(root: Path, pyproject: dict[str, Any] | None) -> str:
     return ""
 
 
+def _git_value(raw: str) -> str:
+    r"""Return a value of a git config file as git reads it.
+
+    `raw` is the value as `configparser` gives it, stripped; a line after
+    the first is git's next line. Double quotes are dropped, and inside them
+    ``;``, ``#`` and white space are text; outside them ``;`` and ``#`` start
+    a comment, and white space before the text or after it is dropped.
+    ``\"``, ``\\``, ``\n``, ``\t`` and ``\b`` are escapes.
+
+    Raises
+    ------
+    ValueError
+        For another escape, a ``\`` at the end of the line (which goes on
+        to the next) or a quote that does not close.
+    """
+    text: list[str] = []
+    space = ""
+    quoted = False
+    chars = iter(raw.partition("\n")[0])
+    for char in chars:
+        if not quoted and char in _GIT_SPACE:
+            space += char if any(text) else ""
+            continue
+        if not quoted and char in ";#":
+            break
+        text.append(space)
+        space = ""
+        if char == "\\":
+            escape = _GIT_ESCAPES.get(next(chars, ""))
+            if escape is None:
+                raise ValueError("an escape that git refuses")
+            text.append(escape)
+        elif char == '"':
+            quoted = not quoted
+        else:
+            text.append(char)
+    if quoted:
+        raise ValueError("a quote does not close")
+    return "".join(text)
+
+
 def _submodules(root: Path) -> tuple[str, ...]:
     """Return the ``path`` of each section of ``.gitmodules``, in file order."""
     text = _read_text(root / ".gitmodules")
     if text is None:
         return ()
-    # As git reads it: ";" and "#" start a comment, and no section is a
-    # section of defaults for the others.
-    parser = configparser.ConfigParser(
-        interpolation=None,
-        inline_comment_prefixes=(";", "#"),
-        default_section="\0",
-    )
+    # As git reads it: no section is a section of defaults for the others. A
+    # comment after a value is found by _git_value, which knows the quotes.
+    parser = configparser.ConfigParser(interpolation=None, default_section="\0")
     try:
         parser.read_string(text)
-    except configparser.Error:
+        return tuple(
+            _git_value(parser[section]["path"])
+            for section in parser.sections()
+            if "path" in parser[section]
+        )
+    except (configparser.Error, ValueError):
+        # configparser's errors, or a value that git refuses.
         return ()
-    return tuple(
-        parser[section]["path"]
-        for section in parser.sections()
-        if "path" in parser[section]
-    )
 
 
 def _relative(text: str) -> str | None:
