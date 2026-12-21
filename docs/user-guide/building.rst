@@ -8,9 +8,10 @@ Add the extension to ``conf.py`` and name the folder of the MATLAB code:
    extensions = ["sphinxcontrib.matlab"]
    matlab_src_code_project_root = "../src"
 
-A relative path is relative to the Sphinx source folder, the folder of
-``conf.py``. :doc:`../reference/configuration` lists every setting. Loading
-the extension also loads ``sphinx.ext.autodoc``.
+A relative path is relative to the Sphinx source folder, which is the folder
+of ``conf.py`` unless ``sphinx-build -c`` names another one.
+:doc:`../reference/configuration` lists every setting. Loading the extension
+also loads ``sphinx.ext.autodoc``.
 
 Build as usual, with the doctrees in a folder of their own, outside the
 output:

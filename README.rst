@@ -86,8 +86,9 @@ conf.py by hand
    matlab_version = "R2025b"
 
 * ``matlab_src_code_project_root`` names the folder of the MATLAB code. A
-  relative path is relative to the Sphinx source folder, the folder of
-  ``conf.py``. Without it the build reads no MATLAB file.
+  relative path is relative to the Sphinx source folder, which is the folder
+  of ``conf.py`` unless ``sphinx-build -c`` names another one. Without it the
+  build reads no MATLAB file.
 * ``matlab_version`` is the MATLAB release the code is for, R2024a or newer;
   the default is ``"R2026a"``.
 * Every setting of the extension starts with ``matlab_``. A wrong

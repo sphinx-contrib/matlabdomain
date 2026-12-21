@@ -12,7 +12,9 @@ from pathlib import Path
 
 import pytest
 import toy_pages
+from sphinx.application import Sphinx
 from sphinx.errors import ConfigError, ExtensionError
+from sphinx.util.docutils import docutils_namespace
 from toy_file_type import GADGET, PART, Gadget, Toy
 
 from sphinxcontrib.matlab import config, extension, package_version
@@ -104,6 +106,30 @@ def test_each_warning_is_given_once_in_every_build(make_app, tmp_path):
     again = make_app("html", srcdir=source)
     again.build()
     assert warnings_of(first) == warnings_of(again) == expected(source, toy=True)
+
+
+def test_a_relative_root_is_relative_to_the_source_folder(tmp_path):
+    # With conf.py in another folder (sphinx-build -c), the root stays
+    # relative to the source folder: config/code does not exist.
+    source = tmp_path / "docs"
+    write_project(source, M_ALONE)
+    confdir = tmp_path / "config"
+    confdir.mkdir()
+    (source / "conf.py").rename(confdir / "conf.py")
+    warning = io.StringIO()
+    with docutils_namespace():
+        app = Sphinx(
+            source,
+            confdir,
+            tmp_path / "out",
+            tmp_path / "doctrees",
+            "html",
+            status=None,
+            warning=warning,
+        )
+        app.build()
+    lines = sorted(re.sub(r"\x1b\[[0-9;]*m", "", warning.getvalue()).splitlines())
+    assert lines == expected(source, toy=False)
 
 
 def test_two_applications_share_nothing(make_app, tmp_path):
