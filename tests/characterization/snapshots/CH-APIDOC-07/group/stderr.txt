@@ -1,0 +1,1 @@
+scmd apidoc: error: matlab_apidoc_group must be 'namespace' or 'folder', not 'namespaces'.

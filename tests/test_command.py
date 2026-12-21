@@ -1,9 +1,10 @@
 """Tests of `command`: what the ``scmd`` commands share.
 
-No command exists yet (``scmd apidoc`` arrives with PR 14), so the tests call
-the parts as a command will: a parser with the version flag, `read_conf` on a
-``conf.py`` in a temporary folder, and `count_warnings` around records given
-to Sphinx's loggers, `reporting.warn` among them.
+The tests call the parts as a command does, without one of the commands
+(``scmd apidoc`` is tested in ``test_apidoc_command.py``): a parser with the
+version flag, `read_conf` on a ``conf.py`` in a temporary folder, and
+`count_warnings` around records given to Sphinx's loggers, `reporting.warn`
+among them.
 """
 
 import argparse

@@ -2,8 +2,8 @@
 
 Each test builds the index of a small tree in a temporary folder, or of the
 fixture ``test_apidoc_basics`` of the characterization suite, and gives it to
-`build_pages`. No page is written: the templates arrive with ``apidoc.command``
-(PR 14).
+`build_pages`. No page is written: ``apidoc.command`` renders the pages, and
+``test_apidoc_command.py`` tests it.
 """
 
 from dataclasses import fields

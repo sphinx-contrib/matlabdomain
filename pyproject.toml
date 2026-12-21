@@ -71,6 +71,10 @@ markdown = [
     "myst-parser>=4,<6"
 ]
 
+[project.scripts]
+scmd = "sphinxcontrib.matlab.cli:main"
+sphinxcontrib-matlabdomain = "sphinxcontrib.matlab.cli:main"
+
 [project.urls]
 Download = "http://pypi.python.org/pypi/sphinxcontrib-matlabdomain"
 Homepage = "https://github.com/sphinx-contrib/matlabdomain"
@@ -130,7 +134,7 @@ root_packages = ["sphinxcontrib.matlab"]
 containers = ["sphinxcontrib.matlab"]
 exhaustive = true
 layers = [
-    "(cli) | extension",
+    "cli | extension",
     "(quickstart)",
     "(api_check) | apidoc | (skills)",
     "command",
@@ -155,6 +159,13 @@ type = "layers"
 modules = ["sphinxcontrib.matlab.filetypes.*"]
 name = "File types do not import each other"
 type = "independence"
+
+[[tool.importlinter.contracts]]
+containers = ["sphinxcontrib.matlab.apidoc"]
+exhaustive = true
+layers = ["command", "pages"]
+name = "apidoc: the command over the page model"
+type = "layers"
 
 [[tool.importlinter.contracts]]
 containers = ["sphinxcontrib.matlab.filetypes.m"]
@@ -230,7 +241,11 @@ forbidden_modules = [
     "sphinxcontrib.matlab.html_output"
 ]
 name = "The commands import no page code"
-source_modules = ["sphinxcontrib.matlab.command", "sphinxcontrib.matlab.apidoc"]
+source_modules = [
+    "sphinxcontrib.matlab.cli",
+    "sphinxcontrib.matlab.command",
+    "sphinxcontrib.matlab.apidoc"
+]
 type = "forbidden"
 
 [[tool.importlinter.contracts]]
@@ -354,6 +369,7 @@ max-statements = 60
 include-package-data = false
 
 [tool.setuptools.package-data]
+"sphinxcontrib.matlab.apidoc" = ["templates/*.jinja"]
 "sphinxcontrib.matlab.skills" = ["*/**/*"]
 
 [tool.setuptools.packages.find]

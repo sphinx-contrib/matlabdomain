@@ -88,3 +88,8 @@ PR 11 started before this round; its lessons come here.
 - Two rules of syntax that the guide gives apart (a prefix and quotes, `()` and quotes) are tried together, in each order.
 - A new step of a lookup cleans its text as the shared resolver does; its table runs each row with the name plain, with `()`, quoted, and both.
 - A number in a summary is computed by a command from the table it sums, and the command is kept beside it.
+
+## From PR 12 (#395)
+
+- A lookup added beside a shared resolver cleans its input the way the resolver does (strip, unquote, a final `()`, NFC); a table gives each row every written form of one name (`q`, `q()`, `"q"`, `"q"()`) for each role that reaches it.
+- A number in a rewrite summary is recomputed from the displayed scores before the push, with the arithmetic written beside it; a key point corrected after grading says that the page was not graded again.

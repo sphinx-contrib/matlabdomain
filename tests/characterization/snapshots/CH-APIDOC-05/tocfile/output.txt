@@ -1,0 +1,5 @@
+a.b.rst
+a.rst
+global.rst
+nmpkg.rst
+~67lobal.rst

@@ -1,0 +1,4 @@
+Updating file <src>/api/index.rst.
+Removing file <src>/api/a.b.rst.
+Removing file <src>/api/a.rst.
+3 pages: 0 created, 1 updated, 2 unchanged, 2 removed; 24 files indexed, 1 warning, <time> s.

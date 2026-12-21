@@ -11,7 +11,11 @@ import warnings
 from importlib import metadata
 from pathlib import Path
 
+import pytest
+
 import sphinxcontrib.matlab
+from sphinxcontrib.matlab.apidoc.command import main as apidoc_main
+from sphinxcontrib.matlab.file_type_list import file_types
 
 PACKAGE = Path(sphinxcontrib.matlab.__file__).parent
 CONF = (
@@ -150,6 +154,71 @@ def test_issue_147_reading_and_writing_in_parallel_is_safe(make_app, tmp_path):
     assert app.warning.getvalue() == ""
     page = (app.outdir / "index.html").read_text(encoding="utf-8")
     assert links(page) == ["one.html#mat-a.m"]
+
+
+@pytest.mark.parametrize(
+    ("group", "pages"),
+    [
+        pytest.param(
+            "namespace",
+            ["global.rst", "index.rst", "pk.in.rst", "pk.rst"],
+            id="namespace",
+        ),
+        pytest.param(
+            "folder",
+            [
+                "+pk/+in/index.rst",
+                "+pk/index.rst",
+                "index.rst",
+                "root.rst",
+                "sub/deeper/index.rst",
+                "sub/index.rst",
+            ],
+            id="folder",
+        ),
+    ],
+)
+def test_issue_149_apidoc_documents_a_folder_recursively(
+    make_app, tmp_path, group, pages
+):
+    # #149: `scmd apidoc` writes a page for every folder and namespace below the
+    # project root, and the build of those pages documents every file.
+    files = {
+        "p/a.m": "function a\n% A help\nend\n",
+        "p/+pk/b.m": "function b\n% B help\nend\n",
+        "p/+pk/C.m": "classdef C\n% C help\nend\n",
+        "p/+pk/+in/e.m": "function e\n% E help\nend\n",
+        "p/sub/d.m": "function d\n% D help\nend\n",
+        "p/sub/deeper/f.m": "function f\n% F help\nend\n",
+    }
+    conf = (
+        CONF.replace("'.'", "'p'")
+        + f"matlab_apidoc_output_dir = 'api'\nmatlab_apidoc_group = '{group}'\n"
+        + "nitpicky = True\n"
+    )
+    index = "T\n=\n\n.. toctree::\n\n   api/index\n"
+    for path, content in {**files, "conf.py": conf, "index.rst": index}.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(content, encoding="utf-8")
+    assert apidoc_main(["-c", str(tmp_path), "-q"], file_types()) == 0
+    api = tmp_path / "api"
+    assert sorted(p.relative_to(api).as_posix() for p in api.rglob("*.rst")) == pages
+    app = make_app("html", srcdir=tmp_path)
+    app.build()
+    assert app.warning.getvalue() == ""
+    built = " ".join(
+        page.read_text(encoding="utf-8")
+        for page in (app.outdir / "api").rglob("*.html")
+    )
+    for reference in (
+        "a.m",
+        "+pk/b.m",
+        "+pk/C.m",
+        "+pk/+in/e.m",
+        "sub/d.m",
+        "sub/deeper/f.m",
+    ):
+        assert f'id="mat-{reference}"' in built
 
 
 def test_issue_180_and_pr_346_inherited_members(make_app, tmp_path):
