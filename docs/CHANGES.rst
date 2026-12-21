@@ -162,6 +162,19 @@ New settings, described in :doc:`reference/configuration`:
   :confval:`matlab_link_shadowed_files_to_chooser_pages` and
   :confval:`matlab_stable_urls`.
 
+* The settings of ``scmd apidoc``:
+  :confval:`matlab_apidoc_output_dir`, :confval:`matlab_apidoc_separate`,
+  :confval:`matlab_apidoc_maxdepth`, :confval:`matlab_apidoc_tocfile`,
+  :confval:`matlab_apidoc_templatedir`, :confval:`matlab_apidoc_remove_old`,
+  :confval:`matlab_apidoc_group`, :confval:`matlab_apidoc_page_size` and
+  :confval:`matlab_apidoc_private`. A build already checks them: a wrong value
+  is one ``mat.config`` warning, except where Sphinx itself warns about the
+  type (a ``str`` where a ``bool`` is expected), and only a
+  ``matlab_apidoc_output_dir`` that is not a ``str`` or ``None`` stops an HTML
+  build. With the value set, an HTML build removes the HTML of an API page
+  whose source is gone, once a full build (``sphinx-build -E``) has read the
+  page after the value was first set.
+
 New commands:
 
 * ``scmd``, installed also as ``sphinxcontrib-matlabdomain`` and run with

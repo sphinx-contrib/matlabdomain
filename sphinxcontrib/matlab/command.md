@@ -115,7 +115,7 @@ def count_warnings(
 
 For the time of the `with` block, every record at warning level or above that is given to a logger of Sphinx's namespace is printed on stderr and counted. `count` is the number printed so far; a command reads it after the block for its summary line.
 
-- A record is printed as `<location>: <LEVEL>: <message> [<type>.<subtype>]`. `LEVEL` is `WARNING` for a record at warning level and `ERROR` for a higher one. The location with its colon is left out for a record without one, and the bracket for a record without a type; a record with a type and no subtype ends in `[<type>]`. This is what a build prints, without colour.
+- A record is printed as `<location>: <LEVEL>: <message> [<type>.<subtype>]`. `LEVEL` is `WARNING` for a record at warning level and `ERROR` for a higher one. The location with its colon is left out for a record without one, and the bracket for a record without a type; a record with a type and no subtype ends in `[<type>]`. This is what a build prints, without colour. A record with `exc_info` or `stack_info` prints its traceback or stack after the first line, as a build does; the bracket stays on the first line. A subtype without a type gives no bracket.
 - `suppress` is the `suppress_warnings` of `conf.py`. A record that it names, by Sphinx's own rule (`sphinx.util.logging.is_suppressed_warning` on the record's type and subtype), is neither printed nor counted. A command without a `conf.py` passes nothing.
 - The message and the location are printed as `reporting` made them. `reporting` gives a location as text.
 - Records below warning level are dropped.

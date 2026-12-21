@@ -518,24 +518,33 @@ def test_a_quiet_lookup_gives_the_text_without_a_warning(built, inventories, tex
     assert lookups.warnings() == []
 
 
+ONLY_Q = [r for r in LIB if r[0] == "a/+q/"]
+
+
 @pytest.mark.parametrize(
-    ("rows", "found"),
+    ("rows", "mirror", "name", "found"),
     [
         pytest.param(
-            [r for r in LIB if r[0] == "a/+q/"],
-            SITE + "mat/ref/a/%2Bq/index.html",
-            id="one-folder",
+            ONLY_Q, None, "q", SITE + "mat/ref/a/%2Bq/index.html", id="one-folder"
         ),
-        pytest.param([r for r in LIB if r[0] in ("x/+p/", "y/+p/")], None, id="two"),
-        pytest.param([], None, id="none"),
+        pytest.param(
+            [r for r in LIB if r[0] in ("x/+p/", "y/+p/")], None, "p", None, id="two"
+        ),
+        pytest.param([], None, "p", None, id="none"),
+        # Folders with one address count once, as candidates do.
+        pytest.param(
+            ONLY_Q, SITE, "q", SITE + "mat/ref/a/%2Bq/index.html", id="one-site-twice"
+        ),
+        pytest.param(ONLY_Q, "https://tools.example.org/", "q", None, id="two-sites"),
     ],
 )
 @pytest.mark.parametrize("spelling", ["{}", " {}()", '"{}"', '"{}"()'])
 def test_a_namespace_without_a_namespace_object_finds_its_only_folder(
-    built, rows, found, spelling
+    built, rows, mirror, name, found, spelling
 ):
-    lookups = built(lib=inventory(rows))
-    text = spelling.format("q" if found else "p")
+    more = {} if mirror is None else {"tools": inventory(rows, site=mirror)}
+    lookups = built(lib=inventory(rows), **more)
+    text = spelling.format(name)
     made = lookups.missing("namespace", text)
     assert (None if made is None else link(made)[0]) == found
     assert lookups.missing("func", text) is None
