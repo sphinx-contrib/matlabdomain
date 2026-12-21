@@ -281,6 +281,7 @@ def test_the_theme_of_a_large_project(root, monkeypatch, capsys):
         pytest.param(None, "No such file or directory.", id="missing"),
         pytest.param(b"project = ", "Invalid value", id="no-toml"),
         pytest.param(b"project = '\xff'", "can't decode byte", id="not-utf-8"),
+        pytest.param(b"a = " + b"1" * 5000, "Exceeds the limit", id="long-int"),
         pytest.param(b"a = " + b"[" * 100_000, "recursion", id="nested-too-deep"),
         pytest.param(
             b"b = 1\na = 2", "unknown keys a, b; the keys are project,", id="keys"
@@ -335,6 +336,55 @@ def test_a_bad_answers_file(root, capsys, content, message):
     assert err.startswith("scmd quickstart: error: ")
     assert message in err
     assert snapshot(root) == before
+
+
+def test_an_answers_file_with_a_byte_order_mark(root):
+    (root / "a.toml").write_bytes(b'\xef\xbb\xbfproject = "Marked"\n')
+    assert run("-q", "-a", "a.toml") == EXIT_OK
+    assert conf(root)["project"] == "Marked"
+
+
+def test_a_reply_that_is_no_text_is_asked_again(root, monkeypatch, capsys):
+    bad = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+    put(root, {"docs/x": ""})
+    asked = replies(monkeypatch, bad, "doc", bad, *[""] * 11, "y", bad, "a.toml")
+    assert run("-n") == EXIT_OK
+    assert asked[0] == asked[1] == "> Sphinx source folder, relative to ROOT: "
+    assert asked[2] == asked[3] == "> Project name [proj]: "
+    assert capsys.readouterr().out.count("* 'utf-8' codec") == 3
+    assert (root / "a.toml").exists()
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_force_says_which_pages_it_removes(root, capsys, dry_run):
+    put(root, {"+p/g.m": FUNCTION})
+    assert run("-q") == EXIT_OK
+    shutil.rmtree(root / "+p")
+    capsys.readouterr()
+    assert run("-q", "-f", *(["-n"] if dry_run else [])) == EXIT_OK
+    verb = "Would remove file" if dry_run else "Removing file"
+    assert f"{verb} docs/API/p.rst.\n" in capsys.readouterr().out
+    assert (root / "docs" / "API" / "p.rst").exists() is dry_run
+
+
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [
+        pytest.param("f.m/docs", "f.m is a file.", id="below-a-file"),
+        pytest.param("d\udcff", "is not valid UTF-8.", id="not-utf-8"),
+    ],
+)
+def test_a_docs_folder_that_cannot_be_written(root, capsys, name, message):
+    repository(root)
+    before = snapshot(root)
+    assert run("-q", "-o", name) == EXIT_USAGE
+    assert message in capsys.readouterr().err
+    assert snapshot(root) == before
+
+
+def test_a_docs_folder_deeper_in_the_project(root):
+    assert run("-q", "-o", "site/en") == EXIT_OK
+    assert conf(root, "site/en")["matlab_src_code_project_root"] == "../.."
 
 
 def test_sections_of_the_answers_file_are_taken_as_they_are(root, capsys):

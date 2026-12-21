@@ -64,13 +64,13 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 
 ¹ `project` when `ROOT` is the root of a drive or of the file system, which has no name. A character of the name that UTF-8 cannot write is taken as `?`, here and in every answer.
 
-- A question is printed as `> <question> [<default>]: `, and the reply is read from stdin. An empty reply is the default. A reply that the check refuses prints `* <message>` and the question again.
+- A question is printed as `> <question> [<default>]: `, and the reply is read from stdin. An empty reply is the default. A reply that the check refuses, or that is no valid text, prints `* <message>` and the question again.
 - A true or false default is shown as `Y/n` or `y/N`, and the reply is `y`, `yes`, `n` or `no` in any letter case. A list is shown joined with `, `, or as `none`, and typed with commas; `walk.split_patterns` reads the reply, so a pattern with a comma is typed in double quotes.
 - `sidecars` is asked only when `markdown` is true. `<n>` is the number of Markdown files next to the code: the sidecar docs of one `walk.walk`, with the suffix `.md`, the exclude patterns of the run and the docs folder as the source folder, whose folder holds a project file. When `markdown` is false, `sidecars` is false.
 - `theme` is asked after the index is built, because its default is `detect.suggested_theme(Inventory.files)`. An answer from the answers file is taken as it is, whatever the size of the project.
 - `napoleon_custom_sections` is asked after the index is built, and only when `Headings.sections` is not empty; else it is the empty list. The lines of `report.section_lines` come before the question, the default is shown as `Y/n`, and `n` gives the empty list.
 
-**The answers file** is TOML with any of the twelve keys. A value is checked as a reply is. `exclude` is a list of texts, and a pair of `napoleon_custom_sections` is a list of two texts.
+**The answers file** is TOML with any of the twelve keys, in UTF-8 with or without a byte-order mark. A value is checked as a reply is. `exclude` is a list of texts, and a pair of `napoleon_custom_sections` is a list of two texts.
 
 **Saving.** After the summary, unless `--quiet`: `> Save the answers to a file [y/N]: `, with yes as the default in a dry run. After a yes: `> File [<default>]: `, where the default is `FILE` of `--answers`, else `ROOT/scmd-quickstart.toml`. The file gets a comment line, `# Answers of scmd quickstart: --answers FILE reads them back.`, and the twelve keys in order, as UTF-8 with LF; a list that is not empty has one item per line. Then `Saved the answers: --answers <path> reads them back.` is printed. The end of input at either prompt prints an empty line and saves nothing; the exit code stays 0.
 
@@ -110,18 +110,18 @@ A command is printed as `write.shell` gives it, and every line below a header is
 
 On stdout, in this order, between the questions. `<docs>` is the docs folder relative to `ROOT`. Every path is printed with `/` on every system. A character that the encoding of stdout cannot hold is printed as an escape, such as `\u8cc7`.
 
-| Line                                                                            | When                                                                                         |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| the lines of the docs dependencies                                              | step 8.4                                                                                     |
-| `Adding to <file>: <line>`                                                      | each line added to `.gitignore` and `.gitattributes`                                         |
-| `Would add to <file>: <line>`                                                   | the same in a dry run                                                                        |
-| `Not in a git repository; add to <file>: <line>`                                | the same outside a git work tree                                                             |
-| `Creating file <docs>/<name>.`                                                  | each of `Written.created`, then                                                              |
-| `Updating file <docs>/<name>.`                                                  | each of `Written.updated`                                                                    |
-| `Would create file`, `Would update file`                                        | the same two in a dry run                                                                    |
-| `Writing <n> API page(s) in <docs>/API.`                                        | `<n>` pages of `Result.created` and `Result.updated`, when not 0; `Would write` in a dry run |
-| the report                                                                      | always                                                                                       |
-| `<mode><files> in <docs>, <pages>; <indexed> indexed, <warnings>, <seconds> s.` | last, once                                                                                   |
+| Line                                                                            | When                                                                             |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| the lines of the docs dependencies                                              | step 8.4                                                                         |
+| `Adding to <file>: <line>`                                                      | each line added to `.gitignore` and `.gitattributes`                             |
+| `Would add to <file>: <line>`                                                   | the same in a dry run                                                            |
+| `Not in a git repository; add to <file>: <line>`                                | the same outside a git work tree                                                 |
+| `Creating file <docs>/<name>.`                                                  | each of `Written.created`, then                                                  |
+| `Updating file <docs>/<name>.`                                                  | each of `Written.updated`                                                        |
+| `Would create file`, `Would update file`                                        | the same two in a dry run                                                        |
+| `Removing file <docs>/API/<name>.`                                              | each of `Result.removed`, before the next line; `Would remove file` in a dry run | \n  | `Writing <n> API page(s) in <docs>/API.` | `<n>` pages of `Result.created` and `Result.updated`, when not 0; `Would write` in a dry run |
+| the report                                                                      | always                                                                           |
+| `<mode><files> in <docs>, <pages>; <indexed> indexed, <warnings>, <seconds> s.` | last, once                                                                       |
 
 - `<mode>` is `Dry run: ` in a dry run, else empty.
 - `<files>`, `<pages>`, `<indexed>` and `<warnings>` are `command.counted` of the files created and updated (`file`), of `Result.pages` (`API page`), of the files of the index (`file`) and of `WarningCount.count` (`warning`). A file that cannot be read is indexed.
@@ -143,7 +143,7 @@ On stderr: the warnings, as `command.count_warnings` prints them, and an error l
 - Without `--force`, no file that exists is written over: the docs folder is new or empty. With `--force`, only the files of `write.DOCS_FILES` and the API pages are written; any other file of the docs folder stays.
 - The index is built once per run, and `generate` gets that index. `walk.walk` runs at most once besides.
 - With `--quiet`, nothing is read from stdin and nothing is asked.
-- An answer is checked by the same rule whether it comes from the file or from a reply. A saved answers file, read back with `--quiet`, gives the same run.
+- An answer is checked by the same rule whether it comes from the file or from a reply. A saved answers file, read back with `--quiet` and the same `-o`, gives the same run: the docs folder is no answer.
 - After a run, `scmd apidoc --conf-dir DOCS --check` exits with 0.
 - A warning never changes the exit code.
 - `main` ends in no uncaught exception for a file of the project, a program that is missing or fails, or a file that cannot be written.
@@ -159,7 +159,7 @@ Each error is one `<prog>: error: <message>` line on stderr, through `command.fa
 | Condition                                               | Message                                                                                                                                                                          | Exit code |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | `ROOT` is no folder                                     | `ROOT '<ROOT>' is not a folder.`                                                                                                                                                 | 2         |
-| the docs folder cannot be listed                        | `cannot read <absolute docs folder> (<the system's message>).`                                                                                                                   | 2         |
+| a folder above the docs folder, below `ROOT`, is a file | `-o <absolute docs folder>: <that file> is a file.`                                                                                                                              | 2         | \n  | the name of the docs folder is not valid UTF-8 | `-o <absolute docs folder>: the name of the folder is not valid UTF-8.` | 2   | \n  | the docs folder cannot be listed | `cannot read <absolute docs folder> (<the system's message>).` | 2   |
 | the answers file cannot be read                         | `--answers <FILE>: <the system's message>.`                                                                                                                                      | 2         |
 | it is no TOML, not UTF-8, or nested too deep            | `--answers <FILE>: <Python's message>.`                                                                                                                                          | 2         |
 | it has other keys                                       | `--answers <FILE>: unknown keys <keys>; the keys are <the twelve keys>.`                                                                                                         | 2         |

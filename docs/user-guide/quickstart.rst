@@ -13,7 +13,7 @@ It looks at the project, asks one question for each choice with what it found
 as the default, writes a docs folder and the first API pages, adds the docs
 dependencies and the lines for git, and prints a report with the next steps.
 Press Enter to take a default. ``-n`` shows what a run would do and writes
-nothing:
+nothing, but for an answers file that you let it save:
 
 .. code-block:: console
 
@@ -52,7 +52,9 @@ the command asks for another one.
 The questions
 -------------
 
-Each question has a key, by which an answers file gives its answer.
+Each question has a key, by which an answers file gives its answer. The
+questions come in this order, but the theme, whose default needs the number of
+files, is asked after ``api_pages``.
 
 .. list-table::
    :header-rows: 1
@@ -109,8 +111,9 @@ Without questions
 -----------------
 
 At the end of a run the command offers to save the answers to a file, by
-default ``scmd-quickstart.toml`` in the project root. ``--answers FILE`` reads
-them back and asks only what the file leaves open:
+default ``scmd-quickstart.toml`` in the project root; a dry run offers it with
+yes as the default. ``--answers FILE`` reads them back and asks only what the
+file leaves open. The docs folder is no answer: give ``-o`` again.
 
 .. code-block:: toml
 
@@ -150,12 +153,14 @@ The options of the command
    * - ``-q``, ``--quiet``
      - Ask nothing.
    * - ``-n``, ``--dry-run``
-     - Write nothing; print what would be written and the report.
+     - Write nothing but a saved answers file; print what would be written and
+       the report.
    * - ``-a FILE``, ``--answers FILE``
      - Take the answers of this TOML file.
    * - ``-f``, ``--force``
      - Write the files above again although ``conf.py`` exists. Changes you
-       made to them are lost; other files of the folder stay.
+       made to them are lost. API pages that are no longer pages are removed;
+       other files of the folder stay.
    * - ``-V``, ``--version``
      - Print ``scmd quickstart`` and the version.
 

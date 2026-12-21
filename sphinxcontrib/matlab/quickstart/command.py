@@ -170,11 +170,12 @@ def _read_answers(file: str) -> dict[str, object]:
     """Return the checked answers of a TOML file."""
     where = f"--answers {_posix(file)}"
     try:
-        with open(file, "rb") as stream:
-            data = tomllib.load(stream)
+        # An editor of Windows may put a byte-order mark first.
+        data = tomllib.loads(Path(file).read_text(encoding="utf-8-sig"))
     except OSError as error:
         raise _Stop(f"{where}: {_reason(error)}.") from error
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError, RecursionError) as error:
+    except (ValueError, RecursionError) as error:
+        # ValueError: no TOML, not UTF-8, or a number too long for Python.
         raise _Stop(f"{where}: {error}.") from error
     if unknown := sorted(set(data) - set(_KEYS)):
         raise _Stop(
@@ -228,14 +229,23 @@ def _shown(value: object) -> str:
     return str(value)
 
 
+def _read(question: str) -> str:
+    """Return the reply to a question, asked again while it is no valid text."""
+    while True:
+        try:
+            return input(_printable(question)).strip()
+        except UnicodeDecodeError as error:
+            _say(f"* {error}")
+
+
 def _prompt(
     question: str, default: object, parse: Callable[[str], object], shown: str = ""
 ) -> object:
     """Ask until the reply is taken; an empty reply is the default."""
-    text = _printable(f"> {question} [{shown or _shown(default)}]: ")
+    text = f"> {question} [{shown or _shown(default)}]: "
     while True:
+        reply = _read(text)
         try:
-            reply = input(text).strip()
             return parse(reply) if reply else default
         except ValueError as error:
             _say(f"* {error}")
@@ -298,6 +308,20 @@ def _in_use(docs: str) -> bool:
         raise _Stop(f"cannot read {_posix(docs)} ({_reason(error)}).") from error
 
 
+def _refuse_folder(docs: str, root: str) -> None:
+    """Stop for a docs folder that no run could write."""
+    name = _relative(docs, root)
+    if _clean(name) != name:
+        raise _Stop(
+            f"-o {_posix(_clean(docs))}: the name of the folder is not valid UTF-8."
+        )
+    above = os.path.dirname(docs)
+    while _inside(above, root):
+        if os.path.isfile(above):
+            raise _Stop(f"-o {_posix(docs)}: {_posix(above)} is a file.")
+        above = os.path.dirname(above)
+
+
 def _docs_folder(args: argparse.Namespace, root: str) -> str:
     """Return the Sphinx source folder to write, asked again when it is in use."""
     docs = os.path.abspath(args.output_dir or os.path.join(root, "docs"))
@@ -306,6 +330,7 @@ def _docs_folder(args: argparse.Namespace, root: str) -> str:
             raise _Stop(
                 f"-o {_posix(docs)}: the Sphinx source folder must be inside ROOT."
             )
+        _refuse_folder(docs, root)
         if not _in_use(docs):
             break
         in_use = f"{_relative(docs, root)} is in use: it has files but no conf.py."
@@ -314,7 +339,7 @@ def _docs_folder(args: argparse.Namespace, root: str) -> str:
         _say(in_use)
         reply = ""
         while not reply:
-            reply = input("> Sphinx source folder, relative to ROOT: ").strip()
+            reply = _read("> Sphinx source folder, relative to ROOT: ")
         docs = os.path.abspath(os.path.join(root, reply))
     if os.path.isfile(os.path.join(docs, "conf.py")) and not args.force:
         raise _Stop(
@@ -576,6 +601,9 @@ def _write(
         raise _Stop(
             f"cannot write {path} ({_reason(error)}).", EXIT_PROBLEMS
         ) from error
+    removing = "Would remove file" if args.dry_run else "Removing file"
+    for name in result.removed:
+        _say(f"{removing} {run.docs_rel}/{write.API_DIR}/{name}.")
     if pages := len(result.created) + len(result.updated):
         verb = "Would write" if args.dry_run else "Writing"
         _say(f"{verb} {counted(pages, 'API page')} in {run.docs_rel}/{write.API_DIR}.")
@@ -637,7 +665,7 @@ def _save(run: _Run) -> None:
     try:
         if not _prompt("Save the answers to a file", args.dry_run, _yes_no):
             return
-        reply = input(_printable(f"> File [{_posix(default)}]: ")).strip()
+        reply = _read(f"> File [{_posix(default)}]: ")
     except EOFError:
         print()
         return
