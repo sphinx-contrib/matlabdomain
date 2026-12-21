@@ -47,7 +47,7 @@ The settled decisions for restarting the 1.0 work. The reasons for the hardest-t
 26. Stay on Sphinx's class-based autodoc `Documenter` until Sphinx deprecates it. A deprecation warning raised by the package's own code fails the suite.
 27. `data_version` is bumped on every change to the domain data or the cached objects.
 28. tree-sitter and tree-sitter-matlab are pinned exactly; every bump is judged by reading the releases.
-29. Support: Python 3.11 to 3.15 and Sphinx 8.0 or later; Linux and Windows on x86-64, macOS on arm64; case-insensitive file systems best effort. CI tests every supported Python on all three systems, plus the oldest dependencies on 3.11 and the last Sphinx 8 release on 3.12. The next Python prerelease (3.16) and Sphinx dev (on 3.15) run as experimental jobs: they may fail without failing CI, and their coverage is not counted.
+29. Support: Python 3.11 to 3.15 and Sphinx 8.0 or later; Linux and Windows on x86-64, macOS on arm64; case-insensitive file systems best effort. CI tests every supported Python on Linux and Windows and the newest on macOS (one macOS job since 2026-12-21: macOS runners held up PRs), plus the oldest dependencies on 3.11 and the last Sphinx 8 release on 3.12. The next Python prerelease (3.16) and Sphinx dev (on 3.15) run as experimental jobs: they may fail without failing CI, and their coverage is not counted.
 30. `scmd apidoc` is a command that reads `conf.py`, not a build hook.
 31. The docs build strictly, also with `-j`. LF line endings through `.gitattributes`. Breaking changes are listed in `CHANGES.rst`; 1.0.0 is proposed when the work is done.
 
