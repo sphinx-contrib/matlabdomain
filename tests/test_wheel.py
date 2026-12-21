@@ -4,10 +4,11 @@ The specs (``<module>.md`` beside each module) are for the people who work
 on the package, not for its users (decision 14). A skill folder
 (``sphinxcontrib/matlab/skills/<skill>/``) is package data that ``scmd
 skills`` copies out, Markdown files and scripts alike. The test builds a
-wheel of a copy of the package with a skill folder added, as the first
-skill will arrive. The five default templates of ``scmd apidoc`` and the
-five templates of the docs folder that ``scmd quickstart`` writes are package
-data too: the commands read them from the installed package.
+wheel of a copy of the package with a skill folder added beside the shipped
+ones, which holds a file in a folder of its own. The five default templates
+of ``scmd apidoc`` and the five templates of the docs folder that ``scmd
+quickstart`` writes are package data too: the commands read them from the
+installed package.
 """
 
 import os
@@ -65,13 +66,24 @@ def test_the_wheel_leaves_out_the_specs_and_keeps_the_templates_and_skill_files(
     (wheel,) = (tmp_path / "dist").glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
+    skill_files = {
+        path.relative_to(source).as_posix()
+        for path in (source / SKILL).parent.glob("*/**/*")
+        if path.is_file()
+    }
     specs = {
         path.relative_to(source).as_posix()
         for path in (source / "sphinxcontrib").rglob("*.md")
-    } - SKILL_FILES
+    } - skill_files
     assert "sphinxcontrib/matlab/package_version.md" in specs
+    assert "sphinxcontrib/matlab/skills/command.md" in specs
     assert names & specs == set()
-    assert names >= SKILL_FILES
+    assert skill_files > SKILL_FILES
+    assert names >= skill_files
+    assert {
+        "sphinxcontrib/matlab/skills/setting-up-a-project/SKILL.md",
+        "sphinxcontrib/matlab/skills/setting-up-a-project/scripts/group_warnings.py",
+    } <= names
     assert names >= TEMPLATES
     assert "sphinxcontrib/matlab/package_version.py" in names
     assert "sphinxcontrib/matlab/filetypes/m/parser.py" in names

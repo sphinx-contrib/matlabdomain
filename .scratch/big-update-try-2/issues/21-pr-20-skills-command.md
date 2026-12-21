@@ -40,3 +40,7 @@ Status: ready-for-agent
 **Notes:**
 
 - The scenarios of the skills pass with PR 21, when both skills are there.
+
+## Comments
+
+- 2026-12-21: work is on the branch `1.0-pr-20-skills-command`, stacked on `1.0-pr-19-quickstart-command` (PR 19, #402, in the first round of its agent review). [lessons.md](../loop/lessons.md) gets the lessons of the second round of PR 18 (#401), since PR 19 had no finding yet.

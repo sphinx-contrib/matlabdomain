@@ -11,7 +11,7 @@ The module hides where the skill folders lie in the installed package and how a 
 Layer 15, in the package `skills`, whose `__init__.py` is empty. The skill folders lie beside this module as package data: each folder's `SKILL.md` and `scripts/*.py`. A skill folder is no Python package (its name has hyphens and it has no `__init__.py`), so its scripts are in no layer and under no import contract.
 
 - Imports: `command`.
-- Also the standard library only: `argparse`, `importlib.resources`, `shutil`, `textwrap`. No Sphinx of its own, no file type and no page code.
+- Also the standard library only: `argparse`, `importlib.resources`, `os`, `shutil`, `sys`, `textwrap`, `collections.abc`, `pathlib`. No Sphinx of its own, no file type and no page code.
 - Called by: `cli`, which passes the arguments after `skills`.
 - Calls at run time: nothing that is passed in. It gets no file types.
 
@@ -33,7 +33,7 @@ scmd skills install [-h] [-d DIR] [-f] [NAME ...]
 
 ### Which skills there are
 
-A skill is each folder directly in this package that holds a `SKILL.md`. Its name is the folder's name. Its description is the value of `description:` in the front matter of `SKILL.md`, the lines between its first two `---` lines. The module holds no list of names: a skill is added by adding its folder. The skills are in the order of their names.
+A skill is each folder directly in this package that holds a `SKILL.md`. Its name is the folder's name. Its description is the value of `description:` in the front matter of `SKILL.md`, the lines between its first two `---` lines, the first of which is the file's first line (a byte-order mark before it is skipped); without such front matter, or without that line, the description is empty. The module holds no list of names: a skill is added by adding its folder. The skills are in the order of their names.
 
 ### `list`
 
@@ -105,7 +105,7 @@ The module raises nothing of its own and gives no `mat.*` warning. What it print
 
 The codes are `command.EXIT_OK`, `EXIT_PROBLEMS` and `EXIT_USAGE`. The error lines are printed with `command.fail`, with `<prog> install` as the program. The unknown name goes through the `install` parser's own `error`, which prints the usage line first and raises `SystemExit(2)`.
 
-`DIR` and `DIR/NAME` are printed as given, relative when `DIR` is relative.
+`DIR` and `DIR/NAME` are printed as given, relative when `DIR` is relative, with `/` as the separator. An unknown name given twice is named once. A system's message with a line break is printed on one line. A character that the encoding of stdout cannot hold is printed as an escape, such as `\u8cc7`.
 
 Three things differ from `big-update`, each by a ready issue:
 

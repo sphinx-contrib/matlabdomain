@@ -112,7 +112,9 @@ omit = ["tests/characterization/projects/*", "tests/characterization/snapshots/*
 relative_files = true
 # The test files are measured too, so a test that never runs shows up as
 # missed lines.
-source = ["tests"]
+# The scripts of the skill folders are in no package, so they are measured
+# as files of their folder.
+source = ["tests", "sphinxcontrib/matlab/skills"]
 source_pkgs = ["sphinxcontrib.matlab"]
 
 [tool.doc8]

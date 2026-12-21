@@ -15,6 +15,7 @@ from sphinxcontrib.matlab.command import add_version_flag, fail
 from sphinxcontrib.matlab.file_type_list import file_types
 from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
 from sphinxcontrib.matlab.quickstart import command as quickstart
+from sphinxcontrib.matlab.skills import command as skills
 
 _PROGRAM = "scmd"
 _ALIAS = "sphinxcontrib-matlabdomain"
@@ -42,6 +43,7 @@ COMMANDS = {
         "Set up documentation.",
         _with_file_types(quickstart.main),
     ),
+    "skills": ("List or install the agent skills.", skills.main),
 }
 
 
