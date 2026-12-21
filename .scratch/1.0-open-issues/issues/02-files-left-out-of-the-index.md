@@ -7,7 +7,7 @@ Status: open
 
 Triage P2 is accepted: a file whose own name is not a valid MATLAB name leaves the index, with one warning each. What exactly is that set, and what goes with it?
 
-- Keyword names (`for.m`, `end.m`): `what` lists them; a keyword function cannot be called; MATLAB's own keyword files are empty, help-only files. In the index or not?
+- Keyword names (`for.m`, `end.m`): decided on 2026-12-21, they follow the calling rules and leave the index, a deviation from `what` for the deviations page.
 - Names longer than `namelengthmax` before R2025a (63), which depends on `matlab_version`.
 - A badly named `.mlapp` (`My App.mlapp`), and the other file types.
 - Files in a badly named `+` or `@` folder (`+1bad/f.m`, `@9x/`): placement quirk ("not callable", documented by path) or out?
