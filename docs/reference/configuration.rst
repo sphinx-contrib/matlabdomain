@@ -285,12 +285,11 @@ relative to the folder of ``conf.py``.
 The API check
 -------------
 
-These values are for the API check, which looks for objects without help.
-The check itself, the builder ``matlab-api-check``, is not part of the
-series yet: a build only checks the values. A value of the wrong type gets
-Sphinx's own warning or one ``mat.config`` warning, and the build goes on.
-The names of rules and sections inside a value are not checked yet.
-Changing one reads no page again.
+These values are for the builder ``matlab-api-check``, which looks for
+objects without help (:doc:`../user-guide/api-check`). A wrong value, a
+rule or a section that does not exist included, stops the check with an
+error. Another build gets Sphinx's own warning or one ``mat.config``
+warning for it, and goes on. Changing one reads no page again.
 
 .. confval:: matlab_api_check_rules
    :type: ``dict``
@@ -346,16 +345,22 @@ Changing one reads no page again.
    :default: ``None``
 
    The files to check, as paths or glob patterns below the project root;
-   ``None`` for every file. A ``str`` is a list separated by commas or line
-   breaks, as ``-D matlab_api_check_files=a.m,b.m`` gives it; a comma
-   between double quotes separates nothing.
+   ``None`` for every file. A folder ends with ``/`` and takes every file
+   below it. In a list, a name with a comma needs no quotes. A ``str`` is a
+   list separated by commas or line breaks, as ``-D
+   matlab_api_check_files=a.m,b.m`` gives it; a comma between double quotes
+   separates nothing. Each shell has its own form for those quotes:
+   :ref:`api-check-command-line`.
 
 .. confval:: matlab_api_check_files_from
    :type: ``str`` or ``None``
    :default: ``None``
 
    A text file with one more entry of :confval:`matlab_api_check_files` on
-   each line, such as a list of changed files.
+   each line, such as a list of changed files. A comma separates nothing
+   there. The file is read as UTF-8, from the working folder when the path is
+   relative. A file that cannot be read stops the check; another build does
+   not read it.
 
 .. confval:: matlab_api_check_ignore_unmatched
    :type: ``bool``

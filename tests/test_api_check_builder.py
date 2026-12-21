@@ -9,10 +9,13 @@ selection, the reason of each unmatched entry, the pages of a sidecar doc,
 the selection as read, and the errors of the config.
 """
 
+import base64
 import io
 import json
 import os
 import re
+import subprocess
+import sys
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import SimpleNamespace
@@ -428,3 +431,126 @@ def test_set_status_changes_only_a_failed_check_that_ended_without_an_exception(
         app = SimpleNamespace(builder=app_builder, statuscode=0)
         builder.set_status(cast(Sphinx, app), exception)
         assert app.statuscode == status
+
+
+# --- The command-line forms of the guide ---------------------------------------
+
+GUIDE = Path(__file__).resolve().parent.parent / "docs" / "user-guide" / "api-check.rst"
+BLOCK = re.compile(
+    r"^\.\. code-block:: \S+\n   :caption: (?P<caption>.+)\n\n"
+    r"(?P<body>(?:   .*\n|\n)+)",
+    re.MULTILINE,
+)
+PROMPT = re.compile(r"^   (?:\$|PS>|>) (.*)$", re.MULTILINE)
+
+
+def guide_commands(caption: str) -> list[str]:
+    """Return the commands of the guide's code block with this caption."""
+    text = GUIDE.read_text(encoding="utf-8")
+    blocks = {m["caption"]: PROMPT.findall(m["body"]) for m in BLOCK.finditer(text)}
+    return blocks[caption]
+
+
+def comma_project(root: Path) -> Path:
+    """Write a project with ``src/x,y.m`` and ``src/utils/``; return ``docs``."""
+    help_ = "%{0} Do it.\n%\n% Example:\n%   {0}()\n"
+    files = {
+        "src/x,y.m": "function xy()\n" + help_.format("xy") + "end\n",
+        "src/utils/u.m": "function u()\n" + help_.format("u") + "end\n",
+        "src/other.m": "function other()\n" + help_.format("other") + "end\n",
+        "docs/index.rst": "Title\n=====\n",
+    }
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    conf = (
+        "extensions = ['sphinxcontrib.matlab']\n"
+        "matlab_src_code_project_root = '../src'\n"
+    )
+    (root / "docs" / "conf.py").write_text(conf, encoding="utf-8")
+    return root / "docs"
+
+
+def selection_of(docs: Path) -> dict[str, Any]:
+    return report(docs / "_build" / BUILDER)["summary"]["selection"]
+
+
+def shell_env() -> dict[str, str]:
+    """Return an environment whose shell finds this Python's ``sphinx-build``."""
+    scripts = str(Path(sys.executable).parent)
+    return {**os.environ, "PATH": scripts + os.pathsep + os.environ.get("PATH", "")}
+
+
+def powershell(program: str, script: str) -> list[str]:
+    """Return the arguments that run a script in PowerShell, quoting nothing."""
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    return [program, "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded]
+
+
+def run_shell(arguments: list[str], cwd: Path) -> None:
+    done = subprocess.run(
+        arguments, cwd=cwd, env=shell_env(), capture_output=True, text=True, check=False
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a POSIX shell")
+def test_the_posix_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
+    docs = comma_project(tmp_path)
+    (command,) = guide_commands("POSIX shell, PowerShell 7.3 or later")
+    run_shell(["sh", "-c", command], tmp_path)
+    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
+    assert selection_of(docs)["unmatched"] == []
+
+
+WINDOWS_FORMS = [
+    pytest.param(
+        "powershell",
+        "Windows PowerShell 5.1, PowerShell 7.0 to 7.2, Legacy mode",
+        "",
+        id="powershell-5.1",
+    ),
+    pytest.param("pwsh", "POSIX shell, PowerShell 7.3 or later", "", id="pwsh"),
+    pytest.param(
+        "pwsh",
+        "Windows PowerShell 5.1, PowerShell 7.0 to 7.2, Legacy mode",
+        "$PSNativeCommandArgumentPassing = 'Legacy'\n",
+        id="pwsh-legacy",
+    ),
+]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' shells")
+@pytest.mark.parametrize(("program", "caption", "before"), WINDOWS_FORMS)
+def test_the_powershell_forms_of_the_guide_select_a_name_with_a_comma(
+    tmp_path, program, caption, before
+):
+    docs = comma_project(tmp_path)
+    (command,) = guide_commands(caption)
+    run_shell(powershell(program, before + command), tmp_path)
+    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe")
+def test_the_cmd_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
+    docs = comma_project(tmp_path)
+    (command,) = guide_commands("cmd.exe")
+    (tmp_path / "run.bat").write_text(f"@{command}\n", encoding="ascii")
+    run_shell(["cmd", "/d", "/c", "run.bat"], tmp_path)
+    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
+def test_the_make_bat_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
+    """The ``make.bat`` that ``sphinx-quickstart`` writes, with ``SPHINXOPTS``."""
+    quickstart = [sys.executable, "-m", "sphinx.cmd.quickstart", "-q", "-p", "demo"]
+    quickstart += ["-a", "me", "--no-sep", "--batchfile", "--no-makefile", "docs"]
+    run_shell(quickstart, tmp_path)
+    docs = comma_project(tmp_path)
+    lines = guide_commands("make.bat, from cmd.exe")
+    (docs / "run.bat").write_text(
+        "".join(f"@{line}\n" for line in lines), encoding="ascii"
+    )
+    run_shell(["cmd", "/d", "/c", "run.bat"], docs)
+    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]

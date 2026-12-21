@@ -166,8 +166,17 @@ New settings, described in :doc:`reference/configuration`:
   :confval:`matlab_api_check_files`,
   :confval:`matlab_api_check_files_from`,
   :confval:`matlab_api_check_ignore_unmatched` and
-  :confval:`matlab_api_check_section_labels`. A build checks their types; the
-  builder ``matlab-api-check`` that reads them is not part of the series yet.
+  :confval:`matlab_api_check_section_labels`. Only the builder
+  ``matlab-api-check`` uses them; another build warns once about a wrong
+  value and goes on.
+
+New builder:
+
+* ``matlab-api-check`` checks the help text of every public object and the
+  sidecar docs, writes ``api-check.txt`` and ``api-check.json``, logs each
+  finding and exits with status 1 when the check fails, for CI. A file or a
+  folder that cannot be read fails the check. See
+  :doc:`user-guide/api-check`.
 
 New commands:
 
