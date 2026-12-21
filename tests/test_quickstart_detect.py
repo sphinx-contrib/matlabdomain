@@ -438,6 +438,10 @@ class FakeDistribution:
         return text.decode("utf-8") if isinstance(text, bytes) else text
 
 
+# JSON that json.loads reads with a recursion deeper than any stack holds.
+DEEP_JSON = "[" * 1_000_000 + "]" * 1_000_000
+
+
 @pytest.mark.parametrize(
     ("direct_url", "form", "requirement"),
     [
@@ -479,6 +483,15 @@ class FakeDistribution:
         pytest.param([1], "version", f"{DISTRIBUTION}>=1.2.dev3", id="no-object"),
         pytest.param({"url": 1}, "version", f"{DISTRIBUTION}>=1.2.dev3", id="no-url"),
         pytest.param(b"\xff", "version", f"{DISTRIBUTION}>=1.2.dev3", id="not-utf8"),
+        pytest.param(
+            DEEP_JSON, "version", f"{DISTRIBUTION}>=1.2.dev3", id="nested-too-deep"
+        ),
+        pytest.param(
+            {"url": "file://[", "dir_info": {"editable": True}},
+            "url",
+            f"{DISTRIBUTION} @ file://[",
+            id="editable-url-urlparse-refuses",
+        ),
     ],
 )
 def test_how_the_package_is_installed(monkeypatch, direct_url, form, requirement):

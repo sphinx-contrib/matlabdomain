@@ -374,8 +374,9 @@ def _direct_url(dist: metadata.Distribution) -> dict[str, Any]:
     try:
         text = dist.read_text("direct_url.json")
         info = json.loads(text) if text is not None else {}
-    except ValueError:
-        # Not JSON, or bytes that are not UTF-8.
+    except (ValueError, RecursionError):
+        # Not JSON, or bytes that are not UTF-8; or arrays nested so deep
+        # that they exhaust the stack.
         return {}
     return info if isinstance(info, dict) and isinstance(info.get("url"), str) else {}
 
@@ -394,14 +395,16 @@ def _install(dist: metadata.Distribution | None) -> Install:
         return Install("vcs", f"{DISTRIBUTION} @ {vcs['vcs']}+{url}@{vcs['commit_id']}")
     directory = info.get("dir_info")
     if isinstance(directory, dict) and directory.get("editable") is True:
-        parts = urlparse(url)
+        try:
+            parts = urlparse(url)
+            path = url2pathname(parts.path)
+        except (ValueError, OSError):
+            # A URL that urlparse refuses, as ``file://[``; urllib's URLError:
+            # a path it cannot make one of this system.
+            return Install("url", f"{DISTRIBUTION} @ {url}")
         # A host other than this one is a share: //host/share/folder.
         share = "" if parts.netloc in ("", "localhost") else os.sep * 2 + parts.netloc
-        try:
-            return Install("editable", share + url2pathname(parts.path))
-        except OSError:
-            # urllib's URLError: a path it cannot make one of this system.
-            pass
+        return Install("editable", share + path)
     return Install("url", f"{DISTRIBUTION} @ {url}")
 
 

@@ -95,13 +95,13 @@ Each path is made relative with `/`: a `\` reads as `/`, `.` parts are dropped, 
 
 **`install`** is how the running package is installed, from the metadata of the distribution `DISTRIBUTION` and its `direct_url.json` (PEP 610). Of two distributions of the name, the one with an `INSTALLER` file is taken.
 
-| What the metadata says                                                                                                              | `form`     | `requirement`                                                                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| A `vcs_info` with `vcs` and `commit_id`                                                                                             | `vcs`      | `<DISTRIBUTION> @ <vcs>+<url>@<commit>`, as `git+https://…`                                            |
-| An editable folder (`dir_info.editable` is `true`)                                                                                  | `editable` | the folder's path, as this system writes it; a host other than `localhost` gives a share, `//host/...` |
-| Another URL, a `vcs_info` without both `vcs` and `commit_id`, or an editable folder that `urllib` cannot make a path of this system | `url`      | `<DISTRIBUTION> @ <url>`                                                                               |
-| No `direct_url.json`, or one that is not UTF-8 or no JSON object with a text `url`                                                  | `version`  | `<DISTRIBUTION>>=<version>`, without a local part (`+g<sha>`)                                          |
-| No distribution found, or one without a version                                                                                     | `version`  | `<DISTRIBUTION>`                                                                                       |
+| What the metadata says                                                                                                                            | `form`     | `requirement`                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| A `vcs_info` with `vcs` and `commit_id`                                                                                                           | `vcs`      | `<DISTRIBUTION> @ <vcs>+<url>@<commit>`, as `git+https://…`                                            |
+| An editable folder (`dir_info.editable` is `true`)                                                                                                | `editable` | the folder's path, as this system writes it; a host other than `localhost` gives a share, `//host/...` |
+| Another URL, a `vcs_info` without both `vcs` and `commit_id`, or an editable folder whose URL `urllib` cannot parse or make a path of this system | `url`      | `<DISTRIBUTION> @ <url>`                                                                               |
+| No `direct_url.json`, or one that is not UTF-8, is nested too deep for the parser or is no JSON object with a text `url`                          | `version`  | `<DISTRIBUTION>>=<version>`, without a local part (`+g<sha>`)                                          |
+| No distribution found, or one without a version                                                                                                   | `version`  | `<DISTRIBUTION>`                                                                                       |
 
 **`myst`** is true when `myst_parser` can be imported (`importlib.util.find_spec`; it is not imported).
 
