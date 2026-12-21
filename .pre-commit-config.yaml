@@ -40,19 +40,17 @@ repos:
         args: [--config=pyproject.toml]
 
     # Formats the Markdown files: the module specs, the glossary, the ADRs,
-    # the tickets and the architecture page. Deferred by #377 until the first
-    # Markdown file. Code blocks stay as written: they are examples of exact
-    # output.
+    # the tickets and the developer guide. Code blocks stay as written: they
+    # are examples of exact output.
 -   repo: https://github.com/rbubley/mirrors-prettier
     rev: v3.10.2
     hooks:
     -   id: prettier
         types_or: [markdown]
         args: [--embedded-language-formatting=off]
-        # The index that the characterization suite writes, a copy of it from
-        # the branch big-update-characterize, and the Markdown files of the
-        # fixtures, whose lines the snapshots name.
-        exclude: ^(tests/characterization/README|\.scratch/big-update-try-2/characterization)\.md$|^tests/characterization/projects/
+        # The index that the characterization suite writes, and the Markdown
+        # files of the fixtures, whose lines the snapshots name.
+        exclude: ^tests/characterization/README\.md$|^tests/characterization/projects/
 
     # Checks the GitHub Actions workflows
 -   repo: https://github.com/zizmorcore/zizmor-pre-commit
