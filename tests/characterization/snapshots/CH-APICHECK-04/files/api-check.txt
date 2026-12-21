@@ -1,10 +1,9 @@
-<src>/src/broken.m:1: error: broken.m (broken): has no description: its help is empty or starts with a blank line [description]
 <src>/src/broken.m:1: warning: broken.m (broken): has no example section in its help (such as "Example:") [example]
 
-Checked: 1 functions, 0 classes, 0 methods, 0 properties, 0 events, 1 scripts, 0 apps, 0 sidecars
+Checked: 1 functions, 1 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars
 Not checked: 0 ignored, 0 hidden, 0 unreadable, 2 not parsed
-Findings: 1 errors, 1 warnings
-  description (error): 1 errors, 0 warnings
+Findings: 0 errors, 1 warnings
+  description (error): 0 errors, 0 warnings
   method-description (error): 0 errors, 0 warnings
   property-description (warning): 0 errors, 0 warnings
   event-description (warning): 0 errors, 0 warnings

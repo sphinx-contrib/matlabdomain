@@ -1,4 +1,4 @@
-WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in MATLAB R2026a (its name 'bad-name' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
+<src>/src/bad-name.m:1: WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in MATLAB R2026a (its name 'bad-name' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
 <src>/src/argComments.m:1: WARNING: [sphinxcontrib-matlabdomain] argComments.m (argComments): has no example section in its help (such as "Example:") [example] [mat.api_check]
 <src>/src/bad-name.m:1: ERROR: [sphinxcontrib-matlabdomain] bad-name.m: has no description: its help is empty or starts with a blank line [description] [mat.api_check]
 <src>/src/bad-name.m:1: WARNING: [sphinxcontrib-matlabdomain] bad-name.m: has no example section in its help (such as "Example:") [example] [mat.api_check]

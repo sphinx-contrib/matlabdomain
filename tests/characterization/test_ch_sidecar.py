@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from characterization.charsnap import Build, build, copy_project, scenario
+from characterization.charsnap import Build, build, copy_project, scenario, tree_files
 
 #: The release of myst-parser, as numbers.
 MYST = tuple(int(part) for part in version("myst-parser").split(".")[:2])
@@ -222,3 +222,31 @@ def test_ch_sidecar_07_paths_and_links(tmp_path, snapshot):
             "warnings.txt": result.warnings(),
         }
     )
+
+
+@scenario(
+    "CH-SIDECAR-08",
+    fixture="sidecar-links",
+    intent="matlab-api-check's sidecar-links rule on a sidecar doc that "
+    "includes a file: a missing link target and a missing image in the "
+    "included file are reported at the included file's path and line; the "
+    "html build's own warnings for comparison",
+    defects=("E2E-F5",),
+)
+def test_ch_sidecar_08_links_in_an_included_file(tmp_path, snapshot):
+    """A sidecar doc that includes a file, built with the API check and html.
+
+    ``guide/guide.rst`` has a missing link (line 4), includes
+    ``parts/part.txt`` (line 6) and shows a missing image (line 8);
+    ``part.txt`` has a missing link (line 5) and a missing image (line 7).
+    """
+    files = {}
+    for builder, case in (("matlab-api-check", "api-check"), ("html", "html")):
+        src = copy_project("sidecar-links", tmp_path / case)
+        result = build(src, tmp_path / case, builder=builder, pages=())
+        files[f"{case}/exit.txt"] = f"{result.exit}\n"
+        files[f"{case}/warnings.txt"] = result.warnings()
+        if builder != "html":
+            report = tree_files(result.outdir)["files/api-check.txt"]
+            files[f"{case}/files/api-check.txt"] = result.norm(report)
+    snapshot(files)

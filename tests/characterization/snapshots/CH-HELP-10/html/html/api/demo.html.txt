@@ -6,8 +6,9 @@
 <span class="sig-prename descclassname"><span class="pre">demo.</span></span><span class="sig-name descname"><span class="pre">scale</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="../mat/name/demo.scale.html" title="Link to this definition">¶</a></dt>
 <dd><p>SCALE Show the included part.</p>
 <p>Text of part.txt.</p>
-<img alt="api/img/pic.png" src="api/img/pic.png" /></img>
+<img alt="../_images/pic.png" src="../_images/pic.png" /></img>
+<p>Text of nested.txt, next to part.txt.</p>
 <p>A <a class="reference external" href="missing.rst">broken link</a> and a missing image:</p>
-<img alt="api/img/gone.png" src="api/img/gone.png" /></img>
+<img alt="src/+demo/parts/img/gone.png" src="src/+demo/parts/img/gone.png" /></img>
 <p>After the include.</p>
 </dd></dl>

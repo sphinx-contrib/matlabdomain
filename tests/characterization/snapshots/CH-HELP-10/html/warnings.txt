@@ -1,4 +1,1 @@
-<src>/src/+demo/parts/part.txt:5: CRITICAL: Problems with "include" directive path:
-InputError: [Errno 2] No such file or directory: '<src>/api/nested.txt'. [docutils]
-<src>/src/+demo/parts/part.txt:3: WARNING: image file not readable: api/img/pic.png [image.not_readable]
-<src>/src/+demo/parts/part.txt:9: WARNING: image file not readable: api/img/gone.png [image.not_readable]
+<src>/src/+demo/parts/part.txt:9: WARNING: image file not readable: src/+demo/parts/img/gone.png [image.not_readable]

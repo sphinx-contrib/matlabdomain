@@ -1,10 +1,10 @@
 <src>/src/german.m:1: error: german.m (german): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: x [inputs]
-<src>/src/good.m:1: warning: good.m (good): has no example section in its help (such as "Example:") [example]
-<src>/src/good.m:1: error: good.m (good): has no name-value section in its help (such as "Name-Value Arguments:"), and these name-value arguments have no arguments-block comment: opts.Mode [name-value]
-<src>/src/numpyStyle.m:1: warning: numpyStyle.m (numpyStyle): has no example section in its help (such as "Example:") [example]
+<src>/src/good.m:1: warning: good.m (good): has no example section in its help (such as "Beispiel:") [example]
+<src>/src/good.m:1: error: good.m (good): has no arguments-block comment for these name-value arguments: opts.Mode (matlab_api_check_section_labels accepts no name-value section) [name-value]
+<src>/src/numpyStyle.m:1: warning: numpyStyle.m (numpyStyle): has no example section in its help (such as "Beispiel:") [example]
 <src>/src/numpyStyle.m:1: error: numpyStyle.m (numpyStyle): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: x [inputs]
-<src>/src/nvMissing.m:1: warning: nvMissing.m (nvMissing): has no example section in its help (such as "Example:") [example]
-<src>/src/nvMissing.m:1: error: nvMissing.m (nvMissing): has no name-value section in its help (such as "Name-Value Arguments:"), and these name-value arguments have no arguments-block comment: opts.Mode, opts.Tol [name-value]
+<src>/src/nvMissing.m:1: warning: nvMissing.m (nvMissing): has no example section in its help (such as "Beispiel:") [example]
+<src>/src/nvMissing.m:1: error: nvMissing.m (nvMissing): has no arguments-block comment for these name-value arguments: opts.Mode, opts.Tol (matlab_api_check_section_labels accepts no name-value section) [name-value]
 
 Selected: 4 of 19 files by 4 entries, 0 matching no file
 Checked: 4 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars

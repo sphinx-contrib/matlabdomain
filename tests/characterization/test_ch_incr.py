@@ -404,3 +404,56 @@ def test_ch_incr_06_parallel_equals_serial(tmp_path, snapshot):
             **_parallel_files("incremental", serial[1], pages),
         }
     )
+
+
+@scenario(
+    "CH-INCR-07",
+    fixture=FIXTURE,
+    intent="after a help text edit, matlab-api-check (re-reads the page) and "
+    "text (re-reads none) on the same doctree folder, then html: html re-reads "
+    "nothing, writes every page, and equals a clean html build",
+)
+def test_ch_incr_07_after_other_builders(tmp_path, snapshot):
+    """The help text edit of CH-INCR-01, then two other builders.
+
+    ``matlab-api-check`` and ``text`` write to their own output folders and
+    share ``doctrees`` with the html builds.
+    """
+    folder = tmp_path / "incremental"
+    docs = _project(folder)
+    first = _html_build(docs, folder)
+    _write(docs.parent, "code/lib/alpha.m", NEW_ALPHA)
+    others = {
+        builder: build(docs, folder, builder=builder, pages=(), fresh=False)
+        for builder in ("matlab-api-check", "text")
+    }
+    # The file system's clock, which the pages' times come from.
+    marker = folder / "started"
+    marker.touch()
+    started = marker.stat().st_mtime_ns
+    again = _html_build(docs, folder, fresh=False)
+    edit = lambda root: _write(root, "code/lib/alpha.m", NEW_ALPHA)  # noqa: E731
+    assert _differences(again, _clean(tmp_path, edit)) == []
+    # Nothing read, but the output was out of step: every page is written.
+    outdir = again.build.outdir
+    assert all(
+        (outdir / f"{name}.html").stat().st_mtime_ns >= started
+        for name in again.build.doctrees
+    )
+
+    def read(result: Build) -> dict[str, str]:
+        return {
+            "warnings.txt": result.warnings(),
+            "read.txt": "".join(f"{name}\n" for name in result.read),
+        }
+
+    snapshot(
+        {
+            **_case("clean", first, ["lib"]),
+            **{
+                f"api-check/{k}": v for k, v in read(others["matlab-api-check"]).items()
+            },
+            **{f"text/{k}": v for k, v in read(others["text"]).items()},
+            **_case("incremental", again, ["lib"], read=True),
+        }
+    )
