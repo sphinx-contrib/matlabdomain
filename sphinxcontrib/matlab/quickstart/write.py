@@ -1,0 +1,610 @@
+"""``quickstart.write``: what ``scmd quickstart`` writes and runs.
+
+The files of the docs folder from their templates, the lines it adds to
+``.gitignore`` and ``.gitattributes``, the ``git`` commands that read the state
+of the repository, and the ``uv add`` commands that put the docs dependencies
+into ``pyproject.toml``.
+
+It is the only module of the package that runs another program. It decides
+nothing and prints nothing: ``quickstart.command`` says what to write, whether
+this is a dry run and which commands to run.
+"""
+
+import json
+import shutil
+import subprocess
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from types import MappingProxyType
+
+from sphinx.util.template import ReSTRenderer
+
+from sphinxcontrib.matlab.owned_files import Outcome, write_if_changed
+from sphinxcontrib.matlab.quickstart.detect import (
+    LARGE_PROJECT_THEME,
+    SECTION_FILES,
+    Install,
+    Section,
+    section_literal,
+)
+
+_TEMPLATES = Path(__file__).parent / "templates"
+_MATLABDOMAIN_URL = "https://github.com/sphinx-contrib/matlabdomain"
+
+# --- The files of the docs folder ---------------------------------------------
+
+API_DIR = "API"
+"""The folder of the API pages, below the docs folder."""
+
+DOCS_FILES = (
+    "conf.py",
+    "index.rst",
+    "_static/.gitkeep",
+    "Makefile",
+    "make.bat",
+    "BUILDING_DOCS.md",
+)
+"""The files of the docs folder, in the order they are written."""
+
+_GUIDE = "BUILDING_DOCS.md"
+_GITKEEP = "_static/.gitkeep"
+_MAKE_BAT = "make.bat"
+
+
+@dataclass(frozen=True)
+class Context:
+    """Everything the templates read.
+
+    Attributes
+    ----------
+    project, author, copyright : str
+        The values of ``conf.py``.
+    theme : str
+        The HTML theme.
+    root : str
+        The project root relative to the docs folder, with ``/``.
+    docs : str
+        The docs folder relative to the project root, with ``/``.
+    matlab_version : str
+        The MATLAB version.
+    group : str
+        ``matlab_apidoc_group``.
+    page_size : int
+        The default of ``matlab_apidoc_page_size``.
+    default_exclude : tuple of str
+        The default of ``matlab_src_exclude_patterns``.
+    exclude : tuple of str
+        The patterns of what is not documented.
+    suggestions : tuple of str
+        The patterns that are not on the MATLAB project path, commented out.
+    path_source : str
+        Where the MATLAB project path was read.
+    submodules : bool
+        The project has git submodules.
+    markdown, sidecars : bool
+        MyST is on; sidecar docs are on.
+    uv : bool
+        The make files run through uv.
+    generate : bool
+        The API pages are written before each build and not committed.
+    guide : bool
+        ``BUILDING_DOCS.md`` is written.
+    sections : tuple of Section
+        The entries of ``napoleon_custom_sections``.
+    api_check_rules : tuple of str
+        The rule names of the API check.
+    external_names : tuple of str
+        The default of ``matlab_external_names``.
+    install : tuple of str
+        The lines that install the docs dependencies without uv.
+    """
+
+    project: str
+    author: str
+    copyright: str
+    theme: str
+    root: str
+    docs: str
+    matlab_version: str
+    group: str
+    page_size: int
+    default_exclude: tuple[str, ...]
+    exclude: tuple[str, ...]
+    suggestions: tuple[str, ...]
+    path_source: str
+    submodules: bool
+    markdown: bool
+    sidecars: bool
+    uv: bool
+    generate: bool
+    guide: bool
+    sections: tuple[Section, ...]
+    api_check_rules: tuple[str, ...]
+    external_names: tuple[str, ...]
+    install: tuple[str, ...]
+
+
+def _py(value: object) -> str:
+    """Return a text, a number or a truth value as Python source.
+
+    A text is in double quotes, without ASCII escapes.
+    """
+    if isinstance(value, bool):
+        return repr(value)
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _raw(text: str) -> str:
+    """Return a text as a raw Python text, or quoted when it cannot be raw."""
+    if '"' in text or "\n" in text or text.endswith("\\"):
+        return _py(text)
+    return f'r"{text}"'
+
+
+def _heading_name(section: Section) -> str:
+    """Return the heading of a section, as the guide shows it."""
+    return section if isinstance(section, str) else section[0]
+
+
+def _renderer() -> ReSTRenderer:
+    renderer = ReSTRenderer([str(_TEMPLATES)])
+    renderer.env.trim_blocks = True
+    renderer.env.lstrip_blocks = True
+    renderer.env.filters["py"] = _py
+    renderer.env.filters["raw"] = _raw
+    renderer.env.filters["section"] = section_literal
+    return renderer
+
+
+def render(context: Context) -> Mapping[str, str | bytes]:
+    """Return the text of each file of the docs folder, by its name.
+
+    Parameters
+    ----------
+    context : Context
+        What the templates read.
+
+    Returns
+    -------
+    Mapping of str to str or bytes
+        In the order of `DOCS_FILES`, without ``BUILDING_DOCS.md`` when
+        ``context.guide`` is false. A text ends in one line break and has LF;
+        ``make.bat`` is `bytes` with CRLF; ``_static/.gitkeep`` is empty.
+    """
+    renderer = _renderer()
+    values = {
+        **{name: getattr(context, name) for name in Context.__dataclass_fields__},
+        "api_dir": API_DIR,
+        "section_files": SECTION_FILES,
+        "theme_options": THEME_OPTIONS.get(context.theme, {}),
+        "headings": ", ".join(
+            f"`{_heading_name(section)}:`" for section in context.sections
+        ),
+        "matlabdomain_url": _MATLABDOMAIN_URL,
+    }
+    files: dict[str, str | bytes] = {}
+    for name in DOCS_FILES:
+        if name == _GUIDE and not context.guide:
+            continue
+        if name == _GITKEEP:
+            files[name] = b""
+            continue
+        text = renderer.render(f"{name}.jinja", values).rstrip("\n") + "\n"
+        # cmd.exe misreads labels in a file with LF.
+        files[name] = text.replace("\n", "\r\n").encode() if name == _MAKE_BAT else text
+    return MappingProxyType(files)
+
+
+@dataclass(frozen=True)
+class Written:
+    """What `write_files` wrote, or would write, by name below the docs folder.
+
+    Attributes
+    ----------
+    created, updated, unchanged : tuple of str
+        The names of each outcome, in the order given.
+    """
+
+    created: tuple[str, ...] = ()
+    updated: tuple[str, ...] = ()
+    unchanged: tuple[str, ...] = ()
+
+
+def write_files(
+    docs: Path, files: Mapping[str, str | bytes], *, dry_run: bool = False
+) -> Written:
+    """Write each file below ``docs`` unless it holds the text already.
+
+    Parameters
+    ----------
+    docs : Path
+        The docs folder.
+    files : Mapping of str to str or bytes
+        The text of each file, by its name with ``/``.
+    dry_run : bool
+        Write nothing; the result is the same.
+
+    Returns
+    -------
+    Written
+        The names by outcome. A file with other content is written over.
+
+    Raises
+    ------
+    OSError
+        When a file cannot be read or written.
+    """
+    outcomes: dict[Outcome, list[str]] = {outcome: [] for outcome in Outcome}
+    for name, text in files.items():
+        outcome = write_if_changed(docs / name, text, None, dry_run=dry_run)
+        outcomes[outcome].append(name)
+    return Written(
+        tuple(outcomes[Outcome.CREATED]),
+        tuple(outcomes[Outcome.UPDATED]),
+        tuple(outcomes[Outcome.UNCHANGED]),
+    )
+
+
+# --- Lines outside the docs folder --------------------------------------------
+
+OUTSIDE_FILES = ("pyproject.toml", ".gitignore", ".gitattributes")
+"""The files of the project root that a run may change."""
+
+GITATTRIBUTES_LINE = "*.bat text eol=crlf"
+"""The line of ``.gitattributes`` that keeps ``make.bat`` with CRLF."""
+
+
+def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
+    """Return the lines that ``path`` does not hold yet as a whole line.
+
+    Parameters
+    ----------
+    path : Path
+        The file; one that does not exist holds no line.
+    lines : Sequence of str
+        The lines to look for; white space at the ends of a line of the file
+        does not count.
+
+    Returns
+    -------
+    tuple of str
+        Those of ``lines`` that are missing, in their order.
+
+    Raises
+    ------
+    OSError
+        When the file exists and cannot be read.
+    """
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        data = b""
+    text = data.decode("utf-8", errors="surrogateescape")
+    have = {line.strip() for line in text.splitlines()}
+    return tuple(line for line in lines if line not in have)
+
+
+def append_lines(path: Path, lines: Sequence[str]) -> None:
+    """Add lines to the end of a file, in the file's line-end style.
+
+    Parameters
+    ----------
+    path : Path
+        The file; one that does not exist is made.
+    lines : Sequence of str
+        The lines, without line ends.
+
+    Raises
+    ------
+    OSError
+        When the file cannot be read or written.
+    """
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        data = b""
+    end = b"\r\n" if b"\r\n" in data else b"\n"
+    if data and not data.endswith(b"\n"):
+        data += end
+    data += b"".join(line.encode() + end for line in lines)
+    path.write_bytes(data)
+
+
+# --- The docs dependencies -----------------------------------------------------
+
+BUILTIN_THEMES = frozenset(
+    {
+        "agogo",
+        "alabaster",
+        "basic",
+        "bizstyle",
+        "classic",
+        "default",
+        "epub",
+        "haiku",
+        "nature",
+        "nonav",
+        "pyramid",
+        "scrolls",
+        "sphinxdoc",
+        "traditional",
+    }
+)
+"""The HTML themes that come with Sphinx: no package to install."""
+
+THEME_OPTIONS: Mapping[str, Mapping[str, object]] = MappingProxyType(
+    {
+        LARGE_PROJECT_THEME: MappingProxyType(
+            {"toctree_collapse": True, "toctree_maxdepth": 8}
+        ),
+    }
+)
+"""The ``html_theme_options`` that ``conf.py`` sets for a theme."""
+
+_EDITABLE = "editable"
+_SPECIAL = frozenset(" <>;@")
+
+
+def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...]:
+    """Return the docs dependencies as PEP 508 texts.
+
+    Parameters
+    ----------
+    theme : str
+        The HTML theme.
+    markdown : bool
+        MyST is on.
+    install : Install
+        How the running package is installed.
+
+    Returns
+    -------
+    tuple of str
+        Sphinx, the package unless its install is editable, MyST, the theme
+        unless Sphinx has it, and ``sphinx-autobuild``.
+    """
+    found = ["sphinx>=8.0"]
+    if install.form != _EDITABLE:
+        found.append(install.requirement)
+    if markdown:
+        found.append("myst-parser>=4,<6")
+    if theme not in BUILTIN_THEMES:
+        found.append(theme.replace("_", "-"))
+    found.append("sphinx-autobuild")
+    return tuple(found)
+
+
+def shell(command: Sequence[str]) -> str:
+    """Return a command as a line to type.
+
+    Parameters
+    ----------
+    command : Sequence of str
+        The program and its arguments.
+
+    Returns
+    -------
+    str
+        The parts joined with spaces, a part in double quotes when it holds a
+        space or one of ``<>;@``.
+    """
+    return " ".join(f'"{part}"' if _SPECIAL & set(part) else part for part in command)
+
+
+def pip_lines(requirements: Sequence[str], install: Install) -> tuple[str, ...]:
+    """Return the ``pip install`` lines of the docs dependencies.
+
+    Parameters
+    ----------
+    requirements : Sequence of str
+        The docs dependencies.
+    install : Install
+        How the running package is installed.
+
+    Returns
+    -------
+    tuple of str
+        One line, and a second, ``pip install -e``, for an editable install.
+    """
+    lines = [shell(["pip", "install", *requirements])]
+    if install.form == _EDITABLE:
+        lines.append(shell(["pip", "install", "-e", install.requirement]))
+    return tuple(lines)
+
+
+def install_lines(
+    requirements: Sequence[str], install: Install, pyproject: bool
+) -> tuple[str, ...]:
+    """Return how to install the docs dependencies without uv.
+
+    Parameters
+    ----------
+    requirements : Sequence of str
+        The docs dependencies.
+    install : Install
+        How the running package is installed.
+    pyproject : bool
+        The project has a ``pyproject.toml``.
+
+    Returns
+    -------
+    tuple of str
+        The lines of `pip_lines`; with a ``pyproject.toml``, after a
+        ``[dependency-groups]`` table to add to it.
+    """
+    lines = pip_lines(requirements, install)
+    if not pyproject:
+        return lines
+    return (
+        "Add to pyproject.toml (pip install --group docs needs pip 25.1 or later):",
+        "  [dependency-groups]",
+        "  docs = [",
+        *(f"      {_py(requirement)}," for requirement in requirements),
+        "  ]",
+        "or install them directly:",
+        *(f"  {line}" for line in lines),
+    )
+
+
+def uv_commands(
+    requirements: Sequence[str], install: Install
+) -> tuple[tuple[str, ...], ...]:
+    """Return the ``uv add`` commands that add the docs dependencies.
+
+    Parameters
+    ----------
+    requirements : Sequence of str
+        The docs dependencies.
+    install : Install
+        How the running package is installed.
+
+    Returns
+    -------
+    tuple of tuple of str
+        One command, and a second, ``--editable``, for an editable install.
+    """
+    base = ("uv", "add", "--frozen", "--group", "docs")
+    commands = [(*base, *requirements)]
+    if install.form == _EDITABLE:
+        commands.append((*base, "--editable", install.requirement))
+    return tuple(commands)
+
+
+# --- Running programs -----------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class GitState:
+    """The state of the git repository of a project root.
+
+    Attributes
+    ----------
+    work_tree : bool
+        The root is inside a git work tree.
+    author : str
+        ``git config user.name``; ``""`` when it has none.
+    dirty : tuple of str
+        The files of `OUTSIDE_FILES` with uncommitted changes, untracked ones
+        included, as git prints them: from the top of the work tree, with
+        ``/``; sorted.
+    """
+
+    work_tree: bool = False
+    author: str = ""
+    dirty: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Ran:
+    """What a program that was run gave.
+
+    Attributes
+    ----------
+    status : int
+        Its exit status; 127 when it could not be started.
+    output : str
+        What it wrote to stdout and then to stderr, without white space at
+        the end; the system's message when it could not be started.
+    """
+
+    status: int
+    output: str
+
+
+_NOT_STARTED = 127
+
+
+def _run(command: Sequence[str], root: Path) -> Ran:
+    """Run a program without a shell in ``root``, its output captured."""
+    program = shutil.which(command[0]) or command[0]
+    try:
+        done = subprocess.run(
+            [program, *command[1:]],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as error:
+        return Ran(_NOT_STARTED, str(error))
+    return Ran(done.returncode, (done.stdout + done.stderr).rstrip())
+
+
+def _changed(output: str) -> tuple[str, ...]:
+    """Return the paths of ``git status --porcelain -z``, each once, sorted."""
+    paths: set[str] = set()
+    entries = iter(output.split("\0"))
+    for entry in entries:
+        if len(entry) < 4:  # noqa: PLR2004 - two letters, a space and a path
+            continue
+        paths.add(entry[3:])
+        if "R" in entry[:2] or "C" in entry[:2]:
+            # The path it was renamed or copied from, without status letters.
+            paths.add(next(entries))
+    return tuple(sorted(paths))
+
+
+def git_state(root: Path) -> GitState:
+    """Return the state of the git repository that ``root`` is in.
+
+    Parameters
+    ----------
+    root : Path
+        The project root.
+
+    Returns
+    -------
+    GitState
+        `GitState()` when git is not found or cannot be started. Nothing on
+        disk changes.
+    """
+    if shutil.which("git") is None:
+        return GitState()
+    name = _run(["git", "config", "user.name"], root)
+    if name.status == _NOT_STARTED:
+        return GitState()
+    author = name.output if name.status == 0 else ""
+    inside = _run(["git", "rev-parse", "--is-inside-work-tree"], root)
+    if inside.status != 0 or inside.output != "true":
+        return GitState(author=author)
+    status = _run(
+        [
+            "git",
+            "--no-optional-locks",
+            "status",
+            "--porcelain",
+            "-z",
+            "--",
+            *OUTSIDE_FILES,
+        ],
+        root,
+    )
+    dirty = _changed(status.output) if status.status == 0 else ()
+    return GitState(work_tree=True, author=author, dirty=dirty)
+
+
+def uv_found() -> bool:
+    """Return whether ``uv`` is on ``PATH``."""
+    return shutil.which("uv") is not None
+
+
+def run_uv(command: Sequence[str], root: Path) -> Ran:
+    """Run a command of `uv_commands` in the project root.
+
+    Parameters
+    ----------
+    command : Sequence of str
+        The command, ``uv`` first.
+    root : Path
+        The project root.
+
+    Returns
+    -------
+    Ran
+        Its exit status and output; it raises nothing for a status that is
+        not 0.
+    """
+    return _run(command, root)

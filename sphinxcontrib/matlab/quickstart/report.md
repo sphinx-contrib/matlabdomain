@@ -10,7 +10,7 @@ It hides the wording, the order, the wrapping and the limits of the lists. It is
 
 Layer 16, in the package `quickstart`, above `quickstart.detect` and beside `quickstart.write`; neither of the two imports the other (the contract "quickstart: the command over its parts").
 
-- Imports: `quickstart.detect`, `index`, `filetype`, `model`; also only the standard library (`textwrap`).
+- Imports: `quickstart.detect`, `index`, `filetype`, `model`; also only the standard library (`textwrap`, `dataclasses`, `collections.abc`).
 - Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. So it does not import `command`, which imports Sphinx, and counts its three plain words itself (below).
 - From `index` it takes the type `ProjectIndex`, from `filetype` the type `FileTypes`, and from `model` the object types `NAMESPACE` and `SIDECAR`.
 - Called by: `quickstart.command`, which prints the lines on stdout.

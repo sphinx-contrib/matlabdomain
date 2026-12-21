@@ -2,6 +2,9 @@
 # checks: the versions of the tools are set here only. Locally: `pre-commit
 # run --all-files` or `tox run -e lint`; on a pull request, the pre-commit job
 # of .github/workflows/pr-master.yml.
+# The files that quickstart.write renders, stored as it writes them for
+# tests/test_quickstart_write.py; no hook may change them.
+exclude: ^tests/quickstart_write/
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
