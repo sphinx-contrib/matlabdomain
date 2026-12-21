@@ -35,3 +35,7 @@ Status: ready-for-agent
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+
+## Comments
+
+- 2026-12-21: work is on the branch `1.0-pr-17-quickstart-detect`, stacked on `1.0-pr-16-api-check-builder` (PR 16, #399, in the first round of its agent review). [lessons.md](../loop/lessons.md) gets the lessons of PR 15 (#398) and of the user pass of the first round of PR 16.

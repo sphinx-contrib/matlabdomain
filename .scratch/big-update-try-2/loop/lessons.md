@@ -112,3 +112,20 @@ PR 15 (#398) had no finding when PR 16 started; these come from the two passes o
 - A name read from `argv[0]` tests the base name, never a part of the whole path; a test puts the other name in a folder above.
 - A promise about what output holds (no colour) is tested with each setting that changes it (`PYTHON_COLORS=1` on Python 3.14, `FORCE_COLOR`), not only `NO_COLOR`.
 - The key points of the frozen questions are read against each branch of the code they describe (the project's template, the package's, no file), and a list of all a module prints against every place that prints.
+
+## From PR 15 (#398)
+
+- A file that is read twice (by the index, then by the parse) is tested with the file removed between the two reads: a failure of the second read counts as a file that cannot be read, never as one that did not parse.
+- A label matched in any case is matched as written with a flag for case, never lowered first; a table has a label whose lower case is longer than it (`İnputs`).
+- Each part of an "or" of an exit rule has a row of its table where it is the only cause.
+- A setting whose paths need `/` says so in the configuration reference, also for Windows.
+- A key point that says a kind is left out names each way a file reaches it (a member of a class file, a method file, a file that joins no class).
+
+## From PR 16 (#399), user pass of the first round
+
+PR 17 started while the contract pass of this round ran; its lessons come later.
+
+- A sentence of the guide about the exit status is tried with `-W` and each setting that changes what counts as a warning (`suppress_warnings`).
+- A promise that a file is written whatever the build finds is tried with a warning that comes before the step that writes it (a page that does not read, Sphinx 8.0 with `-W`).
+- Advice to share a folder between builders (the doctrees) is tried in each order with an error that only a read of the pages shows, and the strict gate after it.
+- A change to `CHANGES.rst` is read rendered: a new paragraph does not move items of an existing list under it.
