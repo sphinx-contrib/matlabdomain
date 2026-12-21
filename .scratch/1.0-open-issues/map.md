@@ -27,6 +27,8 @@ Decided before this map, on 2026-12-21, and recorded in [triage.md](triage.md):
 - [A. Open questions](triage.md#a-open-questions-from-the-characterization-needs-triage): A2 drop (old-style classes are deprecated), A3 resolved by P2, A4 drop (MATLAB lists by code point), A5 before (nested toctrees).
 - [C. Resolution and lookup](triage.md#c-resolution-and-lookup): C2 before, both the property and the method file are documented.
 
+- [01: Quoted paths in MyST directive options](issues/01-myst-quoted-options.md): MyST drops the quotes of an option value that starts with one, and every option when text follows; quotes survive in roles and argument lines. Recommended: no option depends on quotes.
+
 ## Not yet specified
 
 - **The shape of the nested toctrees (A5).** `apidoc/pages.md` proposes a pattern for deep and wide levels; it becomes a grilling ticket once the stack's PRs are drawn, since it is the largest "before" item after the quotes.
