@@ -153,6 +153,7 @@ Next steps:
 """
 
 R2024B = MatlabVersion(2024, "b")
+SRC = Path("/src/matlabdomain")  # a folder in the form of this system
 FACTS_01 = replace(
     FACTS,
     releases=(
@@ -258,6 +259,12 @@ def test_a_report_of_a_real_index_with_the_made_up_file_type(tmp_path):
             {"facts": replace(FACTS, install=Install("editable", "/src/matlabdomain"))},
             "  matlabdomain is installed as: /src/matlabdomain (editable)",
             id="editable",
+        ),
+        pytest.param(
+            # \src\matlabdomain on Windows.
+            {"facts": replace(FACTS, install=Install("editable", str(SRC)))},
+            "  matlabdomain is installed as: /src/matlabdomain (editable)",
+            id="editable-in-the-system-s-form",
         ),
         pytest.param(
             {"facts": replace(FACTS, submodules=("a", "b"))},

@@ -10,6 +10,7 @@ and prints nothing. Every word for an object type is a field of its
 import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import PurePath
 
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.index import ProjectIndex
@@ -133,9 +134,11 @@ def _project(report: Report) -> list[str]:
     lines += _row(f"matlab_version: {report.matlab_version}{note}")
     lines += _row(f"uv project: yes, {facts.uv}" if facts.uv else "uv project: no")
     install = facts.install
-    lines += _row(
-        f"matlabdomain is installed as: {install.requirement} ({install.form})"
-    )
+    requirement = install.requirement
+    if install.form == "editable":
+        # A folder of this system, which may have \ on Windows.
+        requirement = PurePath(requirement).as_posix()
+    lines += _row(f"matlabdomain is installed as: {requirement} ({install.form})")
     if facts.submodules:
         lines += _row(f"Git submodules, left out: {_items(facts.submodules)}")
     if (path := facts.project_path) is not None:
