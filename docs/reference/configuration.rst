@@ -352,7 +352,9 @@ Changing one reads no page again.
    :type: ``None``, ``list`` of ``str`` or ``str``
    :default: ``None``
 
-   The files to check, as paths or glob patterns below the project root;
+   The files to check, as paths or glob patterns below the project root, with
+   the rules of :confval:`matlab_src_exclude_patterns`: ``/`` separates
+   folders, also on Windows.
    ``None`` for every file. A ``str`` is a list separated by commas or line
    breaks, as ``-D matlab_api_check_files=a.m,b.m`` gives it; a comma
    between double quotes separates nothing.
