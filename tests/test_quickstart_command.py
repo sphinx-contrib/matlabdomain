@@ -539,6 +539,9 @@ def test_uv_add(root, tmp_path, monkeypatch, capsys, status):
     repository(root, {"uv.lock": ""})
     log = made_up_uv(tmp_path, monkeypatch, status)
     installed(monkeypatch, "editable", "/src/matlabdomain")
+    # On Windows the made-up uv is a .bat, and cmd.exe reads the < and > of
+    # "sphinx>=8.0" as redirections; the real uv is an .exe.
+    monkeypatch.setattr(command.write, "requirements", lambda *_: ("furo",))
     code = run("-q")
     out, err = capsys.readouterr()
     assert "Running uv add --frozen --group docs " in out
