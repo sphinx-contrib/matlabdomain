@@ -33,7 +33,7 @@ In the next build an unchanged `area.m` keeps its classification. If it was edit
 6. **`env-updated`**, in the main process. `domain` reconciles the page records and reports `mat.duplicate` and the parse-stage warnings, each once per file, in every build.
 7. **Writing and `build-finished`.** Roles resolve against the page records, and `external` against other projects. `html_output` writes the stable address files and the inventory; `api_check.builder` sets the exit status.
 
-These mechanisms are `big-update`'s, which pass the characterization suite; the specs name what differs.
+The characterization suite in `tests/characterization/` runs these mechanisms end to end, one scenario for each thing a user sees.
 
 ### What is kept between builds
 
@@ -78,9 +78,14 @@ Three rules hold for every layer.
 
 - **Imports go down.** A module imports only modules in lower layers, never one in its own layer. Imports inside functions and under `TYPE_CHECKING` count. import-linter checks this rule against the layers contract in `pyproject.toml` (see "The import contract" below).
 - **Calls go down.** A function calls its own module, the modules it imports, and the parts `setup()` gave its module. Those parts lie lower too: `index` and `objects` call the file types (layer 5), and `folder_documenters` calls the documenters (layers 11 and 12). A part is called only through a contract defined at or below its caller, never looked up in a registry.
-- **Sphinx comes in through `setup()` only.** Sphinx and docutils call the package only through what `setup()` gave them: event callbacks, the domain, directives, roles, a post-transform and the builder. The lowest module that can hold each one defines it, and only `extension.setup_with()` connects it.
+- **Sphinx comes in through `setup()` only.** Sphinx and docutils call the package only through what `setup()` gave them: event callbacks, the domain, directives, roles, a post-transform and the builder. The lowest module that can hold each one defines it, and only `extension.setup_with()` connects it. One exception: while `embedded` parses help text or a sidecar doc, it lends Sphinx its own `env.relfn2path`, so that `include` and `literalinclude` find a path relative to the file the text is in; it puts Sphinx's back when the parse ends (`embedded.md`).
 
-Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or the tree-sitter cursor and query API. Re-entry through Sphinx and docutils is bounded (flag F4 of the [module-map notes](https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/.scratch/big-update-try-2/module-map-notes.md)).
+Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or the tree-sitter cursor and query API. Four things hold these rules by convention, because the linter cannot see them:
+
+- A part that `setup()` passed in is called only through the methods of its contract. The linter sees that the caller imports the contract, not the part.
+- Sphinx's `Documenter` is a template class: its `generate()` calls the methods our documenters override. That counts as Sphinx calling in. Between the package's own modules there is no such template: shared code is a function that the higher module calls.
+- A folder documenter runs class documenters, which run member documenters. Each enters Sphinx's `generate()` again on another object, at most three deep. That is how class-based autodoc works.
+- Help text and sidecar docs are reST, so docutils parses them inside the page being parsed, and a directive in them runs the package again. `embedded` refuses a file that is already being rendered, so this ends.
 
 **Parts are passed in, never stored.** A module that needs parts has one function that takes them: `domain.domain_class(file_types)`, `config.checks(file_types)`, `sidecars.exclusion(file_types)`, `folder_documenters.directives(documenters)`. `setup_with()` calls each once. A callback reaches the file types, the index and the parsed objects through `domain.of(env)`, never through a module-level variable. The `config-inited` callbacks run before a domain instance exists; they get the file types from `setup_with()`.
 
@@ -156,11 +161,36 @@ Every file type, `.m` included, plugs in through one contract; the core never na
 - two documenters for one object class;
 - an object type whose object class no documenter renders.
 
-**Adding a file type** is its own modules and one line in `file_type_list.file_types()`. If its objects need pages of their own, it adds a page module in `filetype_pages/` and one line in `extension.pages()`. No other module changes. The first page module also turns on its package in `pyproject.toml`: the layer `(filetype_pages)` loses its parentheses and the package joins "The commands import no page code", which import-linter refuses for a package that does not exist. Simulink is not in 1.0 (decision 7), but the contract must be ready for it. A made-up file type in the tests, built from outside the package, proves it.
+**Adding a file type** is its own modules and one line in `file_type_list.file_types()`. If its objects need pages of their own, it adds a page module in `filetype_pages/` and one line in `extension.pages()`. No other module changes. The first page module also turns on its package in `pyproject.toml`: the layer `(filetype_pages)` loses its parentheses and the package joins "The commands import no page code", which import-linter refuses for a package that does not exist. Simulink is not in 1.0, but the contract is ready for it. A made-up file type in the tests, built from outside the package, proves it.
+
+**Ready for Simulink.** The contract was checked against an earlier Simulink file type, which changed 16 modules outside its own package. Each thing it needed has a place in a file type here:
+
+| What Simulink needs                                                           | Where it goes                                                                                       |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `.slx` and `.mdl`, whose layout is told from the content                      | one file type with `extensions = (".slx", ".mdl")` and its own readers                              |
+| a model, a library, a subsystem file; a block of a library                    | object types and object classes of its own                                                          |
+| a file that is no Simulink file (a Git LFS pointer)                           | `Classified` without an object type, with one warning                                               |
+| its own naming rule                                                           | `name`, with `Placement` and the warnings of `FileName`                                             |
+| library blocks as objects: `lib.slx/Group/Gain`, and by name `lib/Group/Gain` | members; `member_separator = "/"`; the block path is the member key                                 |
+| block names with dots, spaces and line breaks                                 | a key is one line; `output_names` and the anchor take a parsed reference and escape every character |
+| `mat:autofunction:: same` finds `same.m` beside `same.slx`                    | `Context.accepts`                                                                                   |
+| documenters with their own options, and a directive class of its own          | its page part                                                                                       |
+| a folder listing that shows models                                            | `folder_documenters` takes the documenters from `setup()`                                           |
+| settings of its own                                                           | `settings`                                                                                          |
+| a file written at `build-finished`; a `missing-reference` rule for its names  | `Pages.callbacks`                                                                                   |
+| a documentation file beside the model                                         | a sidecar doc with the file's stem, rendered with `sidecars.render`                                 |
+| its warnings once per file, also with `-j`                                    | `page_records.note_rendered` takes any project file                                                 |
+| the API check counts its files as not checked                                 | an object class without rules is counted so                                                         |
+| sections of API pages, nouns of the quickstart report                         | `ObjectType`                                                                                        |
+| a guarded zip reader                                                          | `container`, or a reader of its own                                                                 |
+
+What the contract does not carry: steps of the quickstart for a file type, and API-check rules for an object class of its own. The MATLAB code parser stays in the `.m` file type; if a live script (`.mlx`) or the code of an app needs it, it moves to the core then.
+
+The proof is `tests/toy_file_type.py` and `tests/toy_pages.py`: a made-up file type unlike `.m`, with two extensions, an object class of its own with members, the separator `/`, a setting, and a page part with a documenter, a directive of its own and a `build-finished` callback. The tests build it through `setup_with()` and `scmd`, from outside the package.
 
 ## The diagram
 
-One row per layer, top to bottom as in the contract. A module may import any module in a row below it, and none in its own row or above. Dashed arrows are calls to parts that `setup()` passed in. Two settings make mermaid draw each layer as a row: `"layout": "dagre"` in the first line, and `direction TB` in every layer box (flag F11 of the notes).
+One row per layer, top to bottom as in the contract. A module may import any module in a row below it, and none in its own row or above. Dashed arrows are calls to parts that `setup()` passed in. Two settings make mermaid draw each layer as a row: `"layout": "dagre"` in the first line, and `direction TB` in every layer box. Without them, mermaid's default layout draws some layers as columns. They are an `%%{init}%%` line and not a `---` block, because MyST reads a `---` block as the options of the directive.
 
 ```mermaid
 %%{init: {"layout": "dagre", "flowchart": {"nodeSpacing": 20, "rankSpacing": 40}}}%%
@@ -274,7 +304,7 @@ GitHub renders the `mermaid` block as it is, and the docs build renders it with 
 3. an outside caller points only to `cli` or `extension`, and a dashed arrow goes from a higher row to a lower one;
 4. each module imports only the package modules that the Imports line of its spec lists; import-linter's own graph gives its direct imports.
 
-On failure it prints the rows to paste. Checks 1 to 3 run now; check 4 starts for a module in the PR that brings it.
+On failure it prints the rows to paste.
 
 ## The import contract
 
@@ -288,12 +318,14 @@ The contract is `[tool.importlinter]` in `pyproject.toml`, rooted at `sphinxcont
 - Only `quickstart.write` runs other programs.
 - No module imports the package root.
 
-Four more set the order inside the packages.
+Four more set the order inside the packages `apidoc`, `api_check`, `quickstart` and `filetypes.m`.
 
-From the foundation PR on, import-linter runs in pre-commit and CI. A layer whose modules do not exist yet is in parentheses (optional) until its PR. `(filetype_pages)` stays optional in 1.0, because no page module ships.
+import-linter runs in pre-commit and CI. A layer in parentheses is optional: no module of it exists. Only `(filetype_pages)` is, because no page module ships; the first page module removes its parentheses.
 
 ## Package layout
 
-The code is one package, `sphinxcontrib/matlab/` (decision 15), so import-linter analyses only this package. The specs must stay out of the wheel (decision 14), and the skill folders' `.md` files must stay in; from the foundation PR on, a wheel test checks both.
+The code is one package, `sphinxcontrib/matlab/`, so import-linter analyses only this package: with the namespace `sphinxcontrib` as its root, it would analyse other distributions too and could not check that every module is in a layer. Its `__init__.py` holds `setup()`, which imports `extension` only when Sphinx calls it; the extension's name stays `sphinxcontrib.matlab`. The specs are for maintainers and stay out of the wheel, and the skill folders' `.md` files are for users and go in; `tests/test_wheel.py` checks both.
 
-The [module-map notes](https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/.scratch/big-update-try-2/module-map-notes.md) hold the line counts, PR sequence, layouts weighed, flags and prototype.
+Each module `x.py` has a spec `x.md` beside it, for a maintainer who knows Sphinx and Python but not the module. A spec has six sections, in this order: purpose; layer and allowed imports, whose `- Imports:` line the diagram test reads; public interface; invariants; errors and warnings; the scenarios of the characterization suite that cover it. What has a spec section is public; a helper starts with `_` and has none. Big files are fine: what matters is how modules connect, and splitting a file is not a goal.
+
+A tool writes only where the user pointed it. A build writes only to its output and doctree folders; `scmd apidoc` and `scmd quickstart` are commands that write into the project.
