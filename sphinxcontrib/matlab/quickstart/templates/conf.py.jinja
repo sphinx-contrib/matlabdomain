@@ -1,4 +1,4 @@
-# Sphinx configuration of the {{ project }} documentation.
+# Sphinx configuration of the {{ project | one_line }} documentation.
 # Written by scmd quickstart (sphinxcontrib-matlabdomain); edit freely.
 # Configuration values: https://www.sphinx-doc.org/en/master/usage/configuration.html
 {% if submodules %}
@@ -65,7 +65,7 @@ matlab_src_exclude_patterns = [
 {% endfor %}
 {% endif %}
 {% if suggestions %}
-    # Not on the MATLAB project path ({{ path_source }}); start-up files may
+    # Not on the MATLAB project path ({{ path_source | one_line }}); start-up files may
     # add more. Uncomment what is not the project's API:
 {% for pattern in suggestions %}
     # {{ pattern | py }},
@@ -82,7 +82,7 @@ matlab_version = {{ matlab_version | py }}
 matlab_src_sidecar_suffixes = [".md"]
 {% endif %}
 
-# API pages: scmd apidoc --conf-dir {{ docs }} (make apidoc)
+# API pages: scmd apidoc --conf-dir {{ docs | one_line }} (make apidoc)
 matlab_apidoc_output_dir = {{ api_dir | py }}
 matlab_apidoc_group = {{ group | py }}
 matlab_apidoc_page_size = {{ page_size | py }}
@@ -101,7 +101,8 @@ autoclass_content = "class"
 #     r"othernamespace\..+",
 # ]
 
-# Help-text audit: make matlab-api-check. All rules warn at first.
+# The API check of the help text: make matlab-api-check. All rules warn at
+# first.
 matlab_api_check_rules = {
 {% for rule in api_check_rules %}
     {{ rule | py }}: "warning",

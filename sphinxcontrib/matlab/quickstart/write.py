@@ -142,6 +142,21 @@ def _raw(text: str) -> str:
     return f'r"{text}"'
 
 
+def _one_line(text: str) -> str:
+    """Return a text with each line break as a space, for a comment."""
+    return " ".join(text.splitlines())
+
+
+def _bat(text: str) -> str:
+    """Return a text for ``make.bat``, where ``%`` starts a variable."""
+    return text.replace("%", "%%")
+
+
+def _make(text: str) -> str:
+    """Return a text for a ``Makefile``, where ``$`` starts a variable."""
+    return text.replace("$", "$$")
+
+
 def _heading_name(section: Section) -> str:
     """Return the heading of a section, as the guide shows it."""
     return section if isinstance(section, str) else section[0]
@@ -154,6 +169,9 @@ def _renderer() -> ReSTRenderer:
     renderer.env.filters["py"] = _py
     renderer.env.filters["raw"] = _raw
     renderer.env.filters["section"] = section_literal
+    renderer.env.filters["one_line"] = _one_line
+    renderer.env.filters["bat"] = _bat
+    renderer.env.filters["make"] = _make
     return renderer
 
 
@@ -280,7 +298,7 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
         data = path.read_bytes()
     except FileNotFoundError:
         data = b""
-    text = data.decode("utf-8", errors="surrogateescape")
+    text = data.decode("utf-8-sig", errors="surrogateescape")
     have = {line.strip() for line in text.splitlines()}
     return tuple(line for line in lines if line not in have)
 
@@ -343,7 +361,7 @@ THEME_OPTIONS: Mapping[str, Mapping[str, object]] = MappingProxyType(
 """The ``html_theme_options`` that ``conf.py`` sets for a theme."""
 
 _EDITABLE = "editable"
-_SPECIAL = frozenset(" <>;@")
+_SPECIAL = frozenset(" <>;@&|()^%$'")
 
 
 def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...]:
@@ -387,7 +405,7 @@ def shell(command: Sequence[str]) -> str:
     -------
     str
         The parts joined with spaces, a part in double quotes when it holds a
-        space or one of ``<>;@``.
+        space or one of ``<>;@&|()^%$'``.
     """
     return " ".join(f'"{part}"' if _SPECIAL & set(part) else part for part in command)
 
@@ -513,10 +531,23 @@ class Ran:
 
 
 _NOT_STARTED = 127
+# Untracked files are listed whatever status.showUntrackedFiles says.
+_GIT_STATUS = (
+    "git",
+    "--no-optional-locks",
+    "status",
+    "--porcelain",
+    "-z",
+    "--untracked-files=normal",
+)
 
 
-def _run(command: Sequence[str], root: Path) -> Ran:
-    """Run a program without a shell in ``root``, its output captured."""
+def _run(command: Sequence[str], root: Path) -> tuple[int, str, str]:
+    """Run a program without a shell in ``root``.
+
+    Return its exit status, its stdout and its stderr; for a program that
+    cannot be started, 127, ``""`` and the system's message.
+    """
     program = shutil.which(command[0]) or command[0]
     try:
         done = subprocess.run(
@@ -529,8 +560,8 @@ def _run(command: Sequence[str], root: Path) -> Ran:
             check=False,
         )
     except OSError as error:
-        return Ran(_NOT_STARTED, str(error))
-    return Ran(done.returncode, (done.stdout + done.stderr).rstrip())
+        return _NOT_STARTED, "", str(error)
+    return done.returncode, done.stdout, done.stderr
 
 
 def _changed(output: str) -> tuple[str, ...]:
@@ -563,26 +594,16 @@ def git_state(root: Path) -> GitState:
     """
     if shutil.which("git") is None:
         return GitState()
-    name = _run(["git", "config", "user.name"], root)
-    if name.status == _NOT_STARTED:
+    # Only stdout is read: git writes its own warnings to stderr.
+    status, name, _ = _run(["git", "config", "user.name"], root)
+    if status == _NOT_STARTED:
         return GitState()
-    author = name.output if name.status == 0 else ""
-    inside = _run(["git", "rev-parse", "--is-inside-work-tree"], root)
-    if inside.status != 0 or inside.output != "true":
+    author = name.strip() if status == 0 else ""
+    status, inside, _ = _run(["git", "rev-parse", "--is-inside-work-tree"], root)
+    if status != 0 or inside.strip() != "true":
         return GitState(author=author)
-    status = _run(
-        [
-            "git",
-            "--no-optional-locks",
-            "status",
-            "--porcelain",
-            "-z",
-            "--",
-            *OUTSIDE_FILES,
-        ],
-        root,
-    )
-    dirty = _changed(status.output) if status.status == 0 else ()
+    status, changed, _ = _run([*_GIT_STATUS, "--", *OUTSIDE_FILES], root)
+    dirty = _changed(changed) if status == 0 else ()
     return GitState(work_tree=True, author=author, dirty=dirty)
 
 
@@ -607,4 +628,5 @@ def run_uv(command: Sequence[str], root: Path) -> Ran:
         Its exit status and output; it raises nothing for a status that is
         not 0.
     """
-    return _run(command, root)
+    status, out, err = _run(command, root)
+    return Ran(status, (out + err).rstrip())

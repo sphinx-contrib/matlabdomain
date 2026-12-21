@@ -31,22 +31,11 @@ if errorlevel 9009 (
 	exit /b 1
 )
 
+REM Each target runs outside a ( ) block, so a ")" in SPHINXOPTS ends none.
 if "%1" == "" goto help
-
-if "%1" == "apidoc" (
-	%APIDOC% --conf-dir %SOURCEDIR%
-	goto end
-)
-
-if "%1" == "apidoc-check" (
-	%APIDOC% --conf-dir %SOURCEDIR% --check
-	goto end
-)
-
-if "%1" == "livehtml" (
-	%SPHINXAUTOBUILD% %SOURCEDIR% %BUILDDIR%/html -d %BUILDDIR%/doctrees --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" --pre-build "%APIDOC% --conf-dir . --quiet" %SPHINXOPTS% %O%
-	goto end
-)
+if "%1" == "apidoc" goto apidoc
+if "%1" == "apidoc-check" goto apidoc_check
+if "%1" == "livehtml" goto livehtml
 
 REM The API pages are not committed: write them first.
 %APIDOC% --conf-dir %SOURCEDIR% --quiet
@@ -56,6 +45,18 @@ goto end
 
 :help
 %SPHINXBUILD% -M help %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
+goto end
+
+:apidoc
+%APIDOC% --conf-dir %SOURCEDIR%
+goto end
+
+:apidoc_check
+%APIDOC% --conf-dir %SOURCEDIR% --check
+goto end
+
+:livehtml
+%SPHINXAUTOBUILD% %SOURCEDIR% %BUILDDIR%/html -d %BUILDDIR%/doctrees --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" --pre-build "%APIDOC% --conf-dir . --quiet" %SPHINXOPTS% %O%
 
 :end
 set EXITCODE=%ERRORLEVEL%

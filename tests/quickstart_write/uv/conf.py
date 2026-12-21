@@ -60,7 +60,8 @@ autoclass_content = "class"
 #     r"othernamespace\..+",
 # ]
 
-# Help-text audit: make matlab-api-check. All rules warn at first.
+# The API check of the help text: make matlab-api-check. All rules warn at
+# first.
 matlab_api_check_rules = {
     "description": "warning",
     "method-description": "warning",

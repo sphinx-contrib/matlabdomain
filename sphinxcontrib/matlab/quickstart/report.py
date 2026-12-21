@@ -31,7 +31,7 @@ LIMIT = 10
 """The most items a list of the report shows."""
 
 WIDTH = 79
-"""The most columns of a wrapped line."""
+"""The most characters of a wrapped line."""
 
 _ROW = "  "
 _GO_ON = "    "

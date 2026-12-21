@@ -353,6 +353,33 @@ def test_the_index_page():
     assert "Contributing" not in index
 
 
+def test_a_line_break_in_a_text_is_a_space_in_comments_and_titles():
+    context = replace(CONTEXT, project="Two\nlines", path_source="a\nb", docs="d\ne")
+    files = render(context)
+    compile(text(files, "conf.py"), "conf.py", "exec")
+    assert "# Sphinx configuration of the Two lines documentation." in text(
+        files, "conf.py"
+    )
+    assert text(files, "index.rst").startswith("Two lines\n=========\n")
+    assert "   introduction to Two lines.\n" in text(files, "index.rst")
+
+
+def test_the_root_is_escaped_for_each_make_file():
+    files = render(replace(CONTEXT, root="../100%$x"))
+    assert '--watch "../100%%$x"' in text(files, "make.bat")
+    assert '--watch "../100%$$x"' in text(files, "Makefile")
+
+
+@pytest.mark.parametrize("uv", [False, True])
+@pytest.mark.parametrize("generate", [False, True])
+def test_make_bat_runs_no_target_inside_a_block(uv, generate):
+    """A ``)`` in ``SPHINXOPTS`` would end a ``( )`` block of ``cmd.exe``."""
+    content = text(render(replace(CONTEXT, uv=uv, generate=generate)), "make.bat")
+    for line in content.splitlines():
+        if "%SPHINXOPTS%" in line or "%APIDOC%" in line:
+            assert not line.startswith((" ", "\t")), line
+
+
 @pytest.mark.parametrize("uv", [False, True])
 @pytest.mark.parametrize("generate", [False, True])
 @pytest.mark.parametrize("name", ["Makefile", "make.bat"])
@@ -434,41 +461,47 @@ def test_render_adds_no_path_of_this_machine():
         )
 
 
-def test_a_rendered_folder_builds_without_a_warning(tmp_path):
+@pytest.mark.parametrize(
+    "context",
+    [
+        pytest.param(replace(CONTEXT, suggestions=()), id="markdown-submodules"),
+        # shibuya is no dependency of the tests: a theme of Sphinx stands in.
+        pytest.param(replace(UV_CONTEXT, theme="alabaster"), id="uv-generate"),
+    ],
+)
+def test_a_rendered_folder_builds_without_a_warning(tmp_path, context):
     """CH-QSTART-05 as a unit: the API pages, then a nitpicky build."""
     project = {
         "src/+pkg/tool.m": "function tool(x)\n% Do a thing.\n%\n% Args:\n"
         "%   x: The input.\nend\n",
         "src/helper.m": "function helper()\n% Help.\nend\n",
         "src/helper.md": "# Helper notes\n\nText.\n",
-        ".gitmodules": '[submodule "lib"]\n\tpath = ext/lib\n',
-        "ext/lib/skip.m": "function skip(\n",
     }
+    if context.submodules:
+        # A submodule's file that does not parse: conf.py leaves it out.
+        project[".gitmodules"] = '[submodule "lib"]\n\tpath = ext/lib\n'
+        project["ext/lib/skip.m"] = "function skip(\n"
     put(tmp_path, project)
-    docs = put(tmp_path / "docs", render(replace(CONTEXT, suggestions=())))
+    docs = put(tmp_path / "docs", render(context))
     assert apidoc(["--conf-dir", str(docs), "--quiet"], file_types()) == 0
     warnings = tmp_path / "warnings.txt"
-    from sphinx.cmd.build import build_main
-
-    status = build_main(
+    # A process of its own: a build of this one may have registered MyST's
+    # parser for good, which would read BUILDING_DOCS.md of a folder without it.
+    built = subprocess.run(
         [
-            "-b",
-            "html",
-            "-n",
-            "-q",
-            "-w",
-            str(warnings),
-            "-d",
-            str(tmp_path / "doctrees"),
-            str(docs),
-            str(tmp_path / "html"),
-        ]
+            *(sys.executable, "-m", "sphinx", "-b", "html", "-n", "-q"),
+            *("-w", str(warnings), "-d", str(tmp_path / "doctrees")),
+            *(str(docs), str(tmp_path / "html")),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    assert status == 0
+    assert built.returncode == 0, built.stdout + built.stderr
     assert warnings.read_text(encoding="utf-8") == ""
     page = (tmp_path / "html" / "index.html").read_text(encoding="utf-8")
     assert "API reference" in page
-    assert "Contributing" in page
+    assert ("Contributing" in page) == (context.guide and context.markdown)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
@@ -544,6 +577,7 @@ def test_write_files_passes_an_oserror_through(tmp_path):
         pytest.param(b"  a  \n", ["a", "b"], ("b",), b"  a  \nb\n", id="white-space"),
         pytest.param(b"a/b\n", ["a"], ("a",), b"a/b\na\n", id="only-whole-lines"),
         pytest.param(b"\xff\nb\n", ["b", "c"], ("c",), b"\xff\nb\nc\n", id="not-utf-8"),
+        pytest.param(b"\xef\xbb\xbfa\n", ["a"], (), b"\xef\xbb\xbfa\n", id="bom"),
     ],
 )
 def test_missing_and_appended_lines(tmp_path, before, lines, missing, after):
@@ -615,6 +649,10 @@ def test_the_builtin_themes_are_sphinx_s():
     [
         (["pip", "install", "furo"], "pip install furo"),
         (["a b", "x<1", "y>2", "c;d", "e@f"], '"a b" "x<1" "y>2" "c;d" "e@f"'),
+        (
+            ["pip", "install", "-e", "C:/A&B/(x)", "a|b", "^%$'"],
+            'pip install -e "C:/A&B/(x)" "a|b" "^%$\'"',
+        ),
     ],
 )
 def test_shell(command, line):
@@ -730,6 +768,7 @@ def git_program(state: dict[str, tuple[int, str]]) -> str:
     return f"""\
 import sys
 answers = {state!r}
+sys.stderr.write("warning: unable to access 'x': Permission denied\\n")
 for word in ("config", "rev-parse", "status"):
     if word in sys.argv:
         status, output = answers[word]
@@ -848,6 +887,7 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
     git(repository, "add", ".")
     git(repository, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "start")
     assert git_state(root) == GitState(work_tree=True, author="Test Author")
+    git(repository, "config", "status.showUntrackedFiles", "no")
     (root / "pyproject.toml").write_text("y\n", encoding="utf-8")
     (root / ".gitattributes").write_text("y\n", encoding="utf-8")
     (root / "code.m").write_text("y\n", encoding="utf-8")
