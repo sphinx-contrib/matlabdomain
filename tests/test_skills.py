@@ -702,6 +702,15 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (".. automodule:: target.Cls", ".. mat:currentfolder:: target/@Cls/"),
         (".. automodule:: .", ".. mat:currentfolder:: ."),
         ("   .. module:: target", "   .. mat:folder:: target/"),
+        # an argument on the line after the directive, as docutils reads it
+        (".. module::\n   target", ".. mat:folder:: target/"),
+        (".. mat:automodule::\n\ttarget.+pkg", ".. mat:autonamespace:: pkg"),
+        (".. mat:autofunction::\n   target.f", ".. mat:autofunction:: target/f.m"),
+        ("> .. module::\n>    target", "> .. mat:folder:: target/"),
+        (".. autofunction::\n   :noindex:", ".. autofunction::\n   :noindex:"),
+        (".. autofunction::\ntarget.f", ".. autofunction::\ntarget.f"),
+        ("> .. module::\n   target", "> .. module::\n   target"),
+        ("```{module}\ntarget", "```{module}\ntarget"),
         # auto directives of one object: a path reference
         (".. autofunction:: target.f", ".. autofunction:: target/f.m"),
         (".. mat:autofunction:: target.f()", ".. mat:autofunction:: target/f.m"),
@@ -818,6 +827,8 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
             "nothing now; document its class or its files): .. automodule:: .",
         ),
         (".. module:: nowhere", "check by hand (no such folder): .. module:: nowhere"),
+        (".. module::", "check by hand (no folder named): .. module::"),
+        ("```{automodule}", "check by hand (no folder named): ```{automodule}"),
         (
             ".. automodule:: target.f",
             "check by hand (no such folder): .. automodule:: target.f",

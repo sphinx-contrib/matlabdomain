@@ -19,7 +19,8 @@ a file below ROOT becomes its path reference (``target/+pkg/Cls.m.area``).
 ``:friend-members:`` becomes ``:access-list-members:``, and
 ``:special-members:`` is removed. A directive or a role without ``mat:`` is
 read as one of the MATLAB domain; ``:py:class:`` and the like are left
-alone. Everything it cannot rewrite is listed under "Check by hand", also a
+alone. A name on the line after a directive's ``::`` is its argument, as
+for docutils. Everything it cannot rewrite is listed under "Check by hand", also a
 page that cannot be read or written, which makes the exit status 1. Help
 text in ``.m`` files is not changed.
 
@@ -55,6 +56,8 @@ REMOVED_DIRECTIVE = re.compile(
     r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?:mat:)?"
     r"(?:decorator|decoratormethod|classmethod)(?:::|\})"
 )
+#: A line that goes on with a directive's argument: indented below it, no option.
+CONTINUED = re.compile(r"^(?P<lead>[ \t>]*)(?P<text>[^\s:].*)$")
 #: The roles of 0.x.
 KINDS = r"class|func|meth|attr|mod|obj|scpt|app|exc|data|const|enum"
 # A role of another domain (``:py:class:``) is no role of 0.x.
@@ -183,7 +186,11 @@ class Page:
     def rewrite(self, text: str) -> str:
         """Return ``text`` rewritten; what needs a hand fix goes to the notes."""
         out = []
-        for number, line in enumerate(text.splitlines(keepends=True), 1):
+        lines = text.splitlines(keepends=True)
+        index = 0
+        while index < len(lines):
+            number, line = index + 1, lines[index]
+            index += 1
             body = line.rstrip("\r\n")
             end = line[len(body) :]
             if REMOVED_OPTION.match(body):
@@ -195,6 +202,12 @@ class Page:
             body = MODINDEX.sub(r"\1mat-folderindex\2", body)
             body = MODINDEX_PAGE.sub("mat-folderindex.html", body)
             match = RST_DIRECTIVE.match(body) or MD_DIRECTIVE.match(body)
+            if match and match.re is RST_DIRECTIVE and not match["name"]:
+                joined = _continued(match, lines[index : index + 1])
+                if joined is not None:
+                    body, end = joined
+                    index += 1
+                    match = RST_DIRECTIVE.match(body)
             if match and match["kind"].endswith("module"):
                 body = self.module(match, number)
             elif match:
@@ -209,6 +222,9 @@ class Page:
         Its folder becomes the current one.
         """
         kind, name, rest = match["kind"], match["name"], match["rest"]
+        if not name:
+            self.note(number, f"check by hand (no folder named): {match[0].strip()}")
+            return match[0]
         # A 0.x module name starts at the root.
         reference = walk_folder(self.root, name)
         if reference is None:
@@ -300,6 +316,25 @@ class Page:
         if reference is None or reference == name or reference.endswith("/"):
             return None
         return f"{title}{tilde}{reference}{'>' if title else ''}"
+
+
+def _continued(match: re.Match[str], after: list[str]) -> tuple[str, str] | None:
+    """Return the line of ``match`` with its argument from the line ``after`` it.
+
+    ``after`` is the next line, or none. docutils reads an argument that
+    starts on that line when it is indented below the directive and is no
+    option. Returns the joined line and the next line's end, or ``None``.
+    """
+    lead = match["lead"]
+    body = after[0].rstrip("\r\n") if after else ""
+    found = CONTINUED.match(body)
+    if (
+        found is None
+        or len(found["lead"]) <= len(lead)
+        or found["lead"].count(">") != lead.count(">")
+    ):
+        return None
+    return f"{match[0].rstrip()} {found['text']}", after[0][len(body) :]
 
 
 def _split_target(text: str) -> tuple[str, str]:

@@ -156,7 +156,9 @@ python <skills>/migrating-from-0x/scripts/rewrite_pages.py --root <root> --write
 ```
 
 It reads `.rst` and `.md` pages, also directives in Markdown block quotes
-(`> .. module::`), and leaves `_build` out. It turns:
+(`> .. module::`), and leaves `_build` out. A name on the line after a
+directive's `::`, indented below it, is its argument, as docutils reads it.
+It turns:
 
 - `module` and `automodule` of a `+` folder into `mat:namespace` and
   `mat:autonamespace` with the namespace's MATLAB name (`pkg.sub`); of any
@@ -190,6 +192,7 @@ It lists what it cannot do under "Check by hand":
 - an `automodule` of a class folder or of the root: it becomes
   `mat:currentfolder`, which documents nothing; document the class or the
   files;
+- a module directive that names no folder;
 - a name not found below the root, and a bare name it keeps as a MATLAB
   name (after `.. module:: .`, say): a MATLAB name must name one object,
   else use its path reference;
