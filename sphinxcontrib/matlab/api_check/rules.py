@@ -14,7 +14,6 @@ from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path
 from types import MappingProxyType
-from typing import Protocol
 
 from sphinxcontrib.matlab import help_text, model
 from sphinxcontrib.matlab.model import (
@@ -147,13 +146,6 @@ _RULES_SETTING = "matlab_api_check_rules"
 _LABELS_SETTING = "matlab_api_check_section_labels"
 
 
-class CheckConfig(Protocol):
-    """The two values of the config that this module reads."""
-
-    matlab_api_check_rules: object
-    matlab_api_check_section_labels: object
-
-
 @dataclass(frozen=True)
 class ConfigMessage:
     """What is wrong with one value.
@@ -170,13 +162,14 @@ class ConfigMessage:
     message: str
 
 
-def config_messages(config: CheckConfig) -> tuple[ConfigMessage, ...]:
+def config_messages(config: object) -> tuple[ConfigMessage, ...]:
     """Return what is wrong with the two values, beyond the config table.
 
     Parameters
     ----------
-    config : CheckConfig
-        Sphinx's ``Config``, or any object with the two attributes.
+    config : object
+        Sphinx's ``Config``, or any object with the attributes
+        ``matlab_api_check_rules`` and ``matlab_api_check_section_labels``.
 
     Returns
     -------
@@ -185,13 +178,20 @@ def config_messages(config: CheckConfig) -> tuple[ConfigMessage, ...]:
         ``matlab_api_check_rules`` first. A value that is no `dict` gives
         none: the table has reported it.
     """
+    rules, labels = _values(config)
     found = (
-        (_RULES_SETTING, _rules_problem(config.matlab_api_check_rules)),
-        (_LABELS_SETTING, _labels_problem(config.matlab_api_check_section_labels)),
+        (_RULES_SETTING, _rules_problem(rules)),
+        (_LABELS_SETTING, _labels_problem(labels)),
     )
     return tuple(
         ConfigMessage(setting, message) for setting, message in found if message
     )
+
+
+def _values(config: object) -> tuple[object, object]:
+    """Return the two values of the config that this module reads."""
+    # Sphinx's Config gives its values through __getattr__, which no protocol sees.
+    return getattr(config, _RULES_SETTING), getattr(config, _LABELS_SETTING)
 
 
 def _rules_problem(value: object) -> str | None:
@@ -260,13 +260,14 @@ class Settings:
         return dict(self.headings)[section]
 
 
-def settings(config: CheckConfig) -> Settings:
+def settings(config: object) -> Settings:
     """Return the rules as the config sets them.
 
     Parameters
     ----------
-    config : CheckConfig
-        Sphinx's ``Config``, or any object with the two attributes.
+    config : object
+        Sphinx's ``Config``, or any object with the attributes
+        ``matlab_api_check_rules`` and ``matlab_api_check_section_labels``.
 
     Returns
     -------
@@ -281,8 +282,7 @@ def settings(config: CheckConfig) -> Settings:
     messages = config_messages(config)
     if messages:
         raise ValueError(messages[0].message)
-    rules = config.matlab_api_check_rules
-    given = config.matlab_api_check_section_labels
+    rules, given = _values(config)
     severities = dict(DEFAULT_SEVERITIES)
     if isinstance(rules, dict):
         severities.update(rules)
@@ -792,24 +792,22 @@ def check_file(
     ignored : callable
         Tells whether an ignore pattern matches the text of a path reference.
     owner : ClassObject, optional
-        For a method file of a class folder, the object of the class file.
+        For a method file of a class folder, the object of the class file. A
+        file that no method of it has is checked as the function it is.
 
     Returns
     -------
     Outcome
         The findings and counts of the file.
-
-    Raises
-    ------
-    ValueError
-        When no member of ``owner`` has the file.
     """
     if any(w.subtype == "parse_error" and w.path == target.path for w in warnings):
         return _left_out(NOT_PARSED)
     found = _Collector(settings)
     if owner is not None:
-        _method_file(found, target, owner)
-        return found.outcome()
+        for method in owner.members:
+            if isinstance(method, Method) and method.file == target.reference:
+                _method_file(found, target, owner, method)
+                return found.outcome()
     object_type = target.object_type or model.FUNCTION
     subject = _Subject(
         target.reference,
@@ -834,13 +832,10 @@ def check_file(
     return found.outcome()
 
 
-def _method_file(found: _Collector, target: Target, owner: ClassObject) -> None:
+def _method_file(
+    found: _Collector, target: Target, owner: ClassObject, method: Method
+) -> None:
     """Check the method of a class folder that the file of ``target`` defines."""
-    for method in owner.members:
-        if isinstance(method, Method) and method.file == target.reference:
-            break
-    else:
-        raise ValueError(f"{target.reference} is no method file of the class given.")
     if owner.attributes.get("Hidden") is True or not model.access(method).public:
         return
     subject = _Subject(

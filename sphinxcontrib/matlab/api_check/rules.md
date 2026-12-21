@@ -58,18 +58,13 @@ SUBTYPE: str  # "api_check"
 ### The config
 
 ```python
-class CheckConfig(Protocol):
-    matlab_api_check_rules: object
-    matlab_api_check_section_labels: object
-
-
 @dataclass(frozen=True)
 class ConfigMessage:
     setting: str
     message: str
 
 
-def config_messages(config: CheckConfig) -> tuple[ConfigMessage, ...]: ...
+def config_messages(config: object) -> tuple[ConfigMessage, ...]: ...
 ```
 
 What is wrong with the two values, beyond what the config table checks: at most one message for each setting, the first problem found, `matlab_api_check_rules` first. `config` is Sphinx's `Config` or any object with the two attributes. A value that is no `dict` gives no message: the table has reported it. The builder gives each message to `config.bad_value(table, m.setting, m.message, runs)` at `builder-inited`, in every build, so the API check stops and any other build gets one `mat.config` warning.
@@ -84,7 +79,7 @@ class Settings:
     def severity(self, rule: str) -> str: ...
 
 
-def settings(config: CheckConfig) -> Settings: ...
+def settings(config: object) -> Settings: ...
 ```
 
 The rules as one check applies them. `settings` raises `ValueError` when `config_messages(config)` is not empty.
@@ -237,7 +232,7 @@ def check_file(
 Checks a parsed file. `object` and `warnings` are those of `objects.ObjectStore.get(target.reference)`. `owner` is given for a method file of a **class folder** (the record's `method_of`): the object of that class file.
 
 - A warning of the subtype `parse_error` whose `path` is `target.path`: one `NOT_PARSED`, and nothing else.
-- With `owner`: the method is the `Method` among `owner.members` whose `file` is `target.reference`. It is checked as a method when `model.access` says it is public and the class is not `Hidden`; otherwise the outcome is empty. Its findings carry the file's own reference, MATLAB name and path, and the method's line.
+- With `owner`: the method is the `Method` among `owner.members` whose `file` is `target.reference`. A file that no method has (`objects`: the three method files put into no class, such as `@Box/open.m` beside a method `open` of `Box.m`) stays a function and is checked as one. A method is checked as a method when `model.access` says it is public and the class is not `Hidden`; otherwise the outcome is empty. Its findings carry the file's own reference, MATLAB name and path, and the method's line.
 - A `FunctionObject`: `description`, `example`, then `inputs`, `outputs`, `name-value`, at `object.line`.
 - A `ClassObject` whose attribute `Hidden` is true: one `HIDDEN`; its members are neither checked nor counted. Any other: `description` and `example` at `object.line`, then its members: the properties, then the events, then the methods, each in the order of `members`.
   - A member is left out, and not counted, when `model.access(member).public` is false. A `Method` is also left out when it has a `file` (it is checked through its own file) or its attribute `Abstract` is true. An `EnumerationMember` is never checked.
@@ -347,7 +342,6 @@ Exceptions. Each is a fault of the caller, not of a project.
 | Condition                                                                                                        | Type         | Message                                              |
 | ---------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------- |
 | `settings` on a config with a message                                                                            | `ValueError` | the first message                                    |
-| `check_file` with `owner`, and no member of it has the file                                                      | `ValueError` | `<reference> is no method file of the class given.`  |
 | `report`: an outcome counts under a key that is no column, or names an object type that is not in `object_types` | `ValueError` | `'<key>' is no object type of this check.`           |
 | `report`: an object type without rules is named like a reason                                                    | `ValueError` | `The object type '<name>' has the name of a reason.` |
 

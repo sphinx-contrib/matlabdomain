@@ -484,11 +484,14 @@ def test_a_method_file(attributes, class_attributes, checked):
     )  # fmt: skip
 
 
-def test_a_method_file_of_another_class():
+def test_a_method_file_that_no_member_has_is_a_function():
+    # ``@Box/open.m`` beside a method ``open`` in ``Box.m``'s own block.
+    of = target("@Box/open.m", matlab_name=None)
     settings = rules.settings(config())
-    with pytest.raises(ValueError) as error:
-        rules.check_file(target(), function(), (), settings, never, klass())
-    assert str(error.value) == "f.m is no method file of the class given."
+    owner = klass(method("open"))
+    outcome = rules.check_file(of, function(help_text=""), (), settings, never, owner)
+    assert outcome.checked == (("function", 1),)
+    assert [f.rule for f in outcome.findings] == ["description", "example"]
 
 
 def sidecar(*pages, missing=(), **kwargs):

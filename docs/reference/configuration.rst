@@ -327,7 +327,8 @@ Changing one reads no page again.
         - The help has an example section.
       * - ``sidecar-documented``
         - error
-        - A page renders the sidecar doc.
+        - A page renders the sidecar doc: the root page, one that a toctree
+          includes, or an orphan.
       * - ``sidecar-links``
         - error
         - The links and images of a sidecar doc exist.
