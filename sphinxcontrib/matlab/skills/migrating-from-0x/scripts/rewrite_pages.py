@@ -26,7 +26,9 @@ may start a list item, and have more than one space after its ``..`` or one
 before its ``::``, as for docutils; a tab before the ``::`` goes to the
 next 8 columns, as there; in an ``eval-rst`` fence of Markdown, the
 columns start where MyST starts the fence's body, after its block quotes,
-list item and indent, and a line with a tab among those is listed. A name
+list item and indent, and so does each indent, also when one line has
+blanks before its ``>`` and the next none; a line with a tab among those is
+listed. A name
 on the line after a directive's ``::`` is its argument, also of
 ``default-domain``, as for docutils. A name
 that is already a path reference from ROOT (``demo.mlapp``) is found there
@@ -286,7 +288,8 @@ class Page:
                 self.owner = None
             if domain := DEFAULT_DOMAIN.match(body):
                 # Without an argument Sphinx reports it and keeps the domain.
-                self.domain = _domain(domain, lines[index : index + 1]) or self.domain
+                after = lines[index : index + 1]
+                self.domain = _domain(domain, after, self.cut()) or self.domain
             if self.owner != "other":
                 if REMOVED_OPTION.match(body):
                     self.note(number, "removed :special-members:")
@@ -304,7 +307,7 @@ class Page:
                 mat = match or directive["name"].lower().startswith("mat:")
                 self.owner = "mat" if mat else "other"
             if match and match.re is RST_DIRECTIVE and not match["name"]:
-                joined = _continued(match, lines[index : index + 1])
+                joined = _continued(match, lines[index : index + 1], self.cut())
                 if joined is not None:
                     body, end = joined
                     index += 1
@@ -354,6 +357,14 @@ class Page:
         found = [cut for _, name, _, cut in self.fences if name == "eval-rst"]
         return found[-1] if found else (0, 0, False)
 
+    def inner(self, body: str) -> str:
+        """Return the line ``body`` of reST as docutils gets it: past the ``cut``.
+
+        Its indent is measured there: MyST takes the block quotes off before
+        docutils reads it, also ``   > `` that is wider than ``> ``.
+        """
+        return _unfence(body, *self.cut()[:2])[1]
+
     def in_literal(self, body: str) -> bool:
         """Return whether the line ``body`` is code: in a literal block or fence.
 
@@ -376,7 +387,8 @@ class Page:
             self.fences.append((fence["fence"], name, code, cut))
             return code
         if self.literal is not None:
-            lead = LEAD.match(body)
+            inner = self.inner(body)
+            lead = LEAD.match(inner)
             assert lead is not None  # it matches any line
             if not body.strip(" \t>") or _indent(lead[0]) > self.literal:
                 return True
@@ -389,10 +401,11 @@ class Page:
         It follows a code directive, or a paragraph that ends in ``::``,
         in reST.
         """
-        lead = OPENER.match(body)
+        inner = self.inner(body)
+        lead = OPENER.match(inner)
         assert lead is not None  # it matches any line
         # After the marker of a list item: ``* .. note::`` is no paragraph.
-        text = body[lead.end() :].rstrip()
+        text = inner[lead.end() :].rstrip()
         paragraph = text.endswith("::") and not EXPLICIT.match(text)
         if self.rst() and (CODE_DIRECTIVE.match(body) or paragraph):
             self.literal = _indent(lead[0])
@@ -515,19 +528,26 @@ class Page:
         return f"{title}{tilde}{reference}{'>' if title else ''}"
 
 
-def _continued(match: re.Match[str], after: list[str]) -> tuple[str, str] | None:
+def _continued(
+    match: re.Match[str], after: list[str], cut: tuple[int, int, bool]
+) -> tuple[str, str] | None:
     """Return the line of ``match`` with its argument from the line ``after`` it.
 
     ``after`` is the next line, or none. docutils reads an argument that
     starts on that line when it is indented below the directive and is no
-    option; a tab goes to the next 8, as there. Returns the joined line and
-    the next line's end, or ``None``.
+    option; a tab goes to the next 8, as there. In an ``eval-rst`` fence
+    both indents are measured past what ``cut`` takes off, and the next
+    line needs the fence's block quotes. Returns the joined line and the
+    next line's end, or ``None``.
     """
-    lead = match["lead"]
+    quotes, indent, _ = cut
+    outer, lead = _unfence(match["lead"], quotes, indent)
     body = after[0].rstrip("\r\n") if after else ""
-    found = CONTINUED.match(body)
+    next_outer, rest = _unfence(body, quotes, indent)
+    found = CONTINUED.match(rest)
     if (
         found is None
+        or next_outer.count(">") != outer.count(">")
         or _indent(found["lead"]) <= _indent(lead)
         or found["lead"].count(">") != lead.count(">")
     ):
@@ -535,14 +555,14 @@ def _continued(match: re.Match[str], after: list[str]) -> tuple[str, str] | None
     return f"{match[0].rstrip()} {found['text']}", after[0][len(body) :]
 
 
-def _domain(match: re.Match[str], after: list[str]) -> str:
+def _domain(match: re.Match[str], after: list[str], cut: tuple[int, int, bool]) -> str:
     """Return the domain that the ``default-domain`` of ``match`` names, lowered.
 
-    In reST it may stand on the line ``after`` it, as any argument. Empty
-    when it names none.
+    In reST it may stand on the line ``after`` it, as any argument, see
+    ``_continued``. Empty when it names none.
     """
     if match["rst"] and not match["domain"]:
-        joined = _continued(match, after)
+        joined = _continued(match, after, cut)
         if joined is not None:
             found = DEFAULT_DOMAIN.match(joined[0])
             assert found is not None  # the line it was, with its argument

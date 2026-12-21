@@ -163,7 +163,9 @@ than one space after its `..` or one before its `::` (`..  note ::`), as
 docutils does; a tab before the `::` goes to the next 8 columns, as there.
 In an `eval-rst` fence of a Markdown page, the columns start where MyST
 starts the fence's body, after its block quotes (`> `), its list item and
-its indent; a line with a tab among those is listed under "Check by hand".
+its indent, and so does each indent, also when one line has blanks before
+its `>` and the next none; a line with a tab among those is listed under
+"Check by hand".
 A name on the line after a directive's `::`, indented below it, is its
 argument, also of `default-domain`, as docutils reads it; a tab there goes
 to the next 8 columns. A code block is an example and stays as it is: the body of `code-block`, `code` and

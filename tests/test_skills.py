@@ -1197,6 +1197,40 @@ def test_rewrite_pages_drops_special_members_only_of_a_matlab_directive(
             "- > ```{eval-rst}\n  > .. autofunction:: target/f.m\n  > ```\n",
             [],
         ),
+        # an indent is measured past the block quotes too, which may be
+        # wider on one line ("   > ") than on the next ("> ")
+        (
+            "> ```{eval-rst}\n   > ..       Default-Domain\t::\n>    py\n>\n"
+            "> .. autoclass:: pathlib.PurePath\n>    :special-members: __str__\n"
+            "> ```\n",
+            None,
+            [],
+        ),
+        (
+            "> ```{eval-rst}\n> .. autofunction::\n   >    target.f\n> ```\n",
+            "> ```{eval-rst}\n> .. autofunction:: target/f.m\n> ```\n",
+            [],
+        ),
+        (
+            "> ```{eval-rst}\n> .. currentmodule:: target.+pkg\n>\n"
+            "   > * .. Code-Block\t:: rst\n>\n>      .. automodule:: target\n>\n"
+            "> See :func:`g`.\n> ```\n",
+            "> ```{eval-rst}\n> .. mat:currentfolder:: target/+pkg/\n>\n"
+            "   > * .. Code-Block\t:: rst\n>\n>      .. automodule:: target\n>\n"
+            "> See :func:`target/+pkg/g.m`.\n> ```\n",
+            [
+                "page.md:6: check by hand (in a code block): "
+                ">      .. automodule:: target"
+            ],
+        ),
+        (
+            "> ```{eval-rst}\n   > Write::\n>\n>    :func:`target.f`\n> ```\n",
+            None,
+            ["page.md:4: check by hand (in a code block): >    :func:`target.f`"],
+        ),
+        # an argument needs the fence's block quotes: a line without them
+        # ends the fence
+        ("> ```{eval-rst}\n> .. autofunction::\n   target.f\n", None, []),
         # a line without the mark ends the block quote: nothing is cut
         (
             "> ```{eval-rst}\n\n.. autofunction:: target.f\n```\n",
