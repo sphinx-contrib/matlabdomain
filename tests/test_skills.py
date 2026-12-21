@@ -372,18 +372,42 @@ def test_a_line_break_in_a_name_or_dir_leaves_the_error_on_one_line(
     assert err.count("\n") == (2 if argv[1] == "a\nb" else 1)
 
 
-def test_an_error_without_a_system_message_gives_the_error_s_text(
-    made_up, capsys, monkeypatch
+@pytest.mark.parametrize(
+    ("patched", "error", "reason"),
+    [
+        pytest.param(
+            "copy2",
+            PermissionError(13, "Permission denied", "C:\\skills\\alpha\\a.txt"),
+            "Permission denied",
+            id="a-file",
+        ),
+        pytest.param(
+            "copytree",
+            shutil.Error([("a\\b", "c\\d", "[WinError 5] x: 'a\\\\b'")] * 2),
+            "2 of its files or folders could not be copied",
+            id="copytree-collects",
+        ),
+        pytest.param(
+            "copytree",
+            OSError("no system message"),
+            "no system message",
+            id="no-message",
+        ),
+    ],
+)
+def test_a_copy_that_fails_gives_the_system_s_message_and_no_path(
+    made_up, capsys, monkeypatch, patched, error, reason
 ):
-    def refuse(source, target, **options):
-        raise shutil.Error([("a", "b", "c")])
+    def refuse(*args, **options):
+        raise error
 
-    monkeypatch.setattr(shutil, "copytree", refuse)
+    monkeypatch.setattr(shutil, patched, refuse)
     assert run(["install", "alpha", "-d", "skills"]) == EXIT_PROBLEMS
-    assert capsys.readouterr().err == (
-        "scmd skills install: error: cannot copy alpha to skills/alpha "
-        "([('a', 'b', 'c')]).\n"
+    err = capsys.readouterr().err
+    assert err == (
+        f"scmd skills install: error: cannot copy alpha to skills/alpha ({reason}).\n"
     )
+    assert "\\" not in err
 
 
 # --- The command line ---------------------------------------------------------

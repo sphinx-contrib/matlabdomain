@@ -87,9 +87,38 @@ def _say(line: str) -> None:
     print(line.encode(encoding, "backslashreplace").decode(encoding))
 
 
+class _CopyFailed(Exception):
+    """The error of copying one file, carried past `shutil.copytree`.
+
+    `shutil.copytree` would collect it in a `shutil.Error` as text, with the
+    file's path in the system's form; this keeps the error itself, and the
+    copy stops at the first file that fails.
+    """
+
+    def __init__(self, error: OSError) -> None:
+        super().__init__(error)
+        self.error = error
+
+
+def _copy_file(source: str, target: str) -> object:
+    """Copy one file as `shutil.copytree` does; raise `_CopyFailed` on error."""
+    try:
+        return shutil.copy2(source, target)
+    except OSError as error:
+        raise _CopyFailed(error) from error
+
+
 def _reason(error: OSError) -> str:
-    """Return the system's message of an error."""
-    return error.strerror or str(error)
+    """Return the system's message of an error, without a path.
+
+    A `shutil.Error` of `shutil.copytree` holds what failed of its folders as
+    text with their paths: it is counted.
+    """
+    if error.strerror:
+        return error.strerror
+    if isinstance(error, shutil.Error) and isinstance(error.args[0], list):
+        return f"{len(error.args[0])} of its files or folders could not be copied"
+    return str(error)
 
 
 def _one_line(text: str) -> str:
@@ -226,13 +255,15 @@ def _install(
                     folder / name,
                     target,
                     ignore=shutil.ignore_patterns("__pycache__"),
+                    copy_function=_copy_file,
                 )
-            except OSError as error:
+            except (OSError, _CopyFailed) as error:
+                reason = _reason(
+                    error.error if isinstance(error, _CopyFailed) else error
+                )
                 return fail(
                     prog,
-                    _one_line(
-                        f"cannot copy {name} to {shown}/{name} ({_reason(error)})."
-                    ),
+                    _one_line(f"cannot copy {name} to {shown}/{name} ({reason})."),
                     EXIT_PROBLEMS,
                 )
             _say(f"Installed {name} in {shown}/{name}.")
