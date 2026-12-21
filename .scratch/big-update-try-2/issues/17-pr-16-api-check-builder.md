@@ -45,3 +45,7 @@ Status: ready-for-agent
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+## Comments
+
+- 2026-12-21: work is on the branch `1.0-pr-16-api-check-builder`, stacked on `1.0-pr-15-api-check-rules` (PR 15, #398, in the first round of its agent review). [lessons.md](../loop/lessons.md) gets the lessons of the first round of PR 14 (#397), since PR 15 had no finding yet.

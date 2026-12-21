@@ -99,3 +99,16 @@ PR 11 started before this round; its lessons come here.
 - A sentence that says what a build does once a setting is set is tried as the only change between two builds into the same folders: a setting with the rebuild `""` reads no page again.
 - Code that takes log records away from Sphinx is tried beside Sphinx's own handler on the same record: `exc_info`, `stack_info`, a `subtype` without a `type`.
 - A PR that registers a setting names it under "New settings" of `CHANGES.rst`, with the same qualifications as the configuration reference.
+
+## From PR 14 (#397), first round
+
+PR 15 (#398) had no finding when PR 16 started; these come from the two passes of the first round of PR 14, whose answers were still open.
+
+- A command that prints paths of the project is tested with its output piped in an encoding without them (code page 1252 on Windows) and a folder outside ASCII (`api-資料`): what it writes is never followed by a traceback.
+- Text a user supplies and the package renders (a Jinja template) refuses what it cannot fill: `{{ absent }}` is an error with file and line, never an empty page written over a good one.
+- A summary that advises an option (`-f overwrites`) counts apart what the option cannot change (a page behind a link); a test runs with the option and finds no such advice.
+- A promise of "one line" is tested with an error whose message holds a line break.
+- A dry run that promises the result of a real run is compared with it, paths and not only counts, in each case that changes a path (a rename that changes only case).
+- A name read from `argv[0]` tests the base name, never a part of the whole path; a test puts the other name in a folder above.
+- A promise about what output holds (no colour) is tested with each setting that changes it (`PYTHON_COLORS=1` on Python 3.14, `FORCE_COLOR`), not only `NO_COLOR`.
+- The key points of the frozen questions are read against each branch of the code they describe (the project's template, the package's, no file), and a list of all a module prints against every place that prints.
