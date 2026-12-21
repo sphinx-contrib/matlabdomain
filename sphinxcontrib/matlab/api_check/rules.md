@@ -126,7 +126,7 @@ def settings(config: object) -> Settings: ...
 - The entry `BUILTIN_LABELS`, in any case, adds the built-in ones.
 - `[]` gives no label, so no heading starts the section.
 
-The heading a finding suggests is, with the built-in labels in effect, `Inputs:`, `Outputs:`, `Name-Value Arguments:` or `Example:`. Otherwise it is the first configured label other than `BUILTIN_LABELS`, as written with one space between its words, and a colon. It is `None` for a section without labels.
+The heading a finding suggests is `Inputs:`, `Outputs:`, `Name-Value Arguments:` or `Example:` when the built-in labels are in effect: the section is not named, or its list has `BUILTIN_LABELS`. Otherwise it is the first configured label other than `BUILTIN_LABELS`, as written with one space between its words, and a colon. It is `None` for a section without labels.
 
 For example, `{"inputs": ["Eingaben"]}` accepts `Eingaben:` and no longer `Inputs:`, and suggests `Eingaben:`. `{"inputs": ["<built-in>", "Eingaben"]}` accepts both and suggests `Inputs:`. `{"inputs": []}` accepts no label and suggests none. A `.. rubric:: Example` line still passes the example rules then.
 
