@@ -39,3 +39,5 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-21: work is on the branch `1.0-pr-17-quickstart-detect`, stacked on `1.0-pr-16-api-check-builder` (PR 16, #399, in the first round of its agent review). [lessons.md](../loop/lessons.md) gets the lessons of PR 15 (#398) and of the user pass of the first round of PR 16.
+- Moved out of `quickstart/detect.md` by its rewrite for readers, verbatim (history of `big-update`):
+  - (of `inventory`) "On `big-update` the unreadable count was the files of an "unknown" type, and a file of another file type was never one; the namespaces were worked out from the paths of the named files, where `index.namespaces` now says what a namespace is."
