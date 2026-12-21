@@ -41,9 +41,10 @@ and so does:
 Two rules that no tool checks:
 
 - No ``from __future__ import annotations``.
-- A suppression (``noqa``, ``type: ignore``, ``pragma: no cover``) is one
-  line, names the rule and gives the reason, as in
-  ``# noqa: ARG002 - argparse's signature``.
+- A new suppression (``noqa``, ``type: ignore``, ``pragma: no cover``) is
+  one line, names the rule and gives the reason, as in
+  ``# noqa: ARG002 - argparse's signature``. Some older ones give no reason;
+  give one when you change the line.
 
 
 Testing
@@ -94,7 +95,8 @@ and Windows on x86-64 and on macOS on arm64. Case-insensitive file systems are
 supported best effort.
 
 The pull request workflow runs the pre-commit hooks and the test jobs of
-``.github/workflows/tests.yml``, one tox environment each:
+``.github/workflows/tests.yml``, one tox environment each (CI spells
+them ``3.11-sphinxlatest``, which tox reads as ``py311-sphinxlatest``):
 
 - every supported Python on Linux, Windows and macOS, with the newest Sphinx
   (``py311-sphinxlatest`` to ``py315-sphinxlatest``);
@@ -122,7 +124,7 @@ Coverage comes from end-to-end tests first, then from unit tests.
   in the test. It covers what no end-to-end test reaches.
 - Nothing is faked that a test can make for real. A test patches only what it
   cannot make: a permission error, another system, a missing tool.
-- ``# pragma: no cover`` only with a reason. Code that no test can reach is
+- A new ``# pragma: no cover`` only with a reason. Code that no test can reach is
   deleted.
 - A fix's test goes into an existing table (a ``parametrize`` list) or
   scenario first. A new test is written only when none fits.
