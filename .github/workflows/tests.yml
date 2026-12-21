@@ -24,31 +24,38 @@ env:
 jobs:
 
   test:
-    name: ${{ matrix.os }}, Python ${{ matrix.python-version }}, Sphinx ${{ matrix.sphinx-version }}
+    name: ${{ matrix.os }}, Python ${{ matrix.python-version }}, Sphinx ${{ matrix.sphinx-version }}${{ matrix.folder }}
     timeout-minutes: 15
     runs-on: ${{ matrix.os }}
     # Sphinx master may break at any time, and so may a Python prerelease;
     # neither may block.
     continue-on-error: ${{ matrix.experimental == true }}
     env:
-      COVERAGE_FILE: .coverage.${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}
+      COVERAGE_FILE: .coverage.${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}${{ matrix.folder }}
       TOX_ENV: ${{ matrix.python-version }}-sphinx${{ matrix.sphinx-version }}
     strategy:
       fail-fast: false
       matrix:
-        # Every supported Python on Linux and Windows, with the newest Sphinx.
-        os: [windows-latest, ubuntu-latest]
+        # Every supported Python on every system, with the newest Sphinx.
+        # For now the checks of a PR leave macOS out: its runners are scarce
+        # and held PRs up for hours. The "casefold" row stands in for it, and
+        # the monthly run and a run of this workflow by hand still test
+        # macOS. In a called workflow, github.workflow is the caller's name.
+        os: ${{ fromJSON(github.workflow == 'Tests' && '["windows-latest", "macos-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         sphinx-version: ["latest"]
         include:
-        -   description: one macOS job, newest Python and Sphinx
-            # macOS runners are scarce, and five macOS jobs held up each PR.
-            # Its coverage still counts: lines that run on macOS only (a
-            # file system that folds case or keeps one form of a name) run
-            # on every Python.
-            os: macos-latest
+        -   description: macOS's file system on Linux
+            # Every macOS-only line of the package and its tests depends on
+            # the file system, which the code probes: names that differ only
+            # in case or in Unicode form are one, and a name that is not
+            # valid UTF-8 is refused. A casefold ext4 folder with strict
+            # encoding does the same, and the temporary files of the tests
+            # go there.
+            os: ubuntu-latest
             python-version: "3.15"
             sphinx-version: latest
+            folder: -casefold
         -   description: oldest supported dependencies on oldest supported python
             # uv's lowest-direct resolution (tox.env_run_base in pyproject.toml)
             os: ubuntu-latest
@@ -77,6 +84,21 @@ jobs:
         python-version: ${{ matrix.python-version }}
         allow-prereleases: ${{ matrix.experimental == true }}
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+    - name: Make the casefold folder and point TMPDIR at it
+      if: matrix.folder == '-casefold'
+      run: |
+        image="$RUNNER_TEMP/casefold.img"
+        truncate -s 4G "$image"
+        mkfs.ext4 -q -O casefold -E encoding=utf8,encoding_flags=strict "$image"
+        sudo mkdir /mnt/casefold
+        sudo mount -o loop "$image" /mnt/casefold
+        sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/casefold/tmp
+        chattr +F /mnt/casefold/tmp
+        # The folder behaves as macOS's does, or the job stops here.
+        cd /mnt/casefold/tmp
+        touch Probe && test -e probe && rm probe
+        if touch "$(printf 'bad\xff')"; then exit 1; fi
+        echo "TMPDIR=/mnt/casefold/tmp" >> "$GITHUB_ENV"
     - name: Install tox
       run: uv tool install 'tox>=4.60' --with=tox-uv
     - name: Run with tox
@@ -88,14 +110,14 @@ jobs:
       if: success() || failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: ${{ matrix.os }}_${{ matrix.python-version }}_${{ matrix.sphinx-version }}_htmlcov
+        name: ${{ matrix.os }}_${{ matrix.python-version }}_${{ matrix.sphinx-version }}${{ matrix.folder }}_htmlcov
         path: htmlcov
     - name: Upload coverage data
       # A row that may fail does not feed the combined report.
       if: (success() || failure()) && matrix.experimental != true
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: coverage-data-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}
+        name: coverage-data-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}${{ matrix.folder }}
         path: .coverage.*
         include-hidden-files: true
         if-no-files-found: ignore
