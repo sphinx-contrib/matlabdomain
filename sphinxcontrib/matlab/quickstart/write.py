@@ -281,8 +281,8 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     path : Path
         The file; one that does not exist holds no line.
     lines : Sequence of str
-        The lines to look for; spaces at the end of a line of the file do not
-        count.
+        The lines to look for. White space at the ends of a line of the file
+        does not count; in ``.gitignore`` only spaces at its end.
 
     Returns
     -------
@@ -299,9 +299,13 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     except FileNotFoundError:
         data = b""
     text = data.decode("utf-8-sig", errors="surrogateescape")
-    # Git drops spaces at the end of a line, but a space before a pattern of
-    # .gitignore is part of it.
-    have = {line.rstrip(" ") for line in text.splitlines()}
+    # Git drops white space at both ends of a line of .gitattributes, and
+    # spaces at the end of one of .gitignore, where a space before a pattern
+    # is part of it.
+    if path.name == ".gitignore":
+        have = {line.rstrip(" ") for line in text.splitlines()}
+    else:
+        have = {line.strip() for line in text.splitlines()}
     return tuple(line for line in lines if line not in have)
 
 

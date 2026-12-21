@@ -634,23 +634,58 @@ def test_write_files_passes_an_oserror_through(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("before", "lines", "missing", "after"),
+    ("name", "before", "lines", "missing", "after"),
     [
-        pytest.param(None, ["a", "b"], ("a", "b"), b"a\nb\n", id="no-file"),
-        pytest.param(b"", ["a"], ("a",), b"a\n", id="empty"),
-        pytest.param(b"x\n", ["a"], ("a",), b"x\na\n", id="lf"),
-        pytest.param(b"x\r\ny\r\n", ["a"], ("a",), b"x\r\ny\r\na\r\n", id="crlf"),
-        pytest.param(b"x", ["a"], ("a",), b"x\na\n", id="no-last-line-end"),
-        pytest.param(b"x\r\ny", ["a"], ("a",), b"x\r\ny\r\na\r\n", id="crlf-no-end"),
-        pytest.param(b"a  \n", ["a", "b"], ("b",), b"a  \nb\n", id="spaces-at-the-end"),
-        pytest.param(b" a\n", ["a"], ("a",), b" a\na\n", id="a-space-before"),
-        pytest.param(b"a/b\n", ["a"], ("a",), b"a/b\na\n", id="only-whole-lines"),
-        pytest.param(b"\xff\nb\n", ["b", "c"], ("c",), b"\xff\nb\nc\n", id="not-utf-8"),
-        pytest.param(b"\xef\xbb\xbfa\n", ["a"], (), b"\xef\xbb\xbfa\n", id="bom"),
+        pytest.param(
+            ".gitignore", None, ["a", "b"], ("a", "b"), b"a\nb\n", id="no-file"
+        ),
+        pytest.param(".gitignore", b"", ["a"], ("a",), b"a\n", id="empty"),
+        pytest.param(".gitignore", b"x\n", ["a"], ("a",), b"x\na\n", id="lf"),
+        pytest.param(
+            ".gitignore", b"x\r\ny\r\n", ["a"], ("a",), b"x\r\ny\r\na\r\n", id="crlf"
+        ),
+        pytest.param(
+            ".gitignore", b"x", ["a"], ("a",), b"x\na\n", id="no-last-line-end"
+        ),
+        pytest.param(
+            ".gitignore", b"x\r\ny", ["a"], ("a",), b"x\r\ny\r\na\r\n", id="crlf-no-end"
+        ),
+        pytest.param(
+            ".gitignore",
+            b"a  \n",
+            ["a", "b"],
+            ("b",),
+            b"a  \nb\n",
+            id="spaces-at-the-end",
+        ),
+        pytest.param(
+            ".gitignore", b" a\n", ["a"], ("a",), b" a\na\n", id="a-space-before"
+        ),
+        pytest.param(
+            ".gitignore", b"a/b\n", ["a"], ("a",), b"a/b\na\n", id="only-whole-lines"
+        ),
+        pytest.param(
+            ".gitignore",
+            b"\xff\nb\n",
+            ["b", "c"],
+            ("c",),
+            b"\xff\nb\nc\n",
+            id="not-utf-8",
+        ),
+        pytest.param(
+            ".gitignore", b"\xef\xbb\xbfa\n", ["a"], (), b"\xef\xbb\xbfa\n", id="bom"
+        ),
+        # Git drops white space at both ends of a line of .gitattributes.
+        pytest.param(
+            ".gitattributes", b" a\n", ["a"], (), b" a\n", id="attributes-space-before"
+        ),
+        pytest.param(
+            ".gitattributes", b"\ta\t\n", ["a"], (), b"\ta\t\n", id="attributes-tabs"
+        ),
     ],
 )
-def test_missing_and_appended_lines(tmp_path, before, lines, missing, after):
-    path = tmp_path / ".gitignore"
+def test_missing_and_appended_lines(tmp_path, name, before, lines, missing, after):
+    path = tmp_path / name
     if before is not None:
         path.write_bytes(before)
     assert missing_lines(path, lines) == missing

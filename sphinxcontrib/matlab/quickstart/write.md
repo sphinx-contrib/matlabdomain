@@ -142,7 +142,7 @@ def append_lines(path: Path, lines: Sequence[str]) -> None: ...
 ```
 
 - `OUTSIDE_FILES`: the three files of the project root that a run may change: `pyproject.toml` through `uv add`, the other two through `append_lines`.
-- `missing_lines`: those of `lines` that `path` does not hold yet as a whole line, spaces at its end and a byte-order mark at the start of the file not counted; all of them for a file that does not exist. Spaces before the text count: git reads ` docs/_build/` in `.gitignore` as another pattern, which ignores nothing of `docs/_build/`.
+- `missing_lines`: those of `lines` that `path` does not hold yet as a whole line, as git reads the file: white space at both ends of a line not counted, but in `.gitignore` only spaces at its end, since git reads ` docs/_build/` there as another pattern, which ignores nothing of `docs/_build/`. A byte-order mark at the start of the file does not count. All of them for a file that does not exist.
 - `append_lines`: adds the lines to the end of `path`, each with the file's line end: CRLF when the file has one, else LF. A last line without a line end gets one first. A file that does not exist is made. Nothing else in the file changes.
 
 ### The docs dependencies
