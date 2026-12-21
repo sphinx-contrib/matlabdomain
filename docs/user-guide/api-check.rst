@@ -201,7 +201,7 @@ target is lost. Give the option in ``SPHINXOPTS``:
    :caption: make.bat, from cmd.exe
 
    > set SPHINXOPTS=-D "matlab_api_check_files=\"x,y.m\",utils/"
-   > make.bat matlab-api-check
+   > .\make.bat matlab-api-check
 
 Another wrapper passes arguments in its own way. A list in ``conf.py``, or the
 file of :confval:`matlab_api_check_files_from`, works the same everywhere.

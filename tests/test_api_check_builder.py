@@ -561,11 +561,13 @@ def selection_of(docs: Path) -> dict[str, Any]:
 
 
 def shell_env() -> dict[str, str]:
-    """Return an environment whose shell finds this Python's ``sphinx-build``.
+    r"""Return an environment whose shell finds this Python's ``sphinx-build``.
 
     Without the variables of coverage: pytest-cov 5 would measure the build in
     its working folder, without the branch setting, and that data file cannot
-    be combined with the suite's.
+    be combined with the suite's. With ``NoDefaultCurrentDirectoryInExePath``,
+    as some Windows systems set it: ``cmd.exe`` then runs a batch file of the
+    working folder only by a path, such as ``.\make.bat``.
     """
     scripts = str(Path(sys.executable).parent)
     env = {
@@ -573,7 +575,8 @@ def shell_env() -> dict[str, str]:
         for name, value in os.environ.items()
         if not name.startswith(("COV_CORE", "COVERAGE"))
     }
-    return {**env, "PATH": scripts + os.pathsep + os.environ.get("PATH", "")}
+    path = scripts + os.pathsep + os.environ.get("PATH", "")
+    return {**env, "PATH": path, "NoDefaultCurrentDirectoryInExePath": "1"}
 
 
 def powershell(program: str, script: str) -> list[str]:
@@ -635,7 +638,7 @@ def test_the_cmd_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
     docs = comma_project(tmp_path)
     (command,) = guide_commands("cmd.exe")
     (tmp_path / "run.bat").write_text(f"@{command}\n", encoding="ascii")
-    run_shell(["cmd", "/d", "/c", "run.bat"], tmp_path)
+    run_shell(["cmd", "/d", "/c", ".\\run.bat"], tmp_path)
     assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
 
 
@@ -650,5 +653,5 @@ def test_the_make_bat_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
     (docs / "run.bat").write_text(
         "".join(f"@{line}\n" for line in lines), encoding="ascii"
     )
-    run_shell(["cmd", "/d", "/c", "run.bat"], docs)
+    run_shell(["cmd", "/d", "/c", ".\\run.bat"], docs)
     assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
