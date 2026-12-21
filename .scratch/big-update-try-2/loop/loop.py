@@ -180,6 +180,17 @@ class Pull:
         rounds = [(rnd, commit) for (_, rnd), commit in self.passes().items()]
         return max(rounds + self.checks(), default=(0, ""))
 
+    def last_pass(self) -> str:
+        """Return the pass of the last round: "user" or "contract" in round 1,
+        whichever ran last, and "follow-up" after it; "" before any round.
+        """
+        rnd = self.last_round()[0]
+        if rnd > 1:
+            return "follow-up"
+        done = self.passes()
+        kinds = [kind for kind in ("contract", "user") if (f"{kind} pass", 1) in done]
+        return kinds[0] if kinds else ""
+
 
 def parse_pull(data: dict[str, Any]) -> Pull:
     """Build a Pull from the pullRequest object of PULL_QUERY."""
@@ -397,10 +408,10 @@ def pull_step(pull: Pull, behind: int, base_merged: bool, now: dt.datetime) -> d
     label = pull.label
     if label == FINDINGS:
         threads = [thread.url for thread in pull.open("author")]
-        rnd = pull.last_round()[0]
+        rnd = {"round": pull.last_round()[0], "pass": pull.last_pass()}
         if threads:
-            return entry | {"do": "answer", "round": rnd, "threads": threads}
-        return entry | {"do": "request", "round": rnd}
+            return entry | {"do": "answer"} | rnd | {"threads": threads}
+        return entry | {"do": "request"} | rnd
     if label == CLEAN:
         return entry | {"do": "close", "round": pull.last_round()[0]}
     if label in STALE_HOURS:
@@ -453,10 +464,12 @@ def start_step(
 
 
 def claim_key(step: dict[str, Any]) -> str:
-    """Name a step, so that a second session does not take it too."""
+    """Name a step, so that a second session does not take it too. Round 1
+    has two passes, so a claim on answering one names its pass.
+    """
     return ":".join(
         str(step[part])
-        for part in ("do", "pr", "ticket", "round", "head")
+        for part in ("do", "pr", "ticket", "round", "pass", "head")
         if part in step
     )
 
