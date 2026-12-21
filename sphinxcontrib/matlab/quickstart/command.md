@@ -102,7 +102,7 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 | no uv project, `make` is `uv`                            | `Install the docs dependencies:`, then `uv init --bare` when there is no `pyproject.toml`, then the commands   |
 | no uv project, `make` is `plain`                         | `Install the docs dependencies:` and `write.install_lines`                                                     |
 
-A command is printed as `write.shell` gives it, and every line below a header is indented by two spaces. `uv add` runs only in a git work tree because step 4 has then shown that `git restore` undoes exactly what the run changes.
+A command is printed as `write.shell` gives it, and every line below a header is indented by two spaces. When `write.printable(Facts.install)` is false, the command that installs the package from its folder is not printed, in any case of the table: its place has one line, ``Not printed: the command that installs matlabdomain from <folder>, since a shell may change its $, %, `, " or !. Install it from that folder yourself.``, with the folder in `/`. In the first case of the table that command still runs, without a shell, and its line is `Running the command that installs matlabdomain from <folder>`. It is a line of the output, not a warning: there is no `conf.py` yet to suppress one, and the exit code does not change. `uv add` runs only in a git work tree because step 4 has then shown that `git restore` undoes exactly what the run changes.
 
 ### What a run prints
 

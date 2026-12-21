@@ -56,6 +56,7 @@ from sphinxcontrib.matlab.quickstart.write import (
     install_lines,
     missing_lines,
     pip_lines,
+    printable,
     render,
     requirements,
     run_uv,
@@ -696,6 +697,40 @@ def test_the_uv_commands():
         ("uv", "add", "--frozen", "--group", "docs", "furo"),
         ("uv", "add", "--frozen", "--group", "docs", "--editable", "/src/matlabdomain"),
     )
+
+
+@pytest.mark.parametrize(
+    ("folder", "printed"),
+    [
+        pytest.param(str(Path("/src/matlabdomain")), True, id="the-system-s-form"),
+        pytest.param("/src/a b/(x)&y", True, id="quoted"),
+        *(
+            pytest.param(f"/src/a{char}b", False, id=f"refused-{name}")
+            for char, name in (
+                ("$", "dollar"),
+                ("%", "percent"),
+                ("`", "backtick"),
+                ('"', "quote"),
+                ("!", "bang"),
+            )
+        ),
+    ],
+)
+def test_an_editable_folder_that_a_shell_would_change(folder, printed):
+    install = Install("editable", folder)
+    reqs = requirements("furo", False, install)
+    posix = Path(folder).as_posix()
+    assert printable(install) is printed
+    assert len(pip_lines(reqs, install)) == (2 if printed else 1)
+    assert uv_commands(reqs, install)[1][-1] == posix
+    if printed:
+        assert pip_lines(reqs, install)[1] == shell(["pip", "install", "-e", posix])
+
+
+def test_only_an_editable_install_is_refused():
+    url = Install("url", "sphinxcontrib-matlabdomain @ file:///C:/my%20code/$x")
+    assert printable(url)
+    assert printable(VERSION)
 
 
 # --- Running programs: made-up programs ----------------------------------------

@@ -149,10 +149,12 @@ def append_lines(path: Path, lines: Sequence[str]) -> None: ...
 
 ```python
 BUILTIN_THEMES: frozenset[str]
+SHELL_CHANGES = frozenset('$%`"!')
 THEME_OPTIONS: Mapping[str, Mapping[str, object]]
 
 
 def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...]: ...
+def printable(install: Install) -> bool: ...
 def shell(command: Sequence[str]) -> str: ...
 def pip_lines(requirements: Sequence[str], install: Install) -> tuple[str, ...]: ...
 def install_lines(
@@ -164,10 +166,12 @@ def uv_commands(
 ```
 
 - `requirements`: the docs dependencies as PEP 508 texts, in this order: `sphinx>=8.0`; `install.requirement`, unless the install is editable; `myst-parser>=4,<6` with `markdown`; the theme with `-` for `_`, unless it is one of `BUILTIN_THEMES`, the themes that come with Sphinx; `sphinx-autobuild`.
-- `shell`: a command as a line to type: its parts joined with spaces, a part in double quotes when it holds a space or one of `<>;@&|()^%$'`, which a shell of POSIX or `cmd.exe` reads otherwise. Double quotes do not stop a POSIX shell from putting a variable in place of `$NAME`, nor `cmd.exe` in place of `%NAME%`, and no quoting stops both: a part that holds such a name is printed in double quotes all the same. Such a part comes from the package's own install, which the report shows as it is.
-- `pip_lines`: `pip install <requirements>`, and for an editable install a second line, `pip install -e <folder>`.
+- `shell`: a command as a line to type: its parts joined with spaces, a part in double quotes when it holds a space or one of `<>;@&|()^%$'`, which a shell of POSIX or `cmd.exe` reads otherwise.
+- `SHELL_CHANGES`: what a POSIX shell or `cmd.exe` may change inside double quotes: `$` and `%` (a variable such as `$NAME` or `%NAME%`), `` ` `` (a command, in a POSIX shell), `"` (the end of the quotes) and `!` (bash's history, `cmd.exe`'s delayed variables). No quoting keeps all of them from both shells.
+- `printable`: whether the commands that install the package may be printed for a person to type. False for an editable install from a folder that holds one of `SHELL_CHANGES`, so that no printed line installs another folder; true for every other install. A `file:` address keeps its `%20`, which names no variable.
+- `pip_lines`: `pip install <requirements>`, and for an editable install that is `printable` a second line, `pip install -e <folder>`, the folder with `/`.
 - `install_lines`: how to install without uv. Without a `pyproject.toml`, the lines of `pip_lines`. With one: `Add to pyproject.toml (pip install --group docs needs pip 25.1 or later):`, a `[dependency-groups]` table with the group `docs`, `or install them directly:` and the lines of `pip_lines`, the table and those lines indented by two spaces.
-- `uv_commands`: `uv add --frozen --group docs <requirements>`, and for an editable install a second command, `uv add --frozen --group docs --editable <folder>`.
+- `uv_commands`: `uv add --frozen --group docs <requirements>`, and for an editable install a second command, `uv add --frozen --group docs --editable <folder>`, the folder with `/`; also when it is not `printable`, since `run_uv` runs it without a shell. `quickstart.command` does not print it then.
 
 ### Running programs
 

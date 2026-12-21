@@ -15,7 +15,7 @@ import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 from types import MappingProxyType
 
 from sphinx.util.template import ReSTRenderer
@@ -364,6 +364,8 @@ THEME_OPTIONS: Mapping[str, Mapping[str, object]] = MappingProxyType(
 
 _EDITABLE = "editable"
 _SPECIAL = frozenset(" <>;@&|()^%$'")
+SHELL_CHANGES = frozenset('$%`"!')
+"""What a POSIX shell or ``cmd.exe`` may change inside double quotes."""
 
 
 def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...]:
@@ -414,6 +416,28 @@ def shell(command: Sequence[str]) -> str:
     return " ".join(f'"{part}"' if _SPECIAL & set(part) else part for part in command)
 
 
+def printable(install: Install) -> bool:
+    """Return whether the commands that install the package can be printed.
+
+    Parameters
+    ----------
+    install : Install
+        How the running package is installed.
+
+    Returns
+    -------
+    bool
+        False for an editable install from a folder that holds one of
+        `SHELL_CHANGES`, which no quoting keeps from both shells.
+    """
+    return install.form != _EDITABLE or not SHELL_CHANGES & set(install.requirement)
+
+
+def _folder(install: Install) -> str:
+    """Return the folder of an editable install with ``/``."""
+    return PurePath(install.requirement).as_posix()
+
+
 def pip_lines(requirements: Sequence[str], install: Install) -> tuple[str, ...]:
     """Return the ``pip install`` lines of the docs dependencies.
 
@@ -427,11 +451,12 @@ def pip_lines(requirements: Sequence[str], install: Install) -> tuple[str, ...]:
     Returns
     -------
     tuple of str
-        One line, and a second, ``pip install -e``, for an editable install.
+        One line, and a second, ``pip install -e`` and the folder with ``/``,
+        for an editable install that is `printable`.
     """
     lines = [shell(["pip", "install", *requirements])]
-    if install.form == _EDITABLE:
-        lines.append(shell(["pip", "install", "-e", install.requirement]))
+    if install.form == _EDITABLE and printable(install):
+        lines.append(shell(["pip", "install", "-e", _folder(install)]))
     return tuple(lines)
 
 
@@ -484,12 +509,13 @@ def uv_commands(
     Returns
     -------
     tuple of tuple of str
-        One command, and a second, ``--editable``, for an editable install.
+        One command, and a second, ``--editable`` and the folder with ``/``,
+        for an editable install, also one that is not `printable`.
     """
     base = ("uv", "add", "--frozen", "--group", "docs")
     commands = [(*base, *requirements)]
     if install.form == _EDITABLE:
-        commands.append((*base, "--editable", install.requirement))
+        commands.append((*base, "--editable", _folder(install)))
     return tuple(commands)
 
 
