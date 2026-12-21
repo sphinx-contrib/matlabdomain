@@ -182,7 +182,7 @@ On stdout, unless `--quiet`. `<output>` is the absolute output folder. Every pat
 
 - `<mode>` is `Check: ` with `--check`, else `Dry run: ` with `--dry-run`, else empty.
 - `<pages>`, `<files>` and `<warnings>` are `command.counted(n, "page")` of `Result.pages`, `counted(n, "file")` of the records in `index.files`, and `counted(n, "warning")` of the warnings counted in steps 1 and 6. A file that cannot be read is indexed.
-- `<kept>` is `, <k> kept (-f overwrites)` (also for a page behind a link, which `-f` does not write) and `<renamed>` is `, <r> renamed`; each is left out when its number is 0.
+- `<kept>` is `, <k> kept (-f overwrites)` for the pages of `Result.kept` that have no marker line, then `, <l> kept (a link)` for those behind a link, which `-f` does not write; `<renamed>` is `, <r> renamed`; each is left out when its number is 0.
 - `<seconds>` is the time of step 6, with two decimals.
 
 On stderr: the warnings, as `command.count_warnings` prints them; an error line; and, with `--check` when `Result.changed`, `<prog>: the pages in <output> are out of date.`, also with `--quiet`.

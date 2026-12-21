@@ -716,7 +716,8 @@ def test_a_link_below_the_output_folder_is_not_followed_out_of_it(
         "the output folder; it is kept, since a run writes only below the output "
         "folder. [mat.apidoc]\n"
     ) in err
-    assert " kept (-f overwrites)" in out
+    assert f", {2 if what == 'folder' else 1} kept (a link)" in out
+    assert "(-f overwrites)" not in out
     assert [p.name for p in outside.iterdir()] == ["index.rst"]
     assert (outside / "index.rst").read_text(encoding="utf-8") == kept
 

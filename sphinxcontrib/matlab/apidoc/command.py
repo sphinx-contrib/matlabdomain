@@ -470,9 +470,17 @@ def _print_changes(result: Result, output_dir: Path, dry_run: bool) -> None:
 
 
 def _summary(
-    args: argparse.Namespace, result: Result, files: int, warnings: int, seconds: float
+    args: argparse.Namespace,
+    result: Result,
+    output_dir: Path,
+    files: int,
+    warnings: int,
+    seconds: float,
 ) -> str:
-    kept = f", {len(result.kept)} kept (-f overwrites)" if result.kept else ""
+    linked = sum(_behind_link(output_dir, file) for file in result.kept)
+    unmarked = len(result.kept) - linked
+    kept = f", {unmarked} kept (-f overwrites)" if unmarked else ""
+    kept += f", {linked} kept (a link)" if linked else ""
     renamed = f", {len(result.renamed)} renamed" if result.renamed else ""
     mode = "Check: " if args.check else "Dry run: " if args.dry_run else ""
     return (
@@ -559,7 +567,7 @@ def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") 
     if not args.quiet:
         _print_changes(result, output_dir, dry_run)
         count = early.count + counter.count
-        _say(_summary(args, result, len(index.files), count, elapsed))
+        _say(_summary(args, result, output_dir, len(index.files), count, elapsed))
     if args.check and result.changed:
         message = f"{prog}: the pages in {output_dir.as_posix()} are out of date."
         print(message, file=sys.stderr)
