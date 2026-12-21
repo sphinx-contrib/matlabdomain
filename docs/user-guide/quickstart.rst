@@ -212,7 +212,10 @@ Build and look at the result
    ``uv run``; nothing needs to be activated. Otherwise run the ``pip install`` line the run printed, in
    a Python environment (3.11 or newer) that you activate before ``make``.
 
-#. Build in the docs folder. On Windows, ``make`` runs ``make.bat``.
+#. Build in the docs folder. On Windows, write ``.\make.bat`` in place of
+   ``make``, here and in the commands below: PowerShell does not run a file
+   of the current folder by its bare name, and ``.\make.bat`` works in
+   ``cmd.exe`` as well.
 
    .. code-block:: console
 
@@ -238,8 +241,10 @@ The report ends with these steps, after installing the dependencies.
 
       $ make clean html SPHINXOPTS="-n"
 
-   On Windows ``make.bat`` runs only its first target: ``set SPHINXOPTS=-n``,
-   then ``make clean`` and ``make html``.
+   On Windows ``make.bat`` runs only its first target. In ``cmd.exe``:
+   ``set SPHINXOPTS=-n``, then ``.\make.bat clean`` and
+   ``.\make.bat html``. In PowerShell, ``$env:SPHINXOPTS = "-n"`` takes
+   the place of ``set``.
 #. Fix or explain each warning; :doc:`../reference/warnings` lists the usual
    fixes. Then the strict build, which makes each warning an error, is the
    build for CI:
@@ -248,8 +253,9 @@ The report ends with these steps, after installing the dependencies.
 
       $ make clean html SPHINXOPTS="-n -W"
 
-   On Windows: ``set SPHINXOPTS=-n -W``, then ``make clean`` and
-   ``make html``.
+   On Windows, in ``cmd.exe``: ``set SPHINXOPTS=-n -W``, then
+   ``.\make.bat clean`` and ``.\make.bat html``. In PowerShell:
+   ``$env:SPHINXOPTS = "-n -W"``.
 #. With committed API pages, commit them. In CI, ``make apidoc-check``
    fails when they are out of date.
 #. Run ``make matlab-api-check``, the help-text audit
