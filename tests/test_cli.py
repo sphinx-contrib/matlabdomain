@@ -130,6 +130,8 @@ def test_the_help_lists_the_commands(given, capsys, monkeypatch):
         ("/home/x/bin/scmd", "scmd"),
         ("/home/x/bin/sphinxcontrib-matlabdomain", "sphinxcontrib-matlabdomain"),
         ("C:\\x\\sphinxcontrib-matlabdomain.exe", "sphinxcontrib-matlabdomain"),
+        ("C:\\sphinxcontrib-matlabdomain\\Scripts\\scmd.exe", "scmd"),
+        ("/home/x/sphinxcontrib-matlabdomain/.venv/bin/scmd", "scmd"),
     ],
 )
 def test_the_name_is_scmd_unless_it_was_started_as_the_long_name(
