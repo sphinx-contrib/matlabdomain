@@ -73,7 +73,7 @@ def project(
     return source
 
 
-def run(
+def run(  # noqa: PLR0913 - the parts of one build
     source: Path,
     out: Path,
     conf: Mapping[str, object] | None = None,
@@ -82,11 +82,13 @@ def run(
     parallel: int = 0,
     fresh: bool = False,
     stop: bool = False,
+    doctrees: Path | None = None,
 ) -> tuple[Sphinx, str, str]:
     """Build ``source`` into ``out``; return the application, status and warnings.
 
     With ``stop`` the build stops at its first warning: ``-W`` without
     ``--keep-going`` on Sphinx 8.0, ``--exception-on-warning`` from 8.1 on.
+    The doctrees are in ``doctrees``, else beside ``out``.
     """
     status, warning = io.StringIO(), io.StringIO()
     stopping: dict[str, Any] = {}
@@ -98,7 +100,7 @@ def run(
             source,
             source,
             out,
-            out.parent / f"{out.name}-doctrees",
+            doctrees or out.parent / f"{out.name}-doctrees",
             builder_name,
             confoverrides=dict(conf or {}),
             status=status,
@@ -221,6 +223,24 @@ def test_a_build_that_reads_no_page_writes_the_reports_of_a_clean_one(tmp_path):
     assert "0 changed" in status
     for name, text in first.items():
         assert (tmp_path / "out" / name).read_bytes() == text
+
+
+@pytest.mark.parametrize(
+    ("fresh", "logged"), [(False, False), (True, True)], ids=["shared", "fresh"]
+)
+def test_an_html_build_on_the_doctrees_of_the_check_logs_no_page_warning_again(
+    tmp_path, fresh, logged
+):
+    """The guide: without ``-E``, HTML ``-W`` does not see the page's warning."""
+    source = project(tmp_path, pages={"index": INDEX + "\n.. no-such-directive::\n"})
+    doctrees = tmp_path / "doctrees"
+    _, _, checked = run(source, tmp_path / "check", doctrees=doctrees)
+    assert "no-such-directive" in checked
+    _, status, html = run(
+        source, tmp_path / "html", builder_name="html", doctrees=doctrees, fresh=fresh
+    )
+    assert ("no-such-directive" in html) == logged
+    assert ("0 added, 0 changed" in status) != fresh
 
 
 # --- The selection -----------------------------------------------------------
