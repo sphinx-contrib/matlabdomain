@@ -161,7 +161,7 @@ leaves `_build` out. It reads names of directives, roles, options and
 domains in any case (`.. Default-Domain:: PY`), and a directive with more
 than one space after its `..` or one before its `::` (`..  note ::`), as
 docutils does. A name on the line after a directive's `::`, indented below
-it, is its argument, as docutils reads it; a tab
+it, is its argument, also of `default-domain`, as docutils reads it; a tab
 there goes to the next 8 columns. A code block is
 an example and stays as it is: the body of `code-block`, `code` and
 `sourcecode`, a literal block after a paragraph that ends in `::`, and a

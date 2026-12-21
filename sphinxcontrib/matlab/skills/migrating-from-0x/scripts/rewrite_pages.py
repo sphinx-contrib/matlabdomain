@@ -24,7 +24,7 @@ and the options of another domain's directive, are left alone. Names of
 directives, roles, options and domains are read in any case, a directive
 may start a list item, and have more than one space after its ``..`` or one
 before its ``::``, as for docutils. A name on the line after a directive's
-``::`` is its argument, as for docutils. A code block
+``::`` is its argument, also of ``default-domain``, as for docutils. A code block
 (``code-block``, a paragraph that ends in ``::``, a Markdown code fence) is
 an example and stays as it is. Everything it cannot rewrite is
 listed under "Check by hand", also a page that cannot be read or written,
@@ -82,8 +82,8 @@ ANY_DIRECTIVE = re.compile(
     ANY_CASE,
 )
 DEFAULT_DOMAIN = re.compile(
-    rf"^{START}(?:{DOTS}default-domain{COLONS}|(?:`{{3,}}|~{{3,}})\{{default-domain\}})"
-    r"[ \t]*(?P<domain>\S*)",
+    rf"^(?P<lead>{START})(?:(?P<rst>{DOTS}default-domain{COLONS})"
+    rf"|(?:`{{3,}}|~{{3,}})\{{default-domain\}})[ \t]*(?P<domain>\S*)",
     ANY_CASE,
 )
 #: A line that goes on with a directive's argument: indented below it, no option.
@@ -273,7 +273,8 @@ class Page:
             if not body.strip(" \t>"):
                 self.owner = None
             if domain := DEFAULT_DOMAIN.match(body):
-                self.domain = domain["domain"].lower()
+                # Without an argument Sphinx reports it and keeps the domain.
+                self.domain = _domain(domain, lines[index : index + 1]) or self.domain
             if self.owner != "other":
                 if REMOVED_OPTION.match(body):
                     self.note(number, "removed :special-members:")
@@ -484,6 +485,21 @@ def _continued(match: re.Match[str], after: list[str]) -> tuple[str, str] | None
     ):
         return None
     return f"{match[0].rstrip()} {found['text']}", after[0][len(body) :]
+
+
+def _domain(match: re.Match[str], after: list[str]) -> str:
+    """Return the domain that the ``default-domain`` of ``match`` names, lowered.
+
+    In reST it may stand on the line ``after`` it, as any argument. Empty
+    when it names none.
+    """
+    if match["rst"] and not match["domain"]:
+        joined = _continued(match, after)
+        if joined is not None:
+            found = DEFAULT_DOMAIN.match(joined[0])
+            assert found is not None  # the line it was, with its argument
+            match = found
+    return match["domain"].lower()
 
 
 def _forms(body: str) -> bool:

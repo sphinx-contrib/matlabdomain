@@ -873,6 +873,27 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
             ".. default-domain:: py\n.. default-domain:: mat\n:func:`target.f`",
             ".. default-domain:: py\n.. default-domain:: mat\n:func:`target/f.m`",
         ),
+        # its domain on the line after it, as any argument
+        (
+            ".. default-domain::\n\n:func:`target.f`",
+            ".. default-domain::\n\n:func:`target/f.m`",
+        ),
+        (
+            ".. default-domain::\n   py\n:func:`target.f`",
+            ".. default-domain::\n   py\n:func:`target.f`",
+        ),
+        (
+            ".. default-domain:: py\n.. Default-Domain::\n   mat\n"
+            ".. automodule:: target",
+            ".. default-domain:: py\n.. Default-Domain::\n   mat\n"
+            ".. mat:autofolder:: target/",
+        ),
+        (
+            ".. default-domain:: py\n```{default-domain}\n   mat\n```\n"
+            ":func:`target.f`",
+            ".. default-domain:: py\n```{default-domain}\n   mat\n```\n"
+            ":func:`target.f`",
+        ),
         # a code example stays, and so does the current folder
         (
             ".. currentmodule:: target.+pkg\n\n.. code-block:: rst\n\n"
@@ -1045,7 +1066,7 @@ def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
             [],
         ),
         (
-            "..  Default-Domain:: py\n\n..  autoclass:: pathlib.PurePath\n"
+            "..  Default-Domain::\n   py\n\n..  autoclass:: pathlib.PurePath\n"
             "   :special-members: __str__\n",
             None,
             [],
