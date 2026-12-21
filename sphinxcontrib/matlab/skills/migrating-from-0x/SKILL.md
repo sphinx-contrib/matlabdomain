@@ -158,13 +158,17 @@ python <skills>/migrating-from-0x/scripts/rewrite_pages.py --root <root> --write
 It reads `.rst` and `.md` pages, also directives in Markdown block quotes
 (`> .. module::`), and leaves `_build` out. A name on the line after a
 directive's `::`, indented below it, is its argument, as docutils reads it.
-It turns:
+A code block is an example and stays as it is: the body of `code-block`,
+`code` and `sourcecode`, a literal block after a paragraph that ends in
+`::`, and a Markdown code fence. It turns:
 
 - `module` and `automodule` of a `+` folder into `mat:namespace` and
   `mat:autonamespace` with the namespace's MATLAB name (`pkg.sub`); of any
   other folder into `mat:folder` and `mat:autofolder` with its path
   reference (`target/`); `currentmodule` into `mat:currentfolder`;
-- `:mat:mod:` into `:mat:namespace:` (a `+` folder) or `:mat:folder:`;
+- `:mat:mod:` into `:mat:namespace:` (a `+` folder) or `:mat:folder:`,
+  and of a class folder into `:mat:class:` of its class
+  (`target/@Cls/Cls.m`), since 1.0 describes a class folder by its class;
 - a dotted name in an auto directive or a role that names a file below the
   root into its path reference (`target/+pkg/Cls.m`,
   `target/+pkg/Cls.m.area`), looked for in the folder of the module above
@@ -172,7 +176,8 @@ It turns:
   `target.@Cls.Cls` are `target/@Cls/Cls.m`, and a method in a method file
   `@Cls/open.m` is `target/@Cls/Cls.m.open`, also after
   `.. currentmodule:: target.@Cls`. A name that is a folder stays as it is
-  in a role of an object;
+  in a role of an object, and so does a path reference (`ping.m`), so a
+  second run changes nothing;
 - `exception`, `autoexception` and `:mat:exc:` into `class`, `autoclass`
   and `:mat:class:`;
 - `:ref:` links to `modindex` or `mat-modindex`, and links to
@@ -195,7 +200,9 @@ It lists what it cannot do under "Check by hand":
 - an `automodule` of a class folder or of the root: it becomes
   `mat:currentfolder`, which documents nothing; document the class or the
   files;
-- a module directive that names no folder;
+- a module directive that names no folder, and a module role of a class
+  folder without its class file;
+- a 0.x directive or role in a code block, which stays as it is;
 - a name not found below the root, and a bare name it keeps as a MATLAB
   name (after `.. module:: .`, say): a MATLAB name must name one object,
   else use its path reference;
@@ -217,8 +224,8 @@ grep -rnE --exclude-dir=_build '(\.\. |\{)(mat:)?((auto|current)?module|(auto)?e
 
 1.0 finds help where MATLAB's `help` does: a comment block above the
 `function` or `classdef` line comes before the one below it. A licence
-header, a `%#ok` pragma, a `%%` section title or a signature commented out
-there becomes the help. List the files:
+header, a `%#ok` pragma, a `%%` section title, a `%{ ... %}` block comment
+or a signature commented out there becomes the help. List the files:
 
 ```console
 python <skills>/migrating-from-0x/scripts/find_help_before_declaration.py <root> --exclude "tests/*"

@@ -664,6 +664,7 @@ OLD_SOURCES = [
     "target/@Cls/open.m",
     "target/@Bare/helper.m",
     "+top/t.m",
+    "ping.m",
 ]
 
 
@@ -742,6 +743,15 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         ("```{mat:autoexception} target.f", "```{mat:autoclass} target/f.m"),
         # what 1.0 has, as it is
         (".. autoclass:: target/@Cls/Cls.m", ".. autoclass:: target/@Cls/Cls.m"),
+        (".. mat:autofunction:: ping.m", ".. mat:autofunction:: ping.m"),
+        (".. autofunction:: ping", ".. autofunction:: ping.m"),
+        (":func:`~ping.m`", ":func:`~ping.m`"),
+        (":attr:`ping.m.x`", ":attr:`ping.m.x`"),
+        (
+            ".. currentmodule:: target.@Cls\n.. automethod:: Cls.m.open",
+            ".. mat:currentfolder:: target/@Cls/\n"
+            ".. automethod:: target/@Cls/Cls.m.open",
+        ),
         (".. autofunction::", ".. autofunction::"),
         (".. mat:function:: target.f", ".. mat:function:: target.f"),
         # roles
@@ -751,6 +761,12 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         ("{mat:mod}`target.+pkg`", "{mat:namespace}`pkg`"),
         (":mod:`target`", ":mat:folder:`target/`"),
         (":mod:`Code <target>`", ":mat:folder:`Code <target/>`"),
+        (":mod:`target.@Cls`", ":mat:class:`target/@Cls/Cls.m`"),
+        (":mat:mod:`~target.Cls`", ":mat:class:`~target/@Cls/Cls.m`"),
+        (
+            "{mod}`The class <target.@Cls>`",
+            "{mat:class}`The class <target/@Cls/Cls.m>`",
+        ),
         (":func:`target.f`", ":func:`target/f.m`"),
         (":mat:func:`~target.f`", ":mat:func:`~target/f.m`"),
         (":func:`the f <target.f>`", ":func:`the f <target/f.m>`"),
@@ -803,6 +819,38 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
             ".. default-domain:: py\n.. default-domain:: mat\n:func:`target.f`",
             ".. default-domain:: py\n.. default-domain:: mat\n:func:`target/f.m`",
         ),
+        # a code example stays, and so does the current folder
+        (
+            ".. currentmodule:: target.+pkg\n\n.. code-block:: rst\n\n"
+            "   .. automodule:: target\n\n   :func:`g`\n\nSee :func:`g`.",
+            ".. mat:currentfolder:: target/+pkg/\n\n.. code-block:: rst\n\n"
+            "   .. automodule:: target\n\n   :func:`g`\n\nSee :func:`target/+pkg/g.m`.",
+        ),
+        (
+            "Write::\n\n\t:func:`target.f`\n:func:`target.f`",
+            "Write::\n\n\t:func:`target.f`\n:func:`target/f.m`",
+        ),
+        (
+            "   .. code:: rst\n      :func:`target.f`\n   :func:`target.f`",
+            "   .. code:: rst\n      :func:`target.f`\n   :func:`target/f.m`",
+        ),
+        (
+            "> ```rst\n> .. automodule:: target\n> ```\n:func:`target.f`",
+            "> ```rst\n> .. automodule:: target\n> ```\n:func:`target/f.m`",
+        ),
+        (
+            "````{code-block} rst\n```{automodule} target\n```\n````\n{func}`target.f`",
+            "````{code-block} rst\n```{automodule} target\n```\n````\n"
+            "{func}`target/f.m`",
+        ),
+        (
+            "~~~\n:func:`target.f`\n```\n~~~~\n:func:`target.f`",
+            "~~~\n:func:`target.f`\n```\n~~~~\n:func:`target/f.m`",
+        ),
+        (
+            "````{note}\n```\n:func:`target.f`\n```\n:func:`target.f`\n````",
+            "````{note}\n```\n:func:`target.f`\n```\n:func:`target/f.m`\n````",
+        ),
         # the folder index and the options
         (":ref:`modindex`", ":ref:`mat-folderindex`"),
         (":ref:`Index <modindex>`", ":ref:`Index <mat-folderindex>`"),
@@ -818,6 +866,8 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
     for end in ("\n", "\r\n", ""):
         text, _ = rewritten(old_root, f"{old}{end}")
         assert text == f"{new}{end}"
+        # A second run changes nothing.
+        assert rewritten(old_root, text)[0] == text
 
 
 @pytest.mark.parametrize(
@@ -865,13 +915,21 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
         ),
         (":mod:`nowhere`", "check by hand (a module role): :mod:`nowhere`"),
         (":mod:`target.f`", "check by hand (a module role): :mod:`target.f`"),
+        (
+            ":mod:`target.@Bare`",
+            "check by hand (a class folder): :mod:`target.@Bare`",
+        ),
+        (
+            "::\n   :mod:`target`",
+            "check by hand (in a code block): :mod:`target`",
+        ),
     ],
 )
 def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
     old_root, line, note
 ):
     _, notes = rewritten(old_root, f"text\n{line}\n")
-    assert notes == [f"page.rst:2: {note}"]
+    assert notes == [f"page.rst:{line.count(chr(10)) + 2}: {note}"]
 
 
 @pytest.mark.parametrize(
@@ -908,6 +966,22 @@ def test_rewrite_pages_drops_special_members_only_of_a_matlab_directive(
 ):
     text, noted = rewritten(old_root, old)
     assert (text, noted) == (old if new is None else new, notes)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        # Markdown has no literal block after "::"; an eval-rst fence does
+        ("Write::\n\n    {func}`target.f`\n", "Write::\n\n    {func}`target/f.m`\n"),
+        (
+            "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
+            "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
+        ),
+    ],
+)
+def test_rewrite_pages_reads_a_literal_block_only_in_rest(old_root, old, new):
+    page = REWRITE.Page(old_root, "page.md")
+    assert page.rewrite(old) == new
 
 
 def test_rewrite_pages_looks_in_the_folder_of_the_module_above_first(old_root):
@@ -1254,6 +1328,20 @@ def test_compare_inventories_escapes_what_stdout_cannot_hold(tmp_path, monkeypat
         pytest.param(
             b"% " + b"x" * 200 + b"\nfunction f\n", "% " + "x" * 98, id="long"
         ),
+        pytest.param(
+            b"%{\nCopyright holder.\n%}\nfunction f\n% F does.\nend\n",
+            "%{ Copyright holder.",
+            id="block",
+        ),
+        pytest.param(
+            b"  %{\n%{\nInner.\n  %}\nOuter.\n%}\nclassdef C\n",
+            "%{ Inner.",
+            id="nested-block",
+        ),
+        pytest.param(b"%{\n%}\nfunction f\n", "%{", id="empty-block"),
+        pytest.param(b"%{ one line\nfunction f\n", "%{ one line", id="not-a-block"),
+        pytest.param(b"%{\nfunction f\n", None, id="open-block"),
+        pytest.param(b"%{\nx\n%}\nx = 1;\n", None, id="block-script"),
         pytest.param(b"function f\n% F does.\nend\n", None, id="help-below"),
         pytest.param(b"% A script.\nx = 1;\n", None, id="script"),
         pytest.param(b"% Only comments.\n", None, id="only-comments"),

@@ -21,10 +21,11 @@ a file below ROOT becomes its path reference (``target/+pkg/Cls.m.area``).
 role without ``mat:`` is read as one of the MATLAB domain, until a
 ``default-domain`` of the page names another; ``:py:class:`` and the like,
 and the options of another domain's directive, are left alone. A name on
-the line after a directive's ``::`` is its argument, as for docutils.
-Everything it cannot rewrite is listed under "Check by hand", also a
-page that cannot be read or written, which makes the exit status 1. Help
-text in ``.m`` files is not changed.
+the line after a directive's ``::`` is its argument, as for docutils. A
+code block (``code-block``, a paragraph that ends in ``::``, a Markdown code
+fence) is an example and stays as it is. Everything it cannot rewrite is
+listed under "Check by hand", also a page that cannot be read or written,
+which makes the exit status 1. Help text in ``.m`` files is not changed.
 
 Standard library only; it imports nothing of sphinxcontrib-matlabdomain.
 """
@@ -68,6 +69,11 @@ DEFAULT_DOMAIN = re.compile(
 )
 #: A line that goes on with a directive's argument: indented below it, no option.
 CONTINUED = re.compile(r"^(?P<lead>[ \t>]*)(?P<text>[^\s:].*)$")
+#: A Markdown fence, and the directives whose body is code.
+FENCE = re.compile(r"^[ \t>]*(?P<fence>`{3,}|~{3,})[ \t]*(?P<info>.*)$")
+CODE = {"code", "code-block", "sourcecode", "doctest", "testcode", "testoutput"}
+CODE_DIRECTIVE = re.compile(rf"^[ \t>]*\.\. (?:{'|'.join(sorted(CODE))})::")
+LEAD = re.compile(r"[ \t>]*")
 #: The roles of 0.x.
 KINDS = r"class|func|meth|attr|mod|obj|scpt|app|exc|data|const|enum"
 # A role of another domain (``:py:class:``) is no role of 0.x.
@@ -81,10 +87,11 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
 
     Each part is a file (``f`` for ``f.m`` or ``f.mlapp``), or a folder
     (``f``, ``+f`` or ``@f``): the rest of the name after a file is a member
-    (``Cls.m.area``). A class folder ``@C`` with a ``C.m``, also one that
-    ``base`` ends in, is that class (see `_in_class`). A name that ends at
-    another folder gives the folder (``target/+pkg/``). ``None`` when a part
-    is not found.
+    (``Cls.m.area``). A file part already followed by its extension
+    (``f.m``) is a path reference of 1.0, and stays one. A class folder
+    ``@C`` with a ``C.m``, also one that ``base`` ends in, is that class
+    (see `_in_class`). A name that ends at another folder gives the folder
+    (``target/+pkg/``). ``None`` when a part is not found.
     """
     folder = root.joinpath(*base)
     found = list(base)
@@ -96,6 +103,9 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
         rest = list(parts[index + 1 :])
         for extension in EXTENSIONS:
             if (folder / f"{part}{extension}").is_file():
+                if rest[:1] == [extension[1:]]:
+                    # Already a path reference of 1.0 (``f.m``, ``f.m.x``).
+                    rest = rest[1:]
                 return ".".join(["/".join([*found, f"{part}{extension}"]), *rest])
         for name in (part, f"+{part}", f"@{part}"):
             if (folder / name).is_dir():
@@ -122,6 +132,8 @@ def _in_class(folder: Path, found: Sequence[str], rest: list[str]) -> str | None
         return None
     if rest[:1] == [name]:
         rest = rest[1:]
+        if rest[:1] == ["m"]:  # already the path reference ``@C/C.m``
+            rest = rest[1:]
     return ".".join(["/".join([*found, f"{name}.m"]), *rest])
 
 
@@ -184,7 +196,10 @@ class Page:
     """The rewrite of one page: its notes, the current module's folder and domain.
 
     ``owner`` is the domain of the directive whose options follow: ``mat``,
-    ``other``, or ``None`` after a blank line.
+    ``other``, or ``None`` after a blank line. ``literal`` is the indent of
+    the line above a literal block of reST that is open, and ``fences`` the
+    Markdown fences that are open: the fence, its directive and whether its
+    body is code.
     """
 
     def __init__(self, root: Path, where: str) -> None:
@@ -194,6 +209,9 @@ class Page:
         self.current: list[str] = []
         self.domain = "mat"
         self.owner: str | None = None
+        self.literal: int | None = None
+        self.fences: list[tuple[str, str | None, bool]] = []
+        self.markdown = where.endswith(".md")
 
     def matlab(self, match: re.Match[str]) -> bool:
         """Return whether the directive or role of ``match`` is of the MATLAB domain."""
@@ -213,6 +231,14 @@ class Page:
             index += 1
             body = line.rstrip("\r\n")
             end = line[len(body) :]
+            if self.in_literal(body):
+                if _forms(body):
+                    self.note(
+                        number, f"check by hand (in a code block): {body.strip()}"
+                    )
+                out.append(line)
+                continue
+            self.opens_literal(body)
             if not body.strip(" \t>"):
                 self.owner = None
             if domain := DEFAULT_DOMAIN.match(body):
@@ -246,6 +272,49 @@ class Page:
             body = self.roles(body, number)
             out.append(body + end)
         return "".join(out)
+
+    def in_literal(self, body: str) -> bool:
+        """Return whether the line ``body`` is code: in a literal block or fence.
+
+        It opens and closes the Markdown fences. The examples of a code
+        block are left as they are, and the current folder too.
+        """
+        fence = FENCE.match(body)
+        if fence and self.fences and not fence["info"]:
+            mark, _, code = self.fences[-1]
+            if fence["fence"].startswith(mark):
+                self.fences.pop()
+                return code
+        if self.fences and self.fences[-1][2]:
+            return True
+        if fence:
+            info = fence["info"]
+            name = info[1 : info.find("}")] if info.startswith("{") else None
+            code = name is None or name in CODE
+            self.fences.append((fence["fence"], name, code))
+            return code
+        if self.literal is not None:
+            lead = LEAD.match(body)
+            assert lead is not None  # it matches any line
+            if not body.strip(" \t>") or _indent(lead[0]) > self.literal:
+                return True
+            self.literal = None
+        return False
+
+    def opens_literal(self, body: str) -> None:
+        """Note a literal block of reST that starts below the line ``body``.
+
+        It follows a code directive, or a paragraph that ends in ``::``.
+        reST is a page that is no Markdown, or the body of an ``eval-rst``
+        fence.
+        """
+        rst = not self.markdown or any(name == "eval-rst" for _, name, _ in self.fences)
+        stripped = body.strip(" \t>")
+        paragraph = stripped.endswith("::") and not stripped.startswith(".. ")
+        if rst and (CODE_DIRECTIVE.match(body) or paragraph):
+            lead = LEAD.match(body)
+            assert lead is not None  # it matches any line
+            self.literal = _indent(lead[0])
 
     def module(self, match: re.Match[str], number: int) -> str:
         """Return a module directive in its folder or namespace form.
@@ -323,6 +392,15 @@ class Page:
             if namespace is not None:
                 new = f"{title}{tilde}{namespace}{'>' if title else ''}"
                 return _role("mat:", "namespace", new, markdown)
+            parts = folder_parts(reference) if reference else []
+            if parts and parts[-1].startswith("@"):
+                # 1.0 describes a class folder by its class, not as a folder.
+                found = _in_class(self.root.joinpath(*parts), parts, [])
+                if found is None:
+                    self.note(number, f"check by hand (a class folder): {match[0]}")
+                    return match[0]
+                new = f"{title}{tilde}{found}{'>' if title else ''}"
+                return _role("mat:", "class", new, markdown)
             if reference is not None:
                 new = f"{title}{reference}{'>' if title else ''}"
                 return _role("mat:", "folder", new, markdown)
@@ -368,6 +446,21 @@ def _continued(match: re.Match[str], after: list[str]) -> tuple[str, str] | None
     ):
         return None
     return f"{match[0].rstrip()} {found['text']}", after[0][len(body) :]
+
+
+def _forms(body: str) -> bool:
+    """Return whether the line ``body`` holds a directive or a role of 0.x."""
+    return bool(
+        RST_DIRECTIVE.match(body)
+        or MD_DIRECTIVE.match(body)
+        or ROLE.search(body)
+        or MD_ROLE.search(body)
+    )
+
+
+def _indent(lead: str) -> int:
+    """Return the width of the indent ``lead``; a tab goes to the next 8."""
+    return len(lead.expandtabs(8))
 
 
 def _split_target(text: str) -> tuple[str, str]:
