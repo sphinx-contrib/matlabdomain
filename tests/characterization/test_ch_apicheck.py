@@ -112,7 +112,11 @@ def _sphinx_build(  # noqa: PLR0913 - the parts of one case
     out = folder / "out"
     places = [(src, "<src>"), (out, "<out>"), (folder, "<tmp>")]
     run = sphinx_build(["-b", BUILDER, *argv, "src", "out"], folder, places)
-    found = {f"{case}/{key}": text for key, text in run.files().items()}
+    # Sphinx ends some status lines with a space, which pre-commit removes.
+    found = {
+        f"{case}/{key}": "".join(f"{line.rstrip()}\n" for line in text.splitlines())
+        for key, text in run.files().items()
+    }
     if not reports:
         names = sorted(
             path.relative_to(out).as_posix()
