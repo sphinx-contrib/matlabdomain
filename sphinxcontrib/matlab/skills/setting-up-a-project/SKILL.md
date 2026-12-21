@@ -198,13 +198,22 @@ reports only the warnings of the project, not those of the pages. In
 
 ```console
 make clean html SPHINXOPTS="-n -w _build/warnings.txt"
-python <skills>/setting-up-a-project/scripts/group_warnings.py _build/warnings.txt --show 10
 ```
 
-On Windows: `set SPHINXOPTS=-n -w _build/warnings.txt`, then `make clean`
-and `make html` (`make.bat` takes one target). `group_warnings.py` groups by
-type and level, so the docutils warnings are one group for each level: read
-them in the file.
+On Windows, `make.bat` takes one target and reads `SPHINXOPTS` from the
+environment: in `cmd.exe`, `set SPHINXOPTS=-n -w _build/warnings.txt`, then
+`make clean` and `make html`; in PowerShell,
+`$env:SPHINXOPTS = "-n -w _build/warnings.txt"`, then `.\make clean` and
+`.\make html`.
+
+Then group the warnings, from the project root, where `<skills>` is:
+
+```console
+python <skills>/setting-up-a-project/scripts/group_warnings.py <docs>/_build/warnings.txt --show 10
+```
+
+`group_warnings.py` groups by type and level, so the docutils warnings are
+one group for each level: read them in the file.
 "Warnings" in the sphinxcontrib-matlabdomain docs says when each `mat.*`
 warning comes.
 
