@@ -264,8 +264,12 @@ The report ends with these steps, after installing the dependencies.
 When the MATLAB code changes:
 
 * **With committed API pages**, run ``make apidoc`` after a file is added,
-  moved, renamed or deleted, and commit the changes in ``docs/API``. An edit
-  inside a file needs no new API pages.
+  moved, renamed or deleted, and commit the changes in ``docs/API``. Run it
+  too after an edit that turns a function, a class or a script into
+  another of them, such as a function file rewritten as a script: its page
+  names it with the directive of its old type. Any other edit inside a file
+  needs no new API pages. ``make apidoc-check`` tells when they are out of
+  date.
 * **With generated API pages**, ``make`` writes them before each build, and
   git ignores ``docs/API``.
 
