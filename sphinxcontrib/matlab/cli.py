@@ -8,6 +8,7 @@ Each command owns its options, its messages and its exit code.
 import argparse
 import sys
 from collections.abc import Callable, Sequence
+from pathlib import PureWindowsPath
 
 from sphinxcontrib.matlab.apidoc import command as apidoc
 from sphinxcontrib.matlab.command import add_version_flag, fail
@@ -56,9 +57,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     program = _PROGRAM
     if argv is None:
         argv = sys.argv[1:]
-        if _ALIAS in sys.argv[0]:
+        # Windows rules split at "/" and "\\", and the stem drops ".exe".
+        if PureWindowsPath(sys.argv[0]).stem == _ALIAS:
             program = _ALIAS
     parser = argparse.ArgumentParser(prog=program, allow_abbrev=False)
+    parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
     add_version_flag(parser)
     commands = parser.add_subparsers(dest="command", required=True)
     for name, (text, _) in COMMANDS.items():

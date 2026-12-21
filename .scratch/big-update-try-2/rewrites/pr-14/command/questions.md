@@ -48,7 +48,7 @@ Source: `sphinxcontrib/matlab/apidoc/command.py`, `main`, `_print_changes`, `_su
 
 Key points:
 
-- (a) A template that cannot be compiled or rendered raises `jinja2.TemplateError`, which `generate` lets pass; `main` prints `matlab_apidoc_templatedir '<path>': <message>` as one error line (with `<file>:<line>: ` before the message when the error has them) and returns 2.
+- (a) A template that cannot be compiled or rendered raises `jinja2.TemplateError`, which `generate` lets pass; `main` prints one error line and returns 2: `matlab_apidoc_templatedir '<path>': <file>:<line>: <message>` for a template of the project's folder, `the package's template <name>:<line>: <message>` for a default template (`:<line>` is left out when no line is known), and the message alone when the error names no template file.
 - (b) Every page is rendered before the first is written, so a failing template leaves the output folder untouched.
 - (c) A page that cannot be read, written, renamed or removed is an `OSError`, which `generate` lets pass (a failed rename is raised as `OSError` too); `main` prints `cannot write <path> (<the system's message>).` and returns 1, and pages written before the error stay.
 

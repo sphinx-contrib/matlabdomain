@@ -74,3 +74,15 @@ Three rounds of fresh Opus approvers. Round 1 failed Q1 (c) (the label `mat.conf
 ## Where things are
 
 The page: `sphinxcontrib/matlab/apidoc/command.md`. The questions and this report: `.scratch/big-update-try-2/rewrites/pr-14/command/`. The scratch folder (answers, grader files, keys, snapshots) is `/tmp/claude-1000/s/800559706566/scratchpad/pr14-command/`.
+
+## Graded again after round 1 of the agent review
+
+Key point Q5 (a) was wrong: it named `matlab_apidoc_templatedir` for every template failure, but a default template is named as the package's, and an error without a template file is the message alone. It was corrected, so `questions.sha256` is that of the questions as frozen, not of the file now. The saved answers to the open questions, old and new, were graded again, blind (Sonnet). The sealed questions were not.
+
+| Open questions          | Old  | New  |
+| ----------------------- | ---- | ---- |
+| Mean grade (of 6)       | 2.50 | 2.50 |
+| Key points stated       | 43%  | 48%  |
+| Key points contradicted | 3    | 3    |
+
+The verdict stays: no clear change. All six readers contradict Q5 (a), because the pages they read gave one form of the message for every template failure. The spec now gives all the forms in "Errors and warnings"; it was not read by new readers. The other questions were also scored lower than in the first grading, which shows how much two gradings of the same answers differ.

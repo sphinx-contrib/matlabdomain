@@ -52,3 +52,15 @@ Old page: 91 items. 91 kept, 0 moved (nothing was moved out of the spec), 0 dele
 The six sections are fixed (decision 14), so there was no outline stop and no stop at the end. Added to the page: the opening paragraph with four promises, a column "In this PR" in the table of commands, and the example of how `cli` cuts the command line. Nothing was moved out to the ticket: the spec has no remark on what `big-update` did outside the Scenarios table (CH-SKILLS-06, which keeps its history).
 
 Tests and linters pass on the final page: `uv run pytest tests -q -k "architecture or spec" -x` (46 passed) and `uv run pre-commit run --files` on the spec and on this folder.
+
+## Graded again after round 1 of the agent review
+
+Two key points changed: Q5 (b), since the long name is now taken from the file name of the launcher and not from anywhere in its path, and Q6 (a), which left out the error line of a `FileTypeError`. `questions.sha256` is that of the questions as frozen, not of the file now. The saved answers to the open questions, old and new, were graded again, blind (Sonnet). The sealed questions were not.
+
+| Open questions          | Old  | New  |
+| ----------------------- | ---- | ---- |
+| Mean grade (of 6)       | 2.83 | 3.83 |
+| Key points stated       | 56%  | 61%  |
+| Key points contradicted | 4    | 0    |
+
+The difference in mean grade, 1.0 of 6, is now over a tenth of the maximum: the new page is **better** on the open questions, mainly by Q6, where all three readers of the old page contradicted the corrected key point (a).
