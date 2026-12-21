@@ -170,14 +170,6 @@ New settings, described in :doc:`reference/configuration`:
   ``matlab-api-check`` uses them; another build warns once about a wrong
   value and goes on.
 
-New builder:
-
-* ``matlab-api-check`` checks the help text of every public object and the
-  sidecar docs, writes ``api-check.txt`` and ``api-check.json``, logs each
-  finding and exits with status 1 when the check fails, for CI. A file or a
-  folder that cannot be read fails the check. See
-  :doc:`user-guide/api-check`.
-
 * The settings of ``scmd apidoc``:
   :confval:`matlab_apidoc_output_dir`, :confval:`matlab_apidoc_separate`,
   :confval:`matlab_apidoc_maxdepth`, :confval:`matlab_apidoc_tocfile`,
@@ -190,6 +182,14 @@ New builder:
   build. With the value set, an HTML build removes the HTML of an API page
   whose source is gone, once a full build (``sphinx-build -E``) has read the
   page after the value was first set.
+
+New builder:
+
+* ``matlab-api-check`` checks the help text of every public object and the
+  sidecar docs, writes ``api-check.txt`` and ``api-check.json``, logs each
+  finding and exits with status 1 when the check fails, for CI. A file or a
+  folder that cannot be read fails the check. See
+  :doc:`user-guide/api-check`.
 
 New commands:
 

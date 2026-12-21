@@ -1,9 +1,10 @@
 """``quickstart.detect``: what ``scmd quickstart`` finds in a project.
 
 From the folder: the MATLAB releases its files name, whether it is a uv
-project, its git submodules, its MATLAB project path, how the package itself is
-installed and whether MyST can be imported. From a built index: the inventory,
-the headings of the help text and the copyright blocks that run into help.
+project, its git submodules and its MATLAB project path. From the running
+Python: how the package itself is installed and whether MyST can be imported.
+From a built index: the inventory, the headings of the help text and the
+copyright blocks that run into help.
 
 It reads only: it writes no file, runs no program, opens no connection and
 gives nothing to a logger. It names no file type, no extension of one and no
@@ -17,6 +18,7 @@ import os
 import re
 import stat
 import tomllib
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
@@ -154,6 +156,8 @@ _ATTRIBUTE = re.compile(r'([\w.:-]+)="([^"]*)"')
 _ENTITIES = {"&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&amp;": "&"}
 _ENTITY = re.compile("|".join(_ENTITIES))
 _DRIVE = re.compile(r"[A-Za-z]:")
+_GIT_SPACE = " \t\v\f\r"
+_GIT_ESCAPES = {'"': '"', "\\": "\\", "n": "\n", "t": "\t", "b": "\b"}
 
 
 def _read_bytes(path: Path) -> bytes | None:
@@ -240,9 +244,50 @@ def _uv(root: Path, pyproject: dict[str, Any] | None) -> str:
     if os.path.isfile(root / "uv.lock"):
         return "uv.lock"
     tool = (pyproject or {}).get("tool")
-    if isinstance(tool, dict) and "uv" in tool:
+    if isinstance(tool, dict) and isinstance(tool.get("uv"), dict):
         return "[tool.uv]"
     return ""
+
+
+def _git_value(raw: str) -> str:
+    r"""Return a value of a git config file as git reads it.
+
+    `raw` is the value as `configparser` gives it, stripped; a line after
+    the first is git's next line. Double quotes are dropped, and inside them
+    ``;``, ``#`` and white space are text; outside them ``;`` and ``#`` start
+    a comment, and white space before the text or after it is dropped.
+    ``\"``, ``\\``, ``\n``, ``\t`` and ``\b`` are escapes.
+
+    Raises
+    ------
+    ValueError
+        For another escape, a ``\`` at the end of the line (which goes on
+        to the next) or a quote that does not close.
+    """
+    text: list[str] = []
+    space = ""
+    quoted = False
+    chars = iter(raw.partition("\n")[0])
+    for char in chars:
+        if not quoted and char in _GIT_SPACE:
+            space += char if any(text) else ""
+            continue
+        if not quoted and char in ";#":
+            break
+        text.append(space)
+        space = ""
+        if char == "\\":
+            escape = _GIT_ESCAPES.get(next(chars, ""))
+            if escape is None:
+                raise ValueError("an escape that git refuses")
+            text.append(escape)
+        elif char == '"':
+            quoted = not quoted
+        else:
+            text.append(char)
+    if quoted:
+        raise ValueError("a quote does not close")
+    return "".join(text)
 
 
 def _submodules(root: Path) -> tuple[str, ...]:
@@ -250,22 +295,19 @@ def _submodules(root: Path) -> tuple[str, ...]:
     text = _read_text(root / ".gitmodules")
     if text is None:
         return ()
-    # As git reads it: ";" and "#" start a comment, and no section is a
-    # section of defaults for the others.
-    parser = configparser.ConfigParser(
-        interpolation=None,
-        inline_comment_prefixes=(";", "#"),
-        default_section="\0",
-    )
+    # As git reads it: no section is a section of defaults for the others. A
+    # comment after a value is found by _git_value, which knows the quotes.
+    parser = configparser.ConfigParser(interpolation=None, default_section="\0")
     try:
         parser.read_string(text)
-    except configparser.Error:
+        return tuple(
+            _git_value(parser[section]["path"])
+            for section in parser.sections()
+            if "path" in parser[section]
+        )
+    except (configparser.Error, ValueError):
+        # configparser's errors, or a value that git refuses.
         return ()
-    return tuple(
-        parser[section]["path"]
-        for section in parser.sections()
-        if "path" in parser[section]
-    )
 
 
 def _relative(text: str) -> str | None:
@@ -281,6 +323,51 @@ def _relative(text: str) -> str | None:
     if ".." in parts:
         return None
     return "/".join(parts)
+
+
+def _folded(name: str) -> str:
+    """Return a name as it compares when only case is told apart."""
+    return unicodedata.normalize("NFC", name).casefold()
+
+
+def _same_file(first: Path, second: Path) -> bool:
+    """Return whether two paths are one existing file."""
+    try:
+        return os.path.samefile(first, second)
+    except (OSError, ValueError):
+        # Not there, or a name no system takes (a null).
+        return False
+
+
+def _as_indexed(root: Path, path: str) -> str:
+    """Return a path of the project spelt as the index spells it.
+
+    Each part is spelt as its folder lists it, when the system finds it
+    under another spelling (a system that folds case), and the whole is in
+    NFC. A part that is not there, or not listed, stays as written; so does
+    one below a name that no system takes (a null).
+    """
+    folder = root
+    parts: list[str] = []
+    for part in path.split("/") if path else ():
+        try:
+            names = os.listdir(folder)
+        except (OSError, ValueError):
+            # Not there, or a name no system takes (a null) on the way.
+            names = []
+        if part not in names:
+            part = next(
+                (
+                    name
+                    for name in names
+                    if _folded(name) == _folded(part)
+                    and _same_file(folder / part, folder / name)
+                ),
+                part,
+            )
+        parts.append(part)
+        folder = folder / part
+    return unicodedata.normalize("NFC", "/".join(parts))
 
 
 def _texts(value: object) -> list[str]:
@@ -353,11 +440,15 @@ def _project_path(root: Path) -> ProjectPath | None:
         return None
     written_folders, written_hooks = found
     folders = frozenset(
-        folder for folder in map(_relative, written_folders) if folder is not None
+        _as_indexed(root, folder)
+        for folder in map(_relative, written_folders)
+        if folder is not None
     )
     if not folders:
         return None
-    hooks = tuple(hook for hook in map(_relative, written_hooks) if hook)
+    hooks = tuple(
+        _as_indexed(root, hook) for hook in map(_relative, written_hooks) if hook
+    )
     return ProjectPath(source, folders, hooks)
 
 
@@ -374,8 +465,9 @@ def _direct_url(dist: metadata.Distribution) -> dict[str, Any]:
     try:
         text = dist.read_text("direct_url.json")
         info = json.loads(text) if text is not None else {}
-    except ValueError:
-        # Not JSON, or bytes that are not UTF-8.
+    except (ValueError, RecursionError):
+        # Not JSON, or bytes that are not UTF-8; or arrays nested so deep
+        # that they exhaust the stack.
         return {}
     return info if isinstance(info, dict) and isinstance(info.get("url"), str) else {}
 
@@ -394,14 +486,16 @@ def _install(dist: metadata.Distribution | None) -> Install:
         return Install("vcs", f"{DISTRIBUTION} @ {vcs['vcs']}+{url}@{vcs['commit_id']}")
     directory = info.get("dir_info")
     if isinstance(directory, dict) and directory.get("editable") is True:
-        parts = urlparse(url)
+        try:
+            parts = urlparse(url)
+            path = url2pathname(parts.path)
+        except (ValueError, OSError):
+            # A URL that urlparse refuses, as ``file://[``; urllib's URLError:
+            # a path it cannot make one of this system.
+            return Install("url", f"{DISTRIBUTION} @ {url}")
         # A host other than this one is a share: //host/share/folder.
         share = "" if parts.netloc in ("", "localhost") else os.sep * 2 + parts.netloc
-        try:
-            return Install("editable", share + url2pathname(parts.path))
-        except OSError:
-            # urllib's URLError: a path it cannot make one of this system.
-            pass
+        return Install("editable", share + path)
     return Install("url", f"{DISTRIBUTION} @ {url}")
 
 

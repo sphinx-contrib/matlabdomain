@@ -241,6 +241,9 @@ DEEP = "x = " + "[" * 1200 + "]" * 1200 + "\n"
         pytest.param({"pyproject.toml": "[tool.ruff]\n"}, "", True, id="no-uv"),
         pytest.param({"pyproject.toml": "tool = 1\n"}, "", True, id="tool-no-table"),
         pytest.param({"pyproject.toml": "[tool.uv]\n"}, "[tool.uv]", True, id="tool"),
+        pytest.param(
+            {"pyproject.toml": "[tool]\nuv = false\n"}, "", True, id="tool-uv-no-table"
+        ),
         pytest.param({"uv.lock": ""}, "uv.lock", False, id="lock"),
         pytest.param(
             {"uv.lock": "", "pyproject.toml": "[tool.uv]\n"},
@@ -284,6 +287,35 @@ def test_uv_and_pyproject(tmp_path, files, uv, pyproject):
             '[DEFAULT]\n\tpath = d\n[submodule "a"]\n\turl = x\n',
             ("d",),
             id="no-section-of-defaults",
+        ),
+        # Values as git reads them, as `git config --file` gives them.
+        pytest.param(
+            '[submodule "a"]\n\tpath = "ext/a # b"\n[submodule "b"]\n\tpath = "a;b"\n',
+            ("ext/a # b", "a;b"),
+            id="quoted-comment-characters",
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = ext/\\"q\\"\\\\x\\t\n',
+            ('ext/"q"\\x\t',),
+            id="escapes",
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = x"y z"w\t b  # c\n',
+            ("xy zw\t b",),
+            id="quotes-inside-and-inner-white-space",
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = "" a#b\n', ("a",), id="comment-without-space"
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = ext/a\n\t\t  more\n',
+            ("ext/a",),
+            id="an-indented-line-is-git-s-next-line",
+        ),
+        pytest.param('[submodule "a"]\n\tpath = "open\n', (), id="open-quote"),
+        pytest.param('[submodule "a"]\n\tpath = bad\\q\n', (), id="bad-escape"),
+        pytest.param(
+            '[submodule "a"]\n\tpath = a\\\n\tb\n', (), id="goes-on-to-the-next-line"
         ),
     ],
 )
@@ -438,6 +470,10 @@ class FakeDistribution:
         return text.decode("utf-8") if isinstance(text, bytes) else text
 
 
+# JSON that json.loads reads with a recursion deeper than any stack holds.
+DEEP_JSON = "[" * 1_000_000 + "]" * 1_000_000
+
+
 @pytest.mark.parametrize(
     ("direct_url", "form", "requirement"),
     [
@@ -479,6 +515,15 @@ class FakeDistribution:
         pytest.param([1], "version", f"{DISTRIBUTION}>=1.2.dev3", id="no-object"),
         pytest.param({"url": 1}, "version", f"{DISTRIBUTION}>=1.2.dev3", id="no-url"),
         pytest.param(b"\xff", "version", f"{DISTRIBUTION}>=1.2.dev3", id="not-utf8"),
+        pytest.param(
+            DEEP_JSON, "version", f"{DISTRIBUTION}>=1.2.dev3", id="nested-too-deep"
+        ),
+        pytest.param(
+            {"url": "file://[", "dir_info": {"editable": True}},
+            "url",
+            f"{DISTRIBUTION} @ file://[",
+            id="editable-url-urlparse-refuses",
+        ),
     ],
 )
 def test_how_the_package_is_installed(monkeypatch, direct_url, form, requirement):
@@ -967,6 +1012,82 @@ def test_path_suggestions(tmp_path, folders, hooks, suggestions):
     index = index_of(tmp_path, PATH_FILES)
     path = ProjectPath("matlab.toml", frozenset(folders), hooks)
     assert path_suggestions(index, path) == suggestions
+
+
+# The folder src (or café in decomposed Unicode) with f.m and sub/g.m, and a
+# matlab.toml that names a folder and a start-up file. Its project path is
+# spelt as the index spells it: as the folder lists it, where the system
+# finds a name under another case (`folds`), and in NFC. So only code that
+# MATLAB does not find on the path is suggested: sub, and a hook. A name
+# that no system can list (a null) stays as written, and raises nothing.
+NFD = "cafe\u0301"
+WRITTEN_PATHS = [
+    pytest.param(
+        "src",
+        ("SRC", "SRC/f.m"),
+        True,
+        ({"src"}, ("src/f.m",)),
+        ("src/f.m", "src/sub"),
+        id="case-on-a-folding-system",
+    ),
+    pytest.param(
+        "src",
+        ("SRC", "SRC/f.m"),
+        False,
+        ({"SRC"}, ("SRC/f.m",)),
+        ("src",),
+        id="case-on-a-system-that-keeps-it",
+    ),
+    pytest.param(
+        NFD,
+        (NFD, f"{NFD}/f.m"),
+        False,
+        ({"caf\xe9"}, ("caf\xe9/f.m",)),
+        ("caf\xe9/f.m", "caf\xe9/sub"),
+        id="decomposed-unicode",
+    ),
+    pytest.param(
+        "src",
+        ("gone/x", "gone.m"),
+        True,
+        ({"gone/x"}, ("gone.m",)),
+        ("src",),
+        id="not-there",
+    ),
+    pytest.param(
+        "src",
+        ("bad\\u0000/nested", "src/bad\\u0000/up.m"),
+        True,
+        ({"bad\0/nested"}, ("src/bad\0/up.m",)),
+        ("src",),
+        id="a-null-in-a-name",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("actual", "written", "folds", "path", "suggestions"), WRITTEN_PATHS
+)
+def test_a_project_path_is_spelt_as_the_index_spells_it(
+    tmp_path, monkeypatch, actual, written, folds, path, suggestions
+):
+    files = {f"{actual}/f.m": function("f"), f"{actual}/sub/g.m": function("g")}
+    index = index_of(tmp_path, files)
+    folder, hook = written
+    toml = f'[folders]\npath = ["{folder}"]\n[project]\nstartup-files = ["{hook}"]\n'
+    write(tmp_path, {"matlab.toml": toml})
+
+    def samefile(first, second):
+        # The system's answer, the same on each system.
+        if folds and str(first).casefold() == str(second).casefold():
+            return True
+        raise FileNotFoundError(first)
+
+    monkeypatch.setattr(detect.os.path, "samefile", samefile)
+    found = facts(tmp_path).project_path
+    folders, hooks = path
+    assert found == ProjectPath("matlab.toml", frozenset(folders), hooks)
+    assert path_suggestions(index, found) == suggestions
 
 
 def test_no_project_path_suggests_nothing(tmp_path):

@@ -2,9 +2,10 @@
 
 ## Purpose
 
-`quickstart.detect` finds what `scmd quickstart` needs to know about a **project** before it asks anything or writes a file. It has two halves:
+`quickstart.detect` finds what `scmd quickstart` needs to know about a **project** before it asks anything or writes a file. It looks in three places:
 
-- **From the folder,** `facts(root)` gives the MATLAB releases that the project's files name and the default MATLAB version that follows, whether it is a uv project, its git submodules and its MATLAB project path. From the running Python, it adds how this package is installed and whether MyST can be imported.
+- **From the folder,** `facts(root)` gives the MATLAB releases that the project's files name and the default MATLAB version that follows, whether it is a uv project, its git submodules and its MATLAB project path.
+- **From the running Python,** not from the folder, `facts` adds how this package is installed and whether MyST can be imported.
 - **From a built index,** `survey` finds the headings of the **help text** and the copyright blocks that run into help; `napoleon_headings` turns the headings into entries of `napoleon_custom_sections`; `path_suggestions` gives the code that is not on the MATLAB project path; `inventory` counts the files for the report; `suggested_theme` picks the HTML theme by the number of files.
 
 It only reads. It writes no file, runs no program, opens no network connection and gives nothing to a logger; what it finds stays in the values it returns. A file that is missing, cannot be read or is malformed counts as not there: nothing on disk makes it raise. It hides which files tell each fact and how each is read.
@@ -13,7 +14,7 @@ It only reads. It writes no file, runs no program, opens no network connection a
 
 Layer 16, in the package `quickstart`, whose `__init__.py` holds only its docstring. It is the lowest module of the package (the contract "quickstart: the command over its parts").
 
-- Imports: `index`, `model`, `naming`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `urllib`).
+- Imports: `index`, `model`, `naming`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `unicodedata`, `urllib`).
 - Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. It does not import `subprocess`; the contract "Only quickstart.write runs other programs" checks it.
 - Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`, the theme names and `LARGE_PROJECT_FILES`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
 - Calls at run time: nothing that is passed in. It calls no file type: it reads the records of a `ProjectIndex` and, for the survey, the files those records name.
@@ -82,26 +83,26 @@ def matlab_version(text: object) -> MatlabVersion: ...
 
 So `version` is always a `MatlabVersion` that `MatlabVersion.parse` accepts.
 
-**`uv` and `pyproject`.** `uv` says why the project is a uv project: `uv.lock` when that file is there, whatever it holds; else `[tool.uv]` when `pyproject.toml` has that table; else `""`. `pyproject` is true when `root/pyproject.toml` exists and is valid TOML.
+**`uv` and `pyproject`.** `uv` says why the project is a uv project: `uv.lock` when that file is there, whatever it holds; else `[tool.uv]` when `pyproject.toml` has that table (a `tool.uv` that is no table, such as `uv = false`, does not count); else `""`. `pyproject` is true when `root/pyproject.toml` exists and is valid TOML.
 
-**`submodules`** are the `path` value of each section of `root/.gitmodules`, in file order, as written: the `conf.py` that `quickstart.write` writes reads them again at each build. The file is read as git reads it, as far as `configparser` can: as UTF-8 with other bytes replaced, without interpolation, so a `%` stays; a key is found in any letter case; `;` and `#` start a comment; and no section holds defaults for the others, so `[DEFAULT]` is a section like any other. A file that `configparser` refuses, such as one with a section twice, gives `()`.
+**`submodules`** are the `path` value of each section of `root/.gitmodules`, in file order, as git gives it (`git config --file .gitmodules`): the `conf.py` that `quickstart.write` writes reads them again at each build. The file is read as git reads it, as far as `configparser` can: as UTF-8 with other bytes replaced, without interpolation, so a `%` stays; a key is found in any letter case; and no section holds defaults for the others, so `[DEFAULT]` is a section like any other. A value is read as git reads it: double quotes are dropped, and inside them `;`, `#` and white space are text; outside them `;` and `#` start a comment, and white space around the value is dropped; `\"`, `\\`, `\n`, `\t` and `\b` are escapes. A file that `configparser` refuses, such as one with a section twice, gives `()`, and so does a `path` that git refuses: another escape, or a quote that does not close. A `\` at the end of a line, which git reads as going on to the next line, gives `()` too, since `configparser` has split the lines.
 
 **`project_path`** is the MATLAB project path, from the first source that is there:
 
 1. **`matlab.toml`** (a file, not a folder): the texts of `[folders] path` are the folders, and the texts of `[project] startup-files` and `shutdown-files` are the hooks.
 2. **The folder `resources/project`**, of a `.prj` project in any of its three layouts: every `.xml` file below it, found with `os.walk` in sorted order. Each `<Info ...>` tag with `Type="Relative"` gives its `Ref` as a folder; each with `Type="StartUp"` or `Type="Shutdown"` gives its `File` as a hook. The five named XML entities (`&amp;` and the others) in them are replaced.
 
-Each path is made relative with `/`: a `\` reads as `/`, `.` parts are dropped, and `""` is the root. A path with `..`, a drive or a leading separator leaves the root and is dropped, and so is a hook that names the root. `project_path` is `None` when there is neither source, the source cannot be read, or it names no folder.
+Each path is made relative with `/`: a `\` reads as `/`, `.` parts are dropped, and `""` is the root. A path with `..`, a drive or a leading separator leaves the root and is dropped, and so is a hook that names the root. Then each path is spelt as the index spells its references, so that it compares with them: each part as its folder lists it, where the system finds the part under another spelling (on a system that folds case, `SRC` names the folder `src`), and the whole in NFC. A part that is not there stays as written, and so does a part that no system takes, such as one with a null character: TOML can spell it. `project_path` is `None` when there is neither source, the source cannot be read, or it names no folder.
 
 **`install`** is how the running package is installed, from the metadata of the distribution `DISTRIBUTION` and its `direct_url.json` (PEP 610). Of two distributions of the name, the one with an `INSTALLER` file is taken.
 
-| What the metadata says                                                                                                              | `form`     | `requirement`                                                                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
-| A `vcs_info` with `vcs` and `commit_id`                                                                                             | `vcs`      | `<DISTRIBUTION> @ <vcs>+<url>@<commit>`, as `git+https://…`                                            |
-| An editable folder (`dir_info.editable` is `true`)                                                                                  | `editable` | the folder's path, as this system writes it; a host other than `localhost` gives a share, `//host/...` |
-| Another URL, a `vcs_info` without both `vcs` and `commit_id`, or an editable folder that `urllib` cannot make a path of this system | `url`      | `<DISTRIBUTION> @ <url>`                                                                               |
-| No `direct_url.json`, or one that is not UTF-8 or no JSON object with a text `url`                                                  | `version`  | `<DISTRIBUTION>>=<version>`, without a local part (`+g<sha>`)                                          |
-| No distribution found, or one without a version                                                                                     | `version`  | `<DISTRIBUTION>`                                                                                       |
+| What the metadata says                                                                                                                            | `form`     | `requirement`                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| A `vcs_info` with `vcs` and `commit_id`                                                                                                           | `vcs`      | `<DISTRIBUTION> @ <vcs>+<url>@<commit>`, as `git+https://…`                                            |
+| An editable folder (`dir_info.editable` is `true`)                                                                                                | `editable` | the folder's path, as this system writes it; a host other than `localhost` gives a share, `//host/...` |
+| Another URL, a `vcs_info` without both `vcs` and `commit_id`, or an editable folder whose URL `urllib` cannot parse or make a path of this system | `url`      | `<DISTRIBUTION> @ <url>`                                                                               |
+| No `direct_url.json`, or one that is not UTF-8, is nested too deep for the parser or is no JSON object with a text `url`                          | `version`  | `<DISTRIBUTION>>=<version>`, without a local part (`+g<sha>`)                                          |
+| No distribution found, or one without a version                                                                                                   | `version`  | `<DISTRIBUTION>`                                                                                       |
 
 **`myst`** is true when `myst_parser` can be imported (`importlib.util.find_spec`; it is not imported).
 
@@ -194,7 +195,7 @@ What it finds in them:
 
 #### `path_suggestions`: code that is not on the MATLAB path
 
-`path_suggestions(index, path)` gives the patterns that `conf.py` shows commented out, for code that is not on the MATLAB project path. It gives `()` when `path` is `None`. Otherwise, for each file of the index:
+`path_suggestions(index, path)` gives the patterns that `conf.py` shows commented out, for code that is not on the MATLAB project path. It gives `()` when `path` is `None`. The folders and hooks of `path` compare with the references of the index as text, since `facts` spells them as the index does. Otherwise, for each file of the index:
 
 1. Take the **plain folders** above the first **namespace folder**, **class folder** or **private folder** of its `naming.placement`: MATLAB puts that folder on the path. When it is one of `path.folders`, nothing is suggested for the file.
 2. When that folder is the project root (no plain folder stands above the first namespace, class or private folder), the suggestion is the first folder of the file's reference, or the file itself at the root.

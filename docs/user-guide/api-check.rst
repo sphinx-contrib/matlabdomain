@@ -30,6 +30,12 @@ not read again: run the check and the HTML build on one doctree folder, in
 either order, and neither reads the other's pages a second time. After the
 check, the next HTML build writes every page once.
 
+A page that is not read again does not log its warnings again either. When
+an HTML build with ``-W`` guards the pages in CI and the check runs first
+without ``-W``, a warning of a page that the check read reaches neither: give
+the check ``-W`` too, build the HTML into another build folder, so that it
+has its own doctrees, or give the HTML build ``-E``.
+
 A value of the check that is wrong, such as a rule that does not exist, stops
 the check before it reads anything, with exit status 2, as for any wrong
 setting (:doc:`building`). Another build warns once with ``mat.config`` and
@@ -86,12 +92,18 @@ warnings.
      - 2
      - Sphinx's report of the error; no report is written
 
-``-W`` changes only the status: the reports are the same. The reports are
-written before anything is logged, so they are there whatever the status.
-Sphinx 8.0 with ``-W`` and without ``--keep-going`` stops at the first
-warning, with status 2; the reports are written by then. ``suppress_warnings =
-["mat.api_check"]`` hides the findings from the log; the reports and the
-status stay as they are.
+When the check runs, ``-W`` changes only the status: the reports are the
+same. The check writes the reports before it logs anything. Sphinx 8.0 with
+``-W`` and without ``--keep-going`` stops at the first warning, with status 2.
+When that warning is a finding, the reports are written by then. When it comes
+before the check, from the files of the project, such as a file that cannot be
+parsed, or from a page, such as an unknown directive, the check has not run
+and writes no report.
+
+``suppress_warnings = ["mat.api_check"]`` hides the findings from the log; the
+reports stay as they are, and a check that fails still exits with status 1.
+``-W`` counts only the warnings that are logged, so a check with only warnings
+then exits with status 0, though its reports list the warnings.
 
 The reports
 -----------
@@ -191,7 +203,7 @@ target is lost. Give the option in ``SPHINXOPTS``:
    :caption: make.bat, from cmd.exe
 
    > set SPHINXOPTS=-D "matlab_api_check_files=\"x,y.m\",utils/"
-   > make.bat matlab-api-check
+   > .\make.bat matlab-api-check
 
 Another wrapper passes arguments in its own way. A list in ``conf.py``, or the
 file of :confval:`matlab_api_check_files_from`, works the same everywhere.
