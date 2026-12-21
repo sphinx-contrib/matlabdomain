@@ -45,7 +45,7 @@ Status: ready-for-agent
 
 ## Comments
 
-Built on the branch `1.0-pr-15-api-check-rules`, from `1.0-pr-14-apidoc-command-and-cli`.
+Built on the branch `1.0-pr-15-api-check-rules`, from `1.0-pr-14-apidoc-command-and-cli`. Draft PR: [#398](https://github.com/sphinx-contrib/matlabdomain/pull/398).
 
 History moved out of the spec `api_check/rules.md` in its rewrite:
 
