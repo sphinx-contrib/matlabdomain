@@ -23,7 +23,8 @@ role without ``mat:`` is read as one of the MATLAB domain, until a
 and the options of another domain's directive, are left alone. Names of
 directives, roles, options and domains are read in any case, a directive
 may start a list item, and have more than one space after its ``..`` or one
-before its ``::``, as for docutils. A name on the line after a directive's
+before its ``::``, as for docutils; a tab before the ``::`` goes to the
+next 8 columns, as there. A name on the line after a directive's
 ``::`` is its argument, also of ``default-domain``, as for docutils. A name
 that is already a path reference from ROOT (``demo.mlapp``) is found there
 first, as 1.0 finds it, also after a module directive. A code block
@@ -265,8 +266,10 @@ class Page:
         while index < len(lines):
             number, line = index + 1, lines[index]
             index += 1
-            body = line.rstrip("\r\n")
-            end = line[len(body) :]
+            original = line.rstrip("\r\n")
+            end = line[len(original) :]
+            seen = _as_docutils(original) if self.rst() else original
+            body = seen
             if self.in_literal(body):
                 if _forms(body):
                     self.note(
@@ -307,8 +310,19 @@ class Page:
             elif match:
                 body = self.directive(match, number)
             body = self.roles(body, number)
-            out.append(body + end)
+            # A line that does not change keeps its tabs.
+            out.append((original if body == seen else body) + end)
         return "".join(out)
+
+    def rst(self) -> bool:
+        """Return whether the next line is reST.
+
+        reST is a page that is no Markdown, or the body of an ``eval-rst``
+        fence.
+        """
+        return not self.markdown or any(
+            name == "eval-rst" for _, name, _ in self.fences
+        )
 
     def in_literal(self, body: str) -> bool:
         """Return whether the line ``body`` is code: in a literal block or fence.
@@ -341,17 +355,15 @@ class Page:
     def opens_literal(self, body: str) -> None:
         """Note a literal block of reST that starts below the line ``body``.
 
-        It follows a code directive, or a paragraph that ends in ``::``.
-        reST is a page that is no Markdown, or the body of an ``eval-rst``
-        fence.
+        It follows a code directive, or a paragraph that ends in ``::``,
+        in reST.
         """
-        rst = not self.markdown or any(name == "eval-rst" for _, name, _ in self.fences)
         lead = OPENER.match(body)
         assert lead is not None  # it matches any line
         # After the marker of a list item: ``* .. note::`` is no paragraph.
         text = body[lead.end() :].rstrip()
         paragraph = text.endswith("::") and not EXPLICIT.match(text)
-        if rst and (CODE_DIRECTIVE.match(body) or paragraph):
+        if self.rst() and (CODE_DIRECTIVE.match(body) or paragraph):
             self.literal = _indent(lead[0])
 
     def module(self, match: re.Match[str], number: int) -> str:
@@ -505,6 +517,17 @@ def _domain(match: re.Match[str], after: list[str]) -> str:
             assert found is not None  # the line it was, with its argument
             match = found
     return match["domain"].lower()
+
+
+def _as_docutils(body: str) -> str:
+    r"""Return the line ``body`` of reST with its tabs before ``::`` as spaces.
+
+    As docutils reads them: it puts each tab to the next 8 columns, so
+    ``.. note\t::`` is a directive and ``.. notes\t::`` none. A tab after
+    the ``::`` stays.
+    """
+    head, colons, tail = body.partition("::")
+    return head.expandtabs(8) + colons + tail if colons else body
 
 
 def _forms(body: str) -> bool:

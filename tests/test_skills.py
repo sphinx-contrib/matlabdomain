@@ -846,6 +846,23 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
             "* ..  note::\n\n     .. automodule:: target",
             "* ..  note::\n\n     .. mat:autofolder:: target/",
         ),
+        # a tab goes to the next 8 columns, as docutils reads it: one space
+        # before "::" is a directive, more are none
+        (".. autofunction\t:: target.f", ".. autofunction:: target/f.m"),
+        (
+            "..       Default-Domain\t:: py\n:func:`target.f`",
+            "..       Default-Domain\t:: py\n:func:`target.f`",
+        ),
+        (
+            ".. Default-Domain\t:: py\n:func:`target.f`",
+            ".. Default-Domain\t:: py\n:func:`target/f.m`",
+        ),
+        (
+            "* .. Code-Block\t:: rst\n\n     .. automodule:: target\n\n"
+            ":func:`target.f`",
+            "* .. Code-Block\t:: rst\n\n     .. automodule:: target\n\n"
+            ":func:`target/f.m`",
+        ),
         (
             ".. Code-Block:: rst\n\n   :func:`target.f`\n:func:`target.f`",
             ".. Code-Block:: rst\n\n   :func:`target.f`\n:func:`target/f.m`",
@@ -1039,6 +1056,10 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
             "* .. code-block:: rst\n\n     .. automodule:: target",
             "check by hand (in a code block): .. automodule:: target",
         ),
+        (
+            "* .. Code-Block\t:: rst\n\n     .. automodule:: target",
+            "check by hand (in a code block): .. automodule:: target",
+        ),
     ],
 )
 def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
@@ -1085,6 +1106,12 @@ def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
             [],
         ),
         (
+            "..       Default-Domain\t:: py\n\n.. autoclass:: pathlib.PurePath\n"
+            "   :special-members: __str__\n",
+            None,
+            [],
+        ),
+        (
             ".. autoclass:: target.Cls\n   :Special-Members:\n",
             ".. autoclass:: target/@Cls/Cls.m\n",
             ["page.rst:2: removed :special-members:"],
@@ -1110,9 +1137,15 @@ def test_rewrite_pages_drops_special_members_only_of_a_matlab_directive(
             "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
             "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
         ),
+        # a tab goes to the next 8 columns in reST, not in Markdown
+        (
+            "```{eval-rst}\n.. autofunction\t:: target.f\n```\n",
+            "```{eval-rst}\n.. autofunction:: target/f.m\n```\n",
+        ),
+        (".. autofunction\t:: target.f\n", ".. autofunction\t:: target.f\n"),
     ],
 )
-def test_rewrite_pages_reads_a_literal_block_only_in_rest(old_root, old, new):
+def test_rewrite_pages_reads_rest_only_in_rest(old_root, old, new):
     page = REWRITE.Page(old_root, "page.md")
     assert page.rewrite(old) == new
 
