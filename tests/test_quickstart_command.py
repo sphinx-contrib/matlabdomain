@@ -623,18 +623,31 @@ def test_the_dependencies_of_a_project_without_uv(root, capsys, files, answers, 
         assert found.startswith(start)
 
 
+RUNNING = "sphinxcontrib-matlabdomain>=1.1.0.dev4"
+
+
 @pytest.mark.parametrize(
     ("form", "requirement", "guide"),
     [
-        ("url", "sphinxcontrib-matlabdomain @ file:///x.whl", False),
-        ("url", "sphinxcontrib-matlabdomain @ https://host/x.whl", True),
+        # A folder of this machine: the running version is the lowest, so pip
+        # takes no older release, which could not build the pages.
+        ("url", "sphinxcontrib-matlabdomain @ file:///x.whl", RUNNING),
+        ("editable", "/src/matlabdomain", RUNNING),
+        (
+            "url",
+            "sphinxcontrib-matlabdomain @ https://host/x.whl",
+            "sphinxcontrib-matlabdomain @ https://host/x.whl",
+        ),
     ],
 )
 def test_the_install_a_guide_names(root, monkeypatch, form, requirement, guide):
     installed(monkeypatch, form, requirement)
+    monkeypatch.setattr(command, "version", lambda: "1.1.0.dev4+g1a2b3c4")
     assert run("-q") == EXIT_OK
     text = (root / "docs" / "BUILDING_DOCS.md").read_text(encoding="utf-8")
-    assert (requirement in text) is guide
+    assert f'pip install "sphinx>=8.0" "{guide}" ' in text
+    assert "/src/matlabdomain" not in text
+    assert "file:" not in text
 
 
 # --- Endings --------------------------------------------------------------------

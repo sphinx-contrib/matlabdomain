@@ -17,9 +17,9 @@ The module owns the command line, the questions, the answers file, the order of 
 
 Layer 16, in the package `quickstart`, above its three other modules (the contract "quickstart: the command over its parts").
 
-- Imports: `quickstart.detect`, `quickstart.report`, `quickstart.write`, `apidoc.command`, `apidoc.pages`, `api_check.rules`, `command`, `config`, `index`, `walk`, `filetype`, `reporting`; also the standard library (`argparse`, `os`, `time`, `tomllib`, `json`).
+- Imports: `quickstart.detect`, `quickstart.report`, `quickstart.write`, `apidoc.command`, `apidoc.pages`, `api_check.rules`, `command`, `config`, `index`, `walk`, `filetype`, `reporting`, `package_version`; also the standard library (`argparse`, `os`, `time`, `tomllib`, `json`).
 - It imports no page code (the contract "The commands import no page code") and not `subprocess`.
-- What it takes: `apidoc.command.generate` and `Result`; `apidoc.pages.ApidocOptions` and `GROUPS`; `command.fail`, `counted`, `count_warnings`, `add_version_flag` and the exit codes; `index.build`; `walk.ProjectSettings`, `walk`, `normalize_pattern`, `split_patterns`, `PatternError` and `DEFAULT_EXCLUDE`; `reporting.warn_all`; from `config`, `table(file_types)` for the defaults of `matlab_apidoc_page_size` and `matlab_external_names`; from `filetype`, the type `FileTypes` and `FileTypeError`.
+- What it takes: `apidoc.command.generate` and `Result`; `apidoc.pages.ApidocOptions` and `GROUPS`; `command.fail`, `counted`, `count_warnings`, `add_version_flag` and the exit codes; `index.build`; `walk.ProjectSettings`, `walk`, `normalize_pattern`, `split_patterns`, `PatternError` and `DEFAULT_EXCLUDE`; `reporting.warn_all`; from `config`, `table(file_types)` for the defaults of `matlab_apidoc_page_size` and `matlab_external_names`; from `filetype`, the type `FileTypes` and `FileTypeError`; `package_version.version`.
 - From `api_check.rules` it takes `RULES`, the rule names in report order, for the `conf.py` it writes; each is set to `"warning"`.
 - Called by: `cli`.
 - Calls at run time: nothing that is passed in. It hands the file types to `walk.walk`, `index.build`, `config.table`, `generate` and `report.lines`, and calls no file type.
@@ -103,7 +103,7 @@ Nothing is written before step 8. In step 8 the dependencies come first, so a fa
 8. Inside `command.count_warnings()`, with nothing suppressed:
    1. `index.build(settings, file_types)`, once. `index.warnings()` goes to `reporting.warn_all` with the default prefix.
    2. `detect.inventory` and the `theme` question; `detect.survey`, `detect.napoleon_headings` and the last question; `detect.path_suggestions`.
-   3. `write.render` of a `write.Context` made from the answers, the facts and the defaults. `copyright` is the year and the author. `install` is `write.pip_lines` for the guide; an editable install or one from a `file:` address is written there as the distribution's name alone, so the guide names no folder of this machine.
+   3. `write.render` of a `write.Context` made from the answers, the facts and the defaults. `copyright` is the year and the author. `install` is `write.pip_lines` for the guide; an editable install or one from a `file:` address is written there as `<distribution>>=<version>`, with `package_version.version()` without a local part (`+g<sha>`), so the guide names no folder of this machine, and pip takes no older release, which cannot build the pages written here.
    4. The docs dependencies (below).
    5. The lines for git: `<docs>/_build/` in `ROOT/.gitignore`, also `<docs>/API/` when `api_pages` is `generate`, and `write.GITATTRIBUTES_LINE` in `ROOT/.gitattributes`. In `<docs>` each of `\*?[]!#` gets a `\` before it, so the line matches that folder alone, whatever git would read as a pattern or a comment. Only the lines of `write.missing_lines` are taken. In a git work tree they are added with `write.append_lines`; outside one, and in a dry run, they are only printed.
    6. `write.write_files(docs, files, dry_run=...)`.

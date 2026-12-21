@@ -35,6 +35,7 @@ from sphinxcontrib.matlab.command import (
 from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
 from sphinxcontrib.matlab.index import ProjectIndex
 from sphinxcontrib.matlab.index import build as build_index
+from sphinxcontrib.matlab.package_version import version
 from sphinxcontrib.matlab.quickstart import detect, report, write
 from sphinxcontrib.matlab.walk import (
     DEFAULT_EXCLUDE,
@@ -473,10 +474,16 @@ def _ask_sections(run: _Run, headings: detect.Headings) -> None:
 
 
 def _guide_install(install: detect.Install) -> detect.Install:
-    """Return the install a contributor's guide names: no folder of this machine."""
+    """Return the install a contributor's guide names: no folder of this machine.
+
+    In place of a folder it names the running version as the lowest, so that
+    pip takes no older release, which cannot build the pages written here.
+    """
     local = install.requirement.startswith(f"{_DISTRIBUTION} @ file:")
     if install.form == "editable" or local:
-        return detect.Install("version", _DISTRIBUTION)
+        # A requirement cannot name a local version (+g<sha>).
+        lowest = version().split("+")[0]
+        return detect.Install("version", f"{_DISTRIBUTION}>={lowest}")
     return install
 
 
