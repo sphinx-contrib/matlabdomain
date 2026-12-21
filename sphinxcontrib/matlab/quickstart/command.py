@@ -521,7 +521,8 @@ def _dependencies(run: _Run) -> bool:
     )
     commands = write.uv_commands(needed, facts.install)
     shown = [write.shell(command) for command in commands]
-    if facts.uv:
+    # Without ROOT/pyproject.toml, uv add would edit a project above ROOT.
+    if facts.uv and facts.pyproject:
         if run.args.dry_run:
             header = "Would run:"
         elif not run.git.work_tree:

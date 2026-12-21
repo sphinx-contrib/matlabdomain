@@ -121,6 +121,8 @@ Nothing is written before step 8. In step 8 the dependencies come first, so a fa
 | no uv project, `make` is `uv`                            | `Install the docs dependencies:`, then `uv init --bare` when there is no `pyproject.toml`, then the commands   |
 | no uv project, `make` is `plain`                         | `Install the docs dependencies:` and `write.install_lines`                                                     |
 
+A uv project here has `Facts.uv` and `Facts.pyproject`: `ROOT/pyproject.toml` is there. With `uv.lock` alone, `uv add` would look for a `pyproject.toml` above `ROOT` and edit that one, so the project counts as no uv project.
+
 A command is printed as `write.shell` gives it, and every line below a header is indented by two spaces. `uv add` runs only in a git work tree because step 4 has then shown that `git restore` undoes exactly what the run changes.
 
 ### What a run prints

@@ -37,10 +37,11 @@ the API pages are generated before each build) to ``.gitignore``, and
 ``*.bat text eol=crlf`` to ``.gitattributes``. Outside a git work tree it only
 prints these lines.
 
-In a project that uses uv (it has a ``uv.lock`` or a ``[tool.uv]`` table) and
-is a git work tree, it runs ``uv add --frozen --group docs`` to put the docs
-dependencies into ``pyproject.toml``. It does not lock or install them.
-Elsewhere it prints what to run.
+In a project that uses uv (it has a ``uv.lock`` or a ``[tool.uv]`` table), has
+a ``pyproject.toml`` in its root and is a git work tree, it runs ``uv add
+--frozen --group docs`` to put the docs dependencies into that
+``pyproject.toml``. It does not lock or install them. Elsewhere it prints what
+to run.
 
 It never touches the project's MATLAB code, ``uv.lock`` or CI files, and never
 commits. It stops before writing anything when ``pyproject.toml``,

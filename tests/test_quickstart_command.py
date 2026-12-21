@@ -512,15 +512,19 @@ def made_up_uv(tmp_path, monkeypatch, status=0):
 @pytest.mark.parametrize(
     ("case", "header"),
     [
-        ("dry-run", "Would run:"),
-        ("no-git", "Not in a git repository; run:"),
-        ("no-uv", "uv was not found; run:"),
+        ("dry-run", "Would run:\n"),
+        ("no-git", "Not in a git repository; run:\n"),
+        ("no-uv", "uv was not found; run:\n"),
+        # uv would look for a pyproject.toml above ROOT and edit that one.
+        ("no-pyproject", "Install the docs dependencies:\n  uv init --bare\n"),
     ],
 )
 def test_a_uv_project_that_runs_no_uv(
     root, tmp_path, monkeypatch, capsys, case, header
 ):
     put(root, {"uv.lock": ""})
+    if case != "no-pyproject":
+        put(root, {"pyproject.toml": "[project]\n"})
     if case != "no-git":
         repository(root)
     log = made_up_uv(tmp_path, monkeypatch)
@@ -528,13 +532,13 @@ def test_a_uv_project_that_runs_no_uv(
         monkeypatch.setattr(command.write, "uv_found", lambda: False)
     assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
     out = capsys.readouterr().out
-    assert f"{header}\n  uv add --frozen --group docs " in out
+    assert f"{header}  uv add --frozen --group docs " in out
     assert not log.exists()
 
 
 @pytest.mark.parametrize("status", [0, 1])
 def test_uv_add(root, tmp_path, monkeypatch, capsys, status):
-    repository(root, {"uv.lock": ""})
+    repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
     log = made_up_uv(tmp_path, monkeypatch, status)
     installed(monkeypatch, "editable", "/src/matlabdomain")
     # On Windows the made-up uv is a .bat, and cmd.exe reads the < and > of
