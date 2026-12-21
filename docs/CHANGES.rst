@@ -49,10 +49,14 @@ Breaking changes that stop the install or the build:
   of a setting the build uses stops it with an error that names the setting
   and what it must be. A ``True`` or ``False`` setting accepts nothing
   else: ``0`` and ``"yes"`` are errors.
-* Each build reads every file the patterns select, documented or not, and
-  warns about each file it cannot read or MATLAB cannot call
-  (``mat.parse_error``, ``mat.invalid_matlab``, ``mat.empty_code_file``,
-  ``mat.not_callable``); under ``-W`` they stop the build. Fix the file, or
+* Each build reads every file the patterns select, documented or not, as
+  far as it needs to classify and name it, and warns about each file it
+  cannot read or classify or MATLAB cannot call (``mat.parse_error``,
+  ``mat.invalid_matlab`` for a ``.m`` file with NUL bytes,
+  ``mat.empty_code_file``, ``mat.not_callable``); under ``-W`` they stop
+  the build. A syntax error is reported only in a file that an auto
+  directive documents, as ``mat.invalid_matlab`` at its line: a strict
+  build checks no syntax of other files. Fix the file, or
   leave out what is not the project's with
   :confval:`matlab_src_exclude_patterns`. See :doc:`reference/warnings`.
 
