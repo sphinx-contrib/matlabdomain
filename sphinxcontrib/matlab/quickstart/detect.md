@@ -2,9 +2,10 @@
 
 ## Purpose
 
-`quickstart.detect` finds what `scmd quickstart` needs to know about a **project** before it asks anything or writes a file. It has two halves:
+`quickstart.detect` finds what `scmd quickstart` needs to know about a **project** before it asks anything or writes a file. It looks in three places:
 
-- **From the folder,** `facts(root)` gives the MATLAB releases that the project's files name and the default MATLAB version that follows, whether it is a uv project, its git submodules and its MATLAB project path. From the running Python, it adds how this package is installed and whether MyST can be imported.
+- **From the folder,** `facts(root)` gives the MATLAB releases that the project's files name and the default MATLAB version that follows, whether it is a uv project, its git submodules and its MATLAB project path.
+- **From the running Python,** not from the folder, `facts` adds how this package is installed and whether MyST can be imported.
 - **From a built index,** `survey` finds the headings of the **help text** and the copyright blocks that run into help; `napoleon_headings` turns the headings into entries of `napoleon_custom_sections`; `path_suggestions` gives the code that is not on the MATLAB project path; `inventory` counts the files for the report; `suggested_theme` picks the HTML theme by the number of files.
 
 It only reads. It writes no file, runs no program, opens no network connection and gives nothing to a logger; what it finds stays in the values it returns. A file that is missing, cannot be read or is malformed counts as not there: nothing on disk makes it raise. It hides which files tell each fact and how each is read.

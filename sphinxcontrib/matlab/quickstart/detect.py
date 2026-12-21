@@ -1,9 +1,10 @@
 """``quickstart.detect``: what ``scmd quickstart`` finds in a project.
 
 From the folder: the MATLAB releases its files name, whether it is a uv
-project, its git submodules, its MATLAB project path, how the package itself is
-installed and whether MyST can be imported. From a built index: the inventory,
-the headings of the help text and the copyright blocks that run into help.
+project, its git submodules and its MATLAB project path. From the running
+Python: how the package itself is installed and whether MyST can be imported.
+From a built index: the inventory, the headings of the help text and the
+copyright blocks that run into help.
 
 It reads only: it writes no file, runs no program, opens no connection and
 gives nothing to a logger. It names no file type, no extension of one and no

@@ -8,11 +8,11 @@ An answer is **right** when it has every key point, **partial** when it has some
 
 Key points:
 
-- (a) It finds the facts the quickstart needs from two places: from the project folder (the releases named, uv, git submodules, the MATLAB project path, how the package is installed, whether MyST can be imported) and from a built project index (the inventory, the headings of help text, the copyright blocks that run into help).
+- (a) It finds the facts the quickstart needs from three places: from the project folder (the releases named, uv, git submodules, the MATLAB project path), from the running Python (how the package is installed, whether MyST can be imported) and from a built project index (the inventory, the headings of help text, the copyright blocks that run into help).
 - (b) It only reads: it writes no file, runs no other program (no `subprocess`), opens no connection and gives nothing to a logger.
 - (c) It imports no Sphinx, and names no file type or extension of one.
 
-Source: (a) and (b) the module docstring of `detect.py` and ticket 18 "What to build" and acceptance criteria; (b) and (c) `test_the_module_names_no_file_type_and_runs_nothing` in `tests/test_quickstart_detect.py` and ticket 18 acceptance criteria ("imports no Sphinx ... runs no other program").
+Source: (a) `facts` in `detect.py`, which reads the install from `_install(_distribution())` and MyST from `importlib.util.find_spec`, not from `root`; (a) and (b) the module docstring of `detect.py` and ticket 18 "What to build" and acceptance criteria; (b) and (c) `test_the_module_names_no_file_type_and_runs_nothing` in `tests/test_quickstart_detect.py` and ticket 18 acceptance criteria ("imports no Sphinx ... runs no other program").
 
 ## Q2. How does a heading found in the project's help text end up as an entry written into `conf.py` for napoleon?
 
