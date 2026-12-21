@@ -556,6 +556,13 @@ def test_missing_and_appended_lines(tmp_path, before, lines, missing, after):
     assert missing_lines(path, lines) == ()
 
 
+def test_a_file_that_cannot_be_read_or_written_raises_oserror(tmp_path):
+    with pytest.raises(OSError):
+        missing_lines(tmp_path, ["a"])
+    with pytest.raises(OSError):
+        append_lines(tmp_path, ["a"])
+
+
 def test_the_files_outside_and_the_line_of_gitattributes():
     assert OUTSIDE_FILES == ("pyproject.toml", ".gitignore", ".gitattributes")
     assert GITATTRIBUTES_LINE == "*.bat text eol=crlf"
@@ -651,6 +658,18 @@ def test_the_uv_commands():
 
 
 # --- Running programs: made-up programs ----------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def no_coverage_of_programs(monkeypatch):
+    """Keep pytest-cov out of the made-up programs, which run this Python.
+
+    pytest-cov 5 would measure them without the branch setting, and that data
+    file cannot be combined with the suite's.
+    """
+    for name in list(os.environ):
+        if name.startswith(("COV_CORE", "COVERAGE")):
+            monkeypatch.delenv(name)
 
 
 def program(folder: Path, name: str, code: str) -> None:
