@@ -4,53 +4,60 @@ Release notes
 1.0.0 (Unreleased)
 ------------------
 
-1.0 is built anew as a series of pull requests; until the series is merged,
-the extension documents what pages describe with directives written by
-hand, and functions, scripts, plain files, App Designer apps, classes with
-their members, folders and namespaces, with their auto directives, and renders sidecar
-docs, reST and Markdown files beside the code (:doc:`user-guide/sidecars`).
-Markdown sidecar docs need the ``markdown`` extra, which installs
-myst-parser. An
-HTML build gives every documented object a stable address and every MATLAB
-name of several objects a chooser page
-(:doc:`user-guide/stable-addresses`). Roles link into other projects
-through the inventories of intersphinx
-(:ref:`links-into-other-projects`). Breaking changes:
+1.0 is built anew. It documents what pages describe with directives written
+by hand, and, with their auto directives, functions, scripts, plain files,
+App Designer apps, classes with their members, folders and namespaces. It
+renders sidecar docs, reST and Markdown files beside the code
+(:doc:`user-guide/sidecars`); Markdown sidecar docs need the ``markdown``
+extra, which installs myst-parser. An HTML build gives every documented
+object a stable address and every MATLAB name of several objects a chooser
+page (:doc:`user-guide/stable-addresses`). Roles link into other projects
+through the inventories of intersphinx (:ref:`links-into-other-projects`).
+
+To move a project from 0.x, read the breaking changes below, in the order a
+build meets them. The agent skill ``migrating-from-0x``
+(:doc:`user-guide/skills`) takes a coding agent through the steps; its
+scripts rewrite the directives, roles and names of the pages and list what
+must change by hand.
+
+Breaking changes that stop the install or the build:
 
 * Python 3.11 or later and Sphinx 8.0 or later are required.
+* MATLAB code is read with tree-sitter. Its two distributions are pinned
+  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.4. Install
+  1.0 in an environment that does not need other versions of them.
 * The 0.x modules are removed: ``sphinxcontrib.mat_directives``,
   ``sphinxcontrib.mat_documenters``, ``sphinxcontrib.mat_lexer``,
   ``sphinxcontrib.mat_tree_sitter_parser`` and ``sphinxcontrib.mat_types``.
-  ``sphinxcontrib.matlab`` is now a package; the extension keeps its name.
-* MATLAB code is read with tree-sitter. Its two distributions are pinned
-  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.4.
+  ``sphinxcontrib.matlab`` is now a package; the extension keeps its name,
+  so ``extensions`` in ``conf.py`` stays as it is. Remove imports of the old
+  modules.
 * ``matlab_src_dir`` is removed. Set ``matlab_src_code_project_root`` (a
   relative path is relative to the Sphinx source folder) and select files
   with ``matlab_src_include_patterns`` and ``matlab_src_exclude_patterns``.
-* ``matlab_keep_package_prefix`` is removed: objects are referenced by path,
-  which keeps ``+``, and signatures show MATLAB names, without ``+``.
-* ``matlab_short_links`` is removed: signatures show MATLAB names by
-  default.
+* ``matlab_keep_package_prefix`` is removed; delete it. Objects are
+  referenced by path, which keeps ``+``, and signatures show MATLAB names,
+  without ``+``.
+* ``matlab_short_links`` is removed; delete it. Signatures show MATLAB names
+  by default.
 * A removed name in ``conf.py`` or given with ``-D`` stops the build with an
   error that says what to use instead. So does any other ``matlab_*`` name
   that is not a setting of the extension, with the closest name as a
-  hint; a helper variable in ``conf.py`` must not start with ``matlab_``.
+  hint. Rename a helper variable of ``conf.py`` that starts with
+  ``matlab_``, such as ``_matlab_root``.
 * Every ``matlab_*`` value is checked when the build starts. A wrong value
   of a setting the build uses stops it with an error that names the setting
   and what it must be. A ``True`` or ``False`` setting accepts nothing
   else: ``0`` and ``"yes"`` are errors.
-* ``matlab_show_property_default_value`` and ``matlab_show_property_specs``
-  are ``True`` by default.
-* With ``matlab_src_encoding = None`` (the default), a file that is not valid
-  UTF-8 is read as MATLAB reads it: as ISO-8859-1, or on Windows in the
-  system's ANSI code page, with a ``mat.encoding`` warning.
-* Help text is found where MATLAB R2026b finds it: a comment block between
-  two members is the help of the member below it; a script that starts with
-  a ``%{ ... %}`` block has ``{`` as its help; a comment block after code is
-  no help of a script; a comment on the last line of a member written over
-  several lines is not its help; and a ``%`` line after a comment on the
-  declaration line ends the search for help: there is none, and the next
-  comment block is not used.
+* Each build reads every file the patterns select, documented or not, and
+  warns about each file it cannot read or MATLAB cannot call
+  (``mat.parse_error``, ``mat.invalid_matlab``, ``mat.empty_code_file``,
+  ``mat.not_callable``); under ``-W`` they stop the build. Fix the file, or
+  leave out what is not the project's with
+  :confval:`matlab_src_exclude_patterns`. See :doc:`reference/warnings`.
+
+Breaking changes in pages, where an old directive, role or name documents or
+links nothing:
 
 * ``mat:module``, ``mat:currentmodule`` and ``:mat:mod:`` are replaced by
   ``mat:folder``, ``mat:currentfolder`` and ``:mat:folder:``; for a ``+``
@@ -58,66 +65,9 @@ through the inventories of intersphinx
   folder of a namespace shows ``namespace <name>``, and a namespace and its
   only folder have entries of their own in the general index:
   ``geo (namespace)`` and ``+geo/ (folder)``. A class folder is described
-  through its class. The module index is now the folder index,
-  ``mat-folderindex``.
-* Objects are identified by path reference (``+geom/Circle.m``, the member
-  ``+geom/Circle.m.area``, the folder ``tools/``), and their anchors are
-  ``mat-`` and the path reference, so deep links change. In an anchor, an
-  ASCII character other than a letter, a digit and ``-._!$&'()*+,;=:@/`` is
-  written as ``~`` and its two hex digits, and ``~`` itself as ``~7E``: the
-  file ``my folder/f.m`` has the anchor ``mat-my~20folder/f.m``. Copy a
-  deep link from the permalink of the description rather than writing it.
-  Roles find a path reference, then a path or a name from the current
-  folder, then a MATLAB name. A name of several objects warns
-  ``mat.ambiguous`` and stays text; there is no found-first rule. ``:any:``
-  looks from the current folder as the roles do.
-* A role's text with a leading dot, such as ``:mat:meth:`.area```, no
-  longer finds every name that ends in ``.area``: it warns ``mat.not_found``.
-  Write the MATLAB name or a path. ``./`` and ``../`` are paths from the
-  current folder, and are shown as written.
-* A role that finds no object of its own kind still links to an object of
-  another kind, but the ``()`` of the text follow the object it links to:
-  ``:mat:func:`geom.Circle``` shows ``geom.Circle``, and ``:mat:class:`` to
-  a function shows ``scale()``.
-* An object described twice on one page warns ``mat.duplicate``, as one
-  described on two pages does; the second description gets no anchor and no
-  index entry.
-* ``mat:folder`` of a name of several folders describes nothing.
-* Under ``-n``, a role to a file that :confval:`matlab_src_include_patterns`
-  and :confval:`matlab_src_exclude_patterns` leave out warns
-  ``mat.not_found`` and says so, in place of Sphinx's ``ref.func``: a
-  ``suppress_warnings`` entry for ``ref.func`` no longer hides it.
-* A name in a hand-written signature that finds nothing and ends in an
-  extension, such as ``other.m``, is a path, as a name with ``/`` is: the
-  object has no MATLAB name and shows its path.
-* With :confval:`matlab_link_shadowed_files_to_chooser_pages`, a name of
-  several objects that has no chooser page, such as a file beside a private
-  file of its name, warns ``mat.ambiguous`` instead of staying text
-  silently.
-* The signature of a file MATLAB cannot call shows its whole path
-  reference, ``bad-name.m``, and not a part of it.
-* With :confval:`matlab_auto_link`, help text links every kind of object,
-  scripts too, and not only classes and functions. An object's own name is
-  not linked in its own help, a word of a class's member list links only
-  when the class has that member, and no name is linked inside inline
-  markup, in a section title or in a table. See :doc:`user-guide/help-text`.
-* A relative path in help text (an image, an include, a download, a link) is
-  a path from the folder of the file it is written in, also in a file it
-  includes; 0.x took it from the page's folder.
-* A warning in help text, or in a file it includes, names that file and the
-  line in it. A warning of the extension about help text is located at
-  ``<file>:<line>``.
-* Control characters are removed from help text; a NUL byte no longer drops
-  the character after it.
-* ``mat:autofunction``, ``mat:autoscript``, ``mat:autodata``,
-  ``mat:autoclass`` and the auto directives of members take a MATLAB name, a
-  path from the current folder or a path reference, as a role does, in place
-  of a dotted path below ``matlab_src_dir``; a member, its class's name and
-  its own (``geom.Circle.area``), or its key alone in the content of its
-  class. Each documents only objects of its own type: a script given to
-  ``mat:autofunction``, or a function given to ``mat:autoclass``, warns
-  ``mat.directive`` and documents nothing. See
-  :doc:`user-guide/auto-directives`.
+  through its class. The module index is now the folder index: link to it
+  with ``:ref:`mat-folderindex``` in place of ``mat-modindex`` or
+  ``mat-modindex.html``.
 * ``mat:automodule`` is replaced by ``mat:autofolder``, whose argument is a
   path reference such as ``tools/`` (``.`` for the project root), and
   ``mat:autonamespace``, whose argument is a MATLAB name such as ``geom``
@@ -131,25 +81,131 @@ through the inventories of intersphinx
   build goes on. ``autodoc-skip-member`` gets ``folder`` or ``namespace``
   for a file of a listing, where 0.x gave ``module``. See
   :doc:`user-guide/auto-directives`.
+* ``mat:exception``, ``mat:autoexception`` and ``:mat:exc:`` are removed:
+  use ``mat:class``, ``mat:autoclass`` and ``:mat:class:``.
+  ``mat:classmethod``, ``mat:decorator`` and ``mat:decoratormethod`` are
+  removed: use ``mat:staticmethod`` for a static method, and
+  ``mat:method`` or ``mat:function`` for the others.
+* The dotted names of 0.x are gone. An object is identified by its path
+  reference from the project root (``+geom/Circle.m``, the member
+  ``+geom/Circle.m.area``, the folder ``tools/``, the class folder's class
+  ``@Shape/Shape.m``) and shown by its MATLAB name (``geom.Circle``). A 0.x
+  name that joins plain folders with dots (``target.subfolder.ClassFoo``),
+  or keeps ``+`` or ``@`` (``+geom.Circle``, ``target.@Shape``), finds
+  nothing: write the path reference or the MATLAB name. That holds in help
+  text too, which the skill does not rewrite. Roles find a path reference,
+  then a path or a name from the current folder, then a MATLAB name. A name
+  of several objects warns ``mat.ambiguous`` and stays text; there is no
+  found-first rule: write the path reference the warning lists. ``:any:``
+  looks from the current folder as the roles do.
+* ``mat:autofunction``, ``mat:autoscript``, ``mat:autodata``,
+  ``mat:autoclass`` and the auto directives of members take a MATLAB name, a
+  path from the current folder or a path reference, as a role does, in place
+  of a dotted path below ``matlab_src_dir``; a member, its class's name and
+  its own (``geom.Circle.area``), or its key alone in the content of its
+  class. Each documents only objects of its own type: a script given to
+  ``mat:autofunction``, or a function given to ``mat:autoclass``, warns
+  ``mat.directive`` and documents nothing. See
+  :doc:`user-guide/auto-directives`.
+* A role's text with a leading dot, such as ``:mat:meth:`.area```, no
+  longer finds every name that ends in ``.area``: it warns ``mat.not_found``.
+  Write the MATLAB name or a path. ``./`` and ``../`` are paths from the
+  current folder, and are shown as written.
+* An option an auto directive does not have, or a value the option refuses,
+  is an error with the subtype ``mat.directive``; the directive documents
+  nothing. Remove ``:special-members:``, which MATLAB objects do not have. A
+  flag such as ``:no-index:``, ``:noindex:``, ``:undoc-members:`` or
+  ``:show-inheritance:`` takes no value: ``:noindex: false`` was read as
+  set, and is now an error. Remove the option to turn it off.
+* ``:inherited-members:`` of ``mat:autoclass`` needs
+  :confval:`matlab_inherited_members` set to ``True``; without it, the
+  option warns ``mat.directive`` and is left out.
+* An object described twice on one page warns ``mat.duplicate``, as one
+  described on two pages does; the second description gets no anchor and no
+  index entry. Give one of them ``:no-index:``.
+* ``mat:folder`` of a name of several folders describes nothing. Write the
+  folder's path reference.
+* Under ``-n``, a role to a file that :confval:`matlab_src_include_patterns`
+  and :confval:`matlab_src_exclude_patterns` leave out warns
+  ``mat.not_found`` and says so, in place of Sphinx's ``ref.func``: a
+  ``suppress_warnings`` entry for ``ref.func`` no longer hides it.
+* A name in a hand-written signature that finds nothing and ends in an
+  extension, such as ``other.m``, is a path, as a name with ``/`` is: the
+  object has no MATLAB name and shows its path.
+* ``autodoc-process-signature`` and ``autodoc-process-docstring`` get the
+  path reference of the object as its name, and the package's parsed
+  object. A handler in ``conf.py`` that compares dotted names must compare
+  path references.
+
+Breaking changes in the output:
+
+* ``matlab_show_property_default_value`` and ``matlab_show_property_specs``
+  are ``True`` by default. Set them to ``False`` to keep the 0.x look.
+* Sphinx's ``add_module_names`` no longer applies to MATLAB objects: set
+  :confval:`matlab_add_namespace_names` instead.
 * With :confval:`matlab_class_signature` off (the default), a class shows no
   arguments, also when the first line of its constructor's help is a
   signature; 0.x showed that line's arguments. Turn the setting on, or give
   the arguments in the directive: ``.. mat:autoclass:: Circle(r)``.
-* A property's default written over several lines with ``...`` is shortened
-  to its first and last lines, as one written without ``...`` was.
-* An option an auto directive does not have, or a value the option refuses,
-  is an error with the subtype ``mat.directive``; the directive documents
-  nothing. A flag such as ``:no-index:``, ``:noindex:``, ``:undoc-members:``
-  or ``:show-inheritance:`` takes no value: ``:noindex: false`` was read as
-  set, and is now an error. Remove the option to turn it off.
-* ``autodoc-process-signature`` and ``autodoc-process-docstring`` get the
-  path reference of the object as its name, and the package's parsed object.
+* :confval:`matlab_src_exclude_patterns` leaves out, by default, the files
+  ``README.*``, ``CHANGES.*``, ``CHANGELOG.*``, ``LICENSE.*``,
+  ``CONTRIBUTING.*``, ``CODE_OF_CONDUCT.*`` and ``SECURITY.*`` at the project
+  root, so a ``README.m`` there is no longer documented. A list of your own
+  replaces the default: copy these patterns into it to keep them.
+* Names follow the rules of :confval:`matlab_version`, ``"R2026a"`` by
+  default. From R2026a a file in a subfolder of a class folder is not
+  callable: it warns ``mat.not_callable`` and is documented by its path, not
+  by a MATLAB name. Before R2025a a name longer than 63 characters is not
+  callable either. Set :confval:`matlab_version` to the release the code is
+  for; a release older than R2024a is an error.
+* The anchor of an object is ``mat-`` and its path reference, so deep links
+  into a 0.x site break once. In an anchor, an ASCII character other than a
+  letter, a digit and ``-._!$&'()*+,;=:@/`` is written as ``~`` and its two
+  hex digits, and ``~`` itself as ``~7E``: the file ``my folder/f.m`` has
+  the anchor ``mat-my~20folder/f.m``. Copy a deep link from the permalink of
+  the description rather than writing it.
 * An ``html`` or ``dirhtml`` build writes ``mat/``, ``404.html`` and
   ``_static/mat_urls.js`` into the output folder, and the ``mat`` items of
   ``objects.inv`` and the "¶" links of objects lead to ``mat/``. A file of
-  the project at one of these paths stops the build, but for a
-  ``404.html``, which stays. Set ``matlab_stable_urls = False`` to write
-  none.
+  the project at one of these paths stops the build; a ``404.html`` of the
+  project's own is the exception, and stays. Set
+  ``matlab_stable_urls = False`` to write none.
+* Help text is found where MATLAB R2026b finds it. A comment block above the
+  ``function`` or ``classdef`` line is the help (`Issue 269`_): a licence
+  header there becomes the help. Move such a header below the help, or put
+  the help above it. A comment block between two members is the help of the
+  member below it; a script that starts with a ``%{ ... %}`` block has
+  ``{`` as its help; a comment block after code is no help of a script; a
+  comment on the last line of a member written over several lines is not
+  its help; and a ``%`` line after a comment on the declaration line ends
+  the search for help: there is none, and the next comment block is not
+  used.
+* A relative path in help text (an image, an include, a download, a link) is
+  a path from the folder of the file it is written in, also in a file it
+  includes; 0.x took it from the page's folder. Change such paths.
+* With :confval:`matlab_auto_link`, help text links every kind of object,
+  scripts too, and not only classes and functions. An object's own name is
+  not linked in its own help, a word of a class's member list links only
+  when the class has that member, and no name is linked inside inline
+  markup, in a section title or in a table. See :doc:`user-guide/help-text`.
+* With ``matlab_src_encoding = None`` (the default), a file that is not valid
+  UTF-8 is read as MATLAB reads it: as ISO-8859-1, or on Windows in the
+  system's ANSI code page, with a ``mat.encoding`` warning. 0.x replaced
+  what it could not read with ``?``. Save the file as UTF-8, or set the
+  codec.
+* A role that finds no object of its own kind still links to an object of
+  another kind, but the ``()`` of the text follow the object it links to:
+  ``:mat:func:`geom.Circle``` shows ``geom.Circle``, and ``:mat:class:`` to
+  a function shows ``scale()``.
+* A warning in help text, or in a file it includes, names that file and the
+  line in it. A warning of the extension about help text is located at
+  ``<file>:<line>``.
+* Control characters are removed from help text; a NUL byte no longer drops
+  the character after it.
+* A property's default written over several lines with ``...`` is shortened
+  to its first and last lines, as one written without ``...`` was.
+* The signature of a file MATLAB cannot call shows its whole path
+  reference, ``bad-name.m``, and not a part of it.
 
 New settings, described in :doc:`reference/configuration`:
 
@@ -218,8 +274,6 @@ Fixed:
   not use ``self.env.app``.
 * Fixed `Issue 243`_ again. A function's short name links to the function
   when a folder has the same name.
-* Fixed `Issue 269`_. A comment block above the ``function`` line is the
-  help text.
 * Fixed `Issue 271`_. Files that :confval:`matlab_src_exclude_patterns`
   leaves out are not indexed and not documented.
 * Fixed `Issue 336`_. A ``%{ ... %}`` block comment after an entry of an
@@ -283,8 +337,6 @@ Fixed:
 .. _PR 248: https://github.com/sphinx-contrib/matlabdomain/pull/248
 .. _PR 346: https://github.com/sphinx-contrib/matlabdomain/pull/346
 .. _PR 347: https://github.com/sphinx-contrib/matlabdomain/pull/347
-
-.. _PR 232: https://github.com/sphinx-contrib/matlabdomain/pull/253
 
 0.22.1 (2024-08-17)
 -------------------
