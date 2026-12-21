@@ -43,3 +43,15 @@ Status: ready-for-agent
 **Notes:**
 
 - It is blocked by the `.mlapp` file type because CH-QSTART-04 has an app that is no zip container.
+
+## Comments
+
+- 2026-12-21: work is on the branch `1.0-pr-19-quickstart-command`, stacked on `1.0-pr-18-quickstart-report-and-write` (PR 18, #401, in the first round of its agent review). [lessons.md](../loop/lessons.md) gets the lessons of the contract pass of PR 17 (#400) and of the first round of PR 18.
+- 2026-12-21: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/402, from `1.0-pr-19-quickstart-command` into `1.0-pr-18-quickstart-report-and-write`.
+- 2026-12-21: built on the branch. `quickstart.command` is in, `cli` knows `quickstart`, the CH-QSTART scenarios and their two fixtures are brought over, and the user guide has `user-guide/quickstart.rst`. The snapshots change where the specs said (CHF-45, CHF-46, CHF-22, and the changes of `write.md` and `report.md`). The characterization snapshots are now left alone by pre-commit, ruff, pyright and coverage, since they hold a `conf.py` and Markdown that the command wrote.
+- 2026-12-21: the acceptance criterion "an `exclude` reply `"x,y"/, build/` excludes the folders" is out of date: since `walk.md` refuses text after a closing quote, that reply is refused with a message, and the folder is typed `"x,y/", build/`. A test gives both replies.
+- Moved out of `quickstart/command.md` by its rewrite for readers, verbatim (history of `big-update`):
+  - (of the error table, where the rule of the codes stays in other words) "Three rows differ from `big-update`, where a bad submodule path, a `FileTypeError` and a file that cannot be written ended in a Python traceback; no scenario pins them. The codes follow `command.md`: 2 when nothing was written, 1 when the work failed. After a failed `uv add` or a failed write, what was written before stays."
+  - (of the unit tests) "as `tests/test_quickstart.py` does on `big-update`" after "Unit tests cover them with replies queued for `input`, a temporary git repository and a made-up `uv`".
+- 2026-12-21: the review in a fresh session found these, each fixed with a test: a reply that is no valid text, at the docs folder or the save prompt, ended in a traceback; so did a docs folder whose name is not UTF-8 (after writes), and an integer of 5,000 digits in the answers file; an answers file with a byte-order mark was refused; `-o` below a file wrote the lines for git and then failed; `--force` removed stale API pages without a line. The user guide now says that a dry run can save the answers, that the docs folder is no answer, and where `theme` is asked.
+- 2026-12-21: Windows CI failed `test_uv_add`: the made-up `uv` is a `.bat` there, and `cmd.exe` reads the `<` and `>` of `sphinx>=8.0` and `myst-parser>=4,<6` as redirections. The test now gives `uv add` a requirement without them. The real `uv` is an `.exe`, which no shell reads; a `uv.cmd` or `uv.bat` found first on `PATH` would get the same mangled arguments from `write.run_uv`. That is left to the review of PR 18's `write.run_uv`.

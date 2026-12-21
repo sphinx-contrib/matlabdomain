@@ -4,7 +4,7 @@
 
 Blocked by: 11 (PR 10), 16 (PR 15). In the series it follows PR 15, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`api_check.builder`](../../../sphinxcontrib/matlab/api_check/builder.md).
 
@@ -56,3 +56,4 @@ Status: ready-for-agent
 - 2026-12-21: draft PR https://github.com/sphinx-contrib/matlabdomain/pull/399, against `1.0-pr-15-api-check-rules`. The build corrected two specs: CH-APICHECK-04 changes with CHF-24 too (the classdef whose `methods` block does not close reads as a class, exit status 0), and `extension.md` says that step 6 uses the auto directives of the page parts it is given.
 - 2026-12-21: the spec of `api_check.builder` was rewritten and measured ([evaluation](../rewrites/pr-16/builder/evaluation.md)): better on the open questions (mean grade 3.33 → 4.00 of 6, key points 65% → 76%), no clear change on the sealed ones (2.50 → 2.50 of 3, key points 78% → 85%). The lost-facts audit lost nothing; it found that the old spec listed `objects` among the imports and said that the `ConfigError`s of the selection file come from `config.bad_value`, both fixed.
 - 2026-12-21: the self-review found that the guide's `git diff` example wrote names outside ASCII in quotes and escapes that the check cannot read (now `git -c core.quotePath=false`), that the `-j` test held with a serial read too (now it logs the parses of each process), that the Windows PowerShell 5.1 test took the status of PowerShell, not of `sphinx-build`, and two lines without coverage. Left as it is: on a disk that ignores case, an entry that differs from a file only in case gets the reason `NOT_INDEXED`, since the match has case on every system.
+- 2026-12-21: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/399.

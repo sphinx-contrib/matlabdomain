@@ -135,3 +135,17 @@ PR 17 started while the contract pass of this round ran; its lessons come later.
 PR 17 (#400) had no finding in its user pass when PR 18 started; its contract pass was still running.
 
 - A batch file that a test or a page runs from its own folder is called by a path (`.\make.bat`, `.\run.bat`), and the test's shell sets `NoDefaultCurrentDirectoryInExePath=1`, so that a bare name fails on every Windows system and not only where the policy is set.
+
+## From PR 17 (#400), contract pass of the first round
+
+- A reader of another tool's file (`.gitmodules`, installation metadata, `pyproject.toml`) is checked against that tool's own writer, and fed each wrong type of a value (a scalar where a table belongs) and a value its parser refuses (`file://[`).
+- A path that comes from the user or a setting and is compared with paths of the index is spelled as the index spells it (the case on disk, NFC); a table gives another case and a decomposed name.
+
+## From PR 18 (#401), first round
+
+- A file name handed to git as a pathspec is matched as the file system matches it (`core.ignorecase`), and a command's output is tried with each git setting that changes it (`status.showUntrackedFiles`).
+- A template that reads a file the package also reads runs the same table of inputs as the package's reader.
+- A test that reads a child's output sets `PYTHONIOENCODING=cp1252` for the child and writes bytes, so it does not depend on the system's code page.
+- A command line or a shortcut that a report tells the reader to type is run as printed, or read against the file it runs (`make.bat` takes one target).
+- A line compared with a line of `.gitignore` keeps its leading space, which git reads as part of the pattern.
+- A frozen key that names a command or a counting unit is read against the code before it is frozen.

@@ -1,0 +1,1 @@
+scmd quickstart: error: docs is in use: it has files but no conf.py. Choose another folder with -o.

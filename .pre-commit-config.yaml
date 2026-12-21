@@ -3,8 +3,9 @@
 # run --all-files` or `tox run -e lint`; on a pull request, the pre-commit job
 # of .github/workflows/pr-master.yml.
 # The files that quickstart.write renders, stored as it writes them for
-# tests/test_quickstart_write.py; no hook may change them.
-exclude: ^tests/quickstart_write/
+# tests/test_quickstart_write.py, and what the commands wrote and printed, which
+# the characterization snapshots pin: no hook may change them.
+exclude: ^tests/(quickstart_write|characterization/snapshots)/
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -58,6 +59,8 @@ repos:
     rev: v1.33.1
     hooks:
     -   id: zizmor
+        # A fixture project's workflow is data for the quickstart, never run.
+        exclude: ^tests/characterization/projects/
 
 -   repo: https://github.com/RobertCraigie/pyright-python
     rev: v1.1.414
