@@ -719,6 +719,7 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         ("   .. mat:module::\n\ttarget", "   .. mat:folder:: target/"),
         ("   .. autofunction::\n\ttarget.f", "   .. autofunction:: target/f.m"),
         ("\t.. module::\n        target", "\t.. module::\n        target"),
+        ("- .. module::\n    target", "- .. mat:folder:: target/"),
         # auto directives of one object: a path reference
         (".. autofunction:: target.f", ".. autofunction:: target/f.m"),
         (".. mat:autofunction:: target.f()", ".. mat:autofunction:: target/f.m"),
@@ -883,6 +884,26 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
             "````{note}\n```\n:func:`target.f`\n```\n:func:`target.f`\n````",
             "````{note}\n```\n:func:`target.f`\n```\n:func:`target/f.m`\n````",
         ),
+        # in a list item, whose marker is the indent of its body
+        (
+            "* .. code-block:: rst\n\n     .. automodule:: target\n\n:func:`target.f`",
+            "* .. code-block:: rst\n\n     .. automodule:: target\n\n"
+            ":func:`target/f.m`",
+        ),
+        (
+            "1. Write::\n\n      :func:`target.f`\n\n   :func:`target.f`",
+            "1. Write::\n\n      :func:`target.f`\n\n   :func:`target/f.m`",
+        ),
+        (
+            "- ```rst\n  .. automodule:: target\n  ```\n:func:`target.f`",
+            "- ```rst\n  .. automodule:: target\n  ```\n:func:`target/f.m`",
+        ),
+        ("(a) .. module:: target", "(a) .. mat:folder:: target/"),
+        (
+            "* .. note::\n\n     .. automodule:: target",
+            "* .. note::\n\n     .. mat:autofolder:: target/",
+        ),
+        ("#. .. autofunction:: target.f", "#. .. autofunction:: target/f.m"),
         # the folder index and the options
         (":ref:`modindex`", ":ref:`mat-folderindex`"),
         (":ref:`Index <modindex>`", ":ref:`Index <mat-folderindex>`"),
@@ -954,6 +975,10 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
         (
             "::\n   :mod:`target`",
             "check by hand (in a code block): :mod:`target`",
+        ),
+        (
+            "* .. code-block:: rst\n\n     .. automodule:: target",
+            "check by hand (in a code block): .. automodule:: target",
         ),
     ],
 )
