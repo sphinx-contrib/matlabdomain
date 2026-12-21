@@ -263,62 +263,63 @@ def test_uv_and_pyproject(tmp_path, files, uv, pyproject):
     assert (found.uv, found.pyproject) == (uv, pyproject)
 
 
-@pytest.mark.parametrize(
-    ("text", "submodules"),
-    [
-        pytest.param(None, (), id="none"),
-        pytest.param(
-            '[submodule "b"]\n\tpath = ext/b\n[submodule "a"]\n\turl = x\n'
-            '[submodule "c"]\n\tPath = ext/100%\n',
-            ("ext/b", "ext/100%"),
-            id="file-order-without-path-and-percent",
-        ),
-        pytest.param("path = no section\n", (), id="no-section"),
-        pytest.param('[submodule "a"]\n[submodule "a"]\n', (), id="twice"),
-        pytest.param(
-            b'[submodule "\xff"]\n\tpath = d\xc3\xa9p\n', ("d\xe9p",), id="other-bytes"
-        ),
-        pytest.param(
-            '[submodule "a"]\n\tpath = ext/a ; a comment\n\tpath2 = x # too\n',
-            ("ext/a",),
-            id="comments",
-        ),
-        pytest.param(
-            '[DEFAULT]\n\tpath = d\n[submodule "a"]\n\turl = x\n',
-            ("d",),
-            id="no-section-of-defaults",
-        ),
-        # Values as git reads them, as `git config --file` gives them.
-        pytest.param(
-            '[submodule "a"]\n\tpath = "ext/a # b"\n[submodule "b"]\n\tpath = "a;b"\n',
-            ("ext/a # b", "a;b"),
-            id="quoted-comment-characters",
-        ),
-        pytest.param(
-            '[submodule "a"]\n\tpath = ext/\\"q\\"\\\\x\\t\n',
-            ('ext/"q"\\x\t',),
-            id="escapes",
-        ),
-        pytest.param(
-            '[submodule "a"]\n\tpath = x"y z"w\t b  # c\n',
-            ("xy zw\t b",),
-            id="quotes-inside-and-inner-white-space",
-        ),
-        pytest.param(
-            '[submodule "a"]\n\tpath = "" a#b\n', ("a",), id="comment-without-space"
-        ),
-        pytest.param(
-            '[submodule "a"]\n\tpath = ext/a\n\t\t  more\n',
-            ("ext/a",),
-            id="an-indented-line-is-git-s-next-line",
-        ),
-        pytest.param('[submodule "a"]\n\tpath = "open\n', (), id="open-quote"),
-        pytest.param('[submodule "a"]\n\tpath = bad\\q\n', (), id="bad-escape"),
-        pytest.param(
-            '[submodule "a"]\n\tpath = a\\\n\tb\n', (), id="goes-on-to-the-next-line"
-        ),
-    ],
-)
+# The conf.py of the quickstart reads them again: test_quickstart_write.py.
+GITMODULES = [
+    pytest.param(None, (), id="none"),
+    pytest.param(
+        '[submodule "b"]\n\tpath = ext/b\n[submodule "a"]\n\turl = x\n'
+        '[submodule "c"]\n\tPath = ext/100%\n',
+        ("ext/b", "ext/100%"),
+        id="file-order-without-path-and-percent",
+    ),
+    pytest.param("path = no section\n", (), id="no-section"),
+    pytest.param('[submodule "a"]\n[submodule "a"]\n', (), id="twice"),
+    pytest.param(
+        b'[submodule "\xff"]\n\tpath = d\xc3\xa9p\n', ("d\xe9p",), id="other-bytes"
+    ),
+    pytest.param(
+        '[submodule "a"]\n\tpath = ext/a ; a comment\n\tpath2 = x # too\n',
+        ("ext/a",),
+        id="comments",
+    ),
+    pytest.param(
+        '[DEFAULT]\n\tpath = d\n[submodule "a"]\n\turl = x\n',
+        ("d",),
+        id="no-section-of-defaults",
+    ),
+    # Values as git reads them, as `git config --file` gives them.
+    pytest.param(
+        '[submodule "a"]\n\tpath = "ext/a # b"\n[submodule "b"]\n\tpath = "a;b"\n',
+        ("ext/a # b", "a;b"),
+        id="quoted-comment-characters",
+    ),
+    pytest.param(
+        '[submodule "a"]\n\tpath = ext/\\"q\\"\\\\x\\t\n',
+        ('ext/"q"\\x\t',),
+        id="escapes",
+    ),
+    pytest.param(
+        '[submodule "a"]\n\tpath = x"y z"w\t b  # c\n',
+        ("xy zw\t b",),
+        id="quotes-inside-and-inner-white-space",
+    ),
+    pytest.param(
+        '[submodule "a"]\n\tpath = "" a#b\n', ("a",), id="comment-without-space"
+    ),
+    pytest.param(
+        '[submodule "a"]\n\tpath = ext/a\n\t\t  more\n',
+        ("ext/a",),
+        id="an-indented-line-is-git-s-next-line",
+    ),
+    pytest.param('[submodule "a"]\n\tpath = "open\n', (), id="open-quote"),
+    pytest.param('[submodule "a"]\n\tpath = bad\\q\n', (), id="bad-escape"),
+    pytest.param(
+        '[submodule "a"]\n\tpath = a\\\n\tb\n', (), id="goes-on-to-the-next-line"
+    ),
+]
+
+
+@pytest.mark.parametrize(("text", "submodules"), GITMODULES)
 def test_the_submodules(tmp_path, text, submodules):
     if text is not None:
         write(tmp_path, {".gitmodules": text})

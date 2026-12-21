@@ -25,6 +25,7 @@ from test_api_check_builder import (
     shell_env,
 )
 from test_build_commands import problems_in
+from test_quickstart_detect import GITMODULES
 
 from sphinxcontrib.matlab import config
 from sphinxcontrib.matlab.api_check.rules import RULES
@@ -232,33 +233,14 @@ def test_conf_py_is_read_as_the_commands_read_it(tmp_path, context):
     assert settings.sidecar_suffixes == ((".md",) if context.sidecars else ())
 
 
-@pytest.mark.parametrize(
-    ("gitmodules", "paths"),
-    [
-        pytest.param(None, [], id="no-file"),
-        pytest.param(
-            '[submodule "a"]\n\tpath = a\n[submodule "b"]\n\tpath = b/c\n',
-            ["a", "b/c"],
-            id="two",
-        ),
-        pytest.param(
-            '[submodule "p"]\n\tpath = vendor/100% ready\n',
-            ["vendor/100% ready"],
-            id="a-percent-sign",
-        ),
-        pytest.param(
-            '[DEFAULT]\n\tpath = d\n[submodule "e"]\n\turl = x\n[submodule "f"]\n',
-            ["d"],
-            id="a-section-named-default",
-        ),
-    ],
-)
-def test_the_submodules_are_read_at_each_build(tmp_path, gitmodules, paths):
-    if gitmodules is not None:
-        (tmp_path / ".gitmodules").write_text(gitmodules, encoding="utf-8")
+@pytest.mark.parametrize(("text", "submodules"), GITMODULES)
+def test_the_submodules_are_read_at_each_build_as_detected(tmp_path, text, submodules):
+    if text is not None:
+        data = text if isinstance(text, bytes) else text.encode("utf-8")
+        (tmp_path / ".gitmodules").write_bytes(data)
     names = values_of(CONTEXT, tmp_path / "docs")
-    assert names["matlab_src_exclude_patterns"] == [*DEFAULT_EXCLUDE, *paths]
-    assert list(facts(tmp_path).submodules) == paths
+    assert names["matlab_src_exclude_patterns"] == [*DEFAULT_EXCLUDE, *submodules]
+    assert facts(tmp_path).submodules == submodules
 
 
 @pytest.mark.parametrize(
