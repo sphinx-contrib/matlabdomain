@@ -4,7 +4,7 @@
 
 Blocked by: 14 (PR 13).
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`apidoc.command`](../../../sphinxcontrib/matlab/apidoc/command.md), [`cli`](../../../sphinxcontrib/matlab/cli.md).
 
@@ -61,3 +61,4 @@ Status: ready-for-agent
   - (of the errors) "On `big-update` the output folder was printed as `conf.py` wrote it (`docs/../api`), and paths had the system's separator; the snapshots hide both."
   - (of the unit tests) ", as `tests/test_apidoc.py` does on `big-update`".
 - `cli.md` had no history outside its Scenarios table.
+- 2026-12-21: merged into `1.0-rc` as dc5daf3: https://github.com/sphinx-contrib/matlabdomain/pull/397. Its agent review had nine findings in two passes of the first round, closed in the second.
