@@ -20,10 +20,11 @@ a file below ROOT becomes its path reference (``target/+pkg/Cls.m.area``).
 ``:special-members:`` is removed from a MATLAB directive. A directive or a
 role without ``mat:`` is read as one of the MATLAB domain, until a
 ``default-domain`` of the page names another; ``:py:class:`` and the like,
-and the options of another domain's directive, are left alone. A name on
-the line after a directive's ``::`` is its argument, as for docutils. A
-code block (``code-block``, a paragraph that ends in ``::``, a Markdown code
-fence) is an example and stays as it is. Everything it cannot rewrite is
+and the options of another domain's directive, are left alone. Names of
+directives, roles, options and domains are read in any case, as for
+docutils. A name on the line after a directive's ``::`` is its argument, as
+for docutils. A code block (``code-block``, a paragraph that ends in ``::``,
+a Markdown code fence) is an example and stays as it is. Everything it cannot rewrite is
 listed under "Check by hand", also a page that cannot be read or written,
 which makes the exit status 1. Help text in ``.m`` files is not changed.
 
@@ -43,42 +44,53 @@ AUTO = r"auto(?:class|function|method|script|attribute|enum|data|application)"
 MODULE = r"(?:auto|current)?module"
 EXCEPTION = r"(?:auto)?exception"
 # The prefix allows Markdown block quotes ("> ") around an eval-rst block.
+# docutils and Sphinx read the names of directives, roles, options and
+# domains in any case (``.. Default-Domain:: PY``): so does every pattern.
+ANY_CASE = re.IGNORECASE
 RST_DIRECTIVE = re.compile(
     rf"^(?P<lead>[ \t>]*)\.\. (?P<mat>mat:)?(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})::"
-    r"[ \t]*(?P<name>\S*)(?P<rest>.*)$"
+    r"[ \t]*(?P<name>\S*)(?P<rest>.*)$",
+    ANY_CASE,
 )
 MD_DIRECTIVE = re.compile(
     rf"^(?P<lead>[ \t>]*)(?P<fence>`{{3,}}|~{{3,}})\{{(?P<mat>mat:)?"
-    rf"(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})\}}[ \t]*(?P<name>\S*)(?P<rest>.*)$"
+    rf"(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})\}}[ \t]*(?P<name>\S*)(?P<rest>.*)$",
+    ANY_CASE,
 )
-REMOVED_OPTION = re.compile(r"^[ \t>]*:special-members:")
-FRIEND_OPTION = re.compile(r"^([ \t>]*):friend-members:")
-MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)(?:mat-)?modindex(>?`)")
+REMOVED_OPTION = re.compile(r"^[ \t>]*:special-members:", ANY_CASE)
+FRIEND_OPTION = re.compile(r"^([ \t>]*):friend-members:", ANY_CASE)
+MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)(?:mat-)?modindex(>?`)", ANY_CASE)
 MODINDEX_PAGE = re.compile(r"\bmat-modindex\.html\b")
 REMOVED_DIRECTIVE = re.compile(
     r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?P<mat>mat:)?"
-    r"(?:decorator|decoratormethod|classmethod)(?:::|\})"
+    r"(?:decorator|decoratormethod|classmethod)(?:::|\})",
+    ANY_CASE,
 )
 #: Any directive, and the one that names the page's default domain.
 ANY_DIRECTIVE = re.compile(
-    r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?P<name>[\w:.+-]+)(?:::|\})"
+    r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?P<name>[\w:.+-]+)(?:::|\})", ANY_CASE
 )
 DEFAULT_DOMAIN = re.compile(
     r"^[ \t>]*(?:\.\. default-domain::|(?:`{3,}|~{3,})\{default-domain\})"
-    r"[ \t]*(?P<domain>\S*)"
+    r"[ \t]*(?P<domain>\S*)",
+    ANY_CASE,
 )
 #: A line that goes on with a directive's argument: indented below it, no option.
 CONTINUED = re.compile(r"^(?P<lead>[ \t>]*)(?P<text>[^\s:].*)$")
 #: A Markdown fence, and the directives whose body is code.
-FENCE = re.compile(r"^[ \t>]*(?P<fence>`{3,}|~{3,})[ \t]*(?P<info>.*)$")
+FENCE = re.compile(r"^[ \t>]*(?P<fence>`{3,}|~{3,})[ \t]*(?P<info>.*)$", ANY_CASE)
 CODE = {"code", "code-block", "sourcecode", "doctest", "testcode", "testoutput"}
-CODE_DIRECTIVE = re.compile(rf"^[ \t>]*\.\. (?:{'|'.join(sorted(CODE))})::")
+CODE_DIRECTIVE = re.compile(rf"^[ \t>]*\.\. (?:{'|'.join(sorted(CODE))})::", ANY_CASE)
 LEAD = re.compile(r"[ \t>]*")
 #: The roles of 0.x.
 KINDS = r"class|func|meth|attr|mod|obj|scpt|app|exc|data|const|enum"
 # A role of another domain (``:py:class:``) is no role of 0.x.
-ROLE = re.compile(rf"(?<![\w:.-]):(?P<mat>mat:)?(?P<kind>{KINDS}):`(?P<target>[^`]+)`")
-MD_ROLE = re.compile(rf"\{{(?P<mat>mat:)?(?P<kind>{KINDS})\}}`(?P<target>[^`]+)`")
+ROLE = re.compile(
+    rf"(?<![\w:.-]):(?P<mat>mat:)?(?P<kind>{KINDS}):`(?P<target>[^`]+)`", ANY_CASE
+)
+MD_ROLE = re.compile(
+    rf"\{{(?P<mat>mat:)?(?P<kind>{KINDS})\}}`(?P<target>[^`]+)`", ANY_CASE
+)
 EXTENSIONS = (".m", ".mlapp")
 
 
@@ -245,7 +257,7 @@ class Page:
             if not body.strip(" \t>"):
                 self.owner = None
             if domain := DEFAULT_DOMAIN.match(body):
-                self.domain = domain["domain"]
+                self.domain = domain["domain"].lower()
             if self.owner != "other":
                 if REMOVED_OPTION.match(body):
                     self.note(number, "removed :special-members:")
@@ -260,7 +272,7 @@ class Page:
             if match and not self.matlab(match):
                 match = None
             if directive := ANY_DIRECTIVE.match(body):
-                mat = match or directive["name"].startswith("mat:")
+                mat = match or directive["name"].lower().startswith("mat:")
                 self.owner = "mat" if mat else "other"
             if match and match.re is RST_DIRECTIVE and not match["name"]:
                 joined = _continued(match, lines[index : index + 1])
@@ -268,7 +280,7 @@ class Page:
                     body, end = joined
                     index += 1
                     match = RST_DIRECTIVE.match(body)
-            if match and match["kind"].endswith("module"):
+            if match and match["kind"].lower().endswith("module"):
                 body = self.module(match, number)
             elif match:
                 body = self.directive(match, number)
@@ -292,7 +304,7 @@ class Page:
             return True
         if fence:
             info = fence["info"]
-            name = info[1 : info.find("}")] if info.startswith("{") else None
+            name = info[1 : info.find("}")].lower() if info.startswith("{") else None
             code = name is None or name in CODE
             self.fences.append((fence["fence"], name, code))
             return code
@@ -324,7 +336,7 @@ class Page:
 
         Its folder becomes the current one.
         """
-        kind, name, rest = match["kind"], match["name"], match["rest"]
+        kind, name, rest = match["kind"].lower(), match["name"], match["rest"]
         if not name:
             self.note(number, f"check by hand (no folder named): {match[0].strip()}")
             return match[0]
@@ -360,10 +372,15 @@ class Page:
         kept.
         """
         kind, name, rest = match["kind"], match["name"], match["rest"]
-        if kind.endswith("exception"):
-            kind = kind.replace("exception", "class")
+        if kind.lower().endswith("exception"):
+            kind = kind.lower().replace("exception", "class")
             self.note(number, f"{match['kind']} is now {kind}")
-        if not kind.startswith("auto") or not name or "/" in name or name[0] == ".":
+        if (
+            not kind.lower().startswith("auto")
+            or not name
+            or "/" in name
+            or name[0] == "."
+        ):
             # A description written by hand, no name, or a path that 1.0 reads.
             return _line(match, f"{match['mat'] or ''}{kind}", f"{name}{rest}")
         reference = resolve(self.root, self.current, name)
@@ -387,7 +404,7 @@ class Page:
         prefix, kind, target = match["mat"] or "", match["kind"], match["target"]
         if not self.matlab(match):
             return match[0]
-        if kind == "mod":
+        if kind.lower() == "mod":
             title, name = _split_target(target)
             tilde = "~" if name.startswith("~") else ""
             reference = walk_folder(self.root, name.lstrip("~"))
@@ -409,7 +426,7 @@ class Page:
                 return _role("mat:", "folder", new, markdown)
             self.note(number, f"check by hand (a module role): {match[0]}")
             return match[0]
-        if kind == "exc":
+        if kind.lower() == "exc":
             kind = "class"
             self.note(number, ":exc: is now :class:")
         new = self.target(target)

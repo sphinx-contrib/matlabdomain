@@ -798,6 +798,27 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (":mat:exc:`E`", ":mat:class:`E`"),
         ("{mat:func}`target.f`", "{mat:func}`target/f.m`"),
         ("{exc}`target.f`", "{class}`target/f.m`"),
+        # names in any case, as docutils and Sphinx read them
+        (".. Mat:AutoFunction:: target.f", ".. Mat:AutoFunction:: target/f.m"),
+        (".. AutoModule:: target.+pkg", ".. mat:autonamespace:: pkg"),
+        (".. AutoException:: target.f", ".. autoclass:: target/f.m"),
+        (":Mat:Func:`target.f`", ":Mat:Func:`target/f.m`"),
+        (":MOD:`target`", ":mat:folder:`target/`"),
+        ("{EXC}`target.f`", "{class}`target/f.m`"),
+        (":ref:`ModIndex`", ":ref:`mat-folderindex`"),
+        ("   :Friend-Members: a", "   :access-list-members: a"),
+        (
+            ".. Default-Domain:: PY\n:func:`target.f`",
+            ".. Default-Domain:: PY\n:func:`target.f`",
+        ),
+        (
+            ".. Code-Block:: rst\n\n   :func:`target.f`\n:func:`target.f`",
+            ".. Code-Block:: rst\n\n   :func:`target.f`\n:func:`target/f.m`",
+        ),
+        (
+            "```{Code-Block} rst\n:func:`target.f`\n```\n:func:`target.f`",
+            "```{Code-Block} rst\n:func:`target.f`\n```\n:func:`target/f.m`",
+        ),
         # a role 1.0 reads as it is: a path, a relative name, no such name
         (":func:`target/f.m`", ":func:`target/f.m`"),
         (":meth:`.open`", ":meth:`.open`"),
@@ -966,6 +987,17 @@ def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
             "   :members: name\n   :special-members: __str__\n",
             None,
             [],
+        ),
+        (
+            ".. Default-Domain:: PY\n\n.. autoclass:: pathlib.PurePath\n"
+            "   :members: name\n   :Special-Members: __str__\n",
+            None,
+            [],
+        ),
+        (
+            ".. autoclass:: target.Cls\n   :Special-Members:\n",
+            ".. autoclass:: target/@Cls/Cls.m\n",
+            ["page.rst:2: removed :special-members:"],
         ),
         (".. py:class:: C\n   :special-members:\n   :friend-members: a\n", None, []),
         ("```{py:class} C\n:special-members:\n```\n", None, []),
