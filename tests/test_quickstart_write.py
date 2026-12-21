@@ -38,7 +38,6 @@ from sphinxcontrib.matlab.quickstart.detect import (
     DEFAULT_THEME,
     LARGE_PROJECT_THEME,
     Install,
-    facts,
 )
 from sphinxcontrib.matlab.quickstart.write import (
     API_DIR,
@@ -69,6 +68,8 @@ from sphinxcontrib.matlab.walk import DEFAULT_EXCLUDE
 
 HERE = Path(__file__).resolve().parent
 STORED = HERE / "quickstart_write"
+GIT = shutil.which("git")
+NEEDS_GIT = pytest.mark.skipif(GIT is None, reason="needs git")
 TABLE = config.table(file_types())
 EXTERNAL_NAMES = tuple(cast("list[str]", TABLE.row("matlab_external_names").default))
 PAGE_SIZE = cast("int", TABLE.row("matlab_apidoc_page_size").default)
@@ -234,14 +235,78 @@ def test_conf_py_is_read_as_the_commands_read_it(tmp_path, context):
     assert settings.sidecar_suffixes == ((".md",) if context.sidecars else ())
 
 
-@pytest.mark.parametrize(("text", "submodules"), GITMODULES)
-def test_the_submodules_are_read_at_each_build_as_detected(tmp_path, text, submodules):
+# A value that goes on to the next line, which git joins and configparser
+# cannot.
+CONTINUED = '[submodule "e"]\n    path = "vendor/100%\\\n ready"\n    url = x\n'
+# Where git reads a file of detection's table otherwise: it lists only the
+# path of a submodule section, and joins a line that ends in a backslash.
+GIT_READS = {"no-section-of-defaults": (), "goes-on-to-the-next-line": ("a\tb",)}
+AS_GIT_READS = [
+    *(
+        pytest.param(
+            row.values[0], GIT_READS.get(str(row.id), row.values[1]), id=row.id
+        )
+        for row in GITMODULES
+    ),
+    pytest.param(CONTINUED, ("vendor/100% ready",), id="continued"),
+    pytest.param(
+        '[submodule "a"]\n\tpath = one\n\tpath = two\n', ("one", "two"), id="two-paths"
+    ),
+    pytest.param(
+        '[submodule]\n\tpath = x\n[submodule ""]\n\tpath = y\n',
+        ("y",),
+        id="a-section-without-a-name",
+    ),
+]
+
+
+@NEEDS_GIT
+@pytest.mark.parametrize(("text", "submodules"), AS_GIT_READS)
+def test_the_submodules_are_read_at_each_build_as_git_reads_them(
+    tmp_path, git_env, text, submodules
+):
     if text is not None:
         data = text if isinstance(text, bytes) else text.encode("utf-8")
         (tmp_path / ".gitmodules").write_bytes(data)
     names = values_of(CONTEXT, tmp_path / "docs")
     assert names["matlab_src_exclude_patterns"] == [*DEFAULT_EXCLUDE, *submodules]
-    assert facts(tmp_path).submodules == submodules
+    assert git_state(tmp_path).submodules == submodules
+
+
+@pytest.mark.parametrize(
+    ("text", "paths"),
+    [
+        pytest.param(None, [], id="none"),
+        pytest.param(
+            '[submodule "p"]\n\tpath = vendor/100% ready\n',
+            ["vendor/100% ready"],
+            id="a-percent-sign",
+        ),
+        pytest.param(
+            '[DEFAULT]\n\tpath = d\n[submodule "e"]\n\turl = x\n[submodule "f"]\n',
+            ["d"],
+            id="a-section-named-default",
+        ),
+        pytest.param('[submodule "a"]\n[submodule "a"]\n', [], id="refused"),
+        pytest.param(b'[submodule "a"]\n\tpath = \xff\n', [], id="not-utf-8"),
+    ],
+)
+def test_without_git_conf_py_reads_the_file_itself(tmp_path, monkeypatch, text, paths):
+    if text is not None:
+        data = text if isinstance(text, bytes) else text.encode("utf-8")
+        (tmp_path / ".gitmodules").write_bytes(data)
+    monkeypatch.setenv("PATH", str(tmp_path / "no-bin"))
+    names = values_of(CONTEXT, tmp_path / "docs")
+    assert names["matlab_src_exclude_patterns"] == [*DEFAULT_EXCLUDE, *paths]
+
+
+def test_a_git_that_cannot_be_started_reads_the_file_itself(tmp_path, monkeypatch):
+    (tmp_path / ".gitmodules").write_text(
+        '[submodule "a"]\n\tpath = ext/a\n', encoding="utf-8"
+    )
+    monkeypatch.setattr(shutil, "which", lambda _name: str(tmp_path / "no-git"))
+    names = values_of(CONTEXT, tmp_path / "docs")
+    assert names["matlab_src_exclude_patterns"] == [*DEFAULT_EXCLUDE, "ext/a"]
 
 
 @pytest.mark.parametrize(
@@ -807,14 +872,16 @@ def test_uv_that_is_not_found(tmp_path, monkeypatch):
 def git_program(state: dict[str, tuple[int, str]]) -> str:
     """Return a made-up git that answers each subcommand as ``state`` says.
 
-    ``core.ignorecase`` is unset unless ``state`` names it, and the answer of
-    ``--icase-pathspecs`` is the ``status`` of a git that got that option.
+    ``core.ignorecase`` is unset and ``.gitmodules`` missing unless ``state``
+    names them, and the answer of ``--icase-pathspecs`` is the ``status`` of
+    a git that got that option.
     """
+    words = ("core.ignorecase", "--list", "--icase-pathspecs")
     return f"""\
 import sys
-answers = {{"core.ignorecase": (1, ""), **{state!r}}}
+answers = {{"core.ignorecase": (1, ""), "--list": (1, ""), **{state!r}}}
 sys.stderr.write("warning: unable to access 'x': Permission denied\\n")
-for word in ("core.ignorecase", "--icase-pathspecs", "config", "rev-parse", "status"):
+for word in ({", ".join(map(repr, words))}, "config", "rev-parse", "status"):
     if word in sys.argv:
         status, output = answers[word]
         sys.stdout.write(output)
@@ -827,7 +894,7 @@ for word in ("core.ignorecase", "--icase-pathspecs", "config", "rev-parse", "sta
     [
         pytest.param(
             {"config": (1, ""), "rev-parse": (128, "fatal"), "status": (0, "")},
-            GitState(),
+            GitState(submodules=()),
             id="no-repository",
         ),
         pytest.param(
@@ -836,13 +903,14 @@ for word in ("core.ignorecase", "--icase-pathspecs", "config", "rev-parse", "sta
                 "rev-parse": (0, "false\n"),
                 "status": (0, ""),
             },
-            GitState(author="A. Person"),
+            GitState(author="A. Person", submodules=()),
             id="inside-the-git-folder",
         ),
         pytest.param(
             {
                 "config": (0, "A. Person\n"),
                 "rev-parse": (0, "true\n"),
+                "--list": (0, "submodule.b.path\next/b\0submodule.a.path\nx y\0"),
                 "status": (
                     0,
                     " M sub/pyproject.toml\0?? .gitignore\0"
@@ -853,8 +921,9 @@ for word in ("core.ignorecase", "--icase-pathspecs", "config", "rev-parse", "sta
                 True,
                 "A. Person",
                 (".gitattributes", ".gitignore", "old name", "sub/pyproject.toml"),
+                ("ext/b", "x y"),
             ),
-            id="dirty",
+            id="dirty-and-submodules",
         ),
         pytest.param(
             {
@@ -862,8 +931,17 @@ for word in ("core.ignorecase", "--icase-pathspecs", "config", "rev-parse", "sta
                 "rev-parse": (0, "true\n"),
                 "status": (128, "fatal: x"),
             },
-            GitState(work_tree=True),
+            GitState(work_tree=True, submodules=()),
             id="status-fails",
+        ),
+        pytest.param(
+            {
+                "config": (1, ""),
+                "--list": (128, "fatal: bad config line 2"),
+                "rev-parse": (0, "false\n"),
+            },
+            GitState(submodules=()),
+            id="a-gitmodules-that-git-refuses",
         ),
         pytest.param(
             {
@@ -873,7 +951,7 @@ for word in ("core.ignorecase", "--icase-pathspecs", "config", "rev-parse", "sta
                 "--icase-pathspecs": (0, "AM PYPROJECT.toml\0"),
                 "status": (0, ""),
             },
-            GitState(work_tree=True, dirty=("PYPROJECT.toml",)),
+            GitState(work_tree=True, dirty=("PYPROJECT.toml",), submodules=()),
             id="a-file-system-that-folds-case",
         ),
         pytest.param(
@@ -884,7 +962,7 @@ for word in ("core.ignorecase", "--icase-pathspecs", "config", "rev-parse", "sta
                 "--icase-pathspecs": (0, "AM PYPROJECT.toml\0"),
                 "status": (0, ""),
             },
-            GitState(work_tree=True),
+            GitState(work_tree=True, submodules=()),
             id="a-file-system-that-keeps-case",
         ),
     ],
@@ -907,9 +985,6 @@ def test_a_git_that_cannot_be_started_is_no_repository(tmp_path, monkeypatch):
 
 
 # --- Running programs: a real git ----------------------------------------------
-
-GIT = shutil.which("git")
-NEEDS_GIT = pytest.mark.skipif(GIT is None, reason="needs git")
 
 
 def git(root: Path, *arguments: str) -> None:
@@ -938,9 +1013,13 @@ def git_env(tmp_path, monkeypatch):
 def test_outside_a_work_tree(tmp_path, git_env):
     root = tmp_path / "project"
     root.mkdir()
-    assert git_state(root) == GitState(author="Test Author")
+    assert git_state(root) == GitState(author="Test Author", submodules=())
     git_env.write_text("", encoding="utf-8")
-    assert git_state(root) == GitState()
+    assert git_state(root) == GitState(submodules=())
+    # Git reads .gitmodules outside a work tree too, a value that goes on to
+    # the next line as well.
+    (root / ".gitmodules").write_text(CONTINUED, encoding="utf-8")
+    assert git_state(root) == GitState(submodules=("vendor/100% ready",))
 
 
 @NEEDS_GIT
@@ -953,7 +1032,9 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
         (root / name).write_text("x\n", encoding="utf-8")
     git(repository, "add", ".")
     git(repository, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "start")
-    assert git_state(root) == GitState(work_tree=True, author="Test Author")
+    assert git_state(root) == GitState(
+        work_tree=True, author="Test Author", submodules=()
+    )
     git(repository, "config", "status.showUntrackedFiles", "no")
     (root / "pyproject.toml").write_text("y\n", encoding="utf-8")
     (root / ".gitattributes").write_text("y\n", encoding="utf-8")
@@ -965,9 +1046,12 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
         work_tree=True,
         author="Test Author",
         dirty=("données/.gitattributes", "données/pyproject.toml"),
+        submodules=(),
     )
     assert index.stat().st_mtime_ns == stamp
-    assert git_state(repository / ".git") == GitState(author="Test Author")
+    assert git_state(repository / ".git") == GitState(
+        author="Test Author", submodules=()
+    )
     # Where the file system folds case, git sets core.ignorecase and the file
     # PYPROJECT.toml is the pyproject.toml that uv add changes.
     folding = tmp_path / "folding"

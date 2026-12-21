@@ -536,11 +536,16 @@ class GitState:
         The files of `OUTSIDE_FILES` with uncommitted changes, untracked ones
         included, as git prints them: from the top of the work tree, with
         ``/``; sorted.
+    submodules : tuple of str or None
+        The ``path`` of each submodule of ``.gitmodules``, in file order, as
+        git reads them; ``()`` without the file or when git refuses it;
+        `None` when git was not run.
     """
 
     work_tree: bool = False
     author: str = ""
     dirty: tuple[str, ...] = ()
+    submodules: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -562,6 +567,9 @@ class Ran:
 
 _NOT_STARTED = 127
 # Untracked files are listed whatever status.showUntrackedFiles says.
+# All of .gitmodules, as git reads it: a value that goes on to the next line
+# too. --get-regexp would miss a name with a byte that is not UTF-8.
+_GIT_SUBMODULES = ("git", "config", "--file", ".gitmodules", "-z", "--list")
 _GIT_STATUS = (
     "--no-optional-locks",
     "status",
@@ -607,6 +615,21 @@ def _changed(output: str) -> tuple[str, ...]:
     return tuple(sorted(paths))
 
 
+def _submodule_paths(listed: str) -> tuple[str, ...]:
+    """Return the ``submodule.<name>.path`` values of ``git config -z --list``.
+
+    Each entry is a key, a line break and the value, ended by a NUL.
+    """
+    paths = []
+    for entry in filter(None, listed.split("\0")):
+        key, _, value = entry.partition("\n")
+        section, _, rest = key.partition(".")
+        _, dot, last = rest.rpartition(".")
+        if section == "submodule" and dot and last == "path":
+            paths.append(value)
+    return tuple(paths)
+
+
 def git_state(root: Path) -> GitState:
     """Return the state of the git repository that ``root`` is in.
 
@@ -628,9 +651,11 @@ def git_state(root: Path) -> GitState:
     if status == _NOT_STARTED:
         return GitState()
     author = name.strip() if status == 0 else ""
+    status, listed, _ = _run(_GIT_SUBMODULES, root)
+    submodules = _submodule_paths(listed) if status == 0 else ()
     status, inside, _ = _run(["git", "rev-parse", "--is-inside-work-tree"], root)
     if status != 0 or inside.strip() != "true":
-        return GitState(author=author)
+        return GitState(author=author, submodules=submodules)
     # Git matches a path in its letter case, also where core.ignorecase says
     # that the file system folds case and PYPROJECT.toml is pyproject.toml.
     status, fold, _ = _run(["git", "config", "--type=bool", "core.ignorecase"], root)
@@ -638,7 +663,7 @@ def git_state(root: Path) -> GitState:
     command = ["git", *icase, *_GIT_STATUS, "--", *OUTSIDE_FILES]
     status, changed, _ = _run(command, root)
     dirty = _changed(changed) if status == 0 else ()
-    return GitState(work_tree=True, author=author, dirty=dirty)
+    return GitState(work_tree=True, author=author, dirty=dirty, submodules=submodules)
 
 
 def uv_found() -> bool:
