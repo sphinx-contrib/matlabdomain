@@ -182,7 +182,9 @@ Markdown code fence, also in a list item. It turns:
   `@Cls/open.m` is `target/@Cls/Cls.m.open`, also after
   `.. currentmodule:: target.@Cls`. A name that is a folder stays as it is
   in a role of an object, and so does a path reference (`ping.m`, and
-  `demo.mlapp` beside a `demo.m`), so a second run changes nothing;
+  `demo.mlapp` beside a `demo.m`), so a second run changes nothing. As in
+  1.0, a path reference is found from the root first, also below a module
+  directive;
 - `exception`, `autoexception` and `:mat:exc:` into `class`, `autoclass`
   and `:mat:class:`;
 - `:ref:` links to `modindex` or `mat-modindex`, and links to

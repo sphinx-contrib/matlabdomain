@@ -655,7 +655,7 @@ HELP_ABOVE = load_script("find_help_before_declaration")
 
 #: A 0.x project: a plain folder target/ with namespaces, a nested namespace,
 #: a class folder with a method file, a namespace at the root, and a
-#: function and an app of one name at the root.
+#: function and an app of one name at the root and in the folder other/.
 OLD_SOURCES = [
     "target/f.m",
     "target/app.mlapp",
@@ -668,6 +668,8 @@ OLD_SOURCES = [
     "ping.m",
     "demo.m",
     "demo.mlapp",
+    "other/demo.m",
+    "other/demo.mlapp",
 ]
 
 
@@ -759,6 +761,17 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (":mat:app:`demo.mlapp`", ":mat:app:`demo.mlapp`"),
         (":func:`demo.m`", ":func:`demo.m`"),
         (".. autofunction:: demo", ".. autofunction:: demo.m"),
+        # a path reference is found from the root first, as 1.0 finds it
+        (
+            ".. currentmodule:: other\n.. mat:autoapplication:: demo.mlapp\n"
+            ":mat:app:`demo.mlapp` :func:`demo.m`",
+            ".. mat:currentfolder:: other/\n.. mat:autoapplication:: demo.mlapp\n"
+            ":mat:app:`demo.mlapp` :func:`demo.m`",
+        ),
+        (
+            ".. currentmodule:: other\n:func:`demo`",
+            ".. mat:currentfolder:: other/\n:func:`other/demo.m`",
+        ),
         (
             ".. currentmodule:: target.@Cls\n.. automethod:: Cls.m.open",
             ".. mat:currentfolder:: target/@Cls/\n"

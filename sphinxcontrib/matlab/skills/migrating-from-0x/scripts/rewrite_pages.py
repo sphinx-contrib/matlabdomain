@@ -24,7 +24,9 @@ and the options of another domain's directive, are left alone. Names of
 directives, roles, options and domains are read in any case, a directive
 may start a list item, and have more than one space after its ``..`` or one
 before its ``::``, as for docutils. A name on the line after a directive's
-``::`` is its argument, also of ``default-domain``, as for docutils. A code block
+``::`` is its argument, also of ``default-domain``, as for docutils. A name
+that is already a path reference from ROOT (``demo.mlapp``) is found there
+first, as 1.0 finds it, also after a module directive. A code block
 (``code-block``, a paragraph that ends in ``::``, a Markdown code fence) is
 an example and stays as it is. Everything it cannot rewrite is
 listed under "Check by hand", also a page that cannot be read or written,
@@ -190,13 +192,16 @@ def resolve(root: Path, current: Sequence[str], name: str) -> str | None:
     """Return the path reference of the 0.x ``name``, or ``None``.
 
     It looks below the folder of the current module first, then below the root.
+    A name that is already a path reference from the root (``demo.mlapp``,
+    ``ping.m.x``) is found there first, as 1.0 finds it.
     """
     parts = name.removesuffix("()").split(".")
-    if current:
+    from_root = walk(root, [], parts)
+    if current and from_root != ".".join(parts):
         found = walk(root, current, parts)
         if found is not None:
             return found
-    return walk(root, [], parts)
+    return from_root
 
 
 def folder_parts(reference: str) -> list[str]:
