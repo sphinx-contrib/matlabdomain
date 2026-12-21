@@ -33,3 +33,7 @@ The means are recomputed from the per-question grades above: open, old (1.5 + 1.
 - **Questions:** not approved in the first two rounds. The first approver found that Q6 (c) was taken from the page (the report lists the files with a warning, so it does repeat something of them); the second found that Q4 (c) missed the duplicate names, whose limit is a row of its own. Approved in the third round.
 - **Words** (the skill's counter): 1809 → 2142. Mean words read: open 826 → 1043. Every answer was found on the page.
 - **Departures:** no outline stop and no stop at the end, as `spec-rewrite.md` says. The page was not looked at rendered on GitHub. The self-review of the code changed one sentence of this spec before its new readers: `WIDTH` counts characters, not columns.
+
+## Graded again after round 1 of the agent review
+
+The frozen key of open Q4 (b) says that rows are wrapped to `WIDTH` (79) **columns**; `_wrapped` counts **characters**, as the page says, so a wide character counts as one. `questions.md` stays as it was frozen, so that `questions.sha256` still holds; the key point is corrected here. The six saved answers to Q4 were graded again with (b) as "characters", in a blind grading of their own (Sonnet, one question). The grades do not change: every reader of both pages states (b), whether they wrote "columns" (the old page) or "characters, a wide character counting as one" (the new page), and none contradicts it. Q4 stays at 1.5 → 1.5 of 3, key points 33% → 33%, and the verdict stays **no clear change**.
