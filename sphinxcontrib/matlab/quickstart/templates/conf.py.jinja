@@ -43,7 +43,8 @@ highlight_language = "matlab"
 
 def _submodule_paths(gitmodules):
     """Paths of the git submodules listed in a .gitmodules file."""
-    parser = configparser.ConfigParser()
+    # As git reads it: a % is a %, and [DEFAULT] is a section like any other.
+    parser = configparser.ConfigParser(interpolation=None, default_section="\0")
     parser.read(gitmodules, encoding="utf-8")
     return [parser[s]["path"] for s in parser.sections() if "path" in parser[s]]
 

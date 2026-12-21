@@ -37,6 +37,7 @@ from sphinxcontrib.matlab.quickstart.detect import (
     DEFAULT_THEME,
     LARGE_PROJECT_THEME,
     Install,
+    facts,
 )
 from sphinxcontrib.matlab.quickstart.write import (
     API_DIR,
@@ -231,14 +232,33 @@ def test_conf_py_is_read_as_the_commands_read_it(tmp_path, context):
     assert settings.sidecar_suffixes == ((".md",) if context.sidecars else ())
 
 
-def test_the_submodules_are_read_at_each_build(tmp_path):
+@pytest.mark.parametrize(
+    ("gitmodules", "paths"),
+    [
+        pytest.param(None, [], id="no-file"),
+        pytest.param(
+            '[submodule "a"]\n\tpath = a\n[submodule "b"]\n\tpath = b/c\n',
+            ["a", "b/c"],
+            id="two",
+        ),
+        pytest.param(
+            '[submodule "p"]\n\tpath = vendor/100% ready\n',
+            ["vendor/100% ready"],
+            id="a-percent-sign",
+        ),
+        pytest.param(
+            '[DEFAULT]\n\tpath = d\n[submodule "e"]\n\turl = x\n[submodule "f"]\n',
+            ["d"],
+            id="a-section-named-default",
+        ),
+    ],
+)
+def test_the_submodules_are_read_at_each_build(tmp_path, gitmodules, paths):
+    if gitmodules is not None:
+        (tmp_path / ".gitmodules").write_text(gitmodules, encoding="utf-8")
     names = values_of(CONTEXT, tmp_path / "docs")
-    assert names["matlab_src_exclude_patterns"] == list(DEFAULT_EXCLUDE)
-    (tmp_path / ".gitmodules").write_text(
-        '[submodule "a"]\n\tpath = a\n[submodule "b"]\n\tpath = b/c\n', encoding="utf-8"
-    )
-    names = values_of(CONTEXT, tmp_path / "docs")
-    assert names["matlab_src_exclude_patterns"] == [*DEFAULT_EXCLUDE, "a", "b/c"]
+    assert names["matlab_src_exclude_patterns"] == [*DEFAULT_EXCLUDE, *paths]
+    assert list(facts(tmp_path).submodules) == paths
 
 
 @pytest.mark.parametrize(
