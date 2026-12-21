@@ -129,9 +129,7 @@ class _Chosen:
             else [
                 (
                     entry,
-                    walk.Selection(
-                        (f"{entry}**" if entry.endswith("/") else entry,), ()
-                    ),
+                    walk.Selection((_pattern(entry),), ()),
                 )
                 for entry in entries
             ]

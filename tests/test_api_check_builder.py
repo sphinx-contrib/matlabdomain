@@ -16,7 +16,7 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -80,7 +80,6 @@ def run(
     builder_name: str = BUILDER,
     parallel: int = 0,
     fresh: bool = False,
-    before: Callable[[Sphinx], object] | None = None,
 ) -> tuple[Sphinx, str, str]:
     """Build ``source`` into ``out``; return the application, status and warnings."""
     status, warning = io.StringIO(), io.StringIO()
@@ -97,8 +96,6 @@ def run(
             freshenv=fresh,
             parallel=parallel,
         )
-        if before is not None:
-            before(app)
         app.build()
     clean = re.compile(r"\x1b\[[0-9;]*m")
     return app, clean.sub("", status.getvalue()), clean.sub("", warning.getvalue())
@@ -159,20 +156,43 @@ def test_each_file_is_parsed_once_in_a_serial_build(
 
 
 def test_a_parallel_build_parses_in_the_main_process_and_reports_the_same(
-    tmp_path, parsed
+    tmp_path, monkeypatch
 ):
     if not parallel_available:  # pragma: no cover - Windows has no fork
         pytest.skip("needs fork")
-    pages = {"index": INDEX + "\n.. toctree::\n\n   other\n"}
-    pages["other"] = "Other\n=====\n\n.. mat:autofunction:: hidden.m\n"
+    log = tmp_path / "parses.txt"
+    parse = MFileType.parse
+
+    def logging_parse(self, file, classified, settings):
+        # A file, not a list: a worker's list would stay in the worker.
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write(f"{os.getpid()} {file.reference}\n")
+        return parse(self, file, classified, settings)
+
+    monkeypatch.setattr(MFileType, "parse", logging_parse)
+    # Sphinx 8.0 reads in parallel only more than five pages.
+    names = [f"page{n}" for n in range(6)]
+    pages = {
+        "index": INDEX + "\n.. toctree::\n\n" + "".join(f"   {n}\n" for n in names)
+    }
+    pages.update({n: f"{n}\n=====\n\nText.\n" for n in names})
+    pages["page0"] += "\n.. mat:autofunction:: hidden.m\n"
     source = project(tmp_path, pages=pages)
+
+    def parses() -> tuple[list[str], list[str]]:
+        lines = [line.split(" ", 1) for line in log.read_text("utf-8").splitlines()]
+        log.unlink()
+        main = sorted(ref for pid, ref in lines if int(pid) == os.getpid())
+        return main, sorted(ref for pid, ref in lines if int(pid) != os.getpid())
+
     run(source, tmp_path / "serial")
-    serial = list(parsed)
-    parsed.clear()
+    serial, _ = parses()
     run(source, tmp_path / "parallel", parallel=2)
+    main, workers = parses()
     # The workers parse what their pages render; no object comes back, so the
-    # main process parses every file the check takes.
-    assert sorted(parsed) == sorted(serial)
+    # main process parses every file the check takes, those of pages too.
+    assert set(workers) == {"hidden.m", "shown.m"}
+    assert main == serial
     for name in (rules.REPORT_TXT, rules.REPORT_JSON):
         assert (tmp_path / "parallel" / name).read_bytes() == (
             tmp_path / "serial" / name
@@ -349,16 +369,25 @@ BROKEN = (
     "    r = (1;\n  end\nend\nend\n"
 )
 
+BROKEN_METHOD = "function open(obj)\n%open Broken.\nr = (1;\nend\n"
+
 
 def test_parse_warnings_are_logged_once_and_only_for_files_no_page_renders(tmp_path):
-    code = {"shown.m": BROKEN.format("shown"), "hidden.m": BROKEN.format("hidden")}
+    code = {
+        "shown.m": BROKEN.format("shown"),
+        "hidden.m": BROKEN.format("hidden"),
+        "@Box/Box.m": CODE["@Box/Box.m"],
+        "@Box/open.m": BROKEN_METHOD,
+    }
     source = project(tmp_path, code)
     _, _, warnings = run(source, tmp_path / "out")
     lines = [line for line in warnings.splitlines() if "[mat.invalid_matlab]" in line]
     # shown.m's is the domain's, at env-updated; hidden.m's is the check's,
-    # before its findings.
+    # before its findings. open.m's comes with Box.m's object too, and is
+    # logged with open.m's own.
     assert sorted(line.split(": WARNING")[0].rsplit("/", 1)[1] for line in lines) == [
         "hidden.m:5",
+        "open.m:3",
         "shown.m:5",
     ]
     findings = warnings.index("hidden.m (hidden): has no")
@@ -528,7 +557,11 @@ def test_the_powershell_forms_of_the_guide_select_a_name_with_a_comma(
 ):
     docs = comma_project(tmp_path)
     (command,) = guide_commands(caption)
-    run_shell(powershell(program, before + command), tmp_path)
+    # Windows PowerShell 5.1 counts a native program's stderr as an error,
+    # so the status is the program's own.
+    run_shell(
+        powershell(program, before + command + "\nexit $LASTEXITCODE\n"), tmp_path
+    )
     assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
 
 

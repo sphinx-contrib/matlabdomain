@@ -136,12 +136,18 @@ list of changed files and give its name on the command line:
 
 .. code-block:: console
 
-   $ git diff --name-only --relative=src main > changed.txt
+   $ git -c core.quotePath=false diff --name-only --relative=src main > changed.txt
    $ sphinx-build -M matlab-api-check docs docs/_build -D matlab_api_check_files_from=changed.txt
+
+``core.quotePath=false`` keeps git from writing a name with a character
+outside ASCII in quotes and escapes, which the check cannot read. The file must
+be UTF-8: in Windows PowerShell 5.1, ``>`` writes UTF-16, so pipe the list to
+``Out-File -Encoding utf8 changed.txt`` instead.
 
 An entry that selects no file fails the check, with the reason: the file does
 not exist, is a folder without its ``/``, or is not a file the project
-indexes. A list of changed files may name files that were removed or that
+indexes; a pattern or a folder matches no file the project indexes; or
+:confval:`matlab_src_code_project_root` is not set. A list of changed files may name files that were removed or that
 are no MATLAB code; with
 ``-D matlab_api_check_ignore_unmatched=1`` such an entry is only reported.
 Files and sidecar docs that are not selected are counted as not selected.
