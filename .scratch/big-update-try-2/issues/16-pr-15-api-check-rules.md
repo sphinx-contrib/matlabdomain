@@ -42,3 +42,7 @@ Status: ready-for-agent
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+
+## Comments
+
+Built on the branch `1.0-pr-15-api-check-rules`, from `1.0-pr-14-apidoc-command-and-cli`.
