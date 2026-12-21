@@ -219,7 +219,9 @@ def _default_version(releases: tuple[NamedRelease, ...]) -> tuple[MatlabVersion,
 
 def _uv(root: Path, pyproject: dict[str, Any] | None) -> str:
     """Return why `root` is a uv project, or ``""``."""
-    if (root / "uv.lock").is_file():
+    # os.path does not raise where Path does before Python 3.14, as for a
+    # root that cannot be searched.
+    if os.path.isfile(root / "uv.lock"):
         return "uv.lock"
     tool = (pyproject or {}).get("tool")
     if isinstance(tool, dict) and "uv" in tool:
@@ -316,10 +318,10 @@ def _prj_path(folder: Path) -> tuple[list[str], list[str]]:
 
 def _project_path(root: Path) -> ProjectPath | None:
     """Return the MATLAB project path of `root`, or `None`."""
-    if (root / _MATLAB_TOML).is_file():
+    if os.path.isfile(root / _MATLAB_TOML):
         source = _MATLAB_TOML
         found = _toml_path(root / _MATLAB_TOML)
-    elif (root / _PRJ_FOLDER).is_dir():
+    elif os.path.isdir(root / _PRJ_FOLDER):
         source = _PRJ_FOLDER
         found = _prj_path(root / _PRJ_FOLDER)
     else:

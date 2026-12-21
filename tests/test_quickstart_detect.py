@@ -174,6 +174,20 @@ def test_a_root_that_cannot_be_listed_names_no_release(tmp_path):
     assert facts(tmp_path / "missing").releases == ()
 
 
+@NEEDS_DENY
+def test_a_root_that_cannot_be_searched_raises_nothing(tmp_path):
+    root = write(
+        tmp_path / "root", {"uv.lock": "", "matlab.toml": "", "README": "R2025a"}
+    )
+    root.chmod(0o600)
+    try:
+        found = facts(root)
+    finally:
+        root.chmod(0o755)
+    assert (found.releases, found.uv, found.pyproject) == ((), "", False)
+    assert (found.submodules, found.project_path) == ((), None)
+
+
 # --- uv, pyproject.toml and the submodules ----------------------------------
 
 
