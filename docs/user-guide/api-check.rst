@@ -89,9 +89,12 @@ warnings.
 ``-W`` changes only the status: the reports are the same. The reports are
 written before anything is logged, so they are there whatever the status.
 Sphinx 8.0 with ``-W`` and without ``--keep-going`` stops at the first
-warning, with status 2; the reports are written by then. ``suppress_warnings =
-["mat.api_check"]`` hides the findings from the log; the reports and the
-status stay as they are.
+warning, with status 2; the reports are written by then.
+
+``suppress_warnings = ["mat.api_check"]`` hides the findings from the log; the
+reports stay as they are, and a check that fails still exits with status 1.
+``-W`` counts only the warnings that are logged, so a check with only warnings
+then exits with status 0, though its reports list the warnings.
 
 The reports
 -----------

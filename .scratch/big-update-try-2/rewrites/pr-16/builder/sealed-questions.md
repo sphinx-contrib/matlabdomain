@@ -29,6 +29,6 @@ Source: builder.py, `finish`, `_write`, `_log`, `set_status`; tests/characteriza
 Key points:
 
 - (a) it hides the log records of the findings and of the unmatched entries
-- (b) the two reports are byte for byte the same, and the exit status is the same (1 for a failing check)
+- (b) the two reports are byte for byte the same, and the status that the check sets is the same (1 for a failing check); but `-W` counts only logged records, so a check with only warning findings exits 0 under `-W` with it
 
 Source: tests/test_api_check_builder.py, `test_suppress_warnings_hides_the_records_but_not_the_reports`; docs/user-guide/api-check.rst, "The exit status".
