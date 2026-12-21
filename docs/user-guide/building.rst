@@ -46,7 +46,10 @@ A wrong setting
 An unknown or removed ``matlab_*`` name, or a wrong value that this build
 uses, stops the build with exit status 2 and a ``ConfigError`` that says what
 to change. A wrong value that only another kind of build uses gives a
-``mat.config`` warning instead. For example::
+``mat.config`` warning instead, unless Sphinx itself warns about its type,
+as for ``matlab_apidoc_group = 42``: then Sphinx's warning, which has no
+subtype, is the only one, and ``suppress_warnings`` cannot name it (see
+:doc:`../reference/configuration`). For example::
 
    matlab_src_dir was removed: use matlab_src_code_project_root (relative to
    the Sphinx source directory) and, to select files,
