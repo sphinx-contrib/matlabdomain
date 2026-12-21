@@ -5,7 +5,7 @@
 | Questions       | Mean grade, old → new | Key points stated, old → new |
 | --------------- | --------------------- | ---------------------------- |
 | 6 open (of 6)   | 3.67 → 3.67           | 72% → 76%                    |
-| 3 sealed (of 3) | 1.50 → 1.50           | 50% → 39%                    |
+| 3 sealed (of 3) | 1.50 → 1.17           | 39% → 39%                    |
 
 | Open question | Grade, old → new (of 3) | Key points, old → new |
 | ------------- | ----------------------- | --------------------- |
@@ -18,13 +18,13 @@
 
 | Sealed question | Grade, old → new (of 3) | Key points, old → new |
 | --------------- | ----------------------- | --------------------- |
-| Q1              | 1.5 → 1.5               | 67% → 33%             |
+| Q1              | 1.5 → 0.5               | 33% → 33%             |
 | Q2              | 1.5 → 1.5               | 50% → 50%             |
 | Q3              | 1.5 → 1.5               | 33% → 33%             |
 
-The means are recomputed from the per-question grades above: open, old (2.5 + 1.5 + 1.5 + 1.0 + 3.0 + 1.5) = 11.0 and new (1.5 + 1.5 + 1.5 + 0.5 + 3.0 + 3.0) = 11.0, so 3.67 each; the key-point shares are the means of the six per-question shares, (89 + 75 + 25 + 75 + 100 + 67) / 6 = 72% and (67 + 75 + 42 + 75 + 100 + 100) / 6 = 76%. Sealed: (67 + 50 + 33) / 3 = 50% and (33 + 50 + 33) / 3 = 39%.
+The means are recomputed from the per-question grades above: open, old (2.5 + 1.5 + 1.5 + 1.0 + 3.0 + 1.5) = 11.0 and new (1.5 + 1.5 + 1.5 + 0.5 + 3.0 + 3.0) = 11.0, so 3.67 each; the key-point shares are the means of the six per-question shares, (89 + 75 + 25 + 75 + 100 + 67) / 6 = 72% and (67 + 75 + 42 + 75 + 100 + 100) / 6 = 76%. Sealed: (33 + 50 + 33) / 3 = 39% for both; the grades are worked out below. The sealed figures are those of the grading again after round 1 of the agent review (below). They supersede the first grading, which gave sealed 1.50 → 1.50 and 50% → 39%, with Q1 at 1.5 → 1.5 and 67% → 33%, against a key that was wrong.
 
-- **Changed** by the rule of the skill (all three readers of one page above all three of the other): open Q6, better, by the grade and by the key points; sealed Q1, worse, by the key points only.
+- **Changed** by the rule of the skill (all three readers of one page above all three of the other): open Q6, better, by the grade and by the key points. No sealed question; the first grading had sealed Q1 worse by the key points, against the wrong key.
 - **Open Q6** (d), the theme: no reader of the old page gave `suggested_theme`'s threshold with its question; all three readers of the new page did, from its own section.
 - **Open Q1** (c), that `facts` only reads and that the facts that need `git` belong to `quickstart.write`: one reader of the old page and all three of the new left it out. The new page says both, in Purpose and in "Git."; the readers answered from the paragraph of `facts`, which does not repeat them. A person is not misled by it, so the page was not changed for it.
 - **Open Q4** (d), contradicted: by one reader of the old page and two of the new, who put a label that reads as a sentence among the `unused` ones. The new page gave the rules as a table whose last row sent "not a sentence" to `unused`, and said only in a bullet below that a sentence is in no list. A person could read the table the same way, so the table now has a rule 6, "It reads as a sentence: in no list". **This fix came after the grading and was not measured again.**
