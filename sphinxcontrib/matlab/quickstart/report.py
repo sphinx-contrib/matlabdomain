@@ -268,7 +268,8 @@ def _next_steps(report: Report) -> list[str]:
         (
             "Fix or explain each warning: the Warnings page of the "
             "sphinxcontrib-matlabdomain docs lists the usual fixes. Then the "
-            "strict build is the CI build:",
+            "strict build is the CI build (on Windows: set SPHINXOPTS=-n -W, "
+            "then make clean and make html):",
             ('make clean html SPHINXOPTS="-n -W"',),
         ),
     ]

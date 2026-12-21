@@ -143,7 +143,8 @@ Next steps:
        make clean html SPHINXOPTS="-n"
   4. Fix or explain each warning: the Warnings page of the
      sphinxcontrib-matlabdomain docs lists the usual fixes. Then the strict
-     build is the CI build:
+     build is the CI build (on Windows: set SPHINXOPTS=-n -W, then make clean
+     and make html):
        make clean html SPHINXOPTS="-n -W"
   5. Commit the API pages. In CI, this fails when they are out of date:
        make apidoc-check
