@@ -2,9 +2,16 @@
 
 ## Purpose
 
-`scmd quickstart`: sets up Sphinx documentation for a MATLAB **project** that has none. It asks one question per choice, with what `quickstart.detect` found as the default, writes the docs folder and the first **API pages**, adds the docs dependencies and two lines for git, and prints a report.
+`scmd quickstart` sets up Sphinx documentation for a MATLAB **project** that has none, and `quickstart.command` is that command. It asks one question per choice, with what `quickstart.detect` found as the default; then it writes the docs folder and the first **API pages**, adds the docs dependencies and two lines for git, and prints a report.
 
-It owns the command line, the questions, the answers file, the order of a run, what a run prints and its exit code. It hides when the command stops before it writes and what a dry run leaves out. It reads nothing itself but the answers file: the facts are `quickstart.detect`'s, the report text is `quickstart.report`'s, and every file and program is `quickstart.write`'s or `apidoc.command.generate`'s.
+It promises that:
+
+- a run that stops with a usage error or a bad answer (exit code 2) has written nothing;
+- a dry run writes nothing but an answers file that the user asks for;
+- without `--force`, no file of the docs folder that exists is written over;
+- a saved answers file, read back with `--quiet` and the same `-o`, gives the same run again.
+
+The module owns the command line, the questions, the answers file, the order of a run, what a run prints and its exit code. It reads nothing itself but the answers file: the facts are `quickstart.detect`'s, the report text is `quickstart.report`'s, and every file and program is `quickstart.write`'s or `apidoc.command.generate`'s. It hides when the command stops before it writes and what a dry run leaves out.
 
 ## Layer and imports
 
@@ -25,7 +32,15 @@ def main(
 ) -> int: ...
 ```
 
-Runs `scmd quickstart` with the arguments `argv` and returns the exit code. `prog` is the name in usage and error lines; `cli` builds it. For `-h`, `-V` and a usage error, argparse raises `SystemExit`, as in every command.
+`cli` calls it: it runs `scmd quickstart` with the arguments `argv` and the file types of the run, and returns the exit code. `prog` is the name in usage and error lines; `cli` builds it. For `-h`, `-V` and a usage error, argparse raises `SystemExit`, as in every command.
+
+| Exit code               | When                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `command.EXIT_OK`       | the run completed, with or without warnings, also a dry run                                                           |
+| `command.EXIT_PROBLEMS` | `uv add` failed; a file could not be written; the run was interrupted                                                 |
+| `command.EXIT_USAGE`    | a bad command line; a stop of steps 1 to 4, of a `FileTypeError`, of a bad answer, or of step 7. Nothing was written. |
+
+A run has this order; [A run](#a-run) gives each step. It reads the answers file and checks the docs folder and git (steps 1 to 4), finds the facts and asks most questions (5 and 6), makes the settings of the project (7), then builds the index once, asks the last two questions and writes (8), and prints the report (9).
 
 ```text
 scmd quickstart [-h] [-V] [-o DOCS] [-q] [-n] [-a FILE] [-f] [ROOT]
@@ -76,6 +91,8 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 
 ### A run
 
+Nothing is written before step 8. In step 8 the dependencies come first, so a failed `uv add` writes no docs file and no API page.
+
 1. `ROOT` is made absolute and must be a folder.
 2. The answers file, when one is given, is read and checked.
 3. The docs folder must be below `ROOT` and not `ROOT` itself. It is in use when it exists, has no `conf.py`, and is a file or a folder with anything in it. Then the command prints `<docs> is in use: it has files but no conf.py.` and asks `> Sphinx source folder, relative to ROOT: ` until the reply is not empty, and checks that folder the same way; with `--quiet` it stops. A docs folder with a `conf.py` stops the run unless `--force` is given.
@@ -90,7 +107,7 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
    4. The docs dependencies (below).
    5. The lines for git: `<docs>/_build/` in `ROOT/.gitignore`, also `<docs>/API/` when `api_pages` is `generate`, and `write.GITATTRIBUTES_LINE` in `ROOT/.gitattributes`. Only the lines of `write.missing_lines` are taken. In a git work tree they are added with `write.append_lines`; outside one, and in a dry run, they are only printed.
    6. `write.write_files(docs, files, dry_run=...)`.
-   7. `apidoc.command.generate(index, file_types, ApidocOptions(group=<group>), docs / write.API_DIR, force=<--force>, dry_run=<--dry-run>)`. The other options are the defaults of the config table, which is what the new `conf.py` says, so the pages are those `scmd apidoc` writes from it.
+   7. `apidoc.command.generate(index, file_types, ApidocOptions(group=<group>, page_size=<its default>), docs / write.API_DIR, force=<--force>, dry_run=<--dry-run>)`. The other options are the defaults of the config table, which is what the new `conf.py` says, so the pages are those `scmd apidoc` writes from it.
 9. The report: `report.lines`. Then the summary line, and the question about saving.
 
 **The docs dependencies.** `write.requirements(theme, markdown, Facts.install)` gives them, and `write.uv_commands` the commands.
@@ -110,18 +127,19 @@ A command is printed as `write.shell` gives it, and every line below a header is
 
 On stdout, in this order, between the questions. `<docs>` is the docs folder relative to `ROOT`. Every path is printed with `/` on every system. A character that the encoding of stdout cannot hold is printed as an escape, such as `\u8cc7`.
 
-| Line                                                                            | When                                                                             |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| the lines of the docs dependencies                                              | step 8.4                                                                         |
-| `Adding to <file>: <line>`                                                      | each line added to `.gitignore` and `.gitattributes`                             |
-| `Would add to <file>: <line>`                                                   | the same in a dry run                                                            |
-| `Not in a git repository; add to <file>: <line>`                                | the same outside a git work tree                                                 |
-| `Creating file <docs>/<name>.`                                                  | each of `Written.created`, then                                                  |
-| `Updating file <docs>/<name>.`                                                  | each of `Written.updated`                                                        |
-| `Would create file`, `Would update file`                                        | the same two in a dry run                                                        |
-| `Removing file <docs>/API/<name>.`                                              | each of `Result.removed`, before the next line; `Would remove file` in a dry run | \n  | `Writing <n> API page(s) in <docs>/API.` | `<n>` pages of `Result.created` and `Result.updated`, when not 0; `Would write` in a dry run |
-| the report                                                                      | always                                                                           |
-| `<mode><files> in <docs>, <pages>; <indexed> indexed, <warnings>, <seconds> s.` | last, once                                                                       |
+| Line                                                                            | When                                                                                         |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| the lines of the docs dependencies                                              | step 8.4                                                                                     |
+| `Adding to <file>: <line>`                                                      | each line added to `.gitignore` and `.gitattributes`                                         |
+| `Would add to <file>: <line>`                                                   | the same in a dry run                                                                        |
+| `Not in a git repository; add to <file>: <line>`                                | the same outside a git work tree                                                             |
+| `Creating file <docs>/<name>.`                                                  | each of `Written.created`, then                                                              |
+| `Updating file <docs>/<name>.`                                                  | each of `Written.updated`                                                                    |
+| `Would create file`, `Would update file`                                        | the same two in a dry run                                                                    |
+| `Removing file <docs>/API/<name>.`                                              | each of `Result.removed`, before the next line; `Would remove file` in a dry run             |
+| `Writing <n> API page(s) in <docs>/API.`                                        | `<n>` pages of `Result.created` and `Result.updated`, when not 0; `Would write` in a dry run |
+| the report                                                                      | always                                                                                       |
+| `<mode><files> in <docs>, <pages>; <indexed> indexed, <warnings>, <seconds> s.` | last, once                                                                                   |
 
 - `<mode>` is `Dry run: ` in a dry run, else empty.
 - `<files>`, `<pages>`, `<indexed>` and `<warnings>` are `command.counted` of the files created and updated (`file`), of `Result.pages` (`API page`), of the files of the index (`file`) and of `WarningCount.count` (`warning`). A file that cannot be read is indexed.
@@ -129,26 +147,33 @@ On stdout, in this order, between the questions. `<docs>` is the docs folder rel
 
 On stderr: the warnings, as `command.count_warnings` prints them, and an error line.
 
-| Exit code               | When                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `command.EXIT_OK`       | the run completed, with or without warnings, also a dry run                                     |
-| `command.EXIT_PROBLEMS` | `uv add` failed; a file could not be written; the run was interrupted                           |
-| `command.EXIT_USAGE`    | a bad command line; a stop of steps 1 to 4, of a bad answer, or of step 7. Nothing was written. |
+The exit codes are in the table of [Public interface](#public-interface).
 
 ## Invariants
+
+**What a run writes and runs**
 
 - A run writes only where it is pointed: below the docs folder; the missing lines in `ROOT/.gitignore` and `ROOT/.gitattributes`; `ROOT/pyproject.toml`, through `uv add`; and the answers file the user names. It never touches `uv.lock`, the project's MATLAB code or its CI files, and never commits.
 - With `--dry-run` none of these is written or changed but the answers file, after the user's yes, and no program runs but the four `git` commands of `write.git_state`, which change nothing. The printed numbers are those of the run without it.
 - A run that ends with `EXIT_USAGE` has written nothing and run no `uv`.
-- Without `--force`, no file that exists is written over: the docs folder is new or empty. With `--force`, only the files of `write.DOCS_FILES` and the API pages are written; any other file of the docs folder stays.
+- Without `--force`, no file of the docs folder that exists is written over: the folder is new or empty. With `--force`, only the files of `write.DOCS_FILES` and the API pages are written; any other file of the docs folder stays. The API pages are `generate`'s with `force`, so a page without the marker line is written over too, or renamed where only the case differs. A marked page that is no page any more is removed, with or without `--force`.
+- User data is private: nothing that is detected or answered is sent anywhere. The package opens no connection; `uv add` is the only step that may, and it runs only in a uv project, in a git work tree, without `--dry-run`.
+
+**What a run reads and asks**
+
 - The index is built once per run, and `generate` gets that index. `walk.walk` runs at most once besides.
 - With `--quiet`, nothing is read from stdin and nothing is asked.
 - An answer is checked by the same rule whether it comes from the file or from a reply. A saved answers file, read back with `--quiet` and the same `-o`, gives the same run: the docs folder is no answer.
+
+**What a run gives**
+
 - After a run, `scmd apidoc --conf-dir DOCS --check` exits with 0.
 - A warning never changes the exit code.
 - `main` ends in no uncaught exception for a file of the project, a program that is missing or fails, or a file that cannot be written.
-- User data is private: nothing that is detected or answered is sent anywhere. The package opens no connection; `uv add` is the only step that may, and it runs only in a uv project, in a git work tree, without `--dry-run`.
 - Nothing printed holds a colour code or a backslash as a path separator; usage and help texts are argparse's, and tests that compare them set `NO_COLOR`.
+
+**What the module holds**
+
 - The module names no object type and no extension of a file type. `.md` is the Markdown suffix of `walk.SIDECAR_SUFFIXES`.
 - A run loads no page code. The module keeps no state, and nothing here is recursive.
 
@@ -159,7 +184,9 @@ Each error is one `<prog>: error: <message>` line on stderr, through `command.fa
 | Condition                                               | Message                                                                                                                                                                          | Exit code |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | `ROOT` is no folder                                     | `ROOT '<ROOT>' is not a folder.`                                                                                                                                                 | 2         |
-| a folder above the docs folder, below `ROOT`, is a file | `-o <absolute docs folder>: <that file> is a file.`                                                                                                                              | 2         | \n  | the name of the docs folder is not valid UTF-8 | `-o <absolute docs folder>: the name of the folder is not valid UTF-8.` | 2   | \n  | the docs folder cannot be listed | `cannot read <absolute docs folder> (<the system's message>).` | 2   |
+| a folder above the docs folder, below `ROOT`, is a file | `-o <absolute docs folder>: <that file> is a file.`                                                                                                                              | 2         |
+| the name of the docs folder is not valid UTF-8          | `-o <absolute docs folder>: the name of the folder is not valid UTF-8.`                                                                                                          | 2         |
+| the docs folder cannot be listed                        | `cannot read <absolute docs folder> (<the system's message>).`                                                                                                                   | 2         |
 | the answers file cannot be read                         | `--answers <FILE>: <the system's message>.`                                                                                                                                      | 2         |
 | it is no TOML, not UTF-8, or nested too deep            | `--answers <FILE>: <Python's message>.`                                                                                                                                          | 2         |
 | it has other keys                                       | `--answers <FILE>: unknown keys <keys>; the keys are <the twelve keys>.`                                                                                                         | 2         |
@@ -186,7 +213,7 @@ The messages of the checks, printed after `--answers <FILE>: ` or after `* ` at 
 | `exclude`                                      | `exclude must be a list of glob patterns.`; `exclude: ` and the message of `walk.PatternError`                                                               |
 | `napoleon_custom_sections`                     | `<key> must be a list, not <repr>.`; `<key> must be a list of headings and [heading, style] pairs, not <repr>.`                                              |
 
-Three rows differ from `big-update`, where a bad submodule path, a `FileTypeError` and a file that cannot be written ended in a Python traceback; no scenario pins them. The codes follow `command.md`: 2 when nothing was written, 1 when the work failed. After a failed `uv add` or a failed write, what was written before stays.
+A stop before anything is written gives 2, and work that failed gives 1; an interrupted run gives 1, also before anything is written. After a failed `uv add` or a failed write, what was written before stays.
 
 The module words no warning. It passes on, in this order: the warnings of the index stage (prefix `[sphinxcontrib-matlabdomain]`, each with its location) and those `generate` gives (prefix `[scmd apidoc]`). There is no `conf.py` yet, so there is no `mat.config` warning and nothing is suppressed.
 
@@ -201,4 +228,4 @@ The module words no warning. It passes on, in this order: the warnings of the in
 | CH-QSTART-05 | The folder that a run wrote builds with `-n` and no warning.                                                                                                                                                                                                            | As pinned.                                                                                                                                                                                                                                                                                                                                |
 | CH-QSTART-06 | Two files without read permission.                                                                                                                                                                                                                                      | Changes with CHF-45 and CHF-46 (ready): each gives the index stage's `mat.parse_error` (`... cannot be read (Permission denied); it is left out of folder listings and API pages.`), with its location, in place of one `[scmd apidoc]` warning for the `.m` file alone; the warning for `helper` follows; the summary says `3 warnings`. |
 
-No scenario covers a question and its replies, a saved answers file, a bad answers file, the docs folder asked for again, `-o`, uncommitted changes, a uv project, a failing `uv add`, the lines added to `.gitignore` and `.gitattributes` in a git work tree, an interrupt, the end of input at the save question, or a project with more than `detect.LARGE_PROJECT_FILES` files. Unit tests cover them with replies queued for `input`, a temporary git repository and a made-up `uv`, as `tests/test_quickstart.py` does on `big-update`; one test runs `scmd apidoc --check` on the folder a run wrote.
+No scenario covers a question and its replies, a saved answers file, a bad answers file, the docs folder asked for again, `-o`, uncommitted changes, a uv project, a failing `uv add`, the lines added to `.gitignore` and `.gitattributes` in a git work tree, an interrupt, the end of input at the save question, or a project with more than `detect.LARGE_PROJECT_FILES` files. Unit tests cover them with replies queued for `input`, a temporary git repository and a made-up `uv`; one test runs `scmd apidoc --check` on the folder a run wrote.
