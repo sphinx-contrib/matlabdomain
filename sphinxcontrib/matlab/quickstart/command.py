@@ -383,7 +383,7 @@ def _stop_for_changes(args: argparse.Namespace, git: write.GitState) -> None:
     has = "has" if len(git.dirty) == 1 else "have"
     message = (
         f"{', '.join(git.dirty)} {has} uncommitted changes: commit or stash them "
-        "first, so that git restore undoes exactly the edits of scmd quickstart."
+        "first, so that git status shows exactly the edits of scmd quickstart."
     )
     if not args.dry_run:
         raise _Stop(message)

@@ -469,7 +469,7 @@ def test_uncommitted_changes(root, capsys, dry_run):
     out, err = capsys.readouterr()
     message = (
         ".gitignore, pyproject.toml have uncommitted changes: commit or stash them "
-        "first"
+        "first, so that git status shows exactly the edits of scmd quickstart."
     )
     if dry_run:
         assert code == EXIT_OK

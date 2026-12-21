@@ -48,8 +48,10 @@ to run.
 It never touches the project's MATLAB code, ``uv.lock`` or CI files, and never
 commits. It stops before writing anything when ``pyproject.toml``,
 ``.gitignore`` or ``.gitattributes`` have uncommitted changes, so that ``git
-restore`` undoes exactly its edits to them, and when the docs folder already
-has a ``conf.py``. A docs folder that has files but no ``conf.py`` is not used:
+status`` shows exactly its edits, and when the docs folder already has a
+``conf.py``. To undo a run, ``git restore`` the files that git tracks and it
+changed, and delete those it created, such as the docs folder or a new
+``.gitattributes``: ``git restore`` leaves a file that git does not track. A docs folder that has files but no ``conf.py`` is not used:
 the command asks for another one.
 
 The questions
