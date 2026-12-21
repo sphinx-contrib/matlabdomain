@@ -452,8 +452,8 @@ def test_a_distribution_without_a_version(monkeypatch):
 
 
 def test_the_running_package_is_found():
-    # The suite runs from a checkout that uv installs as editable.
-    assert facts(Path("missing")).install.form == "editable"
+    # Locally an editable install, in CI a wheel: either way it is found.
+    assert facts(Path("missing")).install != Install("version", DISTRIBUTION)
 
 
 @pytest.mark.parametrize("found", [True, False])
