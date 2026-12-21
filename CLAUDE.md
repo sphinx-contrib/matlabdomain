@@ -1,9 +1,5 @@
 # matlabdomain
 
-## Current work: the 1.0 series
-
-1.0 is built as a series of small PRs planned in `.scratch/big-update-try-2/`. Before any work on it, read `.scratch/big-update-try-2/README.md`: what to read, where the series stands, and how a PR is done. Remove this section when 1.0.0 is released.
-
 ## Agent skills
 
 ### Rewriting a document

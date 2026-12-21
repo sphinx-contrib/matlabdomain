@@ -1,6 +1,6 @@
 ---
 name: doc-rewrite-eval
-description: Rewrite a long document for one reader and measure whether it got better, with frozen questions, fresh blind readers, a lost-facts audit and a blind grader. Use when a PR of the 1.0 series rewrites a module spec, or when the user asks to rewrite a document and measure it.
+description: Rewrite a long document for one reader and measure whether it got better, with frozen questions, fresh blind readers, a lost-facts audit and a blind grader. Use when a PR rewrites a module spec, or when the user asks to rewrite a document and measure it.
 ---
 
 # Rewrite a document and measure it

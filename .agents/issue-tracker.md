@@ -12,7 +12,7 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 
 ## Known issues
 
-Add a line `Known issue: yes` beside `Status:` when the issue is a limitation a user can hit in the coming release, such as a defect of a parser the package uses that waits for an upstream release. Such an issue must have an entry in `docs/reference/known-issues.rst`, labelled `.. _known-issue-<id>:`: what the user sees, what to do instead, and the upstream report where there is one. The entry goes when the issue is `done`. `<id>` is the issue's id in lower case: `chf-NN` for `.scratch/characterization/issues/NN-*.md`, `<feature>-NN` for another feature's `issues/NN-*.md`. `tests/test_documentation.py` checks that the entries and the marked open issues match.
+Add a line `Known issue: yes` beside `Status:` when the issue is a limitation a user can hit in the coming release, such as a defect of a parser the package uses that waits for an upstream release. Such an issue must have an entry in `docs/reference/known-issues.rst`, labelled `.. _known-issue-<id>:`: what the user sees, what to do instead, and the upstream report where there is one. The entry goes when the issue is `done`. `<id>` is `<feature>-NN` for `.scratch/<feature>/issues/NN-*.md`. `tests/test_documentation.py` checks that the entries and the marked open issues match.
 
 ## When a skill says "publish to the issue tracker"
 

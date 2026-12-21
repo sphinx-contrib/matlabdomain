@@ -151,7 +151,7 @@ A warning that a file type or `objects` gives while it parses a file, as opposed
 ### Documentation output
 
 **Anchor**:
-An **object**'s id within a page: `mat-` followed by its escaped **path reference**. Two objects share one only when they share a path reference: the method `m` of `Odd.m` and the file `Odd.m.m` do ([CHF-19](.scratch/characterization/issues/19-anchors-method-and-file-share-reference.md)).
+An **object**'s id within a page: `mat-` followed by its escaped **path reference**. Two objects share one only when they share a path reference: the method `m` of `Odd.m` and the file `Odd.m.m` do.
 
 **Stable address**:
 A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>` or `mat/ref/<path reference>`, each escaped for a file name, and a name too long for one shortened with a hash.
