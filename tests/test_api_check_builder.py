@@ -23,7 +23,7 @@ from typing import Any, cast
 
 import pytest
 from sphinx.application import Sphinx
-from sphinx.errors import ConfigError
+from sphinx.errors import ConfigError, SphinxWarning
 from sphinx.util.docutils import docutils_namespace, patch_docutils
 from sphinx.util.parallel import parallel_available
 
@@ -445,6 +445,22 @@ def test_the_epilog_has_the_whole_path_on_another_drive(tmp_path, monkeypatch):
     )
 
 
+def test_the_reports_are_written_before_a_finding_can_stop_the_build(
+    tmp_path, monkeypatch
+):
+    def stop(*_args, **_kwargs):
+        # As Sphinx 8.0 does at the first warning under -W.
+        raise SphinxWarning("stopped")
+
+    monkeypatch.setattr(builder.reporting, "warn", stop)
+    code = {**CODE, "hidden.m": "function hidden()\nend\n"}
+    source = project(tmp_path, code)
+    with pytest.raises(SphinxWarning, match="stopped"):
+        run(source, tmp_path / "out")
+    for name in (rules.REPORT_TXT, rules.REPORT_JSON):
+        assert (tmp_path / "out" / name).is_file()
+
+
 def test_set_status_changes_only_a_failed_check_that_ended_without_an_exception():
     failed = SimpleNamespace(failed=True)
     check = builder.ApiCheckBuilder.__new__(builder.ApiCheckBuilder)
@@ -506,9 +522,19 @@ def selection_of(docs: Path) -> dict[str, Any]:
 
 
 def shell_env() -> dict[str, str]:
-    """Return an environment whose shell finds this Python's ``sphinx-build``."""
+    """Return an environment whose shell finds this Python's ``sphinx-build``.
+
+    Without the variables of coverage: pytest-cov 5 would measure the build in
+    its working folder, without the branch setting, and that data file cannot
+    be combined with the suite's.
+    """
     scripts = str(Path(sys.executable).parent)
-    return {**os.environ, "PATH": scripts + os.pathsep + os.environ.get("PATH", "")}
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith(("COV_CORE", "COVERAGE"))
+    }
+    return {**env, "PATH": scripts + os.pathsep + os.environ.get("PATH", "")}
 
 
 def powershell(program: str, script: str) -> list[str]:

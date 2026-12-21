@@ -17,12 +17,14 @@ in ``docs/user-guide/api-check.rst``.
 
 import io
 import os
+import re
 import sys
 import zipfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
+import sphinx
 
 from characterization.charsnap import (
     Build,
@@ -88,6 +90,9 @@ def _check(
     return _reports(result, case, json=json)
 
 
+_WRITING = re.compile(r"^writing output\.\.\. \[ *\d+%\] .*\n(?:\n)?", re.MULTILINE)
+
+
 def _sphinx_build(  # noqa: PLR0913 - the parts of one case
     tmp_path: Path,
     name: str,
@@ -113,8 +118,12 @@ def _sphinx_build(  # noqa: PLR0913 - the parts of one case
     places = [(src, "<src>"), (out, "<out>"), (folder, "<tmp>")]
     run = sphinx_build(["-b", BUILDER, *argv, "src", "out"], folder, places)
     # Sphinx ends some status lines with a space, which pre-commit removes.
+    # Sphinx 8.0 has no write_documents: it calls write_doc for each page and
+    # prints a progress line for each, which later versions do not.
     found = {
-        f"{case}/{key}": "".join(f"{line.rstrip()}\n" for line in text.splitlines())
+        f"{case}/{key}": _WRITING.sub(
+            "", "".join(f"{line.rstrip()}\n" for line in text.splitlines())
+        )
         for key, text in run.files().items()
     }
     if not reports:
@@ -361,6 +370,16 @@ def _skip_if_root() -> None:
         pytest.skip("root reads files whatever their permissions")
 
 
+#: Sphinx 8.0 stops at the first warning under -W without --keep-going; from
+#: 8.1 on -W keeps going. The builder tests check that the reports are
+#: written on 8.0 too.
+KEEPS_GOING = pytest.mark.skipif(
+    tuple(map(int, sphinx.version_info[:2])) < (8, 1),
+    reason="the snapshot is of -W keeping going, as from Sphinx 8.1 on",
+)
+
+
+@KEEPS_GOING
 @scenario(
     "CH-APICHECK-05",
     fixture="apicheck-exit",
