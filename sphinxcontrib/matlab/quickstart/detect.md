@@ -14,7 +14,7 @@ It only reads. It writes no file, runs no program, opens no network connection a
 
 Layer 16, in the package `quickstart`, whose `__init__.py` holds only its docstring. It is the lowest module of the package (the contract "quickstart: the command over its parts").
 
-- Imports: `index`, `model`, `naming`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `urllib`).
+- Imports: `index`, `model`, `naming`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `unicodedata`, `urllib`).
 - Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. It does not import `subprocess`; the contract "Only quickstart.write runs other programs" checks it.
 - Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`, the theme names and `LARGE_PROJECT_FILES`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
 - Calls at run time: nothing that is passed in. It calls no file type: it reads the records of a `ProjectIndex` and, for the survey, the files those records name.
@@ -92,7 +92,7 @@ So `version` is always a `MatlabVersion` that `MatlabVersion.parse` accepts.
 1. **`matlab.toml`** (a file, not a folder): the texts of `[folders] path` are the folders, and the texts of `[project] startup-files` and `shutdown-files` are the hooks.
 2. **The folder `resources/project`**, of a `.prj` project in any of its three layouts: every `.xml` file below it, found with `os.walk` in sorted order. Each `<Info ...>` tag with `Type="Relative"` gives its `Ref` as a folder; each with `Type="StartUp"` or `Type="Shutdown"` gives its `File` as a hook. The five named XML entities (`&amp;` and the others) in them are replaced.
 
-Each path is made relative with `/`: a `\` reads as `/`, `.` parts are dropped, and `""` is the root. A path with `..`, a drive or a leading separator leaves the root and is dropped, and so is a hook that names the root. `project_path` is `None` when there is neither source, the source cannot be read, or it names no folder.
+Each path is made relative with `/`: a `\` reads as `/`, `.` parts are dropped, and `""` is the root. A path with `..`, a drive or a leading separator leaves the root and is dropped, and so is a hook that names the root. Then each path is spelt as the index spells its references, so that it compares with them: each part as its folder lists it, where the system finds the part under another spelling (on a system that folds case, `SRC` names the folder `src`), and the whole in NFC. A part that is not there stays as written. `project_path` is `None` when there is neither source, the source cannot be read, or it names no folder.
 
 **`install`** is how the running package is installed, from the metadata of the distribution `DISTRIBUTION` and its `direct_url.json` (PEP 610). Of two distributions of the name, the one with an `INSTALLER` file is taken.
 
@@ -195,7 +195,7 @@ What it finds in them:
 
 #### `path_suggestions`: code that is not on the MATLAB path
 
-`path_suggestions(index, path)` gives the patterns that `conf.py` shows commented out, for code that is not on the MATLAB project path. It gives `()` when `path` is `None`. Otherwise, for each file of the index:
+`path_suggestions(index, path)` gives the patterns that `conf.py` shows commented out, for code that is not on the MATLAB project path. It gives `()` when `path` is `None`. The folders and hooks of `path` compare with the references of the index as text, since `facts` spells them as the index does. Otherwise, for each file of the index:
 
 1. Take the **plain folders** above the first **namespace folder**, **class folder** or **private folder** of its `naming.placement`: MATLAB puts that folder on the path. When it is one of `path.folders`, nothing is suggested for the file.
 2. When that folder is the project root (no plain folder stands above the first namespace, class or private folder), the suggestion is the first folder of the file's reference, or the file itself at the root.

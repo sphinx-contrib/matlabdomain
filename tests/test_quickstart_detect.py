@@ -1014,6 +1014,73 @@ def test_path_suggestions(tmp_path, folders, hooks, suggestions):
     assert path_suggestions(index, path) == suggestions
 
 
+# The folder src (or café in decomposed Unicode) with f.m and sub/g.m, and a
+# matlab.toml that names a folder and a start-up file. Its project path is
+# spelt as the index spells it: as the folder lists it, where the system
+# finds a name under another case (`folds`), and in NFC. So only code that
+# MATLAB does not find on the path is suggested: sub, and a hook.
+NFD = "cafe\u0301"
+WRITTEN_PATHS = [
+    pytest.param(
+        "src",
+        ("SRC", "SRC/f.m"),
+        True,
+        ({"src"}, ("src/f.m",)),
+        ("src/f.m", "src/sub"),
+        id="case-on-a-folding-system",
+    ),
+    pytest.param(
+        "src",
+        ("SRC", "SRC/f.m"),
+        False,
+        ({"SRC"}, ("SRC/f.m",)),
+        ("src",),
+        id="case-on-a-system-that-keeps-it",
+    ),
+    pytest.param(
+        NFD,
+        (NFD, f"{NFD}/f.m"),
+        False,
+        ({"caf\xe9"}, ("caf\xe9/f.m",)),
+        ("caf\xe9/f.m", "caf\xe9/sub"),
+        id="decomposed-unicode",
+    ),
+    pytest.param(
+        "src",
+        ("gone/x", "gone.m"),
+        True,
+        ({"gone/x"}, ("gone.m",)),
+        ("src",),
+        id="not-there",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("actual", "written", "folds", "path", "suggestions"), WRITTEN_PATHS
+)
+def test_a_project_path_is_spelt_as_the_index_spells_it(
+    tmp_path, monkeypatch, actual, written, folds, path, suggestions
+):
+    files = {f"{actual}/f.m": function("f"), f"{actual}/sub/g.m": function("g")}
+    index = index_of(tmp_path, files)
+    folder, hook = written
+    toml = f'[folders]\npath = ["{folder}"]\n[project]\nstartup-files = ["{hook}"]\n'
+    write(tmp_path, {"matlab.toml": toml})
+
+    def samefile(first, second):
+        # The system's answer, the same on each system.
+        if folds and str(first).casefold() == str(second).casefold():
+            return True
+        raise FileNotFoundError(first)
+
+    monkeypatch.setattr(detect.os.path, "samefile", samefile)
+    found = facts(tmp_path).project_path
+    folders, hooks = path
+    assert found == ProjectPath("matlab.toml", frozenset(folders), hooks)
+    assert path_suggestions(index, found) == suggestions
+
+
 def test_no_project_path_suggests_nothing(tmp_path):
     assert path_suggestions(index_of(tmp_path, PATH_FILES), None) == ()
 

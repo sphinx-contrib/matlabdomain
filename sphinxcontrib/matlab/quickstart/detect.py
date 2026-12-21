@@ -18,6 +18,7 @@ import os
 import re
 import stat
 import tomllib
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
@@ -324,6 +325,48 @@ def _relative(text: str) -> str | None:
     return "/".join(parts)
 
 
+def _folded(name: str) -> str:
+    """Return a name as it compares when only case is told apart."""
+    return unicodedata.normalize("NFC", name).casefold()
+
+
+def _same_file(first: Path, second: Path) -> bool:
+    """Return whether two paths are one existing file."""
+    try:
+        return os.path.samefile(first, second)
+    except OSError:
+        return False
+
+
+def _as_indexed(root: Path, path: str) -> str:
+    """Return a path of the project spelt as the index spells it.
+
+    Each part is spelt as its folder lists it, when the system finds it
+    under another spelling (a system that folds case), and the whole is in
+    NFC. A part that is not there, or not listed, stays as written.
+    """
+    folder = root
+    parts: list[str] = []
+    for part in path.split("/") if path else ():
+        try:
+            names = os.listdir(folder)
+        except OSError:
+            names = []
+        if part not in names:
+            part = next(
+                (
+                    name
+                    for name in names
+                    if _folded(name) == _folded(part)
+                    and _same_file(folder / part, folder / name)
+                ),
+                part,
+            )
+        parts.append(part)
+        folder = folder / part
+    return unicodedata.normalize("NFC", "/".join(parts))
+
+
 def _texts(value: object) -> list[str]:
     """Return the texts of a TOML array; nothing for any other value."""
     if not isinstance(value, list):
@@ -394,11 +437,15 @@ def _project_path(root: Path) -> ProjectPath | None:
         return None
     written_folders, written_hooks = found
     folders = frozenset(
-        folder for folder in map(_relative, written_folders) if folder is not None
+        _as_indexed(root, folder)
+        for folder in map(_relative, written_folders)
+        if folder is not None
     )
     if not folders:
         return None
-    hooks = tuple(hook for hook in map(_relative, written_hooks) if hook)
+    hooks = tuple(
+        _as_indexed(root, hook) for hook in map(_relative, written_hooks) if hook
+    )
     return ProjectPath(source, folders, hooks)
 
 
