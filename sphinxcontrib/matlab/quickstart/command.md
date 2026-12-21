@@ -97,7 +97,7 @@ Nothing is written before step 8. In step 8 the dependencies come first, so a fa
 2. The answers file, when one is given, is read and checked.
 3. The docs folder must be below `ROOT` and not `ROOT` itself. It is in use when it exists, has no `conf.py`, and is a file or a folder with anything in it. Then the command prints `<docs> is in use: it has files but no conf.py.` and asks `> Sphinx source folder, relative to ROOT: ` until the reply is not empty, and checks that folder the same way; with `--quiet` it stops. A docs folder with a `conf.py` stops the run unless `--force` is given.
 4. `write.git_state(ROOT)`. A file of `write.OUTSIDE_FILES` with uncommitted changes stops the run; a dry run prints `Would stop: <the error's text>` and goes on.
-5. `detect.facts(ROOT)`.
+5. `detect.facts(ROOT)`. When `GitState.submodules` of step 4 is not `None`, it takes the place of `Facts.submodules`: git reads `.gitmodules` as `conf.py` reads it at each build, where `quickstart.detect` reads it without git.
 6. The questions up to `api_pages`, but for `theme`.
 7. The settings of the project: `walk.ProjectSettings` with the root `ROOT`; the exclude patterns `walk.DEFAULT_EXCLUDE`, then `Facts.submodules`, then the `exclude` answer, each through `walk.normalize_pattern`; the sidecar suffix `.md` when `sidecars` is true; the docs folder as the source folder; the `matlab_version` answer; no encoding and no value of a file type, so those are the defaults.
 8. Inside `command.count_warnings()`, with nothing suppressed:
@@ -123,7 +123,7 @@ Nothing is written before step 8. In step 8 the dependencies come first, so a fa
 
 A uv project here has `Facts.uv` and `Facts.pyproject`: `ROOT/pyproject.toml` is there. With `uv.lock` alone, `uv add` would look for a `pyproject.toml` above `ROOT` and edit that one, so the project counts as no uv project.
 
-A command is printed as `write.shell` gives it, and every line below a header is indented by two spaces. `uv add` runs only in a git work tree because step 4 has then shown that `ROOT/pyproject.toml` has no uncommitted change, so `git restore` undoes exactly what `uv add` changes there. A file that the run creates, such as a new `.gitattributes`, is no file that git tracks: `git restore` leaves it, and deleting it undoes it.
+A command is printed as `write.shell` gives it, and every line below a header is indented by two spaces. When `write.printable(Facts.install)` is false, the command that installs the package from its folder is not printed, in any case of the table: its place has one line, ``Not printed: the command that installs matlabdomain from <folder>, since a shell may change its $, %, `, " or !. Install it from that folder yourself.``, with the folder in `/`. In the first case of the table that command still runs, without a shell, and its line is `Running the command that installs matlabdomain from <folder>`. It is a line of the output, not a warning: there is no `conf.py` yet to suppress one, and the exit code does not change. `uv add` runs only in a git work tree because step 4 has then shown that `ROOT/pyproject.toml` has no uncommitted change, so `git restore` undoes exactly what `uv add` changes there. A file that the run creates, such as a new `.gitattributes`, is no file that git tracks: `git restore` leaves it, and deleting it undoes it.
 
 ### What a run prints
 
@@ -156,7 +156,7 @@ The exit codes are in the table of [Public interface](#public-interface).
 **What a run writes and runs**
 
 - A run writes only where it is pointed: below the docs folder; the missing lines in `ROOT/.gitignore` and `ROOT/.gitattributes`; `ROOT/pyproject.toml`, through `uv add`; and the answers file the user names. It never touches `uv.lock`, the project's MATLAB code or its CI files, and never commits.
-- With `--dry-run` none of these is written or changed but the answers file, after the user's yes, and no program runs but the four `git` commands of `write.git_state`, which change nothing. The printed numbers are those of the run without it.
+- With `--dry-run` none of these is written or changed but the answers file, after the user's yes, and no program runs but the five `git` commands of `write.git_state`, which change nothing. The printed numbers are those of the run without it.
 - A run that ends with `EXIT_USAGE` has written nothing and run no `uv`.
 - Without `--force`, no file of the docs folder that exists is written over: the folder is new or empty. With `--force`, only the files of `write.DOCS_FILES` and the API pages are written; any other file of the docs folder stays. The API pages are `generate`'s with `force`, so a page without the marker line is written over too, or renamed where only the case differs. A marked page that is no page any more is removed, with or without `--force`.
 - User data is private: nothing that is detected or answered is sent anywhere. The package opens no connection; `uv add` is the only step that may, and it runs only in a uv project, in a git work tree, without `--dry-run`.

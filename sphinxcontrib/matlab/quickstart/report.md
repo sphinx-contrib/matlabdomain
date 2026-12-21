@@ -184,7 +184,7 @@ Next steps:
 - The module names no object type, no file type and no extension. Every noun of an object type comes from `ObjectType.noun` or `ObjectType.plural`, so a file type's own object type is counted without a change here.
 - A file without a classification is counted as `unreadable` or `left out` and never under an object type's noun; the numbers of the first inventory row add up to the number of files.
 - The lines hold no colour code and no absolute path but the `requirement` of an editable install, which is the folder the package is installed from.
-- Every path in the report has `/`: the lists are `quickstart.detect`'s, `docs` is given so, and the folder of an editable install, which `quickstart.detect` gives in the form of the system, is written with `/`. The commands that install it keep that form.
+- Every path in the report has `/`: the lists are `quickstart.detect`'s, `docs` is given so, and the folder of an editable install, which `quickstart.detect` gives in the form of the system, is written with `/`. The commands of `quickstart.write` that install it give it with `/` too.
 - Nothing here is recursive.
 
 ## Errors and warnings
