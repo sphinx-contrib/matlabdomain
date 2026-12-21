@@ -19,7 +19,7 @@ It hides where the skill folders lie in the installed package and how a skill's 
 Layer 15, in the package `skills`, whose `__init__.py` holds only its docstring. The skill folders lie beside this module as package data: each folder's `SKILL.md` and `scripts/*.py`. A skill folder is no Python package (its name has hyphens and it has no `__init__.py`), so its scripts are in no layer and under no import contract.
 
 - Imports: `command`, `owned_files`; from `owned_files` it takes `is_link`, the package's one test for a link, which counts a Windows junction as one.
-- Also the standard library only: `argparse`, `importlib.resources`, `os`, `shutil`, `sys`, `textwrap`, `collections.abc`, `pathlib`. No Sphinx of its own, no file type and no page code.
+- Also the standard library only: `argparse`, `importlib.resources`, `os`, `shutil`, `sys`, `textwrap`, `collections.abc`, `pathlib`, `typing`. No Sphinx of its own, no file type and no page code.
 - Called by: `cli`, which passes the arguments after `skills`.
 - Calls at run time: nothing that is passed in. It gets no file types.
 
@@ -149,7 +149,7 @@ The module raises nothing of its own and gives no `mat.*` warning. What it print
 
 The codes are `command.EXIT_OK`, `EXIT_PROBLEMS` and `EXIT_USAGE`. The error lines are printed with `command.fail`, with `<prog> install` as the program, and `Nothing copied; --force replaces them.` is a plain line after them. The unknown name goes through the `install` parser's own `error`, which prints the usage line first and raises `SystemExit(2)`. An unknown name given twice is named once.
 
-`DIR` and `DIR/NAME` are printed as `pathlib` gives them, relative when `DIR` is relative, with `/` as the separator: `-d ./a//b` prints `a/b`. A line break in a name, in `DIR` or in a system's message is printed as a space, so that each error is one line.
+`DIR` and `DIR/NAME` are printed as `pathlib` gives them, relative when `DIR` is relative, with `/` as the separator: `-d ./a//b` prints `a/b`. A line break in a name, in `DIR`, in a system's message or in an argument that argparse names (`unrecognized arguments: --bad flag`) is printed as a space, so that each error is one line: the parsers of `scmd skills` and its commands are argparse's with an `error` that joins the lines of its message.
 
 ## Scenarios
 

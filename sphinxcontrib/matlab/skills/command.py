@@ -16,6 +16,7 @@ from collections.abc import Sequence
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path
+from typing import NoReturn
 
 from sphinxcontrib.matlab.command import (
     EXIT_OK,
@@ -96,9 +97,20 @@ def _one_line(text: str) -> str:
     return " ".join(text.splitlines())
 
 
+class _Parser(argparse.ArgumentParser):
+    """An argparse parser whose error message is one line.
+
+    argparse names an argument that it does not take as it was given, a line
+    break too.
+    """
+
+    def error(self, message: str) -> NoReturn:
+        super().error(_one_line(message))
+
+
 def _parsers(prog: str) -> tuple[argparse.ArgumentParser, argparse.ArgumentParser]:
     """Return the parser of ``scmd skills`` and that of its ``install``."""
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog=prog,
         allow_abbrev=False,
         description=(
@@ -112,7 +124,9 @@ def _parsers(prog: str) -> tuple[argparse.ArgumentParser, argparse.ArgumentParse
         ),
     )
     add_version_flag(parser)
-    commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    commands = parser.add_subparsers(
+        dest="command", required=True, metavar="COMMAND", parser_class=_Parser
+    )
     commands.add_parser(
         "list",
         allow_abbrev=False,
@@ -188,10 +202,7 @@ def _install(
     unknown = [name for name in asked if name not in available]
     if unknown:
         install.error(
-            _one_line(
-                f"unknown skill {', '.join(unknown)} "
-                f"(the skills: {', '.join(available)})"
-            )
+            f"unknown skill {', '.join(unknown)} (the skills: {', '.join(available)})"
         )
     prog = install.prog
     dest = Path(args.dest)

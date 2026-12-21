@@ -397,13 +397,18 @@ def test_an_error_without_a_system_message_gives_the_error_s_text(
         pytest.param(["li"], "argument COMMAND: invalid choice: 'li'", id="short"),
         pytest.param(["install", "--de", "x"], "unrecognized arguments", id="abbr"),
         pytest.param(["list", "x"], "unrecognized arguments: x", id="list-name"),
+        pytest.param(
+            ["install", "--bad\nflag"],
+            "unrecognized arguments: --bad flag",
+            id="line-break",
+        ),
     ],
 )
 def test_a_bad_command_line_is_argparse_s_usage_error(made_up, capsys, argv, message):
     assert usage_error(argv) == EXIT_USAGE
     err = capsys.readouterr().err
     assert err.startswith("usage: scmd skills")
-    assert message in err
+    assert message in err.splitlines()[-1]
 
 
 @pytest.mark.parametrize("flag", ["-V", "--version"])
