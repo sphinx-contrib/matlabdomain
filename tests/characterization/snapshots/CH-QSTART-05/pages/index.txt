@@ -1,0 +1,34 @@
+<document source="<src>/index.rst">
+    <section ids="quickstart-test" names="quickstart\ test">
+        <title>
+            Quickstart test
+        <comment xml:space="preserve">
+            Written by scmd quickstart: replace this comment with an
+            introduction to Quickstart test.
+        <compound classes="toctree-wrapper">
+            <compact_paragraph toctree="1">
+                <title>
+                    API reference
+                <bullet_list>
+                    <list_item classes="toctree-l1">
+                        <compact_paragraph classes="toctree-l1">
+                            <reference anchorname="" internal="1" refuri="API/index.html">
+                                API reference
+                        <bullet_list>
+                            <list_item classes="toctree-l2">
+                                <compact_paragraph classes="toctree-l2">
+                                    <reference anchorname="" internal="1" refuri="API/global.html">
+                                        Global
+                            <list_item classes="toctree-l2">
+                                <compact_paragraph classes="toctree-l2">
+                                    <reference anchorname="" internal="1" refuri="API/pkg.html">
+                                        namespace pkg
+        <compound classes="toctree-wrapper">
+            <compact_paragraph toctree="1">
+                <title>
+                    Contributing
+                <bullet_list>
+                    <list_item classes="toctree-l1">
+                        <compact_paragraph classes="toctree-l1">
+                            <reference anchorname="" internal="1" refuri="BUILDING_DOCS.html">
+                                Building the documentation

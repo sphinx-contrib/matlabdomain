@@ -85,7 +85,7 @@ def test_a_missing_or_unknown_command_is_a_usage_error(given, capsys, argv, mess
         cli.main(argv)
     assert stop.value.code == EXIT_USAGE
     err = capsys.readouterr().err
-    assert err.startswith("usage: scmd [-h] [-V] {apidoc} ...\n")
+    assert err.startswith("usage: scmd [-h] [-V] {apidoc,quickstart} ...\n")
     assert f"scmd: error: {message}" in err
     assert given == []
 
@@ -129,8 +129,9 @@ def test_the_help_lists_the_commands(given, capsys, monkeypatch):
         cli.main(["-h"])
     assert stop.value.code == EXIT_OK
     out = capsys.readouterr().out
-    assert out.startswith("usage: scmd [-h] [-V] {apidoc} ...\n")
+    assert out.startswith("usage: scmd [-h] [-V] {apidoc,quickstart} ...\n")
     assert "Generate API pages." in out
+    assert "Set up documentation." in out
 
 
 @pytest.mark.parametrize(

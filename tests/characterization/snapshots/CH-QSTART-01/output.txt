@@ -1,0 +1,9 @@
+docs/API/global.rst
+docs/API/index.rst
+docs/API/pkg.rst
+docs/BUILDING_DOCS.md
+docs/Makefile
+docs/_static/.gitkeep
+docs/conf.py
+docs/index.rst
+docs/make.bat

@@ -106,8 +106,9 @@ skip_covered = true
 [tool.coverage.run]
 branch = true
 # The fixture projects are data: a test may run a conf.py of one without the
-# events that call its functions.
-omit = ["tests/characterization/projects/*"]
+# events that call its functions. A snapshot holds what a command wrote, a
+# conf.py among it, which no test runs.
+omit = ["tests/characterization/projects/*", "tests/characterization/snapshots/*"]
 relative_files = true
 # The test files are measured too, so a test that never runs shows up as
 # missed lines.
@@ -283,7 +284,9 @@ exclude = [
     "**/.tox",
     "build",
     "test_slow",
-    # Files that quickstart.write renders, stored as it writes them.
+    # Files that quickstart.write renders, stored as it writes them, and the
+    # conf.py files the characterization snapshots pin.
+    "tests/characterization/snapshots",
     "tests/quickstart_write"
 ]
 include = ["sphinxcontrib", "tests", "docs"]
@@ -312,7 +315,7 @@ xfail_strict = true
 
 [tool.ruff]
 # Files that quickstart.write renders, stored as it writes them.
-extend-exclude = ["tests/quickstart_write"]
+extend-exclude = ["tests/characterization/snapshots", "tests/quickstart_write"]
 indent-width = 4
 line-length = 88
 

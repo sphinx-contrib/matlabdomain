@@ -8,13 +8,13 @@ It promises four things a reviewer can check. The command gets everything after 
 
 It hides nothing else. Each command owns its options, its messages and its exit code.
 
-This PR ships `apidoc` alone. `quickstart` and `skills` arrive with later PRs, each as one more row of the table of commands.
+This PR ships `apidoc` and `quickstart`. `skills` arrives with a later PR, as one more row of the table of commands.
 
 ## Layer and imports
 
 Layer 17, beside `extension`. Neither imports the other.
 
-- Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `filetype`; also the standard library (`argparse`, `sys`, `collections.abc`, `pathlib`). In PR 14 it imports `file_type_list`, `apidoc.command`, `command` and `filetype`; each other command adds its import with its PR.
+- Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `filetype`; also the standard library (`argparse`, `sys`, `collections.abc`, `pathlib`). In PR 19 it imports `file_type_list`, `apidoc.command`, `quickstart.command`, `command` and `filetype`; each other command adds its import with its PR.
 - It imports no page code; the contract "The commands import no page code" checks it. So `scmd` loads no domain and no documenter.
 - Called by: the console scripts `scmd` and `sphinxcontrib-matlabdomain`, both `sphinxcontrib.matlab.cli:main`, and `python -m sphinxcontrib.matlab.cli`.
 - It calls `command.add_version_flag` and `command.fail`. The version line comes from `command.add_version_flag`, so `cli` does not import `package_version`. From `filetype` it takes `FileTypeError`.
@@ -34,15 +34,15 @@ Runs `scmd` with the arguments `argv`, by default those of the process, and retu
 scmd [-h] [-V] {apidoc,quickstart,skills} ...
 ```
 
-That is the usage line of 1.0. Until `quickstart` and `skills` arrive, only `apidoc` is in the table, so in this PR the usage line reads `scmd [-h] [-V] {apidoc} ...`, the `invalid choice` text names `apidoc` only, and `scmd quickstart` is an unknown command. Each PR adds its own row.
+That is the usage line of 1.0. Until `skills` arrives, the table holds `apidoc` and `quickstart`, so in this PR the usage line reads `scmd [-h] [-V] {apidoc,quickstart} ...`, the `invalid choice` text names those two, and `scmd skills` is an unknown command. Each PR adds its own row.
 
 | Command      | Calls                                             | Line in `scmd -h`                   | In this PR |
 | ------------ | ------------------------------------------------- | ----------------------------------- | ---------- |
 | `apidoc`     | `apidoc.command.main(rest, file_types, prog)`     | `Generate API pages.`               | yes        |
-| `quickstart` | `quickstart.command.main(rest, file_types, prog)` | `Set up documentation.`             | no         |
+| `quickstart` | `quickstart.command.main(rest, file_types, prog)` | `Set up documentation.`             | yes        |
 | `skills`     | `skills.command.main(rest, prog)`                 | `List or install the agent skills.` | no         |
 
-- The command name is required and is one of the commands in the table (in this PR, `apidoc`); no abbreviation of it or of an option is taken.
+- The command name is required and is one of the commands in the table (in this PR, `apidoc` or `quickstart`); no abbreviation of it or of an option is taken.
 - `rest` is everything after the command name, unchanged. `cli` reads no option of a command: `scmd apidoc -h` and `scmd apidoc -V` are answered by the command.
 - `prog` is the program's name, a space and the command name: `scmd apidoc`. The command uses it in its usage and error lines.
 - The program's name is `scmd`. It is `sphinxcontrib-matlabdomain` when `argv` is `None` and the process was started under that name: the file name of `sys.argv[0]` without its suffix, not a folder of its path.
