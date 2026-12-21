@@ -49,3 +49,7 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-21: work is on the branch `1.0-pr-16-api-check-builder`, stacked on `1.0-pr-15-api-check-rules` (PR 15, #398, in the first round of its agent review). [lessons.md](../loop/lessons.md) gets the lessons of the first round of PR 14 (#397), since PR 15 had no finding yet.
+- 2026-12-21: history moved out of [api_check/builder.md](../../../sphinxcontrib/matlab/api_check/builder.md) by its rewrite, verbatim:
+  - Layer and imports: "`walk` is not in the signed-off outline's line. It is here for `normalize_pattern`, `split_patterns`, `PatternError` and `Selection`".
+  - The selection, on the shell forms of `-D`: "The agent review of #380 ran each on Windows with Sphinx 8.0.2 and 9.2.0."
+  - `set_status`, on the epilog: "`init` sets it, because Sphinx's own `%(outdir)s` has the system's separator, which `big-update` printed."
