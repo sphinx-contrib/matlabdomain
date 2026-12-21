@@ -1,12 +1,10 @@
 Help text
 =========
 
-.. note::
-
-   This is a pre-release. This page says how help text is read and how text
-   of a project file is placed in a page. :doc:`auto-directives` show the
-   help text of functions, scripts, plain files, classes and their members,
-   folders and namespaces; :doc:`sidecars` place a whole file the same way.
+This page says how help text is read and how text of a project file is
+placed in a page. :doc:`auto-directives` show the help text of functions,
+scripts, plain files, apps, classes and their members, folders and namespaces;
+:doc:`sidecars` place a whole file the same way.
 
 The help text of a MATLAB file is the comment block MATLAB's ``help`` shows.
 The extension reads it as reStructuredText: whatever you write there is

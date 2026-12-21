@@ -1,11 +1,8 @@
 Directives and roles
 ====================
 
-.. note::
-
-   This is a pre-release. The directives and roles below are those you write
-   by hand. :doc:`auto-directives` write the same directives from the help
-   text of a file.
+The directives and roles below are those you write by hand.
+:doc:`auto-directives` write the same directives from the help text of a file.
 
 The extension adds the Sphinx domain ``mat``. Its directives describe MATLAB
 objects on a page, and its roles link to them. Every object has a **path

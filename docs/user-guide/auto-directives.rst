@@ -1,12 +1,6 @@
 Auto directives
 ===============
 
-.. note::
-
-   This is a pre-release. The auto directives of functions, scripts, plain
-   files, classes and their members, folders and namespaces work;
-   :doc:`sidecars` have a directive of their own.
-
 An auto directive documents a file from its code: it reads the file's
 signature and its :doc:`help-text`, and writes the description that
 :doc:`directives-and-roles` describes, as if you had written it by hand.

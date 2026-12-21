@@ -5,16 +5,10 @@ sphinxcontrib-matlabdomain
 code: a ``mat`` domain with directives and roles for MATLAB objects, and auto
 directives that read the help text of MATLAB files.
 
-.. note::
-
-   These are the docs of version 1.0, which is being built. The pages of each
-   part arrive with the code they describe. So far a build checks the
-   settings and reads the project, pages describe MATLAB objects and link
-   to them with directives and roles, and the auto directives of functions,
-   scripts, plain files, apps, classes, folders and namespaces read their help
-   text, and sidecar docs are rendered into pages, ``scmd apidoc`` writes the API
-   pages of a project, and ``scmd quickstart`` sets up its docs. The docs of 0.x are in
-   the ``README.rst`` of the 0.x releases on `PyPI`_.
+To set up the docs of a project, start with :doc:`user-guide/quickstart`. To
+move a project from 0.x, read the breaking changes in :doc:`CHANGES` and give a
+coding agent the skill ``migrating-from-0x`` (:doc:`user-guide/skills`). The
+docs of 0.x are in the ``README.rst`` of the 0.x releases on `PyPI`_.
 
 .. toctree::
    :maxdepth: 2
@@ -44,6 +38,7 @@ directives that read the help text of MATLAB files.
    :caption: Developer guide
 
    developer-guide/architecture
+   developer-guide/before-you-push
 
 .. toctree::
    :maxdepth: 1
