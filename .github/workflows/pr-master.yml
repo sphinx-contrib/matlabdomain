@@ -1,12 +1,10 @@
-# Checks of a pull request to master. Branch rulesets require one status check
-# only: "PR checks", which passes when every job here passed. Until 1.0-rc
-# merges into master, pr-1.0.0-rc.yml runs the same jobs for the pull requests
-# of the 1.0 series.
+# Checks of a pull request, to master or to the branch of another pull request
+# (a stacked PR). Branch rulesets require one status check only: "PR checks",
+# which passes when every job here passed.
 name: PR master
 
 on:
   pull_request:
-    branches: [master]
   workflow_dispatch:
 
 concurrency:

@@ -1,6 +1,5 @@
-# The test matrix and the combined coverage report. pr-master.yml and
-# pr-1.0.0-rc.yml call it; the monthly run catches new Python, Sphinx and
-# dependency releases.
+# The test matrix and the combined coverage report. pr-master.yml calls it;
+# the monthly run catches new Python, Sphinx and dependency releases.
 name: Tests
 
 on:
