@@ -178,3 +178,8 @@ PR 19's threads came after PR 20 started; PR 20 did not take them in.
 - An error that a library raises (`shutil.Error`) is printed as the command's own errors are: one line, `/` in paths, tested with a real failure, not a stub.
 - A promise of one error line holds for every way argparse can fail, also an unknown argument with a line break.
 - A key point about what a wheel ships is tried by building the wheel with names that a glob may skip (a leading dot).
+
+## From PR 21 (#404), first round
+
+- A script that rewrites reST reads each construct as docutils does, and a table has a row for each form docutils accepts: a directive's argument on the next line, in a block quote, after a blank line, and the forms it does not (an option on the next line, a line that is not indented).
+- A rewrite of one domain's markup is scoped by the domain that owns each directive and role, also after `.. default-domain::`; a table has a Python page with the same option names beside a MATLAB one.

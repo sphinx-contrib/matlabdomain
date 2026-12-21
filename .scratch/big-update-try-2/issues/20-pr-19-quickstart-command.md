@@ -4,7 +4,7 @@
 
 Blocked by: 12 (PR 11), 15 (PR 14), 16 (PR 15), 19 (PR 18). In the series it follows PR 18, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`quickstart.command`](../../../sphinxcontrib/matlab/quickstart/command.md).
 
@@ -55,3 +55,4 @@ Status: ready-for-agent
   - (of the unit tests) "as `tests/test_quickstart.py` does on `big-update`" after "Unit tests cover them with replies queued for `input`, a temporary git repository and a made-up `uv`".
 - 2026-12-21: the review in a fresh session found these, each fixed with a test: a reply that is no valid text, at the docs folder or the save prompt, ended in a traceback; so did a docs folder whose name is not UTF-8 (after writes), and an integer of 5,000 digits in the answers file; an answers file with a byte-order mark was refused; `-o` below a file wrote the lines for git and then failed; `--force` removed stale API pages without a line. The user guide now says that a dry run can save the answers, that the docs folder is no answer, and where `theme` is asked.
 - 2026-12-21: Windows CI failed `test_uv_add`: the made-up `uv` is a `.bat` there, and `cmd.exe` reads the `<` and `>` of `sphinx>=8.0` and `myst-parser>=4,<6` as redirections. The test now gives `uv add` a requirement without them. The real `uv` is an `.exe`, which no shell reads; a `uv.cmd` or `uv.bat` found first on `PATH` would get the same mangled arguments from `write.run_uv`. That is left to the review of PR 18's `write.run_uv`.
+- 2026-12-21: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/402.
