@@ -266,7 +266,7 @@ def test_see_also_in_a_class_links_its_members():
 
 
 def test_an_object_s_own_name_is_not_linked():
-    """CHF-15: in the help of tools/scale.m and of the method area."""
+    """In the help of tools/scale.m and of the method area."""
     assert lines("See also scale", context=function_context("tools/scale.m")) == [
         "See also ``scale``"
     ]
@@ -291,7 +291,7 @@ def test_an_ambiguous_name_warns_once_at_its_first_line():
 
 
 def test_with_chooser_pages_an_ambiguous_name_links_to_its_name():
-    """CH-ANCHORS-04 and E2E-F1: the role reports it when there is no chooser page."""
+    """CH-ANCHORS-04: the role reports it when there is no chooser page."""
     rendered = render(
         Help("See also h\n\nh here.", 1),
         Options("all", link_ambiguous=True),
@@ -755,7 +755,7 @@ DOCSTRING = [
 
 
 def test_follow_gives_each_napoleon_line_the_line_of_its_entry():
-    """LOC-4 and CHF-29: never the block's first line, and never none."""
+    """Never the block's first line, and never none."""
     numbers = list(range(10, 10 + len(DOCSTRING)))
     after = list(GoogleDocstring(DOCSTRING).lines())
     found = dict(zip(after, help_text.follow(DOCSTRING, numbers, after), strict=True))
@@ -815,7 +815,7 @@ def test_summary(text, expected):
     assert help_text.summary(text) == expected
 
 
-# The labels of the API check (PR 15), as its built-in ones will be.
+# Labels like the built-in ones of the API check (``api_check.rules``).
 _NV = r"name[-/\s]?value"
 _OPTIONAL = r"optional (?:inputs?|arguments?|parameters?)"
 _NV_LABELS = (

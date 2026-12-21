@@ -4,8 +4,7 @@ Each table reads MATLAB text with `parse` and compares what it returns: one
 table of help positions, one of member help, one of declarations, one of
 attribute values, one of broken files with their ``found``, ``syntax_error``
 and ``error_line``, and one of warnings. The rows marked "MATLAB" follow what
-``help`` shows in MATLAB R2026b; the issues of ``.scratch/characterization``
-record each check.
+``help`` shows in MATLAB R2026b, where each was checked.
 """
 
 import pickle
@@ -269,7 +268,7 @@ FILE_HELP = [
         1,
     ),
     ("script-blank-lines-first", SCRIPT, m("", "", "% Help.", "x = 1;"), "Help.", 3),
-    # MATLAB (CHF-67): code before the first comment leaves a script without help.
+    # MATLAB: code before the first comment leaves a script without help.
     ("script-code-first", SCRIPT, m("x = 1;", "% Not.", "y = 2;"), "", None),
     (
         "script-comment-on-code-line",
@@ -278,7 +277,7 @@ FILE_HELP = [
         "",
         None,
     ),
-    # MATLAB (CHF-23): a block comment gives a script `{` alone.
+    # MATLAB: a block comment gives a script `{` alone.
     ("script-block-comment", SCRIPT, m("%{", "Inside.", "%}"), "{", 1),
     (
         "script-block-comment-and-code",
@@ -391,7 +390,7 @@ MEMBER_HELP = [
         "",
         None,
     ),
-    # MATLAB (CHF-28): one block between two members is the lower one's.
+    # MATLAB: one block between two members is the lower one's.
     (
         "between-two-upper",
         a_class("properties", "  Limit = 10", "  % Between.", "  Floor = 0", "end"),
@@ -420,7 +419,7 @@ MEMBER_HELP = [
         "Of B.",
         4,
     ),
-    # MATLAB (CHF-68): a comment on the last line of a member over several
+    # MATLAB: a comment on the last line of a member over several
     # lines is no one's help.
     (
         "multiline-with-continuation",
@@ -436,7 +435,7 @@ MEMBER_HELP = [
         "",
         None,
     ),
-    # MATLAB (CHF-68): a comment on the first line of a member over several
+    # MATLAB: a comment on the first line of a member over several
     # lines is its help; the text after `...` is no comment.
     (
         "first-line-of-a-multiline-member",
@@ -452,7 +451,7 @@ MEMBER_HELP = [
         "",
         None,
     ),
-    # MATLAB (CHF-68): a comment on a line of two members is the first one's.
+    # MATLAB: a comment on a line of two members is the first one's.
     (
         "two-members-on-one-line",
         a_class("properties", "  A = 1; B = 2 % Shared.", "end"),
@@ -689,10 +688,10 @@ DEFAULTS = [
     ("number", "1", "1"),
     ("expression", "zeros(3, 1) + 2", "zeros(3, 1) + 2"),
     ("string", '"a b"', '"a b"'),
-    # CHF-40: line breaks stay, `...` and the rest of its line go.
+    # Line breaks stay, `...` and the rest of its line go.
     ("continuation", "{'a', 1; ...  the rest\n        'b', 2}", "{'a', 1;\n'b', 2}"),
     ("without-continuation", "[1 2\n        3 4\n        5 6]", "[1 2\n3 4\n5 6]"),
-    # On the first line the comment would be the property's help (CHF-68).
+    # On the first line the comment would be the property's help.
     ("comment-inside", "[1 2\n        3 4 % note\n        5 6]", "[1 2\n3 4\n5 6]"),
     ("value-on-the-next-line", "...\n        5", "5"),
     ("dots-in-a-string", "'a...b'", "'a...b'"),

@@ -5,8 +5,7 @@ temporary folder and calls `MFileType` with the parser real: a table of first
 lines for `classify`, a table of sibling names for the MEX rule, a table of
 names for ``listed``, a table of files for the warnings of `classify`, a table
 of layouts for `name`, and a table of files for the warnings of `parse`. The
-rows marked "MATLAB" follow MATLAB R2026b; the issues of
-``.scratch/characterization`` record each check.
+rows marked "MATLAB" follow MATLAB R2026b, where each was checked.
 """
 
 import pickle

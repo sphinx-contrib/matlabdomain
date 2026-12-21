@@ -62,7 +62,7 @@ def ref(text):
 
 
 # Two references that are not made by parsing: the file Odd.m.m, whose text
-# parses as the method m of Odd.m (CHF-19), and an object without a file.
+# parses as the method m of Odd.m, and an object without a file.
 ODD_FILE = ROOT.with_file("Odd.m.m")
 WRITTEN = ROOT.with_folder("tools").with_file("written")
 
@@ -103,7 +103,7 @@ FILES = [
     ("@EdgeBox/EdgeBox.m", "EdgeBox", CLASS),
     ("@EdgeBox/private/", None, FOLDER),
     ("@EdgeBox/private/edge.m", "edge", FUNCTION),
-    # Names that only a quoted reference writes as they are (finding 5 of #380).
+    # Names that only a quoted reference writes as they are.
     (" leading space/", None, FOLDER),
     (" leading space/test.m", "test", FUNCTION),
     ("leading space/", None, FOLDER),
@@ -179,7 +179,7 @@ IN_C = Context(current_class=ref("C.m"))
 
 # text, context, the project's result, the pages' result
 LOOKUPS = [
-    # Step 1: a path reference from the root, also with ./ (CHF-09).
+    # Step 1: a path reference from the root, also with ./.
     ("f.m", NONE, "f.m", "f.m"),
     ("./alpha/g.m", IN_ALPHA, "alpha/g.m", "alpha/g.m"),
     ("./", NONE, "./", "./"),
@@ -191,7 +191,7 @@ LOOKUPS = [
     ("C.m.size", NONE, "C.m [size]", "-"),
     ("gizmo.toy/Group/Gain", NONE, "gizmo.toy [Group/Gain]", "gizmo.toy/Group/Gain"),
     ("Nope.m.x", NONE, "-", "-"),
-    # CHF-19: the text finds the method m of Odd.m, never the file Odd.m.m.
+    # The text finds the method m of Odd.m, never the file Odd.m.m.
     ("Odd.m.m", NONE, "Odd.m [m]", "Odd.m.m"),
     # A reference that is not made by parsing.
     ("tools/written", NONE, "-", "tools/written"),
@@ -222,7 +222,7 @@ LOOKUPS = [
         *2 * ("alpha/g.m | alpha/private/g.m",),
     ),
     # Step 2.4: what the current folder sees, its private folder included
-    # (CH-NAMES-05, CH-ANCHORS-06, CHF-20).
+    # (CH-NAMES-05, CH-ANCHORS-06).
     ("g", IN_ALPHA, *2 * ("alpha/g.m | alpha/private/g.m",)),
     ("g", IN_PRIVATE, "alpha/private/g.m", "alpha/private/g.m"),
     ("g", NONE, "alpha/g.m", "alpha/g.m"),
@@ -247,12 +247,12 @@ LOOKUPS = [
     # Folders only after everything else: a namespace object first.
     ("pkg", NONE, "+pkg/ | lib/+pkg/", "+pkg"),
     ("Box", NONE, "Box.m", "Box.m"),
-    # Step 4: a folder path without its slash (CHF-13).
+    # Step 4: a folder path without its slash.
     ("util", NONE, "util/", "util/"),
     ("sub", IN_ALPHA, "alpha/sub/", "alpha/sub/"),
     ("sub", NONE, "-", "-"),
     ("+pkg", NONE, "+pkg/", "+pkg"),
-    # No suffix step (CHF-71): a member key alone finds no member.
+    # No suffix step: a member key alone finds no member.
     ("area", NONE, "-", "-"),
     # The text: white space, one (), an empty text (CH-REFS-05).
     ("  f()  ", NONE, "f.m", "f.m"),
@@ -274,8 +274,8 @@ LOOKUPS = [
     ('"f.m" x', NONE, "-", "-"),
     ('"f.m', NONE, "-", "-"),
     ('"f.m', Context(accepts=accepts("func")), "-", "-"),
-    # accepts: strict, with the any-type result in NotFound.other (CHF-12,
-    # FT1-R8); a row without a type only with accepts=None.
+    # accepts: strict, with the any-type result in NotFound.other; a row
+    # without a type only with accepts=None.
     ("thing", Context(accepts=accepts("func")), "thing.m", "thing.m"),
     ("thing", Context(accepts=accepts("gadget")), "thing.toy", "thing.toy"),
     ("notes", Context(accepts=accepts("func")), "notes.m", "notes.m"),
@@ -382,7 +382,7 @@ def test_the_advice_of_an_ambiguous_name(ambiguous, message):
 
 
 def test_the_advice_does_not_name_the_role_the_user_wrote():
-    """E2E-F7 and CHF-16: the hint follows what resolve copied into the result."""
+    """The hint follows what resolve copied into the result."""
     by_role = resolve(
         PROJECT, "pkg", Context(accepts=accepts("namespace"), role="namespace")
     )

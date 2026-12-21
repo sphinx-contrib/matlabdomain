@@ -221,7 +221,6 @@ def _dupes(tmp_path, files=None):
     "on stderr), a malformed .mlapp (not a zip) left out with a warning of the "
     "index, and the count nouns (functions, classes, script, apps, "
     "namespaces)",
-    defects=("FT1-R8", "CHF-45"),
 )
 def test_ch_qstart_04_duplicates(tmp_path, snapshot):
     """A dry run over duplicate names and an app that is no zip file.
@@ -240,10 +239,6 @@ def test_ch_qstart_04_duplicates(tmp_path, snapshot):
     intent="the report's inventory with no read permission on thing.m and "
     "on an app: both are unreadable, each with a 'cannot be read' warning of the "
     "index, and thing.m is no duplicate of thing.mlapp",
-    defects=(
-        "CHF-45",
-        "CHF-46",
-    ),
     note="POSIX only; split from CH-QSTART-04",
 )
 def test_ch_qstart_06_no_permission(tmp_path, snapshot):

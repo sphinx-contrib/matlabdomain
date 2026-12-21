@@ -250,7 +250,6 @@ def test_ch_incr_01_help_text(tmp_path, snapshot):
     "the three pages with auto directives for code and the autosidecar page "
     "are re-read (not the index or the roles page, whose role to the new "
     "function now links); output and inventory equal a clean build",
-    defects=("CHF-34",),
 )
 def test_ch_incr_02_add_file(tmp_path, snapshot):
     """``code/lib/gamma.m`` is added; ``links`` names ``gamma`` from the start."""
@@ -300,7 +299,6 @@ def test_ch_incr_03_remove_and_rename(tmp_path, snapshot):
     "none; pages and output files equal a clean build, so turning stable "
     "addresses off removes the stable address files, mat/refs.js and 404.html "
     "of the first build",
-    defects=("CHF-32",),
 )
 def test_ch_incr_04_config_change(tmp_path, snapshot):
     """A build again with a config value changed.
@@ -318,7 +316,7 @@ def test_ch_incr_04_config_change(tmp_path, snapshot):
     html_conf = {"matlab_stable_urls": False}
     _, html = _incremental(tmp_path / "html", unchanged, conf=html_conf)
     html_clean = _clean(tmp_path / "html", unchanged, html_conf)
-    # CHF-32: the files only stable addresses write are removed.
+    # The files only stable addresses write are removed.
     assert _differences(html, html_clean) == []
     snapshot(
         {
@@ -337,7 +335,6 @@ def test_ch_incr_04_config_change(tmp_path, snapshot):
     "mat:autosidecar renders: the page is read again, warns that the folder "
     "has a conf.py, renders nothing, and :mat:sidecar: no longer links; the "
     "output equals a clean build",
-    defects=("E2E-F6", "CHF-33"),
 )
 def test_ch_incr_05_conf_py_in_source_folder(tmp_path, snapshot):
     """A ``conf.py`` is added beside a rendered sidecar doc.
@@ -351,7 +348,7 @@ def test_ch_incr_05_conf_py_in_source_folder(tmp_path, snapshot):
 
     first, again = _incremental(tmp_path, add_conf)
     clean = _clean(tmp_path, add_conf)
-    # E2E-F6: the incremental build reads the page again.
+    # The incremental build reads the page again.
     assert _differences(again, clean) == []
     pages = ["notes", "links"]
     snapshot(

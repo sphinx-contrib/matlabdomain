@@ -76,7 +76,7 @@ DECODES = [
     ("configured-UTF_8", b"x", "UTF_8", Decoded("x", "UTF-8")),
     ("configured-latin-1", b"caf\xe9", "latin-1", Decoded("café", "ISO8859-1")),
     ("configured-cp1252", b"\x80", "cp1252", Decoded("€", "CP1252")),
-    # CHF-06: UTF-8 read as latin-1 is clean mojibake.
+    # UTF-8 read as latin-1 is clean mojibake, without a warning.
     ("mojibake", b"caf\xc3\xa9", "latin-1", Decoded("cafÃ©", "ISO8859-1")),
     # Fallback.
     (

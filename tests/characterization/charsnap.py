@@ -18,14 +18,12 @@ its backslashes), line ends become LF, ANSI colours go (and ``NO_COLOR`` is
 set, see ``tests/conftest.py``), the package's version becomes
 ``<version>``, Sphinx's ``<sphinx-version>`` and the path of Sphinx's crash
 report ``<systemtmp>/sphinx-err-<id>.log``; the reference after "docstring of"
-in a warning gets ``/`` (G4-n). A page's pseudo-XML (`build`) leaves out
+in a warning gets ``/``. A page's pseudo-XML (`build`) leaves out
 attributes that change with the Sphinx and docutils releases
 (``translation_progress``, ``xmlns:*``).
 
-The snapshots were taken on ``big-update`` (branch
-``big-update-characterize``) and are amended by the ready issues of each
-scenario. Sphinx's own messages change with its releases; a scenario that
-snapshots one names the releases it holds for.
+Sphinx's own messages change with its releases; a scenario that snapshots one
+names the releases it holds for.
 """
 
 import contextlib
@@ -61,7 +59,7 @@ INDEX = HERE / "README.md"
 UPDATE = os.environ.get("SNAPSHOT_UPDATE", "") not in ("", "0")
 
 #: Sphinx 8.0 and 8.1 print an error that stops a build in two lines; from 8.2
-#: on it is inside Sphinx's crash report (CHF-01, wontfix).
+#: on it is inside Sphinx's crash report, which a config error keeps.
 CRASH_REPORT = pytest.mark.skipif(
     tuple(map(int, sphinx.version_info[:2])) < (8, 2),
     reason="the snapshot is of Sphinx's crash report, printed from Sphinx 8.2 on",
@@ -88,7 +86,6 @@ AREAS = {
 }
 
 _ID = re.compile(r"CH-([A-Z]+)-(\d\d)")
-_DEFECT = re.compile(r"(FT1-R\d+|E2E-F\d+|G4-[a-z]+|LOC-\d+|CHF-\d\d)")
 
 
 # --- scenarios -------------------------------------------------------------
@@ -98,14 +95,13 @@ _DEFECT = re.compile(r"(FT1-R\d+|E2E-F\d+|G4-[a-z]+|LOC-\d+|CHF-\d\d)")
 class Scenario:
     """One scenario.
 
-    Its ID, the fixture it runs on, its intent in one line, the known defects
-    of its row and an optional note for the index.
+    Its ID, the fixture it runs on, its intent in one line and an optional
+    note for the index.
     """
 
     id: str
     fixture: str
     intent: str
-    defects: tuple[str, ...] = ()
     note: str = ""
 
     @property
@@ -139,7 +135,6 @@ def scenario(
     *,
     fixture: str,
     intent: str,
-    defects: Sequence[str] = (),
     note: str = "",
 ) -> Callable[[Callable], Callable]:
     """Mark a test function as the scenario ``scenario_id``.
@@ -147,19 +142,16 @@ def scenario(
     ``fixture`` is the project it runs on: a folder name below ``projects/``,
     or several joined by ``", "`` when the test lays one over another, or
     ``none`` for a scenario that makes its own folder.
-    ``defects`` are IDs from ``open-items.md`` (FT1-R*, E2E-F*, G4-*, LOC-*),
-    or ``CHF-NN`` for the issue ``.scratch/characterization/issues/NN-*.md``.
+    ``note`` is what else a reader of the snapshot needs, such as a pinned
+    behaviour that is kept on purpose or still an open question.
     """
     match = _ID.fullmatch(scenario_id)
     if match is None or match[1] not in AREAS:
         raise ValueError(f"{scenario_id!r} is not a scenario ID (CH-<AREA>-NN)")
-    for defect in defects:
-        if not _DEFECT.fullmatch(defect):
-            raise ValueError(f"{scenario_id}: {defect!r} is not a defect ID")
     for name in fixture.split(", "):
         if name != "none" and not (PROJECTS / name).is_dir():
             raise ValueError(f"{scenario_id}: fixture {name!r} does not exist")
-    found = Scenario(scenario_id, fixture, intent, tuple(defects), note)
+    found = Scenario(scenario_id, fixture, intent, note)
 
     def mark(func: Callable) -> Callable:
         if not _is_named_for(func.__name__, scenario_id):
@@ -306,7 +298,7 @@ def normalize(text: str, places: Iterable[tuple[Path, str]]) -> str:
     )
     text = text.replace(sphinxcontrib.matlab.__version__, "<version>")
     # On Windows Sphinx makes the whole location of a help warning a path, so
-    # the reference after "docstring of" gets backslashes (G4-n).
+    # the reference after "docstring of" gets backslashes.
     text = re.sub(r"docstring of \S+", lambda m: m[0].replace("\\", "/"), text)
     # Sphinx's crash report file, in the system's temporary folder
     text = re.sub(r"\S*sphinx-err-[\w-]+\.log", "<systemtmp>/sphinx-err-<id>.log", text)
@@ -813,19 +805,19 @@ def render_index(scenarios: Iterable[Scenario], snapshots: Path = SNAPSHOTS) -> 
     lines = [
         "# Characterization suite",
         "",
-        "End-to-end snapshots of what a user sees, one row per scenario, taken "
-        "on `big-update` (branch `big-update-characterize`) and amended by the "
-        "ready issues of each scenario. A snapshot is the folder "
-        "`snapshots/<ID>/`: `stdout`/`stderr`, `exit` and others named in the "
-        "row. Defects are IDs of `open-items.md` (FT1-R*, E2E-F*, G4-*, LOC-*), "
-        "or `CHF-NN`: the issue `.scratch/characterization/issues/NN-*.md`, "
-        "whose `Status:` line says whether the snapshot keeps the behaviour or "
-        "changed with the issue. "
+        "End-to-end snapshots of what a user sees, one row per scenario. A "
+        "scenario runs `sphinx-build` or `scmd` on a copy of a fixture project "
+        "of `projects/` and compares what it prints and writes, normalized, "
+        "with its snapshot: the folder `snapshots/<ID>/`, with "
+        "`stdout`/`stderr`, `exit` and the others named in the row. The note "
+        "of a row says what else a reader of the snapshot needs, such as a "
+        "pinned behaviour that is kept on purpose or still an open question. "
+        "After a change in what a user sees, "
         "`SNAPSHOT_UPDATE=1 uv run pytest -p no:randomly tests/characterization` "
-        "rewrites the snapshots and this file; the harness is `charsnap.py`.",
+        "rewrites the snapshots and this file. The harness is `charsnap.py`.",
         "",
-        "| ID | Area | Fixture | Intent | Snapshot | Defects | Note |",
-        "|---|---|---|---|---|---|---|",
+        "| ID | Area | Fixture | Intent | Snapshot | Note |",
+        "|---|---|---|---|---|---|",
     ]
     for item in rows:
         cells = [
@@ -834,7 +826,6 @@ def render_index(scenarios: Iterable[Scenario], snapshots: Path = SNAPSHOTS) -> 
             item.fixture,
             item.intent,
             _snapshotted(snapshots / item.id),
-            ", ".join(item.defects),
             item.note,
         ]
         lines.append("| " + " | ".join(_cell(cell) for cell in cells) + " |")

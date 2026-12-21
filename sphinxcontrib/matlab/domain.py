@@ -81,7 +81,10 @@ from sphinxcontrib.matlab.resolution import (
 from sphinxcontrib.matlab.walk import ProjectSettings
 
 DATA_VERSION: int = 38
-"""The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
+"""The version of what ``env.domaindata["mat"]`` holds.
+
+A change of a stored class raises it.
+"""
 
 _NAME = "mat"
 
@@ -735,7 +738,7 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
         Sphinx's field transform, which runs next, moves the inline nodes of
         each field into nodes it makes without a line; so a problem docutils
         finds later in them, such as an unknown target, keeps the line of its
-        own field (CHF-29).
+        own field.
         """
         super().transform_content(content_node)
         for field in content_node.findall(nodes.field):

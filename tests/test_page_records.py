@@ -232,7 +232,7 @@ def test_note_described_is_true_once_for_one_object_on_one_page():
 
 
 def test_two_references_with_one_text_are_one_object():
-    """CHF-19: a method ``f.m.run`` and a file ``f.m.run`` share a reference text."""
+    """A method ``f.m.run`` and a file ``f.m.run`` share a reference text."""
     method = described("f.m.run", "index", 3, METHOD.name)
     file = replace(method, reference=ROOT.with_file("f.m.run"), line=7)
     assert method.reference != file.reference
@@ -679,7 +679,7 @@ def test_a_description_on_a_second_page_is_a_duplicate():
 
 
 def test_a_later_description_on_one_page_names_the_first_on_it():
-    """CHF-18: an object described twice more on one page."""
+    """An object described twice more on one page."""
     records = noted(
         described("f.m", "index", 10),
         described("f.m", "index", 12),

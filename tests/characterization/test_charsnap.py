@@ -41,12 +41,6 @@ from characterization.charsnap import (
         ),
         pytest.param(
             "CH-CONFIG-90",
-            {"defects": ("CHF-1",)},
-            "CH-CONFIG-90: 'CHF-1' is not a defect ID",
-            id="defect",
-        ),
-        pytest.param(
-            "CH-CONFIG-90",
             {"fixture": "nowhere"},
             "CH-CONFIG-90: fixture 'nowhere' does not exist",
             id="fixture",
@@ -144,7 +138,7 @@ def test_a_text_without_what_the_report_cut_needs_is_kept(text):
 
 SCENARIOS = {
     "CH-CONFIG-01": Scenario("CH-CONFIG-01", "config-min", "one | two"),
-    "CH-NAMES-01": Scenario("CH-NAMES-01", "names", "names", ("CHF-10",), "a note"),
+    "CH-NAMES-01": Scenario("CH-NAMES-01", "names", "names", "a note"),
 }
 
 
@@ -160,9 +154,9 @@ def test_the_update_mode_writes_the_index(tmp_path):
     rows = index.read_text(encoding="utf-8").splitlines()[-2:]
     assert rows == [
         "| CH-NAMES-01 | MATLAB names and path references | names | names | (none) "
-        "| CHF-10 | a note |",
+        "| a note |",
         "| CH-CONFIG-01 | Config and its errors | config-min | one \\| two "
-        "| 1 cases (case): exit, odd |  |  |",
+        "| 1 cases (case): exit, odd |  |",
     ]
     with pytest.raises(pytest.fail.Exception) as info:
         check_index(SCENARIOS, index=index, snapshots=snapshots, update=False)

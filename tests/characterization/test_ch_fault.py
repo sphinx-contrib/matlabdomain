@@ -77,9 +77,9 @@ _CORPUS_PAGES = {
     "warnings (a latin-1 file, a class-folder subfolder not callable, "
     "ClassWithErrors.m read as a script and documented as a class, a classdef "
     "named unlike its file, a syntax error in f_inputargs_error.m)",
-    defects=("CHF-11",),
-    note="the one large snapshot; the fallback is <fallback>: ISO-8859-1, or "
-    "Windows ANSI on Windows",
+    note="an open question: the files of an @ folder without a classdef get "
+    "dotted function names; the one large snapshot; the fallback is "
+    "<fallback>: ISO-8859-1, or Windows ANSI on Windows",
 )
 def test_ch_fault_01_test_data(tmp_path, snapshot):
     """``projects/test_data`` as the project root and Sphinx source folder.
@@ -214,7 +214,6 @@ _MALFORMED_BODY = (
     "and members, which a role to its method links; garbage in a methods block "
     "and unbalanced parentheses give mat.invalid_matlab at the line of the "
     "syntax error and keep their help and members; no mat.parse_error",
-    defects=("CHF-22", "CHF-24"),
 )
 def test_ch_fault_02_malformed_classdefs(tmp_path, snapshot):
     """Three malformed classdef files next to ``ft_ok.m``.
@@ -232,7 +231,6 @@ def test_ch_fault_02_malformed_classdefs(tmp_path, snapshot):
     "mat.empty_code_file at the file, 'documented as a script', for each; "
     "mat:autofunction of the blank one says it cannot document a script and "
     "writes nothing, so the mat:func and mat:scpt roles to it find nothing",
-    defects=("CHF-22", "CHF-25", "FT1-R8"),
 )
 def test_ch_fault_03_empty_file(tmp_path, snapshot):
     """Two empty files, documented and linked.
@@ -288,7 +286,6 @@ _ENCODED = {
     "UTF-16 without a BOM is mat.invalid_matlab (NUL bytes), a script that "
     "mat:autofunction cannot document, a UTF-8 BOM before an invalid byte is "
     "mat.encoding with U+FFFD",
-    defects=("CHF-27", "FT1-R8"),
     note="the fallback is <fallback>: ISO-8859-1, or Windows ANSI on Windows",
 )
 def test_ch_fault_04_encodings(tmp_path, snapshot):
@@ -312,7 +309,6 @@ def test_ch_fault_04_encodings(tmp_path, snapshot):
     intent="a .m function with a NUL byte in its help: mat.invalid_matlab "
     "(may be a binary file) at the line; the help is shown with only the NUL "
     "removed",
-    defects=("CHF-26",),
 )
 def test_ch_fault_05_nul_bytes(tmp_path, snapshot):
     """``ft_nul.m``: a function whose help line holds a NUL byte.
@@ -442,7 +438,6 @@ def _two_forms(root: Path) -> None:
     "both and leaves out the one listed second (NFC); the NFD file is "
     "documented as café.m (also mat.not_callable) and roles written in either "
     "form link to it",
-    defects=("CHF-08",),
     note="skipped where the file system keeps one name for both forms (macOS)",
 )
 def test_ch_fault_08_unicode_forms(tmp_path, snapshot):

@@ -69,7 +69,6 @@ def _include(tmp_path: Path, page: str) -> Build:
     ":mat:sidecar: from another page by path reference (title as text) and "
     "with text links to the page, by file name only, through :mat:obj: and "
     ":ref: to its section warn under -n; no inventory entry for it",
-    defects=("CHF-17",),
 )
 def test_ch_sidecar_01_rst_sidecar(tmp_path, snapshot):
     """A reST sidecar doc on one page, and roles to it on another.
@@ -113,7 +112,6 @@ def test_ch_sidecar_02_markdown_sidecar(tmp_path, snapshot):
     intent="an .rst sidecar doc with .. include::: an unknown role before "
     "the include, one in the included file and one after the include are "
     "each reported at their own file and line (inc.rst:3, guide.rst:8)",
-    defects=("LOC-1",),
 )
 def test_ch_sidecar_03_rst_include(tmp_path, snapshot):
     """Unknown roles before, in and after an include of a reST sidecar doc.
@@ -132,7 +130,6 @@ def test_ch_sidecar_03_rst_include(tmp_path, snapshot):
     "include::: unknown roles before, in and after the block, in the "
     "included file and after the include are each reported at their own "
     "file and line",
-    defects=("LOC-2",),
 )
 def test_ch_sidecar_04_eval_rst_include(tmp_path, snapshot):
     """Unknown roles around and in an ``{eval-rst}`` block that includes a file.
@@ -150,7 +147,6 @@ def test_ch_sidecar_04_eval_rst_include(tmp_path, snapshot):
     intent="a Markdown sidecar doc with MyST's {include} of a .md file: the "
     "MyST unknown-role warning in the included file names part.md and its "
     "line 3; those before and after are at their lines",
-    defects=("LOC-3",),
     note="before myst-parser 5.2 the line in part.md is one too high (MyST #1165)",
 )
 @pytest.mark.skipif(
@@ -202,7 +198,8 @@ def test_ch_sidecar_06_sidecar_warnings(tmp_path, snapshot):
     "file, a data file, a missing file) in an .rst and an .md sidecar doc "
     "resolve from the sidecar's folder; a missing image is reported at the "
     "sidecar's line, a missing .rst link target is silent",
-    defects=("CHF-35",),
+    note="kept on purpose: reST does not check a link to a file, so a missing "
+    ".rst target is silent even under -n; MyST warns",
 )
 def test_ch_sidecar_07_paths_and_links(tmp_path, snapshot):
     """Images, a download and links in a reST and a Markdown sidecar doc.
@@ -231,7 +228,6 @@ def test_ch_sidecar_07_paths_and_links(tmp_path, snapshot):
     "includes a file: a missing link target and a missing image in the "
     "included file are reported at the included file's path and line; the "
     "html build's own warnings for comparison",
-    defects=("E2E-F5",),
 )
 def test_ch_sidecar_08_links_in_an_included_file(tmp_path, snapshot):
     """A sidecar doc that includes a file, built with the API check and html.

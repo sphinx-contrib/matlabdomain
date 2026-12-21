@@ -58,7 +58,7 @@ def _snapshot_files(result: Build) -> dict[str, str]:
     fixture="names-edge",
     intent="a root function, class and script: their signatures, MATLAB "
     "names, path references, inventory entries and links by name and by path",
-    defects=("CHF-10",),
+    note="an open question: signatures leave out outputs and arguments blocks",
 )
 def test_ch_names_01_root_objects(tmp_path, snapshot):
     """Page ``objects``: the three root files and roles to them.
@@ -181,7 +181,6 @@ def test_ch_names_05_private_files(tmp_path, snapshot):
     fixture="roots/test_naming",
     intent="namespaces, class folders, plain, spaced, private and keyword "
     "folders: MATLAB names, path references and roles on one page",
-    defects=("CHF-37", "CHF-71"),
 )
 def test_ch_names_06_path_references(tmp_path, snapshot):
     """The root ``test_naming`` as it is: its conf has ``nitpicky`` on."""
@@ -195,7 +194,6 @@ def test_ch_names_06_path_references(tmp_path, snapshot):
     intent="path references in roles (files, folders, members, ~ and explicit "
     "titles, without .m, backslash, ./ and ../, relative to a current folder): "
     "the text and target each renders",
-    defects=("CHF-09", "CHF-12"),
 )
 def test_ch_names_07_role_path_references(tmp_path, snapshot):
     """Page ``roles``: roles of every form.
@@ -256,7 +254,8 @@ Links
     "warnings, the names they get and how they are documented and linked; "
     "the function file @Bad/bad_fn.m given to mat:autoclass warns mat.directive "
     "and is not documented",
-    defects=("FT1-R8", "CHF-08", "CHF-11"),
+    note="an open question: the files of an @ folder without a classdef get "
+    "dotted function names (OldStyle.display)",
 )
 def test_ch_names_08_odd_names(tmp_path, snapshot):
     """The ``test_apidoc_basics`` root with a page for its odd names.
@@ -276,7 +275,6 @@ def test_ch_names_08_odd_names(tmp_path, snapshot):
     intent="folders named like a supported file (x.m/, y.rst/, notes.MD/): one "
     "mat.folder_name error each, at the folder, exit code 0, and nothing in "
     "them is documented or linked",
-    defects=("CHF-07", "CHF-22"),
 )
 def test_ch_names_09_file_like_folders(tmp_path, snapshot):
     """Page ``filelike``; the test adds the three folders, with ``-n``."""
@@ -290,7 +288,6 @@ def test_ch_names_09_file_like_folders(tmp_path, snapshot):
     intent='matlab_version "R2024a" against "R2026a": 63- and 64-character '
     "function and namespace names (namelengthmax 63 vs 2048) and a function in "
     "a class folder's subfolder (callable only before R2026a)",
-    defects=("CHF-08",),
     note="two builds: R2024a/ and R2026a/ each hold a page, inventory and warnings",
 )
 def test_ch_names_10_release_rules(tmp_path, snapshot):
@@ -332,7 +329,6 @@ def test_ch_names_11_special_files(tmp_path, snapshot):
     fixture="names-edge",
     intent='the folders of CH-NAMES-09 with suppress_warnings = ["mat.folder_name"]: '
     "the mat.folder_name errors still show",
-    defects=("CHF-07",),
 )
 def test_ch_names_12_file_like_folders_suppressed(tmp_path, snapshot):
     """CH-NAMES-09 with ``suppress_warnings = ["mat.folder_name"]``.

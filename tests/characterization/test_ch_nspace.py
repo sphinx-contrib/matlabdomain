@@ -75,7 +75,8 @@ Links: :mat:namespace:`geo`, :mat:func:`geo.area`, :mat:class:`geo.Poly`.
     ":undoc-members: too: which functions, classes, class folders and scripts "
     "are listed, in what order, their signatures (geo.area(w, h)), what is "
     "left out (private/, +io/, Contents.m) and the namespace's inventory entry",
-    defects=("CHF-38",),
+    note="an open question: members are sorted case-sensitively (Box and Poly "
+    "before area)",
 )
 def test_ch_nspace_01_one_folder_members(tmp_path, snapshot):
     """Page ``members``: a namespace of one folder.
@@ -154,7 +155,6 @@ def test_ch_nspace_03_folder_listing(tmp_path, snapshot):
     "and of the name multi; an @ class folder given to mat:folder and "
     "mat:autofolder, and arguments given to mat:autofolder and "
     "mat:autonamespace: their warnings, what still shows and what roles link",
-    defects=("CHF-18", "CHF-36", "CHF-37"),
 )
 def test_ch_nspace_04_folder_directive(tmp_path, snapshot):
     """Page ``folder``: ``mat:folder`` and ``mat:autofolder`` of namespace folders.
@@ -171,7 +171,6 @@ def test_ch_nspace_04_folder_directive(tmp_path, snapshot):
     intent="names in :members: that are not members (nosuch, a file in sub/, "
     "a private/ file) of mat:autofolder tools/ and of mat:autonamespace solo: "
     "the warning text, which names the folder or namespace and the name",
-    defects=("E2E-F3",),
 )
 def test_ch_nspace_05_members_not_found(tmp_path, snapshot):
     """Page ``missing``: named ``:members:`` of a folder and of a namespace."""
@@ -184,7 +183,6 @@ def test_ch_nspace_05_members_not_found(tmp_path, snapshot):
     intent="Contents.m in the plain folder lib/ and in +geo/: whether "
     "mat:autofolder lib/, mat:autonamespace geo and mat:autofolder +geo/ "
     "show it as the folder's or namespace's help",
-    defects=("CHF-37",),
 )
 def test_ch_nspace_06_contents_help(tmp_path, snapshot):
     """Page ``contents``: the three directives without ``:members:``."""
@@ -199,7 +197,6 @@ def test_ch_nspace_06_contents_help(tmp_path, snapshot):
     "mat:autofolder, :members: on each level: no listing recurses, only "
     "mat:autonamespace lists the class folders; names, inventory and roles "
     "to each level",
-    defects=("CHF-37",),
 )
 def test_ch_nspace_07_nested(tmp_path, snapshot):
     """Pages ``namespaces`` and ``folders``: nested namespaces.

@@ -92,7 +92,6 @@ def _snapshot_files(result: Build, prefix: str = "") -> dict[str, str]:
     "(summary, then description), a signature without parentheses, the "
     "mat:application inventory entry; :mat:app: and :mat:obj: link, and so "
     "do :mat:func: and :mat:class: to an app, under -n",
-    defects=("CHF-12",),
 )
 def test_ch_ftype_01_autoapplication(tmp_path, snapshot):
     """Page ``app``: an app by path and one by MATLAB name, and roles.
@@ -170,12 +169,9 @@ Roles: :mat:obj:`thing`, :mat:func:`thing`, :mat:app:`thing`,
     "function and mat:autoapplication the app; by path both are documented, "
     "and twin/thing without extension is not found; :mat:func:/:mat:app: "
     "`thing` pick their kind, :mat:obj: is ambiguous",
-    defects=(
-        "FT1-R10",
-        "CHF-12",
-    ),
-    note="FT1-R12 (.m before .mlapp) not visible: a name is ambiguous where "
-    "the kind does not pick, and a path without extension is not found",
+    note="a precedence of .m over .mlapp would not show here: a name is "
+    "ambiguous where the kind does not pick, and a path without extension "
+    "is not found",
 )
 def test_ch_ftype_03_same_name_m_and_mlapp(tmp_path, snapshot):
     """``twin/thing.m`` (a function) next to ``twin/thing.mlapp``, three ways.
@@ -209,10 +205,6 @@ def test_ch_ftype_03_same_name_m_and_mlapp(tmp_path, snapshot):
     intent="mat:autofunction and mat:autoclass on an app, mat:autoapplication "
     "on a function: each warns mat.directive (cannot document) and documents "
     "nothing, so no inventory entry and no role links",
-    defects=(
-        "FT1-R8",
-        "CHF-12",
-    ),
 )
 def test_ch_ftype_04_kind_directive_on_other_kind(tmp_path, snapshot):
     """Page ``kinds``: the directive of another object type on each file.
@@ -239,7 +231,6 @@ def test_ch_ftype_04_kind_directive_on_other_kind(tmp_path, snapshot):
     "zip and the empty file have no classification and no MATLAB name, so "
     "they are documented by path reference and :mat:app: by name finds "
     "neither), each documented without help, exit 0",
-    defects=("CHF-22", "CHF-45"),
 )
 def test_ch_ftype_05_malformed_apps(tmp_path, snapshot):
     """Page ``broken``: five malformed apps written at run time.
@@ -294,9 +285,8 @@ def test_ch_ftype_06_app_in_namespace(tmp_path, snapshot):
     "defaults and validators, varargin/varargout, no parentheses, empty "
     "parentheses, output lists, ~, continuation lines, a signature-like first "
     "help line and one given in the directive: signature and page",
-    defects=("CHF-10",),
-    note="outputs appear in no signature read from the code; arguments-block "
-    "defaults, validators and name-value fields appear nowhere",
+    note="an open question: outputs appear in no signature read from the code; "
+    "arguments-block defaults, validators and name-value fields appear nowhere",
 )
 def test_ch_ftype_07_function_signatures(tmp_path, snapshot):
     """``mat:autofunction`` of thirteen function files, one signature form each."""

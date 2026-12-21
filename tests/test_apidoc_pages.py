@@ -281,7 +281,7 @@ APP = BASICS / "Application.mlapp"
     ],
 )
 def test_an_app_that_cannot_be_read_is_on_no_page(tmp_path, options):
-    # CH-FTYPE-05 and CHF-45: a .mlapp file that is no zip container, and an
+    # CH-FTYPE-05: a .mlapp file that is no zip container, and an
     # empty one, have no classification. Beside each is a valid file of the
     # same name and another type, which keeps its name and its title.
     make(
@@ -390,8 +390,8 @@ def test_the_fields_of_a_listed_file(tmp_path):
 )
 @pytest.mark.parametrize("group", ["namespace", "folder"])
 def test_a_reference_that_needs_quotes_is_quoted(tmp_path, folder, group):
-    # Finding 5 of the agent review of #380: the ref reads back as the file,
-    # not as " leading space/" or "two spaces/".
+    # The ref reads back as the file, not as " leading space/" or
+    # "two spaces/".
     make(tmp_path, {f"{folder}/f.m": function("f")})
     model = pages_of(tmp_path, group=group, separate=True)
     refs = [
@@ -417,7 +417,7 @@ def test_a_reference_that_needs_quotes_is_quoted(tmp_path, folder, group):
 
 
 def test_two_files_with_one_stem_are_both_listed(tmp_path):
-    # FT1-R10: files are told apart by path reference.
+    # Files are told apart by path reference.
     make(tmp_path, {"w.toy": GADGET, "w.toyz": GADGET})
     types = FileTypes([MFileType(), Toy()])
     model = pages_of(tmp_path, types)
@@ -805,8 +805,8 @@ def test_a_folder_with_only_a_readme_has_one_page_without_items(tmp_path):
 @pytest.mark.parametrize("tocfile", ["global-2", "root-2", "index", "Global", "ROOT"])
 @pytest.mark.parametrize("group", ["namespace", "folder"])
 def test_the_names_of_ranged_pages_and_the_root_page_differ(tmp_path, tocfile, group):
-    # Finding 3 of the agent review of #380: with page_size = 1, two pages in
-    # the global namespace and in the root folder.
+    # With page_size = 1, two pages in the global namespace and in the root
+    # folder.
     make(tmp_path, {"a.m": function("a"), "b.m": function("b")})
     model = pages_of(tmp_path, group=group, tocfile=tocfile, page_size=1)
     lowered = [name.lower() for name in names(model)]
@@ -1052,7 +1052,7 @@ def rendered(page_: Page) -> str:
 
 
 def test_a_section_titled_by_path_keeps_its_target(make_app, tmp_path):
-    # CHF-41: thing.m and thing.mlapp are titled by path. The sections keep
+    # thing.m and thing.mlapp are titled by path. The sections keep
     # their ids; the names of the objects' signatures are no section's.
     source = tmp_path / "src"
     make(source, {"thing.m": function("thing"), "thing.mlapp": APP.read_bytes()})

@@ -2,7 +2,7 @@
 
 A bad ``matlab_*`` value stops ``sphinx-build`` with a ``ConfigError``. From
 Sphinx 8.2 on it is printed in Sphinx's crash report, which these scenarios
-snapshot cut down by ``charsnap.crash_report`` (CHF-01, wontfix).
+snapshot cut down by ``charsnap.crash_report``.
 """
 
 import re
@@ -56,7 +56,7 @@ def _sphinx_build(
     "a close-match hint that names no removed value, in Sphinx's crash report, "
     "exit 2; the same name given with -D is that error too, after Sphinx's "
     "'unknown config value' warning",
-    defects=("CHF-01", "CHF-02", "CHF-03"),
+    note="kept on purpose: Sphinx's crash report for a config error",
 )
 def test_ch_config_01_unknown_name(tmp_path, snapshot):
     """Unknown names in conf.py, then one given with ``-D``.
@@ -83,7 +83,7 @@ def test_ch_config_01_unknown_name(tmp_path, snapshot):
     intent="removed matlab_src_dir in conf.py: ConfigError naming "
     "matlab_src_code_project_root and the patterns, in Sphinx's crash report, "
     "exit 2",
-    defects=("CHF-01",),
+    note="kept on purpose: Sphinx's crash report for a config error",
 )
 def test_ch_config_02_removed_src_dir(tmp_path, snapshot):
     """``matlab_src_dir = "code"`` next to the project root."""
@@ -96,7 +96,7 @@ def test_ch_config_02_removed_src_dir(tmp_path, snapshot):
     fixture="config-min",
     intent="removed matlab_keep_package_prefix (set to False): ConfigError "
     "saying how objects are referenced now, in Sphinx's crash report, exit 2",
-    defects=("CHF-01",),
+    note="kept on purpose: Sphinx's crash report for a config error",
 )
 def test_ch_config_03_removed_keep_package_prefix(tmp_path, snapshot):
     """``matlab_keep_package_prefix = False``: also a value that is set."""
@@ -109,7 +109,7 @@ def test_ch_config_03_removed_keep_package_prefix(tmp_path, snapshot):
     fixture="config-min",
     intent="removed matlab_short_links: ConfigError saying signatures show "
     "MATLAB names by default, in Sphinx's crash report, exit 2",
-    defects=("CHF-01",),
+    note="kept on purpose: Sphinx's crash report for a config error",
 )
 def test_ch_config_04_removed_short_links(tmp_path, snapshot):
     """``matlab_short_links = True``."""
@@ -123,7 +123,7 @@ def test_ch_config_04_removed_short_links(tmp_path, snapshot):
     intent="wrong types: a bool value set to 'yes' or 0 in conf.py and 'yes' "
     "with -D, and a list value set to a str; each a ConfigError in Sphinx's "
     "crash report, exit 2",
-    defects=("CHF-01",),
+    note="kept on purpose: Sphinx's crash report for a config error",
 )
 def test_ch_config_05_wrong_types(tmp_path, snapshot):
     """``matlab_show_property_specs`` and ``matlab_src_include_patterns``.
@@ -153,7 +153,7 @@ def test_ch_config_05_wrong_types(tmp_path, snapshot):
     intent="matlab_auto_link 'some', matlab_version 'R2023b' (too old) and "
     "'2026a' (no R): ConfigErrors naming the allowed values, in Sphinx's crash "
     "report, exit 2",
-    defects=("CHF-01",),
+    note="kept on purpose: Sphinx's crash report for a config error",
 )
 def test_ch_config_06_bad_auto_link_and_version(tmp_path, snapshot):
     """One run for each bad value."""
@@ -173,7 +173,7 @@ def test_ch_config_06_bad_auto_link_and_version(tmp_path, snapshot):
     intent="matlab_src_code_project_root: a missing folder is a ConfigError with "
     "its absolute path; a relative root is relative to the Sphinx source folder, "
     "so a build from another working folder documents the code",
-    defects=("CHF-01",),
+    note="kept on purpose: Sphinx's crash report for a config error",
 )
 def test_ch_config_07_project_root(tmp_path, snapshot, monkeypatch):
     """A missing project root, then a relative one built from elsewhere.
@@ -230,7 +230,6 @@ Roles: :mat:func:`manual`, :mat:class:`Manual`, :mat:func:`greet`,
     intent="no matlab_src_code_project_root (nitpicky): manual mat:function and "
     "mat:class and roles to them work; auto directives, path references and "
     "folders find nothing: their warnings, which say the root is not set",
-    defects=("CHF-04",),
 )
 def test_ch_config_08_no_project_root(tmp_path, snapshot, monkeypatch):
     """The root's conf.py as it is, with a page of manual and auto directives.
@@ -277,7 +276,6 @@ Roles: :mat:func:`greet`, :mat:func:`scratch/idea.m`,
     intent="include ['*.m', 'scratch/**'] and exclude ['scratch/draft.m']: the "
     "root files and scratch/idea.m are documented; folder listings, the folder "
     "index and roles to the excluded and not-included files",
-    defects=("CHF-05",),
 )
 def test_ch_config_09_include_exclude(tmp_path, snapshot):
     """``tests/`` is not included and ``scratch/draft.m`` is excluded.
@@ -360,9 +358,9 @@ def _encoding_build(
     intent="matlab_src_encoding: by default a latin-1 file gets a fallback "
     "warning and a UTF-8 file reads right; 'latin-1' reads the latin-1 file "
     "silently and the UTF-8 file as mojibake; an unknown codec is a ConfigError",
-    defects=("CHF-01", "CHF-06"),
-    note="the files are written at run time; normalization hides Windows' "
-    "'Windows ANSI' fallback name",
+    note="kept on purpose: Sphinx's crash report for a config error, and the "
+    "silent mojibake of an explicit codec; the files are written at run time; "
+    "normalization hides Windows' 'Windows ANSI' fallback name",
 )
 def test_ch_config_11_encoding(tmp_path, snapshot):
     """Two files with ``Café`` in their help, under three encodings.

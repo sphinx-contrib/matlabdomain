@@ -82,7 +82,6 @@ def _intersphinx(
     intent="every mat role (func, class, meth, attr, event, folder, namespace, "
     "scpt, app, data, obj, const, enum, sidecar) by MATLAB name and by path to "
     "autodoc'd objects on another page: refuri and link text, under -n",
-    defects=("CHF-12", "CHF-13", "CHF-17"),
 )
 def test_ch_refs_01_every_role(tmp_path, snapshot):
     """One object of each type on ``api.rst``, the roles on ``roles.rst``.
@@ -145,7 +144,6 @@ def test_ch_refs_03_shadowed_helper(tmp_path, snapshot):
     "folders are documented; once mat:namespace p is, all but :mat:folder: "
     "link; the advice leaves out :mat:namespace: to that role and "
     "mat:namespace once the namespace is documented",
-    defects=("E2E-F7", "CHF-16"),
 )
 def test_ch_refs_04_namespace_of_two_folders(tmp_path, snapshot):
     """A namespace of two folders, named by roles.
@@ -201,7 +199,6 @@ def test_ch_refs_05_missing_targets(tmp_path, snapshot):
     "a file: functions, classes, members, a namespace, a namespace function, "
     "folders, lib: and :external: forms, a wrong role, a shadowed name, "
     "under -n",
-    defects=("CHF-13", "CHF-14"),
 )
 def test_ch_refs_06_intersphinx(tmp_path, snapshot):
     """``lib`` (folder, class, namespace, two ``helper.m``) is built first.
@@ -225,7 +222,6 @@ def test_ch_refs_06_intersphinx(tmp_path, snapshot):
     intent="another project's namespace name with x/+p/, y/+p/ and "
     "z/@C/+p/: its mat.ambiguous lists all three, the library's own warning "
     "and list page only the first two; :mat:namespace: is ref.namespace",
-    defects=("G4-u",),
 )
 def test_ch_refs_07_intersphinx_namespace_folders(tmp_path, snapshot):
     """``nslib`` documents the three folders (and names ``p`` itself).
@@ -250,7 +246,6 @@ def test_ch_refs_07_intersphinx_namespace_folders(tmp_path, snapshot):
     intent="with matlab_link_shadowed_files_to_chooser_pages, :external: and "
     "plain roles to a library name of two files: silent text under -n when "
     "the inventory has no chooser entry, a link to mat/name/ when it has one",
-    defects=("E2E-F8",),
 )
 def test_ch_refs_08_external_without_chooser_entry(tmp_path, snapshot):
     """``lib`` is built with ``matlab_stable_urls = False`` and as it is.
@@ -279,7 +274,6 @@ def test_ch_refs_08_external_without_chooser_entry(tmp_path, snapshot):
     intent='mat:autoclass of a function whose help says "See also sin", with '
     'matlab_auto_link "basic": mat.directive "cannot document" and the build '
     "goes on",
-    defects=("FT1-R9",),
 )
 def test_ch_refs_10_autoclass_of_a_function(tmp_path, snapshot):
     """``.. mat:autoclass:: f`` where ``f.m`` is a function."""
@@ -294,7 +288,6 @@ def test_ch_refs_10_autoclass_of_a_function(tmp_path, snapshot):
     "in help text; a script, an app and a namespace function link, an "
     "undocumented name stays code, and a function's name in its own summary "
     "does not link to itself",
-    defects=("FT1-R11", "CHF-15"),
 )
 def test_ch_refs_09_auto_link(tmp_path, snapshot):
     """Help text that names objects of each kind, with each auto-link mode.

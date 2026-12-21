@@ -1,4 +1,4 @@
-"""The documentation in ``docs/`` builds without a warning (decision 31)."""
+"""The documentation in ``docs/`` builds without a warning."""
 
 import re
 import shutil
@@ -51,15 +51,11 @@ def test_the_configuration_page_documents_every_value_of_the_core():
         assert f"   * - ``{name}``" in page, name
 
 
-# The id of an issue file's feature, where it is not the feature's name.
-ISSUE_IDS = {"characterization": "chf"}
-
-
 def issue_id(path):
-    """Return the id of ``.scratch/<feature>/issues/NN-*.md``: ``chf-NN``."""
+    """Return the id of ``.scratch/<feature>/issues/NN-*.md``: ``<feature>-NN``."""
     feature = path.parent.parent.name
     number = re.findall(r"^\d*", path.name)[0]
-    return f"{ISSUE_IDS.get(feature, feature)}-{number}"
+    return f"{feature}-{number}"
 
 
 def is_open_known_issue(path):

@@ -386,7 +386,7 @@ def test_the_signature_comes_from_the_directive_the_help_or_the_code(
 
 
 def test_each_entry_napoleon_rewrote_keeps_its_line(make_app, tmp_path):
-    # CHF-29 and LOC-4: an unknown target in each entry is at its own line.
+    # An unknown target in each entry is at its own line.
     extra = "extensions = ['sphinx.ext.napoleon']"
     app = build(make_app, tmp_path, ".. mat:autofunction:: napo\n", extra=extra)
     found = sorted(
@@ -484,7 +484,6 @@ def test_a_plain_file_is_documented_by_its_own_type(make_app, tmp_path):
 
 
 def test_a_quoted_reference_documents_its_file_and_reads_back(make_app, tmp_path):
-    # Finding 5 of the agent review of #380.
     page = '.. mat:autofunction:: " lead/f.m"\n\nSee :mat:func:`" lead/f.m"`.\n'
     app = build(make_app, tmp_path, page)
     assert warnings_of(app, tmp_path) == []

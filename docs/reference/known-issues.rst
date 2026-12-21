@@ -6,7 +6,7 @@ MATLAB code. Each entry below says what you see and what to do instead, and
 links to the report upstream when the cause is in a project the extension
 uses. An entry is removed in the release that fixes its issue.
 
-.. _known-issue-chf-70:
+.. _known-issue-tree-sitter-matlab-01:
 
 A method signature with a dot in its name is a syntax error
 -----------------------------------------------------------

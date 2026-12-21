@@ -105,7 +105,8 @@ def test_ch_help_03_not_help(tmp_path, snapshot):
     "line (a block before is ignored); a method file in @Dial/ takes the block "
     "before, as a file's function; a block before a local function and the "
     "local function's help do not become the main function's help",
-    defects=("CHF-31",),
+    note="kept on purpose: a method file takes the block before its function "
+    "line, as help in MATLAB R2026b does",
 )
 def test_ch_help_04_methods_and_local_functions(tmp_path, snapshot):
     """Methods with help in several places, and local functions.
@@ -125,7 +126,6 @@ def test_ch_help_04_methods_and_local_functions(tmp_path, snapshot):
     "above (wins over a comment on the member's line), a comment on the "
     "member's line, a block on the next line; a block between two properties "
     "is the help of both; arguments-block comments are not shown",
-    defects=("CHF-28",),
 )
 def test_ch_help_05_member_help(tmp_path, snapshot):
     """The help of properties and enumeration members.
@@ -144,7 +144,6 @@ def test_ch_help_05_member_help(tmp_path, snapshot):
     intent="script help is the first comment block when no code stands before "
     "it (none after a line of code); a %{ %} block comment at the top of a "
     "script gives { alone, with or without code after it; %% lines lose %%",
-    defects=("CHF-23", "CHF-67"),
 )
 def test_ch_help_06_scripts(tmp_path, snapshot):
     """Five scripts by ``mat:autoscript``.
@@ -194,7 +193,6 @@ def test_ch_help_08_nested_functions(tmp_path, snapshot):
     "unknown target on line 9 in Returns: are reported at their entries' "
     "lines, and one after the sections at line 11; without napoleon: line 5 "
     "(its paragraph's first line), 9 and 11",
-    defects=("LOC-4", "CHF-29"),
 )
 def test_ch_help_09_napoleon_lines(tmp_path, snapshot):
     """Warning lines of help that napoleon rewrote.
@@ -221,7 +219,6 @@ def test_ch_help_09_napoleon_lines(tmp_path, snapshot):
     "name part.txt and its lines; matlab-api-check reads the page, so it "
     "logs the page's warnings as any build, and reports nothing about the "
     "included file's broken link or missing image",
-    defects=("E2E-F4", "CHF-30"),
 )
 def test_ch_help_10_include(tmp_path, snapshot):
     """``+demo/scale.m`` includes ``parts/part.txt``.
@@ -257,7 +254,7 @@ def test_ch_help_10_include(tmp_path, snapshot):
     intent="reST errors in help: the warning location is "
     "<file>.m:docstring of <reference>:N with the file's line N, for a root "
     "function, a class and its method in +geo, and a function in +geo",
-    note="normalization hides G4-n: on Windows the reference reads "
+    note="normalization hides that on Windows the reference reads "
     r"docstring of +geo\Shape.m.grow:9 (backslashes)",
 )
 def test_ch_help_11_warning_locations(tmp_path, snapshot):

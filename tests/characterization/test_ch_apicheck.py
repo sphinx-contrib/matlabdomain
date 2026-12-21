@@ -170,7 +170,7 @@ templates in ``../templates``; see ``README.rst``.
     "path-reference order, then the summary counts per kind, per reason not "
     "checked and per rule), api-check.json, one mat.api_check ERROR or "
     "WARNING per finding at the declaration's line, exit 1",
-    note="the fixture is the example of big-update without its generated "
+    note="the fixture is a worked example project without its generated "
     "docs/api/, which scmd apidoc writes first; <src> is its docs/ folder",
 )
 def test_ch_apicheck_01_worked_example(tmp_path, snapshot):
@@ -261,7 +261,6 @@ end
     "as ignored, exit 0), an empty selection, and "
     "matlab_api_check_section_labels replacing or extending the built-in "
     "labels on a selection",
-    defects=("CHF-42",),
 )
 def test_ch_apicheck_03_selection_and_labels(tmp_path, snapshot):
     """The test root with ``src/notes.txt`` and ``src/german.m`` added.
@@ -345,7 +344,6 @@ def test_ch_apicheck_03_selection_and_labels(tmp_path, snapshot):
     "mat.parse_error warnings at the file), while an invalid classdef .m "
     "is checked as a script without help (mat.invalid_matlab); a passing "
     "file for comparison",
-    defects=("CHF-22", "CHF-24", "CHF-45"),
 )
 def test_ch_apicheck_04_not_parsed(tmp_path, snapshot):
     """``ok.m`` passes; ``broken.m`` never closes its ``methods`` block.
@@ -390,7 +388,8 @@ KEEPS_GOING = pytest.mark.skipif(
     "finding exits 0; with -W both exit 1 '(with warnings treated as "
     "errors)' and the reports are still written; with -W and suppress_warnings "
     "= mat.api_check warning findings only exit 0 and log nothing",
-    defects=("CHF-43",),
+    note="kept on purpose: with warning findings only, the last line is "
+    "Sphinx's own 'build succeeded'",
 )
 def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
     """``sphinx-build -b matlab-api-check`` on ``apicheck-exit``.
@@ -433,7 +432,6 @@ def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
     intent="an unreadable file (chmod 000) is counted as unreadable, with "
     "its mat.parse_error warning; an unreadable folder is counted as "
     "unreadable too, and the check fails",
-    defects=("CHF-44",),
     note="POSIX only; skipped as root",
 )
 def test_ch_apicheck_06_unreadable(tmp_path, snapshot):

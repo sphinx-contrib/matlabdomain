@@ -260,9 +260,9 @@ SIGNATURES = [
     ),
     # A member outside its owner: the owner's MATLAB name before its key.
     (".. mat:method:: geom.Circle.area", ["- geom.Circle.area()"]),
-    # CHF-08: the whole file name of a file MATLAB cannot call.
+    # The whole file name of a file MATLAB cannot call.
     (".. mat:function:: bad-name.m", ["mat-bad-name.m bad-name.m()"]),
-    # A hand-written signature that finds nothing (finding 6 of #380).
+    # A hand-written signature that finds nothing.
     (".. mat:function:: Manual", ["mat-Manual Manual()"]),
     (
         ".. mat:function:: nmpkg.sub.written",
@@ -270,7 +270,7 @@ SIGNATURES = [
     ),
     (".. mat:function:: tools/written", ["mat-tools/written tools/written()"]),
     (".. mat:function:: a//b", ["- a//b"]),
-    # Quoted references keep their white space (finding 5 of #380).
+    # Quoted references keep their white space.
     ('.. mat:function:: "two  sp/g2.m"', ["mat-two~20~20sp/g2.m g2()"]),
     ('.. mat:function:: " lead/f.m"', ["mat-~20lead/f.m f()"]),
     (".. mat:function:: lead/f.m", ["mat-lead/f.m f()"]),
@@ -557,7 +557,7 @@ ROLES = [
     (":mat:folder:`~../`", ".. -> -"),
     (":mat:folder:`~.`", ". -> -"),
     (":mat:folder:`~..`", ".. -> -"),
-    # CHF-12: () follow the target; obj and :any: add none.
+    # () follow the target; obj and :any: add none.
     (":mat:func:`geom.Circle`", "geom.Circle -> #mat-+geom/Circle.m | geom.Circle"),
     (":mat:class:`scale`", "scale() -> #mat-tools/scale.m | scale"),
     (":mat:obj:`scale`", "scale -> #mat-tools/scale.m | scale"),
@@ -566,7 +566,7 @@ ROLES = [
     (":mat:enum:`geom.Circle`", "geom.Circle -> #mat-+geom/Circle.m | geom.Circle"),
     (":mat:func:`Text <scale>`", "Text -> #mat-tools/scale.m | scale"),
     (":mat:func:`scale()`", "scale() -> #mat-tools/scale.m | scale"),
-    # Quoted references keep their white space (finding 5 of #380).
+    # Quoted references keep their white space.
     (':mat:func:`"two  sp/g2.m"`', "two  sp/g2.m() -> #mat-two~20~20sp/g2.m | g2"),
     (':mat:func:`" lead/f.m"`', " lead/f.m() -> #mat-~20lead/f.m | f"),
     (':mat:func:`~"two  sp/g2.m"`', "g2.m() -> #mat-two~20~20sp/g2.m | g2"),
@@ -580,7 +580,7 @@ ROLES = [
     (':mat:func:`"unclosed`', '"unclosed() -> -'),
     # Without a quote, white space is one space, as in Sphinx.
     (":mat:func:`two  sp/g2.m`", "two  sp/g2.m() -> #mat-two~20sp/g2.m | g2"),
-    # CHF-71: a leading dot is an error.
+    # A leading dot is an error.
     (":mat:func:`.area`", ".area() -> -"),
     (":any:`.area`", ".area -> -"),
     # Several: text, with the advice.
@@ -627,7 +627,7 @@ WHERE = [
         ":mat:func:`sub/deep.m`",
         "sub/deep.m() -> #mat-alpha/sub/deep.m | deep",
     ),
-    # CHF-20: :any: gets the current folder too.
+    # :any: gets the current folder too.
     (".. mat:currentfolder:: alpha", ":any:`f`", "f -> #mat-alpha/f.m | f"),
     (".. mat:currentfolder:: c", ":mat:func:`g`", "g() -> -"),
     (
@@ -710,7 +710,7 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         "reference [mat.ambiguous]",
         "SRC/index.rst:82: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
         "several objects: thing.m, thing.toy; use a path reference [mat.ambiguous]",
-        # E2E-F7: the advice does not name the role that was written.
+        # The advice does not name the role that was written.
         "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
         "several objects: x/+multi/, y/+multi/; use a path reference for one "
         "folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
@@ -722,7 +722,7 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         "SRC/index.rst:85: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
         "several objects:  lead/f.m, alpha/f.m, beta/f.m, lead/f.m; use a path "
         "reference [mat.ambiguous]",
-        # E2E-F1: without chooser pages, a private file's name warns too.
+        # Without chooser pages, a private file's name warns too.
         "SRC/index.rst:123: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
         "several objects: c/g.m, c/private/g.m; use a path reference "
         "[mat.ambiguous]",
@@ -740,7 +740,7 @@ FOLDERS = [
     (".. mat:folder:: +geom", ["mat-+geom/ namespace geom"], "+geom/ None"),
     (".. mat:folder:: geom\n   :no-index:", ["- namespace geom"], "+geom/ None"),
     (".. mat:namespace:: geom", ["mat-+geom namespace geom"], "None geom"),
-    # CHF-36: several folders describe nothing and change nothing.
+    # Several folders describe nothing and change nothing.
     (".. mat:folder:: multi", ["- multi"], "None geom"),
     (".. mat:folder:: @Box", ["- @Box"], "None geom"),
     (".. mat:folder:: nowhere", ["mat-nowhere/ folder nowhere/"], "nowhere/ None"),
@@ -788,7 +788,7 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
     ]
     assert signatures(app) == [line for _, lines, _ in FOLDERS for line in lines]
     assert shown == [where for _, _, where in FOLDERS]
-    # CHF-37: a namespace and its only folder have entries of their own.
+    # A namespace and its only folder have entries of their own.
     assert entries(app) == [
         "./ (folder) -> mat-./",
         "tools/ (folder) -> mat-tools/",
@@ -859,7 +859,7 @@ def test_a_role_in_help_text_stands_in_the_folder_of_its_file(make_app, tmp_path
         ".. probe-help:: c/private/g.m\n\n   * :mat:func:`f`\n"
     )
     app = build(make_app, tmp_path / "docs", page)
-    # CHF-22: a warning in help text names the file and the line in it.
+    # A warning in help text names the file and the line in it.
     assert [line for line in warnings_of(app) if ".f" in line] == [
         "SRC/code/alpha/f.m:3: WARNING: [sphinxcontrib-matlabdomain] '.f' is no "
         "reference: a leading dot is not supported; write the MATLAB name, or a "
@@ -990,7 +990,7 @@ def test_a_shared_name_links_to_its_chooser_page(
     pages = {"index": CHOOSER, "sub/page": "Sub\n===\n\n* :mat:func:`f`\n"}
     (tmp_path / "docs" / "sub").mkdir(parents=True)
     app = build(make_app, tmp_path / "docs", pages, conf, builder)
-    # E2E-F1: a name without a chooser page warns.
+    # A name without a chooser page warns.
     assert [line for line in warnings_of(app) if "ambiguous" in line] == [
         "SRC/index.rst:15: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several "
         "objects: c/g.m, c/private/g.m; use a path reference [mat.ambiguous]",
@@ -1168,7 +1168,7 @@ def test_the_sidecar_role_links_the_described_sidecar_doc(make_app, tmp_path):
         "Ma\u00f1ana -> #section-ma\u00f1ana-md | ",
     ]
     assert items(app, "other") == ["Intro -> index.html | "]
-    # CHF-17: the text is inline, with or without an explicit text.
+    # The text is inline, with or without an explicit text.
     doctree = resolved(app, "other")
     inline = next(iter(doctree.findall(nodes.reference)))[0]
     assert isinstance(inline, nodes.inline)
@@ -1299,7 +1299,7 @@ def test_a_build_reads_again_only_the_pages_whose_files_changed(make_app, tmp_pa
 def test_the_index_is_kept_and_a_build_that_writes_nothing_saves_nothing(
     make_app, tmp_path
 ):
-    """Finding 7 of the agent review of #380: three builds with a counting type."""
+    """Three builds with a counting type."""
     conf = (
         "from toy_file_type import CountingToy\n"
         "FILE_TYPES = FileTypes([MFileType(), CountingToy()])\n"
@@ -1447,7 +1447,7 @@ def test_the_pages_with_links_are_noted(make_app, tmp_path):
 def test_a_problem_found_after_the_field_transform_has_the_fields_line(
     make_app, tmp_path
 ):
-    # CHF-29: Sphinx's field transform makes new nodes; an unknown target in
+    # Sphinx's field transform makes new nodes; an unknown target in
     # them is reported at the line of its own entry.
     page = (
         "Title\n=====\n\n"

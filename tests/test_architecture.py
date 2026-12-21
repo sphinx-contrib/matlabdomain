@@ -681,7 +681,7 @@ def broken_contracts(folder: Path) -> list[str]:
 def test_the_contract_lets_a_page_module_import_its_own_file_type(
     importer, imported, broken, tmp_path
 ):
-    # Finding 1 of the agent review of #380. The page module imports its own
+    # The page module imports its own
     # file type in every case; each case adds one import, which breaks one
     # contract or none.
     write_copy(tmp_path, [(PAGE_MODULE, OWN_FILE_TYPE), (importer, imported)])

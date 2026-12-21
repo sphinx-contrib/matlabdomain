@@ -342,7 +342,7 @@ STABLE = sorted([*ALL_FILES])
 def test_a_second_build_in_the_same_folder(tmp_path, builder, conf, expected):
     """After an HTML build, a build of another kind into the same output folder.
 
-    A build without stable addresses removes them (CHF-32); a build that is
+    A build without stable addresses removes them; a build that is
     no HTML run leaves them. After an HTML run, the marked files are those of
     a clean build with the same builder and settings.
     """

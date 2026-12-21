@@ -424,7 +424,7 @@ def test_a_parsed_reference_reads_back_from_its_text(text):
 
 
 def test_a_file_named_like_a_member_does_not_read_back():
-    # CHF-19: the file Odd.m.m has the text of the member m of Odd.m.
+    # The file Odd.m.m has the text of the member m of Odd.m.
     file = ROOT.with_file("Odd.m.m")
     assert str(file) == str(ref("Odd.m.m"))
     assert parse_reference(str(file), SYNTAX) != file
@@ -804,8 +804,8 @@ def test_the_matlab_name_of_a_file(path, is_class, expected):
     assert (reason is None) is (expected is not None)
 
 
-# The layouts checked against MATLAB R2026a (tests/naming_oracle_edge_cases.json
-# on big-update), with the name MATLAB gives each file. MATLAB names a method
+# The layouts checked against MATLAB R2026a, with the name MATLAB gives each
+# file. MATLAB names a method
 # file of a class folder by its stem; the documented name puts the class's
 # name in front.
 ORACLE = [
@@ -853,7 +853,7 @@ ORACLE = [
     ("@Class/private/cp.m", False, "cp"),
     ("+pkg/@Class/private/cp2.m", False, "cp2"),
     ("@Class/sub/private/y.m", False, None),
-    # The two rows set aside on big-update.
+    # A class folder in a class folder: MATLAB calls neither file.
     ("@Outer/@Inner/Inner.m", True, None),
     ("@Outer/@Inner/im.m", False, None),
 ]

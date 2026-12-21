@@ -1,7 +1,7 @@
 """The wheel holds no module spec, and holds the templates and every skill file.
 
 The specs (``<module>.md`` beside each module) are for the people who work
-on the package, not for its users (decision 14). A skill folder
+on the package, not for its users. A skill folder
 (``sphinxcontrib/matlab/skills/<skill>/``) is package data that ``scmd
 skills`` copies out, Markdown files and scripts alike. The test builds a
 wheel of a copy of the package with a skill folder added beside the shipped

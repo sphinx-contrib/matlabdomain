@@ -96,7 +96,6 @@ def _cases(runs):
     fixture="none",
     intent="scmd skills list: each skill's name, then its description wrapped "
     "to 79 columns at spaces only and indented four spaces; exit 0",
-    defects=("CHF-48",),
 )
 def test_ch_skills_01_list(tmp_path, monkeypatch, snapshot):
     """Set up an empty project folder and list the skills."""
@@ -149,7 +148,6 @@ def test_ch_skills_02_install(tmp_path, monkeypatch, snapshot):
     "1, one error line per existing folder, a last line that says --force "
     "replaces them, and nothing copied (not even the missing skill); with -f "
     "that folder is replaced and other folders in DIR stay",
-    defects=("CHF-49",),
 )
 def test_ch_skills_03_existing_folder(tmp_path, monkeypatch, snapshot):
     """Install every skill into a ``skills/`` that holds one of them already.
@@ -176,7 +174,6 @@ def test_ch_skills_03_existing_folder(tmp_path, monkeypatch, snapshot):
     intent="install with an unknown skill name: exit 2, the usage line and one "
     "error line naming the unknown names and the skills, nothing copied; "
     "without -d the skill goes to .github/skills/NAME",
-    defects=("CHF-49",),
 )
 def test_ch_skills_04_unknown_name_and_default_folder(tmp_path, monkeypatch, snapshot):
     """Install unknown names with a known one, and one skill without ``-d``.
@@ -231,7 +228,6 @@ def test_ch_skills_05_top_level(tmp_path, monkeypatch, snapshot):
     intent="install with -d naming a file, not a folder: one error line that "
     "says DIR is not a folder, exit 2 (a bad command line), no traceback and "
     "nothing copied",
-    defects=("CHF-47",),
 )
 def test_ch_skills_06_destination_is_a_file(tmp_path, monkeypatch, snapshot):
     """Install a skill with ``-d skills`` where ``skills`` is a file."""

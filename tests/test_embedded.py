@@ -155,7 +155,7 @@ Title
 def test_paths_in_help_text_and_in_what_it_includes_resolve_from_their_files(
     make_app, tmp_path
 ):
-    """CH-HELP-10, E2E-F4, CHF-30: each path from the folder of its own file."""
+    """CH-HELP-10: each path from the folder of its own file."""
     app = build(make_app, tmp_path, HELP)
     page = html(app)
     assert page.count('src="_images/pic') == 2
@@ -170,7 +170,7 @@ def test_paths_in_help_text_and_in_what_it_includes_resolve_from_their_files(
 
 
 def test_a_warning_names_the_file_and_line_it_is_about(make_app, tmp_path):
-    """LOC-1: in an included file, and after the include.
+    """In an included file, and after the include.
 
     docutils names the included file by its path from the working folder,
     as it does for a file that a page includes; Sphinx names it by its

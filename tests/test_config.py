@@ -573,8 +573,8 @@ APIDOC_GOOD_VALUES = [
     ("matlab_apidoc_output_dir", "api"),
     ("matlab_apidoc_maxdepth", -1),
     ("matlab_apidoc_maxdepth", 1),
-    # Finding 3 of the agent review of #380: names a page of a group may
-    # have; apidoc.pages escapes the group's page, not the root page.
+    # Names a page of a group may have; apidoc.pages escapes the group's
+    # page, not the root page.
     ("matlab_apidoc_tocfile", "global-2"),
     ("matlab_apidoc_tocfile", "root-2"),
     ("matlab_apidoc_tocfile", "Global"),

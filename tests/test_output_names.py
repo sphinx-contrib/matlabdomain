@@ -632,7 +632,7 @@ def test_the_addresses_of_references():
 
 
 def test_a_method_and_a_file_with_one_text_get_one_address():
-    # CHF-19: the method `m` of `Odd.m` and the file `Odd.m.m`.
+    # The method `m` of `Odd.m` and the file `Odd.m.m`.
     method = file_in("Odd.m").with_member("m", ".")
     file = file_in("Odd.m.m")
     assert method != file

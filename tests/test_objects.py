@@ -531,7 +531,7 @@ NOT_PUT_IN = [
     # A stem with white space at an end is no member key.
     ("stem-is-no-member-key", "@Box/trail .m", FUNCTION, "@Box/Box.m"),
     ("private-folder", "@Box/private/helper.m", FUNCTION, "@Box/Box.m"),
-    # CHF-11, CH-NAMES-08, CH-FAULT-01: a class folder without a classdef.
+    # CH-NAMES-08, CH-FAULT-01: a class folder without a classdef.
     ("no-class-file", "@OldStyle/display.m", FUNCTION, None),
     # CH-ANCHORS-08: the file Odd.m.m is reached by its record's reference.
     ("reads-as-a-member", "Odd.m.m", FUNCTION, "Odd.m"),

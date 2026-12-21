@@ -433,7 +433,7 @@ def test_the_warnings_of_reporting(capsys, tmp_path):
     ],
 )
 def test_suppress_warnings_hides_what_it_hides_in_a_build(capsys, suppress, printed):
-    # The folder_name error cannot be hidden, in a build or here (CHF-07).
+    # The folder_name error cannot be hidden, in a build or here.
     with count_warnings(suppress) as counter:
         for subtype in ("not_callable", "apidoc", "folder_name"):
             warn(ProjectWarning(subtype, f"msg-{subtype}"))

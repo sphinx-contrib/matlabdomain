@@ -482,7 +482,7 @@ def test_the_sections_of_a_class(make_app, tmp_path, options, sections):
     ids=["no-members", "all-excluded", "undoc-all-excluded"],
 )
 def test_no_section_title_over_nothing(make_app, tmp_path, options):
-    # CHF-39: a section without a member is not written, nor the container.
+    # A section without a member is not written, nor the container.
     page = build(make_app, tmp_path, {"C.m": ZOO}, f".. mat:autoclass:: C\n{options}")
     assert page.sections() == []
     assert "Summary" not in page.text()

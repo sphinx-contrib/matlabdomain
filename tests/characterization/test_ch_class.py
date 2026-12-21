@@ -117,7 +117,6 @@ def test_ch_class_01_class_attributes(tmp_path, snapshot):
     "SetAccess, GetAccess, Access and Hidden properties; the two defaults over "
     "three lines (with and without ...) have no help, so :members: leaves "
     "them out",
-    defects=("CHF-40", "CHF-68"),
 )
 def test_ch_class_02_property_defaults_specs(tmp_path, snapshot):
     """Page ``props``: property defaults, specs and attributes.
@@ -334,7 +333,6 @@ def _gadget_build(tmp_path: Path, case: str, hook: str | None = None) -> dict[st
     "name but second (then private and undocumented members are documented "
     "too) and under one that returns None: which class members each "
     "directive documents",
-    defects=("CHF-39",),
 )
 def test_ch_class_10_member_selection(tmp_path, snapshot):
     """Member options of autoclass under two ``autodoc-skip-member`` hooks.
@@ -364,7 +362,6 @@ def test_ch_class_10_member_selection(tmp_path, snapshot):
     ":no-undoc-members: with an empty :exclude-members:, :undoc-members: with "
     "an excluded method, autoattribute by name and by path, a constructor "
     "named unlike its class",
-    defects=("CHF-18",),
 )
 def test_ch_class_11_documented_members(tmp_path, snapshot):
     """The root ``test_documented_properties`` as it is.

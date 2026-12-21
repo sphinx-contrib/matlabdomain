@@ -249,7 +249,7 @@ def built(make_app, tmp_path):
         pytest.param(
             "func", "f", "mat/ref/mat/name/f.m.html", "f", id="in-a-folder-mat-name"
         ),
-        # CHF-13: the folder-path step finds a folder without its slash.
+        # The folder-path step finds a folder without its slash.
         pytest.param(
             "folder", "util", "mat/ref/util/index.html", "util", id="folder-no-slash"
         ),
@@ -445,7 +445,7 @@ def test_several_in_one_inventory_warn_with_the_advice(built, chooser, rows, sit
 
 
 def test_the_folders_of_a_namespace_are_those_matlab_counts(built):
-    """G4-u: ``z/@C/+p/`` is no folder of the namespace ``p``."""
+    """``z/@C/+p/`` is no folder of the namespace ``p``."""
     lookups = built(lib=inventory(LIB))
     assert isinstance(lookups.missing("folder", "p"), nodes.literal)
     assert lookups.warnings() == [
@@ -653,7 +653,7 @@ def test_an_explicit_text_is_kept(built):
 
 
 def test_a_shown_name_keeps_the_class_and_classes_of_the_role(built):
-    """CHF-14: a link without its own text keeps ``xref mat mat-<role>``."""
+    """A link without its own text keeps ``xref mat mat-<role>``."""
     lookups = built(lib=inventory(LIB))
     made = lookups.missing("meth", "geom.Circle.area", title=None)
     assert isinstance(made, nodes.reference)

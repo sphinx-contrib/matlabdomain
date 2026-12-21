@@ -1,4 +1,4 @@
-"""The fields of the stored classes, kept beside the data version (decision 27).
+"""The fields of the stored classes, kept beside the data version.
 
 Sphinx keeps the project index and the page records between builds, and reads
 them again only when the domain's data version is the one they were written

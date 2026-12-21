@@ -1,7 +1,6 @@
-"""One regression test for each upstream issue the 1.0 series closes.
+"""One regression test for each upstream issue that 1.0 closes.
 
-Rebuilt from ``big-update``'s table of upstream issues as the issues' modules
-arrive. Each test builds a small project with the extension, as a user would.
+Each test builds a small project with the extension, as a user would.
 """
 
 import re

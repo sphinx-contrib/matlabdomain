@@ -1158,7 +1158,7 @@ def test_the_inventory_of_a_project(tmp_path):
 
 @NEEDS_DENY
 def test_a_file_that_cannot_be_read_is_no_duplicate(tmp_path):
-    # CH-QSTART-06, CHF-45 and CHF-46: neither file is counted by its type.
+    # CH-QSTART-06: neither file is counted by its type.
     write(tmp_path, {"thing.m": function("thing"), "thing.mlapp": app()})
     write(tmp_path, {"Locked.mlapp": app(), "other.m": function("other")})
     for name in ("thing.m", "Locked.mlapp"):

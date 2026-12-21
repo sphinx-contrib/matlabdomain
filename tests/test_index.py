@@ -229,7 +229,7 @@ FILES = [
     ("Odd.m", {"object_type": "class", "listed": True, "matlab_name": "Odd"}),
     (
         "Odd.m.m",
-        # CHF-19: the text of the reference is that of the method m of Odd.m.
+        # The text of the reference is that of the method m of Odd.m.
         {
             "object_type": "function",
             "listed": True,
@@ -261,7 +261,7 @@ FILES = [
         },
     ),
     (
-        # CHF-11: a class folder without a classdef has no method files.
+        # A class folder without a classdef has no method files.
         "@OldStyle/display.m",
         {
             "object_type": "function",
@@ -291,7 +291,7 @@ FILES = [
         },
     ),
     (
-        # FT1-R8: the file type names its own files, here by the stem alone.
+        # The file type names its own files, here by the stem alone.
         "b/+pkg/thing.toy",
         {
             "siblings": ("thing.m",),
@@ -496,7 +496,7 @@ def test_sidecar_docs_and_stamps(project):
 # Each row: a folder, then what is directly in it: files, folders, sidecars.
 CONTENTS = [
     ("./", ["Odd.m", "Odd.m.m"], ["@Box/", "@OldStyle/", "a/", "b/"], []),
-    # FT1-R10: both files of one stem.
+    # Both files of one stem.
     ("b/+pkg/", ["b/+pkg/Contents.m", "b/+pkg/thing.m", "b/+pkg/thing.toy"],
      ["b/+pkg/+sub/"], []),
     ("tools/", ["tools/2bad.m"], ["tools/private/"], ["tools/notes.md"]),
@@ -527,7 +527,7 @@ def test_what_is_directly_in_a_folder(project, folder, files, folders, sidecars)
     ],
 )
 def test_excluded_asks_the_patterns_alone(tmp_path, reference, excluded):
-    """CH-CONFIG-09: no record, and `excluded` says why (CHF-05)."""
+    """CH-CONFIG-09: no record, and `excluded` says why."""
     make(tmp_path, {reference: FUNCTION_TEXT % b"f"})
     settings = ProjectSettings(
         tmp_path, exclude=("README.*", "scratch/", "tools/old/**")
@@ -614,7 +614,7 @@ def test_the_name_table(project):
     assert rows["b/+pkg/"].matlab_name == "pkg"
     assert rows["b/+pkg/"].object_type is FOLDER
     assert rows["@Box/open.m"].matlab_name is None
-    # CHF-11: without a class file, a class member is a function by its name.
+    # Without a class file, a class member is a function by its name.
     assert rows["@OldStyle/display.m"].matlab_name == "OldStyle.display"
     assert rows["@Box/Box.m"].object_type == CLASS
     assert rows["gadgets/g.toy"].object_type == GADGET
@@ -832,7 +832,7 @@ CHANGES = [
         {"files_changed": {"gadgets/g.toy"}, "files_retyped": {"gadgets/g.toy"}},
     ),
     ("a sidecar doc edited", _edit_sidecar, {"sidecars_changed": {"tools/notes.md"}}),
-    # CH-INCR-05, E2E-F6: the sidecar doc is none any more.
+    # CH-INCR-05: the sidecar doc is none any more.
     (
         "a conf.py beside a sidecar doc",
         _conf,
