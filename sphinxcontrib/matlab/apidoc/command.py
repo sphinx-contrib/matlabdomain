@@ -392,6 +392,7 @@ def _parser(prog: str) -> argparse.ArgumentParser:
             "values, matlab_version and the other matlab_apidoc_* values."
         ),
     )
+    parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
     add_version_flag(parser)
     parser.add_argument(
         "-c",

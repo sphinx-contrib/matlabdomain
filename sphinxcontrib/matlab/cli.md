@@ -54,6 +54,7 @@ How `cli` cuts the command line: argparse's `REMAINDER` cannot hold an option as
 ## Invariants
 
 - `cli` returns the command's exit code unchanged and prints nothing of its own but argparse's usage, help and error lines, the version line, and the error line of a `FileTypeError`.
+- The usage, help and error texts of `scmd` hold no colour code: the colour that argparse has from Python 3.14 on is switched off.
 - `scmd skills` runs without the file types being made.
 - A test that wants other file types calls a command's `main` with its own `FileTypes`; `cli` has no way to change the list.
 - The module holds no command's option and no file type's name, keeps no state, and nothing here is recursive.

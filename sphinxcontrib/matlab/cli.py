@@ -61,6 +61,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if PureWindowsPath(sys.argv[0]).stem == _ALIAS:
             program = _ALIAS
     parser = argparse.ArgumentParser(prog=program, allow_abbrev=False)
+    parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
     add_version_flag(parser)
     commands = parser.add_subparsers(dest="command", required=True)
     for name, (text, _) in COMMANDS.items():
