@@ -16,6 +16,7 @@ from sphinx.errors import ConfigError, ExtensionError
 from toy_file_type import GADGET, PART, Gadget, Toy
 
 from sphinxcontrib.matlab import config, extension, package_version
+from sphinxcontrib.matlab.api_check import builder as api_check
 from sphinxcontrib.matlab.documenters import Auto, AutoDirective, MatDocumenter, Pages
 from sphinxcontrib.matlab.domain import ObjectDirective
 from sphinxcontrib.matlab.filetype import FileTypes, Setting
@@ -141,6 +142,15 @@ def test_the_builder_values_are_checked_before_the_index_stage(make_app, tmp_pat
             warning=warning,
         )
     assert "[mat." not in warning.getvalue()
+
+
+def test_the_api_check_is_registered_and_its_callbacks_come_last(make_app, tmp_path):
+    app = make(make_app, tmp_path / "docs", M_AND_TOY)
+    assert app.registry.builders[config.API_CHECK_BUILDER] is api_check.ApiCheckBuilder
+    inited = [listener.handler for listener in app.events.listeners["builder-inited"]]
+    finished = [listener.handler for listener in app.events.listeners["build-finished"]]
+    assert inited[-1] is api_check.check_config
+    assert finished[-1] is api_check.set_status
 
 
 def test_no_documenter_of_the_package_is_in_sphinxs_registry(make_app, tmp_path):

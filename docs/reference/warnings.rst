@@ -33,6 +33,12 @@ project unless the warning says it is left out.
        a path that is too long on Windows. These warnings start with
        ``[scmd apidoc]``, have no location, and appear only in a run of the
        command (:doc:`../user-guide/apidoc`).
+   * - ``mat.api_check``
+     - A finding of the builder ``matlab-api-check``, at an error or a
+       warning by the severity of its rule, or an entry of
+       :confval:`matlab_api_check_files` that selects no file, without a
+       location. Hiding them changes neither the reports nor the exit status
+       (:doc:`../user-guide/api-check`).
    * - ``mat.config``
      - A wrong value of a setting that only another kind of build uses,
        such as :confval:`matlab_stable_urls` in a build that is not HTML.

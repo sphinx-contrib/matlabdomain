@@ -4,7 +4,7 @@
 
 Blocked by: 02 (PR 1). In the series it follows PR 12, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`command`](../../../sphinxcontrib/matlab/command.md), [`apidoc.pages`](../../../sphinxcontrib/matlab/apidoc/pages.md).
 
@@ -71,3 +71,4 @@ Status: ready-for-agent
   - (of a file without a classification, whose warning is the index stage's `mat.parse_error`) "On `big-update` the command dropped that warning and gave a `mat.apidoc` one with the text `<reference> cannot be read (<strerror>); it is left out.`"
   - "Three things differ from `big-update`:" and, of its first two items: "There, namespace grouping with `matlab_apidoc_separate` escaped the names and said nothing;" and "A file whose object type has no directive got `<reference>: no directive documents a <type>; it is left out.`"
 - 2026-12-20: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/396, from `1.0-pr-13-command-and-apidoc-pages` into `1.0-pr-12-external`. Its description opens with the 20-minute path; the agent review is asked for once CI is green.
+- 2026-12-21: merged into `1.0-rc` as f2bbe8e: https://github.com/sphinx-contrib/matlabdomain/pull/396. Its agent review had five findings in two passes of the first round, closed in the second and third.

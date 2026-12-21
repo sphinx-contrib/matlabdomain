@@ -305,6 +305,28 @@ def test_ch_config_09_include_exclude(tmp_path, snapshot):
     )
 
 
+@scenario(
+    "CH-CONFIG-10",
+    fixture="config-min",
+    intent="an html build with bad values it does not use: matlab_apidoc_maxdepth "
+    "0 and an unknown matlab_api_check_rules rule give mat.config warnings, a "
+    "str matlab_apidoc_page_size Sphinx's type warning; the build succeeds",
+)
+def test_ch_config_10_values_of_other_runs(tmp_path, snapshot):
+    """Three bad values that only ``scmd apidoc`` or the API check use.
+
+    They are in ``conf.py``, in an html build.
+    """
+    lines = [
+        "matlab_apidoc_maxdepth = 0",
+        "matlab_api_check_rules = {'nope': 'warning'}",
+        "matlab_apidoc_page_size = 'ten'",
+    ]
+    src = copy_project("config-min", tmp_path, files=_conf(*lines))
+    result = build(src, tmp_path)
+    snapshot({"exit.txt": f"{result.exit}\n", "warnings.txt": result.warnings()})
+
+
 _ENCODING_INDEX = """\
 Encoding
 ========

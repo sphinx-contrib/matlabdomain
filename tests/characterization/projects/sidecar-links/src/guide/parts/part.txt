@@ -1,0 +1,7 @@
+Included text, line 1.
+
+Line 3 of part.txt.
+
+A link to `another missing page <elsewhere.rst>`_ on line 5.
+
+.. image:: gone-there.png

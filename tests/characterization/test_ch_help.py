@@ -7,10 +7,29 @@ auto directives, the code in ``src/``). The rules are in
 ``docs/user-guide/help-text.rst``.
 """
 
+import struct
+import zlib
 from collections.abc import Mapping
 from pathlib import Path
 
-from characterization.charsnap import build, copy_project, scenario
+from characterization.charsnap import build, copy_project, scenario, tree_files
+
+
+def _png() -> bytes:
+    """Return the bytes of a 4x4 PNG image (binary: written at run time)."""
+    raw = b"".join(b"\0" + bytes((200, 30, 30)) * 4 for _ in range(4))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        crc = struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+        return struct.pack(">I", len(data)) + tag + data + crc
+
+    header = struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
 
 
 def _index_build(
@@ -189,6 +208,45 @@ def test_ch_help_09_napoleon_lines(tmp_path, snapshot):
         {
             **_index_build(tmp_path, "help-napoleon", case="napoleon"),
             **_index_build(tmp_path, "help-napoleon", conf=without, case="plain"),
+        }
+    )
+
+
+@scenario(
+    "CH-HELP-10",
+    fixture="help-include",
+    intent="help on api/demo.rst that includes parts/part.txt: its image "
+    "and nested include resolve from the page's folder api/, not parts/ (the "
+    "image in parts/img/ is not readable, not copied, a dead src); warnings "
+    "name part.txt and its lines; matlab-api-check reads the page, so it "
+    "logs the page's warnings as any build, and reports nothing about the "
+    "included file's broken link or missing image",
+    defects=("E2E-F4", "CHF-30"),
+)
+def test_ch_help_10_include(tmp_path, snapshot):
+    """``+demo/scale.m`` includes ``parts/part.txt``.
+
+    ``part.txt`` shows ``img/pic.png`` (in ``parts/img/``), includes
+    ``nested.txt`` (in ``parts/``), links to a missing ``missing.rst`` and
+    shows a missing ``img/gone.png``; built with ``html`` and
+    ``matlab-api-check``.
+    """
+    pic = {"src/+demo/parts/img/pic.png": _png()}
+    src = copy_project("help-include", tmp_path / "html", files=pic)
+    html = build(src, tmp_path / "html", nitpicky=True, pages=["api/demo"])
+    src = copy_project("help-include", tmp_path / "api-check", files=pic)
+    check = build(src, tmp_path / "api-check", builder="matlab-api-check", pages=())
+    snapshot(
+        {
+            "html/pages/api/demo.txt": html.pages()["pages/api/demo.txt"],
+            "html/html/api/demo.html.txt": html.html("api/demo.html"),
+            "html/output.txt": html.output_files("_images/*"),
+            "html/warnings.txt": html.warnings(),
+            "api-check/exit.txt": f"{check.exit}\n",
+            "api-check/warnings.txt": check.warnings(),
+            "api-check/files/api-check.txt": check.norm(
+                tree_files(check.outdir)["files/api-check.txt"]
+            ),
         }
     )
 

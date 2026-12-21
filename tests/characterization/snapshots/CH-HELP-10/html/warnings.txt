@@ -1,0 +1,1 @@
+<src>/src/+demo/parts/part.txt:9: WARNING: image file not readable: src/+demo/parts/img/gone.png [image.not_readable]

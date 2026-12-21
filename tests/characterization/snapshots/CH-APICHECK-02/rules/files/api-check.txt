@@ -1,0 +1,31 @@
+<src>/src/+pkg/Widget.m:20: warning: +pkg/Widget.m.undocumented (pkg.Widget.undocumented): has no description: its help is empty or starts with a blank line [method-description]
+<src>/src/+pkg/Widget.m:22: warning: +pkg/Widget.m.noOutputs (pkg.Widget.noOutputs): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: r [outputs]
+<src>/src/+pkg/Widget.m:33: warning: +pkg/Widget.m.make (pkg.Widget.make): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: n [inputs]
+<src>/src/+pkg/Widget.m:33: warning: +pkg/Widget.m.make (pkg.Widget.make): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: s [outputs]
+<src>/src/@Shape/Shape.m:4: warning: @Shape/Shape.m.Shape (Shape.Shape): has no description: its help is empty or starts with a blank line [method-description]
+<src>/src/@Shape/area.m:1: warning: @Shape/area.m (Shape.area): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: a [outputs]
+<src>/src/bad-name.m:1: warning: bad-name.m: has no description: its help is empty or starts with a blank line [description]
+<src>/src/blankH1.m:1: warning: blankH1.m (blankH1): has no description: its help is empty or starts with a blank line [description]
+<src>/src/noHelp.m:1: warning: noHelp.m (noHelp): has no description: its help is empty or starts with a blank line [description]
+<src>/src/noHelp.m:1: warning: noHelp.m (noHelp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: x [inputs]
+<src>/src/noHelp.m:1: warning: noHelp.m (noHelp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs]
+<src>/src/partialComments.m:1: warning: partialComments.m (partialComments): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: b [inputs]
+<src>/src/private/helper.m:1: warning: private/helper.m (helper): has no description: its help is empty or starts with a blank line [description]
+<src>/src/scriptNoHelp.m:1: warning: scriptNoHelp.m (scriptNoHelp): has no description: its help is empty or starts with a blank line [description]
+<src>/src/varargs.m:1: warning: varargs.m (varargs): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: varargin [inputs]
+<src>/src/varargs.m:1: warning: varargs.m (varargs): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: varargout [outputs]
+
+Checked: 11 functions, 2 classes, 8 methods, 1 properties, 0 events, 2 scripts, 0 apps, 0 sidecars
+Not checked: 2 ignored, 1 hidden, 0 unreadable, 0 not parsed
+Findings: 0 errors, 16 warnings
+  description (warning): 0 errors, 5 warnings
+  method-description (warning): 0 errors, 2 warnings
+  property-description (error): 0 errors, 0 warnings
+  event-description (warning): 0 errors, 0 warnings
+  inputs (warning): 0 errors, 4 warnings
+  outputs (warning): 0 errors, 5 warnings
+  name-value (ignore): 0 errors, 0 warnings
+  example (ignore): 0 errors, 0 warnings
+  method-example (ignore): 0 errors, 0 warnings
+  sidecar-documented (error): 0 errors, 0 warnings
+  sidecar-links (error): 0 errors, 0 warnings

@@ -1,0 +1,9 @@
+Text of part.txt.
+
+.. image:: img/pic.png
+
+.. include:: nested.txt
+
+A `broken link <missing.rst>`_ and a missing image:
+
+.. image:: img/gone.png

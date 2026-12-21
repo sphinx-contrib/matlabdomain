@@ -1,0 +1,29 @@
+<document source="<src>/api/demo.rst">
+    <section ids="demo" names="demo">
+        <title>
+            Demo
+        <index entries="('single',\ 'demo.scale()\ (function\ in\ +demo/)',\ 'mat-+demo/scale.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+demo/scale.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    demo.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    scale
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    SCALE Show the included part.
+                <paragraph>
+                    Text of part.txt.
+                <image candidates="{'*': 'src/+demo/parts/img/pic.png'}" original_uri="/src/+demo/parts/img/pic.png" uri="src/+demo/parts/img/pic.png">
+                <paragraph>
+                    Text of nested.txt, next to part.txt.
+                <paragraph>
+                    A
+                    <reference name="broken link" refuri="missing.rst">
+                        broken link
+                    <target ids="broken-link" names="broken\ link" refuri="missing.rst">
+                     and a missing image:
+                <image candidates="{'*': 'src/+demo/parts/img/gone.png'}" original_uri="/src/+demo/parts/img/gone.png" uri="src/+demo/parts/img/gone.png">
+                <paragraph>
+                    After the include.

@@ -27,6 +27,7 @@ directives that read the help text of MATLAB files.
    user-guide/sidecars
    user-guide/stable-addresses
    user-guide/apidoc
+   user-guide/api-check
 
 .. toctree::
    :maxdepth: 2

@@ -1,0 +1,82 @@
+{
+  "summary": {
+    "rules": {
+      "description": "error",
+      "method-description": "error",
+      "property-description": "warning",
+      "event-description": "warning",
+      "inputs": "error",
+      "outputs": "error",
+      "name-value": "error",
+      "example": "warning",
+      "method-example": "warning",
+      "sidecar-documented": "error",
+      "sidecar-links": "error"
+    },
+    "checked": {
+      "function": 1,
+      "class": 0,
+      "method": 0,
+      "property": 0,
+      "event": 0,
+      "script": 0,
+      "application": 0,
+      "sidecar": 0
+    },
+    "not_checked": {
+      "ignored": 0,
+      "hidden": 0,
+      "unreadable": 2,
+      "not_parsed": 0
+    },
+    "findings": {
+      "description": {
+        "error": 0,
+        "warning": 0
+      },
+      "method-description": {
+        "error": 0,
+        "warning": 0
+      },
+      "property-description": {
+        "error": 0,
+        "warning": 0
+      },
+      "event-description": {
+        "error": 0,
+        "warning": 0
+      },
+      "inputs": {
+        "error": 0,
+        "warning": 0
+      },
+      "outputs": {
+        "error": 0,
+        "warning": 0
+      },
+      "name-value": {
+        "error": 0,
+        "warning": 0
+      },
+      "example": {
+        "error": 0,
+        "warning": 0
+      },
+      "method-example": {
+        "error": 0,
+        "warning": 0
+      },
+      "sidecar-documented": {
+        "error": 0,
+        "warning": 0
+      },
+      "sidecar-links": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    "errors": 0,
+    "warnings": 0
+  },
+  "findings": []
+}

@@ -1,0 +1,2 @@
+<src>/src/closed:1: WARNING: [sphinxcontrib-matlabdomain] closed/ cannot be read (Permission denied); its contents are not documented. [mat.parse_error]
+<src>/src/locked.m:1: WARNING: [sphinxcontrib-matlabdomain] locked.m cannot be read (Permission denied); it is left out of folder listings and API pages. [mat.parse_error]

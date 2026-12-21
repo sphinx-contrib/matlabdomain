@@ -1,0 +1,19 @@
+<src>/src/guide/guide.rst:4: error: guide/guide.rst: links to a missing file: nowhere.rst [sidecar-links]
+<src>/src/guide/parts/part.txt:5: error: guide/guide.rst: links to a missing file: elsewhere.rst [sidecar-links]
+<src>/src/guide/parts/part.txt:7: error: guide/guide.rst: shows a missing image: gone-there.png [sidecar-links]
+<src>/src/guide/guide.rst:8: error: guide/guide.rst: shows a missing image: gone-here.png [sidecar-links]
+
+Checked: 0 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 1 sidecars
+Not checked: 0 ignored, 0 hidden, 0 unreadable, 0 not parsed
+Findings: 4 errors, 0 warnings
+  description (error): 0 errors, 0 warnings
+  method-description (error): 0 errors, 0 warnings
+  property-description (warning): 0 errors, 0 warnings
+  event-description (warning): 0 errors, 0 warnings
+  inputs (error): 0 errors, 0 warnings
+  outputs (error): 0 errors, 0 warnings
+  name-value (error): 0 errors, 0 warnings
+  example (warning): 0 errors, 0 warnings
+  method-example (warning): 0 errors, 0 warnings
+  sidecar-documented (error): 0 errors, 0 warnings
+  sidecar-links (error): 4 errors, 0 warnings
