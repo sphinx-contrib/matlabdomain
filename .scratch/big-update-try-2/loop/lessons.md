@@ -93,3 +93,9 @@ PR 11 started before this round; its lessons come here.
 
 - A lookup added beside a shared resolver cleans its input the way the resolver does (strip, unquote, a final `()`, NFC); a table gives each row every written form of one name (`q`, `q()`, `"q"`, `"q"()`) for each role that reaches it.
 - A number in a rewrite summary is recomputed from the displayed scores before the push, with the arithmetic written beside it; a key point corrected after grading says that the page was not graded again.
+
+## From PR 13 (#396), first round
+
+- A sentence that says what a build does once a setting is set is tried as the only change between two builds into the same folders: a setting with the rebuild `""` reads no page again.
+- Code that takes log records away from Sphinx is tried beside Sphinx's own handler on the same record: `exc_info`, `stack_info`, a `subtype` without a `type`.
+- A PR that registers a setting names it under "New settings" of `CHANGES.rst`, with the same qualifications as the configuration reference.

@@ -166,17 +166,27 @@ APIDOC_ROWS = [
 ]
 
 
-def test_the_core_rows_then_the_rows_of_scmd_apidoc():
+API_CHECK_ROWS = [
+    ("matlab_api_check_rules", {}, (dict,), "", {"api-check"}),
+    ("matlab_api_check_ignore_patterns", [], (list, tuple), "", {"api-check"}),
+    ("matlab_api_check_files", None, (), "", {"api-check"}),
+    ("matlab_api_check_files_from", None, (), "", {"api-check"}),
+    ("matlab_api_check_ignore_unmatched", False, (bool,), "", {"api-check"}),
+    ("matlab_api_check_section_labels", {}, (dict,), "", {"api-check"}),
+]
+
+
+def test_the_core_rows_then_the_rows_of_the_tools():
     rows = table(M_ONLY).rows
     assert [
         (row.name, row.default, row.types, row.rebuild, {run.value for run in row.runs})
         for row in rows
-    ] == CORE + APIDOC_ROWS
+    ] == CORE + APIDOC_ROWS + API_CHECK_ROWS
 
 
 def test_the_file_types_bring_rows_after_the_package():
     rows = table(WITH_TOY).rows
-    package = len(CORE) + len(APIDOC_ROWS)
+    package = len(CORE) + len(APIDOC_ROWS) + len(API_CHECK_ROWS)
     assert rows[:package] == table(M_ONLY).rows
     assert [
         (row.name, row.default, row.types, row.rebuild, row.runs)
@@ -199,6 +209,7 @@ def test_the_invariants_of_the_table():
     assert [row.name for row in rows.rows if row.at_builder] == [
         "matlab_stable_urls",
         "matlab_apidoc_output_dir",
+        *(name for name, *_ in API_CHECK_ROWS),
     ]
     assert all(
         row.check is not None and row.check(row.default) is None for row in rows.rows
@@ -380,7 +391,7 @@ def test_register_gives_each_caller_its_own_default():
         for one, two, row in zip(first, second, rows.rows, strict=True)
         if isinstance(row.default, list)
     ]
-    assert len(defaults) == 4
+    assert len(defaults) == 5
     assert all(a is not b and a is not c for a, b, c in defaults)
 
 
@@ -1152,3 +1163,81 @@ def test_one_warning_for_a_value_the_build_ignores(make_app, tmp_path, value):
             "[mat.config]"
         ]
     assert bool(ours) is (value == 0)
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "message"),
+    [
+        pytest.param(
+            "matlab_api_check_rules",
+            [],
+            "matlab_api_check_rules must be a dict of rule -> severity.",
+            id="rules",
+        ),
+        pytest.param(
+            "matlab_api_check_section_labels",
+            "x",
+            "matlab_api_check_section_labels must be a dict of section -> labels.",
+            id="labels",
+        ),
+        pytest.param(
+            "matlab_api_check_ignore_patterns",
+            "a.m",
+            "matlab_api_check_ignore_patterns must be a list of glob patterns.",
+            id="ignore-patterns",
+        ),
+        pytest.param(
+            "matlab_api_check_files",
+            3,
+            "matlab_api_check_files must be None, a list of paths or glob "
+            "patterns, or a string of them separated by commas.",
+            id="files-type",
+        ),
+        pytest.param(
+            "matlab_api_check_files",
+            "a.m,../b.m",
+            "matlab_api_check_files: '../b.m' leaves matlab_src_code_project_root.",
+            id="files-entry-of-a-string",
+        ),
+        pytest.param(
+            "matlab_api_check_files",
+            ["/a.m"],
+            "matlab_api_check_files: '/a.m' must be relative to "
+            "matlab_src_code_project_root.",
+            id="files-entry-of-a-list",
+        ),
+        pytest.param(
+            "matlab_api_check_files_from",
+            "",
+            "matlab_api_check_files_from must be None or the path of a file.",
+            id="files-from",
+        ),
+        pytest.param(
+            "matlab_api_check_ignore_unmatched",
+            1,
+            "matlab_api_check_ignore_unmatched must be bool, not 1.",
+            id="ignore-unmatched",
+        ),
+    ],
+)
+def test_a_bad_value_of_the_api_check_stops_only_it(name, value, message):
+    rows = table(M_ONLY)
+    config = make_config({name: value})
+    with pytest.raises(ConfigError) as error:
+        check_builder(config, rows, frozenset({Run.PAGES, Run.API_CHECK}))
+    assert str(error.value) == message
+    assert check_start(config, rows) == ()
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("matlab_api_check_files", 'a.m,"b, c.m"\nsub/'),
+        ("matlab_api_check_files", []),
+        ("matlab_api_check_files", ("a/*.m",)),
+        ("matlab_api_check_files_from", "changed.txt"),
+    ],
+)
+def test_a_good_value_of_the_api_check_passes(name, value):
+    config = make_config({name: value})
+    assert check_builder(config, table(M_ONLY), frozenset({Run.API_CHECK})) == ()

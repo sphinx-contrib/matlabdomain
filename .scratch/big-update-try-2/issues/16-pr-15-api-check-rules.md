@@ -42,3 +42,15 @@ Status: ready-for-agent
 - [ ] The unit tests the specs name are there, and the fast suite keeps 100% line and branch coverage on Linux and Windows.
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+
+## Comments
+
+Built on the branch `1.0-pr-15-api-check-rules`, from `1.0-pr-14-apidoc-command-and-cli`. Draft PR: [#398](https://github.com/sphinx-contrib/matlabdomain/pull/398).
+
+History moved out of the spec `api_check/rules.md` in its rewrite:
+
+- On `big-update` a finding always suggested the built-in heading (CHF-42); the two messages for a section without a label are new with it, and the other texts are `big-update`'s.
+- On `big-update` a folder that could not be read was counted nowhere, and a file that could not be read did not fail the check (CHF-44).
+- On `big-update` `<path>` in the text report had the system's separator.
+- On `big-update` a finding without a line had no location (CHF-22).
+- The JSON of a project is the one `big-update` writes. Two things add to it: an unreadable folder raises `unreadable`, and a file type whose object class has no rules adds a key to `not_checked`.

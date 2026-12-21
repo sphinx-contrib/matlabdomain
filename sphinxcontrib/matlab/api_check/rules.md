@@ -2,20 +2,36 @@
 
 ## Purpose
 
-The rules of the **API check**: what is checked, what a finding says, how findings and counts become the two reports, and when the check fails. It checks parsed **objects** by their object class, and **sidecar docs** by what the builder found out about them.
+`rules` decides what the **API check** checks, what each finding says, how the two reports read, and when the check fails. The check's builder walks the project, parses the files, reads the pages and writes the reports. It holds no rule and words no finding.
 
-It hides the rule names and their severities, the section labels, which objects count as public, the words and the order of the reports, and the exit rule. `api_check.builder` walks the project, parses, reads the pages and writes files; it holds no rule and words no finding. This module reads no file and no config table, and gives nothing to a logger.
+The module hides:
+
+- the rule names and their severities, and the section labels;
+- which objects count as public;
+- the words and the order of the reports;
+- the exit rule.
+
+It checks parsed **objects** by their object class, and **sidecar docs** by what the builder found out about them. It reads no file and no config table, and gives nothing to a logger.
 
 ## Layer and imports
 
-Layer 15, in the package `api_check`, below `api_check.builder` (the contract "api_check: the builder over the rules").
+Layer 15, in the package `api_check`, below `api_check.builder` (the contract "api_check: the builder over the rules", which arrives with the builder).
 
-- Imports: `help_text`, `model`, `naming`; also only the standard library (`re`, `json`, `dataclasses`, `enum`, `pathlib`, `typing`).
+- Imports: `help_text`, `model`, `naming`; also only the standard library (`re`, `json`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
 - Imports no Sphinx and no docutils (the contract "The project model does not import Sphinx or docutils").
 - Called by: `api_check.builder` (everything below); `quickstart.command` (`RULES`, for the `conf.py` it writes).
 - Calls at run time what it does not import: `ignored`, a callable the builder passes in. It tells whether a `matlab_api_check_ignore_patterns` pattern matches the text of a **path reference**.
 
 ## Public interface
+
+The builder uses the module in four steps. Each step returns data, and the module keeps no state between them.
+
+1. **Config.** `config_messages(config)` says what is wrong with two values, beyond what the config table checks. `settings(config)` gives the rules in effect.
+2. **One file.** `before_parse(target, ignored)` gives the **outcome** of a file that is not checked, or `None`. After `None`, the builder parses the file and calls `check_file`.
+3. **One sidecar doc.** `check_sidecar(sidecar, settings, ignored)` gives its outcome.
+4. **The report.** `report(settings, object_types, outcomes, selection)` puts all outcomes together, in any order. The `Report` says whether the check `failed` and gives the text and JSON reports.
+
+The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), or when a selected file or any folder could not be read. It does not depend on `-W`.
 
 ### Rules, severities and sections
 
@@ -28,7 +44,11 @@ BUILTIN_LABELS: str  # "<built-in>"
 SUBTYPE: str  # "api_check"
 ```
 
-`RULES` holds the rule names in report order. Every rule takes every severity, so `"warning"` is a severity of every rule.
+`RULES` holds the rule names in report order. Every rule takes every severity:
+
+- `error`: a finding is reported as an error, and the check fails.
+- `warning`: a finding is reported as a warning, and does not fail the check.
+- `ignore`: the rule gives no finding. Its objects are still counted as checked.
 
 | Rule                   | Default | Checked on                                                    | Passes when                                                                                                            |
 | ---------------------- | ------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -44,35 +64,42 @@ SUBTYPE: str  # "api_check"
 | `sidecar-documented`   | error   | a sidecar doc                                                 | a `mat:autosidecar` renders it on a page that is the root document, that a toctree includes, or that is an orphan      |
 | `sidecar-links`        | error   | a sidecar doc                                                 | the builder found no missing link target and no missing image in it                                                    |
 
-- **Severities.** `error`: a finding is reported as an error and the check fails. `warning`: a finding is reported as a warning and does not fail the check. `ignore`: the rule gives no finding; its objects are still counted as checked.
-- **Inputs, outputs, name-value arguments.** They are read from `model.Signature`. A name-value argument is a field of an input (`Argument.fields`), named as written (`opts.Mode`). The inputs are the other entries of `inputs` whose name is not `~`; `varargin` counts. The outputs are all of `outputs`; `varargout` counts. For a method that is neither static nor a constructor, the first input is the object and is left out. A constructor has no outputs to check. A comment is `Argument.help_text` that is not empty.
-- **Sections.** Whether a help text has a section is `help_text.has_section(text, labels, names)`. `labels` are the regular expressions of the section in effect; `names` are the lower-case names of all inputs and outputs of the object, and empty for the example section. A space in a label below stands for any run of white space.
+**Arguments** are read from `model.Signature`:
+
+- A **name-value argument** is a field of an input (`Argument.fields`), named as written (`opts.Mode`).
+- The **inputs** are the other entries of `inputs` whose name is not `~`. `varargin` counts.
+- The **outputs** are all of `outputs`. `varargout` counts.
+- A method that is neither static nor a constructor has its object as the first input, which is left out.
+- A constructor has no outputs to check.
+- An argument has a **comment** when `Argument.help_text` is not empty.
+
+**Sections.** A help text has a section when `help_text.has_section(text, labels, names)` says so. `labels` are the regular expressions of the section in effect. `names` are the lower-case names of all inputs and outputs of the object, and empty for the example section. A space in a label below stands for any run of white space.
 
 | Section      | Built-in labels                                                                                                                                                                                                                     |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `inputs`     | `inputs?(?:\(s\))?`, `input (?:arguments?\|parameters?)`, `arguments?`, `param(?:eter)?s?`, `required (?:inputs?\|arguments?)`, `optional (?:inputs?\|arguments?\|parameters?)`, `input arguments? \(name[-/\s]?value arguments?\)` |
 | `outputs`    | `outputs?(?:\(s\))?`, `output (?:arguments?\|parameters?)`, `returns?`, `return (?:values?\|arguments?)`                                                                                                                            |
 | `name-value` | `options?`, `optional (?:inputs?\|arguments?\|parameters?)`, `(?:optional )?name[-/\s]?value (?:arguments?\|pairs?\|pair arguments?\|parameters?\|options?)`, `input arguments? \(name[-/\s]?value arguments?\)`                    |
-| `example`    | `examples?(?:\(s\))?(?:[ \t]+\d+)?`, `usage`, `example usage`, `usage examples?(?:\(s\))?`                                                                                                                                          |
+| `example`    | `examples?(?:\(s\))?(?: \d+)?`, `usage`, `example usage`, `usage examples?(?:\(s\))?`                                                                                                                                               |
 
 ### The config
 
 ```python
-class CheckConfig(Protocol):
-    matlab_api_check_rules: object
-    matlab_api_check_section_labels: object
-
-
 @dataclass(frozen=True)
 class ConfigMessage:
     setting: str
     message: str
 
 
-def config_messages(config: CheckConfig) -> tuple[ConfigMessage, ...]: ...
+def config_messages(config: object) -> tuple[ConfigMessage, ...]: ...
 ```
 
-What is wrong with the two values, beyond what the config table checks: at most one message for each setting, the first problem found, `matlab_api_check_rules` first. `config` is Sphinx's `Config` or any object with the two attributes. A value that is no `dict` gives no message: the table has reported it. The builder gives each message to `config.bad_value(table, m.setting, m.message, runs)` at `builder-inited`, in every build, so the API check stops and any other build gets one `mat.config` warning.
+`config` is Sphinx's `Config` or any object with the attributes `matlab_api_check_rules` and `matlab_api_check_section_labels`. `config_messages` says what is wrong with the two values, beyond what the config table checks:
+
+- At most one message for each setting, the first problem found, `matlab_api_check_rules` first.
+- A value that is no `dict` gives no message: the table has reported it.
+
+The builder gives each message to `config.bad_value(table, m.setting, m.message, runs)` at `builder-inited`, in every build. So the API check stops, and any other build gets one `mat.config` warning.
 
 ```python
 @dataclass(frozen=True)
@@ -84,14 +111,24 @@ class Settings:
     def severity(self, rule: str) -> str: ...
 
 
-def settings(config: CheckConfig) -> Settings: ...
+def settings(config: object) -> Settings: ...
 ```
 
-The rules as one check applies them. `settings` raises `ValueError` when `config_messages(config)` is not empty.
+`settings` gives the rules as one check applies them. It raises `ValueError` when `config_messages(config)` is not empty.
 
 - `severities`: every rule of `RULES`, in that order, with `DEFAULT_SEVERITIES` overridden by `matlab_api_check_rules`.
-- `labels`: every section of `SECTIONS` with the regular expressions in effect. A section that `matlab_api_check_section_labels` does not name keeps its built-in labels. A section it names has exactly the labels given: each is lower-cased, its runs of white space become one, and it matches as plain text; the entry `BUILTIN_LABELS`, in any case, adds the built-in ones. `[]` gives no label, so no heading starts the section.
-- `headings`: for each section, the heading a finding suggests (CHF-42, ready). With the built-in labels in effect: `Inputs:`, `Outputs:`, `Name-Value Arguments:`, `Example:`. Otherwise the first configured label other than `BUILTIN_LABELS`, as written with one space between its words, and a colon. `None` for a section without labels. On `big-update` a finding always suggested the built-in heading.
+- `labels`: every section of `SECTIONS` with the regular expressions in effect.
+- `headings`: for each section, the heading a finding suggests (CHF-42).
+
+`matlab_api_check_section_labels` sets the labels and headings of each section it names. A section it does not name keeps its built-in labels.
+
+- A named section has exactly the labels given. Each is lower-cased, its runs of white space become one, and it matches as plain text.
+- The entry `BUILTIN_LABELS`, in any case, adds the built-in ones.
+- `[]` gives no label, so no heading starts the section.
+
+The heading a finding suggests is `Inputs:`, `Outputs:`, `Name-Value Arguments:` or `Example:` when the built-in labels are in effect: the section is not named, or its list has `BUILTIN_LABELS`. Otherwise it is the first configured label other than `BUILTIN_LABELS`, as written with one space between its words, and a colon. It is `None` for a section without labels.
+
+For example, `{"inputs": ["Eingaben"]}` accepts `Eingaben:` and no longer `Inputs:`, and suggests `Eingaben:`. `{"inputs": ["<built-in>", "Eingaben"]}` accepts both and suggests `Inputs:`. `{"inputs": []}` accepts no label and suggests none. A `.. rubric:: Example` line still passes the example rules then.
 
 ### What the builder gives
 
@@ -108,7 +145,7 @@ class Target:
     selected: bool = True
 ```
 
-One project file, from its record in the index: its reference, absolute path, **classification** (`None` for none), **MATLAB name**, member separator, and the record's `listed` and `unreadable`. `selected` is false when `matlab_api_check_files` or `matlab_api_check_files_from` is set and no entry selects the file. Whether an entry selects a file is the builder's.
+`Target` is one project file, from its record in the index: its reference, absolute path, **classification** (`None` for none), **MATLAB name**, member separator, and the record's `listed` and `unreadable`. `selected` is false when `matlab_api_check_files` or `matlab_api_check_files_from` is set and no entry selects the file. Whether an entry selects a file is the builder's to decide.
 
 ```python
 @dataclass(frozen=True)
@@ -136,7 +173,10 @@ class Sidecar:
     selected: bool = True
 ```
 
-One sidecar doc. `pages` are the pages on which a `mat:autosidecar` rendered it, each with three facts of the environment: it is the root document, a toctree includes it, its metadata says `orphan`. `missing` are the relative links, downloads and images in it whose file does not exist, found when it was rendered: `image` tells an image from a link, `target` is the target as written, and `path` and `line` are the file the target is written in and its line there. That file is the sidecar doc or a file it includes (E2E-F5, ready). This module does not look for a target itself.
+`Sidecar` is one sidecar doc.
+
+- `pages`: the pages on which a `mat:autosidecar` rendered it, each with three facts of the environment: it is the root document, a toctree includes it, its metadata says `orphan`.
+- `missing`: the relative links, downloads and images in it whose file does not exist, found when it was rendered. `image` tells an image from a link, `target` is the target as written, and `path` and `line` are the file the target is written in and its line there. That file is the sidecar doc or a file it includes (E2E-F5). This module does not look for a target itself.
 
 ```python
 class Why(Enum):
@@ -162,7 +202,17 @@ class Selection:
     ignore_unmatched: bool = False
 ```
 
-The selection of files, when one is set: the normalized entries without duplicates, the entries that selected no file or sidecar doc, each with the reason, and the value of `matlab_api_check_ignore_unmatched`. The builder looks at the disk and picks the first `Why` that holds, in the order above: no **project root**; the entry has a wildcard (`*`, `?`, `[`) or ends in `/`; it is a folder; it exists; it does not. The value of a `Why` is the reason as the reports print it. `message()` is `selection entry <repr of entry> matches no indexed file or sidecar doc: <reason>`, for the builder's log.
+`Selection` is the selection of files, when one is set: the normalized entries without duplicates, the entries that selected no file or sidecar doc, each with the reason, and the value of `matlab_api_check_ignore_unmatched`.
+
+The builder looks at the disk and picks the first `Why` that holds, in this order:
+
+1. no **project root**;
+2. the entry has a wildcard (`*`, `?`, `[`) or ends in `/`;
+3. it is a folder;
+4. it exists;
+5. it does not.
+
+The value of a `Why` is the reason as the reports print it. `message()` is `selection entry <repr of entry> matches no indexed file or sidecar doc: <reason>`, for the builder's log.
 
 ### The checks
 
@@ -202,17 +252,25 @@ class Outcome:
 UNREADABLE_FOLDER: Outcome
 ```
 
-- `Finding.group`: what the object is counted as (below). `text()` is `<reference> (<MATLAB name>): <message> [<rule>]`, without the parentheses when there is no MATLAB name. `warning()` is `ProjectWarning(SUBTYPE, text(), path, line)`; the builder gives it to `reporting.warn` with `error=True` when `severity` is `"error"`.
-- `Outcome`: what one file or sidecar doc adds to the report: its findings, the objects counted as checked by group, those not checked by reason, and the object type of a file whose object class has no rules. `file` is false for what is not a file of the `Selected:` line.
-- `UNREADABLE_FOLDER`: the outcome of a folder that could not be read: one `UNREADABLE`, `file` false (CHF-44, ready). The builder adds it once for each such folder record, whatever the selection. On `big-update` such a folder was counted nowhere.
+A `Finding` is one thing a rule found. `text()` is `<reference> (<MATLAB name>): <message> [<rule>]`, without the parentheses when there is no MATLAB name. `warning()` is `ProjectWarning(SUBTYPE, text(), path, line)`. The builder gives it to `reporting.warn`, with `error=True` when `severity` is `"error"`.
 
-**Groups.** A file's object is counted under the name of its object type: `function`, `class`, `script`, `application`. A `Method`, static or not, is counted under `model.METHOD.name`; a `Property` under `PROPERTY`; an `Event` under `model.EVENT.name`; a sidecar doc under `model.SIDECAR.name`. `PROPERTY` is this module's own word, because the object type `attribute` also covers enumeration members, which are not checked.
+An `Outcome` is what one file or sidecar doc adds to the report: its findings, the objects counted as checked by group, those not checked by reason, and the object type of a file whose object class has no rules. `file` is false for what is not a file of the `Selected:` line. `UNREADABLE_FOLDER` is the outcome of a folder that could not be read: one `UNREADABLE`, `file` false (CHF-44). The builder adds it once for each such folder record, whatever the selection.
+
+**Groups.** `Finding.group` and the counts say what an object is counted as:
+
+- a file's object: the name of its object type (`function`, `class`, `script`, `application`);
+- a `Method`, static or not: `model.METHOD.name`;
+- a `Property`: `PROPERTY`. This is the module's own word, because the object type `attribute` also covers enumeration members, which are not checked;
+- an `Event`: `model.EVENT.name`;
+- a sidecar doc: `model.SIDECAR.name`.
+
+#### `before_parse`
 
 ```python
 def before_parse(target: Target, ignored: Callable[[str], bool]) -> Outcome | None: ...
 ```
 
-Decides, without the parsed object, whether a file is checked. The first of these that holds gives the outcome; `None` means the builder parses the file and calls `check_file`.
+Decides, without the parsed object, whether a file is checked. The first of these that holds gives the outcome. `None` means the builder parses the file and calls `check_file`.
 
 1. `target.selected` is false: one `NOT_SELECTED`.
 2. `target.unreadable`: one `UNREADABLE`.
@@ -223,6 +281,8 @@ Decides, without the parsed object, whether a file is checked. The first of thes
 
 Files in a **private folder** and files that are not **callable** are checked like any other.
 
+#### `check_file`
+
 ```python
 def check_file(
     target: Target,
@@ -231,22 +291,38 @@ def check_file(
     settings: Settings,
     ignored: Callable[[str], bool],
     owner: ClassObject | None = None,
+    *,
+    unreadable: bool,
 ) -> Outcome: ...
 ```
 
-Checks a parsed file. `object` and `warnings` are those of `objects.ObjectStore.get(target.reference)`. `owner` is given for a method file of a **class folder** (the record's `method_of`): the object of that class file.
+Checks a parsed file. `object`, `warnings` and `unreadable` are those of `objects.ObjectStore.get(target.reference)`. `owner` is given for a method file of a **class folder** (the record's `method_of`): it is the object of that class file.
 
-- A warning of the subtype `parse_error` whose `path` is `target.path`: one `NOT_PARSED`, and nothing else.
-- With `owner`: the method is the `Method` among `owner.members` whose `file` is `target.reference`. It is checked as a method when `model.access` says it is public and the class is not `Hidden`; otherwise the outcome is empty. Its findings carry the file's own reference, MATLAB name and path, and the method's line.
-- A `FunctionObject`: `description`, `example`, then `inputs`, `outputs`, `name-value`, at `object.line`.
-- A `ClassObject` whose attribute `Hidden` is true: one `HIDDEN`; its members are neither checked nor counted. Any other: `description` and `example` at `object.line`, then its members: the properties, then the events, then the methods, each in the order of `members`.
-  - A member is left out, and not counted, when `model.access(member).public` is false. A `Method` is also left out when it has a `file` (it is checked through its own file) or its attribute `Abstract` is true. An `EnumerationMember` is never checked.
-  - A member's reference is `target.reference.with_member(key, target.member_separator)` and its MATLAB name `naming.member_name` of the class's name and the key, or `None` when the class has none. A member whose reference `ignored` matches gives one `IGNORED`.
-  - A `Property`: `property-description`. An `Event`: `event-description`. A `Method`: `method-description`, `method-example` unless it is the constructor, then `inputs`, `outputs`, `name-value`. All at the member's `line`, in the class file. The constructor is the method whose key is the stem of the class file. A method is static when its object type is `model.STATIC_METHOD`.
-- A `ScriptObject`: `description` and `example`, at line 1.
-- A `FileObject`: `description`, at `object.line`, which may be `None`.
+`unreadable` true gives one `UNREADABLE`, and nothing else: the file could be read when it was indexed, but not when it was parsed (CHF-44). Else a warning of the subtype `parse_error` whose `path` is `target.path` gives one `NOT_PARSED`, and nothing else. Otherwise:
+
+| The file            | Rules                                                            | Line                             |
+| ------------------- | ---------------------------------------------------------------- | -------------------------------- |
+| a method of `owner` | those of a method                                                | the method's                     |
+| a `FunctionObject`  | `description`, `example`, then `inputs`, `outputs`, `name-value` | `object.line`                    |
+| a `ClassObject`     | `description`, `example`, then its members                       | `object.line`; members at theirs |
+| a `ScriptObject`    | `description`, `example`                                         | 1                                |
+| a `FileObject`      | `description`                                                    | `object.line`, may be `None`     |
+
+- **A method file.** The method is the `Method` among `owner.members` whose `file` is `target.reference`. A file that no method of `owner` has is checked by its own object class, like any file: `objects` puts three kinds of method file into no class, such as one whose key a member of the `classdef` file already has. A method is checked when `model.access` says it is public and the class is not `Hidden`; otherwise the outcome is empty. Its findings carry the file's own reference, MATLAB name and path, and the method's line.
+- **A class with `Hidden` true:** one `HIDDEN`. Its members are neither checked nor counted.
+
+**Members** are the properties, then the events, then the methods, each in the order of `members`:
+
+- Left out and not counted: a member for which `model.access(member).public` is false; a `Method` with a `file` (it is checked through its own file); a `Method` whose attribute `Abstract` is true; an `EnumerationMember`.
+- A member whose reference `ignored` matches gives one `IGNORED`.
+- A member's reference is `target.reference.with_member(key, target.member_separator)`. Its MATLAB name is `naming.member_name` of the class's name and the key, or `None` when the class has none.
+- A `Property` has `property-description`, an `Event` `event-description`. A `Method` has `method-description`, `method-example` unless it is the constructor, then `inputs`, `outputs`, `name-value`.
+- All are at the member's `line`, in the class file.
+- The constructor is the method whose key is the stem of the class file. A method is static when its object type is `model.STATIC_METHOD`.
 
 Every object whose rules are applied is counted once as checked, whatever its findings and the severities.
+
+#### `check_sidecar`
 
 ```python
 def check_sidecar(
@@ -254,7 +330,12 @@ def check_sidecar(
 ) -> Outcome: ...
 ```
 
-A sidecar doc that is not selected gives one `NOT_SELECTED`; one whose reference `ignored` matches gives one `IGNORED`. Any other is counted as checked. `sidecar-documented` gives one finding, without a line, when `pages` is empty or when no page is the root, in a toctree or an orphan. `sidecar-links` gives one finding for each different `MissingTarget`, at its `path` and `line`, ordered by line (none first), links before images, then target. So a sidecar doc that no page renders gets only the first rule's finding.
+A sidecar doc that is not selected gives one `NOT_SELECTED`. One whose reference `ignored` matches gives one `IGNORED`. Any other is counted as checked.
+
+- `sidecar-documented` gives one finding, without a line, when `pages` is empty or when no page is the root, in a toctree or an orphan.
+- `sidecar-links` gives one finding for each different `MissingTarget`, at its `path` and `line`. They are ordered by line (none first), links before images, then target, then path.
+
+So a sidecar doc that no page renders gets only the first rule's finding.
 
 ### The report
 
@@ -270,6 +351,11 @@ class Report:
     warnings: int
     failed: bool
     unmatched: tuple[Unmatched, ...]
+    severities: tuple[tuple[str, str], ...]
+    checked: tuple[tuple[str, str, int], ...]  # key, plural, count
+    not_checked: tuple[tuple[str, str, int], ...]  # key, words, count
+    selection: Selection | None = None
+    selected: int = 0
 
     def text(self) -> str: ...
     def json(self) -> str: ...
@@ -285,13 +371,31 @@ def report(
 
 `object_types` are those of the file types, `FileTypes.object_types()`. `outcomes` are one for each file of the index, one for each sidecar doc and one `UNREADABLE_FOLDER` for each folder that could not be read, in any order.
 
-- `findings`: those of files first, ordered by the text of the reference of their file, then those of sidecar docs, ordered by the text of their reference. Texts compare by code point. The findings of one file or sidecar doc keep their order.
-- `failed`: the exit rule, a function of the report alone. It is true when a finding has the severity `error`, when an entry is unmatched and `ignore_unmatched` is false, or when something is counted as `UNREADABLE` (CHF-44, ready). The builder sets the exit status 1 exactly when it is true. On `big-update` a file that could not be read did not fail the check.
-- **Checked** has these columns, each with a key and a plural: `function`, `class`, `method`, `property`, `event`, `script`, from `model.FUNCTION`, `CLASS`, `METHOD`, `ATTRIBUTE`, `EVENT` and `SCRIPT` (key `name`, plural `plural`; the key of properties is `PROPERTY`); then each object type of `object_types` that is none of `model`'s own and whose object class has rules, in that order (`application`, `apps`); then `model.SIDECAR` (`sidecar`, `sidecars`). A column is there also with the count 0.
-- **Not checked** has `IGNORED`, `HIDDEN`, `UNREADABLE`, `NOT_PARSED`; then, for each object type of `object_types` with a `without_rules` outcome, its `name` as key and its `plural`, in the order of `object_types`; then `NOT_SELECTED`, only with a selection. In the text a reason is printed with a space for `_`.
-- `selected` is the number of outcomes with `file` true and without `NOT_SELECTED`; the total adds those with it.
+**Order of the findings.** Those of files come first, ordered by the text of the reference of their file, then those of sidecar docs, ordered by the text of their reference. Texts compare by code point. The findings of one file or sidecar doc keep their order.
 
-`text()`, the content of `REPORT_TXT`. `<path>` is absolute, with `/` on every system; on `big-update` it had the system's separator. Every count is printed with the plural word, also 1.
+**The exit rule.** `failed` is a function of the report alone. It is true when:
+
+- a finding has the severity `error`;
+- an entry is unmatched and `ignore_unmatched` is false;
+- or something is counted as `UNREADABLE` (CHF-44).
+
+The builder sets the exit status 1 exactly when it is true.
+
+**Checked** has these columns, each with a key and a plural:
+
+1. `function`, `class`, `method`, `property`, `event`, `script`, from `model.FUNCTION`, `CLASS`, `METHOD`, `ATTRIBUTE`, `EVENT` and `SCRIPT` (key `name`, plural `plural`; the key of properties is `PROPERTY`);
+2. each object type of `object_types` that is none of `model`'s own and whose object class has rules, in that order (`application`, `apps`);
+3. `model.SIDECAR` (`sidecar`, `sidecars`).
+
+A column is there also with the count 0.
+
+**Not checked** has `IGNORED`, `HIDDEN`, `UNREADABLE`, `NOT_PARSED`; then, for each object type of `object_types` with a `without_rules` outcome, its `name` as key and its `plural`, in the order of `object_types`; then `NOT_SELECTED`, only with a selection. In the text a reason is printed with a space for `_`.
+
+`selected` is the number of outcomes with `file` true and without `NOT_SELECTED`; the total of the `Selected:` line adds those with it.
+
+#### The text report
+
+`text()` is the content of `REPORT_TXT`:
 
 ```text
 <entry>: <error|ignored>: matches no indexed file or sidecar doc: <reason> [selection]
@@ -305,9 +409,17 @@ Findings: <n> errors, <n> warnings
   <rule> (<severity in effect>): <n> errors, <n> warnings
 ```
 
-One line for each unmatched entry, with `ignored` when `ignore_unmatched` is true; one for each finding, without `:<line>` when it has none; then an empty line when there was any line. The two selection lines are there only with a selection, the first only when it has no entry, and ` (ignored)` only when `ignore_unmatched` is true. The last line is repeated for every rule of `RULES`. The text ends with a line break.
+- One line for each unmatched entry, with `ignored` when `ignore_unmatched` is true.
+- One line for each finding, without `:<line>` when it has none.
+- Then an empty line when there was any line.
+- The two selection lines are there only with a selection, the first only when it has no entry, and ` (ignored)` only when `ignore_unmatched` is true.
+- The last line is repeated for every rule of `RULES`.
+- The text ends with a line break.
+- `<path>` is absolute, with `/` on every system. Every count is printed with the plural word, also 1.
 
-`json()`, the content of `REPORT_JSON`: `json.dumps` with `indent=2` and a line break at the end. It holds no path, so it is the same on every system. Keys are in this order.
+#### The JSON report
+
+`json()` is the content of `REPORT_JSON`: `json.dumps` with `indent=2` and a line break at the end. It holds no path, so it is the same on every system. Keys are in this order.
 
 | Key                                  | Value                                                                                                           | Its keys come from                                                                        |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -319,7 +431,7 @@ One line for each unmatched entry, with `ignored` when `ignore_unmatched` is tru
 | `summary.selection`                  | only with a selection: `entries`, `selected`, `unmatched` (a list of `{"entry", "reason"}`), `ignore_unmatched` | `Selection`                                                                               |
 | `findings`                           | a list of `{"reference", "name", "kind", "rule", "severity", "line", "message"}`                                | `Finding`: `kind` is `group`, `name` the MATLAB name or `null`, `line` a number or `null` |
 
-The JSON of a project is the one `big-update` writes: `property` stays the key of properties, although the object type is named `attribute`. Two things add to it: an `UNREADABLE_FOLDER` raises `unreadable`, and a file type whose object class has no rules adds a key to `not_checked`. No file type of 1.0 does.
+`property` is the key of properties, although the object type is named `attribute`. A file type whose object class has no rules adds a key to `not_checked`; no file type of 1.0 does.
 
 ## Invariants
 
@@ -339,12 +451,11 @@ The JSON of a project is the one `big-update` writes: `property` stays the key o
 
 Exceptions. Each is a fault of the caller, not of a project.
 
-| Condition                                                                                                        | Type         | Message                                              |
-| ---------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------- |
-| `settings` on a config with a message                                                                            | `ValueError` | the first message                                    |
-| `check_file` with `owner`, and no member of it has the file                                                      | `ValueError` | `<reference> is no method file of the class given.`  |
-| `report`: an outcome counts under a key that is no column, or names an object type that is not in `object_types` | `ValueError` | `'<key>' is no object type of this check.`           |
-| `report`: an object type without rules is named like a reason                                                    | `ValueError` | `The object type '<name>' has the name of a reason.` |
+| Condition                                                                                                                                                   | Type         | Message                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------- |
+| `settings` on a config with a message                                                                                                                       | `ValueError` | the first message                                    |
+| `report`: an outcome counts under a key that is no column, names an object type that is not in `object_types`, or counts `NOT_SELECTED` without a selection | `ValueError` | `'<key>' is no object type of this check.`           |
+| `report`: an object type without rules is named like a reason                                                                                               | `ValueError` | `The object type '<name>' has the name of a reason.` |
 
 Config messages, as data. The builder passes each through `config.bad_value`, which raises `ConfigError` in the API check and returns a `mat.config` warning in any other build.
 
@@ -356,7 +467,7 @@ Config messages, as data. The builder passes each through `config.bad_value`, wh
 |                                   | a value that is a `str`, or no list or tuple    | `matlab_api_check_section_labels[<repr of section>] must be a list of labels.`                                    |
 |                                   | a label that is no `str`, is blank or has a `:` | `matlab_api_check_section_labels[<repr of section>]: <repr> is not a label (text without ':').`                   |
 
-Findings, as `Finding`. Reported by the builder with the subtype `mat.api_check`, as an error or a warning by severity, at `path` and `line`. A finding without a line has the file as its location (CHF-22, ready); on `big-update` it had none.
+Findings, as `Finding`. The builder reports them with the subtype `mat.api_check`, as an error or a warning by severity, at `path` and `line`. A finding without a line has the file as its location (CHF-22).
 
 | Rule                                        | Message                                                                                                                   |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -371,7 +482,7 @@ Findings, as `Finding`. Reported by the builder with the subtype `mat.api_check`
 | `sidecar-links`, a link or download         | `links to a missing file: <target>`                                                                                       |
 | `sidecar-links`, an image                   | `shows a missing image: <target>`                                                                                         |
 
-`<section>` is the section's name, `<heading>` its heading in `Settings.headings`, `<what>` is `inputs`, `outputs` or `name-value arguments`, and `<names>` are the names without a comment, in declaration order, joined with `, `. The two rows for a section without a label are new with CHF-42; the other texts are `big-update`'s.
+`<section>` is the section's name, `<heading>` its heading in `Settings.headings`, `<what>` is `inputs`, `outputs` or `name-value arguments`, and `<names>` are the names without a comment, in declaration order, joined with `, `.
 
 ## Scenarios
 
@@ -388,4 +499,4 @@ Findings, as `Finding`. Reported by the builder with the subtype `mat.api_check`
 | CH-HELP-10     | No rule looks at the links and images of a help text: one `example` finding.                                                                                                                                                      | As pinned.                                                                                                                                                                                                                                                                      |
 | CH-INCR-07     | The findings are the same whether the pages were read in this build or not.                                                                                                                                                       | As pinned.                                                                                                                                                                                                                                                                      |
 
-No CH-FTYPE scenario runs the API check. An app in it is shown by CH-APICHECK-01 and CH-APICHECK-04; an object class without rules is shown by the made-up file type of the test suite, in a unit test of `before_parse` and `report`. The module arrives one PR before the builder, so until then unit tests cover all of it: a table of signatures for the three argument rules, the rows of `big-update`'s tests of the configured labels, a table of attributes for which members are checked, each row of the config messages, and `text()` and `json()` against the snapshots of the scenarios above, with the outcomes built by hand.
+No CH-FTYPE scenario runs the API check. An app in it is shown by CH-APICHECK-01 and CH-APICHECK-04; an object class without rules is shown by the made-up file type of the test suite, in a unit test of `before_parse` and `report`. Until the builder arrives, unit tests (`tests/test_api_check_rules.py`) cover all of the module: a table of signatures for the three argument rules, the rows of `big-update`'s tests of the configured labels, a table of attributes for which members are checked, each row of the config messages, and `text()` and `json()` of outcomes built by hand against literal values. The scenarios' snapshots arrive with the builder.
