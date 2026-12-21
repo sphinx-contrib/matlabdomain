@@ -538,7 +538,8 @@ def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") 
                 dry_run=dry_run,
             )
     except _TemplateFailed as error:
-        return fail(prog, _template_error(error, templatedir))
+        message = _template_error(error, templatedir)
+        return fail(prog, " ".join(message.splitlines()))
     except OSError as error:
         path = Path(error.filename) if error.filename else output_dir
         return fail(

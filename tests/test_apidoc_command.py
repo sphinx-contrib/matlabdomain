@@ -408,6 +408,12 @@ def test_the_filters_give_what_sphinx_gives(text, level):
             id="runtime-error",
         ),
         pytest.param(
+            {"root.rst.jinja": '{{ "abc".encode("no-codec\\nnext\\r\\nlast") }}'},
+            r"matlab_apidoc_templatedir '{t}': {t}/root.rst.jinja:1: "
+            r"LookupError: unknown encoding: no-codec next last\n",
+            id="message-over-lines",
+        ),
+        pytest.param(
             {"root.rst.jinja": b"\xff\xfe not utf-8"},
             r"matlab_apidoc_templatedir '{t}': "
             r"{t}/root.rst.jinja: UnicodeDecodeError: ",
