@@ -11,7 +11,7 @@ It promises that:
 - without `--force`, no file of the docs folder that exists is written over;
 - a saved answers file, read back with `--quiet` and the same `-o`, gives the same run again.
 
-The module owns the command line, the questions, the answers file, the order of a run, what a run prints and its exit code. It reads nothing itself but the answers file: the facts are `quickstart.detect`'s, the report text is `quickstart.report`'s, and every file and program is `quickstart.write`'s or `apidoc.command.generate`'s. It hides when the command stops before it writes and what a dry run leaves out.
+The module owns the command line, the questions, the answers file, the order of a run, what a run prints and its exit code. The one file it reads itself is the answers file, and the one it writes itself is the saved answers file: the facts are `quickstart.detect`'s, the report text is `quickstart.report`'s, and every other file and every program is `quickstart.write`'s or `apidoc.command.generate`'s. It hides when the command stops before it writes and what a dry run leaves out.
 
 ## Layer and imports
 
