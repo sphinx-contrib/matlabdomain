@@ -8,9 +8,11 @@ suite, which needs no change here.
 
 import json
 import os
+import sys
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
+from urllib.error import URLError
 
 import pytest
 from test_mlapp_file_type import app
@@ -149,6 +151,26 @@ def index_of(root: Path, files: Mapping[str, str | bytes], **settings) -> Projec
             "",
             id="whole-words-other-bytes-and-other-files",
         ),
+        pytest.param(
+            {
+                ".github/workflows/z.yml": "R2025a",
+                ".github/workflows/a.yaml": "R2025a",
+                "ReadMe.md": "R2025a",
+            },
+            (
+                NamedRelease(
+                    "R2025a",
+                    (
+                        (".github/workflows/a.yaml", 1),
+                        (".github/workflows/z.yml", 1),
+                        ("ReadMe.md", 1),
+                    ),
+                ),
+            ),
+            MatlabVersion(2025, "a"),
+            "",
+            id="files-sorted-and-a-readme-in-mixed-case",
+        ),
     ],
 )
 def test_the_releases_and_the_default_version(tmp_path, files, releases, version, note):
@@ -168,6 +190,24 @@ def test_a_release_file_that_cannot_be_read_is_skipped(tmp_path):
         assert facts(tmp_path).releases == (NamedRelease("R2024b", (("README", 1),)),)
     finally:
         (tmp_path / "Jenkinsfile").chmod(0o644)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no FIFO")
+def test_a_fifo_is_never_opened(tmp_path):
+    assert sys.platform != "win32"  # for pyright: os.mkfifo is POSIX's
+    names = (
+        "README",
+        "pyproject.toml",
+        ".gitmodules",
+        ".github/workflows/ci.yml",
+        "resources/project/a.xml",
+    )
+    for name in names:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        os.mkfifo(tmp_path / name)
+    found = facts(tmp_path)
+    assert (found.releases, found.pyproject, found.submodules) == ((), False, ())
+    assert found.project_path is None
 
 
 def test_a_root_that_cannot_be_listed_names_no_release(tmp_path):
@@ -190,6 +230,9 @@ def test_a_root_that_cannot_be_searched_raises_nothing(tmp_path):
 
 # --- uv, pyproject.toml and the submodules ----------------------------------
 
+# TOML that tomllib reads with a recursion a thousand calls deep.
+DEEP = "x = " + "[" * 1200 + "]" * 1200 + "\n"
+
 
 @pytest.mark.parametrize(
     ("files", "uv", "pyproject"),
@@ -209,6 +252,7 @@ def test_a_root_that_cannot_be_searched_raises_nothing(tmp_path):
         pytest.param({"pyproject.toml": b"x = '\xff'\n"}, "", False, id="not-utf8"),
         pytest.param({"pyproject.toml/x": ""}, "", False, id="a-folder"),
         pytest.param({"uv.lock/x": ""}, "", False, id="lock-folder"),
+        pytest.param({"pyproject.toml": DEEP}, "", False, id="nested-too-deep"),
     ],
 )
 def test_uv_and_pyproject(tmp_path, files, uv, pyproject):
@@ -230,6 +274,16 @@ def test_uv_and_pyproject(tmp_path, files, uv, pyproject):
         pytest.param('[submodule "a"]\n[submodule "a"]\n', (), id="twice"),
         pytest.param(
             b'[submodule "\xff"]\n\tpath = d\xc3\xa9p\n', ("d\xe9p",), id="other-bytes"
+        ),
+        pytest.param(
+            '[submodule "a"]\n\tpath = ext/a ; a comment\n\tpath2 = x # too\n',
+            ("ext/a",),
+            id="comments",
+        ),
+        pytest.param(
+            '[DEFAULT]\n\tpath = d\n[submodule "a"]\n\turl = x\n',
+            ("d",),
+            id="no-section-of-defaults",
         ),
     ],
 )
@@ -266,6 +320,7 @@ def test_the_submodules(tmp_path, text, submodules):
             id="not-texts",
         ),
         pytest.param('[folders]\npath = ["../x"]\n', None, id="only-outside"),
+        pytest.param(DEEP, None, id="nested-too-deep"),
     ],
 )
 def test_the_project_path_of_matlab_toml(tmp_path, text, path):
@@ -305,6 +360,21 @@ def test_the_project_path_of_a_prj_project(tmp_path, layout):
     assert path is not None
     assert (path.source, path.folders) == ("resources/project", {"src", "src/sub"})
     assert sorted(path.hooks) == ["src/down.m", "src/up.m"]
+
+
+def test_the_files_of_a_prj_project_are_read_in_sorted_order(tmp_path):
+    hook = '<Info Ref="src" Type="Relative"/><Info File="{}" Type="StartUp"/>'
+    write(
+        tmp_path / "resources" / "project",
+        {
+            "b/1.xml": hook.format("third.m"),
+            "a/b.xml": hook.format("second.m"),
+            "a/a.xml": hook.format("first.m"),
+        },
+    )
+    path = facts(tmp_path).project_path
+    assert path is not None
+    assert path.hooks == ("first.m", "second.m", "third.m")
 
 
 def test_the_tags_of_a_prj_project(tmp_path):
@@ -356,12 +426,16 @@ def test_a_matlab_toml_that_cannot_be_read_gives_no_project_path(tmp_path):
 class FakeDistribution:
     """A distribution with the files and the version given."""
 
-    def __init__(self, files: dict[str, str], version: object = "1.2.dev3+gabc"):
+    def __init__(
+        self, files: Mapping[str, str | bytes], version: object = "1.2.dev3+gabc"
+    ):
         self.files = files
         self.version = version
 
     def read_text(self, name: str) -> str | None:
-        return self.files.get(name)
+        """Return a file's text; bytes are decoded as importlib.metadata does."""
+        text = self.files.get(name)
+        return text.decode("utf-8") if isinstance(text, bytes) else text
 
 
 @pytest.mark.parametrize(
@@ -404,26 +478,54 @@ class FakeDistribution:
         pytest.param("{", "version", f"{DISTRIBUTION}>=1.2.dev3", id="malformed"),
         pytest.param([1], "version", f"{DISTRIBUTION}>=1.2.dev3", id="no-object"),
         pytest.param({"url": 1}, "version", f"{DISTRIBUTION}>=1.2.dev3", id="no-url"),
+        pytest.param(b"\xff", "version", f"{DISTRIBUTION}>=1.2.dev3", id="not-utf8"),
     ],
 )
 def test_how_the_package_is_installed(monkeypatch, direct_url, form, requirement):
-    files = {"INSTALLER": "uv"}
+    files: dict[str, str | bytes] = {"INSTALLER": "uv"}
     if direct_url is not None:
-        text = direct_url if isinstance(direct_url, str) else json.dumps(direct_url)
+        text = (
+            direct_url
+            if isinstance(direct_url, str | bytes)
+            else json.dumps(direct_url)
+        )
         files["direct_url.json"] = text
     found = [FakeDistribution(files)]
     monkeypatch.setattr(detect.metadata, "distributions", lambda **_: found)
     assert facts(Path("missing")).install == Install(form, requirement)
 
 
-def test_an_editable_install_gives_its_folder(monkeypatch):
-    folder = Path(__file__).parent
-    url = json.dumps({"url": folder.as_uri(), "dir_info": {"editable": True}})
-    found = [FakeDistribution({"direct_url.json": url})]
+@pytest.mark.parametrize(
+    ("url", "folder"),
+    [
+        pytest.param(Path(__file__).parent.as_uri(), Path(__file__).parent, id="here"),
+        pytest.param(
+            "file://localhost" + Path(__file__).parent.as_uri()[len("file://") :],
+            Path(__file__).parent,
+            id="localhost",
+        ),
+        pytest.param("file://server/share/x", Path("//server/share/x"), id="a-share"),
+    ],
+)
+def test_an_editable_install_gives_its_folder(monkeypatch, url, folder):
+    text = json.dumps({"url": url, "dir_info": {"editable": True}})
+    found = [FakeDistribution({"direct_url.json": text})]
     monkeypatch.setattr(detect.metadata, "distributions", lambda **_: found)
     install = facts(Path("missing")).install
     assert install.form == "editable"
     assert Path(install.requirement) == folder
+
+
+def test_an_editable_folder_that_is_no_local_path_is_a_url(monkeypatch):
+    def url2pathname(path):
+        raise URLError("not local")
+
+    url = "file:///x"
+    text = json.dumps({"url": url, "dir_info": {"editable": True}})
+    found = [FakeDistribution({"direct_url.json": text})]
+    monkeypatch.setattr(detect.metadata, "distributions", lambda **_: found)
+    monkeypatch.setattr(detect, "url2pathname", url2pathname)
+    assert facts(Path("missing")).install == Install("url", f"{DISTRIBUTION} @ {url}")
 
 
 @pytest.mark.parametrize(
@@ -559,14 +661,15 @@ def test_headings_are_counted_by_file_and_spelled_as_most_files_do(tmp_path):
         "b.m": function("b", "% Inputs:", "% Returns:"),
         "c.m": function("c", "% inputs:"),
         "d.m": function("d", "% inputs:", "% Zeta:"),
-        "e.m": function("e", "% Alpha:"),
+        "e.m": function("e", "% alpha:"),
     }
     found = survey(index_of(tmp_path, files))
-    # inputs three times, Inputs and INPUTS once; in four files.
+    # inputs three times, Inputs and INPUTS once; in four files. A tie of
+    # files is sorted by the folded label: alpha before Zeta.
     assert found.headings == (
         ("inputs", 4),
         ("Returns", 2),
-        ("Alpha", 1),
+        ("alpha", 1),
         ("Zeta", 1),
     )
 
@@ -602,8 +705,9 @@ def test_a_tie_of_spellings_takes_the_first_by_text(tmp_path):
                 "g.m": "% G.\n% See the licence.\n\nfunction g\n% G help.\n"
                 "% copyright 2026\nend\n",
                 "h.m": function("h", "% H help.", "% Copyrighted.", "% Licenses."),
+                "r.m": function("r", "% R help.", "% Some restrictions apply."),
             },
-            ("f.m:3", "g.m:2"),
+            ("f.m:3", "g.m:2", "r.m:3"),
             id="the-first-of-a-file-and-whole-words",
         ),
     ],
@@ -921,6 +1025,8 @@ def test_the_inventory_of_a_project(tmp_path):
     )
     assert found.not_callable == ("bad-name.m",)
     assert found.encoding == ("latin.m",)
+    with pytest.raises(TypeError):
+        found.counts["script"] = 0  # type: ignore[index] - read-only on purpose
 
 
 @NEEDS_DENY

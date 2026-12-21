@@ -15,9 +15,10 @@ import importlib.util
 import json
 import os
 import re
+import stat
 import tomllib
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path
@@ -155,28 +156,42 @@ _ENTITY = re.compile("|".join(_ENTITIES))
 _DRIVE = re.compile(r"[A-Za-z]:")
 
 
-def _read_text(path: Path) -> str | None:
-    """Return a file's text as UTF-8, other bytes replaced; `None` unread."""
+def _read_bytes(path: Path) -> bytes | None:
+    """Return the bytes of a regular file; `None` for anything else or unread.
+
+    A FIFO or a device is not opened: reading one could wait for ever.
+    """
     try:
-        return path.read_bytes().decode("utf-8", errors="replace")
+        if not stat.S_ISREG(path.stat().st_mode):
+            return None
+        return path.read_bytes()
     except OSError:
         return None
 
 
+def _read_text(path: Path) -> str | None:
+    """Return a file's text as UTF-8, other bytes replaced; `None` unread."""
+    data = _read_bytes(path)
+    return None if data is None else data.decode("utf-8", errors="replace")
+
+
 def _read_toml(path: Path) -> dict[str, Any] | None:
     """Return a TOML file; `None` when it is missing, unread or malformed."""
+    data = _read_bytes(path)
+    if data is None:
+        return None
     try:
-        with path.open("rb") as file:
-            return tomllib.load(file)
-    except (OSError, ValueError):
-        # tomllib's errors and a file that is not UTF-8 are ValueErrors.
+        return tomllib.loads(data.decode("utf-8"))
+    except (ValueError, RecursionError):
+        # tomllib's errors and a file that is not UTF-8 are ValueErrors; an
+        # array nested a thousand deep exhausts the stack.
         return None
 
 
 def _release_files(root: Path) -> Iterator[Path]:
     """Yield the files that may name a release; no two patterns meet."""
     for pattern in _RELEASE_FILES:
-        yield from sorted(root.glob(pattern))
+        yield from root.glob(pattern)
     try:
         names = sorted(os.listdir(root))
     except OSError:
@@ -194,14 +209,15 @@ def _releases(root: Path) -> tuple[NamedRelease, ...]:
         for year, half in _RELEASE.findall(text):
             release = f"R{year}{half.lower()}"
             found.setdefault(release, Counter())[path.relative_to(root).as_posix()] += 1
-    named = [
+    releases = [
         NamedRelease(release, tuple(sorted(files.items())))
         for release, files in found.items()
     ]
-    return tuple(sorted(named, key=lambda named: (-_total(named), named.release)))
+    return tuple(sorted(releases, key=lambda named: (-_total(named), named.release)))
 
 
 def _total(named: NamedRelease) -> int:
+    """Return how often the files name a release in all."""
     return sum(count for _, count in named.files)
 
 
@@ -234,7 +250,13 @@ def _submodules(root: Path) -> tuple[str, ...]:
     text = _read_text(root / ".gitmodules")
     if text is None:
         return ()
-    parser = configparser.ConfigParser(interpolation=None)
+    # As git reads it: ";" and "#" start a comment, and no section is a
+    # section of defaults for the others.
+    parser = configparser.ConfigParser(
+        interpolation=None,
+        inline_comment_prefixes=(";", "#"),
+        default_section="\0",
+    )
     try:
         parser.read_string(text)
     except configparser.Error:
@@ -269,6 +291,7 @@ def _texts(value: object) -> list[str]:
 
 
 def _table(data: Mapping[str, Any], key: str) -> Mapping[str, Any]:
+    """Return a table of a TOML table; an empty one for any other value."""
     value = data.get(key)
     return value if isinstance(value, dict) else {}
 
@@ -328,12 +351,13 @@ def _project_path(root: Path) -> ProjectPath | None:
         return None
     if found is None:
         return None
+    written_folders, written_hooks = found
     folders = frozenset(
-        folder for folder in map(_relative, found[0]) if folder is not None
+        folder for folder in map(_relative, written_folders) if folder is not None
     )
     if not folders:
         return None
-    hooks = tuple(hook for hook in map(_relative, found[1]) if hook)
+    hooks = tuple(hook for hook in map(_relative, written_hooks) if hook)
     return ProjectPath(source, folders, hooks)
 
 
@@ -347,10 +371,11 @@ def _distribution() -> metadata.Distribution | None:
 
 def _direct_url(dist: metadata.Distribution) -> dict[str, Any]:
     """Return the ``direct_url.json`` of a distribution (PEP 610), or ``{}``."""
-    text = dist.read_text("direct_url.json")
     try:
+        text = dist.read_text("direct_url.json")
         info = json.loads(text) if text is not None else {}
     except ValueError:
+        # Not JSON, or bytes that are not UTF-8.
         return {}
     return info if isinstance(info, dict) and isinstance(info.get("url"), str) else {}
 
@@ -369,7 +394,14 @@ def _install(dist: metadata.Distribution | None) -> Install:
         return Install("vcs", f"{DISTRIBUTION} @ {vcs['vcs']}+{url}@{vcs['commit_id']}")
     directory = info.get("dir_info")
     if isinstance(directory, dict) and directory.get("editable") is True:
-        return Install("editable", url2pathname(urlparse(url).path))
+        parts = urlparse(url)
+        # A host other than this one is a share: //host/share/folder.
+        share = "" if parts.netloc in ("", "localhost") else os.sep * 2 + parts.netloc
+        try:
+            return Install("editable", share + url2pathname(parts.path))
+        except OSError:
+            # urllib's URLError: a path it cannot make one of this system.
+            pass
     return Install("url", f"{DISTRIBUTION} @ {url}")
 
 
@@ -544,11 +576,8 @@ class Inventory:
 
 def _lines(record: FileRecord) -> list[str] | None:
     """Return the lines of a file that is text; `None` for any other."""
-    try:
-        data = record.path.read_bytes()
-    except OSError:
-        return None
-    if b"\0" in data:
+    data = _read_bytes(record.path)
+    if data is None or b"\0" in data:
         return None
     return _LINE_BREAK.split(data.decode("utf-8-sig", errors="replace"))
 
@@ -603,19 +632,19 @@ def survey(index: ProjectIndex) -> Survey:
         if lines is None:
             continue
         reference = str(record.reference)
-        found: int | None = None
+        legal_row: int | None = None
         for block in _help_blocks(lines):
             for _, line in block:
                 if match := _HEADING.fullmatch(line):
                     label = match[1]
                     spellings.setdefault(label.casefold(), Counter())[label] += 1
                     files.setdefault(label.casefold(), set()).add(reference)
-            if found is None:
-                found = next(
+            if legal_row is None:
+                legal_row = next(
                     (row for row, line in block[1:] if _LEGAL.search(line)), None
                 )
-        if found is not None:
-            legal.append(f"{reference}:{found + 1}")
+        if legal_row is not None:
+            legal.append(f"{reference}:{legal_row + 1}")
     headings = [
         (min(counts, key=lambda spelling: (-counts[spelling], spelling)), folded)
         for folded, counts in spellings.items()
@@ -767,8 +796,19 @@ def path_suggestions(index: ProjectIndex, path: ProjectPath | None) -> tuple[str
     return tuple(sorted(suggested))
 
 
-def _has_warning(warnings: Iterable[ProjectWarning], subtype: str) -> bool:
-    return any(warning.subtype == subtype for warning in warnings)
+def _warned(
+    records: Iterable[FileRecord],
+    subtype: str,
+    warnings: Callable[[FileRecord], tuple[ProjectWarning, ...]],
+) -> tuple[str, ...]:
+    """Return the sorted references of the records with a warning of a subtype."""
+    return tuple(
+        sorted(
+            str(record.reference)
+            for record in records
+            if any(warning.subtype == subtype for warning in warnings(record))
+        )
+    )
 
 
 def inventory(index: ProjectIndex) -> Inventory:
@@ -815,20 +855,8 @@ def inventory(index: ProjectIndex) -> Inventory:
             for name, files in sorted(named.items())
             if len(files) > 1
         ),
-        tuple(
-            sorted(
-                str(record.reference)
-                for record in records
-                if _has_warning(record.name_warnings, "not_callable")
-            )
-        ),
-        tuple(
-            sorted(
-                str(record.reference)
-                for record in records
-                if _has_warning(record.warnings, "encoding")
-            )
-        ),
+        _warned(records, "not_callable", lambda record: record.name_warnings),
+        _warned(records, "encoding", lambda record: record.warnings),
     )
 
 
