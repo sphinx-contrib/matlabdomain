@@ -34,3 +34,16 @@ The means are recomputed from the per-question grades above: open, old (1.5 + 0.
 - **Questions:** not approved in the first two rounds. The first approver found Q6 (c) repeating Q4 (c); the second found that Q4 (a) missed the CRLF case of `owned_files`, that the empty `.gitkeep` says nothing, and that a commented external name is not `json.dumps`. Approved in the third round.
 - **Words** (the skill's counter): 2668 → 3064. Mean words read: open 1199 → 1052. Every answer was found on the page.
 - **Departures:** no outline stop and no stop at the end, as `spec-rewrite.md` says. The page was not looked at rendered on GitHub. The self-review of the code changed rules of this spec after its old readers and before its new ones: git's stderr, `--untracked-files=normal`, a byte-order mark, the characters `shell` quotes, the make files' escapes and labels, a line break as a space.
+
+## Graded again after round 1 of the agent review
+
+The frozen key of open Q5 (a) gives the third command of `git_state` without `--untracked-files=normal`, which the code ran when the new page was read and which (b) needs: without it, `status.showUntrackedFiles=no` hides an untracked file. `questions.md` stays as it was frozen, so that `questions.sha256` still holds; the key point is corrected here. The six saved answers to Q5 were graded again with the whole command, in a blind grading of their own (Sonnet, one question).
+
+| Open Q5           | Old       | New       |
+| ----------------- | --------- | --------- |
+| Grade (of 3)      | 1.5 → 0.5 | 1.0 → 0.0 |
+| Key points stated | 44% → 11% | 22% → 0%  |
+
+No reader of either page names `--untracked-files=normal`, so none states (a) now; the old page did not have it, and the new page has it only in its table of commands. One reader of the old page still states (c). The other key points were sorted as in the first grading: (a) is the only change. Put in place of the first grades of Q5, the open means would be old 1.67 and new 1.50 of 6, key points 28% and 22%, figures that mix two gradings. Q5 still did not change by the rule of the skill (two readers of the old page score 0, as all of the new one do), and the verdict stays **no clear change** on the open questions.
+
+After this round `git_state` also runs `git config --type=bool core.ignorecase` before `git status`, and adds `--icase-pathspecs` when it prints `true`. Neither page that was measured had it, and it was not measured.
