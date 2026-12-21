@@ -307,7 +307,11 @@ def _section(section: str, given: object) -> tuple[tuple[str, ...], str | None]:
     for label in given:
         written.setdefault(" ".join(label.lower().split()), " ".join(label.split()))
     builtin = written.pop(BUILTIN_LABELS, None) is not None
-    custom = tuple(" ".join(map(re.escape, label.split())) for label in sorted(written))
+    # The pattern is of the label as written: the lower case of "İ" is two code
+    # points, which match no "İ".
+    custom = tuple(
+        " ".join(map(re.escape, label.split())) for _, label in sorted(written.items())
+    )
     if builtin:
         return _BUILTIN[section] + custom, _HEADINGS[section]
     first = next(iter(written.values()), None)
