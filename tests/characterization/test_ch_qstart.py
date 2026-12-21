@@ -252,7 +252,7 @@ def test_ch_qstart_06_no_permission(tmp_path, snapshot):
     locked = [root / "src" / "thing.m", root / "src" / "+pkg" / "viewer.mlapp"]
     for path in locked:
         os.chmod(path, 0)
-    if os.access(locked[0], os.R_OK):
+    if os.access(locked[0], os.R_OK):  # pragma: no cover - as root
         pytest.skip("POSIX only: running as root, chmod 000 does not lock")
     try:
         files = _quickstart(root, tmp_path, "-q", "-n", "-a", str(answers))

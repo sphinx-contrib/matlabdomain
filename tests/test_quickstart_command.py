@@ -433,12 +433,10 @@ def test_a_stop(root, capsys, files, argv, message):
 
 def test_a_docs_folder_that_cannot_be_listed(root, monkeypatch, capsys):
     (root / "docs").mkdir()
-    listdir = os.listdir
 
     def refuse(path):
-        if Path(path) == root / "docs":
-            raise PermissionError(13, "Permission denied")
-        return listdir(path)
+        assert Path(path) == root / "docs"
+        raise PermissionError(13, "Permission denied")
 
     monkeypatch.setattr(command.os, "listdir", refuse)
     assert run("-q") == EXIT_USAGE
