@@ -149,3 +149,12 @@ PR 17 (#400) had no finding in its user pass when PR 18 started; its contract pa
 - A command line or a shortcut that a report tells the reader to type is run as printed, or read against the file it runs (`make.bat` takes one target).
 - A line compared with a line of `.gitignore` keeps its leading space, which git reads as part of the pattern.
 - A frozen key that names a command or a counting unit is read against the code before it is frozen.
+
+## From PR 18 (#401), second round
+
+PR 19 (#402) had no finding when PR 20 started; these come from the second round of PR 18.
+
+- A reader of a git config file (`.gitmodules`) is tried with each form of a value that `git config --file <file> --get` reads back (quotes, `%`, `#` inside quotes, a backslash at the end of a line), and a test compares the two.
+- A path printed in a command line for the reader to type is tried in each shell the docs name with a folder that the shell expands (`%NAME%` in `cmd.exe`, `$NAME` in `sh`).
+- A helper shared by readers of two file formats (`.gitignore`, `.gitattributes`) follows each format's own rule, and a table runs each format with the same edge (a leading space).
+- A key point corrected after grading names the words of each graded answer that still earn it, or the score is marked as not graded again.

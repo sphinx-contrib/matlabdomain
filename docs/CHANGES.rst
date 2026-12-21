@@ -202,6 +202,10 @@ New commands:
   one question for each choice, writes the docs folder and the first API
   pages, adds the docs dependencies and the lines for git, and reports what it
   found. See :doc:`user-guide/quickstart`.
+* ``scmd skills`` lists the agent skills that ship with the package and
+  copies them into a project, for GitHub Copilot, Claude or Codex. The skill
+  ``setting-up-a-project`` tells an agent how to set up the docs of a project
+  with ``scmd quickstart``. See :doc:`user-guide/skills`.
 
 Fixed:
 

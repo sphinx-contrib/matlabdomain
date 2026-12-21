@@ -40,6 +40,8 @@ sphinxcontrib-matlabdomain -- Sphinx domain for auto-documenting MATLAB
    <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/apidoc.rst>`_,
    set up the docs of a project with `scmd quickstart
    <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/quickstart.rst>`_,
+   give a coding agent the steps to set them up with `scmd skills
+   <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/user-guide/skills.rst>`_,
    and see the breaking changes in `the release notes
    <https://github.com/sphinx-contrib/matlabdomain/blob/1.0-rc/docs/CHANGES.rst>`_.
    This file is rewritten for 1.0.0.
