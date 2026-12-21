@@ -158,3 +158,23 @@ PR 19 (#402) had no finding when PR 20 started; these come from the second round
 - A path printed in a command line for the reader to type is tried in each shell the docs name with a folder that the shell expands (`%NAME%` in `cmd.exe`, `$NAME` in `sh`).
 - A helper shared by readers of two file formats (`.gitignore`, `.gitattributes`) follows each format's own rule, and a table runs each format with the same edge (a leading space).
 - A key point corrected after grading names the words of each graded answer that still earn it, or the score is marked as not graded again.
+
+## From PR 19 (#402)
+
+PR 19's threads came after PR 20 started; PR 20 did not take them in.
+
+- A guide that a command writes for others names the requirement it needs (`>=` the running version), and a test installs that list in a fresh environment from the index: 0.x must not satisfy it.
+- An environment variable that a generated script reads as its own (`UV`) is tried set to what the tool itself sets it to, and to its path.
+- A path the user chooses and a command writes into a pattern file (`.gitignore`) escapes that file's glob characters; a table gives `[`, `*`, `?` and `!`.
+- Advice to undo a command (`git restore`) is tried on a file the command created, not only on one it changed.
+- A guard that checks the files a tool will edit asks the tool where it looks: uv searches upward for `pyproject.toml`; a test has the file only in a folder above.
+- A frozen key point that says a run can be repeated names each option the saved answers do not hold (`-o`).
+
+## From PR 20 (#403)
+
+- A reader of a log that groups records by type has a table row with a record over several lines.
+- A recipe of a skill or a guide is run in each setup it says it supports (a plain project and a uv project), up to its last step.
+- A command that a walkthrough gives after a `cd` is run from that folder; a line of shell syntax (`set`) names its shell, and each shell the docs name gets its own line.
+- An error that a library raises (`shutil.Error`) is printed as the command's own errors are: one line, `/` in paths, tested with a real failure, not a stub.
+- A promise of one error line holds for every way argparse can fail, also an unknown argument with a line break.
+- A key point about what a wheel ships is tried by building the wheel with names that a glob may skip (a leading dot).

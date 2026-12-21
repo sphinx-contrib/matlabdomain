@@ -42,3 +42,7 @@ Status: ready-for-agent
 **Notes:**
 
 - The 577 lines are the skill's scripts and text on `big-update`. This PR has no module of the package.
+
+## Comments
+
+- 2026-12-21: work is on the branch `1.0-pr-21-migrating-from-0x-skill`, stacked on `1.0-pr-20-skills-command` (PR 20, #403, whose agent review has no open thread). [lessons.md](../loop/lessons.md) gets the lessons of PR 19 (#402), whose threads came after PR 20 started, and of PR 20 (#403).
