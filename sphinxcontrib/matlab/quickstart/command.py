@@ -14,7 +14,7 @@ import sys
 import time
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePath
 from typing import Any, cast
 
@@ -35,6 +35,7 @@ from sphinxcontrib.matlab.command import (
 from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
 from sphinxcontrib.matlab.index import ProjectIndex
 from sphinxcontrib.matlab.index import build as build_index
+from sphinxcontrib.matlab.package_version import version
 from sphinxcontrib.matlab.quickstart import detect, report, write
 from sphinxcontrib.matlab.walk import (
     DEFAULT_EXCLUDE,
@@ -71,6 +72,12 @@ _CHOICES: Mapping[str, tuple[str, ...]] = {
 _SECTIONS_SHAPE = "a list of headings and [heading, style] pairs"
 _MARKDOWN = ".md"
 _DISTRIBUTION = detect.DISTRIBUTION
+_NOT_PRINTED = (
+    "Not printed: the command that installs matlabdomain from {folder}, since a "
+    'shell may change its $, %, `, " or !. Install it from that folder yourself.'
+)
+_GIT_SPECIAL = frozenset("\\*?[]!#")
+"""The characters that a line of ``.gitignore`` reads as more than themselves."""
 
 
 class _Stop(Exception):
@@ -380,7 +387,7 @@ def _stop_for_changes(args: argparse.Namespace, git: write.GitState) -> None:
     has = "has" if len(git.dirty) == 1 else "have"
     message = (
         f"{', '.join(git.dirty)} {has} uncommitted changes: commit or stash them "
-        "first, so that git restore undoes exactly the edits of scmd quickstart."
+        "first, so that git status shows exactly the edits of scmd quickstart."
     )
     if not args.dry_run:
         raise _Stop(message)
@@ -471,10 +478,16 @@ def _ask_sections(run: _Run, headings: detect.Headings) -> None:
 
 
 def _guide_install(install: detect.Install) -> detect.Install:
-    """Return the install a contributor's guide names: no folder of this machine."""
+    """Return the install a contributor's guide names: no folder of this machine.
+
+    In place of a folder it names the running version as the lowest, so that
+    pip takes no older release, which cannot build the pages written here.
+    """
     local = install.requirement.startswith(f"{_DISTRIBUTION} @ file:")
     if install.form == "editable" or local:
-        return detect.Install("version", _DISTRIBUTION)
+        # A requirement cannot name a local version (+g<sha>).
+        lowest = version().split("+")[0]
+        return detect.Install("version", f"{_DISTRIBUTION}>={lowest}")
     return install
 
 
@@ -521,7 +534,15 @@ def _dependencies(run: _Run) -> bool:
     )
     commands = write.uv_commands(needed, facts.install)
     shown = [write.shell(command) for command in commands]
-    if facts.uv:
+    hidden = ""
+    if not write.printable(facts.install):
+        # The last command installs the package from a folder that a shell may
+        # change: it runs without a shell, and is not printed.
+        hidden = _posix(facts.install.requirement)
+        shown[-1] = f"the command that installs matlabdomain from {hidden}"
+    printed = shown[:-1] if hidden else shown
+    # Without ROOT/pyproject.toml, uv add would edit a project above ROOT.
+    if facts.uv and facts.pyproject:
         if run.args.dry_run:
             header = "Would run:"
         elif not run.git.work_tree:
@@ -535,24 +556,33 @@ def _dependencies(run: _Run) -> bool:
                 if ran.status:
                     raise _Stop(f"{line} failed:\n{ran.output}", EXIT_PROBLEMS)
             return True
-        lines: Sequence[str] = shown
+        lines: Sequence[str] = printed
     else:
         header = "Install the docs dependencies:"
         if answers.text("make") == "uv":
-            lines = shown if facts.pyproject else ["uv init --bare", *shown]
+            lines = printed if facts.pyproject else ["uv init --bare", *printed]
         else:
+            # pip_lines leaves out the install from a folder it cannot print.
             lines = write.install_lines(needed, facts.install, facts.pyproject)
+    if hidden:
+        lines = [*lines, _NOT_PRINTED.format(folder=hidden)]
     _say(header)
     for line in lines:
         _say(f"  {line}")
     return False
 
 
+def _git_pattern(path: str) -> str:
+    """Return a path as a pattern of ``.gitignore`` that matches it alone."""
+    return "".join(f"\\{char}" if char in _GIT_SPECIAL else char for char in path)
+
+
 def _git_lines(run: _Run) -> None:
     """Add the lines of ``.gitignore`` and ``.gitattributes``, or print them."""
-    ignored = [f"{run.docs_rel}/_build/"]
+    docs = _git_pattern(run.docs_rel)
+    ignored = [f"{docs}/_build/"]
     if run.answers.text("api_pages") == "generate":
-        ignored.append(f"{run.docs_rel}/{write.API_DIR}/")
+        ignored.append(f"{docs}/{write.API_DIR}/")
     wanted = {".gitignore": ignored, ".gitattributes": [write.GITATTRIBUTES_LINE]}
     for name, lines in wanted.items():
         file = Path(run.root, name)
@@ -693,6 +723,9 @@ def _start(args: argparse.Namespace, file_types: FileTypes) -> None:
     except FileTypeError as error:
         raise _Stop(str(error)) from error
     facts = detect.facts(Path(root))
+    if git.submodules is not None:
+        # As conf.py reads .gitmodules at each build: through git.
+        facts = replace(facts, submodules=git.submodules)
     answers = _Answers(given, args.quiet)
     run = _Run(args, file_types, table, root, docs, git, facts, answers)
     with count_warnings() as warnings:

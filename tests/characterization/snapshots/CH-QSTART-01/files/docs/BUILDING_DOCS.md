@@ -13,7 +13,7 @@ Install the documentation dependencies into a Python environment (3.11 or
 newer) and activate it before running `make`:
 
 ```console
-pip install "sphinx>=8.0" sphinxcontrib-matlabdomain "myst-parser>=4,<6" furo sphinx-autobuild
+pip install "sphinx>=8.0" "sphinxcontrib-matlabdomain>=<version>" "myst-parser>=4,<6" furo sphinx-autobuild
 ```
 
 The git submodules do not need to be checked out: the documentation skips

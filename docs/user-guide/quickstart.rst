@@ -33,20 +33,25 @@ project:
 * ``API/``, the pages that :doc:`scmd apidoc <apidoc>` writes.
 
 Outside the docs folder it adds ``<docs>/_build/`` (and ``<docs>/API/`` when
-the API pages are generated before each build) to ``.gitignore``, and
+the API pages are generated before each build) to ``.gitignore``, with a ``\``
+before each character of ``<docs>`` that git reads as a pattern, such as
+``[``, and
 ``*.bat text eol=crlf`` to ``.gitattributes``. Outside a git work tree it only
 prints these lines.
 
-In a project that uses uv (it has a ``uv.lock`` or a ``[tool.uv]`` table) and
-is a git work tree, it runs ``uv add --frozen --group docs`` to put the docs
-dependencies into ``pyproject.toml``. It does not lock or install them.
-Elsewhere it prints what to run.
+In a project that uses uv (it has a ``uv.lock`` or a ``[tool.uv]`` table), has
+a ``pyproject.toml`` in its root and is a git work tree, it runs ``uv add
+--frozen --group docs`` to put the docs dependencies into that
+``pyproject.toml``. It does not lock or install them. Elsewhere it prints what
+to run.
 
 It never touches the project's MATLAB code, ``uv.lock`` or CI files, and never
 commits. It stops before writing anything when ``pyproject.toml``,
 ``.gitignore`` or ``.gitattributes`` have uncommitted changes, so that ``git
-restore`` undoes exactly its edits to them, and when the docs folder already
-has a ``conf.py``. A docs folder that has files but no ``conf.py`` is not used:
+status`` shows exactly its edits, and when the docs folder already has a
+``conf.py``. To undo a run, ``git restore`` the files that git tracks and it
+changed, and delete those it created, such as the docs folder or a new
+``.gitattributes``: ``git restore`` leaves a file that git does not track. A docs folder that has files but no ``conf.py`` is not used:
 the command asks for another one.
 
 The questions

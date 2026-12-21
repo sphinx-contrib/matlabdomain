@@ -15,7 +15,7 @@ import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 from types import MappingProxyType
 
 from sphinx.util.template import ReSTRenderer
@@ -281,8 +281,8 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     path : Path
         The file; one that does not exist holds no line.
     lines : Sequence of str
-        The lines to look for; spaces at the end of a line of the file do not
-        count.
+        The lines to look for. White space at the ends of a line of the file
+        does not count; in ``.gitignore`` only spaces at its end.
 
     Returns
     -------
@@ -299,10 +299,20 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     except FileNotFoundError:
         data = b""
     text = data.decode("utf-8-sig", errors="surrogateescape")
-    # Git drops spaces at the end of a line, but a space before a pattern of
-    # .gitignore is part of it.
-    have = {line.rstrip(" ") for line in text.splitlines()}
-    return tuple(line for line in lines if line not in have)
+    # As git reads it: lines end at LF, a CR before it dropped. In .gitignore
+    # spaces at the end do not count, and a space before a pattern is part of
+    # it; in .gitattributes, spaces, tabs and CRs part the words of a line.
+    found = [line.removesuffix("\r") for line in text.split("\n")]
+    if path.name == ".gitignore":
+        have = {line.rstrip(" ") for line in found}
+        return tuple(line for line in lines if line not in have)
+    have = {_words(line) for line in found}
+    return tuple(line for line in lines if _words(line) not in have)
+
+
+def _words(line: str) -> tuple[str, ...]:
+    """Return the words of a line of .gitattributes, as git parts them."""
+    return tuple(filter(None, line.replace("\t", " ").replace("\r", " ").split(" ")))
 
 
 def append_lines(path: Path, lines: Sequence[str]) -> None:
@@ -363,7 +373,11 @@ THEME_OPTIONS: Mapping[str, Mapping[str, object]] = MappingProxyType(
 """The ``html_theme_options`` that ``conf.py`` sets for a theme."""
 
 _EDITABLE = "editable"
-_SPECIAL = frozenset(" <>;@&|()^%$'")
+# What a part may hold and be typed without quotes in a POSIX shell and in
+# cmd.exe; letters and digits too.
+_PLAIN = frozenset("_-./:=+")
+SHELL_CHANGES = frozenset('$%`"!\\\n\r')
+"""What a POSIX shell or ``cmd.exe`` may change inside double quotes."""
 
 
 def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...]:
@@ -411,7 +425,34 @@ def shell(command: Sequence[str]) -> str:
         shell from replacing ``$NAME``, nor ``cmd.exe`` ``%NAME%``, and no
         quoting keeps both.
     """
-    return " ".join(f'"{part}"' if _SPECIAL & set(part) else part for part in command)
+    return " ".join(part if _plain(part) else f'"{part}"' for part in command)
+
+
+def _plain(part: str) -> bool:
+    """Return whether a part needs no quotes: letters, digits and `_PLAIN`."""
+    return bool(part) and all(char.isalnum() or char in _PLAIN for char in part)
+
+
+def printable(install: Install) -> bool:
+    """Return whether the commands that install the package can be printed.
+
+    Parameters
+    ----------
+    install : Install
+        How the running package is installed.
+
+    Returns
+    -------
+    bool
+        False for an editable install from a folder that holds one of
+        `SHELL_CHANGES`, which no quoting keeps from both shells.
+    """
+    return install.form != _EDITABLE or not SHELL_CHANGES & set(_folder(install))
+
+
+def _folder(install: Install) -> str:
+    """Return the folder of an editable install with ``/``."""
+    return PurePath(install.requirement).as_posix()
 
 
 def pip_lines(requirements: Sequence[str], install: Install) -> tuple[str, ...]:
@@ -427,11 +468,12 @@ def pip_lines(requirements: Sequence[str], install: Install) -> tuple[str, ...]:
     Returns
     -------
     tuple of str
-        One line, and a second, ``pip install -e``, for an editable install.
+        One line, and a second, ``pip install -e`` and the folder with ``/``,
+        for an editable install that is `printable`.
     """
     lines = [shell(["pip", "install", *requirements])]
-    if install.form == _EDITABLE:
-        lines.append(shell(["pip", "install", "-e", install.requirement]))
+    if install.form == _EDITABLE and printable(install):
+        lines.append(shell(["pip", "install", "-e", _folder(install)]))
     return tuple(lines)
 
 
@@ -484,12 +526,13 @@ def uv_commands(
     Returns
     -------
     tuple of tuple of str
-        One command, and a second, ``--editable``, for an editable install.
+        One command, and a second, ``--editable`` and the folder with ``/``,
+        for an editable install, also one that is not `printable`.
     """
     base = ("uv", "add", "--frozen", "--group", "docs")
     commands = [(*base, *requirements)]
     if install.form == _EDITABLE:
-        commands.append((*base, "--editable", install.requirement))
+        commands.append((*base, "--editable", _folder(install)))
     return tuple(commands)
 
 
@@ -510,11 +553,16 @@ class GitState:
         The files of `OUTSIDE_FILES` with uncommitted changes, untracked ones
         included, as git prints them: from the top of the work tree, with
         ``/``; sorted.
+    submodules : tuple of str or None
+        The ``path`` of each submodule of ``.gitmodules``, in file order, as
+        git reads them; ``()`` without the file or when git refuses it;
+        `None` when git was not run.
     """
 
     work_tree: bool = False
     author: str = ""
     dirty: tuple[str, ...] = ()
+    submodules: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -536,6 +584,9 @@ class Ran:
 
 _NOT_STARTED = 127
 # Untracked files are listed whatever status.showUntrackedFiles says.
+# All of .gitmodules, as git reads it: a value that goes on to the next line
+# too. --get-regexp would miss a name with a byte that is not UTF-8.
+_GIT_SUBMODULES = ("git", "config", "--file", ".gitmodules", "-z", "--list")
 _GIT_STATUS = (
     "--no-optional-locks",
     "status",
@@ -581,6 +632,22 @@ def _changed(output: str) -> tuple[str, ...]:
     return tuple(sorted(paths))
 
 
+def _submodule_paths(listed: str) -> tuple[str, ...]:
+    """Return the ``submodule.<name>.path`` values of ``git config -z --list``.
+
+    Each entry is a key, a line break and the value, ended by a NUL.
+    """
+    paths: dict[str, str] = {}
+    for entry in filter(None, listed.split("\0")):
+        key, _, value = entry.partition("\n")
+        section, _, rest = key.partition(".")
+        _, dot, last = rest.rpartition(".")
+        if section == "submodule" and dot and last == "path":
+            paths[key] = value  # as in git, the last value of a key counts
+    # A path without a value is no folder.
+    return tuple(path for path in paths.values() if path)
+
+
 def git_state(root: Path) -> GitState:
     """Return the state of the git repository that ``root`` is in.
 
@@ -602,9 +669,11 @@ def git_state(root: Path) -> GitState:
     if status == _NOT_STARTED:
         return GitState()
     author = name.strip() if status == 0 else ""
+    status, listed, _ = _run(_GIT_SUBMODULES, root)
+    submodules = _submodule_paths(listed) if status == 0 else ()
     status, inside, _ = _run(["git", "rev-parse", "--is-inside-work-tree"], root)
     if status != 0 or inside.strip() != "true":
-        return GitState(author=author)
+        return GitState(author=author, submodules=submodules)
     # Git matches a path in its letter case, also where core.ignorecase says
     # that the file system folds case and PYPROJECT.toml is pyproject.toml.
     status, fold, _ = _run(["git", "config", "--type=bool", "core.ignorecase"], root)
@@ -612,7 +681,7 @@ def git_state(root: Path) -> GitState:
     command = ["git", *icase, *_GIT_STATUS, "--", *OUTSIDE_FILES]
     status, changed, _ = _run(command, root)
     dirty = _changed(changed) if status == 0 else ()
-    return GitState(work_tree=True, author=author, dirty=dirty)
+    return GitState(work_tree=True, author=author, dirty=dirty, submodules=submodules)
 
 
 def uv_found() -> bool:

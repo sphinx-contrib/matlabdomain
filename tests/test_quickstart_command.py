@@ -469,7 +469,7 @@ def test_uncommitted_changes(root, capsys, dry_run):
     out, err = capsys.readouterr()
     message = (
         ".gitignore, pyproject.toml have uncommitted changes: commit or stash them "
-        "first"
+        "first, so that git status shows exactly the edits of scmd quickstart."
     )
     if dry_run:
         assert code == EXIT_OK
@@ -483,21 +483,55 @@ def test_uncommitted_changes(root, capsys, dry_run):
 # --- Git and the dependencies ---------------------------------------------------
 
 
+def ignored(root, *paths):
+    """Return the paths that git ignores in ``root``, as written."""
+    found = subprocess.run(
+        ["git", "check-ignore", "-z", "--stdin"],
+        cwd=root,
+        input="\0".join(paths).encode("utf-8"),
+        capture_output=True,
+        check=False,
+    )
+    return set(found.stdout.decode("utf-8").split("\0")) - {""}
+
+
 @pytest.mark.parametrize(
-    ("dry_run", "verb"), [(False, "Adding to"), (True, "Would add to")]
+    ("dry_run", "docs", "line"),
+    [
+        (False, "docs", "docs"),
+        (True, "docs", "docs"),
+        # git reads these as a pattern; unescaped, [docs] would ignore d/,
+        # and a line that starts with # would be a comment.
+        (False, "#[docs] !", "\\#\\[docs\\] \\!"),
+        pytest.param(
+            False,
+            "a*?\\",
+            "a\\*\\?\\\\",
+            marks=pytest.mark.skipif(
+                sys.platform == "win32", reason="no * ? or \\ in a Windows name"
+            ),
+        ),
+    ],
 )
-def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, verb):
-    repository(root, {".gitignore": "docs/_build/\n"})
+def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs, line):
+    repository(root, {".gitignore": f"{line}/_build/\n"})
     replies(monkeypatch, *[""] * 9, "generate")
-    assert run(*(["-n"] if dry_run else [])) == EXIT_OK
+    assert run("-o", docs, *(["-n"] if dry_run else [])) == EXIT_OK
     out = capsys.readouterr().out
-    assert f"{verb} .gitignore: docs/API/\n" in out
+    verb = "Would add to" if dry_run else "Adding to"
+    assert f"{verb} .gitignore: {line}/API/\n" in out
     assert f"{verb} .gitattributes: *.bat text eol=crlf\n" in out
-    assert ".gitignore: docs/_build/" not in out
+    assert f".gitignore: {line}/_build/" not in out
     assert (root / ".gitattributes").exists() is not dry_run
+    pages, built = f"{docs}/API/index.rst", f"{docs}/_build/html/index.html"
+    expected = set() if dry_run else {pages}
+    assert ignored(root, pages, built, "d/API/x.rst", "a/API/x.rst") == {
+        *expected,
+        built,
+    }
     # A second run finds the lines and adds none.
     replies(monkeypatch, *[""] * 9, "generate")
-    assert run("-f", "-n") == EXIT_OK
+    assert run("-o", docs, "-f", "-n") == EXIT_OK
     assert ("add to .git" in capsys.readouterr().out.lower()) is dry_run
 
 
@@ -512,15 +546,19 @@ def made_up_uv(tmp_path, monkeypatch, status=0):
 @pytest.mark.parametrize(
     ("case", "header"),
     [
-        ("dry-run", "Would run:"),
-        ("no-git", "Not in a git repository; run:"),
-        ("no-uv", "uv was not found; run:"),
+        ("dry-run", "Would run:\n"),
+        ("no-git", "Not in a git repository; run:\n"),
+        ("no-uv", "uv was not found; run:\n"),
+        # uv would look for a pyproject.toml above ROOT and edit that one.
+        ("no-pyproject", "Install the docs dependencies:\n  uv init --bare\n"),
     ],
 )
 def test_a_uv_project_that_runs_no_uv(
     root, tmp_path, monkeypatch, capsys, case, header
 ):
     put(root, {"uv.lock": ""})
+    if case != "no-pyproject":
+        put(root, {"pyproject.toml": "[project]\n"})
     if case != "no-git":
         repository(root)
     log = made_up_uv(tmp_path, monkeypatch)
@@ -528,13 +566,13 @@ def test_a_uv_project_that_runs_no_uv(
         monkeypatch.setattr(command.write, "uv_found", lambda: False)
     assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
     out = capsys.readouterr().out
-    assert f"{header}\n  uv add --frozen --group docs " in out
+    assert f"{header}  uv add --frozen --group docs " in out
     assert not log.exists()
 
 
 @pytest.mark.parametrize("status", [0, 1])
 def test_uv_add(root, tmp_path, monkeypatch, capsys, status):
-    repository(root, {"uv.lock": ""})
+    repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
     log = made_up_uv(tmp_path, monkeypatch, status)
     installed(monkeypatch, "editable", "/src/matlabdomain")
     # On Windows the made-up uv is a .bat, and cmd.exe reads the < and > of
@@ -585,18 +623,75 @@ def test_the_dependencies_of_a_project_without_uv(root, capsys, files, answers, 
         assert found.startswith(start)
 
 
+@pytest.mark.parametrize("case", ["run", "dry-run", "plain"])
+def test_an_install_from_a_folder_a_shell_would_change(
+    root, tmp_path, monkeypatch, capsys, case
+):
+    """The command that installs it runs, but is never printed."""
+    if case != "plain":
+        repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
+    log = made_up_uv(tmp_path, monkeypatch)
+    installed(monkeypatch, "editable", "/src/$x")
+    # As in test_uv_add: no < or > for the made-up uv of Windows.
+    monkeypatch.setattr(command.write, "requirements", lambda *_: ("furo",))
+    assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
+    out = capsys.readouterr().out
+    not_printed = (
+        "  Not printed: the command that installs matlabdomain from /src/$x, since "
+        'a shell may change its $, %, `, " or !. Install it from that folder '
+        "yourself.\n"
+    )
+    added = ["add", "--frozen", "--group", "docs"]
+    if case == "run":
+        assert "Running the command that installs matlabdomain from /src/$x\n" in out
+        assert recorded(log)[1][0] == [*added, "--editable", "/src/$x"]
+        assert "Not printed" not in out
+    else:
+        first = "  uv add --frozen --group docs furo\n" if case == "dry-run" else ""
+        assert first or "  pip install furo\n" in out
+        assert f"{first}{not_printed}" in out
+        assert not log.exists()
+    assert "--editable" not in out
+    assert "pip install -e" not in out
+
+
+@pytest.mark.parametrize("submodules", [None, ("lib",)])
+def test_git_reads_the_submodules(root, monkeypatch, submodules):
+    """What git reads in .gitmodules replaces what detect reads without it."""
+    put(root, {"lib/g.m": FUNCTION.replace("f(x)", "g(x)")})
+    state = command.write.GitState(submodules=submodules)
+    monkeypatch.setattr(command.write, "git_state", lambda _root: state)
+    assert run("-q") == EXIT_OK
+    pages = (root / "docs" / "API").rglob("*.rst")
+    text = "".join(page.read_text(encoding="utf-8") for page in pages)
+    assert ("g.m" in text) is (submodules is None)
+
+
+RUNNING = "sphinxcontrib-matlabdomain>=1.1.0.dev4"
+
+
 @pytest.mark.parametrize(
     ("form", "requirement", "guide"),
     [
-        ("url", "sphinxcontrib-matlabdomain @ file:///x.whl", False),
-        ("url", "sphinxcontrib-matlabdomain @ https://host/x.whl", True),
+        # A folder of this machine: the running version is the lowest, so pip
+        # takes no older release, which could not build the pages.
+        ("url", "sphinxcontrib-matlabdomain @ file:///x.whl", RUNNING),
+        ("editable", "/src/matlabdomain", RUNNING),
+        (
+            "url",
+            "sphinxcontrib-matlabdomain @ https://host/x.whl",
+            "sphinxcontrib-matlabdomain @ https://host/x.whl",
+        ),
     ],
 )
 def test_the_install_a_guide_names(root, monkeypatch, form, requirement, guide):
     installed(monkeypatch, form, requirement)
+    monkeypatch.setattr(command, "version", lambda: "1.1.0.dev4+g1a2b3c4")
     assert run("-q") == EXIT_OK
     text = (root / "docs" / "BUILDING_DOCS.md").read_text(encoding="utf-8")
-    assert (requirement in text) is guide
+    assert f'pip install "sphinx>=8.0" "{guide}" ' in text
+    assert "/src/matlabdomain" not in text
+    assert "file:" not in text
 
 
 # --- Endings --------------------------------------------------------------------

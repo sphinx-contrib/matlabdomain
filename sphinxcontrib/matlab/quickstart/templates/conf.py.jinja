@@ -5,6 +5,8 @@
 
 import configparser
 import os
+import shutil
+import subprocess
 {% endif %}
 
 # -- Project information -----------------------------------------------------
@@ -41,48 +43,39 @@ highlight_language = "matlab"
 {% if submodules %}
 
 
-def _git_value(raw):
-    """A value of a git config file as git reads it: quotes, escapes, comments."""
-    escapes = {'"': '"', "\\": "\\", "n": "\n", "t": "\t", "b": "\b"}
-    text, space, quoted = [], "", False
-    chars = iter(raw.partition("\n")[0])
-    for char in chars:
-        if not quoted and char in " \t\v\f\r":
-            space += char if any(text) else ""
-            continue
-        if not quoted and char in ";#":
-            break
-        text.append(space)
-        space = ""
-        if char == "\\":
-            text.append(escapes[next(chars, "")])
-        elif char == '"':
-            quoted = not quoted
-        else:
-            text.append(char)
-    if quoted:
-        raise ValueError("a quote does not close")
-    return "".join(text)
-
-
 def _submodule_paths(gitmodules):
     """Paths of the git submodules in a .gitmodules file, as git reads them."""
-    try:
-        with open(gitmodules, encoding="utf-8", errors="replace") as file:
-            text = file.read()
-    except OSError:
-        return []
-    # A % is a %, and [DEFAULT] is a section like any other.
+    git = shutil.which("git")
+    if git is not None:
+        try:
+            done = subprocess.run(
+                [git, "config", "--file", gitmodules, "-z", "--list"],
+                capture_output=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+        except OSError:
+            pass  # git cannot be started: read the file below
+        else:
+            # A key, a line break and the value, each ended by a NUL. Git
+            # exits with 128 without the file, and for a file it refuses
+            # after what it read before.
+            if done.returncode != 0:
+                return []
+            paths = {}
+            for entry in filter(None, done.stdout.split("\0")):
+                key, _, value = entry.partition("\n")
+                section, _, rest = key.partition(".")
+                if section == "submodule" and rest.rpartition(".")[1:] == (".", "path"):
+                    paths[key] = value  # as in git, the last value of a key counts
+            return [path for path in paths.values() if path]
+    # Without git: the path values, git's quotes and escapes left as they are.
     parser = configparser.ConfigParser(interpolation=None, default_section="\0")
     try:
-        parser.read_string(text)
-        return [
-            _git_value(parser[s]["path"])
-            for s in parser.sections()
-            if "path" in parser[s]
-        ]
-    except (configparser.Error, KeyError, ValueError):
-        # A file that git refuses: a section twice, an escape it does not know.
+        parser.read(gitmodules, encoding="utf-8")
+        return [parser[s]["path"] for s in parser.sections() if parser[s].get("path")]
+    except (configparser.Error, UnicodeDecodeError):
         return []
 
 

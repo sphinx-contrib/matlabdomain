@@ -34,6 +34,16 @@ The means are recomputed from the per-question grades above: open, old (1.5 + 1.
 - **Words** (the skill's counter): 1809 → 2142. Mean words read: open 826 → 1043. Every answer was found on the page.
 - **Departures:** no outline stop and no stop at the end, as `spec-rewrite.md` says. The page was not looked at rendered on GitHub. The self-review of the code changed one sentence of this spec before its new readers: `WIDTH` counts characters, not columns.
 
-## Graded again after round 1 of the agent review
+## Graded again after rounds 1 and 2 of the agent review
 
-The frozen key of open Q4 (b) says that rows are wrapped to `WIDTH` (79) **columns**; `_wrapped` counts **characters**, as the page says, so a wide character counts as one. `questions.md` stays as it was frozen, so that `questions.sha256` still holds; the key point is corrected here. The six saved answers to Q4 were graded again with (b) as "characters", in a blind grading of their own (Sonnet, one question). The grades do not change: every reader of both pages states (b), whether they wrote "columns" (the old page) or "characters, a wide character counting as one" (the new page), and none contradicts it. Q4 stays at 1.5 → 1.5 of 3, key points 33% → 33%, and the verdict stays **no clear change**.
+The frozen key of open Q4 (b) says that rows are wrapped to `WIDTH` (79) **columns**; `_wrapped` counts **characters**, as the page says, so a wide character counts as one. `questions.md` stays as it was frozen, so that `questions.sha256` still holds; the key point is corrected here. What the readers wrote for (b): the three of the old page, "wrapped at spaces to `WIDTH` (79) columns"; the three of the new page, "to `WIDTH` characters" (two with "(79)"), each with "a wide character counting as one".
+
+The six saved answers to Q4 were graded again twice, blind (Sonnet, one question, each grading its own shuffle):
+
+| Grading                                                             | Old: grade, (b) | New: grade, (b) |
+| ------------------------------------------------------------------- | --------------- | --------------- |
+| The first, with the frozen key                                      | 1.5, 3 of 3     | 1.5, 3 of 3     |
+| Round 1: (b) as "characters"                                        | 1.5, 3 of 3     | 1.5, 3 of 3     |
+| Round 2: (b) as "characters, not display columns (a wide one is 1)" | 0.0, 0 of 3     | 0.0, 0 of 3     |
+
+The round 1 grader counted "columns" as stating (b). The round 2 grader gave (b) to no reader of either page. (b) also holds that no line ends in a space, which none of the six answers says; the first two graders let that pass. Neither grading tells the pages apart on Q4. A reading that takes (b) from the old page alone, for "columns", would give old 0 and new 1.5 on Q4, and open means of 3.00 and 3.67 of 6: a gap of 0.67, above a tenth of the maximum, so **better**. No blind grader gave that reading, so it is **not verified**. The measured verdict stays **no clear change**, and Q4 is a question that the grade could not settle.

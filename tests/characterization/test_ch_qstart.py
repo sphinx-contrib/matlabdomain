@@ -31,6 +31,11 @@ from characterization.charsnap import (
 _ANSWERS = 'project = "Quickstart test"\nauthor = "Test Author"\nmarkdown = true\n'
 _PATTERNS = [
     (r'copyright = "\d{4},', 'copyright = "<year>,'),
+    # The guide names the running version as the lowest.
+    (
+        r'"sphinxcontrib-matlabdomain>=[^"\s]+"',
+        '"sphinxcontrib-matlabdomain>=<version>"',
+    ),
 ]
 
 

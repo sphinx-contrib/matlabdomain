@@ -312,6 +312,11 @@ GITMODULES = [
         id="an-indented-line-is-git-s-next-line",
     ),
     pytest.param('[submodule "a"]\n\tpath = "open\n', (), id="open-quote"),
+    pytest.param(
+        '[submodule "a"]\n\tpath =\n[submodule "b"]\n\tpath = ""\n',
+        (),
+        id="empty-paths",
+    ),
     pytest.param('[submodule "a"]\n\tpath = bad\\q\n', (), id="bad-escape"),
     pytest.param(
         '[submodule "a"]\n\tpath = a\\\n\tb\n', (), id="goes-on-to-the-next-line"
