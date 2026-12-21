@@ -1,0 +1,35 @@
+# `quickstart.detect`: the rewrite of the spec, measured
+
+**Verdict: no clear change** on the open questions and on the sealed ones. Readers: Haiku, three on each page. Graders: Sonnet, blind. Sealed questions: written by Opus.
+
+| Questions       | Mean grade, old → new | Key points stated, old → new |
+| --------------- | --------------------- | ---------------------------- |
+| 6 open (of 6)   | 3.67 → 3.67           | 72% → 76%                    |
+| 3 sealed (of 3) | 1.50 → 1.50           | 50% → 39%                    |
+
+| Open question | Grade, old → new (of 3) | Key points, old → new |
+| ------------- | ----------------------- | --------------------- |
+| Q1            | 2.5 → 1.5               | 89% → 67%             |
+| Q2            | 1.5 → 1.5               | 75% → 75%             |
+| Q3            | 1.5 → 1.5               | 25% → 42%             |
+| Q4            | 1.0 → 0.5               | 75% → 75%             |
+| Q5            | 3.0 → 3.0               | 100% → 100%           |
+| Q6            | 1.5 → 3.0               | 67% → 100%            |
+
+| Sealed question | Grade, old → new (of 3) | Key points, old → new |
+| --------------- | ----------------------- | --------------------- |
+| Q1              | 1.5 → 1.5               | 67% → 33%             |
+| Q2              | 1.5 → 1.5               | 50% → 50%             |
+| Q3              | 1.5 → 1.5               | 33% → 33%             |
+
+The means are recomputed from the per-question grades above: open, old (2.5 + 1.5 + 1.5 + 1.0 + 3.0 + 1.5) = 11.0 and new (1.5 + 1.5 + 1.5 + 0.5 + 3.0 + 3.0) = 11.0, so 3.67 each; the key-point shares are the means of the six per-question shares, (89 + 75 + 25 + 75 + 100 + 67) / 6 = 72% and (67 + 75 + 42 + 75 + 100 + 100) / 6 = 76%. Sealed: (67 + 50 + 33) / 3 = 50% and (33 + 50 + 33) / 3 = 39%.
+
+- **Changed** by the rule of the skill (all three readers of one page above all three of the other): open Q6, better, by the grade and by the key points; sealed Q1, worse, by the key points only.
+- **Open Q6** (d), the theme: no reader of the old page gave `suggested_theme`'s threshold with its question; all three readers of the new page did, from its own section.
+- **Open Q1** (c), that `facts` only reads and that the facts that need `git` belong to `quickstart.write`: one reader of the old page and all three of the new left it out. The new page says both, in Purpose and in "Git."; the readers answered from the paragraph of `facts`, which does not repeat them. A person is not misled by it, so the page was not changed for it.
+- **Open Q4** (d), contradicted: by one reader of the old page and two of the new, who put a label that reads as a sentence among the `unused` ones. The new page gave the rules as a table whose last row sent "not a sentence" to `unused`, and said only in a bullet below that a sentence is in no list. A person could read the table the same way, so the table now has a rule 6, "It reads as a sentence: in no list". **This fix came after the grading and was not measured again.**
+- **Sealed Q1** (a), what the module finds: the readers of the new page listed every fact, but as the page now gives them, with "file counts" for the inventory, and the install and MyST "from the running Python"; the grader did not count that as the key point, which puts the install among the facts of the folder. The page is right (`_install` reads the metadata of the distribution, not the folder), so it was not changed.
+- **Audit (Opus):** 143 items; 141 kept, 1 moved to the ticket, 1 deleted on purpose (the old page said that every path in the result is relative to the root, with `/`, which `submodules` and an editable install's folder are not), none lost. It found one contradiction made by the rewrite (a root that cannot be searched said to give "not found" for every field, also the install and MyST, which do not read it) and five imprecisions (the root case of `path_suggestions` placed after the search; a `vcs_info` without `vcs`; "in their order"; "stays in"; the order of the rows of the version table). All were fixed before the readers of the new page.
+- **Questions:** not approved in the first two rounds. The first approver found three key points that were wrong or taken from the page (every path relative to the root; the survey "reads only" text files; the root case of `path_suggestions`); the second found that `facts` raised `PermissionError` for a root that cannot be searched on Python 3.11 to 3.13, which was a bug of the code and is fixed (0a37337). Approved in the third round, with a remark taken in: the small words of Q4 (d) count only in lower case.
+- **Words** (the skill's counter): 2673 → 3122. Mean words read: open 1327 → 1641, sealed 890 → 1088. Every answer was found on the page.
+- **Departures:** no outline stop and no stop at the end, as `spec-rewrite.md` says. The page was not looked at rendered on GitHub. After the audit, the self-review of the code changed four rules (a path that is no regular file, TOML nested too deep, the comments of `.gitmodules`, a share in an editable install); the new page took them in before its readers, and the old page got the same lines in the commit of the fix, after its readers.

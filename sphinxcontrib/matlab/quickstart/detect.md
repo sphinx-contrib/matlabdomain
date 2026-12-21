@@ -184,9 +184,10 @@ What it finds in them:
 | 3    | The label is the plural or the singular (with and without a final `s`) of a label that already is a section                                       | an alias `(<spelling>, <the section's spelling>)`, and `used` |
 | 4    | It is in `threshold` or more files                                                                                                                | a section, and `used`                                         |
 | 5    | It does not read as a sentence                                                                                                                    | `unused`                                                      |
+| 6    | It reads as a sentence (below)                                                                                                                    | in no list                                                    |
 
 - A section of rule 4 is `(<spelling>, "params_style")` when the folded label is `input`, `output`, `option`, `input argument`, `output argument`, one of their plurals, `name value`, `name value pairs` or `name value arguments`; else the spelling alone.
-- A label **reads as a sentence** when it has more than three words, or one of the words `a an the of to for in on at by with is are be this that these those which it`, written in lower case as here: `The End` does not read as one. Such a label is in no list.
+- A label **reads as a sentence** when it has more than three words, or one of the words `a an the of to for in on at by with is are be this that these those which it`, written in lower case as here: `The End` does not read as one. Rule 6 leaves such a label out of every list, `unused` included.
 - `sections` holds the sections in the survey's order, then the aliases, because napoleon looks a section up when it reads its alias.
 
 `section_literal(section)` writes a section as Python source for `conf.py`: a text in double quotes (`json.dumps` without ASCII escapes), a pair as `("Input", "Inputs")`.
