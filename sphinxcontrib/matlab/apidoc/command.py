@@ -113,7 +113,9 @@ class _Loader(jinja2.FileSystemLoader):
 def _environment(templatedir: Path | None) -> jinja2.Environment:
     """Return the environment: the project's templates first, then the defaults."""
     folders = [TEMPLATES] if templatedir is None else [templatedir, TEMPLATES]
-    environment = jinja2.Environment(loader=_Loader(folders))
+    environment = jinja2.Environment(
+        loader=_Loader(folders), undefined=jinja2.StrictUndefined
+    )
     environment.filters["e"] = environment.filters["escape"] = _escape
     environment.filters["heading"] = _heading
     return environment

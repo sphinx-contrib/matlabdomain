@@ -396,6 +396,12 @@ def test_the_filters_give_what_sphinx_gives(text, level):
             id="undefined",
         ),
         pytest.param(
+            {"root.rst.jinja": "a\n{{ absent }}"},
+            r"matlab_apidoc_templatedir '{t}': "
+            r"{t}/root.rst.jinja:2: 'absent' is undefined",
+            id="undefined-name-alone",
+        ),
+        pytest.param(
             {"root.rst.jinja": "{{ 1 / 0 }}"},
             r"matlab_apidoc_templatedir '{t}': "
             r"{t}/root.rst.jinja:1: ZeroDivisionError: ",
