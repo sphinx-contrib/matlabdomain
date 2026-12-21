@@ -67,9 +67,19 @@ def _listing(folder):
 
 
 def _package_files(name):
-    """Return ``tree_files`` of the package's skill ``name``, no ``__pycache__``."""
-    files = tree_files(PACKAGE / name, prefix="")
-    return {path: text for path, text in files.items() if "__pycache__" not in path}
+    """Return the files of the package's skill ``name`` as ``tree_files`` does.
+
+    A ``__pycache__`` folder is not read: a test that loads a script leaves
+    one, whose files are no text, and the command does not copy it.
+    """
+    folder = PACKAGE / name
+    return {
+        path.relative_to(folder).as_posix(): path.read_bytes()
+        .decode("utf-8")
+        .replace("\r\n", "\n")
+        for path in sorted(folder.rglob("*"), key=lambda found: found.as_posix())
+        if path.is_file() and "__pycache__" not in path.relative_to(folder).parts
+    }
 
 
 def _cases(runs):
