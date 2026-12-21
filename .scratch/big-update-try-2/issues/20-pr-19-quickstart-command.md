@@ -43,3 +43,7 @@ Status: ready-for-agent
 **Notes:**
 
 - It is blocked by the `.mlapp` file type because CH-QSTART-04 has an app that is no zip container.
+
+## Comments
+
+- 2026-12-21: work is on the branch `1.0-pr-19-quickstart-command`, stacked on `1.0-pr-18-quickstart-report-and-write` (PR 18, #401, in the first round of its agent review). [lessons.md](../loop/lessons.md) gets the lessons of the contract pass of PR 17 (#400) and of the first round of PR 18.
