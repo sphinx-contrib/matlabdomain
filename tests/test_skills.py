@@ -813,6 +813,38 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
             ".. default-domain:: py\n.. default-domain:: mat\n:func:`target.f`",
             ".. default-domain:: py\n.. default-domain:: mat\n:func:`target/f.m`",
         ),
+        # a code example stays, and so does the current folder
+        (
+            ".. currentmodule:: target.+pkg\n\n.. code-block:: rst\n\n"
+            "   .. automodule:: target\n\n   :func:`g`\n\nSee :func:`g`.",
+            ".. mat:currentfolder:: target/+pkg/\n\n.. code-block:: rst\n\n"
+            "   .. automodule:: target\n\n   :func:`g`\n\nSee :func:`target/+pkg/g.m`.",
+        ),
+        (
+            "Write::\n\n\t:func:`target.f`\n:func:`target.f`",
+            "Write::\n\n\t:func:`target.f`\n:func:`target/f.m`",
+        ),
+        (
+            "   .. code:: rst\n      :func:`target.f`\n   :func:`target.f`",
+            "   .. code:: rst\n      :func:`target.f`\n   :func:`target/f.m`",
+        ),
+        (
+            "> ```rst\n> .. automodule:: target\n> ```\n:func:`target.f`",
+            "> ```rst\n> .. automodule:: target\n> ```\n:func:`target/f.m`",
+        ),
+        (
+            "````{code-block} rst\n```{automodule} target\n```\n````\n{func}`target.f`",
+            "````{code-block} rst\n```{automodule} target\n```\n````\n"
+            "{func}`target/f.m`",
+        ),
+        (
+            "~~~\n:func:`target.f`\n```\n~~~~\n:func:`target.f`",
+            "~~~\n:func:`target.f`\n```\n~~~~\n:func:`target/f.m`",
+        ),
+        (
+            "````{note}\n```\n:func:`target.f`\n```\n:func:`target.f`\n````",
+            "````{note}\n```\n:func:`target.f`\n```\n:func:`target/f.m`\n````",
+        ),
         # the folder index and the options
         (":ref:`modindex`", ":ref:`mat-folderindex`"),
         (":ref:`Index <modindex>`", ":ref:`Index <mat-folderindex>`"),
@@ -877,13 +909,17 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
         ),
         (":mod:`nowhere`", "check by hand (a module role): :mod:`nowhere`"),
         (":mod:`target.f`", "check by hand (a module role): :mod:`target.f`"),
+        (
+            "::\n   :mod:`target`",
+            "check by hand (in a code block): :mod:`target`",
+        ),
     ],
 )
 def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
     old_root, line, note
 ):
     _, notes = rewritten(old_root, f"text\n{line}\n")
-    assert notes == [f"page.rst:2: {note}"]
+    assert notes == [f"page.rst:{line.count(chr(10)) + 2}: {note}"]
 
 
 @pytest.mark.parametrize(
@@ -920,6 +956,22 @@ def test_rewrite_pages_drops_special_members_only_of_a_matlab_directive(
 ):
     text, noted = rewritten(old_root, old)
     assert (text, noted) == (old if new is None else new, notes)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        # Markdown has no literal block after "::"; an eval-rst fence does
+        ("Write::\n\n    {func}`target.f`\n", "Write::\n\n    {func}`target/f.m`\n"),
+        (
+            "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
+            "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
+        ),
+    ],
+)
+def test_rewrite_pages_reads_a_literal_block_only_in_rest(old_root, old, new):
+    page = REWRITE.Page(old_root, "page.md")
+    assert page.rewrite(old) == new
 
 
 def test_rewrite_pages_looks_in_the_folder_of_the_module_above_first(old_root):
