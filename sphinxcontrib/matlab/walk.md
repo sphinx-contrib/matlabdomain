@@ -91,7 +91,7 @@ The walk translates the patterns itself, because it may not import Sphinx.
   - Each part loses the white space around it, outside its quotes, and empty parts are dropped.
   - A part whose quote does not close is kept as it is, and `normalize_pattern` refuses it.
 - `Selection`: the include and exclude patterns of a project, each normalized with `normalize_pattern`, which raises `PatternError` for a value that cannot be a pattern. It matches the text of a path reference, with case, on every system.
-- `includes`: a file with this reference is selected: `walks` is true for every folder above it, an include pattern matches the reference and no exclude pattern does. It does not look at the disk, so it also tells why a file that exists is not in the project (CHF-05).
+- `includes`: a file with this reference is selected: `walks` is true for every folder above it, an include pattern matches the reference and no exclude pattern does. It does not look at the disk, so it also tells why a file that exists is not in the project.
 - `matches`: an include pattern matches this text and no exclude pattern does. It does not ask about the folders above, so it serves a text that is no file's reference: a member's or a **sidecar doc**'s. The API check's ignore patterns use it.
 - `walks`: the walk enters this folder. It does not when an exclude pattern matches the folder's reference, with or without its final `/`. It does not when no include pattern can match a file in or below it. A pattern can when the folder is:
   - the literal folder the pattern starts with, or a folder above that one;
@@ -269,39 +269,39 @@ On Linux and macOS such a name is walked as any other, and a final space gets `m
 
 - `<folder>` and `<reference>` are path references; the root is `./`. The two names of the Unicode row are written as Python's `ascii` does (`'cafe\u0301.m'`).
 - A real path is printed with `/` on every system.
-- Every warning has a path, so with CHF-22 (ready) every one has a location. The issue names `mat.folder_name`; `model.md` reads it as every warning, and so does this spec.
-- `mat.folder_name` is an error, not a warning. A `ProjectWarning` has no level, so `reporting` must know it by its subtype. With CHF-07 and CHF-22 (ready) it has the folder as its location and `suppress_warnings` does not hide it.
+- Every warning has a path, so every one has a location.
+- `mat.folder_name` is an error, not a warning. A `ProjectWarning` has no level, so `reporting` must know it by its subtype. It has the folder as its location, and `suppress_warnings` does not hide it.
 - There is one walk. `sidecars` calls it at `config-inited` and drops the warnings. `index` keeps them and returns them first in its `warnings()`, and its caller gives them to `reporting`.
 
 ## Scenarios
 
-| Scenario                   | What it shows of this module                                                                                                                                                        | Status                                                                                                     |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| CH-FAULT-06                | A folder that cannot be listed: one `mat.parse_error`, the folder stays in the project without entries, the build completes.                                                        | Changes with CHF-22 (ready): the warning has the folder as its location; its text is as pinned.            |
-| CH-FAULT-07                | A link to a folder above it is not followed (`mat.link_cycle`); a link out of the root is left out (`mat.outside_root`); a link to a file in the root is a project file of its own. | Changes with CHF-22 (ready): the warning has the link as its location; its text is as pinned.              |
-| CH-FAULT-08                | `café.m` in NFD and NFC in one folder: one `mat.parse_error` that names both; the one listed first is kept, under the NFC reference.                                                | Changes with CHF-22 (ready): the warning has the file that is kept as its location; its text is as pinned. |
-| CH-FAULT-09                | A name that is not valid UTF-8: one `mat.parse_error` on its folder; the entry is left out.                                                                                         | Changes with CHF-22 (ready): the warning has the folder as its location; its text is as pinned.            |
-| CH-NAMES-09                | `x.m/`, `y.rst/` and `notes.MD/`: one `mat.folder_name` each, and nothing below them is in the project.                                                                             | Changes with CHF-07 and CHF-22 (ready): the error has the folder as its location.                          |
-| CH-NAMES-12                | The same folders with `suppress_warnings = ["mat.folder_name"]`.                                                                                                                    | Changes with CHF-07 (ready): the errors still show. The walk returns them either way; `reporting` decides. |
-| CH-CONFIG-09               | Include `*.m` and `scratch/**`, exclude `scratch/draft.m`: the root files and `scratch/idea.m` are taken, `tests/` is not walked.                                                   | As pinned. CHF-05 (ready) changes a role's warning in `domain`, which asks `Selection.includes`.           |
-| CH-CLASSIFY-03             | A `.mexa64` file beside a `.m` file is among its siblings.                                                                                                                          | As pinned.                                                                                                 |
-| CH-SIDECAR-01, 06          | A file with a configured suffix beside code is a sidecar doc and no project file; with no suffix configured there are none.                                                         | As pinned.                                                                                                 |
-| CH-INCR-05                 | A folder below the root with a `conf.py`: its `.rst` files are no sidecar docs, and the folder has `sphinx_project`.                                                                | As pinned for the walk. E2E-F6 and CHF-33 (ready) change what `index` and `sidecars` do with it.           |
-| CH-ANCHORS-07, CH-NAMES-06 | Folders named `données/`, `my folder/`, `+shapes/`, `@Box/` and `private/` keep their names in the references.                                                                      | As pinned.                                                                                                 |
+| Scenario                   | What it shows of this module                                                                                                                                                        | Status                                                                                                          |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| CH-FAULT-06                | A folder that cannot be listed: one `mat.parse_error`, the folder stays in the project without entries, the build completes.                                                        | The warning has the folder as its location; its text is as pinned.                                              |
+| CH-FAULT-07                | A link to a folder above it is not followed (`mat.link_cycle`); a link out of the root is left out (`mat.outside_root`); a link to a file in the root is a project file of its own. | The warning has the link as its location; its text is as pinned.                                                |
+| CH-FAULT-08                | `café.m` in NFD and NFC in one folder: one `mat.parse_error` that names both; the one listed first is kept, under the NFC reference.                                                | The warning has the file that is kept as its location; its text is as pinned.                                   |
+| CH-FAULT-09                | A name that is not valid UTF-8: one `mat.parse_error` on its folder; the entry is left out.                                                                                         | The warning has the folder as its location; its text is as pinned.                                              |
+| CH-NAMES-09                | `x.m/`, `y.rst/` and `notes.MD/`: one `mat.folder_name` each, and nothing below them is in the project.                                                                             | The error has the folder as its location.                                                                       |
+| CH-NAMES-12                | The same folders with `suppress_warnings = ["mat.folder_name"]`.                                                                                                                    | The errors still show. The walk returns them either way; `reporting` decides.                                   |
+| CH-CONFIG-09               | Include `*.m` and `scratch/**`, exclude `scratch/draft.m`: the root files and `scratch/idea.m` are taken, `tests/` is not walked.                                                   | As pinned. A role's warning about a file the patterns leave out is `domain`'s, which asks `Selection.includes`. |
+| CH-CLASSIFY-03             | A `.mexa64` file beside a `.m` file is among its siblings.                                                                                                                          | As pinned.                                                                                                      |
+| CH-SIDECAR-01, 06          | A file with a configured suffix beside code is a sidecar doc and no project file; with no suffix configured there are none.                                                         | As pinned.                                                                                                      |
+| CH-INCR-05                 | A folder below the root with a `conf.py`: its `.rst` files are no sidecar docs, and the folder has `sphinx_project`.                                                                | As pinned for the walk. What `index` and `sidecars` do with it is theirs.                                       |
+| CH-ANCHORS-07, CH-NAMES-06 | Folders named `données/`, `my folder/`, `+shapes/`, `@Box/` and `private/` keep their names in the references.                                                                      | As pinned.                                                                                                      |
 
 No scenario covers these; unit tests on small trees do:
 
 - a Sphinx output folder or `_build` below the root, a Windows junction (on Windows only), a link between two sibling folders, an entry that gives a permission error, a broken link, a `..` in a pattern, `is_within`, and a root that is no folder;
 - the table that compares `Selection` with Sphinx's matcher, and the table of `normalize_pattern`.
 
-For finding 5 of the agent review of #380 they also cover:
+They also cover names with odd spaces and characters:
 
 - ` leading space/test.m` beside `leading space/test.m`, and `two  spaces/` beside `two spaces/`: all four taken, with one `mat.name_spacing` for the first;
 - a folder whose name starts with U+00A0 and one whose name ends with U+3000, each with one `mat.name_spacing`;
 - a name with a tab and one with a line break, each left out with its warning, on Linux and macOS only, because Windows refuses U+0001 to U+001F in a name;
 - one with U+2028, left out with its warning, on every system;
 - a folder named with U+2000, whose reference holds U+2002 after NFC and is written in quotes;
-- on Windows only, a folder `lib.` beside `lib/` and a file `f.m.` made with extended paths, each left out with its warning and neither read, while `lib/` is walked (finding 5 of the agent review of #380, fourth round);
+- on Windows only, a folder `lib.` beside `lib/` and a file `f.m.` made with extended paths, each left out with its warning and neither read, while `lib/` is walked;
 - the quoted patterns `" leading space/*.m"` and `"two  spaces/**"` in the table of `normalize_pattern`;
 - a table of `split_patterns` with the example of `split_patterns`, a quoted pattern holding a line break, `""` in quotes, and a quote that does not close.
 

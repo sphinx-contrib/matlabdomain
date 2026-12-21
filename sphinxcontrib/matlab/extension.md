@@ -10,7 +10,7 @@ It promises three things:
 - **A half-added file type is refused.** A **project part** without its **page part**, or two parts that clash, stop the setup with an error before anything is registered.
 - **No shared state.** Nothing is kept in a module, so two applications in one process share nothing.
 
-It holds no behaviour of its own: each thing it registers is made by the module that owns it. It is the only module that knows all the page modules. Until the page modules arrive, `setup_with` does a part of this (see "Before the page modules").
+It holds no behaviour of its own: each thing it registers is made by the module that owns it. It is the only module that knows all the page modules.
 
 ## Layer and imports
 
@@ -117,12 +117,9 @@ def setup(app):
 
 It is above every layer, and no module imports it (a contract checks that). Importing `sphinxcontrib.matlab`, or any low module of it, loads only the version lookup: no Sphinx extension code and no tree-sitter. `extension` is imported when Sphinx calls `setup`.
 
-### Before the page modules
+### Taken names and the order of the checks
 
-Until all the page modules arrive, `setup_with` does a part of the list above:
-
-- `pages()` is `(documenters.PAGES, class_documenters.PAGES)`, as above.
-- It runs every step, step 6 with the auto directives of the page parts it is given, and connects every callback of the table, in its order. `mat:autosidecar` is a taken name, as the listings are.
+- `mat:autosidecar` is a taken name, as the listings are.
 - All the checks of the parts run. `folder_documenters.directives` is called with the documenters of every page part before `documenters.auto_directives`, so two documenters of one object class are refused first; a documenter without an object class is left to `auto_directives`. An object type whose object class no documenter renders is refused after the auto directives are made, so a documenter's own error comes first. `mat:autofolder` and `mat:autonamespace` are taken names: an auto directive of a documenter named like one is refused as a directive of the domain is.
 
 ## Invariants
@@ -139,7 +136,7 @@ Until all the page modules arrive, `setup_with` does a part of the list above:
 
 ## Errors and warnings
 
-Every refusal is a `sphinx.errors.ExtensionError`, raised before anything is registered. Its message starts with `sphinxcontrib.matlab: `. Sphinx prints it as an extension error. From Sphinx 8.2 on, it is shown inside Sphinx's crash report, as every raised error is (CHF-01, wontfix).
+Every refusal is a `sphinx.errors.ExtensionError`, raised before anything is registered. Its message starts with `sphinxcontrib.matlab: `. Sphinx prints it as an extension error. From Sphinx 8.2 on, it is shown inside Sphinx's crash report, as every raised error is.
 
 | Condition                                                                                                               | Message after the prefix                                                                                               |
 | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -158,14 +155,14 @@ The module gives no warning.
 
 Every scenario of the suite goes through `setup()`, so all 136 cover the module. These show its own part:
 
-| Scenario                     | What it shows of this module                                                                                                                                                                      | Status                                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| CH-FTYPE-01 to CH-FTYPE-04   | `mat:application`, `mat:autoapplication` and `:mat:app:` exist without any line here that names them: they are derived from the `.mlapp` file type's object type and the core's `FileDocumenter`. | As pinned.                                                                                             |
-| CH-FTYPE-06                  | A folder listing renders an app with the documenter of its object class, taken from the page parts.                                                                                               | As pinned.                                                                                             |
-| CH-FTYPE-07                  | `.m` files go through the same registration as any file type.                                                                                                                                     | As pinned.                                                                                             |
-| CH-CONFIG-01 to CH-CONFIG-06 | The config callbacks run before anything of the project is read.                                                                                                                                  | As pinned; a `ConfigError` is shown inside Sphinx's crash report from Sphinx 8.2 on (CHF-01, wontfix). |
-| CH-CONFIG-10                 | `check_config` of the API check runs at `builder-inited` in every build.                                                                                                                          | As pinned.                                                                                             |
-| CH-INCR-06                   | A `-j 2` build: the metadata says reading and writing are parallel-safe.                                                                                                                          | As pinned.                                                                                             |
-| CH-CLASS-08                  | The callback of a page part (`check_inherited_members`) is connected like the core's own.                                                                                                         | As pinned.                                                                                             |
+| Scenario                     | What it shows of this module                                                                                                                                                                      | Status                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| CH-FTYPE-01 to CH-FTYPE-04   | `mat:application`, `mat:autoapplication` and `:mat:app:` exist without any line here that names them: they are derived from the `.mlapp` file type's object type and the core's `FileDocumenter`. | As pinned.                                                                           |
+| CH-FTYPE-06                  | A folder listing renders an app with the documenter of its object class, taken from the page parts.                                                                                               | As pinned.                                                                           |
+| CH-FTYPE-07                  | `.m` files go through the same registration as any file type.                                                                                                                                     | As pinned.                                                                           |
+| CH-CONFIG-01 to CH-CONFIG-06 | The config callbacks run before anything of the project is read.                                                                                                                                  | As pinned; a `ConfigError` is shown inside Sphinx's crash report from Sphinx 8.2 on. |
+| CH-CONFIG-10                 | `check_config` of the API check runs at `builder-inited` in every build.                                                                                                                          | As pinned.                                                                           |
+| CH-INCR-06                   | A `-j 2` build: the metadata says reading and writing are parallel-safe.                                                                                                                          | As pinned.                                                                           |
+| CH-CLASS-08                  | The callback of a page part (`check_inherited_members`) is connected like the core's own.                                                                                                         | As pinned.                                                                           |
 
 No scenario shows a refusal, two applications in one process, or a file type with a page part of its own. The made-up file type of the test suite shows them. A small extension calls `setup_with` with the shipped parts plus its own, and one test for each row of the refusal table gives `setup_with` a part that is half there.
