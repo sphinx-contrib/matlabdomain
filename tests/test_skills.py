@@ -1328,6 +1328,20 @@ def test_compare_inventories_escapes_what_stdout_cannot_hold(tmp_path, monkeypat
         pytest.param(
             b"% " + b"x" * 200 + b"\nfunction f\n", "% " + "x" * 98, id="long"
         ),
+        pytest.param(
+            b"%{\nCopyright holder.\n%}\nfunction f\n% F does.\nend\n",
+            "%{ Copyright holder.",
+            id="block",
+        ),
+        pytest.param(
+            b"  %{\n%{\nInner.\n  %}\nOuter.\n%}\nclassdef C\n",
+            "%{ Inner.",
+            id="nested-block",
+        ),
+        pytest.param(b"%{\n%}\nfunction f\n", "%{", id="empty-block"),
+        pytest.param(b"%{ one line\nfunction f\n", "%{ one line", id="not-a-block"),
+        pytest.param(b"%{\nfunction f\n", None, id="open-block"),
+        pytest.param(b"%{\nx\n%}\nx = 1;\n", None, id="block-script"),
         pytest.param(b"function f\n% F does.\nend\n", None, id="help-below"),
         pytest.param(b"% A script.\nx = 1;\n", None, id="script"),
         pytest.param(b"% Only comments.\n", None, id="only-comments"),

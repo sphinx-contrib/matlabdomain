@@ -8,8 +8,10 @@ below. So a licence header, a ``%#ok`` pragma, a ``%%`` section title or a
 signature commented out becomes the help. For each ``.m`` file below ROOT
 whose first lines are comments followed by its ``function`` or ``classdef``
 line, it prints the path from ROOT and the first comment line, then the
-count. ``--exclude`` takes a pattern of ``fnmatch`` against that path
-(``tests/*``); the script does not read ``conf.py``.
+count. A block comment (``%{`` to ``%}``, each alone on its line) counts,
+and shows its first line of text. ``--exclude`` takes a pattern of
+``fnmatch`` against that path (``tests/*``); the script does not read
+``conf.py``.
 
 Standard library only; it imports nothing of sphinxcontrib-matlabdomain.
 """
@@ -41,13 +43,26 @@ def lines(path: Path) -> Iterator[str]:
 
 
 def help_above(path: Path) -> str | None:
-    """Return the first comment line of ``path`` if comments precede its declaration."""
+    """Return the first comment line of ``path`` if comments precede its declaration.
+
+    Every line of a block comment is a comment; they nest, as in MATLAB.
+    """
     first = None
+    depth = 0
     for line in lines(path):
-        if line.lstrip().startswith("%"):
-            first = first or line.strip()
-            continue
-        return first if first and DECLARATION.match(line) else None
+        stripped = line.strip()
+        if stripped == "%{":
+            depth += 1
+            first = first or stripped
+        elif depth:
+            if stripped == "%}":
+                depth -= 1
+            elif first == "%{":
+                first = f"%{{ {stripped}"
+        elif stripped.startswith("%"):
+            first = first or stripped
+        else:
+            return first if first and DECLARATION.match(line) else None
     return None
 
 

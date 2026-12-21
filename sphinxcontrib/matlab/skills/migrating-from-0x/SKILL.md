@@ -224,8 +224,8 @@ grep -rnE --exclude-dir=_build '(\.\. |\{)(mat:)?((auto|current)?module|(auto)?e
 
 1.0 finds help where MATLAB's `help` does: a comment block above the
 `function` or `classdef` line comes before the one below it. A licence
-header, a `%#ok` pragma, a `%%` section title or a signature commented out
-there becomes the help. List the files:
+header, a `%#ok` pragma, a `%%` section title, a `%{ ... %}` block comment
+or a signature commented out there becomes the help. List the files:
 
 ```console
 python <skills>/migrating-from-0x/scripts/find_help_before_declaration.py <root> --exclude "tests/*"
