@@ -164,7 +164,7 @@ def uv_commands(
 ```
 
 - `requirements`: the docs dependencies as PEP 508 texts, in this order: `sphinx>=8.0`; `install.requirement`, unless the install is editable; `myst-parser>=4,<6` with `markdown`; the theme with `-` for `_`, unless it is one of `BUILTIN_THEMES`, the themes that come with Sphinx; `sphinx-autobuild`.
-- `shell`: a command as a line to type: its parts joined with spaces, a part in double quotes when it holds a space or one of `<>;@&|()^%$'`, which a shell of POSIX or `cmd.exe` reads otherwise.
+- `shell`: a command as a line to type: its parts joined with spaces, a part in double quotes when it holds a space or one of `<>;@&|()^%$'`, which a shell of POSIX or `cmd.exe` reads otherwise. Double quotes do not stop a POSIX shell from putting a variable in place of `$NAME`, nor `cmd.exe` in place of `%NAME%`, and no quoting stops both: a part that holds such a name is printed in double quotes all the same. Such a part comes from the package's own install, which the report shows as it is.
 - `pip_lines`: `pip install <requirements>`, and for an editable install a second line, `pip install -e <folder>`.
 - `install_lines`: how to install without uv. Without a `pyproject.toml`, the lines of `pip_lines`. With one: `Add to pyproject.toml (pip install --group docs needs pip 25.1 or later):`, a `[dependency-groups]` table with the group `docs`, `or install them directly:` and the lines of `pip_lines`, the table and those lines indented by two spaces.
 - `uv_commands`: `uv add --frozen --group docs <requirements>`, and for an editable install a second command, `uv add --frozen --group docs --editable <folder>`.

@@ -405,7 +405,9 @@ def shell(command: Sequence[str]) -> str:
     -------
     str
         The parts joined with spaces, a part in double quotes when it holds a
-        space or one of ``<>;@&|()^%$'``.
+        space or one of ``<>;@&|()^%$'``. Double quotes do not keep a POSIX
+        shell from replacing ``$NAME``, nor ``cmd.exe`` ``%NAME%``, and no
+        quoting keeps both.
     """
     return " ".join(f'"{part}"' if _SPECIAL & set(part) else part for part in command)
 
