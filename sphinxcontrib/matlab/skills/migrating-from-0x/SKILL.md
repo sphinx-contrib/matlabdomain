@@ -157,10 +157,11 @@ python <skills>/migrating-from-0x/scripts/rewrite_pages.py --root <root> --write
 
 It reads `.rst` and `.md` pages, also directives in Markdown block quotes
 (`> .. module::`), and leaves `_build` out. A name on the line after a
-directive's `::`, indented below it, is its argument, as docutils reads it.
-A code block is an example and stays as it is: the body of `code-block`,
-`code` and `sourcecode`, a literal block after a paragraph that ends in
-`::`, and a Markdown code fence. It turns:
+directive's `::`, indented below it, is its argument, as docutils reads it;
+a tab there goes to the next 8 columns. A code block is an example and
+stays as it is: the body of `code-block`, `code` and `sourcecode`, a
+literal block after a paragraph that ends in `::`, and a Markdown code
+fence. It turns:
 
 - `module` and `automodule` of a `+` folder into `mat:namespace` and
   `mat:autonamespace` with the namespace's MATLAB name (`pkg.sub`); of any

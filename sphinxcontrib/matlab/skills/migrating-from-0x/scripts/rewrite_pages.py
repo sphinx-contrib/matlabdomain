@@ -434,14 +434,15 @@ def _continued(match: re.Match[str], after: list[str]) -> tuple[str, str] | None
 
     ``after`` is the next line, or none. docutils reads an argument that
     starts on that line when it is indented below the directive and is no
-    option. Returns the joined line and the next line's end, or ``None``.
+    option; a tab goes to the next 8, as there. Returns the joined line and
+    the next line's end, or ``None``.
     """
     lead = match["lead"]
     body = after[0].rstrip("\r\n") if after else ""
     found = CONTINUED.match(body)
     if (
         found is None
-        or len(found["lead"]) <= len(lead)
+        or _indent(found["lead"]) <= _indent(lead)
         or found["lead"].count(">") != lead.count(">")
     ):
         return None

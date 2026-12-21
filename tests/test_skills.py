@@ -712,6 +712,10 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (".. autofunction::\ntarget.f", ".. autofunction::\ntarget.f"),
         ("> .. module::\n   target", "> .. module::\n   target"),
         ("```{module}\ntarget", "```{module}\ntarget"),
+        # its indent in columns, a tab to the next 8, as docutils counts it
+        ("   .. mat:module::\n\ttarget", "   .. mat:folder:: target/"),
+        ("   .. autofunction::\n\ttarget.f", "   .. autofunction:: target/f.m"),
+        ("\t.. module::\n        target", "\t.. module::\n        target"),
         # auto directives of one object: a path reference
         (".. autofunction:: target.f", ".. autofunction:: target/f.m"),
         (".. mat:autofunction:: target.f()", ".. mat:autofunction:: target/f.m"),
