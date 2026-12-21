@@ -44,3 +44,7 @@ Status: ready-for-agent
 - [ ] The import contract and the architecture test pass; the test compares the imports of each new module with its spec's list.
 - [ ] Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The user docs of what this PR adds are in the PR, the docs build strictly, and `CHANGES.rst` lists each breaking change it makes.
+
+## Comments
+
+- 2026-12-20: PR 13 found that a warning Sphinx logs while `conf.py` is read (`language = None`) is printed bare and not counted when `command.read_conf` runs before the `count_warnings` block, as step 1 of `apidoc.command.md` has it. `command.md` now says a command reads `conf.py` inside a block without `suppress` and adds its count; this PR changes steps 1 and 6 to do so, with a test.

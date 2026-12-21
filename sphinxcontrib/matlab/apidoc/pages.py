@@ -1,0 +1,677 @@
+"""``apidoc.pages``: the page model of ``scmd apidoc``.
+
+Which API pages a project gets, what each one lists and what each is called,
+as data: each page with its name, the name of its template and the variables
+that template gets. It hides the grouping by namespace or by folder, where a
+class folder, a private folder and a sidecar doc go, the split of a long page,
+and every order. It is pure: it reads no file and imports no Sphinx, parses
+nothing, and returns its warnings as data.
+"""
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from types import MappingProxyType
+
+from sphinxcontrib.matlab.filetype import FileTypes
+from sphinxcontrib.matlab.index import FileRecord, ProjectIndex, SidecarRecord
+from sphinxcontrib.matlab.model import (
+    FOLDER,
+    NAMESPACE,
+    SIDECAR,
+    ClassObject,
+    ObjectType,
+    ProjectWarning,
+)
+from sphinxcontrib.matlab.naming import (
+    ROOT,
+    FolderKind,
+    PathReference,
+    placement,
+    quote,
+)
+from sphinxcontrib.matlab.output_names import (
+    Collision,
+    api_page_names,
+    namespace_page_names,
+    ranged_page_name,
+)
+
+GROUPS: tuple[str, ...] = ("namespace", "folder")
+"""The values of `ApidocOptions.group`; `config` writes the same two."""
+
+NAMESPACE_TEMPLATE = "namespace.rst.jinja"
+FOLDER_TEMPLATE = "folder.rst.jinja"
+OBJECT_TEMPLATE = "object.rst.jinja"
+SIDECAR_TEMPLATE = "sidecar.rst.jinja"
+ROOT_TEMPLATE = "root.rst.jinja"
+
+_GLOBAL_TITLE = "Global"
+_ROOT_TITLE = "API reference"
+_README = "readme"
+
+
+# --- The options and the pages ----------------------------------------------
+
+
+@dataclass(frozen=True)
+class ApidocOptions:
+    """What shapes the pages: one field for each ``matlab_apidoc_*`` value.
+
+    Attributes
+    ----------
+    group : str
+        ``"namespace"`` or ``"folder"``, one of `GROUPS`.
+    separate : bool
+        Every listed file also gets a page of its own.
+    maxdepth : int
+        The depth of the toctrees, 1 or more, or -1.
+    tocfile : str
+        The name of the root page.
+    page_size : int
+        The most items on one page, 1 or more.
+    private : bool
+        The files below a private folder are listed.
+    """
+
+    group: str = "namespace"
+    separate: bool = False
+    maxdepth: int = 4
+    tocfile: str = "index"
+    page_size: int = 100
+    private: bool = False
+
+
+@dataclass(frozen=True)
+class ListedFile:
+    """One project file on a page; a template reads its fields by name.
+
+    Attributes
+    ----------
+    ref : str
+        The text of its path reference, quoted when the name needs it: the
+        argument of the directive.
+    object_type : str
+        The name of its object type.
+    directive : str
+        ``mat:auto`` and the name of its object type.
+    options : Mapping of str to str
+        The options of the directive, each with the value ``""``.
+    title, display : str
+        Its MATLAB name, or the text of its path reference.
+    matlab_name : str or None
+        Its MATLAB name.
+    callable : bool
+        Whether it has a MATLAB name.
+    private : bool
+        A folder above it is a private folder.
+    docname : str or None
+        The name of its own page, from the page that lists it; `None` without
+        one.
+    """
+
+    ref: str
+    object_type: str
+    directive: str
+    options: Mapping[str, str]
+    title: str
+    display: str
+    matlab_name: str | None
+    callable: bool
+    private: bool
+    docname: str | None = None
+
+
+@dataclass(frozen=True)
+class ListedSidecar:
+    """One sidecar doc on a page.
+
+    Attributes
+    ----------
+    ref : str
+        The text of its reference, quoted when the name needs it.
+    name : str
+        Its file name.
+    docname : str or None
+        The name of its own page, from the page that lists it; `None` without
+        one.
+    """
+
+    ref: str
+    name: str
+    docname: str | None = None
+
+
+@dataclass(frozen=True)
+class Page:
+    """One page.
+
+    Attributes
+    ----------
+    name : str
+        Its Sphinx document name relative to the output folder, with ``/``
+        and without a suffix.
+    template : str
+        One of the five template names.
+    context : Mapping of str to object
+        The variables of that template, by name.
+    """
+
+    name: str
+    template: str
+    context: Mapping[str, object]
+
+
+@dataclass(frozen=True)
+class PageModel:
+    """The pages of a project, and the warnings of the page model.
+
+    Attributes
+    ----------
+    pages : tuple of Page
+        Sorted by name, by code point.
+    warnings : tuple of ProjectWarning
+        The ``mat.apidoc`` warnings, in the order of the spec's table.
+    """
+
+    pages: tuple[Page, ...]
+    warnings: tuple[ProjectWarning, ...] = ()
+
+
+# --- Files, sidecar docs and groups -----------------------------------------
+
+
+@dataclass(frozen=True)
+class _File:
+    """A listed file, with what decides its place."""
+
+    record: FileRecord
+    object_type: ObjectType
+    listed: ListedFile
+
+
+@dataclass
+class _Group:
+    """The files and sidecar docs of one page group, before it is paged."""
+
+    files: list[_File] = field(default_factory=list[_File])
+    sidecars: list[SidecarRecord] = field(default_factory=list[SidecarRecord])
+
+
+def _folder(folders: Sequence[str]) -> PathReference:
+    """Return the folder reference of folder names from the project root."""
+    reference = ROOT
+    for name in folders:
+        reference = reference.with_folder(name)
+    return reference
+
+
+def _page_folder(reference: PathReference) -> PathReference:
+    """Return the folder of a reference, cut before its first class folder."""
+    kinds = [folder.kind for folder in placement(reference).folders]
+    cut = kinds.index(FolderKind.CLASS) if FolderKind.CLASS in kinds else len(kinds)
+    return _folder(reference.folders[:cut])
+
+
+def _namespace(index: ProjectIndex, page_folder: PathReference) -> str | None:
+    """Return the namespace of a page folder; `None` for the global namespace.
+
+    It is that of the folder without the private folders at its end.
+    """
+    folders = list(page_folder.folders)
+    while folders and folders[-1] == "private":
+        folders.pop()
+    return index.folders[_folder(folders)].namespace
+
+
+def _options(object_type: ObjectType) -> Mapping[str, str]:
+    """Return the options of the directive of an object type."""
+    options: dict[str, str] = {}
+    if object_type.has_members:
+        options.update({"members": "", "undoc-members": ""})
+    if _is_class(object_type):
+        options["show-inheritance"] = ""
+    return MappingProxyType(options)
+
+
+def _is_class(object_type: ObjectType) -> bool:
+    """Return whether the objects of a type are classes."""
+    cls = object_type.object_class
+    return cls is not None and issubclass(cls, ClassObject)
+
+
+def _listed_files(
+    index: ProjectIndex, file_types: FileTypes, options: ApidocOptions
+) -> list[_File]:
+    """Return the files of the index that a page lists, in walk order."""
+    files = []
+    for record in index.files.values():
+        if record.object_type is None or not record.listed:
+            continue
+        if record.method_of is not None or (record.private and not options.private):
+            continue
+        object_type = file_types.object_type(record.object_type)
+        if not object_type.section:
+            continue
+        text = str(record.reference)
+        title = text if record.matlab_name is None else record.matlab_name
+        listed = ListedFile(
+            ref=quote(text),
+            object_type=object_type.name,
+            directive=f"mat:auto{object_type.name}",
+            options=_options(object_type),
+            title=title,
+            display=title,
+            matlab_name=record.matlab_name,
+            callable=record.matlab_name is not None,
+            private=record.private,
+        )
+        files.append(_File(record, object_type, listed))
+    return files
+
+
+def _by_path(file: _File) -> _File:
+    """Return a file titled by its path reference."""
+    text = str(file.record.reference)
+    return replace(file, listed=replace(file.listed, title=text, display=text))
+
+
+def _sidecar_key(sidecar: SidecarRecord) -> tuple[str, str]:
+    name = sidecar.reference.file or ""
+    return (name.casefold(), str(sidecar.reference))
+
+
+def _listed_sidecar(
+    sidecar: SidecarRecord, docname: str | None = None
+) -> ListedSidecar:
+    return ListedSidecar(
+        quote(str(sidecar.reference)), sidecar.reference.file or "", docname
+    )
+
+
+# --- Sections and ranged pages ----------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Slice:
+    """The items of one page of a group."""
+
+    number: int
+    pages: int
+    first: int
+    last: int
+    sections: tuple[tuple[str, tuple[ListedFile, ...]], ...]
+    sidecars: tuple[SidecarRecord, ...]
+
+
+def _sections(
+    files: Iterable[_File], file_types: FileTypes, classes_first: bool
+) -> list[_File]:
+    """Return files in the order of their sections, sorted in each."""
+    order = list(file_types.object_types())
+    if classes_first:
+        order.sort(key=lambda object_type: not _is_class(object_type))
+    rank = {object_type.name: number for number, object_type in enumerate(order)}
+    return sorted(
+        files,
+        key=lambda file: (
+            rank[file.object_type.name],
+            file.listed.title.casefold(),
+            file.listed.ref,
+        ),
+    )
+
+
+def _slices(
+    files: Sequence[_File],
+    sidecars: Sequence[SidecarRecord],
+    page_size: int,
+    docnames: Mapping[PathReference, str],
+) -> list[_Slice]:
+    """Split the items of a group into pages of ``page_size``.
+
+    ``files`` are in section order and ``sidecars`` sorted. A file's
+    ``docname`` is taken from ``docnames``, where it has one.
+    """
+    items: list[_File | SidecarRecord] = [*files, *sidecars]
+    count = len(items)
+    pages = max(1, -(-count // page_size))
+    slices = []
+    for number in range(1, pages + 1):
+        start = (number - 1) * page_size
+        on_page = items[start : start + page_size]
+        sections: list[tuple[str, list[ListedFile]]] = []
+        for item in on_page:
+            if not isinstance(item, _File):
+                continue
+            listed = replace(item.listed, docname=docnames.get(item.record.reference))
+            section = item.object_type.section
+            if not sections or sections[-1][0] != section:
+                sections.append((section, []))
+            sections[-1][1].append(listed)
+        slices.append(
+            _Slice(
+                number,
+                pages,
+                min(start + 1, count),
+                min(start + page_size, count),
+                tuple((title, tuple(files)) for title, files in sections),
+                tuple(item for item in on_page if isinstance(item, SidecarRecord)),
+            )
+        )
+    return slices
+
+
+def _ranged_title(title: str, part: _Slice) -> str:
+    """Return a page's title, with the range when its group has several pages."""
+    return title if part.pages == 1 else f"{title} ({part.first}-{part.last})"
+
+
+def _relative(name: str, page: str) -> str:
+    """Return a page name from the output folder of another page."""
+    return name.removeprefix(page[: page.rfind("/") + 1])
+
+
+# --- The warnings -----------------------------------------------------------
+
+
+def _collision_warnings(collisions: Iterable[Collision]) -> list[ProjectWarning]:
+    warnings = []
+    for collision in collisions:
+        folder = f"{collision.folder}/" if collision.folder else "the output folder"
+        if len(collision.names) == 1:
+            message = (
+                f"the output name of {collision.names[0]} in {folder} is equal to "
+                "that of the folder's own page or differs only by case; "
+                "conflicting characters are escaped as ~XX."
+            )
+        else:
+            message = (
+                f"the output names of {', '.join(collision.names)} in {folder} are "
+                "equal or differ only by case; conflicting characters are escaped "
+                "as ~XX."
+            )
+        warnings.append(ProjectWarning("apidoc", message))
+    return warnings
+
+
+# --- The two groupings ------------------------------------------------------
+
+
+@dataclass
+class _Model:
+    """The pages and warnings of one call, as they are made."""
+
+    file_types: FileTypes
+    options: ApidocOptions
+    pages: list[Page] = field(default_factory=list[Page])
+    listed: list[str] = field(default_factory=list[str])
+    warnings: list[ProjectWarning] = field(default_factory=list[ProjectWarning])
+
+    def object_pages(
+        self, files: Iterable[_File], names: Mapping[PathReference, str]
+    ) -> None:
+        """Add the page of each file of its own."""
+        for file in files:
+            name = names[file.record.reference]
+            fields = {**vars(replace(file.listed, docname=name))}
+            self.pages.append(Page(name, OBJECT_TEMPLATE, MappingProxyType(fields)))
+
+    def root_page(self) -> None:
+        """Add the root page, which lists the pages of every group."""
+        tocfile = self.options.tocfile
+        context = {
+            "docname": tocfile,
+            "title": _ROOT_TITLE,
+            "pages": tuple(self.listed),
+            "maxdepth": self.options.maxdepth,
+        }
+        self.pages.append(Page(tocfile, ROOT_TEMPLATE, MappingProxyType(context)))
+
+    def group_page(self, name: str, title: str, part: _Slice) -> dict[str, object]:
+        """List a page of a group on the root page; return its shared variables.
+
+        These are the variables that a namespace and a folder page share.
+        """
+        self.listed.append(name)
+        return {
+            "docname": name,
+            "title": _ranged_title(title, part),
+            "page": part.number,
+            "pages": part.pages,
+            "first": part.first,
+            "last": part.last,
+            "sections": part.sections,
+            "sidecar_section": SIDECAR.section,
+            "separate": self.options.separate,
+            "maxdepth": self.options.maxdepth,
+        }
+
+    def result(self) -> PageModel:
+        """Return the pages, sorted by name, and the warnings."""
+        pages = tuple(sorted(self.pages, key=lambda page: page.name))
+        return PageModel(pages, tuple(self.warnings))
+
+
+def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
+    """Add the pages of namespace grouping."""
+    options = model.options
+    groups: dict[str | None, _Group] = {}
+    for file in files:
+        namespace = _namespace(index, _page_folder(file.record.reference))
+        groups.setdefault(namespace, _Group()).files.append(file)
+    for sidecar in index.sidecars.values():
+        namespace = _namespace(index, _page_folder(sidecar.reference))
+        groups.setdefault(namespace, _Group()).sidecars.append(sidecar)
+    order = sorted(
+        groups, key=lambda name: (name is not None, (name or "").casefold(), name or "")
+    )
+
+    titled: list[ProjectWarning] = []
+    for namespace in order:
+        group = groups[namespace]
+        by_title: dict[str, list[_File]] = {}
+        for file in group.files:
+            by_title.setdefault(file.listed.title, []).append(file)
+        where = _GLOBAL_TITLE if namespace is None else f"{NAMESPACE.label} {namespace}"
+        for title in sorted(by_title):
+            if len(same := by_title[title]) == 1:
+                continue
+            references = ", ".join(sorted(str(f.record.reference) for f in same))
+            titled.append(
+                ProjectWarning(
+                    "apidoc",
+                    f"{title} is defined by several files in {where}: "
+                    f"{references}; they are listed by path.",
+                )
+            )
+        retitle = {title for title, same in by_title.items() if len(same) > 1}
+        group.files = [
+            _by_path(file) if file.listed.title in retitle else file
+            for file in group.files
+        ]
+
+    own: Mapping[PathReference, str] = {}
+    if options.separate:
+        page_names = api_page_names(
+            (file.record.reference for file in files), tocfile=options.tocfile
+        )
+        own = page_names.names
+        model.warnings.extend(_collision_warnings(page_names.collisions))
+    model.warnings.extend(_collision_warnings(_case_twins(order)))
+    model.warnings.extend(titled)
+    names = namespace_page_names(
+        order, tocfile=options.tocfile, taken={name.lower() for name in own.values()}
+    )
+    for namespace in order:
+        group = groups[namespace]
+        ordered = _sections(group.files, model.file_types, classes_first=False)
+        sidecars = sorted(group.sidecars, key=_sidecar_key)
+        title = _GLOBAL_TITLE if namespace is None else f"{NAMESPACE.label} {namespace}"
+        for part in _slices(ordered, sidecars, options.page_size, own):
+            name = ranged_page_name(names[namespace], part.number)
+            context = model.group_page(name, title, part)
+            context.update(
+                namespace=namespace,
+                kind="global" if namespace is None else "namespace",
+                sidecars=tuple(_listed_sidecar(s) for s in part.sidecars),
+            )
+            model.pages.append(
+                Page(name, NAMESPACE_TEMPLATE, MappingProxyType(context))
+            )
+        if options.separate:
+            model.object_pages(group.files, own)
+
+
+def _case_twins(namespaces: Iterable[str | None]) -> list[Collision]:
+    """Return the namespaces whose page names differ only by case.
+
+    `output_names.namespace_page_names` escapes them, as `api_page_names`
+    escapes folders, and reports nothing; this gives them the same warning.
+    """
+    by_lower: dict[str, list[str]] = {}
+    for namespace in namespaces:
+        if namespace is not None:
+            by_lower.setdefault(namespace.lower(), []).append(namespace)
+    return [
+        Collision("", tuple(sorted(names)))
+        for _, names in sorted(by_lower.items())
+        if len(names) > 1
+    ]
+
+
+def _is_readme(sidecar: SidecarRecord, folder: PathReference) -> bool:
+    reference = sidecar.reference
+    return reference.folder == folder and (reference.stem or "").casefold() == _README
+
+
+def _by_folder(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
+    """Add the pages of folder grouping."""
+    options = model.options
+    groups: dict[PathReference, _Group] = {}
+    for file in files:
+        groups.setdefault(_page_folder(file.record.reference), _Group()).files.append(
+            file
+        )
+    for sidecar in index.sidecars.values():
+        folder = _page_folder(sidecar.reference)
+        groups.setdefault(folder, _Group()).sidecars.append(sidecar)
+    order = sorted(
+        groups,
+        key=lambda folder: (
+            tuple(name.casefold() for name in folder.folders),
+            str(folder),
+        ),
+    )
+
+    readmes: dict[PathReference, SidecarRecord] = {}
+    for folder in order:
+        group = groups[folder]
+        group.sidecars.sort(key=_sidecar_key)
+        readme = next((s for s in group.sidecars if _is_readme(s, folder)), None)
+        if readme is not None:
+            readmes[folder] = readme
+            group.sidecars.remove(readme)
+
+    references = [*order]
+    if options.separate:
+        references.extend(file.record.reference for file in files)
+    page_names = api_page_names(
+        references,
+        (s.reference for folder in order for s in groups[folder].sidecars),
+        tocfile=options.tocfile,
+    )
+    names = page_names.names
+    model.warnings.extend(_collision_warnings(page_names.collisions))
+
+    for folder in order:
+        group = groups[folder]
+        own = names[folder]
+        relative = (
+            {
+                file.record.reference: _relative(names[file.record.reference], own)
+                for file in group.files
+            }
+            if options.separate
+            else {}
+        )
+        ordered = _sections(group.files, model.file_types, classes_first=True)
+        record = index.folders[folder]
+        if folder == ROOT:
+            kind = "root"
+        elif record.namespace is not None:
+            kind = "namespace"
+        else:
+            kind = "folder"
+        readme = readmes.get(folder)
+        title = f"{FOLDER.label} {folder}"
+        for part in _slices(ordered, group.sidecars, options.page_size, relative):
+            name = ranged_page_name(own, part.number)
+            context = model.group_page(name, title, part)
+            context.update(
+                ref=quote(str(folder)),
+                kind=kind,
+                is_root=folder == ROOT,
+                readme=(
+                    quote(str(readme.reference))
+                    if readme is not None and part.number == 1
+                    else None
+                ),
+                sidecars=tuple(
+                    _listed_sidecar(s, _relative(names[s.reference], own))
+                    for s in part.sidecars
+                ),
+            )
+            model.pages.append(Page(name, FOLDER_TEMPLATE, MappingProxyType(context)))
+        if options.separate:
+            model.object_pages(group.files, names)
+        for sidecar in group.sidecars:
+            name = names[sidecar.reference]
+            listed = _listed_sidecar(sidecar, name)
+            model.pages.append(
+                Page(name, SIDECAR_TEMPLATE, MappingProxyType({**vars(listed)}))
+            )
+
+
+def build_pages(
+    index: ProjectIndex, file_types: FileTypes, options: ApidocOptions
+) -> PageModel:
+    """Return the API pages of a project, and the warnings of the page model.
+
+    Parameters
+    ----------
+    index : ProjectIndex
+        The index of the project; no file is read.
+    file_types : FileTypes
+        The file types of the run; their object types give the sections.
+    options : ApidocOptions
+        What shapes the pages.
+
+    Returns
+    -------
+    PageModel
+        The pages, sorted by name, and the ``mat.apidoc`` warnings.
+
+    Raises
+    ------
+    ValueError
+        When ``options.group`` is not in `GROUPS`, or ``options.page_size``
+        is less than 1.
+    """
+    if options.group not in GROUPS:
+        raise ValueError(
+            f"group must be 'namespace' or 'folder', not {options.group!r}."
+        )
+    if options.page_size < 1:
+        raise ValueError(f"page_size must be 1 or more, not {options.page_size}.")
+    model = _Model(file_types, options)
+    files = _listed_files(index, file_types, options)
+    if not files and not index.sidecars:
+        model.warnings.append(
+            ProjectWarning("apidoc", "no documentable files were found.")
+        )
+    if options.group == "namespace":
+        _by_namespace(model, index, files)
+    else:
+        _by_folder(model, index, files)
+    model.root_page()
+    return model.result()

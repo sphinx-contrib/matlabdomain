@@ -22,7 +22,9 @@ from sphinx.config import Config
 from sphinx.errors import ConfigError
 from toy_file_type import COLOUR, Toy
 
+from sphinxcontrib.matlab.apidoc.pages import GROUPS
 from sphinxcontrib.matlab.config import (
+    _GROUPS,
     API_CHECK_BUILDER,
     REMOVED,
     Removed,
@@ -151,21 +153,34 @@ CORE = [
     ("matlab_stable_urls", True, (bool,), "html", {"html"}),
 ]
 
+APIDOC_ROWS = [
+    ("matlab_apidoc_output_dir", None, (str, type(None)), "", {"apidoc", "html"}),
+    ("matlab_apidoc_separate", False, (bool,), "", {"apidoc"}),
+    ("matlab_apidoc_maxdepth", 4, (int,), "", {"apidoc"}),
+    ("matlab_apidoc_tocfile", "index", (str,), "", {"apidoc"}),
+    ("matlab_apidoc_templatedir", None, (str, type(None)), "", {"apidoc"}),
+    ("matlab_apidoc_remove_old", True, (bool,), "", {"apidoc"}),
+    ("matlab_apidoc_group", "namespace", (str,), "", {"apidoc"}),
+    ("matlab_apidoc_page_size", 100, (int,), "", {"apidoc"}),
+    ("matlab_apidoc_private", False, (bool,), "", {"apidoc"}),
+]
 
-def test_the_core_rows():
+
+def test_the_core_rows_then_the_rows_of_scmd_apidoc():
     rows = table(M_ONLY).rows
     assert [
         (row.name, row.default, row.types, row.rebuild, {run.value for run in row.runs})
         for row in rows
-    ] == CORE
+    ] == CORE + APIDOC_ROWS
 
 
-def test_the_file_types_bring_rows_after_the_core():
+def test_the_file_types_bring_rows_after_the_package():
     rows = table(WITH_TOY).rows
-    assert rows[: len(CORE)] == table(M_ONLY).rows
+    package = len(CORE) + len(APIDOC_ROWS)
+    assert rows[:package] == table(M_ONLY).rows
     assert [
         (row.name, row.default, row.types, row.rebuild, row.runs)
-        for row in rows[len(CORE) :]
+        for row in rows[package:]
     ] == [
         ("matlab_toy_colour", "red", (str,), "env", frozenset({Run.PAGES, Run.APIDOC})),
         ("matlab_toy_size", 1, (), "env", frozenset({Run.PAGES, Run.APIDOC})),
@@ -181,7 +196,10 @@ def test_the_invariants_of_the_table():
     assert {removed.replacement for removed in REMOVED.values()} - {None} <= set(
         table(FileTypes([])).names()
     )
-    assert [row.name for row in rows.rows if row.at_builder] == ["matlab_stable_urls"]
+    assert [row.name for row in rows.rows if row.at_builder] == [
+        "matlab_stable_urls",
+        "matlab_apidoc_output_dir",
+    ]
     assert all(
         row.check is not None and row.check(row.default) is None for row in rows.rows
     )
@@ -482,6 +500,97 @@ def test_a_bad_value_that_the_run_uses_is_an_error(name, value, message):
     with pytest.raises(ConfigError) as info:
         check_start(make_config({name: value}), table(WITH_TOY))
     assert str(info.value) == message
+
+
+APIDOC_BAD_VALUES = [
+    (
+        "matlab_apidoc_output_dir",
+        3,
+        "matlab_apidoc_output_dir must be str or None, not 3.",
+    ),
+    ("matlab_apidoc_separate", 1, "matlab_apidoc_separate must be bool, not 1."),
+    ("matlab_apidoc_maxdepth", True, "matlab_apidoc_maxdepth must be int, not True."),
+    ("matlab_apidoc_maxdepth", 4.0, "matlab_apidoc_maxdepth must be int, not 4.0."),
+    (
+        "matlab_apidoc_maxdepth",
+        0,
+        "matlab_apidoc_maxdepth must be 1 or more, or -1 for no limit, not 0.",
+    ),
+    (
+        "matlab_apidoc_maxdepth",
+        -2,
+        "matlab_apidoc_maxdepth must be 1 or more, or -1 for no limit, not -2.",
+    ),
+    ("matlab_apidoc_tocfile", None, "matlab_apidoc_tocfile must be str, not None."),
+    ("matlab_apidoc_tocfile", "", "matlab_apidoc_tocfile '' must be a file name."),
+    (
+        "matlab_apidoc_tocfile",
+        "api/index",
+        "matlab_apidoc_tocfile 'api/index' must be a file name.",
+    ),
+    (
+        "matlab_apidoc_tocfile",
+        "api\\index",
+        "matlab_apidoc_tocfile 'api\\\\index' must be a file name.",
+    ),
+    (
+        "matlab_apidoc_templatedir",
+        Path("t"),
+        f"matlab_apidoc_templatedir must be str or None, not {Path('t')!r}.",
+    ),
+    (
+        "matlab_apidoc_remove_old",
+        "no",
+        "matlab_apidoc_remove_old must be bool, not 'no'.",
+    ),
+    ("matlab_apidoc_group", 1, "matlab_apidoc_group must be str, not 1."),
+    (
+        "matlab_apidoc_group",
+        "Namespace",
+        "matlab_apidoc_group must be 'namespace' or 'folder', not 'Namespace'.",
+    ),
+    (
+        "matlab_apidoc_page_size",
+        "100",
+        "matlab_apidoc_page_size must be int, not '100'.",
+    ),
+    ("matlab_apidoc_page_size", 0, "matlab_apidoc_page_size must be 1 or more, not 0."),
+    ("matlab_apidoc_private", None, "matlab_apidoc_private must be bool, not None."),
+]
+
+APIDOC_GOOD_VALUES = [
+    ("matlab_apidoc_output_dir", "api"),
+    ("matlab_apidoc_maxdepth", -1),
+    ("matlab_apidoc_maxdepth", 1),
+    # Finding 3 of the agent review of #380: names a page of a group may
+    # have; apidoc.pages escapes the group's page, not the root page.
+    ("matlab_apidoc_tocfile", "global-2"),
+    ("matlab_apidoc_tocfile", "root-2"),
+    ("matlab_apidoc_tocfile", "Global"),
+    ("matlab_apidoc_templatedir", "_templates"),
+    ("matlab_apidoc_group", "folder"),
+    ("matlab_apidoc_page_size", 1),
+]
+
+
+@pytest.mark.parametrize(("name", "value", "message"), APIDOC_BAD_VALUES)
+def test_scmd_apidoc_stops_for_a_bad_value_of_its_rows(name, value, message):
+    rows, config = table(M_ONLY), make_config({name: value})
+    with pytest.raises(ConfigError) as info:
+        check_start(config, rows, APIDOC)
+        check_builder(config, rows, APIDOC)
+    assert str(info.value) == message
+
+
+@pytest.mark.parametrize(("name", "value"), APIDOC_GOOD_VALUES)
+def test_a_good_value_of_scmd_apidoc_passes(name, value):
+    rows, config = table(M_ONLY), make_config({name: value})
+    assert check_start(config, rows, APIDOC) == ()
+    assert check_builder(config, rows, APIDOC) == ()
+
+
+def test_the_groups_of_scmd_apidoc_are_those_of_the_page_model():
+    assert _GROUPS == GROUPS == ("namespace", "folder")
 
 
 @pytest.mark.parametrize(("name", "value"), GOOD_VALUES)

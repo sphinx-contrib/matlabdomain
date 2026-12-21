@@ -101,6 +101,9 @@ skip_covered = true
 
 [tool.coverage.run]
 branch = true
+# The fixture projects are data: a test may run a conf.py of one without the
+# events that call its functions.
+omit = ["tests/characterization/projects/*"]
 relative_files = true
 # The test files are measured too, so a test that never runs shows up as
 # missed lines.
@@ -129,8 +132,8 @@ exhaustive = true
 layers = [
     "(cli) | extension",
     "(quickstart)",
-    "(api_check) | (apidoc) | (skills)",
-    "(command)",
+    "(api_check) | apidoc | (skills)",
+    "command",
     "folder_documenters | (external) | html_output",
     "class_documenters | (filetype_pages)",
     "(documenters) | sidecars",
@@ -177,6 +180,7 @@ type = "forbidden"
 forbidden_modules = ["sphinx", "docutils"]
 name = "The project model does not import Sphinx or docutils"
 source_modules = [
+    "sphinxcontrib.matlab.apidoc.pages",
     "sphinxcontrib.matlab.container",
     "sphinxcontrib.matlab.file_text",
     "sphinxcontrib.matlab.file_type_list",
@@ -210,6 +214,24 @@ name = "Only the list of file types names a file type"
 source_modules = ["sphinxcontrib.matlab.*"]
 type = "forbidden"
 unmatched_ignored_imports_alerting = "none"
+
+# Each list grows with its modules ("What waits" in
+# .scratch/big-update-try-2/module-map-notes.md).
+[[tool.importlinter.contracts]]
+forbidden_modules = [
+    "sphinxcontrib.matlab.extension",
+    "sphinxcontrib.matlab.domain",
+    "sphinxcontrib.matlab.embedded",
+    "sphinxcontrib.matlab.documenters",
+    "sphinxcontrib.matlab.sidecars",
+    "sphinxcontrib.matlab.class_documenters",
+    "sphinxcontrib.matlab.folder_documenters",
+    "sphinxcontrib.matlab.external",
+    "sphinxcontrib.matlab.html_output"
+]
+name = "The commands import no page code"
+source_modules = ["sphinxcontrib.matlab.command", "sphinxcontrib.matlab.apidoc"]
+type = "forbidden"
 
 [[tool.importlinter.contracts]]
 allow_indirect_imports = true

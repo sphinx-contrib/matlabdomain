@@ -193,6 +193,99 @@ The HTML output
    value of a type that Sphinx itself warns about gets Sphinx's warning
    instead.
 
+The API pages
+-------------
+
+These values are for ``scmd apidoc``, the command that writes the API
+pages of a project: one page for each namespace or folder, and a root page
+that lists them. The command is not part of the package yet; a build checks
+the values already. A value of a type that Sphinx itself warns about gets
+Sphinx's warning, as for every other value; an ``int`` where a ``bool`` is
+expected is not one of them, and gets the ``mat.config`` warning below.
+Another value that is not valid gives a build one
+``mat.config`` warning that says it is used only by ``scmd apidoc``, and
+the build goes on; only :confval:`matlab_apidoc_output_dir` can stop an
+HTML build. Changing one reads no page again. The command reads paths
+relative to the folder of ``conf.py``.
+
+.. confval:: matlab_apidoc_output_dir
+   :type: ``str`` or ``None``
+   :default: ``None``
+
+   The folder of the API pages. HTML builds read it too: they remove the
+   HTML of an API page whose source is gone. A build reads it relative to
+   the Sphinx source folder, which is the folder of ``conf.py`` unless
+   ``sphinx-build -c`` names another one. A value that is not a ``str`` or
+   ``None`` stops an HTML build at the start, with a ``ConfigError``.
+
+   The removal works from the pages that an earlier build has seen. When you
+   set the value for the first time, run one full build (``sphinx-build -E``)
+   before you delete any API page; a build that only finds the setting
+   changed reads no page, and so removes no HTML.
+
+.. confval:: matlab_apidoc_separate
+   :type: ``bool``
+   :default: ``False``
+
+   Give every listed file a page of its own, named by its path; the
+   namespace and folder pages then list those pages in toctrees.
+
+.. confval:: matlab_apidoc_maxdepth
+   :type: ``int``
+   :default: ``4``
+
+   The ``:maxdepth:`` of the toctrees of the API pages: 1 or more, or
+   ``-1`` for no limit.
+
+.. confval:: matlab_apidoc_tocfile
+   :type: ``str``
+   :default: ``"index"``
+
+   The name of the root page, as a document name: ``"index"`` is the page
+   ``index``. It must not be empty or hold ``/`` or ``\``. A namespace or
+   folder page whose name the root page would take is given another one, so
+   ``"global"`` or ``"root-2"`` is a good value.
+
+.. confval:: matlab_apidoc_templatedir
+   :type: ``str`` or ``None``
+   :default: ``None``
+
+   A folder of templates that replace the default ones.
+
+.. confval:: matlab_apidoc_remove_old
+   :type: ``bool``
+   :default: ``True``
+
+   Remove the API pages that an earlier run wrote and that are no longer
+   pages. Only a file that carries the command's marker line is removed.
+
+.. confval:: matlab_apidoc_group
+   :type: ``str``
+   :default: ``"namespace"``
+
+   How files are grouped into pages: ``"namespace"`` gives one page to each
+   namespace, whatever folders it is spread over, and one to the global
+   namespace, titled Global; ``"folder"`` gives one page to each folder
+   that has a file or a sidecar doc to list. A class folder gets no page:
+   its files are on the page of the folder above. The root page lists the
+   pages of every group in one list.
+
+.. confval:: matlab_apidoc_page_size
+   :type: ``int``
+   :default: ``100``
+
+   The most items, files and sidecar docs, on one namespace or folder page,
+   1 or more. A group with more gets several pages, each titled with the
+   numbers of its first and last item. Which page an item is on can change
+   when files are added or removed.
+
+.. confval:: matlab_apidoc_private
+   :type: ``bool``
+   :default: ``False``
+
+   List the files below a ``private`` folder. Sidecar docs in a ``private``
+   folder are listed either way.
+
 Removed values
 --------------
 

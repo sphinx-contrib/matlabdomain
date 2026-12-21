@@ -4,7 +4,7 @@
 
 Blocked by: 10 (PR 9). In the series it follows PR 10, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`filetypes.mlapp`](../../../sphinxcontrib/matlab/filetypes/mlapp.md).
 
@@ -59,3 +59,4 @@ Status: ready-for-agent
 - 2026-12-20: the review in a fresh session before the review was asked for found one fault, fixed (a294390): the user guide said that an app whose details cannot be read warns when its page is written; it warns in every build while a page documents it. It also found that CH-NAMES-08 documents no app, so the spec no longer names it among the scenarios of an app. The approver of the rewrite's questions found that `parse` said it raises for a file that cannot be read; only a file that cannot be found or opened raises, a failure while reading is a warning, and the docstring and the spec say so now.
 - 2026-12-20: the rewrite of `filetypes/mlapp.md`: the questions were approved in the second round; no clear change on the open and on the sealed questions (`rewrites/pr-11/mlapp/`).
 - 2026-12-20: the PR description opens with the 20-minute path; the agent review is asked for once CI is green.
+- 2026-12-20: merged into `1.0-rc` as a44302d: https://github.com/sphinx-contrib/matlabdomain/pull/394. Its agent review had four findings in the two passes of the first round, all closed.

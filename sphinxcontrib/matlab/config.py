@@ -196,6 +196,12 @@ _ENCODING = "matlab_src_encoding"
 _VERSION = "matlab_version"
 _AUTO_LINK = "matlab_auto_link"
 _EXTERNAL_NAMES = "matlab_external_names"
+_TOCFILE = "matlab_apidoc_tocfile"
+_GROUP = "matlab_apidoc_group"
+
+# The values of matlab_apidoc_group; apidoc.pages.GROUPS holds the same, and a
+# test keeps them equal.
+_GROUPS = ("namespace", "folder")
 
 REMOVED: Mapping[str, Removed] = MappingProxyType(
     {
@@ -327,6 +333,39 @@ def _check_external_names(value: object) -> str | None:
     return None
 
 
+@dataclass(frozen=True)
+class _Count:
+    """The check of an `int` that is 1 or more, or also -1 for no limit."""
+
+    name: str
+    unlimited: bool = False
+
+    def __call__(self, value: object) -> str | None:
+        if type(value) is not int:
+            return f"{self.name} must be int, not {value!r}."
+        if value >= 1 or (self.unlimited and value == -1):
+            return None
+        if self.unlimited:
+            return f"{self.name} must be 1 or more, or -1 for no limit, not {value}."
+        return f"{self.name} must be 1 or more, not {value}."
+
+
+def _check_tocfile(value: object) -> str | None:
+    if type(value) is not str:
+        return f"{_TOCFILE} must be str, not {value!r}."
+    if not value or "/" in value or "\\" in value:
+        return f"{_TOCFILE} {value!r} must be a file name."
+    return None
+
+
+def _check_group(value: object) -> str | None:
+    if type(value) is not str:
+        return f"{_GROUP} must be str, not {value!r}."
+    if value in _GROUPS:
+        return None
+    return f"{_GROUP} must be 'namespace' or 'folder', not {value!r}."
+
+
 # --- The rows of the core ---------------------------------------------------
 
 _SOURCES = frozenset({Run.PAGES, Run.APIDOC})
@@ -376,6 +415,52 @@ _CORE_ROWS: tuple[Row, ...] = (
     ),
     _off("matlab_link_shadowed_files_to_chooser_pages"),
     _flag("matlab_stable_urls", "html", _HTML),
+)
+
+
+# --- The rows of scmd apidoc -----------------------------------------------
+
+_APIDOC = frozenset({Run.APIDOC})
+_OPTIONAL_TEXT = (str, type(None))
+
+
+def _apidoc_row(name: str, default: object, types: tuple[type, ...]) -> Row:
+    """Return a row that only ``scmd apidoc`` uses, checked by exact type."""
+    return Row(name, default, types, "", _APIDOC, _ExactType(name, types))
+
+
+_APIDOC_ROWS: tuple[Row, ...] = (
+    # An HTML build removes the pages of API documents that are gone.
+    Row(
+        "matlab_apidoc_output_dir",
+        None,
+        _OPTIONAL_TEXT,
+        "",
+        frozenset({Run.APIDOC, Run.HTML}),
+        _ExactType("matlab_apidoc_output_dir", _OPTIONAL_TEXT),
+    ),
+    _apidoc_row("matlab_apidoc_separate", False, (bool,)),
+    Row(
+        "matlab_apidoc_maxdepth",
+        4,
+        (int,),
+        "",
+        _APIDOC,
+        _Count("matlab_apidoc_maxdepth", unlimited=True),
+    ),
+    Row(_TOCFILE, "index", (str,), "", _APIDOC, _check_tocfile),
+    _apidoc_row("matlab_apidoc_templatedir", None, _OPTIONAL_TEXT),
+    _apidoc_row("matlab_apidoc_remove_old", True, (bool,)),
+    Row(_GROUP, "namespace", (str,), "", _APIDOC, _check_group),
+    Row(
+        "matlab_apidoc_page_size",
+        100,
+        (int,),
+        "",
+        _APIDOC,
+        _Count("matlab_apidoc_page_size"),
+    ),
+    _apidoc_row("matlab_apidoc_private", False, (bool,)),
 )
 
 
@@ -430,8 +515,8 @@ def table(file_types: FileTypes) -> Table:
     Returns
     -------
     Table
-        The core's rows, then one row for each setting of the file types, in
-        that order.
+        The core's rows, the rows of ``scmd apidoc``, then one row for each
+        setting of the file types, in that order.
 
     Raises
     ------
@@ -439,8 +524,9 @@ def table(file_types: FileTypes) -> Table:
         When a file type's setting has the name of a row of the package or of
         a removed name.
     """
-    taken = {row.name for row in _CORE_ROWS} | set(REMOVED)
-    return Table((*_CORE_ROWS, *_file_type_rows(file_types, taken)))
+    package = (*_CORE_ROWS, *_APIDOC_ROWS)
+    taken = {row.name for row in package} | set(REMOVED)
+    return Table((*package, *_file_type_rows(file_types, taken)))
 
 
 # --- Registering and checking -----------------------------------------------
