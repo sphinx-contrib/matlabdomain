@@ -135,7 +135,7 @@ containers = ["sphinxcontrib.matlab"]
 exhaustive = true
 layers = [
     "cli | extension",
-    "(quickstart)",
+    "quickstart",
     "api_check | apidoc | (skills)",
     "command",
     "folder_documenters | (external) | html_output",
@@ -214,6 +214,7 @@ source_modules = [
     "sphinxcontrib.matlab.owned_files",
     "sphinxcontrib.matlab.package_version",
     "sphinxcontrib.matlab.page_records",
+    "sphinxcontrib.matlab.quickstart.detect",
     "sphinxcontrib.matlab.resolution",
     "sphinxcontrib.matlab.walk"
 ]
@@ -253,7 +254,8 @@ name = "The commands import no page code"
 source_modules = [
     "sphinxcontrib.matlab.cli",
     "sphinxcontrib.matlab.command",
-    "sphinxcontrib.matlab.apidoc"
+    "sphinxcontrib.matlab.apidoc",
+    "sphinxcontrib.matlab.quickstart"
 ]
 type = "forbidden"
 
