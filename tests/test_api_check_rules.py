@@ -173,6 +173,7 @@ def test_description_and_example(help_text, expected):
             {"inputs": ["<built-in>", "Args"]}, "Inputs:", "Inputs:", True, id="both"
         ),
         pytest.param({"inputs": ["In (x)"]}, "In (x):", "In (x):", True, id="plain"),
+        pytest.param({"inputs": ["İnputs"]}, "İnputs:", "İnputs:", True, id="dotted-i"),
         pytest.param({"inputs": []}, "Inputs:", None, False, id="none"),
     ],
 )
@@ -732,16 +733,20 @@ def test_a_selection(entries, ignore, head):
         pytest.param({"description": "warning"}, False, False, False, id="warning"),
         pytest.param({"description": "ignore"}, True, False, True, id="unmatched"),
         pytest.param({"description": "ignore"}, True, True, False, id="ignored"),
+        pytest.param({"description": "ignore"}, False, False, True, id="unreadable"),
     ],
 )
-def test_the_exit_rule(severities, unmatched, ignore, failed):
+def test_the_exit_rule(request, severities, unmatched, ignore, failed):
     settings = rules.settings(config(severities))
     outcome = check(function(help_text="\nExample:"), settings)
     selection = None
     if unmatched:
         entry = rules.Unmatched("x", rules.Why.NO_MATCH)
         selection = rules.Selection(("x",), (entry,), ignore)
-    assert make_report([outcome], selection, severities).failed is failed
+    outcomes = [outcome]
+    if request.node.callspec.id == "unreadable":
+        outcomes.append(rules.UNREADABLE_FOLDER)
+    assert make_report(outcomes, selection, severities).failed is failed
 
 
 @pytest.mark.parametrize(
