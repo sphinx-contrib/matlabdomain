@@ -133,7 +133,7 @@ The builder's `epilog` is `The MATLAB API check passed; see <output folder>/<rul
 | `failed` is true                     | 1                | `build finished with problems.`, with `, <n> warnings` when there are any; with `-W`, the line above |
 | a `ConfigError` or another exception | 2, Sphinx's      | Sphinx's report of the error; no report file                                                         |
 
-Sphinx counts a record of error level among its warnings. `-W` never changes `failed` or the reports: it adds Sphinx's own rule, that any warning of the build, a finding of a warning rule included, gives the status 1. Sphinx 8.0 stops at the first warning under `-W` without `--keep-going`, with its status 2; step 9 comes before step 10 for that, so a finding that stops the build finds the reports written. A warning of a page stops it while the pages are read, before `finish`, and no report is written.
+Sphinx counts a record of error level among its warnings. `-W` never changes `failed`, nor the reports of a run that reaches `finish`: it adds Sphinx's own rule, that any warning of the build, a finding of a warning rule included, gives the status 1. Sphinx 8.0 stops at the first warning under `-W` without `--keep-going`, with its status 2; step 9 comes before step 10 for that, so a finding that stops the build finds the reports written. A warning logged before `finish` stops it there, and no report is written: one of the index stage at `builder-inited`, such as a file that cannot be parsed, or one of a page while the pages are read.
 
 ## Invariants
 

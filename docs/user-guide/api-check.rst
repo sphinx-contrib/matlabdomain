@@ -92,11 +92,13 @@ warnings.
      - 2
      - Sphinx's report of the error; no report is written
 
-``-W`` changes only the status: the reports are the same. The check writes
-the reports before it logs anything. Sphinx 8.0 with ``-W`` and without
-``--keep-going`` stops at the first warning, with status 2. When that warning
-is a finding, the reports are written by then. When it is a warning of a page,
-such as an unknown directive, the check has not run and writes no report.
+When the check runs, ``-W`` changes only the status: the reports are the
+same. The check writes the reports before it logs anything. Sphinx 8.0 with
+``-W`` and without ``--keep-going`` stops at the first warning, with status 2.
+When that warning is a finding, the reports are written by then. When it comes
+before the check, from the files of the project, such as a file that cannot be
+parsed, or from a page, such as an unknown directive, the check has not run
+and writes no report.
 
 ``suppress_warnings = ["mat.api_check"]`` hides the findings from the log; the
 reports stay as they are, and a check that fails still exits with status 1.

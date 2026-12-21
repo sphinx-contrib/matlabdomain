@@ -477,22 +477,30 @@ def test_the_epilog_has_the_whole_path_on_another_drive(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("index", "first", "written"),
+    ("index", "extra", "first", "written"),
     [
-        pytest.param(INDEX, "has no description", True, id="a-finding"),
+        pytest.param(INDEX, {}, "has no description", True, id="a-finding"),
         pytest.param(
             INDEX + "\n.. no-such-directive::\n",
+            {},
             "no-such-directive",
             False,
             id="a-warning-of-a-page",
         ),
+        pytest.param(
+            INDEX,
+            {"NotZip.mlapp": "Not a zip container.\n"},
+            "is not a zip container",
+            False,
+            id="a-warning-of-the-index",
+        ),
     ],
 )
 def test_a_build_that_stops_at_its_first_warning_has_the_reports_after_a_finding(
-    tmp_path, index, first, written
+    tmp_path, index, extra, first, written
 ):
-    """As Sphinx 8.0 does under ``-W``: a page's warning comes before the check."""
-    code = {**CODE, "hidden.m": "function hidden()\nend\n"}
+    """As Sphinx 8.0 does under ``-W``: index and page warnings come first."""
+    code = {**CODE, "hidden.m": "function hidden()\nend\n", **extra}
     source = project(tmp_path, code, {"index": index})
     with pytest.raises(SphinxWarning, match=first):
         run(source, tmp_path / "out", stop=True)
