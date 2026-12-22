@@ -654,7 +654,8 @@ INVENTORIES = load_script("compare_inventories")
 HELP_ABOVE = load_script("find_help_before_declaration")
 
 #: A 0.x project: a plain folder target/ with namespaces, a nested namespace,
-#: a class folder with a method file, and a namespace at the root.
+#: a class folder with a method file, a namespace at the root, and a
+#: function and an app of one name at the root and in the folder other/.
 OLD_SOURCES = [
     "target/f.m",
     "target/app.mlapp",
@@ -665,6 +666,10 @@ OLD_SOURCES = [
     "target/@Bare/helper.m",
     "+top/t.m",
     "ping.m",
+    "demo.m",
+    "demo.mlapp",
+    "other/demo.m",
+    "other/demo.mlapp",
 ]
 
 
@@ -712,6 +717,11 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (".. autofunction::\ntarget.f", ".. autofunction::\ntarget.f"),
         ("> .. module::\n   target", "> .. module::\n   target"),
         ("```{module}\ntarget", "```{module}\ntarget"),
+        # its indent in columns, a tab to the next 8, as docutils counts it
+        ("   .. mat:module::\n\ttarget", "   .. mat:folder:: target/"),
+        ("   .. autofunction::\n\ttarget.f", "   .. autofunction:: target/f.m"),
+        ("\t.. module::\n        target", "\t.. module::\n        target"),
+        ("- .. module::\n    target", "- .. mat:folder:: target/"),
         # auto directives of one object: a path reference
         (".. autofunction:: target.f", ".. autofunction:: target/f.m"),
         (".. mat:autofunction:: target.f()", ".. mat:autofunction:: target/f.m"),
@@ -747,6 +757,21 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (".. autofunction:: ping", ".. autofunction:: ping.m"),
         (":func:`~ping.m`", ":func:`~ping.m`"),
         (":attr:`ping.m.x`", ":attr:`ping.m.x`"),
+        (".. mat:autoapplication:: demo.mlapp", ".. mat:autoapplication:: demo.mlapp"),
+        (":mat:app:`demo.mlapp`", ":mat:app:`demo.mlapp`"),
+        (":func:`demo.m`", ":func:`demo.m`"),
+        (".. autofunction:: demo", ".. autofunction:: demo.m"),
+        # a path reference is found from the root first, as 1.0 finds it
+        (
+            ".. currentmodule:: other\n.. mat:autoapplication:: demo.mlapp\n"
+            ":mat:app:`demo.mlapp` :func:`demo.m`",
+            ".. mat:currentfolder:: other/\n.. mat:autoapplication:: demo.mlapp\n"
+            ":mat:app:`demo.mlapp` :func:`demo.m`",
+        ),
+        (
+            ".. currentmodule:: other\n:func:`demo`",
+            ".. mat:currentfolder:: other/\n:func:`other/demo.m`",
+        ),
         (
             ".. currentmodule:: target.@Cls\n.. automethod:: Cls.m.open",
             ".. mat:currentfolder:: target/@Cls/\n"
@@ -787,6 +812,65 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (":mat:exc:`E`", ":mat:class:`E`"),
         ("{mat:func}`target.f`", "{mat:func}`target/f.m`"),
         ("{exc}`target.f`", "{class}`target/f.m`"),
+        # names in any case, as docutils and Sphinx read them
+        (".. Mat:AutoFunction:: target.f", ".. Mat:AutoFunction:: target/f.m"),
+        (".. AutoModule:: target.+pkg", ".. mat:autonamespace:: pkg"),
+        (".. AutoException:: target.f", ".. autoclass:: target/f.m"),
+        (":Mat:Func:`target.f`", ":Mat:Func:`target/f.m`"),
+        (":MOD:`target`", ":mat:folder:`target/`"),
+        ("{EXC}`target.f`", "{class}`target/f.m`"),
+        (":ref:`ModIndex`", ":ref:`mat-folderindex`"),
+        ("   :Friend-Members: a", "   :access-list-members: a"),
+        (
+            ".. Default-Domain:: PY\n:func:`target.f`",
+            ".. Default-Domain:: PY\n:func:`target.f`",
+        ),
+        # more than one space after "..", one before "::", as docutils reads it
+        ("..  automodule:: target", ".. mat:autofolder:: target/"),
+        ("..\tmodule:: target", ".. mat:folder:: target/"),
+        (".. autofunction :: target.f", ".. autofunction:: target/f.m"),
+        (
+            "..  Default-Domain:: py\n:func:`target.f`",
+            "..  Default-Domain:: py\n:func:`target.f`",
+        ),
+        (
+            "..  Code-Block :: rst\n\n   :func:`target.f`\n:func:`target.f`",
+            "..  Code-Block :: rst\n\n   :func:`target.f`\n:func:`target/f.m`",
+        ),
+        (
+            "* ..  code-block:: rst\n\n     .. automodule:: target\n\n:func:`target.f`",
+            "* ..  code-block:: rst\n\n     .. automodule:: target\n\n"
+            ":func:`target/f.m`",
+        ),
+        (
+            "* ..  note::\n\n     .. automodule:: target",
+            "* ..  note::\n\n     .. mat:autofolder:: target/",
+        ),
+        # a tab goes to the next 8 columns, as docutils reads it: one space
+        # before "::" is a directive, more are none
+        (".. autofunction\t:: target.f", ".. autofunction:: target/f.m"),
+        (
+            "..       Default-Domain\t:: py\n:func:`target.f`",
+            "..       Default-Domain\t:: py\n:func:`target.f`",
+        ),
+        (
+            ".. Default-Domain\t:: py\n:func:`target.f`",
+            ".. Default-Domain\t:: py\n:func:`target/f.m`",
+        ),
+        (
+            "* .. Code-Block\t:: rst\n\n     .. automodule:: target\n\n"
+            ":func:`target.f`",
+            "* .. Code-Block\t:: rst\n\n     .. automodule:: target\n\n"
+            ":func:`target/f.m`",
+        ),
+        (
+            ".. Code-Block:: rst\n\n   :func:`target.f`\n:func:`target.f`",
+            ".. Code-Block:: rst\n\n   :func:`target.f`\n:func:`target/f.m`",
+        ),
+        (
+            "```{Code-Block} rst\n:func:`target.f`\n```\n:func:`target.f`",
+            "```{Code-Block} rst\n:func:`target.f`\n```\n:func:`target/f.m`",
+        ),
         # a role 1.0 reads as it is: a path, a relative name, no such name
         (":func:`target/f.m`", ":func:`target/f.m`"),
         (":meth:`.open`", ":meth:`.open`"),
@@ -818,6 +902,27 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
         (
             ".. default-domain:: py\n.. default-domain:: mat\n:func:`target.f`",
             ".. default-domain:: py\n.. default-domain:: mat\n:func:`target/f.m`",
+        ),
+        # its domain on the line after it, as any argument
+        (
+            ".. default-domain::\n\n:func:`target.f`",
+            ".. default-domain::\n\n:func:`target/f.m`",
+        ),
+        (
+            ".. default-domain::\n   py\n:func:`target.f`",
+            ".. default-domain::\n   py\n:func:`target.f`",
+        ),
+        (
+            ".. default-domain:: py\n.. Default-Domain::\n   mat\n"
+            ".. automodule:: target",
+            ".. default-domain:: py\n.. Default-Domain::\n   mat\n"
+            ".. mat:autofolder:: target/",
+        ),
+        (
+            ".. default-domain:: py\n```{default-domain}\n   mat\n```\n"
+            ":func:`target.f`",
+            ".. default-domain:: py\n```{default-domain}\n   mat\n```\n"
+            ":func:`target.f`",
         ),
         # a code example stays, and so does the current folder
         (
@@ -851,6 +956,26 @@ def rewritten(root: Path, text: str) -> tuple[str, list[str]]:
             "````{note}\n```\n:func:`target.f`\n```\n:func:`target.f`\n````",
             "````{note}\n```\n:func:`target.f`\n```\n:func:`target/f.m`\n````",
         ),
+        # in a list item, whose marker is the indent of its body
+        (
+            "* .. code-block:: rst\n\n     .. automodule:: target\n\n:func:`target.f`",
+            "* .. code-block:: rst\n\n     .. automodule:: target\n\n"
+            ":func:`target/f.m`",
+        ),
+        (
+            "1. Write::\n\n      :func:`target.f`\n\n   :func:`target.f`",
+            "1. Write::\n\n      :func:`target.f`\n\n   :func:`target/f.m`",
+        ),
+        (
+            "- ```rst\n  .. automodule:: target\n  ```\n:func:`target.f`",
+            "- ```rst\n  .. automodule:: target\n  ```\n:func:`target/f.m`",
+        ),
+        ("(a) .. module:: target", "(a) .. mat:folder:: target/"),
+        (
+            "* .. note::\n\n     .. automodule:: target",
+            "* .. note::\n\n     .. mat:autofolder:: target/",
+        ),
+        ("#. .. autofunction:: target.f", "#. .. autofunction:: target/f.m"),
         # the folder index and the options
         (":ref:`modindex`", ":ref:`mat-folderindex`"),
         (":ref:`Index <modindex>`", ":ref:`Index <mat-folderindex>`"),
@@ -882,6 +1007,10 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
             "check by hand (no such directive): .. mat:classmethod:: m",
         ),
         ("```{decorator} d", "check by hand (no such directive): ```{decorator} d"),
+        (
+            "..  decorator :: d",
+            "check by hand (no such directive): ..  decorator :: d",
+        ),
         (
             ".. decoratormethod:: d",
             "check by hand (no such directive): .. decoratormethod:: d",
@@ -923,6 +1052,14 @@ def test_rewrite_pages_rewrites_each_0x_form(old_root, old, new):
             "::\n   :mod:`target`",
             "check by hand (in a code block): :mod:`target`",
         ),
+        (
+            "* .. code-block:: rst\n\n     .. automodule:: target",
+            "check by hand (in a code block): .. automodule:: target",
+        ),
+        (
+            "* .. Code-Block\t:: rst\n\n     .. automodule:: target",
+            "check by hand (in a code block): .. automodule:: target",
+        ),
     ],
 )
 def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
@@ -956,6 +1093,29 @@ def test_rewrite_pages_notes_what_it_removes_and_what_needs_a_hand(
             None,
             [],
         ),
+        (
+            ".. Default-Domain:: PY\n\n.. autoclass:: pathlib.PurePath\n"
+            "   :members: name\n   :Special-Members: __str__\n",
+            None,
+            [],
+        ),
+        (
+            "..  Default-Domain::\n   py\n\n..  autoclass:: pathlib.PurePath\n"
+            "   :special-members: __str__\n",
+            None,
+            [],
+        ),
+        (
+            "..       Default-Domain\t:: py\n\n.. autoclass:: pathlib.PurePath\n"
+            "   :special-members: __str__\n",
+            None,
+            [],
+        ),
+        (
+            ".. autoclass:: target.Cls\n   :Special-Members:\n",
+            ".. autoclass:: target/@Cls/Cls.m\n",
+            ["page.rst:2: removed :special-members:"],
+        ),
         (".. py:class:: C\n   :special-members:\n   :friend-members: a\n", None, []),
         ("```{py:class} C\n:special-members:\n```\n", None, []),
         (".. default-domain:: py\n.. decorator:: d\n.. classmethod:: m\n", None, []),
@@ -969,19 +1129,136 @@ def test_rewrite_pages_drops_special_members_only_of_a_matlab_directive(
 
 
 @pytest.mark.parametrize(
-    ("old", "new"),
+    ("old", "new", "notes"),
     [
         # Markdown has no literal block after "::"; an eval-rst fence does
-        ("Write::\n\n    {func}`target.f`\n", "Write::\n\n    {func}`target/f.m`\n"),
+        (
+            "Write::\n\n    {func}`target.f`\n",
+            "Write::\n\n    {func}`target/f.m`\n",
+            [],
+        ),
         (
             "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
-            "```{eval-rst}\nWrite::\n\n   :func:`target.f`\n```\n",
+            None,
+            ["page.md:4: check by hand (in a code block): :func:`target.f`"],
+        ),
+        # a tab goes to the next 8 columns in reST, not in Markdown
+        (
+            "```{eval-rst}\n.. autofunction\t:: target.f\n```\n",
+            "```{eval-rst}\n.. autofunction:: target/f.m\n```\n",
+            [],
+        ),
+        (".. autofunction\t:: target.f\n", None, []),
+        # in reST of Markdown the columns start where MyST starts the
+        # fence's body: past its block quotes (">" and a space), list item
+        # or indent
+        (
+            "> ```{eval-rst}\n> ..       Default-Domain\t:: py\n>\n"
+            "> .. autoclass:: pathlib.PurePath\n>    :special-members: __str__\n"
+            "> ```\n",
+            None,
+            [],
+        ),
+        (
+            "> ```{eval-rst}\n> .. currentmodule:: target.+pkg\n>\n"
+            "> * .. Code-Block\t:: rst\n>\n>      .. automodule:: target\n>\n"
+            "> See :func:`g`.\n> ```\n",
+            "> ```{eval-rst}\n> .. mat:currentfolder:: target/+pkg/\n>\n"
+            "> * .. Code-Block\t:: rst\n>\n>      .. automodule:: target\n>\n"
+            "> See :func:`target/+pkg/g.m`.\n> ```\n",
+            [
+                "page.md:6: check by hand (in a code block): "
+                ">      .. automodule:: target"
+            ],
+        ),
+        (
+            "> ```{eval-rst}\n>..         autofunction\t:: target.f\n> ```\n",
+            "> ```{eval-rst}\n>.. autofunction:: target/f.m\n> ```\n",
+            [],
+        ),
+        (
+            "- ```{eval-rst}\n  ..         Autofunction\t:: target.f\n  ```\n",
+            "- ```{eval-rst}\n  .. Autofunction:: target/f.m\n  ```\n",
+            [],
+        ),
+        (
+            "1. ```{eval-rst}\n   .. autofunction\t:: target.f\n   ```\n",
+            "1. ```{eval-rst}\n   .. autofunction:: target/f.m\n   ```\n",
+            [],
+        ),
+        (
+            ">* ```{eval-rst}\n>   ..         autofunction\t:: target.f\n>   ```\n",
+            ">* ```{eval-rst}\n>   .. autofunction:: target/f.m\n>   ```\n",
+            [],
+        ),
+        ("  ```{eval-rst}\n  ..       autofunction\t:: target.f\n  ```\n", None, []),
+        (
+            "- > ```{eval-rst}\n  > ..         autofunction\t:: target.f\n  > ```\n",
+            "- > ```{eval-rst}\n  > .. autofunction:: target/f.m\n  > ```\n",
+            [],
+        ),
+        # an indent is measured past the block quotes too, which may be
+        # wider on one line ("   > ") than on the next ("> ")
+        (
+            "> ```{eval-rst}\n   > ..       Default-Domain\t::\n>    py\n>\n"
+            "> .. autoclass:: pathlib.PurePath\n>    :special-members: __str__\n"
+            "> ```\n",
+            None,
+            [],
+        ),
+        (
+            "> ```{eval-rst}\n> .. autofunction::\n   >    target.f\n> ```\n",
+            "> ```{eval-rst}\n> .. autofunction:: target/f.m\n> ```\n",
+            [],
+        ),
+        (
+            "> ```{eval-rst}\n> .. currentmodule:: target.+pkg\n>\n"
+            "   > * .. Code-Block\t:: rst\n>\n>      .. automodule:: target\n>\n"
+            "> See :func:`g`.\n> ```\n",
+            "> ```{eval-rst}\n> .. mat:currentfolder:: target/+pkg/\n>\n"
+            "   > * .. Code-Block\t:: rst\n>\n>      .. automodule:: target\n>\n"
+            "> See :func:`target/+pkg/g.m`.\n> ```\n",
+            [
+                "page.md:6: check by hand (in a code block): "
+                ">      .. automodule:: target"
+            ],
+        ),
+        (
+            "> ```{eval-rst}\n   > Write::\n>\n>    :func:`target.f`\n> ```\n",
+            None,
+            ["page.md:4: check by hand (in a code block): >    :func:`target.f`"],
+        ),
+        # an argument needs the fence's block quotes: a line without them
+        # ends the fence
+        ("> ```{eval-rst}\n> .. autofunction::\n   target.f\n", None, []),
+        # a line without the mark ends the block quote: nothing is cut
+        (
+            "> ```{eval-rst}\n\n.. autofunction:: target.f\n```\n",
+            "> ```{eval-rst}\n\n.. autofunction:: target/f.m\n```\n",
+            [],
+        ),
+        # markdown-it counts a tab in a block quote or a list item in ways of
+        # its own: such a line is listed
+        (
+            "> ```{eval-rst}\n>\t..       autofunction\t:: target.f\n> ```\n",
+            None,
+            [
+                "page.md:2: check by hand (a tab before the text of a line of an "
+                "eval-rst fence, which MyST may read otherwise): "
+                ">\t..       autofunction\t:: target.f"
+            ],
+        ),
+        (
+            "-\t```{eval-rst}\n    See :func:`target.f`.\n  ```\n",
+            "-\t```{eval-rst}\n    See :func:`target/f.m`.\n  ```\n",
+            [],
         ),
     ],
 )
-def test_rewrite_pages_reads_a_literal_block_only_in_rest(old_root, old, new):
+def test_rewrite_pages_reads_rest_only_in_rest(old_root, old, new, notes):
     page = REWRITE.Page(old_root, "page.md")
-    assert page.rewrite(old) == new
+    assert page.rewrite(old) == (old if new is None else new)
+    assert page.notes == notes
 
 
 def test_rewrite_pages_looks_in_the_folder_of_the_module_above_first(old_root):

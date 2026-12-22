@@ -27,6 +27,7 @@ from characterization.charsnap import (
     tree_files,
     write_files,
 )
+from sphinxcontrib.matlab import owned_files
 
 BASICS = "roots/test_apidoc_basics"
 #: The run time at the end of the summary line ("..., 0.01 s.").
@@ -472,7 +473,9 @@ def test_ch_apidoc_10_case_only_rename(tmp_path, snapshot, monkeypatch):
         src = _basics(tmp_path / case, _QUIET)
         _apidoc(src, "-q")
         api = src / "api"
-        (api / "nmpkg.rst").rename(api / "NMPKG.rst")
+        # In two steps, as apidoc renames: a Linux folder that folds case
+        # takes a direct rename by case as done and changes nothing.
+        owned_files._rename_case(api, "nmpkg.rst", "NMPKG.rst")
         if case == "marked":
             files.update(_apidoc(src, case="marked"))
         else:

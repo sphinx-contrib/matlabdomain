@@ -156,11 +156,21 @@ python <skills>/migrating-from-0x/scripts/rewrite_pages.py --root <root> --write
 ```
 
 It reads `.rst` and `.md` pages, also directives in Markdown block quotes
-(`> .. module::`), and leaves `_build` out. A name on the line after a
-directive's `::`, indented below it, is its argument, as docutils reads it.
-A code block is an example and stays as it is: the body of `code-block`,
-`code` and `sourcecode`, a literal block after a paragraph that ends in
-`::`, and a Markdown code fence. It turns:
+(`> .. module::`) and at the start of a list item (`* .. module::`), and
+leaves `_build` out. It reads names of directives, roles, options and
+domains in any case (`.. Default-Domain:: PY`), and a directive with more
+than one space after its `..` or one before its `::` (`..  note ::`), as
+docutils does; a tab before the `::` goes to the next 8 columns, as there.
+In an `eval-rst` fence of a Markdown page, the columns start where MyST
+starts the fence's body, after its block quotes (`> `), its list item and
+its indent, and so does each indent, also when one line has blanks before
+its `>` and the next none; a line with a tab among those is listed under
+"Check by hand".
+A name on the line after a directive's `::`, indented below it, is its
+argument, also of `default-domain`, as docutils reads it; a tab there goes
+to the next 8 columns. A code block is an example and stays as it is: the body of `code-block`, `code` and
+`sourcecode`, a literal block after a paragraph that ends in `::`, and a
+Markdown code fence, also in a list item. It turns:
 
 - `module` and `automodule` of a `+` folder into `mat:namespace` and
   `mat:autonamespace` with the namespace's MATLAB name (`pkg.sub`); of any
@@ -176,8 +186,10 @@ A code block is an example and stays as it is: the body of `code-block`,
   `target.@Cls.Cls` are `target/@Cls/Cls.m`, and a method in a method file
   `@Cls/open.m` is `target/@Cls/Cls.m.open`, also after
   `.. currentmodule:: target.@Cls`. A name that is a folder stays as it is
-  in a role of an object, and so does a path reference (`ping.m`), so a
-  second run changes nothing;
+  in a role of an object, and so does a path reference (`ping.m`, and
+  `demo.mlapp` beside a `demo.m`), so a second run changes nothing. As in
+  1.0, a path reference is found from the root first, also below a module
+  directive;
 - `exception`, `autoexception` and `:mat:exc:` into `class`, `autoclass`
   and `:mat:class:`;
 - `:ref:` links to `modindex` or `mat-modindex`, and links to

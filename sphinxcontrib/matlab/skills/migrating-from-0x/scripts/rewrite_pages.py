@@ -20,10 +20,21 @@ a file below ROOT becomes its path reference (``target/+pkg/Cls.m.area``).
 ``:special-members:`` is removed from a MATLAB directive. A directive or a
 role without ``mat:`` is read as one of the MATLAB domain, until a
 ``default-domain`` of the page names another; ``:py:class:`` and the like,
-and the options of another domain's directive, are left alone. A name on
-the line after a directive's ``::`` is its argument, as for docutils. A
-code block (``code-block``, a paragraph that ends in ``::``, a Markdown code
-fence) is an example and stays as it is. Everything it cannot rewrite is
+and the options of another domain's directive, are left alone. Names of
+directives, roles, options and domains are read in any case, a directive
+may start a list item, and have more than one space after its ``..`` or one
+before its ``::``, as for docutils; a tab before the ``::`` goes to the
+next 8 columns, as there; in an ``eval-rst`` fence of Markdown, the
+columns start where MyST starts the fence's body, after its block quotes,
+list item and indent, and so does each indent, also when one line has
+blanks before its ``>`` and the next none; a line with a tab among those is
+listed. A name
+on the line after a directive's ``::`` is its argument, also of
+``default-domain``, as for docutils. A name
+that is already a path reference from ROOT (``demo.mlapp``) is found there
+first, as 1.0 finds it, also after a module directive. A code block
+(``code-block``, a paragraph that ends in ``::``, a Markdown code fence) is
+an example and stays as it is. Everything it cannot rewrite is
 listed under "Check by hand", also a page that cannot be read or written,
 which makes the exit status 1. Help text in ``.m`` files is not changed.
 
@@ -42,43 +53,68 @@ from pathlib import Path
 AUTO = r"auto(?:class|function|method|script|attribute|enum|data|application)"
 MODULE = r"(?:auto|current)?module"
 EXCEPTION = r"(?:auto)?exception"
-# The prefix allows Markdown block quotes ("> ") around an eval-rst block.
+#: What comes before a directive: an indent, Markdown block quotes ("> ")
+#: around an eval-rst block, and the markers of list items (``*``, ``1.``,
+#: ``(a)``), whose width is the indent of their body.
+BULLET = r"(?:[-*+\u2022\u2023\u2043]|\(?(?:\d+|#|[a-z]|[ivxlcdm]+)[.)])[ \t]"
+START = rf"(?:[ \t>]|{BULLET})*"
+#: The start of a directive of reST, and the end of its name, as docutils
+#: reads them: ``..  note ::`` is a directive too.
+DOTS = r"\.\.[ \t]+"
+COLONS = r" ?::"
+# docutils and Sphinx read the names of directives, roles, options and
+# domains in any case (``.. Default-Domain:: PY``): so does every pattern.
+ANY_CASE = re.IGNORECASE
 RST_DIRECTIVE = re.compile(
-    rf"^(?P<lead>[ \t>]*)\.\. (?P<mat>mat:)?(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})::"
-    r"[ \t]*(?P<name>\S*)(?P<rest>.*)$"
+    rf"^(?P<lead>{START}){DOTS}(?P<mat>mat:)?(?P<kind>{AUTO}|{MODULE}|{EXCEPTION}){COLONS}"
+    r"[ \t]*(?P<name>\S*)(?P<rest>.*)$",
+    ANY_CASE,
 )
 MD_DIRECTIVE = re.compile(
-    rf"^(?P<lead>[ \t>]*)(?P<fence>`{{3,}}|~{{3,}})\{{(?P<mat>mat:)?"
-    rf"(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})\}}[ \t]*(?P<name>\S*)(?P<rest>.*)$"
+    rf"^(?P<lead>{START})(?P<fence>`{{3,}}|~{{3,}})\{{(?P<mat>mat:)?"
+    rf"(?P<kind>{AUTO}|{MODULE}|{EXCEPTION})\}}[ \t]*(?P<name>\S*)(?P<rest>.*)$",
+    ANY_CASE,
 )
-REMOVED_OPTION = re.compile(r"^[ \t>]*:special-members:")
-FRIEND_OPTION = re.compile(r"^([ \t>]*):friend-members:")
-MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)(?:mat-)?modindex(>?`)")
+REMOVED_OPTION = re.compile(r"^[ \t>]*:special-members:", ANY_CASE)
+FRIEND_OPTION = re.compile(r"^([ \t>]*):friend-members:", ANY_CASE)
+MODINDEX = re.compile(r"(:ref:`(?:[^`<]*<)?)(?:mat-)?modindex(>?`)", ANY_CASE)
 MODINDEX_PAGE = re.compile(r"\bmat-modindex\.html\b")
 REMOVED_DIRECTIVE = re.compile(
-    r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?P<mat>mat:)?"
-    r"(?:decorator|decoratormethod|classmethod)(?:::|\})"
+    rf"^{START}(?:{DOTS}|(?:`{{3,}}|~{{3,}})\{{)(?P<mat>mat:)?"
+    rf"(?:decorator|decoratormethod|classmethod)(?:{COLONS}|\}})",
+    ANY_CASE,
 )
 #: Any directive, and the one that names the page's default domain.
 ANY_DIRECTIVE = re.compile(
-    r"^[ \t>]*(?:\.\. |(?:`{3,}|~{3,})\{)(?P<name>[\w:.+-]+)(?:::|\})"
+    rf"^{START}(?:{DOTS}|(?:`{{3,}}|~{{3,}})\{{)(?P<name>[\w:.+-]+?)(?:{COLONS}|\}})",
+    ANY_CASE,
 )
 DEFAULT_DOMAIN = re.compile(
-    r"^[ \t>]*(?:\.\. default-domain::|(?:`{3,}|~{3,})\{default-domain\})"
-    r"[ \t]*(?P<domain>\S*)"
+    rf"^(?P<lead>{START})(?:(?P<rst>{DOTS}default-domain{COLONS})"
+    rf"|(?:`{{3,}}|~{{3,}})\{{default-domain\}})[ \t]*(?P<domain>\S*)",
+    ANY_CASE,
 )
 #: A line that goes on with a directive's argument: indented below it, no option.
 CONTINUED = re.compile(r"^(?P<lead>[ \t>]*)(?P<text>[^\s:].*)$")
 #: A Markdown fence, and the directives whose body is code.
-FENCE = re.compile(r"^[ \t>]*(?P<fence>`{3,}|~{3,})[ \t]*(?P<info>.*)$")
+FENCE = re.compile(rf"^{START}(?P<fence>`{{3,}}|~{{3,}})[ \t]*(?P<info>.*)$", ANY_CASE)
 CODE = {"code", "code-block", "sourcecode", "doctest", "testcode", "testoutput"}
-CODE_DIRECTIVE = re.compile(rf"^[ \t>]*\.\. (?:{'|'.join(sorted(CODE))})::")
+CODE_DIRECTIVE = re.compile(
+    rf"^{START}{DOTS}(?:{'|'.join(sorted(CODE))}){COLONS}", ANY_CASE
+)
+#: The start of explicit markup of reST: no paragraph, also when it ends in ``::``.
+EXPLICIT = re.compile(r"\.\.(?:[ \t]|$)")
 LEAD = re.compile(r"[ \t>]*")
+OPENER = re.compile(START, ANY_CASE)
 #: The roles of 0.x.
 KINDS = r"class|func|meth|attr|mod|obj|scpt|app|exc|data|const|enum"
 # A role of another domain (``:py:class:``) is no role of 0.x.
-ROLE = re.compile(rf"(?<![\w:.-]):(?P<mat>mat:)?(?P<kind>{KINDS}):`(?P<target>[^`]+)`")
-MD_ROLE = re.compile(rf"\{{(?P<mat>mat:)?(?P<kind>{KINDS})\}}`(?P<target>[^`]+)`")
+ROLE = re.compile(
+    rf"(?<![\w:.-]):(?P<mat>mat:)?(?P<kind>{KINDS}):`(?P<target>[^`]+)`", ANY_CASE
+)
+MD_ROLE = re.compile(
+    rf"\{{(?P<mat>mat:)?(?P<kind>{KINDS})\}}`(?P<target>[^`]+)`", ANY_CASE
+)
 EXTENSIONS = (".m", ".mlapp")
 
 
@@ -88,7 +124,8 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
     Each part is a file (``f`` for ``f.m`` or ``f.mlapp``), or a folder
     (``f``, ``+f`` or ``@f``): the rest of the name after a file is a member
     (``Cls.m.area``). A file part already followed by its extension
-    (``f.m``) is a path reference of 1.0, and stays one. A class folder
+    (``f.m``, ``f.mlapp``) is a path reference of 1.0, and stays one, also
+    beside a file of the same name and another extension. A class folder
     ``@C`` with a ``C.m``, also one that ``base`` ends in, is that class
     (see `_in_class`). A name that ends at another folder gives the folder
     (``target/+pkg/``). ``None`` when a part is not found.
@@ -101,7 +138,9 @@ def walk(root: Path, base: Sequence[str], parts: Sequence[str]) -> str | None:
             return member
     for index, part in enumerate(parts):
         rest = list(parts[index + 1 :])
-        for extension in EXTENSIONS:
+        # The extension the name gives (``demo.mlapp``) before the others.
+        named = [extension for extension in EXTENSIONS if rest[:1] == [extension[1:]]]
+        for extension in [*named, *EXTENSIONS]:
             if (folder / f"{part}{extension}").is_file():
                 if rest[:1] == [extension[1:]]:
                     # Already a path reference of 1.0 (``f.m``, ``f.m.x``).
@@ -159,13 +198,16 @@ def resolve(root: Path, current: Sequence[str], name: str) -> str | None:
     """Return the path reference of the 0.x ``name``, or ``None``.
 
     It looks below the folder of the current module first, then below the root.
+    A name that is already a path reference from the root (``demo.mlapp``,
+    ``ping.m.x``) is found there first, as 1.0 finds it.
     """
     parts = name.removesuffix("()").split(".")
-    if current:
+    from_root = walk(root, [], parts)
+    if current and from_root != ".".join(parts):
         found = walk(root, current, parts)
         if found is not None:
             return found
-    return walk(root, [], parts)
+    return from_root
 
 
 def folder_parts(reference: str) -> list[str]:
@@ -198,8 +240,9 @@ class Page:
     ``owner`` is the domain of the directive whose options follow: ``mat``,
     ``other``, or ``None`` after a blank line. ``literal`` is the indent of
     the line above a literal block of reST that is open, and ``fences`` the
-    Markdown fences that are open: the fence, its directive and whether its
-    body is code.
+    Markdown fences that are open: the fence, its directive, whether its
+    body is code, and what Markdown takes off the lines of its body: its
+    block quotes and its indent.
     """
 
     def __init__(self, root: Path, where: str) -> None:
@@ -210,7 +253,7 @@ class Page:
         self.domain = "mat"
         self.owner: str | None = None
         self.literal: int | None = None
-        self.fences: list[tuple[str, str | None, bool]] = []
+        self.fences: list[tuple[str, str | None, bool, tuple[int, int, bool]]] = []
         self.markdown = where.endswith(".md")
 
     def matlab(self, match: re.Match[str]) -> bool:
@@ -229,8 +272,10 @@ class Page:
         while index < len(lines):
             number, line = index + 1, lines[index]
             index += 1
-            body = line.rstrip("\r\n")
-            end = line[len(body) :]
+            original = line.rstrip("\r\n")
+            end = line[len(original) :]
+            seen = self.as_docutils(original, number)
+            body = seen
             if self.in_literal(body):
                 if _forms(body):
                     self.note(
@@ -242,7 +287,9 @@ class Page:
             if not body.strip(" \t>"):
                 self.owner = None
             if domain := DEFAULT_DOMAIN.match(body):
-                self.domain = domain["domain"]
+                # Without an argument Sphinx reports it and keeps the domain.
+                after = lines[index : index + 1]
+                self.domain = _domain(domain, after, self.cut()) or self.domain
             if self.owner != "other":
                 if REMOVED_OPTION.match(body):
                     self.note(number, "removed :special-members:")
@@ -257,21 +304,66 @@ class Page:
             if match and not self.matlab(match):
                 match = None
             if directive := ANY_DIRECTIVE.match(body):
-                mat = match or directive["name"].startswith("mat:")
+                mat = match or directive["name"].lower().startswith("mat:")
                 self.owner = "mat" if mat else "other"
             if match and match.re is RST_DIRECTIVE and not match["name"]:
-                joined = _continued(match, lines[index : index + 1])
+                joined = _continued(match, lines[index : index + 1], self.cut())
                 if joined is not None:
                     body, end = joined
                     index += 1
                     match = RST_DIRECTIVE.match(body)
-            if match and match["kind"].endswith("module"):
+            if match and match["kind"].lower().endswith("module"):
                 body = self.module(match, number)
             elif match:
                 body = self.directive(match, number)
             body = self.roles(body, number)
-            out.append(body + end)
+            # A line that does not change keeps its tabs.
+            out.append((original if body == seen else body) + end)
         return "".join(out)
+
+    def rst(self) -> bool:
+        """Return whether the next line is reST.
+
+        reST is a page that is no Markdown, or the body of an ``eval-rst``
+        fence.
+        """
+        return not self.markdown or any(
+            name == "eval-rst" for _, name, _, _ in self.fences
+        )
+
+    def as_docutils(self, line: str, number: int) -> str:
+        """Return the line ``line`` as docutils reads it, in reST; else as it is.
+
+        A line of an ``eval-rst`` fence whose columns MyST may count
+        otherwise is noted.
+        """
+        if not self.rst():
+            return line
+        seen = _as_docutils(line, self.cut())
+        if "::" in seen and not _sure(line, self.cut()):
+            self.note(
+                number,
+                "check by hand (a tab before the text of a line of an eval-rst "
+                f"fence, which MyST may read otherwise): {line.strip()}",
+            )
+        return seen
+
+    def cut(self) -> tuple[int, int, bool]:
+        """Return what Markdown takes off a line of reST before docutils reads it.
+
+        In an ``eval-rst`` fence: its block quotes (``> ``) and the indent of
+        the fence, see ``_md_cut``. Nothing in a reST page.
+        """
+        found = [cut for _, name, _, cut in self.fences if name == "eval-rst"]
+        return found[-1] if found else (0, 0, False)
+
+    def inner(self, body: str) -> str:
+        """Return the line ``body`` of reST as docutils gets it: past the ``cut``.
+
+        Its indent is measured there: MyST takes the block quotes off before
+        docutils reads it, also ``   > `` that is wider than ``> ``.
+        """
+        return _unfence(body, *self.cut()[:2])[1]
 
     def in_literal(self, body: str) -> bool:
         """Return whether the line ``body`` is code: in a literal block or fence.
@@ -281,7 +373,7 @@ class Page:
         """
         fence = FENCE.match(body)
         if fence and self.fences and not fence["info"]:
-            mark, _, code = self.fences[-1]
+            mark, _, code, _ = self.fences[-1]
             if fence["fence"].startswith(mark):
                 self.fences.pop()
                 return code
@@ -289,12 +381,14 @@ class Page:
             return True
         if fence:
             info = fence["info"]
-            name = info[1 : info.find("}")] if info.startswith("{") else None
+            name = info[1 : info.find("}")].lower() if info.startswith("{") else None
             code = name is None or name in CODE
-            self.fences.append((fence["fence"], name, code))
+            cut = _md_cut(body[: fence.start("fence")])
+            self.fences.append((fence["fence"], name, code, cut))
             return code
         if self.literal is not None:
-            lead = LEAD.match(body)
+            inner = self.inner(body)
+            lead = LEAD.match(inner)
             assert lead is not None  # it matches any line
             if not body.strip(" \t>") or _indent(lead[0]) > self.literal:
                 return True
@@ -304,16 +398,16 @@ class Page:
     def opens_literal(self, body: str) -> None:
         """Note a literal block of reST that starts below the line ``body``.
 
-        It follows a code directive, or a paragraph that ends in ``::``.
-        reST is a page that is no Markdown, or the body of an ``eval-rst``
-        fence.
+        It follows a code directive, or a paragraph that ends in ``::``,
+        in reST.
         """
-        rst = not self.markdown or any(name == "eval-rst" for _, name, _ in self.fences)
-        stripped = body.strip(" \t>")
-        paragraph = stripped.endswith("::") and not stripped.startswith(".. ")
-        if rst and (CODE_DIRECTIVE.match(body) or paragraph):
-            lead = LEAD.match(body)
-            assert lead is not None  # it matches any line
+        inner = self.inner(body)
+        lead = OPENER.match(inner)
+        assert lead is not None  # it matches any line
+        # After the marker of a list item: ``* .. note::`` is no paragraph.
+        text = inner[lead.end() :].rstrip()
+        paragraph = text.endswith("::") and not EXPLICIT.match(text)
+        if self.rst() and (CODE_DIRECTIVE.match(body) or paragraph):
             self.literal = _indent(lead[0])
 
     def module(self, match: re.Match[str], number: int) -> str:
@@ -321,7 +415,7 @@ class Page:
 
         Its folder becomes the current one.
         """
-        kind, name, rest = match["kind"], match["name"], match["rest"]
+        kind, name, rest = match["kind"].lower(), match["name"], match["rest"]
         if not name:
             self.note(number, f"check by hand (no folder named): {match[0].strip()}")
             return match[0]
@@ -357,10 +451,15 @@ class Page:
         kept.
         """
         kind, name, rest = match["kind"], match["name"], match["rest"]
-        if kind.endswith("exception"):
-            kind = kind.replace("exception", "class")
+        if kind.lower().endswith("exception"):
+            kind = kind.lower().replace("exception", "class")
             self.note(number, f"{match['kind']} is now {kind}")
-        if not kind.startswith("auto") or not name or "/" in name or name[0] == ".":
+        if (
+            not kind.lower().startswith("auto")
+            or not name
+            or "/" in name
+            or name[0] == "."
+        ):
             # A description written by hand, no name, or a path that 1.0 reads.
             return _line(match, f"{match['mat'] or ''}{kind}", f"{name}{rest}")
         reference = resolve(self.root, self.current, name)
@@ -384,7 +483,7 @@ class Page:
         prefix, kind, target = match["mat"] or "", match["kind"], match["target"]
         if not self.matlab(match):
             return match[0]
-        if kind == "mod":
+        if kind.lower() == "mod":
             title, name = _split_target(target)
             tilde = "~" if name.startswith("~") else ""
             reference = walk_folder(self.root, name.lstrip("~"))
@@ -406,7 +505,7 @@ class Page:
                 return _role("mat:", "folder", new, markdown)
             self.note(number, f"check by hand (a module role): {match[0]}")
             return match[0]
-        if kind == "exc":
+        if kind.lower() == "exc":
             kind = "class"
             self.note(number, ":exc: is now :class:")
         new = self.target(target)
@@ -429,23 +528,116 @@ class Page:
         return f"{title}{tilde}{reference}{'>' if title else ''}"
 
 
-def _continued(match: re.Match[str], after: list[str]) -> tuple[str, str] | None:
+def _continued(
+    match: re.Match[str], after: list[str], cut: tuple[int, int, bool]
+) -> tuple[str, str] | None:
     """Return the line of ``match`` with its argument from the line ``after`` it.
 
     ``after`` is the next line, or none. docutils reads an argument that
     starts on that line when it is indented below the directive and is no
-    option. Returns the joined line and the next line's end, or ``None``.
+    option; a tab goes to the next 8, as there. In an ``eval-rst`` fence
+    both indents are measured past what ``cut`` takes off, and the next
+    line needs the fence's block quotes. Returns the joined line and the
+    next line's end, or ``None``.
     """
-    lead = match["lead"]
+    quotes, indent, _ = cut
+    outer, lead = _unfence(match["lead"], quotes, indent)
     body = after[0].rstrip("\r\n") if after else ""
-    found = CONTINUED.match(body)
+    next_outer, rest = _unfence(body, quotes, indent)
+    found = CONTINUED.match(rest)
     if (
         found is None
-        or len(found["lead"]) <= len(lead)
+        or next_outer.count(">") != outer.count(">")
+        or _indent(found["lead"]) <= _indent(lead)
         or found["lead"].count(">") != lead.count(">")
     ):
         return None
     return f"{match[0].rstrip()} {found['text']}", after[0][len(body) :]
+
+
+def _domain(match: re.Match[str], after: list[str], cut: tuple[int, int, bool]) -> str:
+    """Return the domain that the ``default-domain`` of ``match`` names, lowered.
+
+    In reST it may stand on the line ``after`` it, as any argument, see
+    ``_continued``. Empty when it names none.
+    """
+    if match["rst"] and not match["domain"]:
+        joined = _continued(match, after, cut)
+        if joined is not None:
+            found = DEFAULT_DOMAIN.match(joined[0])
+            assert found is not None  # the line it was, with its argument
+            match = found
+    return match["domain"].lower()
+
+
+def _as_docutils(body: str, cut: tuple[int, int, bool] = (0, 0, False)) -> str:
+    r"""Return the line ``body`` of reST with its tabs before ``::`` as spaces.
+
+    As docutils reads them: it puts each tab to the next 8 columns, so
+    ``.. note\t::`` is a directive and ``.. notes\t::`` none. A tab after
+    the ``::`` stays. In an ``eval-rst`` fence of Markdown, docutils counts
+    from the start of the fence's body, after what ``cut`` (its block quotes
+    and indent) takes off.
+    """
+    outer, body = _unfence(body, *cut[:2])
+    head, colons, tail = body.partition("::")
+    return outer + (head.expandtabs(8) + colons + tail if colons else body)
+
+
+def _unfence(body: str, quotes: int, indent: int) -> tuple[str, str]:
+    """Return the line ``body`` of a fence cut where the fence's body starts.
+
+    As markdown-it, MyST's parser, cuts it: the marks of ``quotes`` block
+    quotes, each with a space after it, then up to ``indent`` spaces. A tab
+    there ends the cut: markdown-it counts its columns in ways of its own,
+    and ``_sure`` lists such a line.
+    """
+    start = end = _unquote(body, quotes)
+    while end < len(body) and end - start < indent and body[end] == " ":
+        end += 1
+    return body[:end], body[end:]
+
+
+def _unquote(body: str, quotes: int) -> int:
+    """Return the index where the body of ``quotes`` block quotes starts on ``body``."""
+    index = 0
+    for _ in range(quotes):
+        while index < len(body) and body[index] in " \t\0":
+            index += 1
+        if body[index : index + 1] != ">":
+            break
+        index += 1
+        if body[index : index + 1] == " ":
+            index += 1
+    return index
+
+
+def _md_cut(lead: str) -> tuple[int, int, bool]:
+    """Return what Markdown takes off the lines of a fence that ``lead`` starts.
+
+    ``lead`` is what comes before the fence: block quotes, list items and
+    blanks. Returns the number of block quotes, the indent after them, and
+    whether ``lead`` holds a tab.
+    """
+    # A list item's marker takes its columns, but is no space after a mark.
+    blanks = re.sub(
+        BULLET, lambda found: "\0" * len(found[0][:-1]) + found[0][-1], lead
+    )
+    quotes = blanks.count(">")
+    return quotes, len(blanks) - _unquote(blanks, quotes), "\t" in lead
+
+
+def _sure(body: str, cut: tuple[int, int, bool]) -> bool:
+    """Return whether ``_unfence`` cuts the line ``body`` as markdown-it does.
+
+    It does when nothing is cut, or no tab comes before the fence or the text
+    of the line: markdown-it counts the columns of a tab in a block quote or
+    a list item in ways of its own.
+    """
+    quotes, indent, tab = cut
+    lead = LEAD.match(body)
+    assert lead is not None  # it matches any line
+    return not (quotes or indent) or not (tab or "\t" in lead[0])
 
 
 def _forms(body: str) -> bool:
