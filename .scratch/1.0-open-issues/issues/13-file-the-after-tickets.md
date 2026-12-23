@@ -29,4 +29,4 @@ Done on 2026-12-23. Four rows of [the triage](../triage.md) are decided "after".
 - **They outlast this folder.** PR 22 removes `.scratch/1.0-open-issues/`. Each ticket states its own facts, so only its links to this folder have to become text then, which PR 22's box on dead links covers.
 - **The blog (L4) is dropped.** [Ticket 10](10-rows-l-m-and-n.md) had decided it "after". The maintainer dropped it when this ticket was done: the ADRs record what is needed, and the specs and the tickets in the git history the rest. Its ticket is removed, and its two posts go with `big-update`.
 
-Tickets 17, 18 and 19 are still open. If one of them decides something "after", it files the ticket itself, as the others did.
+Tickets 17 to 21 were resolved later on 2026-12-23. None of them decided something "after".

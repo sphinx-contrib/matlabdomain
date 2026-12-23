@@ -171,7 +171,7 @@ The class whose description a text stands in. A name there is tried first as one
 Finding the **object** that a page's text names.
 
 **Lookup order**:
-The order in which **lookup** tries a text: a path from the root or a **relative path**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a file of the private folder beside the text, a name the **current folder** has, the name on the **search path**, a **namespace object**. The first step with a match decides.
+The order in which **lookup** tries a text: a path from the root or a **relative path**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a file of the private folder beside the text, a name the **current folder** has, the folders that a file's code adds at the top, the name on the **search path**, the folders it adds at the bottom, a **namespace object**. The first step with a match decides.
 _Avoid_: precedence (MATLAB's choice)
 
 **Folder object**:
@@ -202,7 +202,7 @@ _Avoid_: permalink
 The page at a **stable address** that **case twins** share, listing each of them.
 
 **Case twin**:
-One of two or more **MATLAB names** or **path references** that differ only in letter case, in the same output folder: `CaseDemo` and `casedemo`, or the **members** `Circle.m.area` and `Circle.m.Area`. Each keeps its exact name in its **stable address**; where the output folder ignores case, the twins share one **chooser page**.
+One of two or more **MATLAB names** or **path references** that differ only in letter case, in the same output folder: `CaseDemo` and `casedemo`, or the **members** `/Circle.m.area` and `/Circle.m.Area`. Each keeps its exact name in its **stable address**; where the output folder ignores case, the twins share one **chooser page**.
 
 **Page records**:
 What the package keeps of each page between builds: the **objects** it describes, the files it rendered, and whether it looked a name up or links to objects. From them it says which pages to read again and which to write again.

@@ -4,7 +4,7 @@ Label: wayfinder:map
 
 ## Destination
 
-Every row of [triage.md](triage.md) has a decision; the ADR "Follow MATLAB" is in `.agents/adr/`; and `spec.md` in this folder describes the new stack of PRs that lands before PR 22, each PR batching several "before" rows, ready for `/to-tickets`. The "after" rows are tickets in topic folders of `.scratch/`.
+Every row of [triage.md](triage.md) has a decision; the ADR "Follow MATLAB" is in `.agents/adr/`; and `.scratch/1.0-stack/spec.md` describes the new stack of PRs that lands before PR 21 and PR 22, each PR batching several "before" rows, ready for `/to-tickets`. The "after" rows are tickets in topic folders of `.scratch/`.
 
 ## Notes
 
@@ -18,7 +18,7 @@ Every row of [triage.md](triage.md) has a decision; the ADR "Follow MATLAB" is i
 - **The lookup rules:** [lookup-rules.md](lookup-rules.md) says how a page names a file and how the tool finds it. Every later ticket uses its words and rules.
 - **The search path:** [search-path.md](search-path.md) says how the user gives the project's search path and how a name finds the file MATLAB finds. Its settings, export and warnings are there; the lookup itself is in the lookup rules, section 7.
 - **Out of the map, decided (2026-12-23):** #404 (PR 21) and #405 (PR 22) are closed without a merge and reopened, in that order, once the stack has merged; ticket 25 of `big-update-try-2` is blocked by the stack. The maintainer does this on GitHub.
-- **Later:** decision tickets live in `issues/` here. The implementation tickets of the stack go to a folder of their own, named in `spec.md`, so the two kinds don't mix.
+- **Later:** decision tickets live in `issues/` here. The implementation tickets of the stack go to `.scratch/1.0-stack/issues/`, beside their spec, so the two kinds don't mix.
 
 ## Decisions so far
 
@@ -30,8 +30,8 @@ Decided before this map, on 2026-12-21, and recorded in [triage.md](triage.md):
 - [C. Resolution and lookup](triage.md#c-resolution-and-lookup): C2 before, both the property and the method file are documented.
 
 - [01: Quoted paths in MyST directive options](issues/01-myst-quoted-options.md): MyST drops the quotes of an option value that starts with one, and every option when text follows; quotes survive in roles and argument lines. Recommended: no option depends on quotes.
-- [02: Which files leave the index](issues/02-files-left-out-of-the-index.md): reopened on 2026-12-22; only excluded files, control-character names and the contents of `tools.m/` are left out; a name MATLAB cannot call is in the index as not callable, with `mat.not_callable`; `mat.invalid_name` is dropped. The rules are in [the lookup rules](lookup-rules.md).
-- [03: The edge cases of quoted paths](issues/03-quoting-edge-cases.md): quotes go; a path starts with `/`, `./` or `../`, any other text is a MATLAB name; the lookup order stays without its folder step ([the lookup rules](lookup-rules.md)).
+- [02: Which files leave the index](issues/02-files-left-out-of-the-index.md): reopened on 2026-12-22; only what no list brings (ticket 16), excluded files, control-character names and the contents of `tools.m/` are left out; a name MATLAB cannot call is in the index as not callable, with `mat.not_callable`; `mat.invalid_name` is dropped. The rules are in [the lookup rules](lookup-rules.md).
+- [03: The edge cases of quoted paths](issues/03-quoting-edge-cases.md): quotes go; a path starts with `/`, `./` or `../`, any other text is a MATLAB name; the lookup order lost its folder step, and since ticket 16 goes by the search path ([the lookup rules](lookup-rules.md)).
 - [04: Rows A and B under the MATLAB rule](issues/04-rows-a-and-b.md): before: outputs in signatures, as `help` shows them (A1), tree-sitter-matlab 1.3.5 (A6), `matlab_src_fallback_encoding` in place of `matlab_src_encoding` (B2); after: `arguments` blocks (A1), dead links in sidecar docs (B5); drop: B1, B3, B4, B6 (B3 and B4 checked in MATLAB). P4 changed: supported releases R2024a to R2026b, default R2026b.
 - [05: Rows C: resolution and lookup](issues/05-rows-c.md): before: what a class folder or namespace folder sees, and `mat.ambiguous_superclass` (C1), the hint for excluded files (C3), warnings in included files (C4), `mat:currentfolder` of a folder the project does not have (C5), stale link titles (C7); after: an object type without an object class (C6).
 - [15: Whether to model the MATLAB path](issues/15-model-the-matlab-path.md): yes, before 1.0.0 and required: `matlab_src_search_path`, exported from MATLAB, with `matlab_src_off_path_folders` in place of the include patterns and `matlab_src_search_path_changes` for what code adds; no name of the project is ambiguous any more. It replaces P1's exception and C1 of ticket 05 ([the search path](search-path.md)).
@@ -48,13 +48,13 @@ Decided before this map, on 2026-12-21, and recorded in [triage.md](triage.md):
 - [19: Run the release-dependent claims in R2024a and R2026a](issues/19-runs-in-r2024a-and-r2026a.md): all seven claims hold, so no rule changes; the path order decides from R2026a, and the syntax lines from `arguments` blocks are R2026b's only. One difference outside the claims is ticket 20 ([MATLAB checks 10](sources/matlab-checks-10.md)).
 - [18: Large projects: nested toctrees, split pages and the docs page](issues/18-large-projects.md): before: nested toctrees of titles, two levels deep; a page for a namespace or folder without files where branches meet; an overview page for a split group, with its items on `global-1`, `global-2`; ranged pages keep their numbers as titles; the template variables `children`, `part` and `parts`; the docs page advises against one page for each file, and its numbers are measured again. After 1.0.0 the stable addresses and the template variables are fixed, the names of API pages are not.
 - [20: A private folder below a subfolder of a class folder, before R2026a](issues/20-private-folder-below-a-class-subfolder.md): before: its functions and scripts follow the version as the subfolder does, so they have their names before R2026a; from R2026a nothing in a subfolder of a class folder is callable, a deviation, since MATLAB still runs `@C/+q/x/f.m` ([MATLAB checks 11](sources/matlab-checks-11.md)).
+- [21: What the recheck of the triage found](issues/21-what-the-recheck-found.md): 18 gaps, all before 1.0.0. A property and a method file of one name are both documented, with `mat.property_and_method`; the shown name in `objects.inv` says which file the search path chose; `scmd unlisted-folders`; a script whose local functions come first gets the help at its top or none; PR 21 brings `migrating-from-0x` in line; macOS comes back into the checks of a PR; five docs pages of `big-update` are kept.
 
 The "after" tickets: [sidecars 01: warn on a dead link in a sidecar doc](../sidecars/issues/01-warn-on-dead-fragment-links.md) (the lookup rules, widened by ticket 04), [arguments-blocks 01: document what `arguments` blocks declare](../arguments-blocks/issues/01-document-arguments-blocks.md) (ticket 04), [file-types 01: refuse an object type that has no object class](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md) (ticket 05), [sidecars 02: which page a link to a sidecar doc goes to](../sidecars/issues/02-which-page-a-link-goes-to.md) (ticket 06).
 
 ## Not yet specified
 
-- **What the paths PR reads from 0.x pages.** The skill `migrating-from-0x` rewrites 0.x names; what it writes (a MATLAB name first, a path with a leading `/` on a collision) may need its own decision.
-- **The page "Where matlabdomain differs from MATLAB" (P6).** Which deviations it lists depends on the section tickets. Section 12 of [the lookup rules](lookup-rules.md) lists them, with the five of [the search path](search-path.md), section 6; [ticket 04](issues/04-rows-a-and-b.md) adds R2026b's syntax lines from `arguments` blocks.
+Nothing. The two entries that stood here were cleared by [ticket 21](issues/21-what-the-recheck-found.md): what the skill `migrating-from-0x` writes, and which deviations the page of P6 lists.
 
 ## Out of scope
 

@@ -2,7 +2,7 @@
 
 **What to build:** `1.0-rc` holds only what lasts. Someone who never saw how 1.0 was built reads the code, the specs and the docs and meets nothing that refers to it: no `big-update`, no PR numbers of the series, no link to a planning file. Nothing changes in what the package does.
 
-Blocked by: 22 (PR 21), and every PR of the stack planned in `.scratch/1.0-open-issues/` (PRs 23 on), which merges into `1.0-rc` before PR 21 and PR 22 are reopened (decided on 2026-12-23). It is the last PR before `1.0-rc` is proposed as 1.0.0. Tickets 23 and 24 can come before or after it.
+Blocked by: 22 (PR 21), and every PR of the stack in `.scratch/1.0-stack/` (PRs 23 to 37), which merges into `1.0-rc` before PR 21 and PR 22 are reopened (decided on 2026-12-23). It is the last PR before `1.0-rc` is proposed as 1.0.0. Tickets 23 and 24 are done in that stack.
 
 Status: ready-for-agent
 
@@ -24,12 +24,12 @@ Move first what must last:
 - [ ] The scenario IDs (`CH-...`) that stay in specs and tests resolve: the index of the scenarios is beside the suite in `tests/`.
 - [ ] Each issue of `.scratch/characterization/issues/` that is not resolved, and each open point, is listed for the maintainer, who says for each whether it becomes a ticket for after 1.0.0 or is dropped.
 - [ ] Tickets that are not done (23 and 24, if so) move to a folder of `.scratch/` named after what they are about.
-- [ ] `.scratch/1.0-open-issues/` is read the same way: what must last (the lookup rules, the ADR "Follow MATLAB", the page of deviations from MATLAB) has a place that lasts, and its tickets for after 1.0.0 are in topic folders.
+- [ ] `.scratch/1.0-open-issues/` is read the same way: what must last (the lookup rules, the ADR "Follow MATLAB", the page of deviations from MATLAB, the MATLAB runs that no PR of the stack moved to `tests/matlab_runs/`) has a place that lasts, and its tickets for after 1.0.0 are in topic folders.
 
 Then clean up:
 
 - [ ] Before the next box is merged, the maintainer has a copy of `loop/`, `review.md` and `review-prompt.md` in `matlabdomain-ai-files/review-loop/`, outside this repository. The loop reviews this PR from its own checkout of `1.0-rc`.
-- [ ] `.scratch/big-update-try-2/`, `.scratch/characterization/` and `.scratch/1.0-open-issues/` are removed. They stay in the git history.
+- [ ] `.scratch/big-update-try-2/`, `.scratch/characterization/`, `.scratch/1.0-open-issues/` and `.scratch/1.0-stack/` are removed. They stay in the git history.
 - [ ] `.github/workflows/pr-1.0.0-rc.yml` is removed, and the comments of `pr-master.yml` and `tests.yml` no longer name it. For the maintainer, after the merge: delete the `review:` labels.
 - [ ] `git grep -n "big-update"` finds nothing. This covers the specs, their Scenarios tables, the architecture page, the ADRs, comments, `CLAUDE.md` and `.pre-commit-config.yaml`.
 - [ ] ADRs 0002 to 0004 give their reasons without the branch. ADR 0001 is about how the series landed and not about the package: it is removed, and its number is not used again.
@@ -43,7 +43,9 @@ Then make it ready:
 - [ ] `CHANGES.rst` is read once from top to bottom as a user of 0.x: every breaking change is there once, with what to do.
 - [ ] `CHANGES.rst` says that "See also" is found only at the start of a line, and that a help text included in itself is refused (`mat.directive`). It names both removed parser modules: `sphinxcontrib.mat_parser` (0.22.1) and `sphinxcontrib.mat_tree_sitter_parser` (`master`).
 - [ ] The `intent=` text and the docstring of each characterization scenario say what its snapshot shows. CH-HELP-10 still describes the behaviour before its fix; the others are read too.
-- [ ] The version, `CITATION.bib`, the classifiers and the links of `pyproject.toml` fit 1.0.0.
+- [ ] What this branch wrote before the stack is read again against it: settings, defaults, the parser's version, the known issue CHF-70 and tickets 23 and 24, which it moved. `DEVELOPMENT.rst` says which systems a PR tests.
+- [ ] No spec calls a question "Open" that `.scratch/1.0-open-issues/triage.md` decides (A1 to A5).
+- [ ] `AUTHORS`, the version, `CITATION.bib`, the classifiers and the links of `pyproject.toml` fit 1.0.0.
 - [ ] The wheel and the sdist are built and installed in an empty environment on Linux and Windows, and the quickstart runs from them.
 - [ ] The gauntlet (`test_slow/gauntlet/`, which the first PR of the stack brings) reports 0 problems on its 15 projects, and every difference from its baseline is explained in the PR.
 - [ ] No file of the package changes but in comments and docstrings; the PR shows how this was checked.
@@ -53,5 +55,5 @@ Then make it ready:
 **Notes:**
 
 - Fix nothing here that changes behaviour. What the polish shows to be wrong gets a ticket and a PR of its own before this one merges.
-- For the maintainer, after the merge: propose `1.0-rc` to `master`, close PR #373, and delete the branches of the series.
+- For the maintainer, after the merge: propose `1.0-rc` to `master`, and delete the branches of the series.
 - Asked for by the maintainer on 2026-12-17.

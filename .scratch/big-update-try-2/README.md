@@ -9,7 +9,7 @@ The tickets in [issues/](issues/) are the state; this file is not. Each ticket i
 - `ready-for-agent`: not merged. When work starts, a line under `## Comments` names the branch, and later the draft PR.
 - `done`: its PR is merged into `1.0-rc`, and a line under `## Comments` links the PR.
 
-Every PR is stacked on the one before, so the next PR is the lowest-numbered ticket from 01 to 22 that is not `done`, then 25 (PR 22). Tickets 23 and 24 are the two docs pages and fit in anywhere after the tickets they name. A ticket's `Blocked by:` line names the tickets that really gate it.
+Every PR is stacked on the one before, so the next PR is the lowest-numbered ticket from 01 to 22 that is not `done`, then 25 (PR 22). Between PR 20 and PR 21 comes the stack of `.scratch/1.0-stack/`, PRs 23 on (decided on 2026-12-23); it also holds the docs pages of tickets 23 and 24. A ticket's `Blocked by:` line names the tickets that really gate it.
 
 What waits for a decision of the series' author is in [open-points.md](open-points.md). A ticket also lists the open issues it touches.
 

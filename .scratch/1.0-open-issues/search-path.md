@@ -28,7 +28,7 @@ matlab_warn_shadowed = False
 5. **A file in no list** is left out, and the build does not report it. A path reference to it is `mat.not_found`, with the hint to list its folder. A folder above a listed one is still a folder of the project, without files of its own (Q65).
 6. **How an entry is written**: as a path reference, with a leading `/`; a missing final `/` is accepted. The root is `/`.
 7. **A folder or file that does not exist** gives a `mat.config` warning, in all three settings, and brings nothing. An excluded folder is not checked. A folder of `matlab_src_search_path` or `matlab_src_off_path_folders` that does not exist also fails the API check ([ticket 09](issues/09-choices-frozen-at-1.0.md), K5).
-8. **A config error**, in all three settings: a `+`, `@`, `private` or `resources` folder (`addpath` refuses each) as a folder, a folder outside the root, wrong letter case, the same folder twice in one list or in both `top` and `bottom`, a folder in both the search path and the off-path folders, and an entry of `matlab_src_search_path_changes` that names something in neither list. A plain folder inside a `+`, `@` or `private` folder is allowed, as in MATLAB.
+8. **A config error**, in all three settings: a `+`, `@`, `private` or `resources` folder (`addpath` refuses each) as a folder, a folder outside the root, wrong letter case, the same folder twice in one list or in both `top` and `bottom`, a folder in both the search path and the off-path folders, and an entry of `matlab_src_search_path_changes` that names something in neither list. A plain folder inside a `+`, `@` or `private` folder is allowed, as in MATLAB. These are checked before rule 7: a folder that exists in another letter case is an error, not missing, and so is one in `top` or `bottom` that is in neither list.
 9. **Excludes win**, and apply before the path chooses: an excluded file is treated as if it did not exist, so the next file of that name is found.
 10. **Sidecar docs**: the folder of a sidecar doc must be in one of the two lists too.
 
@@ -58,7 +58,7 @@ For a name in a file's help text or in the content of its description, after mem
 - A shadowed file is documented and listed like any other, and is reached by its path reference.
 - An off-path file is documented and listed by apidoc like any other. It gets no `mat.not_callable` for being off the path; a bad name still does.
 - **Stable addresses.** A name has an address (`mat/name/Near`) only when the search path chooses a file for it and a page describes that file. A namespace object and an object without a file keep theirs (Q64). Every object keeps its `mat/ref/` address. There is no chooser page for a shared name, and `matlab_link_shadowed_files_to_chooser_pages` goes. Chooser pages stay for case twins.
-- **`objects.inv` follows the same rule**, so another project that writes `Near` gets the file this project's search path chooses, and never an off-path file. How the inventory says so is settled with the PR that writes it, before 1.0.0, when the inventory freezes.
+- **`objects.inv` follows the same rule**, so another project that writes `Near` gets the file this project's search path chooses, and never an off-path file. How the inventory says so is in [the lookup rules](lookup-rules.md), section 9.
 
 ## 4. Warnings
 
@@ -72,7 +72,7 @@ For a name in a file's help text or in the content of its description, after mem
 ## 5. How the user gets the lists
 
 - **The export.** The docs show how to export the search path from MATLAB with the project open and its start-up code run, and how to read a long list from a text file in `conf.py`. It resolves links in the root, because `path` holds resolved folders, and drops folders outside the root, folders that bring no MATLAB code, and everything below a folder whose name starts with `.`.
-- **An `scmd` command** lists the folders below the root that hold MATLAB code and are in no list, as lines to paste. It needs no MATLAB. It is how the off-path folders are found (87 for `bidspm`, 141 for `fieldtrip`), and the docs propose it as the CI check for a stale list. The build does not run it.
+- **`scmd unlisted-folders`** lists the folders below the root that hold MATLAB code and are in no list, as lines to paste. It needs no MATLAB. It is how the off-path folders are found (87 for `bidspm`, 141 for `fieldtrip`), and the docs propose it as the CI check for a stale list. The build does not run it. It takes the docs folder and no other option, and exits with 0 when there is none, 1 when it lists some and 2 for an error ([ticket 21](issues/21-what-the-recheck-found.md)).
 - **The quickstart** writes the search path:
   - from `matlab.toml`, in its order, with the project root first, since MATLAB puts it there though it is not listed;
   - from a `.prj` project, sorted folder by folder, as R2025b and later do;
