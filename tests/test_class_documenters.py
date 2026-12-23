@@ -813,6 +813,10 @@ def test_the_auto_directives_of_an_attribute(make_app, tmp_path, directive, text
         ("SetAccess = {?A}", True),
         ("SetAccess = {?A}, GetAccess = {?A}", False),
         ("SetAccess = immutable", True),
+        # Private in MATLAB: tests/matlab_runs/matlab-checks-8.md, section 1.
+        ("SetAccess = {}", True),
+        ("SetAccess = {}, GetAccess = private", False),
+        ("SetAccess = private, GetAccess = {}", False),
     ],
 )
 def test_the_read_only_rows(make_app, tmp_path, attributes, read_only):

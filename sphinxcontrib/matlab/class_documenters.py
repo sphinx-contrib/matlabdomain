@@ -408,10 +408,15 @@ class MethodDocumenter(_MemberDocumenter):
 
 
 def _given(attributes: Attributes, name: str) -> AttributeValue:
-    """Return the value of ``name``, else of ``Access``; texts as words."""
+    """Return the value of ``name``, else of ``Access``; texts as words.
+
+    An empty list of classes is ``private``, as `model.access` reads it.
+    """
     for given in (name, "Access"):
         if attributes.has(given):
             value = attributes.get(given)
+            if value == ():
+                return "private"
             return attributes.word(given) if isinstance(value, str) else value
     return None
 

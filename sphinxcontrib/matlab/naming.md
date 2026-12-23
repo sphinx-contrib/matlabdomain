@@ -394,7 +394,7 @@ An anchor is `mat-` and the text of the reference, in which every ASCII characte
 - `resolve_relative(str(r), ROOT) == str(r)` for every reference `r`.
 - Two references have the same anchor exactly when they have the same text. An anchor holds no ASCII white space.
 - `matlab_name(...)` is `None` exactly when `not_callable_reason(...)` with the same arguments is not.
-- `matlab_name` looks at the layout alone. It does not know whether a class folder holds a `classdef` ; the names are the same either way. MATLAB's old-style classes are not supported (CHF-11, wontfix).
+- `matlab_name` looks at the layout alone. It does not know whether a class folder holds a `classdef`; the names are the same either way. MATLAB's old-style classes are not supported (CHF-11, wontfix).
 - A name that is an identifier at one version is one at every later version.
 - `MatlabVersion.parse(str(v)) == v`, and no parsed version is older than `OLDEST_VERSION` or newer than `NEWEST_VERSION`.
 - For every text `t` without a line break, `quote(t)` is `t` or `read_quoted(quote(t)) == (t, "")`. A text that `quote` leaves as it is reads back as itself in a directive's argument, and in a role when it holds no `\` and no `` ` ``. A role's text is reST interpreted text: docutils takes a backslash as an escape and a backquote as the role's end, and Sphinx's `SphinxRole` drops the escapes (`docutils.utils.unescape`), so `a\b.m` in a role reads `ab.m`, in quotes or not. Such a name is written in a role with a backslash before each `\` and `` ` `` (`a\\b.m`), which `quote` does not add. A directive's argument takes both as they are, while Sphinx's `strip_signature_backslash` is off, as it is by default.
