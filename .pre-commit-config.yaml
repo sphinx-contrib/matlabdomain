@@ -40,6 +40,8 @@ repos:
     hooks:
     -   id: doc8
         args: [--config=pyproject.toml]
+        # Copies of the plans of the branch big-update, kept as they are there.
+        exclude: ^\.scratch/matlab-(help|markup)/
 
     # Formats the Markdown files: the module specs, the glossary, the ADRs,
     # the tickets and the architecture page. Deferred by #377 until the first
