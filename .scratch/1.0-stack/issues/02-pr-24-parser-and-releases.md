@@ -57,5 +57,8 @@ For every PR of the stack:
 - 2026-12-23: work is on the branch `1.0-pr-24-parser-and-releases`, from `1.0-pr-23-ground-work` ([#411](https://github.com/sphinx-contrib/matlabdomain/pull/411)). PR 23 had no finding of the agent review when this one started; its contract pass was still running.
 - 2026-12-23: "its method is documented" is read as: the class is read without an error, and its other methods are documented. `pkg.Conv` itself is a declaration and no member, as CHF-70 and decision 25 have it.
 - 2026-12-23: `GetAccess = {}` and `ListenAccess = {}` are private too, run in R2024b and R2026b (`tests/matlab_runs/matlab-checks-8.md`, section 1).
-- 2026-12-23: the script for Windows is `tests/matlab_runs/windows_checks.m`. Its run on Linux, `linux-R2026b.md`, shows that MATLAB reads a file that is not UTF-8 as windows-1252 there, not as ISO-8859-1. Nothing changes for it here; [ticket 03](03-pr-25-reading-a-file.md) has the note.
+- 2026-12-23: the script for Windows is `tests/matlab_runs/windows_checks.m`. Its run on Linux, `linux-R2026b.md`, shows that MATLAB guesses the encoding of a file that is not UTF-8 from its bytes, so "ISO-8859-1 on Linux" is not the whole rule. Nothing changes for it here; [ticket 03](03-pr-25-reading-a-file.md) has the note.
 - 2026-12-23: the specs edited here are edited in place, as the stack's spec says, so no spec is rewritten or measured.
+- 2026-12-23: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/412, from `1.0-pr-24-parser-and-releases` into `1.0-pr-23-ground-work`.
+- 2026-12-23: the gauntlet at `a35bbdb4`: 0 problems, and all 15 projects are identical to the baseline.
+- 2026-12-23: a fresh agent reviewed the diff. Fixed: the script for Windows had no file that mixes the bytes on which the guess turns, did not record the locale, and could let a short user folder through; the conclusion on the encoding was too simple; the flag `read-only` did not read an empty access list as private.

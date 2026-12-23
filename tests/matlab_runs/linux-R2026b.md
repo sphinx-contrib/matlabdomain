@@ -14,6 +14,7 @@ system                                       -> Linux 7.0.0-56-generic
 
 ```
 DefaultCharacterSet                          -> UTF-8
+locale: ctype, encoding                      -> en_US.UTF-8, UTF-8
 Each file has the bytes in its help line and in a text of its code; the
 numbers are the codes above 127 that MATLAB reads there.
 zqlat (E9: e acute in 1252 and in 8859-1)
@@ -25,6 +26,21 @@ zqeuro (80: euro in 1252, a control in 8859-1)
 zqquote (93 94: quotes in 1252, controls in 8859-1)
   help                                       -> [8220 8221]
   in the code                                -> [8220 8221]
+zqboth (93 94 E9: quotes, and a letter from C0 up)
+  help                                       -> [147 148 233]
+  in the code                                -> [147 148 233]
+zqcapital (80 20 C0: euro, and a letter from C0 up)
+  help                                       -> [128 192]
+  in the code                                -> [128 192]
+zqsign (93 20 A9: a quote, and a sign below C0)
+  help                                       -> [8220 169]
+  in the code                                -> [8220 169]
+zqhelpboth (93 94 E9 only in the help)
+  help                                       -> [147 148 233]
+  in the code                                -> []
+zqcodeboth (93 94 E9 only in the code)
+  help                                       -> zeros(1,0)
+  in the code                                -> [147 148 233]
 zqnone (81: not in 1252, a control in 8859-1)
   help                                       -> 129
   in the code                                -> 129

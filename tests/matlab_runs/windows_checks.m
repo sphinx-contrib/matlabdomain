@@ -8,17 +8,18 @@ function windows_checks(out)
 %   3. what letter case does: a folder of the path and the name of a file,
 %      each written in another case than on disk.
 %
-%   matlab -batch "cd <this folder>; windows_checks('windows-R2026b.md')"
+%   matlab -batch "cd('<this folder>'); windows_checks('windows-R2026b.md')"
 %
 %   It takes well under a minute, changes no setting of MATLAB and removes the
-%   temporary folder. The record holds no path outside that folder, and the
-%   script stops without writing it when the user's name or home folder is in
-%   it. It runs on Linux and macOS too, to compare.
+%   temporary folder. The record holds no path outside that folder: the script
+%   stops without writing it when it finds one, or the name of the user or of
+%   the computer, and says which. It runs on Linux and macOS too, to compare.
 
 if isfile(out), error('zq:out', '%s exists: give a new file', out); end
 top = tempname;
 work = fullfile(top, 'zqroot');  % tidy() cuts a path after this name
 mkdir(work);
+tidy('', work);
 start = pwd; oldPath = path; oldWarning = warning;
 done = onCleanup(@() restore(start, oldPath, oldWarning, top));
 feature('hotlinks', 'off'); warning('off', 'backtrace');
@@ -41,12 +42,26 @@ letterCase(work);
 note('```');
 
 text = record();
-for secret = {getenv('USERNAME'), getenv('USER'), getenv('USERPROFILE'), getenv('HOME'), getenv('COMPUTERNAME')}
-    if numel(secret{1}) > 2 && contains(text, secret{1}, 'IgnoreCase', true)
-        error('zq:private', 'The record holds a user, home folder or computer name; nothing was written.');
-    end
+leak = private(text);
+if ~isempty(leak)
+    error('zq:private', 'Nothing was written: the record holds %s. It is printed above.', leak);
 end
 f = fopen(out, 'w', 'n', 'UTF-8'); fwrite(f, text, 'char'); fclose(f);
+end
+
+function leak = private(text)
+% What a public record must not hold, in words; '' when it holds none of it.
+leak = '';
+if ~isempty(regexp(text, 'zqroot|~\d', 'once')) || contains(text, strrep(tempdir, '\', '/'))
+    leak = 'a path of the temporary folder';
+end
+for name = {'USERNAME', 'USER', 'USERPROFILE', 'HOME', 'COMPUTERNAME'}
+    value = strrep(getenv(name{1}), '\', '/');
+    word = ['(?<!\w)' regexptranslate('escape', value) '(?!\w)'];
+    if numel(value) > 2 && ~isempty(regexpi(text, word, 'once'))
+        leak = ['the value of ' name{1}];
+    end
+end
 end
 
 % --- 1. The encoding ----------------------------------------------------------
@@ -55,9 +70,16 @@ function encodings(work)
 title('1. The encoding of a code file');
 R = fullfile(work, 'c1');
 say('DefaultCharacterSet', feature('DefaultCharacterSet'));
+locale = feature('locale');
+say('locale: ctype, encoding', [locale.ctype ', ' locale.encoding]);
 if ispc
     key = 'SYSTEM\CurrentControlSet\Control\Nls\CodePage';
-    say('ANSI code page of Windows (ACP)', winqueryreg('HKEY_LOCAL_MACHINE', key, 'ACP'));
+    acp = winqueryreg('HKEY_LOCAL_MACHINE', key, 'ACP');
+    say('ANSI code page of Windows (ACP)', acp);
+    if strcmp(acp, '1252')
+        note('With this code page the run cannot tell "the ANSI code page" from');
+        note('"always windows-1252": that needs a system with another one.');
+    end
 end
 note('Each file has the bytes in its help line and in a text of its code; the');
 note('numbers are the codes above 127 that MATLAB reads there.');
@@ -68,6 +90,11 @@ cases = {
     'zqlat',     'E9: e acute in 1252 and in 8859-1',         233,         [],  []
     'zqeuro',    '80: euro in 1252, a control in 8859-1',     128,         [],  []
     'zqquote',   '93 94: quotes in 1252, controls in 8859-1', [147 148],   [],  []
+    'zqboth',    '93 94 E9: quotes, and a letter from C0 up', [147 148 233], [], []
+    'zqcapital', '80 20 C0: euro, and a letter from C0 up',   [128 32 192], [], []
+    'zqsign',    '93 20 A9: a quote, and a sign below C0',    [147 32 169], [], []
+    'zqhelpboth','93 94 E9 only in the help',                 [147 148 233], [], []
+    'zqcodeboth','93 94 E9 only in the code',                 [147 148 233], [], []
     'zqnone',    '81: not in 1252, a control in 8859-1',      129,         [],  []
     'zqutf',     'C3 A9: valid UTF-8',                        [195 169],   [],  []
     'zqmixed',   'C3 A9 and E9: not valid UTF-8 as a whole',  [195 169 32 233], [], []
@@ -79,6 +106,8 @@ for i = 1:size(cases, 1)
     [name, ~, data, before, after] = cases{i, :};
     inCode = data;
     if isempty(inCode), inCode = 233; end
+    if startsWith(name, 'zqhelp'), inCode = 'x'; end
+    if startsWith(name, 'zqcode'), data = 'x'; end
     bytes(R, ['p/' name '.m'], [uint8(before) uint8(sprintf('function r = %s()\n%% Help ', name)) ...
         uint8(data) uint8(sprintf('.\n\n')) after uint8('r = ''') uint8(inCode) uint8(sprintf(''';\nend\n'))]);
 end
@@ -286,11 +315,15 @@ function s = failed(e)
 s = ['ERROR ' e.identifier ': ' tidy(regexprep(e.message, '\s+', ' '))];
 end
 
-function s = tidy(text)
-% Cut each path up to the example's folder: a temporary folder names the user,
-% and Windows may write it in a short form (C:\Users\ABCDEF~1).
+function s = tidy(text, work)
+% Cut each path up to the example's folder: a temporary folder names the user.
+% The second form is for Windows, which may write it in its long form where
+% tempname gave the short one (C:/Users/ABCDEF~1).
+persistent root
+if nargin == 2, root = strrep(work, '\', '/'); end
 s = strrep(char(text), '\', '/');
-s = regexprep(s, '(?:[A-Za-z]:)?/[^''";]*?/zqroot/c\d(?=/|$|[''"\s])/?', '');
+s = regexprep(s, [regexptranslate('escape', root) '/c\d/?'], '', 'ignorecase');
+s = regexprep(s, '(?:[A-Za-z]:)?/[^'';"]*?/zqroot/c\d/?', '', 'ignorecase');
 if isempty(s) && ~isempty(text), s = '.'; end
 end
 

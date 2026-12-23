@@ -3,7 +3,7 @@
 Run on 2026-12-23 for ticket 19 of the 1.0 open issues, on Linux, with `matlab -batch` in R2024a Update 9, R2024b Update 10, R2025b Update 5, R2026a Update 5 and R2026b Update 4. The scripts are [release_claims.m](release_claims.m), run in all five, and `mlapp_naming_rules.m`, run in all but R2025b. To run the first on a new release, then compare with the sections below:
 
 ```bash
-matlab -batch "cd <this folder>; release_claims('<a new folder>')"
+matlab -batch "cd('<this folder>'); release_claims('<a new folder>')"
 ```
 
 It takes about ten seconds. "In code" is a call in a function file of its own. Output is trimmed: paths are relative to the example's folder.
@@ -114,7 +114,7 @@ Result: the syntax lines from an `arguments` block are new in R2026b, so the dev
 
 ## 6. Which block is the help, and the encoding
 
-The files of [checks 4](matlab-checks-4.md), checks 1 and 4, under other names. The same in all five releases, and the same as there: a method file and a function file take the block before `function`, and the block after when it is the only one; a method in a `classdef` takes only the block after its `function` line. A help line with the byte `0xE9`, which is not valid UTF-8, is read as ISO-8859-1 (`é`), and `0xC3 0xA9` as UTF-8 (`é`), with `DefaultCharacterSet` `UTF-8`.
+The files of [checks 4](matlab-checks-4.md), checks 1 and 4, under other names. The same in all five releases, and the same as there: a method file and a function file take the block before `function`, and the block after when it is the only one; a method in a `classdef` takes only the block after its `function` line. A help line with the byte `0xE9`, which is not valid UTF-8, is read as ISO-8859-1 (`é`), and `0xC3 0xA9` as UTF-8 (`é`), with `DefaultCharacterSet` `UTF-8`. This byte is `é` in windows-1252 too: [checks 4](matlab-checks-4.md), section 4, has the correction.
 
 ## 7. Apps
 

@@ -16,7 +16,9 @@ A recorded run holds:
 | [matlab-checks-10.md](matlab-checks-10.md) | what depends on the release: R2024a, R2024b, R2025b, R2026a and R2026b side by side                                           | [release_claims.m](release_claims.m) |
 | [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows | [windows_checks.m](windows_checks.m) |
 
-Windows: [windows_checks.m](windows_checks.m) is not run there yet. macOS: nothing here was run on it.
+The Linux record was made with the locale `en_US.UTF-8`; the encoding depends on it.
+
+Windows: [windows_checks.m](windows_checks.m) is not run there yet. On a system whose ANSI code page is 1252, it cannot tell that code page from a fixed windows-1252. macOS: nothing here was run on it.
 
 ## Run a script again
 
