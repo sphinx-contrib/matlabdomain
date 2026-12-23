@@ -296,7 +296,10 @@ pythonVersion = "3.11"
 typeCheckingMode = "standard"
 
 [tool.pytest.ini_options]
-addopts = "-ra --strict-config --strict-markers --show-capture=all --showlocals -s -vv --cov"
+# --cov stands first: it takes a value, so at the end it would take the first
+# path of the command line, and `pytest tests/test_naming.py` would run every
+# test.
+addopts = "--cov -ra --strict-config --strict-markers --show-capture=all --showlocals -s -vv"
 doctest_optionflags = "NORMALIZE_WHITESPACE ELLIPSIS"
 # A deprecation warning attributed to this package's own modules fails the
 # suite (decision 26); warnings of other packages are untouched. The module
