@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -123,7 +124,9 @@ def snapshot(root):
 
 
 def test_the_questions_and_their_defaults(root, monkeypatch, capsys):
-    monkeypatch.setattr(command.detect.importlib.util, "find_spec", lambda _name: True)
+    # For the module only: coverage calls importlib's own find_spec at any time.
+    util = SimpleNamespace(find_spec=lambda _name: True)
+    monkeypatch.setattr(detect, "importlib", SimpleNamespace(util=util))
     asked = replies(monkeypatch)
     assert run() == EXIT_OK
     assert asked == [
