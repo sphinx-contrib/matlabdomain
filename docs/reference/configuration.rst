@@ -88,9 +88,10 @@ These values say which files are the project and how they are read.
    The MATLAB release the code is for, written ``R`` and a year and ``a``
    or ``b``. The supported releases are R2024a to R2026b, and any other one is
    an error. For code of a later release, use the newest supported one. The
-   setting decides the naming rules that changed between releases: the longest name MATLAB accepts (63 characters before R2025a,
-   2048 from R2025a) and whether a file in a subfolder of a class folder is
-   callable (only before R2026a).
+   setting decides the naming rules that changed between releases: the
+   longest name MATLAB accepts (63 characters before R2025a, 2048 from
+   R2025a) and whether a file in a subfolder of a class folder is callable
+   (only before R2026a).
 
 The pages
 ---------
