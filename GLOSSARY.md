@@ -44,7 +44,7 @@ _Avoid_: package folder
 An `@Foo` folder that holds class `Foo`; its other function files are the class's methods when it holds the class's file; see **Method file**.
 
 **Method file**:
-A function file directly in a **class folder**, other than the file that defines the class: a method of that class. In a class folder without that file, its function files stay functions.
+A function file directly in a **class folder**, other than the file that defines the class: a method of that class. In a class folder without that file, its function files stay functions. A P-file or MEX file there is a method too; a page describes it by hand in the class's content.
 
 **Private folder**:
 A `private/` folder whose files only code in its parent folder (or class) can call.
@@ -60,15 +60,18 @@ The top-level MATLAB names: those of files outside every **namespace folder**.
 The MATLAB release whose naming and calling rules the tool applies.
 _Avoid_: MATLAB release (for the setting)
 
+**Index**:
+The quick sweep over the **project**: every file of a known **file type** below the **project root**, with its **classification** and names, before any page is rendered. A file in it is **callable** or not; a file not in it is **left out**.
+
 **Callable**:
-Whether MATLAB, at the configured **MATLAB version**, can call a file in the index by its **MATLAB name**. A file that is not callable has a valid name in valid folders, but its place keeps MATLAB from calling it (`@C/sub/x.m` from R2026a, `@Bad/Other.m`, `@C/+p/f.m`); it is documented by **path reference**. A file or folder whose own name is not valid is **left out** instead.
+Whether MATLAB, at the configured **MATLAB version**, can call a file in the index by its **MATLAB name**. Each **file type** decides. A file is not callable when MATLAB cannot call its own name (`run-analysis.m`, most keyword names), when a `+` or `@` folder above it has a name MATLAB cannot call, or a keyword names the first namespace (`+for/`), or when its place keeps MATLAB from calling it (`@C/sub/x.m` from R2026a, `@Bad/Other.m`). A file that is not callable stays in the index and is documented by its **path reference**.
 
 **Left out**:
-Not in the index, so no auto directive, folder listing or link reaches it: a file or folder whose own name is not a valid name for its **file type**, or a folder whose name is not valid for MATLAB. A page can still describe it by hand.
+Not in the index, so no auto directive, folder listing or link reaches it: a file the exclude patterns match, a name with a control character, or what lies in a folder named like a code file (`tools.m/`). A file whose name MATLAB cannot call is not left out: it is not **callable**.
 _Avoid_: dropped, excluded, skipped
 
 **Precedence**:
-MATLAB's choice between several files of the same name. The tool deliberately does not model it; same-named files are all documented.
+MATLAB's choice between several files of the same name. The tool does not model it; same-named files are all documented. The one exception: where MATLAB always picks the same object whatever the path order, as the function `+pkg/f.m` over the static method `f` of a class `pkg`, the tool picks it too.
 _Avoid_: shadowing (as something the tool resolves)
 
 **Help text**:
@@ -96,10 +99,10 @@ _Avoid_: kind, file kind
 The Python class of a parsed **object**, such as the class for functions. Several **object types** may share one; each has one documenter, which renders every object of it.
 
 **Member**:
-An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class.
+An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class. A page can also describe, in a class's content, a member that no `.m` file declares: a method in a P-file or MEX file of the class folder, a member inherited from a MATLAB class, a dynamic property.
 
 **Inherited member**:
-A **member** that a class takes from a class of the project among its bases, listed on the class's page with `:inherited-members:`. It is described under the class that inherits it (`Sub.m.run`) and keeps the help text, file and lines of the class that declares it.
+A **member** that a class takes from a class among its bases. One from a class of the project is listed on the class's page with `:inherited-members:`; it is described under the class that inherits it (`/Sub.m.run`) and keeps the help text, file and lines of the class that declares it. One from a MATLAB class, such as `delete` from `handle`, is described by hand in the class's content.
 
 **Object without content**:
 The **object** that `ObjectType.empty()` makes: its **object type**, every other field at its default, so no **help text**, no line and no **members**. A file whose parse fails, or that has no **classification** and that an **auto directive** names, is documented as one.
@@ -118,17 +121,17 @@ The **object type** of the description directive an **auto directive** writes: i
 An **object** that a page of the documentation describes, by an **auto directive** or by a directive written by hand. Only a described object can be linked to.
 
 **Object without a file**:
-A **described object** whose **path reference** names no file of the **project**: a directive written by hand whose name finds nothing, such as `Manual` or `tools/written`. The name is its **MATLAB name**, unless it holds `/`, ends in an extension of the file types (`other.m`) or is written in quotes: such a name is a path, and the object has none.
+A **described object** whose name finds nothing in the **project**: a directive written by hand, such as `Manual` or `my-tool`. It has no **path reference** and is written by its **MATLAB name** only, which takes the **current namespace** in front when the page set one (`geom.fastarea`).
 
 **Shown name**:
 The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
 
 **Path reference**:
-An **object**'s identity: its path from the **project root**, with extension and `/` separators, each name as it is on disk in NFC, white space kept. A **member** follows its file after the file type's member separator (`.` for `.m`) as one member key, folders end in `/`, and the root is `./`. A **namespace object**'s is its `+` folder names joined with `/`, without a `/` at the end (`+a/+b`). A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out. On Windows, neither has one whose name ends in `.` or a space, which an ordinary path cannot reach.
-_Avoid_: dotted name, ref (in prose)
+An **object**'s identity: its path from the **project root**, starting with `/`, with extension and `/` separators, each name as it is on disk in NFC, white space kept: `/tools/f.m`. A **member** follows its file after the file type's member separator (`.` for `.m`) as one member key (`/Cls.m.area`), folders end in `/`, and the root is `/`. A **namespace object**'s is its `+` folder names after `/`, without a `/` at the end (`/+a/+b`), which a page never writes. A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out. On Windows, neither has one whose name ends in `.` or a space, which an ordinary path cannot reach.
+_Avoid_: dotted name, ref (in prose), quoted reference
 
-**Quoted reference**:
-How a page writes a **path reference** in a directive or a role: in double quotes, `"tools/f.m"`, taken exactly as written between them, `""` standing for one `"`. Unquoted text there is a **MATLAB name**. A member follows the closing quote after its file type's separator, `"Cls.m".area`. Help text is not a page: it names files as MATLAB's "See also" does, without quotes.
+**Relative path**:
+A path a page writes from the **current folder**, starting with `./` or `../`: `./f.m`, `../lib/`. It resolves to a **path reference**.
 
 **MATLAB name**:
 The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unlike a **path reference**, it need not be unique.
@@ -138,10 +141,26 @@ _Avoid_: display name, qualified name, dotted name
 A **MATLAB name** shared by more than one documented **object**.
 
 **Current folder**:
-The folder that relative names on a page resolve against, as in MATLAB.
+The folder that **relative paths** and **MATLAB names** on a page resolve against, like MATLAB's current folder. A page sets it; inside **help text** and a directive's content it is the folder of the object's file. From it, the files of its **private folder** are found by name, which MATLAB's command line does not do.
+
+**Current namespace**:
+The **namespace** in which a page's **MATLAB names** are tried first. A page sets it; inside **help text** and a directive's content it is the namespace of the object's file.
+
+**Current class**:
+The class whose description a text stands in. A name there is tried first as one of its **members**.
+
+**Lookup**:
+Finding the **object** that a page's text names.
+
+**Lookup order**:
+The order in which **lookup** tries a text: a path from the root or the **current folder**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a name the current folder sees; else the MATLAB name anywhere. The first step with a match decides.
+_Avoid_: precedence (MATLAB's choice)
 
 **Folder object**:
 A documented folder. A **class folder** is not one; it is documented through its class.
+
+**Folder listing**:
+What a folder's **auto directive** lists with `:members:`: the **callable** files of one folder. A file that is not callable, or that MATLAB reads by name, is listed only when the page names it.
 
 **Namespace object**:
 The one documented **object** for a **namespace**, covering all of its **namespace folders**.
@@ -155,10 +174,10 @@ A warning that a file type or `objects` gives while it parses a file, as opposed
 ### Documentation output
 
 **Anchor**:
-An **object**'s id within a page: `mat-` followed by its escaped **path reference**. Two objects share one only when they share a path reference: the method `m` of `Odd.m` and the file `Odd.m.m` do ([CHF-19](.scratch/characterization/issues/19-anchors-method-and-file-share-reference.md)).
+An **object**'s id within a page: `mat-` followed by its escaped **path reference**, `mat-/tools/f.m`. An **object without a file** has `mat-` followed by its escaped **MATLAB name** (`mat-Manual`), and a **sidecar doc** `mat-sidecar-` followed by its path. Two objects share one only when they share a path reference: the method `m` of `/Odd.m` and the file `/Odd.m.m` do ([CHF-19](.scratch/characterization/issues/19-anchors-method-and-file-share-reference.md)).
 
 **Stable address**:
-A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>` or `mat/ref/<path reference>`, each escaped for a file name, and a name too long for one shortened with a hash.
+A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>`, or `mat/ref` followed by the **path reference** with its leading `/`, each escaped for a file name, and a name too long for one shortened with a hash.
 _Avoid_: permalink
 
 **Chooser page**:

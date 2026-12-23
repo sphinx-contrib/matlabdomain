@@ -1,6 +1,6 @@
 # MATLAB checks 2 (R2026b)
 
-`version` -> `26.2.0.3476561 (R2026b) Update 3`. Files in /tmp/claude-1000/s/291969294072/scratchpad/matlab-checks-2/.
+`version` -> `26.2.0.3476561 (R2026b) Update 3`. Files in <scratchpad>/matlab-checks-2/.
 `evalc('help ...')` already emits `<a href=...>` (`feature('hotlinks')` is 1).
 
 ## 1. "See also" with file names
@@ -85,6 +85,12 @@ help for.m / help for (cwd has for.m) -> "<strong>for</strong> keyword-named."  
 ```
 
 - A function file named after a keyword can never be called: its `function` line does not parse.
+
+> **Corrected on 2026-12-22** by [MATLAB checks 3](matlab-checks-3.md), runs four and five, in R2026b:
+>
+> - `run(<full path>)` on a keyword-named file gives `MATLAB:run:FileNotFound`, not the shadowing error above; the shadowing error comes from `run('for.m')`.
+> - A function named `end` does run, at the top level through `feval` and in a namespace (`a.end`); every other keyword-named function does not.
+
 - `end.m` in the current folder prints "Warning: Function end has the same name as a MATLAB built-in" and breaks unrelated code. `fullfile('a','b')` fails with "All inputs must be strings, character vectors, or cell arrays of character vectors." (fullfile.m does `theInputs(end) = ''`). Because of this, `help for.m` failed when end.m sat in the same folder. `for.m` and `if.m` alone do not break fullfile.
 - Script files `for.m` / `if.m` (no function line): `feval('for')` prints `ran for script`, `feval('if')` prints `ran if script`, `run('for.m')` fails with the shadowing error, `help for.m` shows "for script.", and `what` lists them.
 
