@@ -47,6 +47,9 @@ through the inventories of intersphinx
 * ``matlab_version`` is the MATLAB release the code is for, from R2024a to
   R2026b, the default. Another release stops the build with an error that
   names the oldest or the newest supported one.
+* A member with an empty access list (``Access = {}``) is private, as in
+  MATLAB, so the auto directives leave it out unless ``:private-members:``
+  is given.
 * Help text is found where MATLAB R2026b finds it: a comment block between
   two members is the help of the member below it; a script that starts with
   a ``%{ ... %}`` block has ``{`` as its help; a comment block after code is
