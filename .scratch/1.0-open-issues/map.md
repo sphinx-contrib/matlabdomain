@@ -8,7 +8,7 @@ Every row of [triage.md](triage.md) has a decision; the ADR "Follow MATLAB" is i
 
 ## Notes
 
-- **Repository:** `matlabdomain/`, branch `1.0-unaddressed-issues`, cut from `1.0-pr-21-migrating-from-0x-skill`. Its worktree is `matlabdomain/.claude/worktrees/1.0-unaddressed-issues`. The series' rules hold for the stack: merge commits, at most three open PRs, the review loop reviews each.
+- **Repository:** `matlabdomain/`, branch `1.0-unaddressed-issues`, cut from `1.0-pr-21-migrating-from-0x-skill`, so it holds PR 21's commits: nothing is merged from it into `1.0-rc` (see [How the work runs](triage.md#how-the-work-runs)). Its worktree is `matlabdomain/.claude/worktrees/1.0-unaddressed-issues`. The stack starts from `1.0-rc` at PR 23; the series' rules hold for it: merge commits, at most three open PRs, the review loop reviews each.
 - **Skills:** every grilling ticket calls the Skill tool twice, for "grilling" and "domain-modeling". `GLOSSARY.md` is updated as terms settle; ADRs go in `.agents/adr/`.
 - **The record:** [triage.md](triage.md) holds every row, its source, the recommendation and the decision. A ticket that decides rows writes the decision into the row's **Decision** cell, and its `## Answer` says which rows.
 - **Choices for a row:** before (in the new stack), after (a ticket for after 1.0.0), drop, PR 21 (fixed in #404), PR 22 (text only, on #405's branch), release (a step on GitHub, PyPI or Read the Docs, not a change to the repository).
@@ -17,7 +17,7 @@ Every row of [triage.md](triage.md) has a decision; the ADR "Follow MATLAB" is i
 - **A MATLAB name first** (P8): a page uses a MATLAB name, and a path reference (`/tools/f.m`) only where a name is shared or there is none.
 - **The lookup rules:** [lookup-rules.md](lookup-rules.md) says how a page names a file and how the tool finds it. Every later ticket uses its words and rules.
 - **The MATLAB path:** [ticket 15](issues/15-model-the-matlab-path.md) asks whether the user gives the project path so that the tool picks the file MATLAB picks. It questions P1's exception. Until it is resolved, a ticket decides its rows without a path, as before, and says where a path would change the answer. It blocks tickets 11 and 12.
-- **Out of the map, decided:** #405 (PR 22) goes back to draft and leaves the review loop; ticket 25 of `big-update-try-2` is blocked by the new stack. The maintainer does this on GitHub.
+- **Out of the map, decided (2026-12-23):** #404 (PR 21) and #405 (PR 22) are closed without a merge and reopened, in that order, once the stack has merged; ticket 25 of `big-update-try-2` is blocked by the stack. The maintainer does this on GitHub.
 - **Later:** decision tickets live in `issues/` here. The implementation tickets of the stack go to a folder of their own, named in `spec.md`, so the two kinds don't mix.
 
 ## Decisions so far

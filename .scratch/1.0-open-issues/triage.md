@@ -6,10 +6,12 @@ The items that stay are planned as a new stack of PRs before PR 22.
 
 ## How the work runs
 
-Decided on 2026-12-21:
+Decided on 2026-12-21, and changed on 2026-12-23:
 
-- **PR 22 waits.** #405 goes back to draft and out of the review loop; its branch stays as it is. Ticket 25 is blocked by the tickets of the new stack. When the stack is merged, `1.0-rc` is merged into PR 22's branch and PR 22 goes on. Nothing is closed or rebased.
-- **The new stack** lives in `.scratch/1.0-open-issues/`: this file, then a spec and `issues/NN-*.md`, one ticket per PR. The rules of the series hold: merge commits, at most three open PRs, the review loop reviews each. Items are batched into PRs, not one PR each.
+- **The stack merges into `1.0-rc` first; PR 21 and PR 22 wait.** The pull requests of PR 21 (#404) and PR 22 (#405) are closed without a merge, and their branches stay on GitHub. When the whole stack has merged, they are reopened in order, PR 21 then PR 22, each with `1.0-rc` merged into its branch. Ticket 25 (PR 22) is blocked by the stack. Nothing is rebased. (On 2026-12-21 the plan was to keep #405 open as a draft; the maintainer changed it on 2026-12-23.)
+- **The new stack** starts from `1.0-rc`, not from PR 21's branch, and its PRs are numbered from 23, in the order they must merge: each is built on the one before. Items are batched into PRs, not one PR each. The rules of the series hold: merge commits, at most three open PRs, the review loop reviews each.
+- **How the loop finds a PR of the stack:** its ticket is a file `NN-pr-NN-<slug>.md` in an `issues/` folder of `.scratch/`, on `1.0-rc`; the first number is the ticket's, the second the PR's number in the series (`16-pr-23-lookup.md`). The branch is `1.0-pr-NN-<slug>` with the same number and slug (`1.0-pr-23-lookup`). Decision tickets such as `01-myst-quoted-options.md` do not have that form, so the loop leaves them alone. The loop sees a ticket only once it is on `1.0-rc`, and stops when two tickets have one PR number. Its rules: `.scratch/big-update-try-2/loop/README.md`, "Which PR is started next", once sphinx-contrib/matlabdomain#408 is merged.
+- **The planning files reach `1.0-rc` without PR 21.** This branch, `1.0-unaddressed-issues`, holds PR 21's commits. The planning commits touch none of PR 21's files and apply cleanly on `1.0-rc` (checked on 2026-12-23), so they are copied onto a branch cut from `1.0-rc`, never merged from this one. How and when is ticket 12's.
 - **The review loop** stays where it is, `.scratch/big-update-try-2/loop/`, and reviews the new stack. Where it goes for good is decided when PR 22 goes on.
 
 Audited on 2026-12-21 against `877bc6a`, the tip of PR 21's local branch. PR 22's branch (`37ea264`) was checked too, and an item it already handles says so.
