@@ -1,0 +1,136 @@
+# Spec: the stack before PR 21, PRs 23 to 37
+
+Written on 2026-12-23 from [the triage](../1.0-open-issues/triage.md) and its decision tickets. Ready for `/to-tickets`.
+
+## Problem
+
+The 1.0 series is built through PR 20. Its audits left rows that have to be in 1.0.0: some because the behaviour freezes at the release (how a page writes a path, the anchors, the stable addresses, a required setting), some because the tool does not do what MATLAB does, some because they are cheap to fix now. PR 21 (the skill `migrating-from-0x`) and PR 22 (the polish) describe the result, so they wait.
+
+## Solution
+
+Fifteen PRs into `1.0-rc`, numbered 23 to 37 in the order they merge, each stacked on the one before. When the last has merged, PR 21 and PR 22 are reopened.
+
+The rules are not repeated here. They are in:
+
+- [the lookup rules](../1.0-open-issues/lookup-rules.md) ("LR") and [the search path](../1.0-open-issues/search-path.md) ("SP"): what is in the index, what is callable, how a name finds a file;
+- [ADR 0006](../../.agents/adr/0006-follow-matlab.md): why;
+- [the triage](../1.0-open-issues/triage.md): each row's decision, with a link to its ticket;
+- [the inventory](inventory.md): for each piece of work (E01 to E79) the modules, specs, tests, docs and snapshots it changes.
+
+## What holds for every PR
+
+- **After it merges, `1.0-rc` passes every check and is consistent.** Code, spec, docs, snapshots, the shipped skill, the import contracts, the architecture page and the release notes of what it changes are in the same PR. No text advises a setting that is gone.
+- **The cut is a boundary of work, not a number of lines.** The guide of 400 package lines does not hold for this stack.
+- **Review:** the review loop, whose reviewer runs on Windows, then the maintainer, who reviews every PR. The description opens with the 20-minute path.
+- **The gauntlet** is run by hand after each PR that changes the lookup, the parser or the output (all but 23, 35, 36 and 37), and each difference from the baseline is explained in the PR.
+- **MATLAB runs:** a PR that puts a rule into a spec moves the runs behind it from `1.0-open-issues/sources/` to `tests/matlab_runs/`, and its tests name them.
+- **Deviations:** from PR 26 on, a PR that adds a deviation adds it to the page "Where matlabdomain differs from MATLAB".
+- **Specs:** a changed spec is edited in place. Only a new module's spec is rewritten and measured with `doc-rewrite-eval`.
+- **"Open" notes:** a PR that touches a spec removes a note that calls a decided row (A1 to A5) open.
+- Merge commits, at most three open PRs, a ticket and a branch for each: `NN-pr-NN-<slug>.md` in `issues/` here, `1.0-pr-NN-<slug>`.
+
+## Before the stack
+
+A PR without a number brings the planning files to `1.0-rc`: this folder with its tickets, `1.0-open-issues/`, the topic folders, `release-1.0.0/`, ADR 0004 and 0006, `AGENTS.md`, `CLAUDE.md` and `GLOSSARY.md`. Its commits are copied onto a branch cut from `1.0-rc`, never merged from `1.0-unaddressed-issues`, which holds PR 21's commits. The loop sees a ticket only once it is on `1.0-rc`.
+
+## The PRs
+
+| Ticket | PR  | Slug                     | Holds                                                                           |
+| ------ | --- | ------------------------ | ------------------------------------------------------------------------------- |
+| 01     | 23  | `ground-work`            | E02, E03, E04, E05                                                              |
+| 02     | 24  | `parser-and-releases`    | E10, E11, E12, E13, E54                                                         |
+| 03     | 25  | `reading-a-file`         | E51, E27                                                                        |
+| 04     | 26  | `callable`               | E24, E25, E26, E70                                                              |
+| 05     | 27  | `paths`                  | E20, E21, E23, E28, E29, E44, E46, E71                                          |
+| 06     | 28  | `refusals-and-hints`     | E22, E45, E48                                                                   |
+| 07     | 29  | `search-path`            | E30, E31, E32, E33, E34, E35, E37, E39, E40, E41, E43, part of E38, E73 and E74 |
+| 08     | 30  | `members-and-signatures` | E42, E52, E53, E55                                                              |
+| 09     | 31  | `api-pages`              | E66, E67, E69                                                                   |
+| 10     | 32  | `incremental-builds`     | E47, E49, E50, E68                                                              |
+| 11     | 33  | `checks`                 | E36, E56, E57, E75                                                              |
+| 12     | 34  | `quickstart`             | the rest of E38 and E73, E60 to E65, the rest of E74                            |
+| 13     | 35  | `docs-for-projects`      | E76, E77, E78, E79                                                              |
+| 14     | 36  | `test-systems`           | R7                                                                              |
+| 15     | 37  | `docs-for-newcomers`     | R8                                                                              |
+
+### PR 23, ground work
+
+The gauntlet's runner and a baseline from before every other change (J7), `--cov` at the front of `addopts` (J4), the four specs and plans that only `big-update` has (M3), and a GitHub pre-release for a release candidate (M7).
+
+### PR 24, the parser and the releases
+
+tree-sitter-matlab 1.3.5 (A6), the known issue on a tab after a command's name (J10), R2026b as the newest supported release and the default, with a config error for a later one (P4), and `Access = {}` as private (J9). `docs/reference/warnings.rst` gives every cause of `mat.invalid_matlab` (R14).
+
+It also brings a script for the maintainer to run in MATLAB on Windows: the fallback encoding, the order of `genpath`, and letter case. The run is recorded in `tests/matlab_runs/` before PR 25 starts, since PR 25 and PR 29 build on it.
+
+### PR 25, reading a file
+
+`matlab_src_fallback_encoding` in place of `matlab_src_encoding` (B2), and the classification of LR 3 and 4: scripts whose local functions come first, help-only files beside a P-file, files MATLAB reads by name.
+
+### PR 26, callable
+
+LR 5: the name, the place and the classification decide. `mat.not_callable` has its new reasons (tickets 17 and 20) and what such a file gets. It starts the page of deviations (P6) with every deviation that is true by then, those of PRs 24 and 25 included; the entry "no search path" stands until PR 29.
+
+### PR 27, paths
+
+A path starts with `/`, `./` or `../` (LR 6, 8 and 9): the identity, the anchors, `mat/ref/`, `objects.inv` and every advice text. The widest PR: 97 scenario folders hold an anchor or an address. Also the hint for excluded files (C3), a relative docutils source (C4), the known issues of LR 11 with an issue file each, and the two corrected sentences on where a warning points (R15). "See also" goes on reading a path without a leading `/` as `help` does (P9), and a test says so.
+
+### PR 28, refusals and hints
+
+The near misses of LR 6 rule 8, but for the hints that need the search path; `mat:currentfolder` of a folder the project does not have (C5); a page that describes a member by hand is read again when the member's file changes (E3).
+
+### PR 29, the search path
+
+One PR, because neither half stands alone: with the settings and no order, the docs would promise what the lookup does not do, and once the path chooses, the chooser pages of shared names have no use. The gauntlet is run after each half.
+
+**The settings and the index** (SP 1 and 5): `matlab_src_search_path`, required, `matlab_src_off_path_folders`, `matlab_src_search_path_changes` and `matlab_warn_shadowed`; `matlab_src_include_patterns` goes. What a listed folder brings, the config errors and warnings, a folder above a listed one (Q65), the hint to list a folder. `node_modules` is excluded by default (N3). The docs of the export from MATLAB. A missing listed folder fails the API check (K5).
+
+- Every test project, example and gauntlet project gets a search path.
+- The quickstart writes the setting, from `matlab.toml`, a `.prj` or `genpath`'s order, so that what it writes builds. Its answers file has the optional keys `search_path` and `off_path_folders`. Its suggestions of folders to exclude because they are not on the project path go, since such files are no longer in the index.
+- `BUILDING_DOCS.md` and the skill say that a new folder has to be listed.
+
+**The lookup** (LR 7, SP 2 to 4): the lookup order; superclasses; `mat.shadowed`, `mat.off_path` and `mat.undescribed`, and the hint for an off-path file's name; `mat.ambiguous` only for other projects. No text advises to exclude one of two files with a shared name any more. The docs say "superclass", not "base". "The lookup order of ADR 0004" becomes ADR 0006.
+
+**The addresses and the inventory** (LR 9): `matlab_link_shadowed_files_to_chooser_pages` goes, and the shown name in `objects.inv` says which file was chosen.
+
+The release notes' older entries that link removed settings are corrected; the strict docs build finds them.
+
+### PR 30, members and signatures
+
+A property and a method file of one name (C2) with `mat.property_and_method`, outputs in signatures (A1), commas and brackets in default values (D3), and `method` for a static method in autodoc events (K6).
+
+### PR 31, API pages
+
+Nested toctrees with overview pages and the new template variables (A5, [ticket 18](../1.0-open-issues/issues/18-large-projects.md)), a MATLAB name first in the directives they write (P8), and the names that `matlab_apidoc_tocfile` takes (F3).
+
+### PR 32, incremental builds
+
+Stale link titles (C7), the environment saved when API cleanup is turned on (E4), a faster `remove_owned` (G1), then one place in the docs for `-E` (E6).
+
+### PR 33, the checks
+
+A file that is not parsed fails the API check, and the ignore patterns are asked first (K4); `object_type` in `api-check.json` (K7); `scmd unlisted-folders`. The gauntlet's `expected_rc` expects exit status 1 for an unparsed file too.
+
+### PR 34, the quickstart
+
+The names whose file depends on the order in its report, the Windows commands (F1), the question before an answers file is written over (F2), `_toml` without recursion (F4), a batch-file `uv` (F6), a test that runs the `Makefile` (F8), the git lines in the docs folder (K3), and the rest of the skill `setting-up-a-project`. The last rules are now in specs, so ADR 0006 loses its sentence that names the files of `1.0-open-issues/`.
+
+### PR 35, docs for projects
+
+Large projects, with numbers measured on pages of PR 31 (L1, ticket 23), publishing a site (L2, ticket 24), a roadmap page (L3) and "Making a release" (L5).
+
+### PR 36, the test systems
+
+The checks of a PR test macOS and Windows as they did before #407. Today only macOS is missing from them.
+
+### PR 37, docs for newcomers
+
+From `big-update`, brought to 1.0's names and settings: the Sphinx primer, the glossary page (with `docs/_ext/glossary_tips`, if it is kept), installation, the FAQ, and several projects or versions. No change of the package is expected. The last page is checked again: sphinx-multiproject's issue 12 was closed on 2026-12-15, sphinx-multiversion's issue 201 was open on 2026-12-23, and a relative path in a project's settings is read from its Sphinx source folder.
+
+## After the stack
+
+PR 21 is reopened with the boxes that [its ticket](../big-update-try-2/issues/22-pr-21-migrating-from-0x-skill.md) got on 2026-12-23, then PR 22 ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md)), which also removes this folder and `1.0-open-issues/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md).
+
+## Out of scope
+
+The "after" tickets ([arguments blocks](../arguments-blocks/issues/01-document-arguments-blocks.md), [sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), [file types](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md)), Simulink, and the feature requests of the milestone "Parked, Wishlist".
