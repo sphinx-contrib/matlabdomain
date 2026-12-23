@@ -4,6 +4,8 @@ What the design session of 2026-12-13 left for the maintainer: what he accepted 
 
 ## Accepted for now
 
+**Put to the maintainer on 2026-12-23**, with the smaller choices below: [ticket 09](../1.0-open-issues/issues/09-choices-frozen-at-1.0.md) says which stand and which changed.
+
 The maintainer accepted these on 2026-12-13, "for now". The specs state them; nothing else changed.
 
 1. The specs of issues 23 and 28 follow what MATLAB R2026b does, which changes their snapshots. Issue 31 stays as pinned. The MATLAB results are comments on the three issue files. Settled on 2026-12-13, after the design: 23 and 28 are `ready-for-agent`, 31 is `wontfix`, and two more differences from MATLAB found in the same checks follow MATLAB too, as the ready issues 67 and 68.

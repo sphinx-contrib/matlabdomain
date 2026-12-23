@@ -126,7 +126,7 @@ What writes the reST of one **object** for an **auto directive**: the descriptio
 _Avoid_: autodocumenter (Sphinx's registry, which the package does not use)
 
 **Written type**:
-The **object type** of the description directive an **auto directive** writes: its own, or another it names, as `mat:autodata` writes a script as `mat:data`. The autodoc events get its name.
+The **object type** of the description directive an **auto directive** writes: its own, or another it names, as `mat:autodata` writes a script as `mat:data`. The autodoc events get its name, but `method` for a static method, as Sphinx's autodoc does.
 
 **Described object**:
 An **object** that a page of the documentation describes, by an **auto directive** or by a directive written by hand. Only a described object can be linked to.

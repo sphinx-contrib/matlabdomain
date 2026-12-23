@@ -27,7 +27,7 @@ matlab_warn_shadowed = False
 4. **What a listed folder brings**: its own files and what is in its `+`, `@` and `private/` folders. Never a plain subfolder, one inside a `+`, `@` or `private` folder included.
 5. **A file in no list** is left out, and the build does not report it. A path reference to it is `mat.not_found`, with the hint to list its folder. A folder above a listed one is still a folder of the project, without files of its own (Q65).
 6. **How an entry is written**: as a path reference, with a leading `/`; a missing final `/` is accepted. The root is `/`.
-7. **A folder or file that does not exist** gives a `mat.config` warning, in all three settings, and brings nothing. An excluded folder is not checked.
+7. **A folder or file that does not exist** gives a `mat.config` warning, in all three settings, and brings nothing. An excluded folder is not checked. A folder of `matlab_src_search_path` or `matlab_src_off_path_folders` that does not exist also fails the API check ([ticket 09](issues/09-choices-frozen-at-1.0.md), K5).
 8. **A config error**, in all three settings: a `+`, `@`, `private` or `resources` folder (`addpath` refuses each) as a folder, a folder outside the root, wrong letter case, the same folder twice in one list or in both `top` and `bottom`, a folder in both the search path and the off-path folders, and an entry of `matlab_src_search_path_changes` that names something in neither list. A plain folder inside a `+`, `@` or `private` folder is allowed, as in MATLAB.
 9. **Excludes win**, and apply before the path chooses: an excluded file is treated as if it did not exist, so the next file of that name is found.
 10. **Sidecar docs**: the folder of a sidecar doc must be in one of the two lists too.
