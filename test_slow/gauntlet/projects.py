@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,6 +58,23 @@ def load(path=LIST):
             raise ValueError(f"{where}: root must be a folder inside the checkout")
         projects.append(Project(name=name, **entry))
     return projects
+
+
+def select(projects, names):
+    """Return the enabled projects whose name contains one of ``names`` (all without
+    names). Exit with a message when there is none, so that a misspelled name does not
+    look like a run without problems.
+    """
+    chosen = [
+        p
+        for p in projects
+        if p.enabled and (not names or any(n in p.name for n in names))
+    ]
+    if not chosen:
+        sys.exit(
+            f"no enabled project has a name with {' or '.join(names) or 'any text'}"
+        )
+    return chosen
 
 
 def lock_file(path=LIST):

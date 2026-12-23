@@ -6,13 +6,13 @@ Usage, from anywhere:
 A and B are run folders (gauntlet.py --out) or results.json files (such as
 summaries/*.json). Per project: the commit, the CLI summary (pages, created,
 updated, unchanged, files indexed, warnings), the warnings by subtype of the
-CLI and each build, exit codes, the api-check summary, and whether serial
-and -j builds matched. When both are run folders, also the generated pages
-(manifest.json), the api-check findings (api-check.json) and the warnings
-themselves, with paths normalized (project root, generated docs folder,
-separators) and the fallback codec's name (Windows ANSI or ISO-8859-1)
-replaced; prints a few warnings found on one side only. Exit 1 when a
-project differs.
+CLI and each build, exit codes, the number and bytes of the HTML files, the
+api-check summary, and whether serial and -j builds matched. When both are
+run folders, also the generated pages (manifest.json), the api-check findings
+(api-check.json) and the warnings themselves, with paths normalized (project
+root, generated docs folder, separators) and the fallback codec's name
+(Windows ANSI or ISO-8859-1) replaced; prints a few warnings found on one
+side only. Exit 1 when a project differs.
 """
 
 import collections
@@ -67,7 +67,8 @@ def normalize(record, name):
     record = re.sub(
         r"[^\s'\"]*?[\\/]" + re.escape(name) + r"[\\/]+trial0", "<DOCS>", record
     )
-    record = re.sub(r"^.*?docstring of ", "docstring of ", record)
+    # with its colon: a message may say "in the docstring of <file>"
+    record = re.sub(r"^.*?:docstring of ", "docstring of ", record)
     record = re.sub(r"^[^\n]*?<autodoc>", "<autodoc>", record)
     first, _, rest = record.partition("\n")
     m = RECORD.search(first)
@@ -102,8 +103,8 @@ def counts(a, b):
 
 def compare(name, ra, rb, a, b):
     """Return the differences of project ``name`` between its results ``ra`` and ``rb``:
-    commit, CLI summary and warnings, and per build its exit code, warnings, api-check
-    summary and -j match.
+    commit, CLI summary and warnings, and per build its exit code, warnings, HTML files,
+    api-check summary and -j match, or that only one of the two has it.
 
     ``a`` and ``b`` are ``(manifest, folder)`` of the runs; when both are run folders,
     the generated pages, api-check findings and warning logs are compared too.
@@ -124,6 +125,8 @@ def compare(name, ra, rb, a, b):
     for variant in VARIANTS:
         va, vb = ra.get(variant), rb.get(variant)
         if va is None or vb is None:
+            if va is not vb:
+                problems.append(f"{variant}: only in {'B' if va is None else 'A'}")
             continue
         if va["rc"] != vb["rc"]:
             problems.append(f"{variant} exit {va['rc']} vs {vb['rc']}")
@@ -131,6 +134,11 @@ def compare(name, ra, rb, a, b):
             problems.append(
                 f"{variant} warnings: {counts(va['warnings'], vb['warnings'])}"
             )
+        problems.extend(
+            f"{variant} {key}: {va[key]} vs {vb[key]}"
+            for key in ("html_files", "html_bytes")
+            if va[key] != vb[key]
+        )
         if va.get("api_check") != vb.get("api_check"):
             problems.append(
                 f"{variant} api-check: {va.get('api_check')} vs {vb.get('api_check')}"
@@ -177,6 +185,8 @@ def main():
     """Compare the two runs given on the command line, print the projects that differ,
     and exit 1 if any does.
     """
+    # a pipe on Windows may have an encoding without a character of a name
+    sys.stdout.reconfigure(errors="backslashreplace")
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     env_a, res_a, *a = load(sys.argv[1])

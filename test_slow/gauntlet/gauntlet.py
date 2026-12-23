@@ -572,6 +572,9 @@ def main():
         "and reports in OUT/coverage",
     )
     args = parser.parse_args()
+    # a pipe on Windows may have an encoding without a character of a name
+    sys.stdout.reconfigure(errors="backslashreplace")
+    selected = P.select(P.load(args.projects), args.names)
     if args.fetch:
         fetch = [sys.executable, str(P.HERE / "fetch.py"), *args.names]
         if subprocess.run([*fetch, "--projects", str(args.projects)]).returncode:
@@ -583,11 +586,7 @@ def main():
     lock = P.load_lock(args.projects)
     results = {"environment": environment(), "projects": {}}
     hashes, found = {}, {}
-    for project in P.load(args.projects):
-        if not project.enabled or (
-            args.names and not any(n in project.name for n in args.names)
-        ):
-            continue
+    for project in selected:
         if args.quickstart:
             row, pages, found[project.name] = run_quickstart(project, lock, out)
         else:

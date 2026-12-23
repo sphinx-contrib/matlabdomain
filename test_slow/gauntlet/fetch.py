@@ -132,15 +132,13 @@ def main():
         "--projects", default=P.LIST, help="the project list (default: %(default)s)"
     )
     args = parser.parse_args()
+    # a pipe on Windows may have an encoding without a character of a name
+    sys.stdout.reconfigure(errors="backslashreplace")
 
     listed = P.load(args.projects)
     lock = P.load_lock(args.projects)
     failed = 0
-    for project in listed:
-        if not project.enabled or (
-            args.names and not any(n in project.name for n in args.names)
-        ):
-            continue
+    for project in P.select(listed, args.names):
         try:
             commit, note = sync(
                 project, project.commit or P.locked_commit(project, lock), args

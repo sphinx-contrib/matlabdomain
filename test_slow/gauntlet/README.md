@@ -18,9 +18,9 @@ uv run python test_slow/gauntlet/gauntlet.py --fetch --jobs
 uv run python test_slow/gauntlet/compare.py test_slow/gauntlet/summaries/linux.json test_slow/gauntlet/runs/latest
 ```
 
-`--fetch` clones the missing projects and moves each checkout to its commit; later runs can leave it out. `--jobs` also builds each project with `-j auto` and compares the two builds; on Windows, `-j` builds serially (no fork). The output goes to `runs/latest`, or to the folder that `--out` names. Git ignores `test_slow/repos/` (the checkouts) and `test_slow/gauntlet/runs/`, so a run leaves `git status` clean as long as `--out` stays in `runs/`.
+`--fetch` clones the missing projects and moves each checkout to its commit; later runs can leave it out. `--jobs` also builds each project with `-j auto` and compares the two builds; on Windows, `-j` builds serially (no fork). The output goes to `runs/latest`, or to the folder that `--out` names. Git ignores `test_slow/repos/` (the checkouts) and `test_slow/gauntlet/runs/`, so a run leaves `git status` clean as long as `--out` stays in `runs/`. Name a folder directly in `runs/`: a page shows the path of an image that is missing as seen from the output folder, so in a deeper folder the size of the HTML files differs.
 
-A name keeps the projects whose name contains it:
+A name keeps the projects whose name contains it, in the same letter case. A name that no project has is an error:
 
 ```bash
 uv run python test_slow/gauntlet/gauntlet.py matpower --trials 1 --out test_slow/gauntlet/runs/mp
@@ -41,6 +41,13 @@ It exits with 1 when it finds a problem, and lists each one at the end:
 - a `-j` build that differs from the serial one, unless the project has `parallel_may_differ`.
 
 A changed number of warnings is no problem of the run. `compare.py` shows it, and exits with 1 when a project differs. It does not compare times.
+
+### What a comparison sees
+
+- **With a baseline**, which holds numbers only: the commits, the pages and files that `scmd apidoc` counts, the warnings by type, the exit codes, the number and bytes of the HTML files, the numbers of the API check, and whether the `-j` build was the same.
+- **With another run folder**, also which generated pages changed, the texts of the warnings and the findings of the API check.
+
+So a page that changes without changing its size is not seen, and a changed number does not say which page it comes from. To find that out, run the gauntlet on the commit before the change too, with another `--out`, and compare the two folders.
 
 ### The quickstart
 
