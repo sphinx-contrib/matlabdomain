@@ -51,3 +51,11 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-23: work is on the branch `1.0-pr-24-parser-and-releases`, from `1.0-pr-23-ground-work` ([#411](https://github.com/sphinx-contrib/matlabdomain/pull/411)). PR 23 had no finding of the agent review when this one started; its contract pass was still running.
+- 2026-12-23: "its method is documented" is read as: the class is read without an error, and its other methods are documented. `pkg.Conv` itself is a declaration and no member, as CHF-70 and decision 25 have it.
+- 2026-12-23: `GetAccess = {}` and `ListenAccess = {}` are private too, run in R2024b and R2026b (`tests/matlab_runs/matlab-checks-8.md`, section 1).
+- 2026-12-23: the script for Windows is `tests/matlab_runs/windows_checks.m`. Its run on Linux, `linux-R2026b.md`, shows that MATLAB reads a file that is not UTF-8 as windows-1252 there, not as ISO-8859-1. Nothing changes for it here; [ticket 03](03-pr-25-reading-a-file.md) has the note.
+- 2026-12-23: the specs edited here are edited in place, as the stack's spec says, so no spec is rewritten or measured.
