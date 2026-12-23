@@ -101,8 +101,12 @@ The Python class of a parsed **object**, such as the class for functions. Severa
 **Member**:
 An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class. A page can also describe, in a class's content, a member that no `.m` file declares: a method in a P-file or MEX file of the class folder, a member inherited from a MATLAB class, a dynamic property.
 
+**Superclass**:
+A class that another class names after `<` in its `classdef` line, by its full **MATLAB name**. A class in a **private folder** is never one. A page lists a class's superclasses in its "Bases:" line, which is Sphinx's label.
+_Avoid_: super class, base class, base, parent class
+
 **Inherited member**:
-A **member** that a class takes from a class among its bases. One from a class of the project is listed on the class's page with `:inherited-members:`; it is described under the class that inherits it (`/Sub.m.run`) and keeps the help text, file and lines of the class that declares it. One from a MATLAB class, such as `delete` from `handle`, is described by hand in the class's content.
+A **member** that a class takes from a class among its **superclasses**. One from a class of the project is listed on the class's page with `:inherited-members:`; it is described under the class that inherits it (`/Sub.m.run`) and keeps the help text, file and lines of the class that declares it. One from a MATLAB class, such as `delete` from `handle`, is described by hand in the class's content.
 
 **Object without content**:
 The **object** that `ObjectType.empty()` makes: its **object type**, every other field at its default, so no **help text**, no line and no **members**. A file whose parse fails, or that has no **classification** and that an **auto directive** names, is documented as one.
@@ -138,10 +142,10 @@ The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unl
 _Avoid_: display name, qualified name, dotted name
 
 **Ambiguous name**:
-A **MATLAB name** shared by more than one documented **object**.
+A **MATLAB name** shared by more than one documented **object**. A class's **superclass** whose name several classes have is an _ambiguous superclass_.
 
 **Current folder**:
-The folder that **relative paths** and **MATLAB names** on a page resolve against, like MATLAB's current folder. A page sets it; inside **help text** and a directive's content it is the folder of the object's file. From it, the files of its **private folder** are found by name, which MATLAB's command line does not do.
+The folder that **relative paths** and **MATLAB names** on a page resolve against, like MATLAB's current folder. A page sets it; inside **help text** and a directive's content it is the folder of the object's file. From it, the files of its **private folder** are found by name, which MATLAB's command line does not do. A **class folder** or **namespace folder** sees what the **plain folder** above it sees, except that folder's private files.
 
 **Current namespace**:
 The **namespace** in which a page's **MATLAB names** are tried first. A page sets it; inside **help text** and a directive's content it is the namespace of the object's file.
