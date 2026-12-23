@@ -100,26 +100,26 @@ The docs or the specs state each. PR 22 asks "Drop all six?".
 
 All of these can be added or changed later without breaking a page, except where noted.
 
-| ID  | What                                                                                                                                  | Source | Recommendation | Decision |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------- | -------- |
-| D1  | `mat:autosidecar` has no `:no-index:`; the advice is "remove one of them". Adding the option later is not a break.                    | #393   | after          |          |
-| D2  | A signature in help text for another namespace can replace the real signature. Kept, as in Sphinx autodoc and 0.x; the guide says so. | #388   | drop           |          |
-| D3  | A comma inside a text default, `f(delimiter=",")`, splits the shown parameters. A defect, as in 0.x.                                  | #388   | after          |          |
-| D4  | `bysource` puts the class file's members first, then the method files by name, not in the declaration order.                          | #390   | drop           |          |
-| D5  | A reference on a continuation line of a NumPy entry is reported at the entry's line.                                                  | #388   | drop           |          |
+| ID  | What                                                                                                                                  | Source | Recommendation | Decision                                                                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | `mat:autosidecar` has no `:no-index:`; the advice is "remove one of them". Adding the option later is not a break.                    | #393   | after          | after, widened to which page a link to a sidecar doc goes to: [sidecars 02](../sidecars/issues/02-which-page-a-link-goes-to.md), [ticket 06](issues/06-rows-d-and-e.md) |
+| D2  | A signature in help text for another namespace can replace the real signature. Kept, as in Sphinx autodoc and 0.x; the guide says so. | #388   | drop           | drop: [ticket 06](issues/06-rows-d-and-e.md)                                                                                                                            |
+| D3  | A comma inside a text default, `f(delimiter=",")`, splits the shown parameters. A defect, as in 0.x.                                  | #388   | after          | before (recommended after), with the outputs in signatures (A1): the page shows other code than was written: [ticket 06](issues/06-rows-d-and-e.md)                     |
+| D4  | `bysource` puts the class file's members first, then the method files by name, not in the declaration order.                          | #390   | drop           | drop: MATLAB does not list methods in the order of declaration either: [ticket 06](issues/06-rows-d-and-e.md)                                                           |
+| D5  | A missing reference in help text is reported at the line where its paragraph or entry starts, not at its own line.                    | #388   | drop           | drop: Sphinx reports the start of the paragraph or entry for every missing reference: [ticket 06](issues/06-rows-d-and-e.md)                                            |
 
 ## E. Incremental builds: limits documented as "use `-E`"
 
-| ID  | What                                                                                                               | Source        | Recommendation | Decision |
-| --- | ------------------------------------------------------------------------------------------------------------------ | ------------- | -------------- | -------- |
-| E1  | A build that reads nothing does not save the new index, so the next build classifies the file again (a cost only). | #380          | drop           |          |
-| E2  | An invalid `mat` directive warns in a strict build but not in the next unchanged one.                              | #386          | after          |          |
-| E3  | Editing a file that is described by hand does not re-read its page.                                                | #386          | after          |          |
-| E4  | Turning on API cleanup in a build that reads nothing leaves deleted pages online.                                  | #396          | after          |          |
-| E5  | Suppressed findings let `-W` exit 0, and a shared doctree hides warnings (documented).                             | #399          | drop           |          |
-| E6  | One place in the docs that lists every "run `-E` when …" case, instead of one per page.                            | review themes | before         |          |
+| ID  | What                                                                                                               | Source        | Recommendation | Decision                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1  | A build that reads nothing does not save the new index, so the next build classifies the file again (a cost only). | #380          | drop           | drop: [ticket 06](issues/06-rows-d-and-e.md)                                                                                                        |
+| E2  | An invalid `mat` directive warns in a strict build but not in the next unchanged one.                              | #386          | after          | drop (recommended after): Sphinx does the same with its own directives: [ticket 06](issues/06-rows-d-and-e.md)                                      |
+| E3  | Editing a file that is described by hand does not re-read its page.                                                | #386          | after          | before (recommended after), in the paths PR: the lookup rules make a hand-written member depend on its file: [ticket 06](issues/06-rows-d-and-e.md) |
+| E4  | Turning on API cleanup in a build that reads nothing leaves deleted pages online.                                  | #396          | after          | before (recommended after): the build saves the list of API pages when it changes: [ticket 06](issues/06-rows-d-and-e.md)                           |
+| E5  | Suppressed findings let `-W` exit 0, and a shared doctree hides warnings (documented).                             | #399          | drop           | drop: [ticket 06](issues/06-rows-d-and-e.md)                                                                                                        |
+| E6  | One place in the docs that lists every "run `-E` when …" case, instead of one per page.                            | review themes | before         | before, text only, with or after C7, E3 and E4: [ticket 06](issues/06-rows-d-and-e.md)                                                              |
 
-The recommendation for E2 to E4 is one ticket after 1.0.0, "incremental builds that miss a change".
+The recommendation for E2 to E4 was one ticket after 1.0.0, "incremental builds that miss a change". [ticket 06](issues/06-rows-d-and-e.md) decided otherwise.
 
 ## F. Quickstart, skills and apidoc
 
