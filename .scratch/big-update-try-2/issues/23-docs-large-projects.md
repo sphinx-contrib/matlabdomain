@@ -27,3 +27,4 @@ Status: ready-for-agent
 
 - The study, its numbers and what was not measured are in [notes/navigation-build-time.md](../notes/navigation-build-time.md).
 - Asked for by the maintainer on 2026-12-13. It is outside the series PR 0 to PR 21 and brings no scenario.
+- 2026-12-23: it comes before 1.0.0. [Ticket 18](../../1.0-open-issues/issues/18-large-projects.md), point 3, says what the page recommends and in which order, that it names `matlab_apidoc_group = "folder"`, and that every number is measured on the nested pages.
