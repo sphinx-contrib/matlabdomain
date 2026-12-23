@@ -2,7 +2,7 @@
 
 **What to build:** The second skill, `migrating-from-0x`, tells an agent how to move a project's docs from 0.x to 1.0, and brings the scripts that find what must change: the removed settings, the directives and roles that were renamed, and the dotted names that become MATLAB names or path references.
 
-Blocked by: 21 (PR 20).
+Blocked by: 21 (PR 20), and every PR of the stack in `.scratch/1.0-stack/` (PRs 23 on; decided on 2026-12-23).
 
 Status: ready-for-agent
 
@@ -41,4 +41,11 @@ Status: ready-for-agent
 
 **Notes:**
 
+- Added on 2026-12-23 (ticket 21 of `.scratch/1.0-open-issues/`), for when the PR is reopened after the stack:
+  - [ ] The skill, its scripts and its table of warnings know what the stack changed: `matlab_src_search_path` and how to export it, the off-path folders in place of the include patterns, `matlab_src_fallback_encoding`, paths with a leading `/`, `object_type` in `api-check.json`, and no advice to exclude one of two files with a shared name.
+  - [ ] `rewrite_pages.py` writes the MATLAB name where the search path finds that file by it, else the path reference, and keeps the text that readers saw.
+  - [ ] It does not turn `:mod:` into a link to a folder that no page describes.
+  - [ ] The skill says what to do when a project keeps its own page generator, and with roles to Python objects in MATLAB help.
+  - [ ] `find_help_before_declaration.py` takes more than one root.
+  - [ ] The duplicate warning after `:no-index:` that a trial migration reported (#357) is tried, and fixed or answered there.
 - The 577 lines are the skill's scripts and text on `big-update`. This PR has no module of the package.

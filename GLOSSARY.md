@@ -7,7 +7,7 @@ A Sphinx extension that documents MATLAB code. These are the words for how MATLA
 ### MATLAB code layout
 
 **Project**:
-The MATLAB code being documented: everything below the **project root**.
+The MATLAB code being documented: the files below the **project root** that the folders of the **search path** and the listed folders of **off-path files** bring.
 _Avoid_: source directory, src dir
 
 **Project root**:
@@ -44,7 +44,7 @@ _Avoid_: package folder
 An `@Foo` folder that holds class `Foo`; its other function files are the class's methods when it holds the class's file; see **Method file**.
 
 **Method file**:
-A function file directly in a **class folder**, other than the file that defines the class: a method of that class. In a class folder without that file, its function files stay functions.
+A function file directly in a **class folder**, other than the file that defines the class: a method of that class. In a class folder without that file, its function files stay functions. A P-file or MEX file there is a method too; a page describes it by hand in the class's content.
 
 **Private folder**:
 A `private/` folder whose files only code in its parent folder (or class) can call.
@@ -57,15 +57,36 @@ _Avoid_: module
 The top-level MATLAB names: those of files outside every **namespace folder**.
 
 **MATLAB version**:
-The MATLAB release whose naming and calling rules the tool applies.
+The one **supported release** whose behaviour the tool follows for a **project**, such as its naming and calling rules. The user sets it; the default is the newest supported release.
 _Avoid_: MATLAB release (for the setting)
 
+**Supported release**:
+A MATLAB release that the tool has been assessed against and accepts as the **MATLAB version**. The newest one can be older than the newest MATLAB.
+
+**Deviation**:
+A place where the tool, on purpose, does not do what MATLAB does. Each is listed with its reason on the docs page "Where matlabdomain differs from MATLAB". A difference that is not there is a defect until it is decided and listed.
+_Avoid_: exception, quirk
+
+**Index**:
+The quick sweep over the **project**: every file of a known **file type** in it, with its **classification** and names, before any page is rendered. A file in it is **callable** or not; a file not in it is **left out**.
+
 **Callable**:
-Whether MATLAB, at the configured **MATLAB version**, can call a file by its **MATLAB name**. A file that is not callable is still documented, by **path reference**.
+Whether MATLAB, at the configured **MATLAB version**, can call a file in the index by its **MATLAB name**. Each **file type** decides. A file is not callable when MATLAB cannot call its own name (`run-analysis.m`, most keyword names), when a `+` or `@` folder above it has a name MATLAB cannot call, or a keyword names the first namespace (`+for/`), or when its place keeps MATLAB from calling it (`@C/sub/x.m` from R2026a, `@Bad/Other.m`, a class or an app in a **private folder**). Only its name, its place and its **classification** count, not whether its code is valid: a file whose class has another name is callable. A file that is not callable stays in the index and is documented by its **path reference**.
+
+**Left out**:
+Not in the index, so no auto directive, folder listing or link reaches it: a file whose folder is not listed, a file the exclude patterns match, a name with a control character, or what lies in a folder named like a code file (`tools.m/`). A file whose name MATLAB cannot call is not left out: it is not **callable**.
+_Avoid_: dropped, excluded, skipped
+
+**Search path**:
+The **project**'s folders that MATLAB searches for a name, in order: the first folder that has the name wins. Each folder brings its own files and those of its **namespace folders**, **class folders** and **private folder**, not its **plain folders**. The user exports it from MATLAB.
+_Avoid_: path list, MATLAB path (for the setting), include path
+
+**Off-path file**:
+A documented file whose folder is not on the **search path**, such as an example or a test. MATLAB finds it by name only when its folder is the current folder. Being off the path does not make a file not **callable**.
+_Avoid_: not-on-path file, included file
 
 **Precedence**:
-MATLAB's choice between several files of the same name. The tool deliberately does not model it; same-named files are all documented.
-_Avoid_: shadowing (as something the tool resolves)
+MATLAB's choice between several files of the same name: by the order of the **search path**, and within one folder by the kind of file. The function `+pkg/f.m` wins over the static method `f` of a class `pkg` in any order. The file it picks **shadows** the others, which are still documented.
 
 **Help text**:
 The comment block MATLAB's `help` shows for a file or **member**, written before or after its declaration.
@@ -92,10 +113,14 @@ _Avoid_: kind, file kind
 The Python class of a parsed **object**, such as the class for functions. Several **object types** may share one; each has one documenter, which renders every object of it.
 
 **Member**:
-An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class.
+An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class. A page can also describe, in a class's content, a member that no `.m` file declares: a method in a P-file or MEX file of the class folder, a member inherited from a MATLAB class, a dynamic property.
+
+**Superclass**:
+A class that another class names after `<` in its `classdef` line, by its full **MATLAB name**. A class in a **private folder** is never one. A page lists a class's superclasses in its "Bases:" line, which is Sphinx's label.
+_Avoid_: super class, base class, base, parent class
 
 **Inherited member**:
-A **member** that a class takes from a class of the project among its bases, listed on the class's page with `:inherited-members:`. It is described under the class that inherits it (`Sub.m.run`) and keeps the help text, file and lines of the class that declares it.
+A **member** that a class takes from a class among its **superclasses**. One from a class of the project is listed on the class's page with `:inherited-members:`; it is described under the class that inherits it (`/Sub.m.run`) and keeps the help text, file and lines of the class that declares it. One from a MATLAB class, such as `delete` from `handle`, is described by hand in the class's content.
 
 **Object without content**:
 The **object** that `ObjectType.empty()` makes: its **object type**, every other field at its default, so no **help text**, no line and no **members**. A file whose parse fails, or that has no **classification** and that an **auto directive** names, is documented as one.
@@ -108,36 +133,52 @@ What writes the reST of one **object** for an **auto directive**: the descriptio
 _Avoid_: autodocumenter (Sphinx's registry, which the package does not use)
 
 **Written type**:
-The **object type** of the description directive an **auto directive** writes: its own, or another it names, as `mat:autodata` writes a script as `mat:data`. The autodoc events get its name.
+The **object type** of the description directive an **auto directive** writes: its own, or another it names, as `mat:autodata` writes a script as `mat:data`. The autodoc events get its name, but `method` for a static method, as Sphinx's autodoc does.
 
 **Described object**:
 An **object** that a page of the documentation describes, by an **auto directive** or by a directive written by hand. Only a described object can be linked to.
 
 **Object without a file**:
-A **described object** whose **path reference** names no file of the **project**: a directive written by hand whose name finds nothing, such as `Manual` or `tools/written`. The name is its **MATLAB name**, unless it holds `/`, ends in an extension of the file types (`other.m`) or is written in quotes: such a name is a path, and the object has none.
+A **described object** whose name finds nothing in the **project**: a directive written by hand, such as `Manual` or `my-tool`. It has no **path reference** and is written by its **MATLAB name** only, which takes the **current namespace** in front when the page set one (`geom.fastarea`).
 
 **Shown name**:
 The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
 
 **Path reference**:
-An **object**'s identity: its path from the **project root**, with extension and `/` separators, each name as it is on disk in NFC, white space kept. A **member** follows its file after the file type's member separator (`.` for `.m`) as one member key, folders end in `/`, and the root is `./`. A **namespace object**'s is its `+` folder names joined with `/`, without a `/` at the end (`+a/+b`). A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out. On Windows, neither has one whose name ends in `.` or a space, which an ordinary path cannot reach.
-_Avoid_: dotted name, ref (in prose)
+An **object**'s identity: its path from the **project root**, starting with `/`, with extension and `/` separators, each name as it is on disk in NFC, white space kept: `/tools/f.m`. A **member** follows its file after the file type's member separator (`.` for `.m`) as one member key (`/Cls.m.area`), folders end in `/`, and the root is `/`. A **namespace object**'s is its `+` folder names after `/`, without a `/` at the end (`/+a/+b`), which a page never writes. A file or folder whose name holds a tab, a line break or another control character has none: a page cannot write it, and it is left out. On Windows, neither has one whose name ends in `.` or a space, which an ordinary path cannot reach.
+_Avoid_: dotted name, ref (in prose), quoted reference
 
-**Quoted reference**:
-A **path reference** written in double quotes on a page, `"two  spaces/f.m"`, and taken exactly as written between them, `""` standing for one `"`. It keeps the white space that Sphinx strips from a directive and squeezes in a role.
+**Relative path**:
+A path a page writes from the **current folder**, starting with `./` or `../`: `./f.m`, `../lib/`. It resolves to a **path reference**.
 
 **MATLAB name**:
 The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unlike a **path reference**, it need not be unique.
 _Avoid_: display name, qualified name, dotted name
 
 **Ambiguous name**:
-A **MATLAB name** shared by more than one documented **object**.
+A **MATLAB name** that matches **objects** in the docs of several other projects. Within the **project** no name is ambiguous: **precedence** chooses.
 
 **Current folder**:
-The folder that relative names on a page resolve against, as in MATLAB.
+The folder that is searched for a **MATLAB name** before the **search path**, like MATLAB's current folder. A page sets it. The text of an **off-path file** has its own folder, or the **plain folder** above when that is a `+`, `@` or `private` folder; the text of a file on the search path has none, unless the user gives it one. From it, the files of its **private folder** are found by name, which MATLAB's command line does not do. **Relative paths** resolve against it on a page, and against the file's own folder in a file's text.
+
+**Current namespace**:
+The **namespace** in which a page's **MATLAB names** are tried first. A page sets it; inside **help text** and a directive's content it is the namespace of the object's file.
+
+**Current class**:
+The class whose description a text stands in. A name there is tried first as one of its **members**.
+
+**Lookup**:
+Finding the **object** that a page's text names.
+
+**Lookup order**:
+The order in which **lookup** tries a text: a path from the root or a **relative path**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a file of the private folder beside the text, a name the **current folder** has, the folders that a file's code adds at the top, the name on the **search path**, the folders it adds at the bottom, a **namespace object**. The first step with a match decides.
+_Avoid_: precedence (MATLAB's choice)
 
 **Folder object**:
-A documented folder. A **class folder** is not one; it is documented through its class.
+A documented folder: one that has files of the **project**, in it or below it. A **class folder** is not one; it is documented through its class.
+
+**Folder listing**:
+What a folder's **auto directive** lists with `:members:`: the **callable** files of one folder. A file that is not callable, or that MATLAB reads by name, is listed only when the page names it.
 
 **Namespace object**:
 The one documented **object** for a **namespace**, covering all of its **namespace folders**.
@@ -151,17 +192,17 @@ A warning that a file type or `objects` gives while it parses a file, as opposed
 ### Documentation output
 
 **Anchor**:
-An **object**'s id within a page: `mat-` followed by its escaped **path reference**. Two objects share one only when they share a path reference: the method `m` of `Odd.m` and the file `Odd.m.m` do ([CHF-19](.scratch/characterization/issues/19-anchors-method-and-file-share-reference.md)).
+An **object**'s id within a page: `mat-` followed by its escaped **path reference**, `mat-/tools/f.m`. An **object without a file** has `mat-` followed by its escaped **MATLAB name** (`mat-Manual`), and a **sidecar doc** `mat-sidecar-` followed by its path. Two objects share one only when they share a path reference: the method `m` of `/Odd.m` and the file `/Odd.m.m` do ([CHF-19](.scratch/characterization/issues/19-anchors-method-and-file-share-reference.md)).
 
 **Stable address**:
-A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>` or `mat/ref/<path reference>`, each escaped for a file name, and a name too long for one shortened with a hash.
+A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>`, or `mat/ref` followed by the **path reference** with its leading `/`, each escaped for a file name, and a name too long for one shortened with a hash. A file's MATLAB name has one only when the **search path** chooses that file.
 _Avoid_: permalink
 
 **Chooser page**:
-The page at an **ambiguous name**'s **stable address**, listing every **object** that has the name.
+The page at a **stable address** that **case twins** share, listing each of them.
 
 **Case twin**:
-One of two or more **MATLAB names** or **path references** that differ only in letter case, in the same output folder: `CaseDemo` and `casedemo`, or the **members** `Circle.m.area` and `Circle.m.Area`. Each keeps its exact name in its **stable address**; where the output folder ignores case, the twins share one **chooser page**.
+One of two or more **MATLAB names** or **path references** that differ only in letter case, in the same output folder: `CaseDemo` and `casedemo`, or the **members** `/Circle.m.area` and `/Circle.m.Area`. Each keeps its exact name in its **stable address**; where the output folder ignores case, the twins share one **chooser page**.
 
 **Page records**:
 What the package keeps of each page between builds: the **objects** it describes, the files it rendered, and whether it looked a name up or links to objects. From them it says which pages to read again and which to write again.
@@ -172,6 +213,14 @@ An output (one builder writing into one folder) is in step with the doctrees whe
 **API page**:
 A page that `scmd apidoc` writes from the **project**, as opposed to one a person writes.
 _Avoid_: autogenerated page
+
+**Overview page**:
+The **API page** of a namespace or folder that has more items than one page holds. It has the description, the child pages and the list of the **ranged pages**, and none of the items.
+_Avoid_: index page, landing page
+
+**Ranged page**:
+One of the numbered **API pages** that hold the items of a namespace or folder with an **overview page**, titled with the numbers of its first and last item: "Global (401-500)".
+_Avoid_: split page, page part (the part of a file type)
 
 **Marker**:
 The text in a file the package wrote that says so: the first line of an **API page**, a comment in a **stable address** file. The package removes only a file that carries its marker. A write that has a marker writes over a file without it only when told to (`--force`): such a file is a person's. `scmd quickstart` writes its files without a marker.

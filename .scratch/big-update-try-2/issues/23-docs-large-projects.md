@@ -1,6 +1,6 @@
 # 23: Docs: a page for large projects
 
-**What to build:** A page of the user guide for a project with thousands of files: why its HTML build gets slow, and the layout and theme that keep it fast. It is documentation and no code. It can be done at any time after the tickets below, also after 1.0.0.
+**What to build:** A page of the user guide for a project with thousands of files: why its HTML build gets slow, and the layout and theme that keep it fast. It is documentation and no code. It is written in the stack of `.scratch/1.0-stack/`, before 1.0.0 (decided on 2026-12-23).
 
 Blocked by: 15 (PR 14), 20 (PR 19): the page describes the nested pages `scmd apidoc` writes (CHF-66) and the theme the quickstart suggests.
 
@@ -27,3 +27,4 @@ Status: ready-for-agent
 
 - The study, its numbers and what was not measured are in [notes/navigation-build-time.md](../notes/navigation-build-time.md).
 - Asked for by the maintainer on 2026-12-13. It is outside the series PR 0 to PR 21 and brings no scenario.
+- 2026-12-23: it comes before 1.0.0. [Ticket 18](../../1.0-open-issues/issues/18-large-projects.md), point 3, says what the page recommends and in which order, that it names `matlab_apidoc_group = "folder"`, and that every number is measured on the nested pages.

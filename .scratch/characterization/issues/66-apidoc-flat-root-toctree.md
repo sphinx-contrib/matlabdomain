@@ -1,6 +1,6 @@
 # The root page of scmd apidoc is one flat toctree of every page
 
-Status: needs-triage
+Status: ready-for-agent
 Scenarios: CH-APIDOC-01, CH-APIDOC-02, CH-APIDOC-05
 
 A defect found after the characterization suite of `big-update`, by the study of navigation and build time of 2026-12-13 ([notes](../../big-update-try-2/notes/navigation-build-time.md)); the scenarios above snapshot it as it is.
@@ -40,3 +40,5 @@ Open:
 ## Comments
 
 2026-12-13 (planning session): the maintainer decided the direction, see "Decided". The status stays `needs-triage` until the open points are settled; the pattern above is the session's proposal and the maintainer may revise it.
+
+2026-12-23: the open points are settled in [ticket 18](../../1.0-open-issues/issues/18-large-projects.md) of the map "what 1.0 left open". Where its answer differs from the proposed pattern above, the answer holds: a namespace or folder without files gets a page when branches meet in it, and a split group is listed by its overview page only (points 1 and 3).

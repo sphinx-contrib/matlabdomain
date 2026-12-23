@@ -1,0 +1,39 @@
+# 14: PR 36: macOS in the checks of a PR again
+
+**What to build:** The checks of a pull request test macOS and Windows as they did before #407, with every supported Python on every system.
+
+Blocked by: none. It comes this late on purpose: macOS runners are scarce and held PRs up for hours, so the PRs before it are checked without them.
+
+In the stack it follows PR 35, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Branch:** `1.0-pr-36-test-systems`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
+
+**Entries of the inventory:** none; it is R7 of [ticket 21](../../1.0-open-issues/issues/21-what-the-recheck-found.md).
+
+**Modules and their specs:** none.
+
+**Facts:**
+
+- `.github/workflows/tests.yml` holds the matrix. `pr-1.0.0-rc.yml` and `pr-master.yml` call it. The key `os` leaves `macos-latest` out unless the workflow that runs is "Tests" itself, by hand or once a month on the default branch. Windows is in the checks of a PR today, so only macOS is missing.
+- sphinx-contrib/matlabdomain#407 (merge commit `f9aeef22`, 2026-12-21) took it out. It added the row "macOS's file system on Linux" (`folder: -casefold`) and its step, which stand in for macOS, and the `folder` part of the job and artifact names. It also changed `tests/characterization/test_ch_apidoc.py` and `tests/test_apidoc_command.py` to rename by case in two steps; both work on every system.
+- Decision 29 in `.scratch/big-update-try-2/decisions.md` has a clause "for now" on this.
+
+**Characterization snapshots that change:** none.
+
+**Decisions it rests on:** [ticket 21](../../1.0-open-issues/issues/21-what-the-recheck-found.md), R7.
+
+**Acceptance criteria:**
+
+- [ ] The checks of a PR to `1.0-rc` and to `master` run every supported Python on Ubuntu, Windows and macOS. This PR's own checks show it.
+- [ ] The `casefold` row, its step and the `folder` parts of the names go, since the row only stood in for macOS. The two changed tests stay as they are.
+- [ ] The combined coverage of all jobs is still 100%, and "PR checks" still waits for every job.
+- [ ] The suite is green on macOS. What the PRs of the stack broke there is fixed here, or in a PR of its own when it changes behaviour.
+- [ ] The comments of the workflow and decision 29 no longer say "for now".
+- [ ] The PR says how long the checks take, before and after.
+
+For every PR of the stack:
+
+- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
