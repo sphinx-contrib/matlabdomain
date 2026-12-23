@@ -7,7 +7,7 @@ A Sphinx extension that documents MATLAB code. These are the words for how MATLA
 ### MATLAB code layout
 
 **Project**:
-The MATLAB code being documented: everything below the **project root**.
+The MATLAB code being documented: the files below the **project root** that the folders of the **search path** and the listed folders of **off-path files** bring.
 _Avoid_: source directory, src dir
 
 **Project root**:
@@ -61,18 +61,25 @@ The MATLAB release whose naming and calling rules the tool applies.
 _Avoid_: MATLAB release (for the setting)
 
 **Index**:
-The quick sweep over the **project**: every file of a known **file type** below the **project root**, with its **classification** and names, before any page is rendered. A file in it is **callable** or not; a file not in it is **left out**.
+The quick sweep over the **project**: every file of a known **file type** in it, with its **classification** and names, before any page is rendered. A file in it is **callable** or not; a file not in it is **left out**.
 
 **Callable**:
 Whether MATLAB, at the configured **MATLAB version**, can call a file in the index by its **MATLAB name**. Each **file type** decides. A file is not callable when MATLAB cannot call its own name (`run-analysis.m`, most keyword names), when a `+` or `@` folder above it has a name MATLAB cannot call, or a keyword names the first namespace (`+for/`), or when its place keeps MATLAB from calling it (`@C/sub/x.m` from R2026a, `@Bad/Other.m`). A file that is not callable stays in the index and is documented by its **path reference**.
 
 **Left out**:
-Not in the index, so no auto directive, folder listing or link reaches it: a file the exclude patterns match, a name with a control character, or what lies in a folder named like a code file (`tools.m/`). A file whose name MATLAB cannot call is not left out: it is not **callable**.
+Not in the index, so no auto directive, folder listing or link reaches it: a file whose folder is not listed, a file the exclude patterns match, a name with a control character, or what lies in a folder named like a code file (`tools.m/`). A file whose name MATLAB cannot call is not left out: it is not **callable**.
 _Avoid_: dropped, excluded, skipped
 
+**Search path**:
+The **project**'s folders that MATLAB searches for a name, in order: the first folder that has the name wins. Each folder brings its own files and those of its **namespace folders**, **class folders** and **private folder**, not its **plain folders**. The user exports it from MATLAB.
+_Avoid_: path list, MATLAB path (for the setting), include path
+
+**Off-path file**:
+A documented file whose folder is not on the **search path**, such as an example or a test. MATLAB finds it by name only when its folder is the current folder. Being off the path does not make a file not **callable**.
+_Avoid_: not-on-path file, included file
+
 **Precedence**:
-MATLAB's choice between several files of the same name. The tool does not model it; same-named files are all documented. The one exception: where MATLAB always picks the same object whatever the path order, as the function `+pkg/f.m` over the static method `f` of a class `pkg`, the tool picks it too.
-_Avoid_: shadowing (as something the tool resolves)
+MATLAB's choice between several files of the same name: by the order of the **search path**, and within one folder by the kind of file. The function `+pkg/f.m` wins over the static method `f` of a class `pkg` in any order. The file it picks **shadows** the others, which are still documented.
 
 **Help text**:
 The comment block MATLAB's `help` shows for a file or **member**, written before or after its declaration.
@@ -142,10 +149,10 @@ The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unl
 _Avoid_: display name, qualified name, dotted name
 
 **Ambiguous name**:
-A **MATLAB name** shared by more than one documented **object**. A class's **superclass** whose name several classes have is an _ambiguous superclass_.
+A **MATLAB name** that matches **objects** in the docs of several other projects. Within the **project** no name is ambiguous: **precedence** chooses.
 
 **Current folder**:
-The folder that **relative paths** and **MATLAB names** on a page resolve against, like MATLAB's current folder. A page sets it; inside **help text** and a directive's content it is the folder of the object's file. From it, the files of its **private folder** are found by name, which MATLAB's command line does not do. A **class folder** or **namespace folder** sees what the **plain folder** above it sees, except that folder's private files.
+The folder that is searched for a **MATLAB name** before the **search path**, like MATLAB's current folder. A page sets it. The text of an **off-path file** has its own folder; the text of a file on the search path has none. From it, the files of its **private folder** are found by name, which MATLAB's command line does not do. **Relative paths** resolve against it on a page, and against the file's own folder in a file's text.
 
 **Current namespace**:
 The **namespace** in which a page's **MATLAB names** are tried first. A page sets it; inside **help text** and a directive's content it is the namespace of the object's file.
@@ -157,7 +164,7 @@ The class whose description a text stands in. A name there is tried first as one
 Finding the **object** that a page's text names.
 
 **Lookup order**:
-The order in which **lookup** tries a text: a path from the root or the **current folder**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a name the current folder sees; else the MATLAB name anywhere. The first step with a match decides.
+The order in which **lookup** tries a text: a path from the root or a **relative path**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a name the **current folder** has; else the name on the **search path**. The first step with a match decides.
 _Avoid_: precedence (MATLAB's choice)
 
 **Folder object**:
@@ -185,7 +192,7 @@ A URL that survives moving an **object** to another page: `mat/name/<MATLAB name
 _Avoid_: permalink
 
 **Chooser page**:
-The page at an **ambiguous name**'s **stable address**, listing every **object** that has the name.
+The page at a **stable address** that **case twins** share, listing each of them.
 
 **Case twin**:
 One of two or more **MATLAB names** or **path references** that differ only in letter case, in the same output folder: `CaseDemo` and `casedemo`, or the **members** `Circle.m.area` and `Circle.m.Area`. Each keeps its exact name in its **stable address**; where the output folder ignores case, the twins share one **chooser page**.

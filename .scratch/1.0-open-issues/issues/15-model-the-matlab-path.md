@@ -1,7 +1,7 @@
 # 15: Whether to model the MATLAB path
 
 Type: grilling
-Status: open
+Status: resolved
 
 ## Question
 
@@ -31,3 +31,22 @@ Points to grill, none answered:
 - [MATLAB checks 5](../sources/matlab-checks-5.md), check 1: a superclass is found by MATLAB's current folder, then by path order
 - `sphinxcontrib/matlab/quickstart/detect.md`, "`project_path`"
 - **Precedence** in `GLOSSARY.md`: "The tool does not model it"
+- [The review of the design](../sources/search-path-review.md), with runs in R2024b, R2025b and R2026b
+
+## Answer
+
+Grilled on 2026-12-23. **Yes, before 1.0.0, and required.** The rules are in [the search path](../search-path.md).
+
+An optional path was rejected first: it lets no rule go, and a project often cannot say its order. Requiring it, exported from MATLAB, answers both. In 18 real repositories 420 names collide, leaving out links to the same file. The project's own path settles 80; the other 340 have no file on the path, so they are not in the docs unless the user lists their folders.
+
+The points of the question:
+
+- **The setting:** `matlab_src_search_path`, an ordered list of folders written `/tools/`. A folder below a listed one does not count.
+- **Without it:** a config error, so one set of rules.
+- **Where it comes from:** an export from MATLAB; the quickstart writes it from `matlab.toml`, from the `.prj` project, or as `genpath` would. An `scmd` command lists the folders in no list, which is also the CI check.
+- **Files not on the path:** `matlab_src_off_path_folders`, in place of the include patterns. They are documented and listed, and found by name only from their own folder.
+- **The shadowed file:** documented, and reached by its path reference. The shared name's address is the chosen file's; it has no chooser page.
+- **The current folder:** before the search path, on a page as in MATLAB. `matlab_src_search_path_changes` gives a file its own `top`, `bottom` and `current_folder`.
+- **Warnings:** `mat.shadowed` (off by default), `mat.off_path` and `mat.undescribed` are new; `mat.ambiguous_superclass` is dropped.
+
+It replaces P1's standing exception and C1 of [ticket 05](05-rows-c.md). [Ticket 16](16-search-path-into-the-lookup-rules.md) brings the lookup rules in line, before tickets 11 and 12.

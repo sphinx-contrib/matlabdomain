@@ -16,6 +16,8 @@ C1 so far: `big-update` and 1.0 both find no base when a base class name is shar
 
 ## Answer
 
+**Replaced in part on 2026-12-23** by [the search path](../search-path.md) ([ticket 15](15-model-the-matlab-path.md)): both C1 decisions, the section "An ambiguous superclass" included. C3 to C7 stand.
+
 Grilled on 2026-12-22 and 2026-12-23. The rows C1 and C3 to C7 of [the triage](../triage.md) have their decisions; C2 was decided before. The MATLAB runs and today's behaviour are in [MATLAB checks 5](../sources/matlab-checks-5.md) (R2026b).
 
 | Row         | Decision                                                                                                                                                                                                                                                                                                                                                                                                                          |

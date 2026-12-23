@@ -16,7 +16,7 @@ Every row of [triage.md](triage.md) has a decision; the ADR "Follow MATLAB" is i
 - **Following MATLAB** (triage P1): where MATLAB defines a behaviour, matlabdomain does what MATLAB does. A claim about MATLAB is settled by running MATLAB on a small example (the `matlab` MCP server, R2026b), never from memory. The runs of 2026-12-21 are in each ticket's sources.
 - **A MATLAB name first** (P8): a page uses a MATLAB name, and a path reference (`/tools/f.m`) only where a name is shared or there is none.
 - **The lookup rules:** [lookup-rules.md](lookup-rules.md) says how a page names a file and how the tool finds it. Every later ticket uses its words and rules.
-- **The MATLAB path:** [ticket 15](issues/15-model-the-matlab-path.md) asks whether the user gives the project path so that the tool picks the file MATLAB picks. It questions P1's exception. Until it is resolved, a ticket decides its rows without a path, as before, and says where a path would change the answer. It blocks tickets 11 and 12.
+- **The search path:** [search-path.md](search-path.md) says how the user gives the project's search path and how a name finds the file MATLAB finds. Where it and the lookup rules disagree, it is the newer decision, until ticket 16 brings them in line.
 - **Out of the map, decided (2026-12-23):** #404 (PR 21) and #405 (PR 22) are closed without a merge and reopened, in that order, once the stack has merged; ticket 25 of `big-update-try-2` is blocked by the stack. The maintainer does this on GitHub.
 - **Later:** decision tickets live in `issues/` here. The implementation tickets of the stack go to a folder of their own, named in `spec.md`, so the two kinds don't mix.
 
@@ -34,6 +34,7 @@ Decided before this map, on 2026-12-21, and recorded in [triage.md](triage.md):
 - [03: The edge cases of quoted paths](issues/03-quoting-edge-cases.md): quotes go; a path starts with `/`, `./` or `../`, any other text is a MATLAB name; the lookup order stays without its folder step ([the lookup rules](lookup-rules.md)).
 - [04: Rows A and B under the MATLAB rule](issues/04-rows-a-and-b.md): before: outputs in signatures, as `help` shows them (A1), tree-sitter-matlab 1.3.5 (A6), `matlab_src_fallback_encoding` in place of `matlab_src_encoding` (B2); after: `arguments` blocks (A1), dead links in sidecar docs (B5); drop: B1, B3, B4, B6 (B3 and B4 checked in MATLAB). P4 changed: supported releases R2024a to R2026b, default R2026b.
 - [05: Rows C: resolution and lookup](issues/05-rows-c.md): before: what a class folder or namespace folder sees, and `mat.ambiguous_superclass` (C1), the hint for excluded files (C3), warnings in included files (C4), `mat:currentfolder` of a folder the project does not have (C5), stale link titles (C7); after: an object type without an object class (C6).
+- [15: Whether to model the MATLAB path](issues/15-model-the-matlab-path.md): yes, before 1.0.0 and required: `matlab_src_search_path`, exported from MATLAB, with `matlab_src_off_path_folders` in place of the include patterns and `matlab_src_search_path_changes` for what code adds; no name of the project is ambiguous any more. It replaces P1's exception and C1 of ticket 05 ([the search path](search-path.md)).
 
 "After" tickets left so far: [sidecars 01: warn on a dead link in a sidecar doc](../sidecars/issues/01-warn-on-dead-fragment-links.md) (the lookup rules, widened by ticket 04), [arguments-blocks 01: document what `arguments` blocks declare](../arguments-blocks/issues/01-document-arguments-blocks.md) (ticket 04), [file-types 01: refuse an object type that has no object class](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md) (ticket 05).
 
@@ -41,7 +42,7 @@ Decided before this map, on 2026-12-21, and recorded in [triage.md](triage.md):
 
 - **The shape of the nested toctrees (A5).** `apidoc/pages.md` proposes a pattern for deep and wide levels; it becomes a grilling ticket once the stack's PRs are drawn, since it is the largest "before" item after the paths.
 - **What the paths PR reads from 0.x pages.** The skill `migrating-from-0x` rewrites 0.x names; what it writes (a MATLAB name first, a path with a leading `/` on a collision) may need its own decision.
-- **The page "Where matlabdomain differs from MATLAB" (P6).** Which deviations it lists depends on the section tickets. Section 12 of [the lookup rules](lookup-rules.md) lists eight; [ticket 04](issues/04-rows-a-and-b.md) adds R2026b's syntax lines from `arguments` blocks.
+- **The page "Where matlabdomain differs from MATLAB" (P6).** Which deviations it lists depends on the section tickets. Section 12 of [the lookup rules](lookup-rules.md) lists eight; [the search path](search-path.md) replaces the first and adds five; [ticket 04](issues/04-rows-a-and-b.md) adds R2026b's syntax lines from `arguments` blocks.
 
 ## Out of scope
 
