@@ -77,13 +77,15 @@ A file's name, its place and its classification decide, never whether its code i
 
 3. A `+` or `@` folder name follows rule 1 (characters and length). A file below a folder that breaks it is not callable (Q4).
 4. A keyword as the **first** namespace of a run (`+for/g.m`: `for.g()` does not parse) makes every file below it not callable. A keyword later in the run is a normal namespace: `+a/+for/g.m` is `a.for.g`, `+a/+end/g.m` is `a.end.g` (Q5, Q10). A keyword class folder (`@for/`) is not callable, since `classdef for` does not parse.
-5. Being off the search path does not make a file not callable. The placement rules, unchanged from `naming.md`: a `+` or `@` folder inside a class folder (`@C/+p/f.m`, `@Outer/@Inner/`); a class in a plain subfolder of a class folder (`@C/sub/K.m`); a script or function in a plain subfolder of a class folder from R2026a (`@C/sub/x.m`); a class in `@C` whose name is not `C` (`@Bad/Other.m`).
+5. Being off the search path does not make a file not callable. The placement rules, unchanged from `naming.md`: a `+` or `@` folder inside a class folder (`@C/+p/f.m`, `@Outer/@Inner/`); a class in a plain subfolder of a class folder (`@C/sub/K.m`); a script or function in a plain subfolder of a class folder from R2026a (`@C/sub/x.m`), where MATLAB still runs some below a namespace folder (`@C/+q/x/f.m`, a deviation; [ticket 20](issues/20-private-folder-below-a-class-subfolder.md)); a class in `@C` whose name is not `C` (`@Bad/Other.m`).
 
 ### 5.3 Private files
 
 6. A function or script in a `private/` folder has its MATLAB name (its stem) only for code in the parent folder or class. A page reaches it by its path reference, or by its MATLAB name when the current folder is the parent folder, or the private folder itself (Q8, Q30, Q31; already on HEAD, `resolution.md` step 2.4, CHF-20). A page with that current folder stands where the folder's code stands. MATLAB's command line cannot do this: with the parent as MATLAB's current folder, `g()` is `MATLAB:UndefinedFunction` (a deviation). apidoc lists private files only with `matlab_apidoc_private` (exists on HEAD and on `big-update`).
 
    A class or an app in a `private/` folder is not callable: MATLAB refuses it from the parent folder too (`MATLAB:m_mcos_private`; [matlab-checks-9](sources/matlab-checks-9.md), sections 3 and 5). Section 5.4 holds for it, so apidoc does not list it with `matlab_apidoc_private` either ([ticket 17](issues/17-classes-matlab-refuses.md)).
+
+   A private folder below a plain subfolder of a class folder (`@C/sub/private/y.m`) follows the version as that subfolder does: its functions and scripts have their names before R2026a, and are not callable from R2026a ([ticket 20](issues/20-private-folder-below-a-class-subfolder.md); [matlab-checks-11](sources/matlab-checks-11.md), section 1).
 
 ### 5.4 What a not-callable file gets
 
@@ -242,6 +244,7 @@ For the page "Where matlabdomain differs from MATLAB" (P6):
 - A method in a P-file or MEX file of a class folder, with no `.m` file, is not listed among the class's members; MATLAB's `methods` lists it (Q55).
 - A class or an app directly in a `private/` folder shadows nothing: a name in the parent folder's text finds the callable file of that name. MATLAB stops at the private class with an error (section 5.4; matlab-checks-9, section 5).
 - An app whose class has another name than its file gets no warning; MATLAB refuses to run it (section 5).
+- From R2026a a function or script in a subfolder of a class folder is not callable, wherever the subfolder is; MATLAB still runs some below a namespace folder inside the class folder, such as `@C/+q/x/f.m` (section 5.2; matlab-checks-11, section 2).
 
 ## 13. The glossary
 

@@ -17,4 +17,5 @@ What is fixed already ([How the work runs](../triage.md#how-the-work-runs)): the
 - [ticket 16](16-search-path-into-the-lookup-rules.md), Q62: the path chooses before the type, which changes merged behaviour (FT1-R8, CH-FTYPE-03)
 - [ticket 11](11-adr-follow-matlab.md), "For the stack": what ADR 0006 leaves to the PR that writes the rules into the specs
 - [ticket 17](17-classes-matlab-refuses.md), "For the stack": the warning for a class in a private folder, which no triage row holds
+- [ticket 20](20-private-folder-below-a-class-subfolder.md), "For the stack": the names of private files below a subfolder of a class folder, which no triage row holds either
 - `.scratch/big-update-try-2/README.md`, "How a PR is done"
