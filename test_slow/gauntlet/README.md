@@ -79,3 +79,16 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 - Without `commit`, the first fetch takes the newest commit of the default branch and records it in `projects.lock.toml`. Later fetches keep it, and `fetch.py --update` moves it.
 - A checkout with local changes is not moved, and `fetch.py` says so. `fetch.py --reset` discards the changes (`git reset --hard`, `git clean -fd`).
 - New checkouts have no history (depth 1) and set `core.symlinks=true`. Without it, Git for Windows writes a symbolic link as a text file, and the pages differ from Linux.
+
+## The baseline
+
+`summaries/linux.json` is a run with `--jobs` of 2026-12-23 at the commit `d2f15e35`, before any other change of the stack of PRs 23 to 37. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+
+What it holds, for all 15 projects:
+
+- 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
+- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
+
+There is no baseline for Windows yet. On Windows, a file that is not valid UTF-8 is read in another encoding than on Linux, so its warnings can differ from `linux.json`.
+
+To replace the baseline after a change that is explained, copy `results.json` of a full run with `--jobs` to `summaries/<system>.json` (`linux`, `windows` or `macos`).

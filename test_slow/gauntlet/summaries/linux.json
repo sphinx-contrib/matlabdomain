@@ -1,0 +1,2267 @@
+{
+ "environment": {
+  "date": "2026-12-23",
+  "platform": "linux",
+  "python": "3.15.2",
+  "sphinx": "9.2.0",
+  "tree-sitter": "0.27.0",
+  "tree-sitter-matlab": "1.3.4",
+  "matlabdomain": "d2f15e35bf78"
+ },
+ "projects": {
+  "Psychtoolbox-3": {
+   "commit": "8f952b4cae7ee3fd90a792b1b36bfb3030ed701d",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 1.205,
+     "summary": [
+      "43",
+      "43",
+      "0",
+      "0",
+      "4265",
+      "300",
+      "0.80"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 1.191,
+     "summary": [
+      "43",
+      "43",
+      "0",
+      "0",
+      "4265",
+      "300",
+      "0.79"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 1.221,
+     "summary": [
+      "43",
+      "43",
+      "0",
+      "0",
+      "4265",
+      "300",
+      "0.81"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 5,
+    "mat.encoding": 1,
+    "mat.not_callable": 294
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "43",
+     "0",
+     "0",
+     "43",
+     "4265",
+     "300",
+     "0.79"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 16.19,
+    "warnings": {
+     "docutils": 919,
+     "mat.encoding": 1,
+     "mat.invalid_matlab": 6,
+     "mat.not_callable": 294
+    },
+    "warning_records": 1220,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 8123,
+    "html_bytes": 13161633
+   },
+   "conf_jobs": {
+    "wall_s": 10.3,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 17.29,
+    "warnings": {
+     "docutils": 919,
+     "mat.encoding": 1,
+     "mat.invalid_matlab": 6,
+     "mat.not_callable": 294
+    },
+    "warning_records": 1220,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 8123,
+    "html_bytes": 14077016
+   },
+   "all_jobs": {
+    "wall_s": 10.91,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 10.69,
+    "warnings": {
+     "docutils": 919,
+     "mat.api_check": 6608,
+     "mat.encoding": 1,
+     "mat.invalid_matlab": 6,
+     "mat.not_callable": 294
+    },
+    "warning_records": 7828,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 4081,
+      "class": 1,
+      "method": 16,
+      "property": 0,
+      "event": 0,
+      "script": 117,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 66,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 5253,
+     "warnings": 1355,
+     "findings": {
+      "description": 62,
+      "method-description": 13,
+      "property-description": 0,
+      "event-description": 0,
+      "inputs": 3692,
+      "outputs": 1486,
+      "name-value": 0,
+      "example": 1340,
+      "method-example": 15,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 4.46,
+    "diff": "identical"
+   }
+  },
+  "WEC-Sim": {
+   "commit": "78122ef5499544bf169e695da3fc60b548177e55",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.42,
+     "summary": [
+      "4",
+      "4",
+      "0",
+      "0",
+      "171",
+      "3",
+      "0.02"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.422,
+     "summary": [
+      "4",
+      "4",
+      "0",
+      "0",
+      "171",
+      "3",
+      "0.02"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.421,
+     "summary": [
+      "4",
+      "4",
+      "0",
+      "0",
+      "171",
+      "3",
+      "0.02"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 3
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "4",
+     "0",
+     "0",
+     "4",
+     "171",
+     "3",
+     "0.02"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 2.36,
+    "warnings": {
+     "docutils": 39
+    },
+    "warning_records": 39,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 1207,
+    "html_bytes": 1246854
+   },
+   "conf_jobs": {
+    "wall_s": 2.36,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 2.41,
+    "warnings": {
+     "docutils": 39,
+     "mat.ambiguous": 4
+    },
+    "warning_records": 43,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 1207,
+    "html_bytes": 1262909
+   },
+   "all_jobs": {
+    "wall_s": 2.37,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 1.67,
+    "warnings": {
+     "docutils": 39,
+     "mat.api_check": 591
+    },
+    "warning_records": 630,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 72,
+      "class": 21,
+      "method": 166,
+      "property": 282,
+      "event": 0,
+      "script": 76,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 2,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 187,
+     "warnings": 404,
+     "findings": {
+      "description": 44,
+      "method-description": 49,
+      "property-description": 94,
+      "event-description": 0,
+      "inputs": 56,
+      "outputs": 36,
+      "name-value": 2,
+      "example": 161,
+      "method-example": 149,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 1.69,
+    "diff": "identical"
+   }
+  },
+  "WEC-Sim_Applications": {
+   "commit": "2d7569271c00e8736c2755192ee45941ffd49403",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.436,
+     "summary": [
+      "4",
+      "4",
+      "0",
+      "0",
+      "224",
+      "10",
+      "0.02"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.443,
+     "summary": [
+      "4",
+      "4",
+      "0",
+      "0",
+      "224",
+      "10",
+      "0.02"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.446,
+     "summary": [
+      "4",
+      "4",
+      "0",
+      "0",
+      "224",
+      "10",
+      "0.02"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 10
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "4",
+     "0",
+     "0",
+     "4",
+     "224",
+     "10",
+     "0.02"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 2.23,
+    "warnings": {
+     "docutils": 9,
+     "mat.invalid_matlab": 1
+    },
+    "warning_records": 10,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 1081,
+    "html_bytes": 1111859
+   },
+   "conf_jobs": {
+    "wall_s": 2.15,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 2.27,
+    "warnings": {
+     "docutils": 9,
+     "mat.invalid_matlab": 1
+    },
+    "warning_records": 10,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 1081,
+    "html_bytes": 1111859
+   },
+   "all_jobs": {
+    "wall_s": 2.16,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 1.56,
+    "warnings": {
+     "docutils": 9,
+     "mat.api_check": 859,
+     "mat.invalid_matlab": 1
+    },
+    "warning_records": 869,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 24,
+      "class": 28,
+      "method": 228,
+      "property": 147,
+      "event": 0,
+      "script": 172,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 0,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 289,
+     "warnings": 570,
+     "findings": {
+      "description": 41,
+      "method-description": 212,
+      "property-description": 145,
+      "event-description": 0,
+      "inputs": 18,
+      "outputs": 18,
+      "name-value": 0,
+      "example": 224,
+      "method-example": 201,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 1.48,
+    "diff": "identical"
+   }
+  },
+  "YALMIP": {
+   "commit": "b06a22fe619bab2a7eeae78bf2140dbad8c2041c",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.525,
+     "summary": [
+      "18",
+      "18",
+      "0",
+      "0",
+      "1701",
+      "17",
+      "0.10"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.512,
+     "summary": [
+      "18",
+      "18",
+      "0",
+      "0",
+      "1701",
+      "17",
+      "0.10"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.496,
+     "summary": [
+      "18",
+      "18",
+      "0",
+      "0",
+      "1701",
+      "17",
+      "0.10"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 13,
+    "mat.empty_code_file": 1,
+    "mat.encoding": 3
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "18",
+     "0",
+     "0",
+     "18",
+     "1701",
+     "17",
+     "0.10"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 5.8,
+    "warnings": {
+     "docutils": 73,
+     "mat.empty_code_file": 1,
+     "mat.encoding": 3
+    },
+    "warning_records": 77,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 3408,
+    "html_bytes": 3676303
+   },
+   "conf_jobs": {
+    "wall_s": 3.9,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 5.97,
+    "warnings": {
+     "docutils": 73,
+     "mat.empty_code_file": 1,
+     "mat.encoding": 3
+    },
+    "warning_records": 77,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 3408,
+    "html_bytes": 3795091
+   },
+   "all_jobs": {
+    "wall_s": 3.94,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 3.87,
+    "warnings": {
+     "docutils": 73,
+     "mat.api_check": 5490,
+     "mat.empty_code_file": 1,
+     "mat.encoding": 3
+    },
+    "warning_records": 5567,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 1698,
+      "class": 0,
+      "method": 0,
+      "property": 0,
+      "event": 0,
+      "script": 2,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 1,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 3848,
+     "warnings": 1642,
+     "findings": {
+      "description": 940,
+      "method-description": 0,
+      "property-description": 0,
+      "event-description": 0,
+      "inputs": 1275,
+      "outputs": 1633,
+      "name-value": 0,
+      "example": 1642,
+      "method-example": 0,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 2.24,
+    "diff": "identical"
+   }
+  },
+  "chebfun": {
+   "commit": "7574c77680d7e82b79626300bf255498271a72df",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.57,
+     "summary": [
+      "15",
+      "15",
+      "0",
+      "0",
+      "3435",
+      "165",
+      "0.17"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.573,
+     "summary": [
+      "15",
+      "15",
+      "0",
+      "0",
+      "3435",
+      "165",
+      "0.17"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.568,
+     "summary": [
+      "15",
+      "15",
+      "0",
+      "0",
+      "3435",
+      "165",
+      "0.17"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 165
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "15",
+     "0",
+     "0",
+     "15",
+     "3435",
+     "165",
+     "0.17"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 13.29,
+    "warnings": {
+     "docutils": 731
+    },
+    "warning_records": 731,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 7868,
+    "html_bytes": 8714658
+   },
+   "conf_jobs": {
+    "wall_s": 11.39,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 14.83,
+    "warnings": {
+     "docutils": 731,
+     "mat.ambiguous": 1
+    },
+    "warning_records": 732,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 7868,
+    "html_bytes": 9181373
+   },
+   "all_jobs": {
+    "wall_s": 12.4,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 8.33,
+    "warnings": {
+     "docutils": 731,
+     "mat.api_check": 10079
+    },
+    "warning_records": 10810,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 1243,
+      "class": 75,
+      "method": 2574,
+      "property": 177,
+      "event": 0,
+      "script": 3,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 1,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 6388,
+     "warnings": 3691,
+     "findings": {
+      "description": 120,
+      "method-description": 243,
+      "property-description": 12,
+      "event-description": 0,
+      "inputs": 2387,
+      "outputs": 3638,
+      "name-value": 0,
+      "example": 1265,
+      "method-example": 2414,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 6.87,
+    "diff": "identical"
+   }
+  },
+  "eeglab": {
+   "commit": "d0963be9d81acc5b66e84f8d3d7c89e3ce127cc4",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.466,
+     "summary": [
+      "8",
+      "8",
+      "0",
+      "0",
+      "659",
+      "0",
+      "0.06"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.458,
+     "summary": [
+      "8",
+      "8",
+      "0",
+      "0",
+      "659",
+      "0",
+      "0.06"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.462,
+     "summary": [
+      "8",
+      "8",
+      "0",
+      "0",
+      "659",
+      "0",
+      "0.06"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {},
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "8",
+     "0",
+     "0",
+     "8",
+     "659",
+     "0",
+     "0.06"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 4.98,
+    "warnings": {
+     "docutils": 1868
+    },
+    "warning_records": 1868,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 1401,
+    "html_bytes": 2648136
+   },
+   "conf_jobs": {
+    "wall_s": 2.99,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 5.69,
+    "warnings": {
+     "docutils": 1868
+    },
+    "warning_records": 1868,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 1401,
+    "html_bytes": 3181667
+   },
+   "all_jobs": {
+    "wall_s": 3.23,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 4.02,
+    "warnings": {
+     "docutils": 1868,
+     "mat.api_check": 544
+    },
+    "warning_records": 2412,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 606,
+      "class": 2,
+      "method": 42,
+      "property": 19,
+      "event": 0,
+      "script": 27,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 1,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 377,
+     "warnings": 167,
+     "findings": {
+      "description": 15,
+      "method-description": 26,
+      "property-description": 18,
+      "event-description": 0,
+      "inputs": 132,
+      "outputs": 204,
+      "name-value": 0,
+      "example": 109,
+      "method-example": 40,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 2.09,
+    "diff": "identical"
+   }
+  },
+  "fieldtrip": {
+   "commit": "02149cbf43920b87b823567b28feaa1cd9d5e6a4",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.829,
+     "summary": [
+      "41",
+      "41",
+      "0",
+      "0",
+      "5332",
+      "183",
+      "0.43"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.83,
+     "summary": [
+      "41",
+      "41",
+      "0",
+      "0",
+      "5332",
+      "183",
+      "0.43"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.825,
+     "summary": [
+      "41",
+      "41",
+      "0",
+      "0",
+      "5332",
+      "183",
+      "0.43"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 155,
+    "mat.empty_code_file": 1,
+    "mat.encoding": 27
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "41",
+     "0",
+     "0",
+     "41",
+     "5332",
+     "183",
+     "0.42"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 18.65,
+    "warnings": {
+     "docutils": 4548,
+     "mat.empty_code_file": 1,
+     "mat.encoding": 27,
+     "mat.invalid_matlab": 6
+    },
+    "warning_records": 4582,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 8408,
+    "html_bytes": 12961521
+   },
+   "conf_jobs": {
+    "wall_s": 10.93,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 20.56,
+    "warnings": {
+     "docutils": 4550,
+     "mat.ambiguous": 338,
+     "mat.empty_code_file": 1,
+     "mat.encoding": 27,
+     "mat.invalid_matlab": 6
+    },
+    "warning_records": 4922,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 8408,
+    "html_bytes": 14066259
+   },
+   "all_jobs": {
+    "wall_s": 11.92,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 14.49,
+    "warnings": {
+     "docutils": 4548,
+     "mat.api_check": 12781,
+     "mat.empty_code_file": 1,
+     "mat.encoding": 27,
+     "mat.invalid_matlab": 6
+    },
+    "warning_records": 17363,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 5166,
+      "class": 23,
+      "method": 348,
+      "property": 103,
+      "event": 0,
+      "script": 122,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 21,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 7558,
+     "warnings": 5223,
+     "findings": {
+      "description": 698,
+      "method-description": 295,
+      "property-description": 75,
+      "event-description": 0,
+      "inputs": 3387,
+      "outputs": 3178,
+      "name-value": 0,
+      "example": 4815,
+      "method-example": 333,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 6.7,
+    "diff": "identical"
+   }
+  },
+  "matlab2tikz": {
+   "commit": "806c97d99f87f8a1e99a7c54e853c25c82aac301",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.411,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "65",
+      "0",
+      "0.01"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.407,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "65",
+      "0",
+      "0.01"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.417,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "65",
+      "0",
+      "0.01"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {},
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "2",
+     "0",
+     "0",
+     "2",
+     "65",
+     "0",
+     "0.01"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 1.06,
+    "warnings": {
+     "docutils": 46
+    },
+    "warning_records": 46,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 47,
+    "html_bytes": 79433
+   },
+   "conf_jobs": {
+    "wall_s": 1.12,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 1.09,
+    "warnings": {
+     "docutils": 46
+    },
+    "warning_records": 46,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 47,
+    "html_bytes": 86950
+   },
+   "all_jobs": {
+    "wall_s": 1.14,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 0.99,
+    "warnings": {
+     "docutils": 46,
+     "mat.api_check": 155
+    },
+    "warning_records": 201,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 64,
+      "class": 0,
+      "method": 0,
+      "property": 0,
+      "event": 0,
+      "script": 1,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 0,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 102,
+     "warnings": 53,
+     "findings": {
+      "description": 2,
+      "method-description": 0,
+      "property-description": 0,
+      "event-description": 0,
+      "inputs": 49,
+      "outputs": 51,
+      "name-value": 0,
+      "example": 53,
+      "method-example": 0,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 1.09,
+    "diff": "identical"
+   }
+  },
+  "matnwb": {
+   "commit": "08da374334958a89438747a143fd71941cba99ce",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.462,
+     "summary": [
+      "65",
+      "65",
+      "0",
+      "0",
+      "449",
+      "1",
+      "0.06"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.454,
+     "summary": [
+      "65",
+      "65",
+      "0",
+      "0",
+      "449",
+      "1",
+      "0.05"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.45,
+     "summary": [
+      "65",
+      "65",
+      "0",
+      "0",
+      "449",
+      "1",
+      "0.05"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.encoding": 1
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "65",
+     "0",
+     "0",
+     "65",
+     "449",
+     "1",
+     "0.05"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 6.38,
+    "warnings": {
+     "docutils": 64,
+     "mat.encoding": 1
+    },
+    "warning_records": 65,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 4555,
+    "html_bytes": 5567819
+   },
+   "conf_jobs": {
+    "wall_s": 4.96,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 6.42,
+    "warnings": {
+     "docutils": 64,
+     "mat.encoding": 1
+    },
+    "warning_records": 65,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 4555,
+    "html_bytes": 5605419
+   },
+   "all_jobs": {
+    "wall_s": 5.03,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 3.7,
+    "warnings": {
+     "docutils": 64,
+     "mat.api_check": 4100,
+     "mat.encoding": 1
+    },
+    "warning_records": 4165,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 223,
+      "class": 204,
+      "method": 1188,
+      "property": 524,
+      "event": 0,
+      "script": 19,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 1,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 2471,
+     "warnings": 1629,
+     "findings": {
+      "description": 117,
+      "method-description": 838,
+      "property-description": 144,
+      "event-description": 0,
+      "inputs": 794,
+      "outputs": 703,
+      "name-value": 19,
+      "example": 419,
+      "method-example": 1066,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 2.41,
+    "diff": "identical"
+   }
+  },
+  "matpower": {
+   "commit": "80b6e16f760f58721ad31221c7287c28259cd4ad",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.929,
+     "summary": [
+      "25",
+      "25",
+      "0",
+      "0",
+      "2429",
+      "795",
+      "0.53"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.923,
+     "summary": [
+      "25",
+      "25",
+      "0",
+      "0",
+      "2429",
+      "795",
+      "0.53"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.921,
+     "summary": [
+      "25",
+      "25",
+      "0",
+      "0",
+      "2429",
+      "795",
+      "0.53"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 795
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "25",
+     "0",
+     "0",
+     "25",
+     "2429",
+     "795",
+     "0.53"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 40.28,
+    "warnings": {
+     "docutils": 1948,
+     "mat.ambiguous": 615,
+     "ref.equation": 66,
+     "ref.numref": 4,
+     "ref.ref": 106
+    },
+    "warning_records": 2739,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 8469,
+    "html_bytes": 36607616
+   },
+   "conf_jobs": {
+    "wall_s": 27.82,
+    "diff": "2 files differ: mp-3.html, mp-5.html; warnings differ: serial 2739, parallel 2700"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 41.81,
+    "warnings": {
+     "docutils": 1946,
+     "mat.ambiguous": 3168,
+     "ref.equation": 66,
+     "ref.numref": 4,
+     "ref.ref": 106
+    },
+    "warning_records": 5290,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 8469,
+    "html_bytes": 37708994
+   },
+   "all_jobs": {
+    "wall_s": 28.36,
+    "diff": "2 files differ: mp-3.html, mp-5.html; warnings differ: serial 5290, parallel 5251"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 29.13,
+    "warnings": {
+     "docutils": 1948,
+     "mat.api_check": 11241,
+     "ref.equation": 66
+    },
+    "warning_records": 13255,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 1708,
+      "class": 547,
+      "method": 2981,
+      "property": 583,
+      "event": 0,
+      "script": 6,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 4,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 6688,
+     "warnings": 4553,
+     "findings": {
+      "description": 9,
+      "method-description": 1524,
+      "property-description": 63,
+      "event-description": 0,
+      "inputs": 2205,
+      "outputs": 2950,
+      "name-value": 0,
+      "example": 1859,
+      "method-example": 2631,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 33.28,
+    "diff": "warnings differ: serial 13255, parallel 13216"
+   }
+  },
+  "mtex": {
+   "commit": "e10898f0c7250c3903f4228879cd3f93a9b0acd2",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.571,
+     "summary": [
+      "17",
+      "17",
+      "0",
+      "0",
+      "3414",
+      "4",
+      "0.18"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.562,
+     "summary": [
+      "17",
+      "17",
+      "0",
+      "0",
+      "3414",
+      "4",
+      "0.17"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.556,
+     "summary": [
+      "17",
+      "17",
+      "0",
+      "0",
+      "3414",
+      "4",
+      "0.17"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.encoding": 4
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "17",
+     "0",
+     "0",
+     "17",
+     "3414",
+     "4",
+     "0.17"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 15.62,
+    "warnings": {
+     "docutils": 1613,
+     "mat.encoding": 4
+    },
+    "warning_records": 1617,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 10328,
+    "html_bytes": 10897887
+   },
+   "conf_jobs": {
+    "wall_s": 10.93,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 17.56,
+    "warnings": {
+     "docutils": 1613,
+     "mat.encoding": 4
+    },
+    "warning_records": 1617,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 10328,
+    "html_bytes": 12194991
+   },
+   "all_jobs": {
+    "wall_s": 12.23,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 9.97,
+    "warnings": {
+     "docutils": 1613,
+     "mat.api_check": 8390,
+     "mat.encoding": 4
+    },
+    "warning_records": 10007,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 914,
+      "class": 227,
+      "method": 2655,
+      "property": 972,
+      "event": 0,
+      "script": 564,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 0,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 3999,
+     "warnings": 4391,
+     "findings": {
+      "description": 167,
+      "method-description": 626,
+      "property-description": 370,
+      "event-description": 0,
+      "inputs": 1467,
+      "outputs": 1739,
+      "name-value": 0,
+      "example": 1621,
+      "method-example": 2400,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 5.0,
+    "diff": "identical"
+   }
+  },
+  "regularizeNd": {
+   "commit": "27cc7888004929071f8dc3ecfaf394ef4d55e644",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.419,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "24",
+      "1",
+      "0.02"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.402,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "24",
+      "1",
+      "0.02"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.403,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "24",
+      "1",
+      "0.02"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 1
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "2",
+     "0",
+     "0",
+     "2",
+     "24",
+     "1",
+     "0.02"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 1.04,
+    "warnings": {
+     "docutils": 5,
+     "image.not_readable": 1
+    },
+    "warning_records": 6,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 59,
+    "html_bytes": 123250
+   },
+   "conf_jobs": {
+    "wall_s": 1.09,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 1.05,
+    "warnings": {
+     "docutils": 5,
+     "image.not_readable": 1
+    },
+    "warning_records": 6,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 59,
+    "html_bytes": 127841
+   },
+   "all_jobs": {
+    "wall_s": 1.1,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 0.93,
+    "warnings": {
+     "docutils": 5,
+     "image.not_readable": 1,
+     "mat.api_check": 31
+    },
+    "warning_records": 37,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 6,
+      "class": 1,
+      "method": 4,
+      "property": 0,
+      "event": 0,
+      "script": 17,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 0,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 9,
+     "warnings": 22,
+     "findings": {
+      "description": 4,
+      "method-description": 3,
+      "property-description": 0,
+      "event-description": 0,
+      "inputs": 2,
+      "outputs": 0,
+      "name-value": 0,
+      "example": 18,
+      "method-example": 4,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 0.98,
+    "diff": "identical"
+   }
+  },
+  "spatialmath-matlab": {
+   "commit": "6eeff4a79f14286705560b84f1fe72e0b7e0e7f7",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.402,
+     "summary": [
+      "3",
+      "3",
+      "0",
+      "0",
+      "158",
+      "1",
+      "0.01"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.398,
+     "summary": [
+      "3",
+      "3",
+      "0",
+      "0",
+      "158",
+      "1",
+      "0.01"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.395,
+     "summary": [
+      "3",
+      "3",
+      "0",
+      "0",
+      "158",
+      "1",
+      "0.01"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.encoding": 1
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "3",
+     "0",
+     "0",
+     "3",
+     "158",
+     "1",
+     "0.01"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 2.24,
+    "warnings": {
+     "docutils": 263,
+     "mat.encoding": 1,
+     "mat.invalid_matlab": 1
+    },
+    "warning_records": 265,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 1038,
+    "html_bytes": 1045605
+   },
+   "conf_jobs": {
+    "wall_s": 2.11,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 2.61,
+    "warnings": {
+     "docutils": 263,
+     "mat.encoding": 1,
+     "mat.invalid_matlab": 1
+    },
+    "warning_records": 265,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 1038,
+    "html_bytes": 1366164
+   },
+   "all_jobs": {
+    "wall_s": 2.39,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 1.67,
+    "warnings": {
+     "docutils": 263,
+     "mat.api_check": 1188,
+     "mat.encoding": 1,
+     "mat.invalid_matlab": 1
+    },
+    "warning_records": 1453,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 115,
+      "class": 19,
+      "method": 320,
+      "property": 38,
+      "event": 0,
+      "script": 22,
+      "application": 2,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 0,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 728,
+     "warnings": 460,
+     "findings": {
+      "description": 37,
+      "method-description": 17,
+      "property-description": 13,
+      "event-description": 0,
+      "inputs": 291,
+      "outputs": 383,
+      "name-value": 0,
+      "example": 140,
+      "method-example": 307,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 1.52,
+    "diff": "identical"
+   }
+  },
+  "vhlab-toolbox-matlab": {
+   "commit": "ac85cf5cb233561ebaa9f581edc1625f36b27c78",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.509,
+     "summary": [
+      "95",
+      "95",
+      "0",
+      "0",
+      "1726",
+      "57",
+      "0.12"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.509,
+     "summary": [
+      "95",
+      "95",
+      "0",
+      "0",
+      "1726",
+      "57",
+      "0.12"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.506,
+     "summary": [
+      "95",
+      "95",
+      "0",
+      "0",
+      "1726",
+      "57",
+      "0.12"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 51,
+    "mat.not_callable": 6
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "95",
+     "0",
+     "0",
+     "95",
+     "1726",
+     "57",
+     "0.12"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 11.56,
+    "warnings": {
+     "docutils": 1425,
+     "mat.invalid_matlab": 1,
+     "mat.not_callable": 6
+    },
+    "warning_records": 1432,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 6803,
+    "html_bytes": 11312714
+   },
+   "conf_jobs": {
+    "wall_s": 7.59,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 12.22,
+    "warnings": {
+     "docutils": 1421,
+     "mat.ambiguous": 22,
+     "mat.invalid_matlab": 1,
+     "mat.not_callable": 6
+    },
+    "warning_records": 1450,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 6803,
+    "html_bytes": 11554860
+   },
+   "all_jobs": {
+    "wall_s": 7.8,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 7.01,
+    "warnings": {
+     "docutils": 1425,
+     "mat.api_check": 6201,
+     "mat.invalid_matlab": 1,
+     "mat.not_callable": 6
+    },
+    "warning_records": 7633,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 1436,
+      "class": 277,
+      "method": 1214,
+      "property": 366,
+      "event": 0,
+      "script": 13,
+      "application": 0,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 0,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 3375,
+     "warnings": 2826,
+     "findings": {
+      "description": 224,
+      "method-description": 544,
+      "property-description": 256,
+      "event-description": 0,
+      "inputs": 1315,
+      "outputs": 1279,
+      "name-value": 13,
+      "example": 1386,
+      "method-example": 1184,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 2.8,
+    "diff": "identical"
+   }
+  },
+  "widgets-toolbox": {
+   "commit": "04f492d102e31f43cf17eb997ed7b85042035f78",
+   "changed_files": 0,
+   "root": "",
+   "trials": [
+    {
+     "rc": 0,
+     "wall_s": 0.422,
+     "summary": [
+      "22",
+      "22",
+      "0",
+      "0",
+      "189",
+      "2",
+      "0.03"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.42,
+     "summary": [
+      "22",
+      "22",
+      "0",
+      "0",
+      "189",
+      "2",
+      "0.03"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.415,
+     "summary": [
+      "22",
+      "22",
+      "0",
+      "0",
+      "189",
+      "2",
+      "0.03"
+     ],
+     "traceback": false
+    }
+   ],
+   "cli_warnings": {
+    "mat.apidoc": 2
+   },
+   "rerun": {
+    "rc": 0,
+    "summary": [
+     "22",
+     "0",
+     "0",
+     "22",
+     "189",
+     "2",
+     "0.03"
+    ]
+   },
+   "conf": {
+    "rc": 0,
+    "wall_s": 3.49,
+    "warnings": {
+     "docutils": 8
+    },
+    "warning_records": 8,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 2433,
+    "html_bytes": 2511806
+   },
+   "conf_jobs": {
+    "wall_s": 2.74,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 3.5,
+    "warnings": {
+     "docutils": 8
+    },
+    "warning_records": 8,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 2433,
+    "html_bytes": 2518440
+   },
+   "all_jobs": {
+    "wall_s": 2.78,
+    "diff": "identical"
+   },
+   "api": {
+    "rc": 1,
+    "wall_s": 2.06,
+    "warnings": {
+     "docutils": 8,
+     "mat.api_check": 976
+    },
+    "warning_records": 984,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 0,
+    "html_bytes": 0,
+    "api_check": {
+     "checked": {
+      "function": 33,
+      "class": 142,
+      "method": 421,
+      "property": 487,
+      "event": 43,
+      "script": 4,
+      "application": 2,
+      "sidecar": 0
+     },
+     "not_checked": {
+      "ignored": 0,
+      "hidden": 3,
+      "unreadable": 0,
+      "not_parsed": 0
+     },
+     "errors": 239,
+     "warnings": 737,
+     "findings": {
+      "description": 2,
+      "method-description": 108,
+      "property-description": 165,
+      "event-description": 1,
+      "inputs": 87,
+      "outputs": 42,
+      "name-value": 0,
+      "example": 177,
+      "method-example": 394,
+      "sidecar-documented": 0,
+      "sidecar-links": 0
+     }
+    }
+   },
+   "api_jobs": {
+    "wall_s": 1.42,
+    "diff": "identical"
+   }
+  }
+ }
+}
