@@ -6,9 +6,12 @@ Below, `loop` stands for `uv run --no-project python -I loop.py`, run in this fo
 
 ## One run
 
-1. Take a step: `loop author --claim`. It prints one step as JSON. The claim keeps other sessions off it for some hours, so take a step only when you will do it. A claim on `merge-base` or `retarget` names the head: once you push, a base that has moved again is a new step. A claim on `answer` or `request` names the round and its pass, so the contract pass of round 1 is a new step after the user pass.
-2. `{"do": "nothing"}`: say so in one line and end.
-3. Otherwise do the step, as its section below says. End with one line that says what you did and what the PR waits for now.
+1. Tidy: `loop tidy`. It removes the worktree and the local branch of each PR that has merged, and prints a `kept:` line for what it leaves and why. Remove nothing by hand, and force nothing: what a `kept:` line names waits for the maintainer. If the command fails, go on with the next step and say so in your last line.
+2. Take a step: `loop author --claim`. It prints one step as JSON. The claim keeps other sessions off it for some hours, so take a step only when you will do it. A claim on `merge-base` or `retarget` names the head: once you push, a base that has moved again is a new step. A claim on `answer` or `request` names the round and its pass, so the contract pass of round 1 is a new step after the user pass.
+3. `{"do": "nothing"}`: say so in one line and end.
+4. Otherwise do the step, as its section below says. End with one line that says what you did and what the PR waits for now.
+
+Whatever the step, add the `kept:` lines of `loop tidy` to your last line, as they were printed.
 
 Rules for every step:
 
@@ -62,7 +65,7 @@ Wait for the checks as above, then `loop request <pr>`.
 1. Create the branch named in the step, from the branch in `"from"`, in a worktree of its own.
 2. **Learn from the PR below.** Read the threads of the agent review of the PR that `"from"` belongs to. For each finding, ask what would have caught it before the push. What you find goes into [lessons.md](lessons.md), as one line each, in the first commit of the new branch. Then read the whole file: it applies to this PR. Use the skill `mattpocock-skills:retro` for this if the session has it.
 3. Set the ticket of each PR that has merged to `Status: done`, with the line under `## Comments` that links its PR.
-4. Build the ticket, as "How a PR is done" says, with the skill `mattpocock-skills:implement-spec` if the session has it. Push after the first commit and open the pull request as a draft, with the branch in `"from"` as its base. The loop counts the PR as being built from then on.
+4. Build the ticket, the file in `"file"`, as "How a PR is done" says, with the skill `mattpocock-skills:implement-spec` if the session has it. Push after the first commit and open the pull request as a draft, with the branch in `"from"` as its base. The loop counts the PR as being built from then on.
 5. Rewrite the specs as [spec-rewrite.md](../spec-rewrite.md) says. A fresh agent approves the questions; the maintainer is not asked.
 6. Review the diff yourself in a fresh subagent, with the skill `mattpocock-skills:code-review` if the session has it, and fix what it finds.
 7. Write the PR's description, which opens with the 20-minute path.

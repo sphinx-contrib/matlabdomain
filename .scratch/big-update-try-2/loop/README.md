@@ -20,6 +20,7 @@ Run them as `uv run --no-project python -I loop.py COMMAND`, from this folder. B
 | `loop post <pr> <folder>`             | both         | Posts `answers.json`, or `review.json` and `replies.json`. `--dry-run` posts nothing.       |
 | `loop close <pr> <summary.md>`        | the author   | Ends the review of a clean PR: posts the table, takes the PR out of draft.                  |
 | `loop needs-maintainer <pr> <msg.md>` | the author   | Asks the maintainer, with one comment.                                                      |
+| `loop tidy`                           | the author   | Removes the worktree and the local branch of each merged PR. `--dry-run` only fetches.      |
 | `loop reviewer`                       | the reviewer | Runs one round on the lowest PR that waits: the agent, the checks of its output, the posts. |
 | `loop settle <pr>`                    | the reviewer | Sets the label after a round that was posted by hand.                                       |
 | `loop check-agent`                    | the reviewer | Tries the agent's command of the settings on a request that writes one file.                |
@@ -33,8 +34,17 @@ Run them as `uv run --no-project python -I loop.py COMMAND`, from this folder. B
 - Post while the signed-in user has a pending review on that PR. GitHub allows one, so a review that the maintainer has started in the browser stops the loop on that PR until it is submitted or discarded.
 - Post a review whose summary, findings or round checks are not in the form of the prompt. The round counts as failed. A round that fails twice goes to the maintainer.
 - Merge anything, or push anything.
+- Remove anything on GitHub, or anything that would be lost: see "After a merge".
 
 A finding on a line that the diff does not show moves to the nearest line that it shows, and says so. GitHub refuses a whole review for one such line.
+
+## Which PR is started next
+
+`loop author` starts the lowest PR of the series that has a ticket and no pull request yet, while fewer than three are open and none is an unlabeled draft. The step names the branch, the branch to cut it from and the file of the ticket.
+
+- **A ticket** is a file `NN-pr-NN-slug.md` in the `issues` folder of any folder of `.scratch`, on `1.0-rc`. The second number is the PR's number in the series, and its branch is `1.0-pr-NN-slug`. A later stack keeps its tickets in a folder of its own and goes on from the highest number in use. Two tickets with one PR number stop the command, which names both.
+- **To set a PR aside**, close its pull request and leave its branch on GitHub. The loop does not start that ticket again, and goes on with the next one. Reopen the pull request to bring it back: it is then reviewed like any other. `loop tidy` removes nothing of a PR that was closed without a merge.
+- **A draft without a label** holds the whole series: nothing new is started while one is open. Close the pull request of a PR that waits for later work, so that the series goes on.
 
 ## Both systems
 
@@ -104,6 +114,36 @@ then read .scratch/big-update-try-2/loop/author.md there and do one step.
 ```
 
 A session that finds nothing to do ends in one line. Sessions must be allowed to run git, gh and uv without asking, and to push to the branches of the series.
+
+## After a merge
+
+A merged PR leaves a worktree and a local branch on the author's system. GitHub removes the branch there; `loop tidy` removes the two here, at the start of each run of the author's side. It looks at the 200 PRs that merged last, and handles the branch of each PR of this repository that merged into `1.0-rc` or into a branch of the series, whatever its name.
+
+It removes a branch only when none of these holds. Otherwise it prints a `kept:` line with the first that does:
+
+| Reason to keep                               | What ends it                                                            |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| The branch is still on GitHub.               | Delete it there.                                                        |
+| It has commits that the merged PR lacked.    | Nothing by itself: look at the commits, then remove the branch by hand. |
+| Its commits are not in `1.0-rc` yet.         | The branch it merged into merges.                                       |
+| It is in the main checkout or the loop's.    | Check out another branch there.                                         |
+| The folder of its worktree is missing.       | `git worktree repair`, or `git worktree prune`.                         |
+| Another worktree is inside its worktree.     | Remove the inner worktree.                                              |
+| Its worktree is locked.                      | `git worktree unlock`.                                                  |
+| Git cannot read the state of its worktree.   | Repair the worktree.                                                    |
+| Its worktree has changed or untracked files. | Delete or move the files that the line names.                           |
+
+Ignored files, such as `.venv`, do not count, and go with the worktree.
+
+What it runs: `git worktree remove` without `--force`, which refuses a worktree that is not clean, then `git branch -D`, after it has checked once more that every commit of the branch is in `1.0-rc`. A file or a commit that arrives during the run keeps what it is in. `tidy` never runs `git worktree prune`, and touches nothing on GitHub. It also fetches with `--prune`, and drops the claims that are too old to hold.
+
+`loop tidy --dry-run` fetches without `--prune` and prints what a run would do.
+
+What `tidy` leaves, to remove by hand when the last PR of the series has merged:
+
+- On the author's system: the schedule, the loop's checkout, and `state.json` in `work_dir`.
+- On the reviewer's system: the scheduled task, the loop's checkout, the settings file, and `work_dir` with the folder of every round.
+- On GitHub: the five `review:` labels.
 
 ## Running a round by hand
 

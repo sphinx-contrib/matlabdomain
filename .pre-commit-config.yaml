@@ -24,6 +24,8 @@ repos:
     hooks:
     -   id: pretty-format-toml
         args: [--autofix, --indent, '4']
+        # uv writes uv.lock, and the uv-lock hook below checks it.
+        exclude: ^uv\.lock$
 
     # Checks for .rst files
 -   repo: https://github.com/pre-commit/pygrep-hooks
@@ -114,6 +116,13 @@ repos:
     -   id: codespell
         args: [--toml, pyproject.toml]
         additional_dependencies: [tomli]
+
+    # Keeps uv.lock in step with pyproject.toml: a change of the dependencies
+    # without its lock fails here. The rev is the uv that writes the lock.
+-   repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.13.7
+    hooks:
+    -   id: uv-lock
 
 # Last, so it also fixes the CRLF that pretty-format-toml writes on Windows.
 # Batch files keep CRLF (.gitattributes).
