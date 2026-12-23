@@ -332,6 +332,9 @@ def test_start_step_starts_the_next_ticket_on_the_top_of_the_stack():
     }
     first = loop.start_step([], {1, 2}, TICKETS)
     assert (first["ticket"], first["from"]) == (3, "1.0-rc")
+    # PRs 2 and 3 were closed without a merge: their tickets are set aside.
+    later = loop.start_step([in_review], {2, 3}, TICKETS)
+    assert (later["ticket"], later["from"]) == (22, "1.0-pr-01-foundation")
 
 
 def test_start_step_waits():
@@ -345,8 +348,51 @@ def test_start_step_waits():
 def test_tickets_are_read_from_the_file_names():
     found = loop.tickets()
     assert found[0] == (1, "foundation")
-    assert found[-1] == (22, "polish-for-1.0.0")
-    assert [number for number, _ in found] == list(range(1, 23))
+    assert (22, "polish-for-1.0.0") in found
+    numbers = [number for number, _ in found]
+    assert numbers[:22] == list(range(1, 23))
+    assert numbers == sorted(set(numbers))
+
+
+def test_a_ticket_is_in_the_issues_folder_of_any_folder_of_scratch(tmp_path):
+    names = [
+        "big-update-try-2/issues/01-pr-00-design.md",
+        "big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md",
+        "1.0-open-issues/issues/01-myst-quoted-options.md",
+        "1.0-open-issues/issues/16-pr-23-lookup.md",
+        "1.0-open-issues/notes/17-pr-24-not-a-ticket.md",
+    ]
+    for name in names:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("")
+    found = loop.ticket_files(tmp_path)
+    assert {number: slug for number, (slug, _) in found.items()} == {
+        22: "polish-for-1.0.0",
+        23: "lookup",
+    }
+    assert found[23][1] == tmp_path / names[3]
+    (tmp_path / "other" / "issues").mkdir(parents=True)
+    (tmp_path / "other" / "issues" / "02-pr-23-again.md").write_text("")
+    with pytest.raises(loop.LoopError, match="two tickets for PR 23"):
+        loop.ticket_files(tmp_path)
+
+
+def test_author_steps_skip_a_closed_pr_and_name_the_file_of_the_ticket(monkeypatch):
+    listed = {
+        "open": [],
+        "closed": [(381, "1.0-pr-01-foundation"), (404, "1.0-pr-02-objects")],
+    }
+    monkeypatch.setattr(loop, "series_pulls", list)
+    monkeypatch.setattr(loop, "list_numbers", lambda state: listed[state])
+    assert loop.author_steps() == [
+        {
+            "do": "start",
+            "ticket": 3,
+            "branch": "1.0-pr-03-page-records",
+            "from": "1.0-rc",
+            "file": ".scratch/big-update-try-2/issues/04-pr-03-page-records.md",
+        }
+    ]
 
 
 def test_a_claimed_step_is_not_offered_again_until_the_claim_is_old():

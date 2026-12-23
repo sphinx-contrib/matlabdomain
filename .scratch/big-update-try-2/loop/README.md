@@ -38,6 +38,14 @@ Run them as `uv run --no-project python -I loop.py COMMAND`, from this folder. B
 
 A finding on a line that the diff does not show moves to the nearest line that it shows, and says so. GitHub refuses a whole review for one such line.
 
+## Which PR is started next
+
+`loop author` starts the lowest PR of the series that has a ticket and no pull request yet, while fewer than three are open and none is an unlabeled draft. The step names the branch, the branch to cut it from and the file of the ticket.
+
+- **A ticket** is a file `NN-pr-NN-slug.md` in the `issues` folder of any folder of `.scratch`, on `1.0-rc`. The second number is the PR's number in the series, and its branch is `1.0-pr-NN-slug`. A later stack keeps its tickets in a folder of its own and goes on from the highest number in use. Two tickets with one PR number stop the command, which names both.
+- **To set a PR aside**, close its pull request and leave its branch on GitHub. The loop does not start that ticket again, and goes on with the next one. Reopen the pull request to bring it back: it is then reviewed like any other. `loop tidy` removes nothing of a PR that was closed without a merge.
+- **A draft without a label** holds the whole series: nothing new is started while one is open. Close the pull request of a PR that waits for later work, so that the series goes on.
+
 ## Both systems
 
 Each system runs `loop.py` from a checkout of `1.0-rc` of its own, and never from the PR under review. So a PR cannot change the loop that reviews it. In a clone of the repository:

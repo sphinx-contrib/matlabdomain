@@ -440,16 +440,18 @@ def _unlabeled_step(pull: Pull, behind: int, base_merged: bool) -> dict[str, str
 
 
 def start_step(
-    pulls: list[Pull], merged: set[int], tickets: list[tuple[int, str]]
+    pulls: list[Pull], closed: set[int], tickets: list[tuple[int, str]]
 ) -> dict[str, Any] | None:
     """Return the step that starts the next PR of the series, or None while
-    the stack is full or a PR is still being built.
+    the stack is full or a PR is still being built. `closed` holds the PRs
+    of the series that are closed: a merged one is done, and one closed
+    without a merge is set aside until it is opened again.
     """
     if len(pulls) >= MAX_OPEN:
         return None
     if any(pull.draft and not pull.label for pull in pulls):
         return None
-    taken = merged | {pull.series_number for pull in pulls}
+    taken = closed | {pull.series_number for pull in pulls}
     free = [(number, slug) for number, slug in sorted(tickets) if number not in taken]
     if not free:
         return None
@@ -982,13 +984,29 @@ def cmd_check_agent(config: Config, _args: argparse.Namespace) -> None:
 # --------------------------------------------------------------------------
 
 
-def tickets() -> list[tuple[int, str]]:
-    """Return the (PR number, slug) of each ticket of the series, from the
-    file names beside this script. PR 0 is the design, and has no ticket here.
+def ticket_files(scratch: Path | None = None) -> dict[int, tuple[str, Path]]:
+    """Map the number of each PR of the series to the slug and the file of its
+    ticket. A ticket is a file `NN-pr-NN-slug.md` in the `issues` folder of
+    any folder of `.scratch`, so a later stack keeps its tickets in a folder
+    of its own. PR 0 is the design, and has no ticket.
     """
-    names = (path.name for path in (Path(__file__).parent.parent / "issues").iterdir())
-    found = [TICKET_RE.match(name) for name in names]
-    return sorted((int(m[1]), m[2]) for m in found if m and int(m[1]) > 0)
+    scratch = scratch or Path(__file__).parent.parent.parent
+    found: dict[int, tuple[str, Path]] = {}
+    for path in sorted(scratch.glob("*/issues/*.md")):
+        match = TICKET_RE.match(path.name)
+        if match and int(match[1]) > 0:
+            number = int(match[1])
+            if number in found:
+                raise LoopError(
+                    f"two tickets for PR {number}: {found[number][1]}, {path}"
+                )
+            found[number] = (match[2], path)
+    return found
+
+
+def tickets() -> list[tuple[int, str]]:
+    """Return the (PR number, slug) of each ticket of the series."""
+    return sorted((number, slug) for number, (slug, _) in ticket_files().items())
 
 
 def author_steps() -> list[dict[str, Any]]:
@@ -996,10 +1014,14 @@ def author_steps() -> list[dict[str, Any]]:
     pulls = series_pulls()
     now = dt.datetime.now(dt.UTC)
     steps = [pull_step(pull, *behind_base(pull), now) for pull in pulls]
-    merged = {
-        int(m[1]) for _, head in list_numbers("merged") if (m := HEAD_RE.match(head))
+    # For gh, "closed" takes in the merged ones.
+    closed = {
+        int(m[1]) for _, head in list_numbers("closed") if (m := HEAD_RE.match(head))
     }
-    start = start_step(pulls, merged, tickets())
+    start = start_step(pulls, closed, tickets())
+    if start:
+        file = ticket_files()[start["ticket"]][1]
+        start["file"] = file.relative_to(file.parents[3]).as_posix()
     return steps + ([start] if start else [])
 
 

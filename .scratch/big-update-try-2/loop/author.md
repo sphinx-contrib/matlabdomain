@@ -65,7 +65,7 @@ Wait for the checks as above, then `loop request <pr>`.
 1. Create the branch named in the step, from the branch in `"from"`, in a worktree of its own.
 2. **Learn from the PR below.** Read the threads of the agent review of the PR that `"from"` belongs to. For each finding, ask what would have caught it before the push. What you find goes into [lessons.md](lessons.md), as one line each, in the first commit of the new branch. Then read the whole file: it applies to this PR. Use the skill `mattpocock-skills:retro` for this if the session has it.
 3. Set the ticket of each PR that has merged to `Status: done`, with the line under `## Comments` that links its PR.
-4. Build the ticket, as "How a PR is done" says, with the skill `mattpocock-skills:implement-spec` if the session has it. Push after the first commit and open the pull request as a draft, with the branch in `"from"` as its base. The loop counts the PR as being built from then on.
+4. Build the ticket, the file in `"file"`, as "How a PR is done" says, with the skill `mattpocock-skills:implement-spec` if the session has it. Push after the first commit and open the pull request as a draft, with the branch in `"from"` as its base. The loop counts the PR as being built from then on.
 5. Rewrite the specs as [spec-rewrite.md](../spec-rewrite.md) says. A fresh agent approves the questions; the maintainer is not asked.
 6. Review the diff yourself in a fresh subagent, with the skill `mattpocock-skills:code-review` if the session has it, and fix what it finds.
 7. Write the PR's description, which opens with the 20-minute path.
