@@ -1,7 +1,7 @@
 # 17: Classes MATLAB refuses: in a private folder, and an app whose class has another name
 
 Type: grilling
-Status: open
+Status: resolved
 
 ## Question
 
@@ -15,3 +15,16 @@ Status: open
 - [MATLAB checks 9](../sources/matlab-checks-9.md), sections 1 and 3
 - [the lookup rules](../lookup-rules.md), sections 5.3, 5.4 and 7
 - `sphinxcontrib/matlab/filetypes/mlapp.md` (`name`), `sphinxcontrib/matlab/filetypes/m/parser.md` (the warnings)
+
+## Answer
+
+Decided with the maintainer on 2026-12-23, after a run in R2026b and R2024b ([MATLAB checks 9](../sources/matlab-checks-9.md), section 5).
+
+1. **A class or an app in a `private/` folder is not callable.** It is documented by its path reference, apidoc does not list it (with `matlab_apidoc_private` either), and it gets one `mat.not_callable`, whose reason says that MATLAB allows no class in a private folder. Q40 still holds for private functions and scripts with a valid name: they get no warning.
+2. **It shadows nothing**, as every file that is not callable (section 5.4, rule 9). MATLAB stops at a class directly in the private folder, so this is a deviation. An exception to the rule was rejected: no project looked at has such a class, and the warning names the file to fix.
+3. **Callable depends on a file's name, place and classification, never on whether its code is valid.** So a file whose class has another name stays callable under its file name and shadows, as in MATLAB. A `.m` file keeps its `mat.invalid_matlab`.
+4. **The `.mlapp` file type does not read an app's code**, so an app whose class has another name gets no warning. This is a deviation. Its page is right all the same, since its help text comes from the metadata. Reading `matlab/document.xml` for the class's name was rejected.
+
+**For the stack** (before): only the warning of decision 1 changes what HEAD does, since `naming` gives a private class no MATLAB name already. It goes with the PR that changes `mat.not_callable`: a reason of its own in `naming.md` in place of "MATLAB cannot form a name for it", and the rule "no warning below a private folder" in `filetypes/m/file_type.md` and `filetypes/mlapp.md`. The two deviations go on the page of P6.
+
+Changed: the lookup rules, sections 5, 5.3, 5.4 and 12; **Callable** in `GLOSSARY.md`; MATLAB checks 9, section 5.

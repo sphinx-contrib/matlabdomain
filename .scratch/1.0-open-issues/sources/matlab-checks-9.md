@@ -50,6 +50,8 @@ a method of @ZqH calls ZqPc()   -> [MATLAB:m_class_filename] Class name and file
 
 Result: no code can call a class in a private folder, app or `.m`; the function beside it runs.
 
+Whether such a class hides a callable file of the same name is in section 5.
+
 ## 4. Output of R2026b
 
 The whole reference app starts: its error comes from its own startup function, which loads a `defaults.mat` that is not there.
@@ -156,3 +158,23 @@ The path is `v1`, then `v2`.
 | `GUI.mlapp`          | `GUI`          | `MATLAB:load:couldNotReadFile` |
 | `ZqGuiCopy.mlapp`    | `GUI`          | `MATLAB:m_class_filename`      |
 | `ZqGuiRenamed.mlapp` | `ZqGuiRenamed` | `MATLAB:load:couldNotReadFile` |
+
+## 5. What a refused class hides (ticket 17)
+
+By hand on 2026-12-23, with `.m` files, in R2026b Update 4 and R2024b Update 10, with the same result. The search path is `t`, then `pub`. `t/zqpar.m` is a function that calls each name; for `ZqG` a method of `@ZqH` does. Every file in `pub` is callable.
+
+| The refused file              | Its class | In `pub`        | The call                               |
+| ----------------------------- | --------- | --------------- | -------------------------------------- |
+| `t/private/ZqA.m`             | `ZqA`     | function `ZqA`  | `MATLAB:m_mcos_private`                |
+| `t/private/ZqB.m`             | `ZqB`     | class `ZqB`     | `MATLAB:m_mcos_private`                |
+| `t/private/ZqC.m`             | `ZqC`     | nothing         | `MATLAB:m_mcos_private`                |
+| `t/private/@ZqAt/ZqAt.m`      | `ZqAt`    | function `ZqAt` | ran `pub/ZqAt.m`                       |
+| `t/private/ZqD.m`             | `Other`   | function `ZqD`  | `MATLAB:m_class_filename`              |
+| `t/@ZqH/private/ZqG.m`        | `ZqG`     | function `ZqG`  | `MATLAB:m_class_filename`              |
+| `t/ZqF.m`                     | `Other2`  | function `ZqF`  | `MATLAB:m_class_filename`              |
+| `t/private/ZqE.m`, a function | -         | function `ZqE`  | ran `t/private/ZqE.m` (for comparison) |
+
+- A class directly in a private folder is refused and hides the callable file. A class folder in a private folder is passed over.
+- `which -all ZqF` marks `pub/ZqF.m` as shadowed. `which ZqA in zqpar` gives `t/private/ZqA.m`, "Private to t". `help private/ZqC` shows the class's help.
+
+In the 15 repositories of `test_slow/repos/`, bids-matlab, bidspm and spm_2_bids, no class or app is in a private folder. One `.m` class has another name than its file (`WEC-Sim_Applications/Multiple_Wave_Spectra/TestMultipleWaveSpectra.m`), and none of the 4 apps has.

@@ -2,7 +2,7 @@
 
 Settled on 2026-12-22, from the grilling of ticket 02 on 2026-12-21 and its continuation on 2026-12-22. The questions are numbered as in that talk (Q1 to Q61); Q25 to Q40 answer [the second review](sources/lookup-rules-review.md), Q41 to Q55 [the third](sources/lookup-rules-review-3.md), Q56 to Q61 [the fourth](sources/lookup-rules-review-4.md). Each rule says where it was decided. It replaces the quoted references of triage P3 and the answer of [ticket 02](issues/02-files-left-out-of-the-index.md) where they differ. Tickets 02 and 03 point here; [ADR 0006 "Follow MATLAB"](../../.agents/adr/0006-follow-matlab.md) records the decision and its reasons; the rules in full are here until the specs hold them.
 
-The additions of 2026-12-23 come from [ticket 05](issues/05-rows-c.md) and say so. On the same day [ticket 16](issues/16-search-path-into-the-lookup-rules.md) brought in [the search path](search-path.md) (Q62 to Q65 are its questions). That file says how the settings are written, how the user gets the lists and what each warning is; this one says what is in the index and how a name is looked up.
+The additions of 2026-12-23 come from [ticket 05](issues/05-rows-c.md) and say so. On the same day [ticket 16](issues/16-search-path-into-the-lookup-rules.md) brought in [the search path](search-path.md) (Q62 to Q65 are its questions), and [ticket 17](issues/17-classes-matlab-refuses.md) settled the classes MATLAB refuses. That file says how the settings are written, how the user gets the lists and what each warning is; this one says what is in the index and how a name is looked up.
 
 The MATLAB facts are recorded runs of R2026b: [MATLAB checks 1](sources/matlab-checks.md), [2](sources/matlab-checks-2.md), [3](sources/matlab-checks-3.md), [5](sources/matlab-checks-5.md) and [6](sources/matlab-checks-6.md). The breaks found in the first proposal are in [the first review](sources/path-marker-review.md).
 
@@ -62,6 +62,8 @@ There they are in the index and found by path reference only, never by MATLAB na
 
 A file in the index is **callable** when MATLAB, at `matlab_version`, can call it by its MATLAB name. Each file type has its own rules (Q11); these are the rules of `.m` and of `.mlapp`: an app is named as a class file is, in every case that was run ([ticket 14](issues/14-naming-rules-of-mlapp.md); [MATLAB checks 9](sources/matlab-checks-9.md)). So no app with a keyword name is callable, in a namespace either.
 
+A file's name, its place and its classification decide, never whether its code is valid ([ticket 17](issues/17-classes-matlab-refuses.md)). `Foo.m` that holds `classdef Other` is callable here, though MATLAB refuses it (`MATLAB:m_class_filename`): it keeps its MATLAB name `Foo`, shadows as in MATLAB, and gets `mat.invalid_matlab`. An app whose class has another name is treated the same but gets no warning, since the `.mlapp` file type does not read an app's code.
+
 ### 5.1 The file's own name
 
 1. The stem matches `^[A-Za-z][A-Za-z0-9_]{0,N-1}$`, where `N` is `namelengthmax` at `matlab_version`: 63 before R2025a, 2048 from R2025a (Q1, Q3).
@@ -79,13 +81,15 @@ A file in the index is **callable** when MATLAB, at `matlab_version`, can call i
 
 ### 5.3 Private files
 
-6. A file in a `private/` folder has its MATLAB name (its stem) only for code in the parent folder or class. A page reaches it by its path reference, or by its MATLAB name when the current folder is the parent folder, or the private folder itself (Q8, Q30, Q31; already on HEAD, `resolution.md` step 2.4, CHF-20). A page with that current folder stands where the folder's code stands. MATLAB's command line cannot do this: with the parent as MATLAB's current folder, `g()` is `MATLAB:UndefinedFunction` (a deviation). apidoc lists private files only with `matlab_apidoc_private` (exists on HEAD and on `big-update`).
+6. A function or script in a `private/` folder has its MATLAB name (its stem) only for code in the parent folder or class. A page reaches it by its path reference, or by its MATLAB name when the current folder is the parent folder, or the private folder itself (Q8, Q30, Q31; already on HEAD, `resolution.md` step 2.4, CHF-20). A page with that current folder stands where the folder's code stands. MATLAB's command line cannot do this: with the parent as MATLAB's current folder, `g()` is `MATLAB:UndefinedFunction` (a deviation). apidoc lists private files only with `matlab_apidoc_private` (exists on HEAD and on `big-update`).
+
+   A class or an app in a `private/` folder is not callable: MATLAB refuses it from the parent folder too (`MATLAB:m_mcos_private`; [matlab-checks-9](sources/matlab-checks-9.md), sections 3 and 5). Section 5.4 holds for it, so apidoc does not list it with `matlab_apidoc_private` either ([ticket 17](issues/17-classes-matlab-refuses.md)).
 
 ### 5.4 What a not-callable file gets
 
-7. One `mat.not_callable` warning per file, in every Sphinx build, giving the reason (Q3). `mat.invalid_name` is dropped. A file below `private/` whose own name breaks rule 1 or 2 is warned about too; a private file with a valid name is never warned about for being private, as today (Q40).
+7. One `mat.not_callable` warning per file, in every Sphinx build, giving the reason (Q3). `mat.invalid_name` is dropped. A file below `private/` whose own name breaks rule 1 or 2 is warned about too; a private function or script with a valid name is never warned about for being private, as today (Q40). A private class or app is warned about, with a reason that says MATLAB allows no class in a private folder ([ticket 17](issues/17-classes-matlab-refuses.md)).
 8. It is in the index, so a page can document it by its path reference, with an auto directive or by hand (Q3, Q4).
-9. It shadows no other file, and neither does a file of section 4: precedence is among callable files (matlab-checks-6, check 6). apidoc writes no entry or page for it; `mat:autofolder :members:` does not list it unless the page names it; the API check does not check it; the quickstart report counts it on one line, "Not callable (N)" (Q4).
+9. It shadows no other file, and neither does a file of section 4: precedence is among callable files (matlab-checks-6, check 6). For a private class this is a deviation (section 12). apidoc writes no entry or page for it; `mat:autofolder :members:` does not list it unless the page names it; the API check does not check it; the quickstart report counts it on one line, "Not callable (N)" (Q4).
 10. To silence one file, the user excludes it with `matlab_src_exclude_patterns`; there is no setting that keeps a file but hides its warning (Q12). A pattern of every setting that takes patterns (`matlab_src_exclude_patterns`, `matlab_api_check_ignore_patterns`, `matlab_api_check_files`) may start with `/`, which is dropped, so the path a warning prints can be pasted (Q27, Q42). The two lists and `matlab_src_search_path_changes` take path references, not patterns, and there the `/` is required.
 
 ## 6. Writing a reference on a page
@@ -236,6 +240,8 @@ For the page "Where matlabdomain differs from MATLAB" (P6):
 - A file MATLAB reads by name (section 4) is found by path reference only; MATLAB also runs it by its name (`startup`, `slblocks()`).
 - A method in a method file has the MATLAB name `C.run`; MATLAB calls it `run`, dispatched on its first argument.
 - A method in a P-file or MEX file of a class folder, with no `.m` file, is not listed among the class's members; MATLAB's `methods` lists it (Q55).
+- A class or an app directly in a `private/` folder shadows nothing: a name in the parent folder's text finds the callable file of that name. MATLAB stops at the private class with an error (section 5.4; matlab-checks-9, section 5).
+- An app whose class has another name than its file gets no warning; MATLAB refuses to run it (section 5).
 
 ## 13. The glossary
 
