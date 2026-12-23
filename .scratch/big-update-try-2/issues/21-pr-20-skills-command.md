@@ -4,7 +4,7 @@
 
 Blocked by: 14 (PR 13), 15 (PR 14). In the series it follows PR 19, as every PR is stacked on the one before (decision 5); the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** [`skills.command`](../../../sphinxcontrib/matlab/skills/command.md).
 
@@ -52,3 +52,4 @@ Status: ready-for-agent
   - (of Errors and warnings) "On `big-update` a link that points nowhere at `DIR/NAME` was replaced without `--force`. Here it counts as existing, so that nothing is removed without `--force`."
   - (of Scenarios) "as `tests/test_skills.py` does on `big-update`" after "Unit tests cover them".
 - 2026-12-21: the rewrite: `skills/command.md`, no clear change (open 2.33 → 2.83 of 6, key points 43% → 52%; sealed 0.50 → 0.50 of 3, key points 11% → 11%). No key point was contradicted on either page (`rewrites/pr-20/command/`).
+- 2026-12-21: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/403.
