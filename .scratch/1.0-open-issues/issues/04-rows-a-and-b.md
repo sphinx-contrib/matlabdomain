@@ -12,11 +12,11 @@ Decide the open rows of sections A and B of the triage: A1 (signatures show inpu
 - [triage A](../triage.md#a-open-questions-from-the-characterization-needs-triage)
 - [triage B](../triage.md#b-behaviour-kept-on-purpose-wontfix)
 - [the characterization audit](../sources/characterization-audit.md)
-- [MATLAB checks 4](../sources/matlab-checks-4.md): the runs of this ticket
+- [MATLAB checks 4](../../../tests/matlab_runs/matlab-checks-4.md): the runs of this ticket
 
 ## Answer
 
-Grilled on 2026-12-22. The rows A1, A6 and B1 to B6 of [the triage](../triage.md) have their decisions; P4 changed. The MATLAB runs are [MATLAB checks 4](../sources/matlab-checks-4.md) (R2026b; checks 1, 3 and 4 also in R2024b and R2025b).
+Grilled on 2026-12-22. The rows A1, A6 and B1 to B6 of [the triage](../triage.md) have their decisions; P4 changed. The MATLAB runs are [MATLAB checks 4](../../../tests/matlab_runs/matlab-checks-4.md) (R2026b; checks 1, 3 and 4 also in R2024b and R2025b).
 
 | Row | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

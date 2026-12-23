@@ -71,3 +71,7 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-23, from PR 24: MATLAB R2026b on Linux reads a file that is not valid UTF-8 as windows-1252, not as ISO-8859-1: the byte `0x80` is `€` and `0x93` is `“`, and `0x81`, which windows-1252 does not define, is U+0081 ([the record](../../../tests/matlab_runs/linux-R2026b.md), section 1). The earlier runs tried only `0xE9`, which is `é` in both. The facts above, `file_text.py` and the docs say ISO-8859-1. The other releases were not run with these bytes.

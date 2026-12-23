@@ -1,6 +1,6 @@
 # MATLAB checks 10: what depends on the release (ticket 19)
 
-Run on 2026-12-23 for [ticket 19](../issues/19-runs-in-r2024a-and-r2026a.md), on Linux, with `matlab -batch` in R2024a Update 9, R2024b Update 10, R2025b Update 5, R2026a Update 5 and R2026b Update 4. The scripts are [release_claims.m](release_claims.m), run in all five, and [mlapp_naming_rules.m](mlapp_naming_rules.m), run in all but R2025b. To run the first on a new release, then compare with the sections below:
+Run on 2026-12-23 for ticket 19 of the 1.0 open issues, on Linux, with `matlab -batch` in R2024a Update 9, R2024b Update 10, R2025b Update 5, R2026a Update 5 and R2026b Update 4. The scripts are [release_claims.m](release_claims.m), run in all five, and `mlapp_naming_rules.m`, run in all but R2025b. To run the first on a new release, then compare with the sections below:
 
 ```bash
 matlab -batch "cd <this folder>; release_claims('<a new folder>')"
@@ -118,7 +118,7 @@ The files of [checks 4](matlab-checks-4.md), checks 1 and 4, under other names. 
 
 ## 7. Apps
 
-`mlapp_naming_rules.m` again. Every row that R2026b gives is in [checks 9](matlab-checks-9.md) already. Apart from the line with the version, the output differs in one case of its table, a private `while` file beside the caller:
+`mlapp_naming_rules.m` again. Every row that R2026b gives is in checks 9 already. Apart from the line with the version, the output differs in one case of its table, a private `while` file beside the caller:
 
 - R2024a against R2024b: the text of `help while` ("WHILE Repeat statements an indefinite number of times." against "--- help for MATLAB keyword while ---").
 - R2026a against R2026b: `feval('while')` gives no error in R2026a and `MATLAB:UndefinedFunction` in R2026b.

@@ -1,6 +1,6 @@
 # Checks 8: `Access` values, an app in a class folder, the gauntlet's runner (ticket 08)
 
-Run on 2026-12-23 for [ticket 08](../issues/08-rows-h-i-and-j.md), on Linux. MATLAB: the `matlab` MCP server, R2026b Update 4, and `matlab-r2024b`, R2024b Update 10. Output is trimmed.
+Run on 2026-12-23 for ticket 08 of the 1.0 open issues, on Linux. MATLAB: the `matlab` MCP server, R2026b Update 4, and `matlab-r2024b`, R2024b Update 10. Output is trimmed.
 
 ## 1. `Access` values (J8)
 
@@ -26,15 +26,26 @@ One class file for each value, read with `meta.class.fromName`. A property is `P
 | `methods (GetAccess = private)`                     | error `MATLAB:UndefinedFunction`                | the same |
 | `events (Access = private)`                         | error `MATLAB:UndefinedFunction`                | the same |
 
-The errors are as `sphinxcontrib/matlab/model.md` says. `Access = {}` is not: `model.access` gives the level `list` without classes, and the row `empty-cell` of `tests/test_model.py` pins it.
+The errors are as `sphinxcontrib/matlab/model.md` says. `Access = {}` is not: `model.access` gives the level `list` without classes, and the row `empty-cell` of `tests/test_model.py` pins it. (Both follow MATLAB since PR 24.)
+
+An empty list is private for each kind of member and each attribute. Run on 2026-12-23 for PR 24, the same in R2026b Update 4 and R2024b Update 10. The class `ZqAcc` has one block for each attribute, with the value `{}`; the levels are those of `meta.class.fromName('ZqAcc')`:
+
+```
+properties (Access = {})      get private     set private
+properties (GetAccess = {})   get private     set public
+properties (SetAccess = {})   get public      set private
+methods (Access = {})         private
+events (ListenAccess = {})    listen private  notify public
+events (NotifyAccess = {})    listen public   notify private
+```
 
 ## 2. "See also" (J8)
 
-Only at the start of a line: [the checks of 2026-12-21](matlab-checks.md), section 5. Not run again.
+Only at the start of a line: the first MATLAB checks, of 2026-12-21, section 5. Not run again.
 
 ## 3. An app in a class folder (J8), not settled
 
-`reference/GUI.mlapp` was copied to `@Host2/Other.mlapp`, beside `@Host2/Host2.m`. The class inside a copy is still named `GUI`, so an error may come from the copy and not from the folder. [Ticket 14](../issues/14-naming-rules-of-mlapp.md) needs apps whose class has the name of the file.
+`reference/GUI.mlapp` was copied to `@Host2/Other.mlapp`, beside `@Host2/Host2.m`. The class inside a copy is still named `GUI`, so an error may come from the copy and not from the folder. Ticket 14 of the 1.0 open issues needs apps whose class has the name of the file.
 
 |                  | R2026b                           | R2024b                          |
 | ---------------- | -------------------------------- | ------------------------------- |

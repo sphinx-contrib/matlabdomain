@@ -1,0 +1,32 @@
+# Recorded MATLAB runs
+
+What MATLAB does is settled by running it on a small example, never from memory ([ADR 0006](../../.agents/adr/0006-follow-matlab.md)). This folder holds those runs. A test or a spec that rests on one names its file and section.
+
+A recorded run holds:
+
+- **the example:** the files, or the script that writes them;
+- **the release:** each MATLAB release it was run in, with its update, and the system;
+- **what MATLAB printed,** trimmed, with paths relative to the example;
+- what follows from it.
+
+| Run                                        | What it shows                                                                                                                 | Script                               |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| [matlab-checks-4.md](matlab-checks-4.md)   | which comment block is the help, names outside ASCII, the signature `help` shows, the default encoding, an unclosed `%{`      | none: the files are described        |
+| [matlab-checks-8.md](matlab-checks-8.md)   | what each `Access` value means, a tab after a command's name                                                                  | none: the files are described        |
+| [matlab-checks-10.md](matlab-checks-10.md) | what depends on the release: R2024a, R2024b, R2025b, R2026a and R2026b side by side                                           | [release_claims.m](release_claims.m) |
+| [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows | [windows_checks.m](windows_checks.m) |
+
+Windows: [windows_checks.m](windows_checks.m) is not run there yet. macOS: nothing here was run on it.
+
+## Run a script again
+
+From this folder, with a new folder or a new file as the argument:
+
+```bash
+matlab -batch "release_claims('<a new folder>')"
+matlab -batch "windows_checks('windows-R2026b.md')"
+```
+
+The first prints; compare it with the sections of `matlab-checks-10.md`. The second writes its own record, on any system. What differs in a new release is what that release changed.
+
+A record that replaces an older one is a new file or a new section with its date. Leave out user names and home folders.
