@@ -722,7 +722,7 @@ PROPERTIES = [
     ("old-matrix", "A@double matrix", (":", ":"), "double", ()),
     ("old-class-only", "A@char", (), "char", ()),
     # Broken lines: what parsed is read.
-    ("garbage-inside", "A double @@ = 1", (), "double", ()),
+    ("garbage-inside", "A double @@ = 1", (), "", ()),
     ("size-word-without-at", "A double scalar", (), "double", ()),
 ]
 
@@ -943,6 +943,24 @@ BROKEN = [
         True,
         4,
     ),
+    # MATLAB: MATLAB:m_unterminated_block_comment at line 3
+    # (tests/matlab_runs/matlab-checks-4.md, section 5).
+    (
+        "block-comment-without-end",
+        SCRIPT,
+        m("%{", "Text."),
+        None,
+        True,
+        3,
+    ),
+    (
+        "dotted-abstract-signature",
+        CLASS,
+        a_class("methods (Abstract)", "  r = pkg.Conv(o)", "  y = other(o)", "end"),
+        CLASS,
+        False,
+        None,
+    ),
     # The error node spans the file from the classdef to its end.
     (
         "classdef-without-end",
@@ -1094,16 +1112,24 @@ BROKEN_OBJECTS = [
         ),
     ),
     (
-        "no-declaration-from-a-dotted-signature",
+        "no-member-from-a-dotted-signature",
         CLASS,
         a_class("methods", "  pkg.Conv(o)", "  r = pkg.Conv(o)", "end"),
-        ClassObject(object_type=CLASS, line=1),
+        ClassObject(
+            object_type=CLASS, line=1, declarations=(MethodDeclaration("pkg.Conv"),)
+        ),
     ),
     (
-        "no-method-from-a-dotted-abstract-signature",
+        "no-member-from-a-dotted-abstract-signature",
         CLASS,
         a_class("methods (Abstract)", "  r = pkg.Conv(o)", "end"),
-        ClassObject(object_type=CLASS, line=1),
+        ClassObject(
+            object_type=CLASS,
+            line=1,
+            declarations=(
+                MethodDeclaration("pkg.Conv", Attributes((("Abstract", True),))),
+            ),
+        ),
     ),
     (
         "unreadable-names-are-left-out",

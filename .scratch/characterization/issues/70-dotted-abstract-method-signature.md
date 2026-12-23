@@ -1,6 +1,6 @@
 # A method signature without a body whose name has a dot is a syntax error
 
-Status: ready-for-agent
+Status: done
 Known issue: yes
 Scenarios: none
 
@@ -33,3 +33,5 @@ A fix is proposed upstream (https://github.com/acristoffers/tree-sitter-matlab/i
 Until then it is a **known issue**: the docs entry says what a user sees and what to do.
 
 ## Comments
+
+2026-12-23, PR 24: done. tree-sitter-matlab 1.3.5 (2026-12-17) reads the signature, and the pin is raised to it. The file gives no warning. `pkg.Conv` is a declaration and still no member (decision 25).

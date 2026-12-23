@@ -23,7 +23,7 @@ through the inventories of intersphinx
   ``sphinxcontrib.mat_tree_sitter_parser`` and ``sphinxcontrib.mat_types``.
   ``sphinxcontrib.matlab`` is now a package; the extension keeps its name.
 * MATLAB code is read with tree-sitter. Its two distributions are pinned
-  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.4.
+  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.5.
 * ``matlab_src_dir`` is removed. Set ``matlab_src_code_project_root`` (a
   relative path is relative to the Sphinx source folder) and select files
   with ``matlab_src_include_patterns`` and ``matlab_src_exclude_patterns``.

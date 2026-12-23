@@ -55,7 +55,7 @@ dependencies = [
     # The sphinxmin entry of [tool.tox.env_run_base] deps repeats this floor.
     "Sphinx>=8.0",
     "tree-sitter==0.27.0",
-    "tree-sitter-matlab==1.3.4"
+    "tree-sitter-matlab==1.3.5"
 ]
 description = 'Sphinx "matlabdomain" extension'
 dynamic = ["version"]
