@@ -2,7 +2,7 @@
 
 **What to build:** `1.0-rc` holds only what lasts. Someone who never saw how 1.0 was built reads the code, the specs and the docs and meets nothing that refers to it: no `big-update`, no PR numbers of the series, no link to a planning file. Nothing changes in what the package does.
 
-Blocked by: 22 (PR 21). It is the last PR before `1.0-rc` is proposed as 1.0.0. Tickets 23 and 24 can come before or after it.
+Blocked by: 22 (PR 21), and every PR of the stack planned in `.scratch/1.0-open-issues/` (PRs 23 on), which merges into `1.0-rc` before PR 21 and PR 22 are reopened (decided on 2026-12-23). It is the last PR before `1.0-rc` is proposed as 1.0.0. Tickets 23 and 24 can come before or after it.
 
 Status: ready-for-agent
 
@@ -24,10 +24,11 @@ Move first what must last:
 - [ ] The scenario IDs (`CH-...`) that stay in specs and tests resolve: the index of the scenarios is beside the suite in `tests/`.
 - [ ] Each issue of `.scratch/characterization/issues/` that is not resolved, and each open point, is listed for the maintainer, who says for each whether it becomes a ticket for after 1.0.0 or is dropped.
 - [ ] Tickets that are not done (23 and 24, if so) move to a folder of `.scratch/` named after what they are about.
+- [ ] `.scratch/1.0-open-issues/` is read the same way: what must last (the lookup rules, the ADR "Follow MATLAB", the page of deviations from MATLAB) has a place that lasts, and its tickets for after 1.0.0 are in topic folders.
 
 Then clean up:
 
-- [ ] `.scratch/big-update-try-2/` and `.scratch/characterization/` are removed. They stay in the git history.
+- [ ] `.scratch/big-update-try-2/`, `.scratch/characterization/` and `.scratch/1.0-open-issues/` are removed. They stay in the git history.
 - [ ] `.github/workflows/pr-1.0.0-rc.yml` is removed, and the comments of `pr-master.yml` and `tests.yml` no longer name it. For the maintainer, after the merge: delete the `review:` labels.
 - [ ] `git grep -n "big-update"` finds nothing. This covers the specs, their Scenarios tables, the architecture page, the ADRs, comments, `CLAUDE.md` and `.pre-commit-config.yaml`.
 - [ ] ADRs 0002 to 0004 give their reasons without the branch. ADR 0001 is about how the series landed and not about the package: it is removed, and its number is not used again.
