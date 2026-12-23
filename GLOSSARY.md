@@ -57,8 +57,15 @@ _Avoid_: module
 The top-level MATLAB names: those of files outside every **namespace folder**.
 
 **MATLAB version**:
-The MATLAB release whose naming and calling rules the tool applies.
+The one **supported release** whose behaviour the tool follows for a **project**, such as its naming and calling rules. The user sets it; the default is the newest supported release.
 _Avoid_: MATLAB release (for the setting)
+
+**Supported release**:
+A MATLAB release that the tool has been assessed against and accepts as the **MATLAB version**. The newest one can be older than the newest MATLAB.
+
+**Deviation**:
+A place where the tool, on purpose, does not do what MATLAB does. Each is listed with its reason on the docs page "Where matlabdomain differs from MATLAB". A difference that is not there is a defect until it is decided and listed.
+_Avoid_: exception, quirk
 
 **Index**:
 The quick sweep over the **project**: every file of a known **file type** in it, with its **classification** and names, before any page is rendered. A file in it is **callable** or not; a file not in it is **left out**.

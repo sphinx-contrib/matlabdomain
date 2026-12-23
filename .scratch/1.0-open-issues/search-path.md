@@ -101,4 +101,4 @@ For the page "Where matlabdomain differs from MATLAB":
 ## 8. Not checked
 
 - Windows and macOS: separators, letter case, the order of `genpath`.
-- R2026a. The release in which class folders lost their precedence is from MathWorks' page, not from a run.
+- R2026a. The release in which class folders lost their precedence is from MathWorks' page, not from a run. [Ticket 19](issues/19-runs-in-r2024a-and-r2026a.md) runs it.

@@ -2,7 +2,7 @@
 
 Type: grilling
 Status: open
-Blocked by: 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 15, 16, 17, 18
+Blocked by: 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 15, 16, 17, 18, 19
 
 ## Question
 
@@ -15,4 +15,5 @@ What is fixed already ([How the work runs](../triage.md#how-the-work-runs)): the
 - [triage](../triage.md)
 - [the search path](../search-path.md): "before" work that no triage row holds
 - [ticket 16](16-search-path-into-the-lookup-rules.md), Q62: the path chooses before the type, which changes merged behaviour (FT1-R8, CH-FTYPE-03)
+- [ticket 11](11-adr-follow-matlab.md), "For the stack": what ADR 0006 leaves to the PR that writes the rules into the specs
 - `.scratch/big-update-try-2/README.md`, "How a PR is done"
