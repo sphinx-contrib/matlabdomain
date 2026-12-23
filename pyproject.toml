@@ -445,3 +445,10 @@ pass_env = [
 # allowed and the package's own floor would already be met. Keep the
 # sphinxmin entry of deps equal to the Sphinx line of [project] dependencies.
 uv_resolution = { replace = "if", condition = "factor.sphinxmin", then = "lowest-direct", else = "highest" }
+
+# uv.lock is committed, and the uv-lock hook of pre-commit keeps it in step
+# with this file. Lock against the public index, whatever index the machine's
+# uv config names, so the lock is the same on every system.
+[[tool.uv.index]]
+default = true
+url = "https://pypi.org/simple"

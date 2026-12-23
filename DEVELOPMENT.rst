@@ -29,6 +29,12 @@ or with pip 25.1 or later:
     pip install -e . --group dev
     pre-commit install
 
+``uv.lock`` holds the versions that ``uv sync`` installs, and is committed
+with ``pyproject.toml``. After a change of the dependencies, run ``uv lock``
+and commit both files; the ``uv-lock`` hook of pre-commit fails when they
+are out of step. tox does not read the lock: it resolves each environment
+from ``pyproject.toml``.
+
 
 The import contract of ``pyproject.toml`` (``[tool.importlinter]``) keeps
 the layers of ``docs/developer-guide/architecture.md``; pre-commit runs it,

@@ -149,4 +149,3 @@ Report both gaps: the mean grade of the new page minus that of the old page, at 
 - Detailed key points, three or four to a question, put nearly every answer at partial on both pages. Then the key-point share is what tells the pages apart.
 - Readers who reach a worked example tend to answer from it and skip a nearby rule; put the rule inside the example if a person would miss it too.
 - A table row that names one path ("Is kept in: Sphinx's log") reads as the only path; state the general rule in a sentence before the table.
-- A tool run inside the repo may create files such as `uv.lock`; remove what you created before committing.
