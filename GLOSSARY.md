@@ -152,7 +152,7 @@ _Avoid_: display name, qualified name, dotted name
 A **MATLAB name** that matches **objects** in the docs of several other projects. Within the **project** no name is ambiguous: **precedence** chooses.
 
 **Current folder**:
-The folder that is searched for a **MATLAB name** before the **search path**, like MATLAB's current folder. A page sets it. The text of an **off-path file** has its own folder; the text of a file on the search path has none. From it, the files of its **private folder** are found by name, which MATLAB's command line does not do. **Relative paths** resolve against it on a page, and against the file's own folder in a file's text.
+The folder that is searched for a **MATLAB name** before the **search path**, like MATLAB's current folder. A page sets it. The text of an **off-path file** has its own folder, or the **plain folder** above when that is a `+`, `@` or `private` folder; the text of a file on the search path has none, unless the user gives it one. From it, the files of its **private folder** are found by name, which MATLAB's command line does not do. **Relative paths** resolve against it on a page, and against the file's own folder in a file's text.
 
 **Current namespace**:
 The **namespace** in which a page's **MATLAB names** are tried first. A page sets it; inside **help text** and a directive's content it is the namespace of the object's file.
@@ -164,11 +164,11 @@ The class whose description a text stands in. A name there is tried first as one
 Finding the **object** that a page's text names.
 
 **Lookup order**:
-The order in which **lookup** tries a text: a path from the root or a **relative path**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a name the **current folder** has; else the name on the **search path**. The first step with a match decides.
+The order in which **lookup** tries a text: a path from the root or a **relative path**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a file of the private folder beside the text, a name the **current folder** has, the name on the **search path**, a **namespace object**. The first step with a match decides.
 _Avoid_: precedence (MATLAB's choice)
 
 **Folder object**:
-A documented folder. A **class folder** is not one; it is documented through its class.
+A documented folder: one that has files of the **project**, in it or below it. A **class folder** is not one; it is documented through its class.
 
 **Folder listing**:
 What a folder's **auto directive** lists with `:members:`: the **callable** files of one folder. A file that is not callable, or that MATLAB reads by name, is listed only when the page names it.
@@ -188,7 +188,7 @@ A warning that a file type or `objects` gives while it parses a file, as opposed
 An **object**'s id within a page: `mat-` followed by its escaped **path reference**, `mat-/tools/f.m`. An **object without a file** has `mat-` followed by its escaped **MATLAB name** (`mat-Manual`), and a **sidecar doc** `mat-sidecar-` followed by its path. Two objects share one only when they share a path reference: the method `m` of `/Odd.m` and the file `/Odd.m.m` do ([CHF-19](.scratch/characterization/issues/19-anchors-method-and-file-share-reference.md)).
 
 **Stable address**:
-A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>`, or `mat/ref` followed by the **path reference** with its leading `/`, each escaped for a file name, and a name too long for one shortened with a hash.
+A URL that survives moving an **object** to another page: `mat/name/<MATLAB name>`, or `mat/ref` followed by the **path reference** with its leading `/`, each escaped for a file name, and a name too long for one shortened with a hash. A file's MATLAB name has one only when the **search path** chooses that file.
 _Avoid_: permalink
 
 **Chooser page**:

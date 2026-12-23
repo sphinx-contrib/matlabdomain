@@ -14,4 +14,5 @@ What is fixed already ([How the work runs](../triage.md#how-the-work-runs)): the
 
 - [triage](../triage.md)
 - [the search path](../search-path.md): "before" work that no triage row holds
+- [ticket 16](16-search-path-into-the-lookup-rules.md), Q62: the path chooses before the type, which changes merged behaviour (FT1-R8, CH-FTYPE-03)
 - `.scratch/big-update-try-2/README.md`, "How a PR is done"

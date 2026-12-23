@@ -16,7 +16,13 @@ C1 so far: `big-update` and 1.0 both find no base when a base class name is shar
 
 ## Answer
 
-**Replaced in part on 2026-12-23** by [the search path](../search-path.md) ([ticket 15](15-model-the-matlab-path.md)): both C1 decisions, the section "An ambiguous superclass" included. C3 to C7 stand.
+**Replaced in part on 2026-12-23** by [the search path](../search-path.md) ([ticket 15](15-model-the-matlab-path.md)): both C1 decisions, the section "An ambiguous superclass" included. [Ticket 16](16-search-path-into-the-lookup-rules.md) brought the lookup rules in line. Decision by decision:
+
+- **C1, lookup:** replaced for a file on the search path, which has no current folder for names. What is left of it: a `+` or `@` folder that a page sets, or that holds an off-path file, has what the plain folder above has, without that folder's private files. A superclass is still looked up without the current namespace and never in a private folder.
+- **C1, warning:** dropped, with `mat.ambiguous_superclass`, the link to the chooser page and the sentence about members that are not listed.
+- **C3** stands, with a second hint: a path that no list brings gets the hint to list its folder.
+- **C5** stands. A folder above a listed one is a folder of the project (Q65).
+- **C4, C6 and C7** stand unchanged.
 
 Grilled on 2026-12-22 and 2026-12-23. The rows C1 and C3 to C7 of [the triage](../triage.md) have their decisions; C2 was decided before. The MATLAB runs and today's behaviour are in [MATLAB checks 5](../sources/matlab-checks-5.md) (R2026b).
 

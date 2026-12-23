@@ -2,9 +2,9 @@
 
 Settled on 2026-12-22, from the grilling of ticket 02 on 2026-12-21 and its continuation on 2026-12-22. The questions are numbered as in that talk (Q1 to Q61); Q25 to Q40 answer [the second review](sources/lookup-rules-review.md), Q41 to Q55 [the third](sources/lookup-rules-review-3.md), Q56 to Q61 [the fourth](sources/lookup-rules-review-4.md). Each rule says where it was decided. It replaces the quoted references of triage P3 and the answer of [ticket 02](issues/02-files-left-out-of-the-index.md) where they differ. Tickets 02 and 03 point here; ADR 0006 "Follow MATLAB" takes it over.
 
-The additions of 2026-12-23 come from [ticket 05](issues/05-rows-c.md) and say so.
+The additions of 2026-12-23 come from [ticket 05](issues/05-rows-c.md) and say so. On the same day [ticket 16](issues/16-search-path-into-the-lookup-rules.md) brought in [the search path](search-path.md) (Q62 to Q65 are its questions). That file says how the settings are written, how the user gets the lists and what each warning is; this one says what is in the index and how a name is looked up.
 
-The MATLAB facts are recorded runs of R2026b: [MATLAB checks 1](sources/matlab-checks.md), [2](sources/matlab-checks-2.md), [3](sources/matlab-checks-3.md) and [5](sources/matlab-checks-5.md). The breaks found in the first proposal are in [the first review](sources/path-marker-review.md).
+The MATLAB facts are recorded runs of R2026b: [MATLAB checks 1](sources/matlab-checks.md), [2](sources/matlab-checks-2.md), [3](sources/matlab-checks-3.md), [5](sources/matlab-checks-5.md) and [6](sources/matlab-checks-6.md). The breaks found in the first proposal are in [the first review](sources/path-marker-review.md).
 
 ## 1. Words
 
@@ -13,20 +13,22 @@ The words are those of `GLOSSARY.md`. Settled in this talk (Q1, Q9, Q17, Q19):
 - **Path reference**: an object's identity, written from the project root with a leading `/`: `/tools/f.m`, `/Cls.m.area`, `/tools/`; the root is `/`.
 - **Relative path**: what a page writes from the **current folder**, starting with `./` or `../`. It resolves to a path reference.
 - **MATLAB name**: what MATLAB calls an object (`pkg.Cls.method`).
-- **Lookup**: finding the object that a page's text names. **Lookup order**: the order in which lookup tries the text. **Precedence** stays MATLAB's choice between files of the same name, which the tool does not model, except the one case of section 7, step 3 (Q51).
+- **Lookup**: finding the object that a page's text names. **Lookup order**: the order in which lookup tries the text. **Precedence** is MATLAB's choice between files of the same name, which the tool makes too: by the order of the **search path**, and within one folder by the kind of file. The file it picks **shadows** the others.
+- **Search path**, **Off-path file**: [the search path](search-path.md), section 1. "The two lists" below are `matlab_src_search_path` and `matlab_src_off_path_folders`.
 - **Callable**, **Left out**, **Help-only file**: below.
 
 ## 2. What is in the index
 
-The index is the quick sweep over the project: every file of a known **file type** below the project root, read for its classification and its names, without rendering anything.
+The index is the quick sweep over the project: every file of a known **file type** that a folder of the two lists brings, read for its classification and its names, without rendering anything. A listed folder brings its own files and what is in its `+`, `@` and `private/` folders, never a plain subfolder.
 
 A file or folder is **left out**, not in the index at all, only when (Q15):
 
-1. it matches `matlab_src_exclude_patterns`; or
-2. its name holds a tab, a line break or another control character, or, on Windows, ends in `.` or a space: it has no path reference that a page could write; or
-3. it lies in a folder named like a code file (`tools.m/`), which is an error (`mat.folder_name`), and its contents are left out (Q8).
+1. no folder of the two lists brings it; the build does not report it; or
+2. it matches `matlab_src_exclude_patterns`, which apply before the path chooses: the next file of that name is found; or
+3. its name holds a tab, a line break or another control character, or, on Windows, ends in `.` or a space: it has no path reference that a page could write; or
+4. it lies in a folder named like a code file (`tools.m/`), which is an error (`mat.folder_name`), and its contents are left out (Q8). The error is given when one of the two lists names the folder or a listed folder brings it (`+pkg.m/`).
 
-Everything else is in the index, callable or not. A file whose name MATLAB cannot call, such as `run-analysis.m`, is in the index (Q3).
+Everything else is in the index, callable or not, on the search path or off it. A file whose name MATLAB cannot call, such as `run-analysis.m`, is in the index (Q3).
 
 ## 3. Classification of a `.m` file
 
@@ -73,7 +75,7 @@ A file in the index is **callable** when MATLAB, at `matlab_version`, can call i
 
 3. A `+` or `@` folder name follows rule 1 (characters and length). A file below a folder that breaks it is not callable (Q4).
 4. A keyword as the **first** namespace of a run (`+for/g.m`: `for.g()` does not parse) makes every file below it not callable. A keyword later in the run is a normal namespace: `+a/+for/g.m` is `a.for.g`, `+a/+end/g.m` is `a.end.g` (Q5, Q10). A keyword class folder (`@for/`) is not callable, since `classdef for` does not parse.
-5. The placement rules, unchanged from `naming.md`: a `+` or `@` folder inside a class folder (`@C/+p/f.m`, `@Outer/@Inner/`); a class in a plain subfolder of a class folder (`@C/sub/K.m`); a script or function in a plain subfolder of a class folder from R2026a (`@C/sub/x.m`); a class in `@C` whose name is not `C` (`@Bad/Other.m`).
+5. Being off the search path does not make a file not callable. The placement rules, unchanged from `naming.md`: a `+` or `@` folder inside a class folder (`@C/+p/f.m`, `@Outer/@Inner/`); a class in a plain subfolder of a class folder (`@C/sub/K.m`); a script or function in a plain subfolder of a class folder from R2026a (`@C/sub/x.m`); a class in `@C` whose name is not `C` (`@Bad/Other.m`).
 
 ### 5.3 Private files
 
@@ -83,8 +85,8 @@ A file in the index is **callable** when MATLAB, at `matlab_version`, can call i
 
 7. One `mat.not_callable` warning per file, in every Sphinx build, giving the reason (Q3). `mat.invalid_name` is dropped. A file below `private/` whose own name breaks rule 1 or 2 is warned about too; a private file with a valid name is never warned about for being private, as today (Q40).
 8. It is in the index, so a page can document it by its path reference, with an auto directive or by hand (Q3, Q4).
-9. apidoc writes no entry or page for it; `mat:autofolder :members:` does not list it unless the page names it; the API check does not check it; the quickstart report counts it on one line, "Not callable (N)" (Q4).
-10. To silence one file, the user excludes it with `matlab_src_exclude_patterns`; there is no setting that keeps a file but hides its warning (Q12). A pattern of every setting that matches path references (`matlab_src_*`, `matlab_api_check_ignore_patterns`, `matlab_api_check_files`) may start with `/`, which is dropped, so the path a warning prints can be pasted (Q27, Q42).
+9. It shadows no other file, and neither does a file of section 4: precedence is among callable files (matlab-checks-6, check 6). apidoc writes no entry or page for it; `mat:autofolder :members:` does not list it unless the page names it; the API check does not check it; the quickstart report counts it on one line, "Not callable (N)" (Q4).
+10. To silence one file, the user excludes it with `matlab_src_exclude_patterns`; there is no setting that keeps a file but hides its warning (Q12). A pattern of every setting that takes patterns (`matlab_src_exclude_patterns`, `matlab_api_check_ignore_patterns`, `matlab_api_check_files`) may start with `/`, which is dropped, so the path a warning prints can be pasted (Q27, Q42). The two lists and `matlab_src_search_path_changes` take path references, not patterns, and there the `/` is required.
 
 ## 6. Writing a reference on a page
 
@@ -108,40 +110,85 @@ The same in reST and MyST, in every directive argument, directive option and rol
    | a folder without its final `/` (`tools`, `/tools`, `./tools`)     | `/tools/`                                                       |
    | a class folder (`/@C/`)                                           | the class                                                       |
    | a file with a final `/`                                           | the file                                                        |
-   | the stem of a not-callable file                                   | its path reference                                              |
+   | the stem of a not-callable file                                   | its path reference; each one, when several files have the stem  |
    | a private file's name from a folder that does not see it          | its path reference                                              |
    | the name of a file MATLAB reads by name (`startup`, `Contents`)   | its path reference                                              |
+   | the name of an off-path file, on a page                           | its path reference; each one, when several files have the name  |
    | the path of a file that the patterns leave out (ticket 05)        | that the patterns leave it out                                  |
+   | the path of a file or folder that no list brings                  | to add its folder to one of the two lists                       |
+
+   The last two hints read the text as the lookup does. A bare MATLAB name of such a file gets none: that would mean searching the disk (ticket 05). In help text, and for a superclass, the name of an off-path file gives `mat.off_path` instead, with the entry to add to `matlab_src_search_path_changes`.
 
 9. **What cannot be written** (accepted costs): a file whose own name holds a file-type extension before its own (`Odd.m.m`, `App.mlapp.m`) reads as a file and a member; such a file is not callable anyway. A folder whose name holds an extension right before `(` (`v.m(2)/`).
-10. Help text is not a page: "See also" names files as MATLAB's `help` does, without a leading `/` (P9, unchanged). `Class/method` there is read as `Class.method`, as `help` links it (Q46). A name there that finds nothing is looked up once more without regard to case, and links when exactly one object matches: `See also SCALE` links `scale`, as `help` does (Q56).
-11. **The items of `:members:` and `:exclude-members:`** are not read by this section (Q26). In a class they are member keys. In a folder listing or a namespace they are a file's name without its extension (`g`, also in a namespace, where the MATLAB name is `pkg.g`) or its file name (`run-analysis.m`), read in the listed folder. An item that holds `/` is refused, with a hint.
+10. Help text is not a page: "See also" names files as MATLAB's `help` does, without a leading `/` (P9, unchanged). `Class/method` there is read as `Class.method`, as `help` links it (Q46). A name there that finds nothing is looked up once more without regard to case, as the end of section 7 says: `See also SCALE` links `scale`, as `help` does (Q56).
+11. **The items of `:members:` and `:exclude-members:`** are not read by this section (Q26). In a class they are member keys. In a folder listing or a namespace they are a file's name without its extension (`g`, also in a namespace, where the MATLAB name is `pkg.g`) or its file name (`run-analysis.m`), read in the listed folder. An item that holds `/` is refused, with a hint. Since they are not looked up, the path does not choose among them: in the listing of a namespace whose folders both have `f.m`, `f` lists both, the shadowed one too.
 12. **What a role shows** without an explicit title: the object's **shown name**, its MATLAB name when it has one, else its path reference; `~` shows the last part. `` :mat:func:`/tools/f.m` `` shows `f` (Q34). A role written as a MATLAB name shows it as written: `` :mat:func:`scale` `` after `mat:namespace:: geom` shows `scale()` (Q43).
 13. **Inside a class's content**, a directive's name is a member key, which never starts with `/`: `.. mat:method:: /tools/f.m` there is refused, with the hint to write it outside the class (Q48).
-14. **Folder arguments.** `mat:currentfolder` takes a folder written as a path (`/tools/`, `./sub/`, `../`, `/` for the root), or the bare word `None`, which resets it; anything else is not found, with a hint (`tools` gives `/tools/`, `.` gives `./`). A namespace's MATLAB name where a folder is wanted (`mat:autofolder:: geom`) is refused, with the hint `/+geom/`. A sidecar doc's path also starts with `/`: `mat:autosidecar:: docs/notes.md` is not found, with the hint `/docs/notes.md` (Q50). `mat:currentfolder` naming a folder the project does not have gives `mat.not_found` and changes nothing, as `mat:folder` does (Q45); a folder that is left out, or that has no file of a known file type, is one the project does not have (ticket 05).
+14. **Folder arguments.** `mat:currentfolder` takes a folder written as a path (`/tools/`, `./sub/`, `../`, `/` for the root), or the bare word `None`, which resets it; anything else is not found, with a hint (`tools` gives `/tools/`, `.` gives `./`). A namespace's MATLAB name where a folder is wanted (`mat:autofolder:: geom`) is refused, with the hint `/+geom/`. A sidecar doc's path also starts with `/`: `mat:autosidecar:: docs/notes.md` is not found, with the hint `/docs/notes.md` (Q50). `mat:currentfolder` naming a folder the project does not have gives `mat.not_found` and changes nothing, as `mat:folder` does (Q45); a folder that is left out, or that has no file of a known file type, is one the project does not have (ticket 05). A folder above one that the project has is a folder of the project too, also when no list names it: with only `/src/tools/` listed, `/src/` and `/` can be described and set, and hold no files of their own (Q65).
 
 ## 7. The lookup order
 
-Today's order in `resolution.md`, with the leading `/`, `./` and `../` of section 6 (Q38, Q39). The first step that has a candidate decides: one candidate is found, more are ambiguous, which gives a chooser page or `mat.ambiguous` (P1's one exception).
+The first step that has a match decides, and it has one object: where several files of the project share a name, **precedence** chooses. So no name of the project is ambiguous, and `mat.ambiguous` is left for names in other projects' docs.
 
-1. **A path** (text starting with `/`, `./` or `../`): the path reference it names, read from the root (`/`) or from the current folder (`./`, `../`). Nothing else is tried.
-2. **A MATLAB name**, where the text stands, each part only when the context has it. The current class is the class whose description the text stands in. Inside help text and inside a directive's content, the current folder is the folder of the object's file and the current namespace is its namespace, both at once, as MATLAB's `help` looks up "See also Circle" in a `+geom` function as `geom.Circle` (Q30, Q41). Elsewhere the current folder is what `mat:currentfolder`, `mat:folder` or `mat:autofolder` set, and the current namespace what `mat:namespace` or `mat:autonamespace` set: `./private/` after `mat:autofolder:: /tools/` is `/tools/private/` (Q60). Each of them clears the other, as today, so a page never has both set.
-   1. a member of the current class, with the text as its key;
-   2. the MATLAB name `<current namespace>.<text>`, among the rows that are not private and are no folders;
-   3. the MATLAB name `text` among the files, and members of files, that the current folder sees: the files of its private folder included, and, when the current folder is a private folder, the files directly in it. With no current folder set, this step is skipped (Q28). A **class folder** or a **namespace folder** sees what the plain folder above its run of `@` and `+` folders sees, but not the files of that folder's private folder, and it sees its own private folder: `/v1/+a/+b/@C/` sees what `/v1/` sees, without `/v1/private/`, and `/v1/+a/+b/@C/private/` (ticket 05; matlab-checks-5, check 2).
-3. **A MATLAB name anywhere**: `text` among the rows that are not private and are no folders; when there is none, among the namespace objects. Where MATLAB itself always picks one object, whatever the path order, the tool picks it too: `pkg.f` is the function `+pkg/f.m`, not the static method `f` of a class `pkg`, which is reached by its path reference or as `f` inside the class's description (Q51; matlab-checks-2, check 2).
+1. **A path** (text starting with `/`, `./` or `../`): the path reference it names, read from the root (`/`) or from the current folder (`./`, `../`). In a file's text, `./` and `../` are read from the file's own folder, also when the file has no current folder for names. Nothing else is tried.
+2. **A MATLAB name**, in this order, each step only where the text has what it needs:
+   1. a member of the **current class**, with the text as its key;
+   2. the MATLAB name `<current namespace>.<text>`, looked up through steps 2.4 to 2.7;
+   3. the files of the **private folder** beside the text: for a file's text the `private/` in the file's own folder, or that folder itself when the file is private; on a page the same, for the current folder (Q31);
+   4. the **current folder**;
+   5. the folders of `top`;
+   6. the **search path**, in its order;
+   7. the folders of `bottom`;
+   8. the **namespace object** of that name, wherever its folders are (Q64).
 
-Today's step 4, "a folder path" (`tools` finding `tools/`), goes: a plain folder has no MATLAB name, so a bare name never finds one. `tools` is not found, with `/tools/` as the hint (section 6, rule 8); a namespace `+tools/` is still found by its MATLAB name `tools` in step 3 (Q39).
+**What the text has.**
 
-An example. With `+geom/Circle.m` (a class with the method `scale`), `+geom/scale.m`, `tools/scale.m` and `tools/private/fit.m`: `scale` inside the description of `geom.Circle` is the method (2.1); after `mat:namespace:: geom` it is `geom.scale` (2.2); after `mat:currentfolder:: /tools/` it is `tools/scale.m` (2.3), and `fit` there is `tools/private/fit.m`; anywhere else `scale` is `tools/scale.m`, the one object whose MATLAB name is `scale` (3; a second `lib/scale.m` would make it ambiguous), and `fit` is not found.
+| The text                                                                        | Current class                                  | Current namespace                              | Current folder                                                | `top`, `bottom`                                   |
+| ------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------- |
+| help text and directive content of a file on the search path (Q30, Q41)         | the class whose description the text stands in | the file's                                     | only the one its entry gives                                  | its entry's                                       |
+| the same, of an off-path file                                                   | the same                                       | the file's                                     | its entry's; without one, its own folder                      | its entry's                                       |
+| anywhere else on a page, the content of an object without a file included (Q58) | the same                                       | `mat:namespace` or `mat:autonamespace` sets it | `mat:currentfolder`, `mat:folder` or `mat:autofolder` sets it | none: a page takes no entry of the folder it sets |
 
-**Superclasses** (ticket 05; matlab-checks-5). The name after `<` in a `classdef` line is a full MATLAB name. It is looked up among classes with steps 2.3 and 3, from the folder of the class's file, with no current class and no current namespace: `classdef C < Near` in `/v1/+a/+b/@C/C.m` is the `Near` outside every namespace, never `a.b.Near`. A class in a private folder is never found. A name that finds nothing (`handle`, a toolbox's class) gives no warning. A name that finds several classes is an **ambiguous superclass**:
+An entry is one of `matlab_src_search_path_changes`. A folder in its `top` or `bottom` that is on the search path moves there and is not searched twice. On a page, setting the namespace clears the current folder and the other way round, as today, so a page never has both (Q60).
 
-- It gives one `mat.ambiguous_superclass` for each class and superclass name, at the `classdef` line, when a page uses `:show-inheritance:` or `:inherited-members:`. The text names the classes and says to exclude one or to suppress the type. There is no `mat.ambiguous` for it, so suppressing the type silences it whole.
-- The "Bases:" line links its chooser page when `matlab_link_shadowed_files_to_chooser_pages` is on and the page lists every one of the classes; otherwise the name is text. The warning is given in both cases.
-- `:inherited-members:` lists no member from it and keeps those from other superclasses. The page says "Members inherited from Near are not listed: several classes have this name", also on the page of a class that inherits through it (`Sub < Fold < Near`), and also when the warning is suppressed.
+**What a folder has.**
 
-In help text only, a name that no step finds is tried once more without regard to case, through the same steps; as before, the first step with a match decides, and the name is found when that step has exactly one object (Q56).
+- Its own files and those in its `+` and `@` folders, by their MATLAB names, and members of those files. Only callable files count, never a private one: step 2.3 is for those.
+- A `+` or `@` folder as the current folder has what the plain folder above its run of `@` and `+` folders has: `/v1/+a/+b/@C/` has what `/v1/` has, without `/v1/private/`; step 2.3 still finds `/v1/+a/+b/@C/private/`. This holds for a page that sets one and for an off-path file that lies in one, as MATLAB runs a test there from the plain folder above (ticket 05; matlab-checks-6, check 1).
+- A **private folder** as a page's current folder has the files directly in it (step 2.3) and no others. An off-path file in one has the plain folder above as its current folder, since the code there calls it.
+
+**Precedence.**
+
+- Between folders, the first one wins. Within one folder, MATLAB's fixed order: `.mlapp` before `.m`, and `.m` before `@f/f.m`.
+- The file is chosen first, then its member: when `/v1/Near.m` shadows `/v2/Near.m`, `Near.extra` is not found if only the second has `extra` (matlab-checks-6, check 3).
+- `pkg.f` is the function `+pkg/f.m`, not the static method `f` of a class `pkg`, whatever step has each of them. The method is reached by its path reference or as `f` inside the class's description (Q51; matlab-checks-2, check 2; matlab-checks-6, check 5).
+- **The type a role or directive names does not choose** (Q62). When `/v1/thing.m` is a class and `/v2/thing.m` a function, `` :mat:func:`thing` `` links the class, with the class's link text, and `.. mat:autofunction:: thing` warns that it is a class. The function is written `/v2/thing.m`. Between members of one class the type still chooses: `:mat:attr:` finds the property and `:mat:meth:` the method (triage C2).
+
+**When the chosen file has no page.** The name stays text and never links a shadowed file. It gives `mat.undescribed` only when a shadowed file of that name is described; with none described, it is silent as today (Q63).
+
+A plain folder has no MATLAB name, so a bare name never finds one. `tools` is not found, with `/tools/` as the hint (section 6, rule 8); a namespace `+tools/` is found by its MATLAB name `tools` in step 2.8 (Q39).
+
+**An example.** The search path is `["/", "/tools/", "/lib/"]`, the off-path folder `/examples/`. The project has `+geom/Circle.m` (a class with the method `scale`), `+geom/scale.m`, `tools/scale.m`, `lib/scale.m`, `tools/private/fit.m`, `examples/scale.m` and `examples/demo.m`.
+
+| Text    | Where                                   | Finds                                   | Step                                          |
+| ------- | --------------------------------------- | --------------------------------------- | --------------------------------------------- |
+| `scale` | inside the description of `geom.Circle` | its method                              | 2.1                                           |
+| `scale` | after `mat:namespace:: geom`            | `/+geom/scale.m`                        | 2.2, then 2.6                                 |
+| `scale` | after `mat:currentfolder:: /lib/`       | `/lib/scale.m`                          | 2.4                                           |
+| `scale` | the help text of `lib/scale.m`          | `/tools/scale.m`                        | 2.6: a file on the path has no current folder |
+| `scale` | the help text of `examples/demo.m`      | `/examples/scale.m`                     | 2.4                                           |
+| `scale` | anywhere else                           | `/tools/scale.m`                        | 2.6                                           |
+| `fit`   | after `mat:currentfolder:: /tools/`     | `/tools/private/fit.m`                  | 2.3                                           |
+| `fit`   | anywhere else on a page                 | nothing; the hint is its path reference | section 6, rule 8                             |
+| `demo`  | anywhere else on a page                 | nothing; the hint is `/examples/demo.m` | section 6, rule 8                             |
+| `geom`  | anywhere                                | the namespace object                    | 2.8                                           |
+
+**Superclasses** (ticket 05; matlab-checks-5). The name after `<` in a `classdef` line is a full MATLAB name. It is looked up with steps 2.4 to 2.7 of the class's file: with no current class, no current namespace and no private folder. `classdef C < Near` in `/v1/+a/+b/@C/C.m` is a `Near` outside every namespace, never `a.b.Near`. It is looked up when a page uses `:show-inheritance:` or `:inherited-members:`.
+
+- When the chosen file is no class, the class has no such superclass, as MATLAB refuses it (matlab-checks-6, check 2). The "Bases:" line shows the name as text.
+- A name that finds nothing (`handle`, a toolbox's class) gives no warning, unless an off-path file has it: then `mat.off_path`.
+
+**Letter case.** In help text only, a name that no step finds is tried once more without regard to case, through the same steps (Q56). Precedence chooses here too: with `/v1/scale.m` and `/v2/Scale.m`, `SCALE` is the one in the earlier folder (matlab-checks-6, check 4). Two such files in one folder give no link.
 
 ## 8. Sidecar docs
 
@@ -150,9 +197,11 @@ In help text only, a name that no step finds is tried once more without regard t
 ## 9. Anchors and addresses
 
 - An object's anchor is `mat-` followed by its escaped path reference with its leading `/`: `mat-/tools/f.m`. A sidecar doc's anchor is `mat-sidecar-` followed by its escaped path. Since every path reference starts with `/`, the two never meet (Q17, Q33).
-- A stable address is `mat/name/` followed by the MATLAB name, or `mat/ref` followed by the path reference, which starts with `/` (`mat/ref/tools/f.m`; Q33).
+- A stable address is `mat/name/` followed by the MATLAB name, or `mat/ref` followed by the path reference, which starts with `/` (`mat/ref/tools/f.m`; Q33). Every object that has a path reference has the second.
+- **Which names have an address.** A file's MATLAB name, and those of its members, have one only when the search path chooses that file and a page describes it. So a shadowed, off-path or private file has none, and a shared name has no chooser page; `matlab_link_shadowed_files_to_chooser_pages` goes. Chooser pages stay for case twins. A name of no file keeps its address: that of a namespace object, wherever its folders are, unless the search path chooses a file of that name, and that of an object without a file (Q64).
+- **`objects.inv` follows the same rule**: another project that writes `Near` gets the file this project's search path chooses, and never an off-path file. How the inventory says so is settled with the PR that writes it, before 1.0.0.
 - An object without a file has no path reference: its anchor is `mat-` followed by its escaped MATLAB name (`mat-Manual`, `mat-geom.fastarea` under a namespace, Q58), and that text is its name in `objects.inv`. A path reference starts with `/` and a MATLAB name never does, so they cannot meet. A namespace object's anchor is `mat-/+a/+b`, a text no page writes (Q45). These freeze at 1.0.0.
-- `mat.name_spacing` is dropped: white space in a written path is kept, and its ends cannot hold any. Every advice text, `help_text._ambiguous` included, prints path references with their leading `/`, without quotes (Q47).
+- `mat.name_spacing` is dropped: white space in a written path is kept, and its ends cannot hold any. Every advice text prints path references with their leading `/`, without quotes (Q47).
 - `objects.inv`, warnings, `:reference:` and the `mat/ref/` stable addresses use the path reference with its leading `/`, so text written on a page, the identity and the inventory are the same, and `:any:`, `:external:` and MyST `inv:` find it (Q19).
 
 ## 10. File types
@@ -176,7 +225,10 @@ Places where markup outside matlabdomain changes the text first. Each is listed 
 
 For the page "Where matlabdomain differs from MATLAB" (P6):
 
-- No search path: a MATLAB name several files share gets a chooser page or `mat.ambiguous`, not MATLAB's winner by path order (P1). An ambiguous superclass gives `mat.ambiguous_superclass`, and its members are not listed (ticket 05).
+- The five of [the search path](search-path.md), section 6.
+- A page whose current folder is a `+` or `@` folder finds what the plain folder above it has; with such a current folder MATLAB finds nothing (section 7).
+- A name in help text that matches two files of one folder only without regard to case (`zqtwin.m`, `zqTwin.m`) is not linked; `help` links one of them (section 7).
+- A namespace object off the search path is found by its name; MATLAB does not find it (Q64).
 - A keyword-named script at the top level is not callable, though `feval('while')` runs it (Q22).
 - `what` lists files whose names are not callable; the tool warns about them and leaves them out of apidoc (Q3, Q4).
 - A page whose current folder is a folder finds the files of its `private/` folder by MATLAB name; MATLAB's command line does not (Q31).
@@ -187,4 +239,4 @@ For the page "Where matlabdomain differs from MATLAB" (P6):
 
 ## 13. The glossary
 
-When these rules are recorded (Q37): **Callable**, **Left out**, **Path reference**, **Object without a file**, **Anchor** and **Stable address** are rewritten to them; **Quoted reference** goes; **Relative path**, **Lookup** and **Lookup order** are added. Also (Q61): **Member** includes members no file declares (Q54); **Method file** includes P-file and MEX methods; **Inherited member** includes members inherited from MATLAB classes; **Current folder** covers help text, directive content and private files, with new entries **Current namespace** and **Current class**; **Precedence** notes the one case the tool models (Q51); **Folder listing** is added. The rules say "a leading `/`, `./` or `../`", never "marker", which the glossary keeps for the line that says the package wrote a file.
+When these rules are recorded (Q37): **Callable**, **Left out**, **Path reference**, **Object without a file**, **Anchor** and **Stable address** are rewritten to them; **Quoted reference** goes; **Relative path**, **Lookup** and **Lookup order** are added. Also (Q61): **Member** includes members no file declares (Q54); **Method file** includes P-file and MEX methods; **Inherited member** includes members inherited from MATLAB classes; **Current folder** covers help text, directive content and private files, with new entries **Current namespace** and **Current class**; **Folder listing** is added. [Ticket 15](issues/15-model-the-matlab-path.md) added **Search path** and **Off-path file** and rewrote **Precedence**; ticket 16 changed **Current folder**, **Lookup order**, **Folder object** and **Stable address**. The rules say "a leading `/`, `./` or `../`", never "marker", which the glossary keeps for the line that says the package wrote a file.
