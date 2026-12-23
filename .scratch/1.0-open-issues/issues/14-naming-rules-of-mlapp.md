@@ -1,7 +1,7 @@
 # 14: Naming rules of `.mlapp`
 
 Type: task
-Status: open
+Status: resolved
 
 ## Question
 
@@ -20,3 +20,15 @@ The facts: where `.mlapp` follows the `.m` rules and where it does not. A differ
 
 - [the lookup rules](../lookup-rules.md), sections 5 and 10
 - [MATLAB checks 3](../sources/matlab-checks-3.md), for the form of a recorded run
+
+## Answer
+
+Done on 2026-12-23, in R2026b and R2024b: [MATLAB checks 9](../sources/matlab-checks-9.md), with the script [mlapp_naming_rules.m](../sources/mlapp_naming_rules.m), which takes about a minute on a new release.
+
+**`.mlapp` follows the rules of `.m` for a class file, everywhere.** Each of 35 names and places was built as an app and as a `.m` class, and MATLAB called both or neither. No rule of its own is needed in the `.mlapp` file type: characters, `namelengthmax`, keywords, folders and class folders are as [the lookup rules](../lookup-rules.md), section 5, say. An app is always a class, so the two exceptions for keyword names (a script in a namespace, a function named `end`) never apply to it.
+
+**The order of files of one name**, which [the search path](../search-path.md) had from placeholders only, holds with real apps: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m`.
+
+**Two gaps in the rules, for the maintainer** ([ticket 17](17-classes-matlab-refuses.md)): MATLAB calls no class in a `private/` folder, app or `.m`; and an app whose class has another name than the file is refused, still shadows, and gets no warning.
+
+Changed: the lookup rules, sections 5, 7 and 10; the search path, sections 2 and 8.

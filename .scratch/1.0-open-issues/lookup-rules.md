@@ -60,7 +60,7 @@ There they are in the index and found by path reference only, never by MATLAB na
 
 ## 5. Callable
 
-A file in the index is **callable** when MATLAB, at `matlab_version`, can call it by its MATLAB name. Each file type has its own rules (Q11); these are the rules of `.m` and, until its own run says otherwise, `.mlapp`.
+A file in the index is **callable** when MATLAB, at `matlab_version`, can call it by its MATLAB name. Each file type has its own rules (Q11); these are the rules of `.m` and of `.mlapp`: an app is named as a class file is, in every case that was run ([ticket 14](issues/14-naming-rules-of-mlapp.md); [MATLAB checks 9](sources/matlab-checks-9.md)). So no app with a keyword name is callable, in a namespace either.
 
 ### 5.1 The file's own name
 
@@ -159,7 +159,7 @@ An entry is one of `matlab_src_search_path_changes`. A folder in its `top` or `b
 
 **Precedence.**
 
-- Between folders, the first one wins. Within one folder, MATLAB's fixed order: `.mlapp` before `.m`, and `.m` before `@f/f.m`.
+- Between folders, the first one wins. Within one folder, MATLAB's fixed order: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m` (run with real apps, matlab-checks-9).
 - The file is chosen first, then its member: when `/v1/Near.m` shadows `/v2/Near.m`, `Near.extra` is not found if only the second has `extra` (matlab-checks-6, check 3).
 - `pkg.f` is the function `+pkg/f.m`, not the static method `f` of a class `pkg`, whatever step has each of them. The method is reached by its path reference or as `f` inside the class's description (Q51; matlab-checks-2, check 2; matlab-checks-6, check 5).
 - **The type a role or directive names does not choose** (Q62). When `/v1/thing.m` is a class and `/v2/thing.m` a function, `` :mat:func:`thing` `` links the class, with the class's link text, and `.. mat:autofunction:: thing` warns that it is a class. The function is written `/v2/thing.m`. Between members of one class the type still chooses: `:mat:attr:` finds the property and `:mat:meth:` the method (triage C2).
@@ -206,7 +206,7 @@ A plain folder has no MATLAB name, so a bare name never finds one. `tools` is no
 
 ## 10. File types
 
-Each file type decides through the file-type contract whether its files are callable and why not; the core asks and warns, and never names a file type (Q3, Q11). `.m` is settled by recorded runs. `.mlapp` gets a recorded run from `reference/GUI.mlapp`, kept as a script that can be run again on a new MATLAB release to see what changed (Q11; [ticket 14](issues/14-naming-rules-of-mlapp.md)). `.slx` and `.mdl` bring their own rules with Simulink, after 1.0. `.mlx` and `.ssc` are no file types yet.
+Each file type decides through the file-type contract whether its files are callable and why not; the core asks and warns, and never names a file type (Q3, Q11). `.m` is settled by recorded runs. So is `.mlapp`, which follows the rules of a `.m` class file (Q11; [ticket 14](issues/14-naming-rules-of-mlapp.md)); [the script of its run](sources/mlapp_naming_rules.m) can be run again on a new MATLAB release to see what changed. `.slx` and `.mdl` bring their own rules with Simulink, after 1.0. `.mlx` and `.ssc` are no file types yet.
 
 ## 11. Known issues
 
