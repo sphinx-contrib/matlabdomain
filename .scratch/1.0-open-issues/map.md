@@ -16,6 +16,7 @@ Every row of [triage.md](triage.md) has a decision; the ADR "Follow MATLAB" is i
 - **Following MATLAB** (triage P1): where MATLAB defines a behaviour, matlabdomain does what MATLAB does. A claim about MATLAB is settled by running MATLAB on a small example (the `matlab` MCP server, R2026b), never from memory. The runs of 2026-12-21 are in each ticket's sources.
 - **A MATLAB name first** (P8): a page uses a MATLAB name, and a path reference (`/tools/f.m`) only where a name is shared or there is none.
 - **The lookup rules:** [lookup-rules.md](lookup-rules.md) says how a page names a file and how the tool finds it. Every later ticket uses its words and rules.
+- **The MATLAB path:** [ticket 15](issues/15-model-the-matlab-path.md) asks whether the user gives the project path so that the tool picks the file MATLAB picks. It questions P1's exception. Until it is resolved, a ticket decides its rows without a path, as before, and says where a path would change the answer. It blocks tickets 11 and 12.
 - **Out of the map, decided:** #405 (PR 22) goes back to draft and leaves the review loop; ticket 25 of `big-update-try-2` is blocked by the new stack. The maintainer does this on GitHub.
 - **Later:** decision tickets live in `issues/` here. The implementation tickets of the stack go to a folder of their own, named in `spec.md`, so the two kinds don't mix.
 
