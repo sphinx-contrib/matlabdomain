@@ -39,7 +39,7 @@ The `.m` file type gives each file its **classification** from its first line of
 | first line of code starts with `function`                                                   | function                                                                                            |
 | first line of code starts with `classdef`                                                   | class                                                                                               |
 | any other first line of code                                                                | script                                                                                              |
-| local functions first, then code at the top level after them (Q53)                          | script, as MATLAB runs it (run in R2024b, R2025b, R2026b)                                           |
+| local functions first, then code at the top level after them (Q53)                          | script, as MATLAB runs it (run in R2024a to R2026b)                                                 |
 | a **help-only file** (help text, no code) with a MEX file of the same name beside it        | function: the MEX file's documentation                                                              |
 | a help-only file with a P-file (`.p`) of the same name beside it (Q36)                      | function: the P-file's documentation                                                                |
 | a help-only file without either                                                             | script, valid                                                                                       |

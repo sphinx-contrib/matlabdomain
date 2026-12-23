@@ -8,7 +8,7 @@ matlabdomain reads every `arguments` block (sizes, classes, validators, defaults
 
 The maintainer's intent: an `scmd` command that keeps `arguments` blocks and the sections of the help text in step: the inputs, the name-value arguments and the outputs. It needs grilling when the work starts.
 
-Also in scope: from R2026b, MATLAB's `help` of a function with an `arguments` block and no help text shows syntax lines made from the block (`r = argsonly`, `r = argsonly(x)`, `r = argsonly(___, Name, Value)`); R2024b and R2025b show the `function` line ([MATLAB checks 4](../../1.0-open-issues/sources/matlab-checks-4.md), check 3). matlabdomain shows the `function` line with its outputs. Until this ticket is done, the page "Where matlabdomain differs from MATLAB" lists that as a deviation.
+Also in scope: from R2026b, MATLAB's `help` of a function with an `arguments` block and no help text shows syntax lines made from the block (`r = argsonly`, `r = argsonly(x)`, `r = argsonly(___, Name, Value)`); R2024a to R2026a show the `function` line ([MATLAB checks 4](../../1.0-open-issues/sources/matlab-checks-4.md), check 3, and [10](../../1.0-open-issues/sources/matlab-checks-10.md), section 5). matlabdomain shows the `function` line with its outputs. Until this ticket is done, the page "Where matlabdomain differs from MATLAB" lists that as a deviation.
 
 ## A command, not a builder
 

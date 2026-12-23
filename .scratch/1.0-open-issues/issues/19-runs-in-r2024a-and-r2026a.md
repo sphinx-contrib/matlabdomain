@@ -1,7 +1,7 @@
 # 19: Run the release-dependent claims in R2024a and R2026a
 
 Type: task
-Status: open
+Status: resolved
 
 ## Question
 
@@ -39,3 +39,17 @@ It blocks [ticket 12](12-draw-the-stack.md), so that a difference is known befor
 
 - [ADR 0006](../../../.agents/adr/0006-follow-matlab.md), "How a claim about MATLAB is settled"
 - `sphinxcontrib/matlab/naming.md`, the table of what depends on the release
+
+## Answer
+
+Done on 2026-12-23: [MATLAB checks 10](../sources/matlab-checks-10.md), with a script for a later release, [release_claims.m](../sources/release_claims.m). R2024b, R2025b and R2026b were run again beside the two.
+
+**All seven claims hold.** No rule, deviation or value of `matlab_version` in [the lookup rules](../lookup-rules.md) or [the search path](../search-path.md) changes.
+
+- Claim 1: R2026a is the release in which the path order decides, as MathWorks' page says.
+- Claim 2: before R2026a the file in `@C/sub/` is found when `sub/` itself is on the path or is the current folder, by a function and by a script. The class's own methods don't find it otherwise.
+- Claim 6: R2026a shows the `function` line. The syntax lines from an `arguments` block, and so the deviation, are R2026b's only.
+
+**One difference, outside the claims:** before R2026a a function in `@C/sub/` calls a function in `@C/sub/private/`, and `naming.md` gives that file no name at any version. It is [ticket 20](20-private-folder-below-a-class-subfolder.md).
+
+The texts that said "not run" name the run now: the search path (sections 6 and 8), the lookup rules (section 3), checks 3 and 4, the review of the search path (F3), and [arguments-blocks 01](../../arguments-blocks/issues/01-document-arguments-blocks.md).

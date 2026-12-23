@@ -144,4 +144,4 @@ nargin('lfirst') -> [MATLAB:nargin:isScript] lfirst is a script.
 r = lfirst()    -> [MATLAB:scriptNotAFunction] Execution of script lfirst as a function is not supported
 ```
 
-Result: in R2024b, R2025b and R2026b (third review, E1), a file whose local functions come first and whose top level has code after them is a script. R2024a, the oldest supported release, is not installed; its release notes are the source for it. (Two earlier attempts with R2024b, before the repair, did not finish starting.)
+Result: in R2024b, R2025b and R2026b (third review, E1), a file whose local functions come first and whose top level has code after them is a script. The same in R2024a and R2026a, run on 2026-12-23 ([checks 10](matlab-checks-10.md), section 3). (Two earlier attempts with R2024b, before the repair, did not finish starting.)

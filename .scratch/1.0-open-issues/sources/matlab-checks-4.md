@@ -90,7 +90,7 @@ help argsonly  -> argsonly is a function.
 Results:
 
 - `help` shows a signature only when the function has no help text. It shows the outputs, as written in the `function` line: `[total, count] = f(x, y)`, `[r] = f(x)`, `varargout = f(varargin)`.
-- From R2026b (not in R2024b or R2025b; R2026a is not installed), a function with an `arguments` block and no help gets syntax lines made from the block: one per optional input, and `(___, Name, Value)` for name-value arguments. The defaults, validators and comments of the block are not shown in any of the three releases.
+- From R2026b (not in R2024b or R2025b, nor in R2024a or R2026a: [checks 10](matlab-checks-10.md), section 5), a function with an `arguments` block and no help gets syntax lines made from the block: one per optional input, and `(___, Name, Value)` for name-value arguments. The defaults, validators and comments of the block are not shown in any of the three releases.
 - `help` never shows a signature beside help text, so MATLAB defines no form for a documented function's signature line; it uses `[out] = f(in)` where it shows one.
 
 ## 4. The default encoding (B2, CHF-06)
