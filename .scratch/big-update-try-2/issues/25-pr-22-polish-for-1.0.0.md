@@ -28,6 +28,7 @@ Move first what must last:
 
 Then clean up:
 
+- [ ] Before the next box is merged, the maintainer has a copy of `loop/`, `review.md` and `review-prompt.md` in `matlabdomain-ai-files/review-loop/`, outside this repository. The loop reviews this PR from its own checkout of `1.0-rc`.
 - [ ] `.scratch/big-update-try-2/`, `.scratch/characterization/` and `.scratch/1.0-open-issues/` are removed. They stay in the git history.
 - [ ] `.github/workflows/pr-1.0.0-rc.yml` is removed, and the comments of `pr-master.yml` and `tests.yml` no longer name it. For the maintainer, after the merge: delete the `review:` labels.
 - [ ] `git grep -n "big-update"` finds nothing. This covers the specs, their Scenarios tables, the architecture page, the ADRs, comments, `CLAUDE.md` and `.pre-commit-config.yaml`.
@@ -40,9 +41,11 @@ Then make it ready:
 
 - [ ] `README.rst`, the first page of the user guide and the architecture page are rewritten and measured with [doc-rewrite-eval](../../../.agents/skills/doc-rewrite-eval/SKILL.md), each for its own reader.
 - [ ] `CHANGES.rst` is read once from top to bottom as a user of 0.x: every breaking change is there once, with what to do.
+- [ ] `CHANGES.rst` says that "See also" is found only at the start of a line, and that a help text included in itself is refused (`mat.directive`). It names both removed parser modules: `sphinxcontrib.mat_parser` (0.22.1) and `sphinxcontrib.mat_tree_sitter_parser` (`master`).
+- [ ] The `intent=` text and the docstring of each characterization scenario say what its snapshot shows. CH-HELP-10 still describes the behaviour before its fix; the others are read too.
 - [ ] The version, `CITATION.bib`, the classifiers and the links of `pyproject.toml` fit 1.0.0.
 - [ ] The wheel and the sdist are built and installed in an empty environment on Linux and Windows, and the quickstart runs from them.
-- [ ] The gauntlet passes on its real projects.
+- [ ] The gauntlet (`test_slow/gauntlet/`, which the first PR of the stack brings) reports 0 problems on its 15 projects, and every difference from its baseline is explained in the PR.
 - [ ] No file of the package changes but in comments and docstrings; the PR shows how this was checked.
 - [ ] The import contract, the architecture test, the fast suite with its 100% gate, Ruff, pyright and pre-commit pass, and the docs build strictly.
 - [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) said before this PR removed it.
