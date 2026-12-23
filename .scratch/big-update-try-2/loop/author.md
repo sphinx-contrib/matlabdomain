@@ -6,9 +6,12 @@ Below, `loop` stands for `uv run --no-project python -I loop.py`, run in this fo
 
 ## One run
 
-1. Take a step: `loop author --claim`. It prints one step as JSON. The claim keeps other sessions off it for some hours, so take a step only when you will do it. A claim on `merge-base` or `retarget` names the head: once you push, a base that has moved again is a new step. A claim on `answer` or `request` names the round and its pass, so the contract pass of round 1 is a new step after the user pass.
-2. `{"do": "nothing"}`: say so in one line and end.
-3. Otherwise do the step, as its section below says. End with one line that says what you did and what the PR waits for now.
+1. Tidy: `loop tidy`. It removes the worktree and the local branch of each PR that has merged, and prints a `kept:` line for what it leaves and why. Remove nothing by hand, and force nothing: what a `kept:` line names waits for the maintainer. If the command fails, go on with the next step and say so in your last line.
+2. Take a step: `loop author --claim`. It prints one step as JSON. The claim keeps other sessions off it for some hours, so take a step only when you will do it. A claim on `merge-base` or `retarget` names the head: once you push, a base that has moved again is a new step. A claim on `answer` or `request` names the round and its pass, so the contract pass of round 1 is a new step after the user pass.
+3. `{"do": "nothing"}`: say so in one line and end.
+4. Otherwise do the step, as its section below says. End with one line that says what you did and what the PR waits for now.
+
+Whatever the step, add the `kept:` lines of `loop tidy` to your last line, as they were printed.
 
 Rules for every step:
 

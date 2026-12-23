@@ -592,6 +592,33 @@ def behind_base(pull: Pull) -> tuple[int, bool]:
     return json.loads(out)["ahead_by"], merged
 
 
+def remote_name(repo: Path) -> str:
+    """Return the name that a clone gives the remote of REPO."""
+    remotes = run("git", "remote", "-v", cwd=repo).splitlines()
+    remote = next((line.split()[0] for line in remotes if REPO in line), None)
+    if remote is None:
+        raise LoopError(f"{repo} has no remote for {REPO}")
+    return remote
+
+
+def merged_heads() -> dict[str, tuple[int, str]]:
+    """Map the branch of each PR that merged into the series to its number
+    and its last commit: the 200 that merged last. A PR from a fork is left
+    out: its branch was never one of this repository's.
+    """
+    out = run(
+        "gh", "pr", "list", "-R", REPO, "--state", "merged", "--limit", "200",
+        "--json", "number,headRefName,headRefOid,baseRefName,isCrossRepository",
+    )  # fmt: skip
+    return {
+        item["headRefName"]: (item["number"], item["headRefOid"])
+        for item in json.loads(out)
+        if not item["isCrossRepository"]
+        and item["headRefName"] != SERIES_BASE
+        and (item["baseRefName"] == SERIES_BASE or HEAD_RE.match(item["baseRefName"]))
+    }
+
+
 def shown_lines(number: int) -> dict[str, list[int]]:
     """Return, for each file of the PR's diff, the lines shown on the new side."""
     out = run(
@@ -857,11 +884,7 @@ def checkout(config: Config, pull: Pull, src: Path) -> None:
     repo = config.repo_dir
     if repo is None:
         raise LoopError("no `repo_dir` in the settings")
-    remotes = run("git", "remote", "-v", cwd=repo).splitlines()
-    remote = next((line.split()[0] for line in remotes if REPO in line), None)
-    if remote is None:
-        raise LoopError(f"{repo} has no remote for {REPO}")
-    run("git", "fetch", remote, pull.head, pull.base, cwd=repo)
+    run("git", "fetch", remote_name(repo), pull.head, pull.base, cwd=repo)
     run("git", "worktree", "add", "--detach", str(src), pull.sha, cwd=repo)
 
 
@@ -1080,6 +1103,193 @@ def cmd_labels(_config: Config, _args: argparse.Namespace) -> None:
         print(f"label {name}")
 
 
+# --------------------------------------------------------------------------
+# After a merge: what a PR leaves on this system
+# --------------------------------------------------------------------------
+
+
+@dataclasses.dataclass
+class Worktree:
+    """One worktree of the repository, as `git worktree list` gives it."""
+
+    path: Path
+    branch: str = ""  # "" for a detached head
+    locked: bool = False
+
+
+def parse_worktrees(text: str) -> list[Worktree]:
+    """Read `git worktree list --porcelain`. The main worktree comes first."""
+    found: list[Worktree] = []
+    for line in text.splitlines():
+        word, _, rest = line.partition(" ")
+        if word == "worktree":
+            found.append(Worktree(Path(rest)))
+        elif word == "branch":
+            found[-1].branch = rest.removeprefix("refs/heads/")
+        elif word == "locked":
+            found[-1].locked = True
+    return found
+
+
+@dataclasses.dataclass
+class Left:
+    """What `loop tidy` knows of the local branch of a merged PR."""
+
+    branch: str
+    number: int
+    tree: Worktree | None = None
+    on_remote: bool = False  # the branch is still on GitHub
+    at_head: bool = True  # every commit of it was in the PR that merged
+    in_base: bool = True  # every commit of it is in the base of the series
+    protected: bool = False  # its worktree is the main checkout or the loop's
+    missing: bool = False  # the folder of its worktree is not there
+    nested: bool = False  # another worktree is inside its worktree
+    unread: bool = False  # git could not say what changed in its worktree
+    changed: list[str] = dataclasses.field(default_factory=list)
+
+    @property
+    def name(self) -> str:
+        """The branch and its PR, as the lines of `loop tidy` name them."""
+        return f"{self.branch} (#{self.number})"
+
+    def keep(self) -> str:
+        """Return why the branch stays, or "" when removing it and its
+        worktree loses nothing. The first reason that holds is the one given.
+        """
+        reasons = [
+            (self.on_remote, "the branch is still on GitHub"),
+            (not self.at_head, "it has commits that the merged PR did not have"),
+            (not self.in_base, f"its commits are not in {SERIES_BASE} yet"),
+        ]
+        if self.tree:
+            files = ", ".join(self.changed[:3]) + (", ..." if self.changed[3:] else "")
+            count = f"its worktree has {len(self.changed)} changed or untracked file(s)"
+            reasons += [
+                (
+                    self.protected,
+                    "it is checked out in the main checkout or the loop's",
+                ),
+                (self.missing, "the folder of its worktree is missing"),
+                (self.nested, "another worktree is inside its worktree"),
+                (self.tree.locked, "its worktree is locked"),
+                (self.unread, "git cannot read the state of its worktree"),
+                (bool(self.changed), f"{count}: {files}"),
+            ]
+        return next((why for holds, why in reasons if holds), "")
+
+
+def own_checkout() -> Path:
+    """Return the top folder of the checkout that holds this script."""
+    top = run("git", "rev-parse", "--show-toplevel", cwd=Path(__file__).parent)
+    return Path(top.strip())
+
+
+def contains(repo: Path, commit: str, branch: str) -> bool:
+    """Whether every commit of a local branch is in `commit`. A commit that
+    this clone does not have contains nothing.
+    """
+    ref = f"refs/heads/{branch}"
+    try:
+        run("git", "merge-base", "--is-ancestor", ref, commit, cwd=repo)
+    except LoopError:
+        return False
+    return True
+
+
+def changed_files(path: Path) -> list[str]:
+    """Return the changed and the untracked files of a worktree, whatever
+    the git settings hide. Reading them takes no lock in the worktree.
+    """
+    status = run(
+        "git", "--no-optional-locks", "status", "--porcelain",
+        "--untracked-files=normal", cwd=path,
+    )  # fmt: skip
+    return [line[3:] for line in status.splitlines()]
+
+
+def leftovers(
+    repo: Path, remote: str, merged: dict[str, tuple[int, str]]
+) -> list[Left]:
+    """Read the repository and GitHub, and return what is known of each local
+    branch of a merged PR.
+    """
+    trees = parse_worktrees(run("git", "worktree", "list", "--porcelain", cwd=repo))
+    kept = {trees[0].path.resolve(), repo.resolve()}
+    by_branch = {tree.branch: tree for tree in trees if tree.branch}
+    heads = run("git", "ls-remote", "--heads", remote, cwd=repo).splitlines()
+    on_remote = {line.partition("refs/heads/")[2] for line in heads}
+    local = run(
+        "git", "for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads", cwd=repo
+    )
+    base = f"refs/remotes/{remote}/{SERIES_BASE}"
+    found = []
+    for branch in sorted(set(local.split()) & set(merged)):
+        number, head = merged[branch]
+        left = Left(
+            branch,
+            number,
+            by_branch.get(branch),
+            on_remote=branch in on_remote,
+            at_head=contains(repo, head, branch),
+            in_base=contains(repo, base, branch),
+        )
+        if left.tree:
+            path = left.tree.path.resolve()
+            left.protected = path in kept
+            left.missing = not path.is_dir()
+            left.nested = any(path in tree.path.resolve().parents for tree in trees)
+            try:
+                left.changed = [] if left.missing else changed_files(path)
+            except LoopError:
+                left.unread = True
+        found.append(left)
+    return found
+
+
+def remove_left(repo: Path, remote: str, left: Left) -> str:
+    """Remove the worktree and the branch, and return the line that says what
+    happened. Git refuses a worktree that is not clean, and nothing forces
+    it. Once the worktree is gone, the branch goes only if every commit of
+    it is still in the base: a commit made in the meantime keeps it.
+    """
+    gone = ""
+    try:
+        if left.tree:
+            shown = ("git", "-c", "status.showUntrackedFiles=normal")
+            run(*shown, "worktree", "remove", str(left.tree.path), cwd=repo)
+            gone = f"its worktree {left.tree.path}"
+        if not contains(repo, f"refs/remotes/{remote}/{SERIES_BASE}", left.branch):
+            raise LoopError("a commit was added to it during this run")
+        run("git", "branch", "-D", left.branch, cwd=repo)
+    except LoopError as err:
+        return f"kept: {left.name}: {err}" + (f" ({gone} was removed)" if gone else "")
+    return f"removed: the branch {left.name}" + (f", and {gone}" if gone else "")
+
+
+def cmd_tidy(config: Config, args: argparse.Namespace) -> None:
+    """Remove the worktree and the local branch that each merged PR left on
+    this system, and say what stays and why. Nothing on GitHub is touched.
+    With --dry-run it fetches and removes nothing.
+    """
+    repo = own_checkout()
+    remote = remote_name(repo)
+    run("git", "fetch", *([] if args.dry_run else ["--prune"]), remote, cwd=repo)
+    if not args.dry_run:
+        write_state(config, read_state(config))
+    found = leftovers(repo, remote, merged_heads())
+    for left in found:
+        why = left.keep()
+        if why:
+            print(f"kept: {left.name}: {why}")
+        elif args.dry_run:
+            where = f", and its worktree {left.tree.path}" if left.tree else ""
+            print(f"would remove: the branch {left.name}{where}")
+        else:
+            print(remove_left(repo, remote, left))
+    if not found:
+        print("nothing to tidy")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run one command of the loop."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
@@ -1098,6 +1308,7 @@ def main(argv: list[str] | None = None) -> int:
     add("reviewer", cmd_reviewer)
     add("check-agent", cmd_check_agent)
     add("author", cmd_author, **{"--claim": {"action": "store_true"}})
+    add("tidy", cmd_tidy, **{"--dry-run": {"action": "store_true"}})
     add("request", cmd_request, pr=pr)
     add(
         "post",

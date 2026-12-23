@@ -7,6 +7,8 @@ Usage: uv run --no-project --with pytest pytest test_loop.py
 
 import datetime as dt
 import json
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -639,3 +641,344 @@ def test_request_refuses_until_the_author_is_done(monkeypatch, tmp_path):
     github.pull = pull(labels=[loop.FINDINGS], threads=[answered("T1")])
     assert loop.main(["--config", str(tmp_path / "none.json"), "request", "381"]) == 0
     assert github.posted == [f"label {loop.REQUESTED}"]
+
+
+# ---- after a merge: what a PR leaves on this system ----
+
+
+def test_parse_worktrees_reads_branches_detached_heads_and_locks():
+    text = (
+        "worktree /src/matlabdomain\nHEAD aaa\nbranch refs/heads/1.0-rc\n\n"
+        "worktree /src/wt/loop\nHEAD bbb\ndetached\n\n"
+        "worktree /src/wt/x\nHEAD ccc\nbranch refs/heads/fix/a-b\nlocked by hand\n\n"
+        "worktree /src/wt/gone\nHEAD ddd\nbranch refs/heads/old\nprunable gone\n"
+    )
+    assert loop.parse_worktrees(text) == [
+        loop.Worktree(Path("/src/matlabdomain"), "1.0-rc"),
+        loop.Worktree(Path("/src/wt/loop")),
+        loop.Worktree(Path("/src/wt/x"), "fix/a-b", locked=True),
+        loop.Worktree(Path("/src/wt/gone"), "old"),
+    ]
+
+
+TREE = loop.Worktree(Path("/src/wt/x"), "1.0-pr-01-foundation")
+LOCKED = loop.Worktree(TREE.path, TREE.branch, locked=True)
+NOT_HEAD = "commits that the merged PR did not have"
+NOT_BASE = "its commits are not in 1.0-rc yet"
+
+
+@pytest.mark.parametrize(
+    ("facts", "why"),
+    [
+        ({}, ""),
+        ({"tree": TREE}, ""),
+        ({"tree": TREE, "on_remote": True}, "still on GitHub"),
+        ({"on_remote": True}, "still on GitHub"),
+        ({"tree": TREE, "at_head": False}, NOT_HEAD),
+        ({"at_head": False}, NOT_HEAD),
+        ({"tree": TREE, "in_base": False}, NOT_BASE),
+        ({"in_base": False}, NOT_BASE),
+        ({"tree": TREE, "protected": True}, "the main checkout or the loop's"),
+        ({"tree": TREE, "missing": True}, "the folder of its worktree is missing"),
+        ({"tree": TREE, "nested": True}, "another worktree is inside its worktree"),
+        ({"tree": LOCKED}, "its worktree is locked"),
+        ({"tree": TREE, "unread": True}, "git cannot read the state"),
+        (
+            {"tree": TREE, "changed": ["a", "b c"]},
+            "has 2 changed or untracked file(s): a, b c",
+        ),
+        (
+            {"tree": TREE, "changed": list("abcd")},
+            "has 4 changed or untracked file(s): a, b, c, ...",
+        ),
+        # The first reason that holds is the one given.
+        ({"tree": TREE, "on_remote": True, "at_head": False}, "still on GitHub"),
+        ({"tree": TREE, "at_head": False, "in_base": False}, NOT_HEAD),
+        ({"tree": TREE, "in_base": False, "changed": ["a"]}, NOT_BASE),
+        ({"tree": LOCKED, "changed": ["a"]}, "its worktree is locked"),
+    ],
+)
+def test_a_branch_of_a_merged_pr_goes_only_when_nothing_is_lost(facts, why):
+    left = loop.Left(TREE.branch, 381, **facts)
+    assert left.name == "1.0-pr-01-foundation (#381)"
+    assert why in left.keep()
+    assert bool(left.keep()) == bool(why)
+
+
+def test_merged_heads_are_the_branches_of_this_repository_merged_into_the_series(
+    monkeypatch,
+):
+    def item(number: int, head: str, base: str = "1.0-rc", fork: bool = False) -> dict:
+        return {
+            "number": number,
+            "headRefName": head,
+            "headRefOid": f"{number:040d}",
+            "baseRefName": base,
+            "isCrossRepository": fork,
+        }
+
+    listed = [
+        item(381, "1.0-pr-01-foundation"),
+        item(384, "1.0-pr-02-objects", base="1.0-pr-01-foundation"),
+        item(406, "1.0-loop-claim-pass"),
+        item(300, "fix-a-typo", base="master"),
+        item(410, "master", fork=True),
+        item(411, "1.0-rc", base="1.0-pr-22-polish-for-1.0.0"),
+    ]
+    monkeypatch.setattr(loop, "run", lambda *_argv, **_options: json.dumps(listed))
+    assert loop.merged_heads() == {
+        "1.0-pr-01-foundation": (381, f"{381:040d}"),
+        "1.0-pr-02-objects": (384, f"{384:040d}"),
+        "1.0-loop-claim-pass": (406, f"{406:040d}"),
+    }
+
+
+def test_own_checkout_is_the_checkout_that_holds_the_script():
+    script = loop.own_checkout() / ".scratch" / "big-update-try-2" / "loop" / "loop.py"
+    assert script.samefile(loop.__file__)
+
+
+def git(cwd: Path, *argv: str) -> str:
+    done = subprocess.run(
+        ["git", *argv], cwd=cwd, capture_output=True, text=True, check=False
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout.strip()
+
+
+def commit(cwd: Path, name: str) -> None:
+    (cwd / name).write_text(name)
+    git(cwd, "add", name)
+    git(cwd, "commit", "-q", "-m", name)
+
+
+# Each branch of the repository that the fixture makes, and how the line
+# starts that tidy prints for it. A PR of each merged, but for the last two.
+CHANGED = "its worktree has 1 changed or untracked file(s)"
+LEFT = {
+    "merged-clean": "removed: the branch merged-clean (#1), and its worktree",
+    "merged-no-worktree": "removed: the branch merged-no-worktree (#2)",
+    # The git settings of the repository hide untracked files.
+    "merged-untracked": f"kept: merged-untracked (#3): {CHANGED}: notes.txt",
+    "merged-edited": f"kept: merged-edited (#4): {CHANGED}: start",
+    # A commit was made on it after the merge.
+    "merged-then-more": f"kept: merged-then-more (#5): it has {NOT_HEAD}",
+    "merged-on-github": "kept: merged-on-github (#6): the branch is still on GitHub",
+    "merged-locked": "kept: merged-locked (#7): its worktree is locked",
+    # Checked out in the main checkout, and in the loop's.
+    "main": "kept: main (#8): it is checked out in the main checkout or the loop's",
+    "merged-own": "kept: merged-own (#9): it is checked out in the main checkout or",
+    # The name is in use again: a new branch, cut from the base, with no commit.
+    "merged-reused": f"kept: merged-reused (#10): it has {NOT_HEAD}",
+    # In the local 1.0-rc and in a local branch named as the remote's 1.0-rc,
+    # and not in the remote's 1.0-rc.
+    "merged-below": f"kept: merged-below (#11): {NOT_BASE}",
+    # The folder of its worktree was moved away.
+    "merged-missing": "kept: merged-missing (#12): the folder of its worktree is",
+    # Another worktree is in an ignored folder of its worktree.
+    "merged-nest": "kept: merged-nest (#13): another worktree is inside its worktree",
+    # Its worktree has a .git file that git cannot read.
+    "merged-broken": "kept: merged-broken (#14): git cannot read the state of its",
+    # No PR of these merged: tidy says nothing of them.
+    "new-work": "",
+    "new-and-empty": "",
+}
+
+
+@pytest.fixture
+def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Make a clone with a branch for each row of LEFT, its remote, and a
+    checkout for the loop. Return the main checkout.
+    """
+    # Nothing of the system that runs the tests: not its git settings, not the
+    # repository of a git hook that runs them, and not the state of its own
+    # loop, which is under the home folder.
+    for name in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(tmp_path / "home"))
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for name in ("GIT_AUTHOR", "GIT_COMMITTER"):
+        monkeypatch.setenv(f"{name}_NAME", "A Test")
+        monkeypatch.setenv(f"{name}_EMAIL", "test@example.test")
+    monkeypatch.setattr(loop, "TOOL_ENV", None)
+    remote = tmp_path / "sphinx-contrib" / "matlabdomain"
+    remote.mkdir(parents=True)
+    git(remote, "init", "-q", "--bare", "-b", "1.0-rc")
+    main, trees = tmp_path / "main", tmp_path / "wt"
+    main.mkdir()
+    git(main, "init", "-q", "-b", "1.0-rc")
+    (main / ".gitignore").write_text(".venv/\n")
+    git(main, "add", ".gitignore")
+    commit(main, "start")
+    start = git(main, "rev-parse", "HEAD")
+    # A remote that `loop.REPO` names, and a second one that tidy leaves alone.
+    git(main, "remote", "add", "upstream", remote.as_posix())
+    git(main, "remote", "add", "other", (tmp_path / "elsewhere").as_posix())
+    merged = [name for name, line in LEFT.items() if line]
+    for name in [*merged, "new-work"]:
+        git(main, "checkout", "-q", "-b", name, "1.0-rc")
+        commit(main, name)
+        git(main, "push", "-q", "upstream", name)
+    heads = {name: git(main, "rev-parse", name) for name in merged}
+    git(main, "checkout", "-q", "1.0-rc")
+    for name in merged:
+        if name != "merged-below":
+            git(main, "merge", "-q", "--no-ff", "-m", f"Merge {name}", name)
+        if name != "merged-on-github":
+            git(main, "push", "-q", "upstream", "--delete", name)
+    git(main, "push", "-q", "upstream", "1.0-rc")
+    git(main, "branch", "-f", "merged-reused", "1.0-rc")
+    git(main, "branch", "new-and-empty", "1.0-rc")
+    git(main, "merge", "-q", "--no-ff", "-m", "Merge merged-below", "merged-below")
+    git(main, "branch", "upstream/1.0-rc", "1.0-rc")
+    for name in LEFT:
+        if name not in ("merged-no-worktree", "main", "merged-own"):
+            git(main, "worktree", "add", "-q", str(trees / name), name)
+    git(main, "worktree", "add", "-q", str(trees / "loop"), "merged-own")
+    git(main, "worktree", "add", "-q", "--detach", str(trees / "detached"))
+    inner = trees / "merged-nest" / ".venv" / "inner"
+    git(main, "worktree", "add", "-q", "--detach", str(inner))
+    (inner / "work.txt").write_text("mine")
+    # An ignored file does not keep a worktree.
+    (trees / "merged-clean" / ".venv").mkdir()
+    (trees / "merged-clean" / ".venv" / "pyvenv.cfg").write_text("x")
+    (trees / "merged-untracked" / "notes.txt").write_text("mine")
+    (trees / "merged-edited" / "start").write_text("changed")
+    commit(trees / "merged-then-more", "later")
+    git(main, "worktree", "lock", str(trees / "merged-locked"))
+    (trees / "merged-missing").rename(tmp_path / "moved-away")
+    (trees / "merged-broken" / ".git").write_text("not a git file\n")
+    git(main, "config", "status.showUntrackedFiles", "no")
+    # What this clone knows of the remote is old: 1.0-rc before the merges,
+    # and a branch that is gone there.
+    git(main, "update-ref", "refs/remotes/upstream/1.0-rc", start)
+    git(main, "update-ref", "refs/remotes/upstream/stale", start)
+    git(main, "checkout", "-q", "main")
+    numbers = {
+        name: (number, heads[name]) for number, name in enumerate(merged, start=1)
+    }
+    monkeypatch.setattr(loop, "merged_heads", lambda: numbers)
+    monkeypatch.setattr(loop, "own_checkout", lambda: trees / "loop")
+    return main
+
+
+def left(main: Path) -> tuple[set[str], set[str]]:
+    """Return the local branches, and the names of the worktree folders."""
+    names = git(main, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+    folders = {path.name for path in (main.parent / "wt").iterdir()}
+    return set(names.split()), folders
+
+
+def test_tidy_removes_what_a_merged_pr_left_and_keeps_the_rest(
+    repository, tmp_path, monkeypatch, capsys
+):
+    before = left(repository)
+    settings = ["--config", str(tmp_path / "none.json")]
+    calls = []
+    real = loop.run
+    monkeypatch.setattr(loop, "run", lambda *a, **k: calls.append(a) or real(*a, **k))
+
+    assert loop.main([*settings, "tidy", "--dry-run"]) == 0
+    would = capsys.readouterr().out.splitlines()
+    assert left(repository) == before
+    assert sum(line.startswith("would remove: ") for line in would) == 2
+    assert git(repository, "rev-parse", "-q", "--verify", "refs/remotes/upstream/stale")
+
+    assert loop.main([*settings, "tidy"]) == 0
+    said = capsys.readouterr().out.splitlines()
+    assert len(said) == sum(bool(line) for line in LEFT.values())
+    for name, line in LEFT.items():
+        if line:
+            assert any(found.startswith(line) for found in said), (name, said)
+    gone = {name for name, line in LEFT.items() if line.startswith("removed")}
+    branches, folders = left(repository)
+    assert branches == before[0] - gone
+    assert folders == before[1] - {"merged-clean"}
+    # What was kept is whole: the files, the worktree whose folder was moved,
+    # and the remote.
+    trees = tmp_path / "wt"
+    assert (trees / "merged-untracked" / "notes.txt").read_text() == "mine"
+    assert (trees / "merged-edited" / "start").read_text() == "changed"
+    assert (trees / "merged-nest" / ".venv" / "inner" / "work.txt").exists()
+    listed = git(repository, "worktree", "list", "--porcelain")
+    assert "branch refs/heads/merged-missing" in listed
+    remote = tmp_path / "sphinx-contrib" / "matlabdomain"
+    on_remote = git(remote, "for-each-ref", "--format=%(refname:short)").split()
+    assert sorted(on_remote) == ["1.0-rc", "merged-on-github", "new-work"]
+    # The fetch dropped what is gone on the remote, and nothing was forced.
+    tracked = git(repository, "for-each-ref", "refs/remotes/upstream")
+    assert "upstream/stale" not in tracked
+    assert not [argv for argv in calls if {"--force", "-f", "prune"} & set(argv)]
+
+    # A second run finds the same, and removes nothing more.
+    assert loop.main([*settings, "tidy"]) == 0
+    again = capsys.readouterr().out.splitlines()
+    assert again == [line for line in said if line.startswith("kept")]
+    assert left(repository) == (branches, folders)
+
+
+@pytest.mark.parametrize(
+    ("late", "why", "tree_stays"),
+    [
+        # A file written after the check: git refuses the worktree, though the
+        # settings of the repository hide untracked files.
+        ("file", "contains modified or untracked files", True),
+        # A commit made after the check: the worktree is clean and goes, and
+        # the branch keeps the commit.
+        ("commit", "a commit was added to it during this run", False),
+    ],
+)
+def test_tidy_keeps_what_changes_between_its_check_and_the_removal(
+    repository, tmp_path, monkeypatch, capsys, late, why, tree_stays
+):
+    tree = tmp_path / "wt" / "merged-clean"
+    real = loop.run
+
+    def run(*argv: str, **options: object) -> str:
+        if "remove" in argv and str(tree) in argv:
+            if late == "file":
+                (tree / "late.txt").write_text("mine")
+            else:
+                commit(tree, "late.txt")
+        return real(*argv, **options)
+
+    monkeypatch.setattr(loop, "run", run)
+    assert loop.main(["--config", str(tmp_path / "none.json"), "tidy"]) == 0
+    said = capsys.readouterr().out.splitlines()
+    line = next(line for line in said if "merged-clean" in line)
+    assert line.startswith("kept: merged-clean (#1): ")
+    assert why in line
+    assert ("was removed" in line) != tree_stays
+    assert tree.exists() == tree_stays
+    assert "merged-clean" in left(repository)[0]
+    if tree_stays:
+        assert (tree / "late.txt").read_text() == "mine"
+    else:
+        assert git(repository, "log", "-1", "--format=%s", "merged-clean") == "late.txt"
+
+
+def test_tidy_says_so_when_nothing_is_left(repository, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(loop, "merged_heads", dict)
+    before = left(repository)
+    assert loop.main(["--config", str(tmp_path / "none.json"), "tidy"]) == 0
+    assert capsys.readouterr().out == "nothing to tidy\n"
+    assert left(repository) == before
+
+
+@pytest.mark.usefixtures("repository")
+def test_tidy_drops_the_claims_that_are_too_old_to_hold(tmp_path, monkeypatch):
+    monkeypatch.setattr(loop, "merged_heads", dict)
+    work = tmp_path / "work"
+    settings = tmp_path / "settings.json"
+    settings.write_text(json.dumps({"work_dir": str(work)}))
+    work.mkdir()
+    now = time.time()
+    claims = {"start:3": now - 3600, "merge-base:383:aaa1111": now - 30 * 3600}
+    state = json.dumps({"claims": claims, "failures": {}})
+    (work / "state.json").write_text(state)
+    assert loop.main(["--config", str(settings), "tidy", "--dry-run"]) == 0
+    assert (work / "state.json").read_text() == state
+    assert loop.main(["--config", str(settings), "tidy"]) == 0
+    assert list(json.loads((work / "state.json").read_text())["claims"]) == ["start:3"]
