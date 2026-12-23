@@ -1,0 +1,56 @@
+# 08: PR 30: Members and signatures
+
+**What to build:** A signature shows what a function returns, as MATLAB's `help` does: `[total, count] = f(x, y)`. Default values are shown as they are written, commas and brackets included. A property and a method file of one name are both documented. An autodoc event handler that looks for `method` sees static methods again.
+
+Blocked by: 01 (PR 23): the baseline, since every signature with outputs changes; 05 (PR 27) and 07 (PR 29): the two addresses and the lookup of a property and a method of one name.
+
+In the stack it follows PR 29, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Branch:** `1.0-pr-30-members-and-signatures`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
+
+**Entries of the inventory:** E42 (C2), E52 (A1), E53 (D3), E55 (K6).
+
+**Modules and their specs:** [`domain`](../../../sphinxcontrib/matlab/domain.md), [`documenters`](../../../sphinxcontrib/matlab/documenters.md), [`class_documenters`](../../../sphinxcontrib/matlab/class_documenters.md), [`model`](../../../sphinxcontrib/matlab/model.md), [`objects`](../../../sphinxcontrib/matlab/objects.md), [`page_records`](../../../sphinxcontrib/matlab/page_records.md), [`output_names`](../../../sphinxcontrib/matlab/output_names.md) (likely), [`api_check.rules`](../../../sphinxcontrib/matlab/api_check/rules.md).
+
+**Outputs (A1).** A signature shows the outputs before the name, as the `function` line writes them: `[total, count] = f(x, y)`, `[r] = f(x)`, `varargout = f(varargin)`. A page and the first line of a help text go on writing `f(x) -> out`, which is shown in MATLAB's form too. What `arguments` blocks declare is not shown; that is a ticket for after 1.0.0 ([arguments-blocks 01](../../arguments-blocks/issues/01-document-arguments-blocks.md)).
+
+**Commas and brackets (D3).** A comma separates arguments only outside MATLAB texts and outside `()`, `{}` and `[]` that hold a value. A `[` marks an optional argument, as in `f(x[, y])`, unless it is in a text or starts a value (`x=[1,2]`). `f(delimiter=",", x={1,2}, y='a[1]')` is three arguments, each as written. Today the comma in a text splits it.
+
+**A property and a method file of one name (C2).** `@C/C.m` has the property `area`, and `@C/area.m` is a method. MATLAB has both, and has no winner: `o.area` is the property, `area(o)` the method, and `help C.area` shows the method (run in R2024b and R2026b).
+
+- Both are documented. The property's path reference is `/@C/C.m.area` and the method's `/@C/area.m`, so their anchors and `mat/ref/` addresses differ.
+- `C.area` finds the property for `:mat:attr:`, and the method for `:mat:meth:` and for a role of any type. So `mat/name/C.area` is the method's.
+- One `mat.property_and_method` warning, on by default.
+- Without such a property, a method in a method file keeps the reference `/@C/C.m.run`.
+
+These anchors and addresses freeze at 1.0.0.
+
+**Autodoc events (K6).** `autodoc-process-signature` and `autodoc-process-docstring` get `method` for a static method, as from Sphinx's autodoc and from 0.x; today they get `staticmethod`. The page still writes `mat:staticmethod`. `autodoc-skip-member` gets the type of the class and does not change.
+
+**Characterization snapshots that change:** every page that documents a function or method with outputs, CH-NAMES-01 and CH-FTYPE-07 above all. Likely for the default values: the CH-CLASS scenarios. A new scenario for the property and the method file.
+
+**Decisions it rests on:** [ticket 04](../../1.0-open-issues/issues/04-rows-a-and-b.md) (A1), [ticket 06](../../1.0-open-issues/issues/06-rows-d-and-e.md) (D3), [ticket 21](../../1.0-open-issues/issues/21-what-the-recheck-found.md) (R1), [ticket 09](../../1.0-open-issues/issues/09-choices-frozen-at-1.0.md) (K6), [the lookup rules](../../1.0-open-issues/lookup-rules.md), section 6, rule 5.
+
+**Acceptance criteria:**
+
+- [ ] A function with no output, one in brackets, one without, several, and `varargout` are each shown as their `function` line writes them, in an auto directive and in a hand-written one with `->`. Methods and static methods too.
+- [ ] The example of D3 is shown as three arguments, each as written, and `f(x[, y])` still marks an optional argument.
+- [ ] With a property and a method file of one name, a class page describes both, each role finds the object named above, both `mat/ref/` addresses work, and the build gives one `mat.property_and_method`, whose text says what to do.
+- [ ] The same class through `:inherited-members:`, in a class listing with `:members: area`, in the API check and in an incremental build after `area.m` is added or removed gives what a full build gives.
+- [ ] A handler of the two autodoc events gets `method` for a static method. `docs/user-guide/auto-directives.rst` says so.
+- [ ] `docs/reference/warnings.rst` has `mat.property_and_method`; the user guide says how a signature is shown and written.
+- [ ] `matlab-checks-12.md` moves to `tests/matlab_runs/`, and the tests name it and `matlab-checks-4.md`, section 3.
+- [ ] No spec still says that a signature shows the inputs only, and CHF-10 is `done`, with a pointer to arguments-blocks 01 for the rest.
+
+For every PR of the stack:
+
+- [ ] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
+- [ ] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
+- [ ] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
+- [ ] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
+- [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.

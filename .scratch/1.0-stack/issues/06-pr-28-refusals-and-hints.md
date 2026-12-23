@@ -1,0 +1,67 @@
+# 06: PR 28: Refusals and hints for near misses
+
+**What to build:** A page that writes a name almost right is told what to write. A path that names nothing is refused instead of described as if it existed, and a wrong `mat:currentfolder` no longer changes every lookup after it without a word.
+
+Blocked by: 03 (PR 25) and 04 (PR 26): the hints for a file MATLAB reads by name and for one that is not callable; 05 (PR 27): the hints print and read paths with a leading `/`.
+
+In the stack it follows PR 27, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Branch:** `1.0-pr-28-refusals-and-hints`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
+
+**Entries of the inventory:** E22 (P3), E45 (C5), E48 (E3).
+
+**Modules and their specs:** [`domain`](../../../sphinxcontrib/matlab/domain.md), [`documenters`](../../../sphinxcontrib/matlab/documenters.md), [`folder_documenters`](../../../sphinxcontrib/matlab/folder_documenters.md), [`resolution`](../../../sphinxcontrib/matlab/resolution.md), [`page_records`](../../../sphinxcontrib/matlab/page_records.md).
+
+**The hints.** When the lookup finds nothing, these are `mat.not_found`, each with a hint:
+
+| Written                                                           | Hint                                                            |
+| ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| a MATLAB name that holds `/` or an extension (`tools/f.m`, `f.m`) | `/tools/f.m`, or `./f.m` when the current folder finds the file |
+| a folder without its final `/` (`tools`, `/tools`, `./tools`)     | `/tools/`                                                       |
+| a class folder (`/@C/`)                                           | the class                                                       |
+| a namespace folder without its final `/` (`/+a/+b`)               | the namespace's name, `a.b`                                     |
+| a file with a final `/`                                           | the file                                                        |
+| the stem of a not-callable file                                   | its path reference; each one, when several files have the stem  |
+| a private file's name from a folder that does not see it          | its path reference                                              |
+| the name of a file MATLAB reads by name (`startup`, `Contents`)   | its path reference                                              |
+
+The hint for a path that the exclude patterns leave out comes with PR 27. Two more, for an off-path file's name and for a path that no list brings, need the search path and come with PR 29.
+
+**What is refused:**
+
+- A hand-written path that names no file in the index, and a hand-written `mat:folder` of a folder the project does not have.
+- A name that is a near miss of the table. Any other name that finds nothing is an object without a file and is described, also one no MATLAB name could be: `.. mat:function:: my-tool` describes a command-line tool when no `my-tool.m` is in the index. After `mat:namespace:: geom`, `.. mat:function:: fastarea` describes `geom.fastarea`; a current folder adds nothing.
+- A hand-written member that its file does not have, outside the class's content: `.. mat:method:: /@C/C.m.extra` and `.. mat:method:: C.extra`, with the hint to write `extra` inside the class's content. There it is allowed, and is a described object with its path reference (`/@C/C.m.extra`), found by that path and by `C.extra`. This is how a page documents what no `.m` file declares, such as a method in a MEX file or a member inherited from `handle`.
+- Inside a class's content, a name that starts with `/`, with the hint to write it outside the class.
+- **Folder arguments.** `mat:currentfolder` takes a folder written as a path (`/tools/`, `./sub/`, `../`, `/`) or the bare word `None`, which resets it. Anything else is not found, with a hint: `tools` gives `/tools/`, `.` gives `./`. `mat:autofolder:: geom` is refused with the hint `/+geom/`, and `mat:autosidecar:: docs/notes.md` with `/docs/notes.md`.
+- **`mat:currentfolder` of a folder the project does not have (C5)** gives `mat.not_found` and changes nothing. A folder that is left out, or that has no file of a known file type, is one the project does not have.
+
+**What is read again (E3).** Whether a hand-written member is refused depends on its file now, so a page that describes a member by hand is read again when that file changes. A page that describes only the file itself is not: it shows nothing of the file's content.
+
+**Characterization snapshots that change:** CH-REFS-02, 04 and 05, CH-NAMES-07 and 08, CH-NSPACE-02 and 04. Likely more of those with a `mat.not_found` (CH-CONFIG-08 and 09, CH-FTYPE-03 and 06, CH-NAMES-02, 03, 06, 09 and 12, CH-NSPACE-05 and 08), and a CH-INCR scenario for E3.
+
+**Decisions it rests on:** [the lookup rules](../../1.0-open-issues/lookup-rules.md), section 6, rules 3, 4, 5, 8, 13 and 14; [ticket 05](../../1.0-open-issues/issues/05-rows-c.md) (C5); [ticket 06](../../1.0-open-issues/issues/06-rows-d-and-e.md) (E3).
+
+**Acceptance criteria:**
+
+- [ ] Each row of the table and each refusal has a test for the directive and, where a role can write it, for the role. Text pasted from the hint into the page finds the object.
+- [ ] A refused description leaves no anchor, no address and no entry in `objects.inv`.
+- [ ] `.. mat:function:: my-tool` and, in a namespace, `.. mat:function:: fastarea` still describe objects without a file.
+- [ ] A member that no file declares is described in the class's content and linked by its path and by its MATLAB name.
+- [ ] After a wrong `mat:currentfolder`, the names below it are looked up as if the line were not there.
+- [ ] After an edit of the class file that adds or removes a member, an incremental build gives the page and the warnings of a full build for a page that describes the member by hand.
+- [ ] `docs/user-guide/directives-and-roles.rst`, `docs/user-guide/auto-directives.rst` and `docs/reference/warnings.rst` say what is refused and what to write.
+- [ ] This PR's tests name the recorded runs behind the members no file declares (`tests/matlab_runs/matlab-checks-3.md`, sixth run).
+
+For every PR of the stack:
+
+- [ ] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
+- [ ] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
+- [ ] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
+- [ ] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
+- [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.

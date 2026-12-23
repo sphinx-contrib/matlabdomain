@@ -1,0 +1,69 @@
+# 09: PR 31: The API pages: nested, with a MATLAB name first
+
+**What to build:** `scmd apidoc` writes pages that a reader can walk down: the root page lists only the top namespaces or folders, each page lists the ones below it, and a namespace with several hundred files is one entry with an overview page. The directives in the pages say `geom.scale`, not a path, wherever the name finds the file.
+
+Blocked by: 07 (PR 29): it decides which file a name finds.
+
+In the stack it follows PR 30, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Branch:** `1.0-pr-31-api-pages`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
+
+**Entries of the inventory:** E66 (F3), E67 (A5, CHF-66), E69 (P8).
+
+**Modules and their specs:** [`apidoc.pages`](../../../sphinxcontrib/matlab/apidoc/pages.md), [`apidoc.command`](../../../sphinxcontrib/matlab/apidoc/command.md) with the templates, [`output_names`](../../../sphinxcontrib/matlab/output_names.md), [`config`](../../../sphinxcontrib/matlab/config.md), [`resolution`](../../../sphinxcontrib/matlab/resolution.md) (`advice`) and the other modules whose advice names a path.
+
+**The nested pages (A5):**
+
+- A page's parent is the nearest namespace or folder above it that has a page. A namespace or folder without files or sidecar docs of its own gets a page when two or more child pages would stand below it; with one it gets none.
+- Global, or the project's root folder, is an entry of the root page and no parent.
+- **An overview page for a split group.** A group with more items than `matlab_apidoc_page_size` gets an overview page (`global`, `+geom/index`), and its items go on ranged pages numbered from 1 (`global-1`, `global-2`). The overview page holds the description, the README, the child pages and the list of the ranged pages. The page above lists only the overview page. Today the first page is `global` and the second `global-2`.
+- Every toctree of the API pages has `:titlesonly:`, and `matlab_apidoc_maxdepth` is 2 by default, not 4.
+- The child pages stand after the description and the README and before the page's own files, under the heading "Namespaces" or "Folders". On an overview page the ranged pages follow under "Pages".
+- Ranged pages keep their titles with numbers, "Global (401-500)". A title stays the whole name, `namespace nm1.nm2.nm3`.
+- A wide level stays wide: no page groups it by letter or number.
+- The root page links to the MATLAB Folder Index, which lists every described folder and namespace. There is no new index.
+- With `matlab_apidoc_separate`, the pages of single files stay in the toctrees of their group's page or ranged pages.
+
+**The template variables.** None is renamed or removed after 1.0.0. An overview page uses the template of its group.
+
+| Variable        | In `namespace.rst.jinja` and `folder.rst.jinja`                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| `children`      | new: the names of the child pages                                                                            |
+| `parts`         | in place of `pages`: the names of the ranged pages, empty when the group is not split                        |
+| `part`          | in place of `page`: the number of a ranged page, `None` on the group's own page, which holds the description |
+| `first`, `last` | unchanged: the numbers of the first and last item                                                            |
+
+`root.rst.jinja` keeps `pages`, which lists the top pages only.
+
+**A MATLAB name first (P8).** `ref`, what a template writes after a directive, is today the text of the file's path reference. It becomes the MATLAB name where the search path finds that file by it, and the path reference elsewhere: for a shadowed, an off-path or a private file. Advice texts follow the same rule.
+
+**The name of the root page (F3).** `matlab_apidoc_tocfile` takes only a name that the rules of `output_names` for one segment leave unchanged: ASCII letters, digits and `_ . + @ -`, no name of a Windows device, no `.` at the end, at most 180 characters. A name that ends in `.rst` or `.md`, in any letter case, is refused too. Today `..`, `a:b`, `aux` and `index.rst` are taken. A refused value stops a run that uses it with a `ConfigError`, and is one `mat.config` warning in any other run.
+
+**Characterization snapshots that change:** CH-APIDOC-01, 02 and 05 (the shape), CH-APIDOC-07 (the values of `tocfile`). The other pages with a toctree or a directive: CH-APIDOC-06 and 08, CH-QSTART-01 and 03, likely CH-QSTART-05. CH-CONFIG-10 only if the text about `matlab_apidoc_maxdepth` changes.
+
+**Decisions it rests on:** [ticket 18](../../1.0-open-issues/issues/18-large-projects.md) (A5), with the measurements in [the checks of large projects](../../1.0-open-issues/sources/large-projects-checks.md); [ticket 07](../../1.0-open-issues/issues/07-rows-f-and-g.md) (F3); [ADR 0006](../../../.agents/adr/0006-follow-matlab.md), "A MATLAB name first"; [ticket 21](../../1.0-open-issues/issues/21-what-the-recheck-found.md) (R9); [CHF-66](../../characterization/issues/66-apidoc-flat-root-toctree.md), whose proposed pattern the above replaces where they differ.
+
+**Acceptance criteria:**
+
+- [ ] Each rule of the nested pages has a test in both groupings, with a namespace seven deep whose parents hold no file, a level where branches meet, a group one item over the page size, and `matlab_apidoc_separate`.
+- [ ] `index-1` stays free as `index-2` does: no folder or file of a project takes the name of a ranged page.
+- [ ] Every page is in exactly one toctree, and the written pages build strictly.
+- [ ] `scmd apidoc` on a project with the pages of an earlier run removes those that are gone, and `--check` says so.
+- [ ] Each directive in the pages finds the file it stands for, with a shared name, an off-path folder and `matlab_apidoc_private`. A test builds the pages and compares.
+- [ ] A template with `page` or `pages` in the namespace or folder template fails with a text that a user can act on, or the user guide says what to change. The copies in `tests/characterization/projects/apidoc-example/templates/` have the new variables.
+- [ ] The values of `matlab_apidoc_tocfile` named above are refused, `global` and `api` are taken, and the text says which characters are allowed.
+- [ ] `docs/user-guide/apidoc.rst` describes the shape of the pages and the template variables, and says that the name and the content of an API page can change with the project and between releases, and that the stable addresses are for a lasting link. `docs/reference/configuration.rst` has the new default.
+- [ ] CHF-66 is `done`. "Open (CHF-66)" is gone from `apidoc/pages.md` and `apidoc/command.md`.
+
+For every PR of the stack:
+
+- [ ] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
+- [ ] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
+- [ ] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
+- [ ] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
+- [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.

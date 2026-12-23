@@ -1,0 +1,75 @@
+# 04: PR 26: Callable: what MATLAB can call, and the page of deviations
+
+**What to build:** A file that MATLAB cannot call gets one warning that says why, and is treated the same everywhere: a page can document it by its path, and nothing else lists or checks it. The docs have a page "Where matlabdomain differs from MATLAB", with a reason for each difference.
+
+Blocked by: 02 (PR 24): R2026b in the texts of `mat.not_callable`, and its deviation; 03 (PR 25): the keyword rule needs the classification.
+
+In the stack it follows PR 25, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
+
+Status: ready-for-agent
+
+**Branch:** `1.0-pr-26-callable`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
+
+**Entries of the inventory:** E24 (P2), E25 (ticket 17), E26 (ticket 20), E70 (P6).
+
+**Modules and their specs:** [`naming`](../../../sphinxcontrib/matlab/naming.md), [`filetype`](../../../sphinxcontrib/matlab/filetype.md), [`filetypes.m.file_type`](../../../sphinxcontrib/matlab/filetypes/m/file_type.md), [`filetypes.mlapp`](../../../sphinxcontrib/matlab/filetypes/mlapp.md), [`folder_documenters`](../../../sphinxcontrib/matlab/folder_documenters.md), [`apidoc.pages`](../../../sphinxcontrib/matlab/apidoc/pages.md), [`api_check.builder`](../../../sphinxcontrib/matlab/api_check/builder.md) (likely), [`quickstart.report`](../../../sphinxcontrib/matlab/quickstart/report.md).
+
+**The rules.** A file's name, its place and its classification decide, never whether its code is valid. Each file type answers through the file-type contract; an app follows the rules of a class file in every case.
+
+1. The stem matches `^[A-Za-z][A-Za-z0-9_]{0,N-1}$`, where `N` is 63 before R2025a and 2048 from R2025a. The names of `+` and `@` folders follow the same rule, and a file below a folder that breaks it is not callable.
+2. A stem that is a keyword is callable only as a script in a namespace (`+a/for.m` is `a.for`), or as a function named `end`, in a namespace (`+a/end.m`) or as a method file (`@C/end.m`). Every other file with a keyword name is not callable: at the top level, every class, every function with another keyword name, `@C/for.m` included. Today every keyword stem in a namespace has no name.
+3. A keyword as the first namespace of a run (`+for/g.m`) makes every file below it not callable. Later in the run it is a normal namespace (`+a/+for/g.m` is `a.for.g`). A class folder `@for/` is not callable.
+4. The placement rules stay: a `+` or `@` folder inside a class folder, a class in a plain subfolder of a class folder, a class in `@C` whose name is not `C`, and from R2026a a function or script in a plain subfolder of a class folder.
+5. A function or script in a `private/` folder has its stem as its name for the code of the parent folder. A class or an app in a private folder is not callable, with a reason of its own: MATLAB allows no class in a private folder.
+6. A function or script in a private folder below a plain subfolder of a class folder (`@C/sub/private/y.m`) has its name before R2026a, and none from R2026a, as the files of the subfolder itself. Today it has none at any version: `naming._private_name` loses its check for a plain folder below a class folder.
+
+**What a not-callable file gets:**
+
+- One `mat.not_callable` in every Sphinx build, with the reason. A file below `private/` whose own name breaks rule 1 or 2 is warned about too. A private function or script with a valid name never is.
+- It stays in the index and is documented by its path reference, with an auto directive or by hand. It shadows no other file.
+- apidoc writes no entry or page for it, with `matlab_apidoc_private` either. A folder listing leaves it out unless the page names it. The API check does not check it. The quickstart report counts it on one line, "Not callable (N)".
+- `matlab_src_exclude_patterns` silences it. No setting keeps the file and hides its warning.
+
+**The page of deviations (E70)** starts here, with every deviation that is true by now:
+
+- a keyword-named script, or a function named `end`, at the top level is not callable, though `feval('while')` runs it;
+- an `@` folder without a `classdef` (an old-style class) is no class: its files are documented as functions with dotted names;
+- a script whose local functions come first, without a comment block at its top, has no help text; `help` shows that of its first local function, a bug of MATLAB;
+- a converter method whose name holds a dot (`pkg.Conv`) is no member of its class;
+- `help` in R2026b prints syntax lines from `arguments` blocks; a page does not;
+- `what` lists files whose names are not callable; the tool warns about them and leaves them out of apidoc;
+- a page whose current folder is a folder finds the files of its `private/` folder by MATLAB name; MATLAB's command line does not;
+- a help-only `.m` beside a `.p` file is documented as a function, also when the P-code is a class or a script;
+- a file MATLAB reads by name is found by path reference only; MATLAB also runs it by its name (`startup`);
+- a method in a method file has the MATLAB name `C.run`; MATLAB calls it `run`, dispatched on its first argument;
+- a method in a P-file or MEX file of a class folder, with no `.m` file, is not listed among the class's members;
+- a class or an app directly in a `private/` folder shadows nothing; MATLAB stops at it with an error;
+- an app whose class has another name than its file gets no warning, since an app's code is not read; MATLAB refuses to run it;
+- from R2026a a function or script in a subfolder of a class folder is not callable, wherever the subfolder is; MATLAB still runs some, such as `@C/+q/x/f.m`;
+- **no search path:** a name that several files share gets a chooser page or `mat.ambiguous`. This entry goes with PR 29.
+
+**Characterization snapshots that change:** CH-APIDOC-01 and 02 (the files leave the pages), CH-NAMES-08, CH-FAULT-01. Likely: CH-NAMES-06, CH-APICHECK-02 and 03. The others with a `mat.not_callable` are read too: CH-ANCHORS-08, CH-CLASS-06, CH-FAULT-08, CH-NAMES-04 and 10, CH-REFS-07.
+
+**Decisions it rests on:** [the lookup rules](../../1.0-open-issues/lookup-rules.md), sections 5 and 12; [ticket 14](../../1.0-open-issues/issues/14-naming-rules-of-mlapp.md), [ticket 17](../../1.0-open-issues/issues/17-classes-matlab-refuses.md), [ticket 20](../../1.0-open-issues/issues/20-private-folder-below-a-class-subfolder.md); [ADR 0006](../../../.agents/adr/0006-follow-matlab.md).
+
+**Acceptance criteria:**
+
+- [ ] `matlab_name` and `not_callable_reason` take the classification, not only whether the file is a class, and each rule above has rows in `tests/test_naming.py`, `tests/test_m_file_type.py` and `tests/test_mlapp_file_type.py`.
+- [ ] In `tests/test_naming.py`, `@C/sub/private/y.m` has the name `y` before R2026a, and the rows `6-below-sub` and `6-below-sub-run` are gone. In `naming.md` the last sentence of the private folder's row in "Names" and the third case of reason 6 are gone.
+- [ ] A class and an app in `private/` get one `mat.not_callable` that says MATLAB allows no class there.
+- [ ] A not-callable file is in no page of `scmd apidoc`, in no folder listing that does not name it, and in no report of the API check, but for what counts it. A page can document it by its path.
+- [ ] The core names no file type: the reasons come through the file-type contract.
+- [ ] `docs/reference/warnings.rst` describes `mat.not_callable` with its reasons.
+- [ ] The page "Where matlabdomain differs from MATLAB" is in the user docs, with the deviations above, each with its reason, and one entry says where the lookup is not MATLAB's yet.
+- [ ] These move to `tests/matlab_runs/`: `matlab-checks.md`, `matlab-checks-2.md`, `matlab-checks-9.md` with `mlapp_naming_rules.m`, and `matlab-checks-11.md` with `priv_below_sub.m` and `class_sub_edges.m`. From `lookup-rules-review.md`, E1, the runs of `@C/end.m`, `@C/for.m` and of who sees a private file are recorded there too.
+- [ ] No spec this PR touches calls a decided question "Open": in `folder_documenters.md` CHF-38. In `apidoc/pages.md` the notes on CHF-66 say that nested toctrees are decided; PR 31 builds them.
+
+For every PR of the stack:
+
+- [ ] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
+- [ ] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
+- [ ] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
+- [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
