@@ -24,21 +24,22 @@ Every row of [triage.md](triage.md) has a decision; the ADR "Follow MATLAB" is i
 Decided before this map, on 2026-12-21, and recorded in [triage.md](triage.md):
 
 - [How the work runs](triage.md#how-the-work-runs): PR 22 waits; a new stack in this folder; the review loop reviews it.
-- [P. Following MATLAB](triage.md#p-following-matlab): the rule and its one exception (no search path, so chooser pages), invalid names leave the index and paths in quotes (both replaced by [the lookup rules](lookup-rules.md) on 2026-12-22), the supported MATLAB releases (R2024a to R2026a), recorded MATLAB runs, one page of deviations, a MATLAB name first, help text follows MATLAB.
+- [P. Following MATLAB](triage.md#p-following-matlab): the rule and its one exception (no search path, so chooser pages), invalid names leave the index and paths in quotes (both replaced by [the lookup rules](lookup-rules.md) on 2026-12-22), the supported MATLAB releases (R2024a to R2026a, R2024a to R2026b since [ticket 04](issues/04-rows-a-and-b.md)), recorded MATLAB runs, one page of deviations, a MATLAB name first, help text follows MATLAB.
 - [A. Open questions](triage.md#a-open-questions-from-the-characterization-needs-triage): A2 drop (old-style classes are deprecated), A3 resolved by P2 and P3 (an accepted cost), A4 drop (MATLAB lists by code point), A5 before (nested toctrees).
 - [C. Resolution and lookup](triage.md#c-resolution-and-lookup): C2 before, both the property and the method file are documented.
 
 - [01: Quoted paths in MyST directive options](issues/01-myst-quoted-options.md): MyST drops the quotes of an option value that starts with one, and every option when text follows; quotes survive in roles and argument lines. Recommended: no option depends on quotes.
 - [02: Which files leave the index](issues/02-files-left-out-of-the-index.md): reopened on 2026-12-22; only excluded files, control-character names and the contents of `tools.m/` are left out; a name MATLAB cannot call is in the index as not callable, with `mat.not_callable`; `mat.invalid_name` is dropped. The rules are in [the lookup rules](lookup-rules.md).
 - [03: The edge cases of quoted paths](issues/03-quoting-edge-cases.md): quotes go; a path starts with `/`, `./` or `../`, any other text is a MATLAB name; the lookup order stays without its folder step ([the lookup rules](lookup-rules.md)).
+- [04: Rows A and B under the MATLAB rule](issues/04-rows-a-and-b.md): before: outputs in signatures, as `help` shows them (A1), tree-sitter-matlab 1.3.5 (A6), `matlab_src_fallback_encoding` in place of `matlab_src_encoding` (B2); after: `arguments` blocks (A1), dead links in sidecar docs (B5); drop: B1, B3, B4, B6 (B3 and B4 checked in MATLAB). P4 changed: supported releases R2024a to R2026b, default R2026b.
 
-The lookup rules also left an "after" ticket: [sidecars 01: warn on a dead fragment link](../sidecars/issues/01-warn-on-dead-fragment-links.md).
+"After" tickets left so far: [sidecars 01: warn on a dead link in a sidecar doc](../sidecars/issues/01-warn-on-dead-fragment-links.md) (the lookup rules, widened by ticket 04), [arguments-blocks 01: document what `arguments` blocks declare](../arguments-blocks/issues/01-document-arguments-blocks.md) (ticket 04).
 
 ## Not yet specified
 
 - **The shape of the nested toctrees (A5).** `apidoc/pages.md` proposes a pattern for deep and wide levels; it becomes a grilling ticket once the stack's PRs are drawn, since it is the largest "before" item after the paths.
 - **What the paths PR reads from 0.x pages.** The skill `migrating-from-0x` rewrites 0.x names; what it writes (a MATLAB name first, a path with a leading `/` on a collision) may need its own decision.
-- **The page "Where matlabdomain differs from MATLAB" (P6).** Which deviations it lists depends on the section tickets. Section 12 of [the lookup rules](lookup-rules.md) lists eight.
+- **The page "Where matlabdomain differs from MATLAB" (P6).** Which deviations it lists depends on the section tickets. Section 12 of [the lookup rules](lookup-rules.md) lists eight; [ticket 04](issues/04-rows-a-and-b.md) adds R2026b's syntax lines from `arguments` blocks.
 
 ## Out of scope
 
