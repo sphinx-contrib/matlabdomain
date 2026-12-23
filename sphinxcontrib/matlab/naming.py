@@ -24,7 +24,8 @@ class MatlabVersion:
     """A MATLAB release, such as R2026a, whose naming rules apply.
 
     Versions order by year, then ``a`` before ``b``. Other modules make one
-    only with `parse` or from `OLDEST_VERSION` and `DEFAULT_VERSION`.
+    only with `parse` or from the constants `OLDEST_VERSION`,
+    `NEWEST_VERSION` and `DEFAULT_VERSION`.
 
     Attributes
     ----------
@@ -55,8 +56,8 @@ class MatlabVersion:
         ------
         ValueError
             For a value that is no `str`, another text, or a version older
-            than `OLDEST_VERSION`. The caller puts the setting's name and a
-            space in front of the message.
+            than `OLDEST_VERSION` or newer than `NEWEST_VERSION`. The caller
+            puts the setting's name and a space in front of the message.
         """
         match = _VERSION_TEXT.fullmatch(text) if isinstance(text, str) else None
         if match is None:
@@ -66,6 +67,11 @@ class MatlabVersion:
             raise ValueError(
                 f"{version} is older than the oldest supported release "
                 f"{OLDEST_VERSION}."
+            )
+        if version > NEWEST_VERSION:
+            raise ValueError(
+                f"{version} is newer than the newest supported release "
+                f"{NEWEST_VERSION}."
             )
         return version
 
@@ -90,7 +96,14 @@ class MatlabVersion:
 OLDEST_VERSION = MatlabVersion(2024, "a")
 """The oldest supported MATLAB version, R2024a."""
 
-DEFAULT_VERSION = MatlabVersion(2026, "a")
+NEWEST_VERSION = MatlabVersion(2026, "b")
+"""The newest supported MATLAB version, R2026b.
+
+Supporting a later one is work of its own (ADR 0006): what the release
+changes is assessed first.
+"""
+
+DEFAULT_VERSION = NEWEST_VERSION
 """The MATLAB version the rules follow unless the project says another."""
 
 # The first version of each rule that depends on the version.

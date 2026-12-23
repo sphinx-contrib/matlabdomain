@@ -32,6 +32,7 @@ from sphinxcontrib.matlab.index import (
 from sphinxcontrib.matlab.model import ProjectWarning
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
+    NEWEST_VERSION,
     OLDEST_VERSION,
     MatlabVersion,
     PathReference,
@@ -121,6 +122,36 @@ def index_of(root: Path, files: Mapping[str, str | bytes], **settings) -> Projec
             id="older-than-the-oldest",
         ),
         pytest.param(
+            {"README.md": "R2027a and R2027a", "matlab.toml": "# R2026a\n"},
+            (
+                NamedRelease("R2027a", (("README.md", 2),)),
+                NamedRelease("R2026a", (("matlab.toml", 1),)),
+            ),
+            NEWEST_VERSION,
+            "the newest supported release; R2027a is named",
+            id="newer-than-the-newest",
+        ),
+        pytest.param(
+            {"README.md": "R2026b", ".travis.yml": "R2027a"},
+            (
+                NamedRelease("R2026b", (("README.md", 1),)),
+                NamedRelease("R2027a", ((".travis.yml", 1),)),
+            ),
+            NEWEST_VERSION,
+            "the newest supported release; R2027a is named",
+            id="a-tie-with-a-newer-one",
+        ),
+        pytest.param(
+            {"README.md": "R2024a", "matlab.toml": "# R2026b"},
+            (
+                NamedRelease("R2024a", (("README.md", 1),)),
+                NamedRelease("R2026b", (("matlab.toml", 1),)),
+            ),
+            NEWEST_VERSION,
+            "",
+            id="the-newest-itself",
+        ),
+        pytest.param(
             {
                 ".gitlab-ci.yml": "R2099b",
                 ".circleci/config.yml": "R2026a",
@@ -135,7 +166,7 @@ def index_of(root: Path, files: Mapping[str, str | bytes], **settings) -> Projec
             ),
             MatlabVersion(2026, "a"),
             "",
-            id="newer-than-the-default",
+            id="a-newer-one-named-less-often",
         ),
         pytest.param(
             {
@@ -636,6 +667,11 @@ def test_myst_is_found_without_importing_it(monkeypatch, found):
             "R2019b",
             "R2019b is older than the oldest supported release R2024a.",
             id="older",
+        ),
+        pytest.param(
+            "R2027a",
+            "R2027a is newer than the newest supported release R2026b.",
+            id="newer",
         ),
         pytest.param(2024, "must look like 'R2026a' or 'R2025b'; got 2024.", id="int"),
     ],

@@ -44,6 +44,9 @@ through the inventories of intersphinx
 * With ``matlab_src_encoding = None`` (the default), a file that is not valid
   UTF-8 is read as MATLAB reads it: as ISO-8859-1, or on Windows in the
   system's ANSI code page, with a ``mat.encoding`` warning.
+* ``matlab_version`` is the MATLAB release the code is for, from R2024a to
+  R2026b, the default. Another release stops the build with an error that
+  names the oldest or the newest supported one.
 * Help text is found where MATLAB R2026b finds it: a comment block between
   two members is the help of the member below it; a script that starts with
   a ``%{ ... %}`` block has ``{`` as its help; a comment block after code is

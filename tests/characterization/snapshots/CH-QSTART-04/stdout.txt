@@ -11,7 +11,7 @@ Would create file docs/BUILDING_DOCS.md.
 Would write 4 API pages in docs/API.
 Project:
   No MATLAB release is named in the CI files, matlab.toml or a README.
-  matlab_version: R2026a (the default; none is named)
+  matlab_version: R2026b (the default; none is named)
   uv project: no
   matlabdomain is installed as: <install>
   MATLAB project path: none read (matlab.toml, resources/project); no

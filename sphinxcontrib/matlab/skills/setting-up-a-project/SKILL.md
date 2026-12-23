@@ -37,7 +37,7 @@ in the project root unless a step says otherwise; on Windows PowerShell use
   changes, step 4), and by whom.
 - Base classes of other projects or toolboxes: plain text
   (`matlab_external_names`) or links to their docs (intersphinx).
-- The MATLAB release the code targets (R2024a or newer; it sets the naming
+- The MATLAB release the code targets (R2024a to R2026b; it sets the naming
   rules), and where it is written down.
 - Markdown pages and Markdown notes next to the code as pages (sidecar
   docs), the HTML theme, and when the help-text audit may fail a build

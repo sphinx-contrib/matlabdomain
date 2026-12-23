@@ -1,4 +1,4 @@
-<src>/src/bad-name.m:1: WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in MATLAB R2026a (its name 'bad-name' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
+<src>/src/bad-name.m:1: WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in MATLAB R2026b (its name 'bad-name' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
 <src>/src/+pkg/Widget.m:1: WARNING: [sphinxcontrib-matlabdomain] +pkg/Widget.m (pkg.Widget): has no example section in its help (such as "Example:") [example] [mat.api_check]
 <src>/src/+pkg/Widget.m:14: WARNING: [sphinxcontrib-matlabdomain] +pkg/Widget.m.documented (pkg.Widget.documented): has no example section in its help (such as "Example:") [method-example] [mat.api_check]
 <src>/src/+pkg/Widget.m:20: ERROR: [sphinxcontrib-matlabdomain] +pkg/Widget.m.undocumented (pkg.Widget.undocumented): has no description: its help is empty or starts with a blank line [method-description] [mat.api_check]
