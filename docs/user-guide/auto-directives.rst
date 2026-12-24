@@ -354,13 +354,16 @@ What is listed:
   folder is listed when the directive names it.
 * ``:members:`` alone lists the files that their file type lists: the
   :ref:`files MATLAB reads by name <files-matlab-reads-by-name>` are not. The
-  help of ``Contents.m`` is not shown as the folder's. A file that cannot be
+  help of ``Contents.m`` is not shown as the folder's. A
+  :ref:`file MATLAB cannot call <files-matlab-cannot-call>`, such as
+  ``bad-name.m``, is not listed either. A file that cannot be
   classified, or is no function, class or script, is never listed.
 * ``:members: a, b`` lists the files named. A
   name is the file's name, ``area.m``, or its name without the extension,
   ``area``, which names every file of that name in the folder, one for
   each file type that has one. A file that MATLAB reads by name is named with
-  its extension: ``:members: Contents.m``. Only files directly in the folder are
+  its extension: ``:members: Contents.m``. A file MATLAB cannot call is
+  listed when it is named, either way. Only files directly in the folder are
   named: ``sub/f`` is no name. A name no file has warns ``mat.not_found``:
 
   .. code-block:: text
@@ -403,11 +406,12 @@ An app defines a class, and is named as MATLAB names a class:
   ``tools.Viewer``;
 * in a class folder, only when it has the folder's name:
   ``@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder, or in
-  a subfolder of one, is no method of the class: it has no MATLAB name, warns
-  ``mat.not_callable`` and is documented by its path reference;
-* below a private folder, not at all: MATLAB cannot call a class there. It is
-  documented by its path reference, ``tools/private/Dialog.mlapp``, without
-  a warning.
+  a subfolder of one, is no method of the class and has no MATLAB name;
+* directly in a private folder, not at all: MATLAB allows no class there.
+
+An app without a MATLAB name warns ``mat.not_callable``, and a page documents
+it by its path reference, ``tools/private/Dialog.mlapp``
+(:ref:`files-matlab-cannot-call`).
 
 An app and a function file of the same name in one folder are both listed
 and both documented. A directive or a role of one kind finds the file of

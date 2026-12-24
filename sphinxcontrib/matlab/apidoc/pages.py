@@ -245,7 +245,7 @@ def _listed_files(
     """Return the files of the index that a page lists, in walk order."""
     files = []
     for record in index.files.values():
-        if record.object_type is None or not record.listed:
+        if record.object_type is None or not record.listed or not record.callable:
             continue
         if record.method_of is not None or (record.private and not options.private):
             continue

@@ -137,7 +137,7 @@ The rules for the cases beside the plain one:
 
 Three method files are put into no class. Each stays the function that `get` gives for its own reference, is not parsed for the class, and is not in `files` of the class. Only the third can get a warning here:
 
-- A file whose stem is no member key (`naming.is_member_key`): `@Box/trail .m`, whose stem ends with a space. No reference can name it as a member. The index stage has reported it with `mat.not_callable`.
+- A file whose stem is no member key (`naming.is_member_key`), such as one that ends with a space. No reference can name it as a member. Only a file type that calls such a file callable gives one: a `.m` file of that name is not callable, so it has no `method_of`.
 - The second of two method files with one stem, which two file types can give (`run.m` and `run.toy`). The first in walk order is the method.
 - A file with the key of a member of the `classdef` file, as above. Of two such files with one stem, the first in walk order gets the warning.
 

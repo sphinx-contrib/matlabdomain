@@ -143,7 +143,7 @@ class FileName:
 ```
 
 - `matlab_name`: `None` when no MATLAB code can name the file.
-- `callable`, `not_callable_reason`: whether the file is **callable** at the MATLAB version, and if not, why, in words for a warning.
+- `callable`, `not_callable_reason`: whether the file is **callable** at the MATLAB version, and if not, why, in words for a warning. A file that is not callable stays in the index, and a page documents it by its **path reference**. Folder listings, the pages of `scmd apidoc` and the API check leave it out, and it is no method of its class. Those modules read `callable`; none of them asks why.
 - `class_member`: by the layout alone, the file is a member of the class of its **class folder**. `name` reads no file, so whether the folder holds the class's file is for `index` and `objects` to find.
 - `warnings`: `mat.not_callable`, when this file type reports it.
 

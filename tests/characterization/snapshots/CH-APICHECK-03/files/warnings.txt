@@ -1,4 +1,4 @@
-<src>/src/bad-name.m:1: WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in MATLAB R2026b (its name 'bad-name' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
+<src>/src/bad-name.m:1: WARNING: [sphinxcontrib-matlabdomain] bad-name.m is not callable in MATLAB R2026b (its name 'bad-name' is not a valid MATLAB identifier); it is left out of folder listings and API pages, and a page can document it by its path reference. [mat.not_callable]
 ERROR: [sphinxcontrib-matlabdomain] selection entry 'gone.m' matches no indexed file or sidecar doc: no such file below the project root [mat.api_check]
 ERROR: [sphinxcontrib-matlabdomain] selection entry 'notes.txt' matches no indexed file or sidecar doc: the project does not index it (excluded, not a MATLAB file or sidecar doc, or another letter case) [mat.api_check]
 ERROR: [sphinxcontrib-matlabdomain] selection entry '+nothere/' matches no indexed file or sidecar doc: no indexed file matches it [mat.api_check]

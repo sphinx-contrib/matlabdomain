@@ -440,19 +440,19 @@ def _two_forms(root: Path) -> None:
     fixture="fault-files",
     intent="café.m twice in one folder, NFD and NFC: mat.parse_error names "
     "both and leaves out the one listed second (NFC); the NFD file is "
-    "documented as café.m (also mat.not_callable) and roles written in either "
-    "form link to it",
+    "documented as café.m where the page names it (also mat.not_callable) and "
+    "roles written in either form link to it",
     defects=("CHF-08",),
     note="skipped where the file system keeps one name for both forms (macOS)",
 )
 def test_ch_fault_08_unicode_forms(tmp_path, snapshot):
     """``café.m`` composed and decomposed beside ``ft_ok.m``.
 
-    The root is documented with ``:members:`` and the path ``café.m`` linked
-    in both forms.
+    The root is documented with ``:members:`` that names both files, since
+    ``café.m`` is not callable, and the path ``café.m`` linked in both forms.
     """
     body = (
-        ".. mat:autofolder:: ./\n   :members:\n\n"
+        f".. mat:autofolder:: ./\n   :members: {_NFC}, ft_ok\n\n"
         f"Links: :mat:func:`{_NFC}`, :mat:func:`{_NFD}`.\n"
     )
     snapshot(_fault_build(tmp_path, {}, body, setup=_two_forms))

@@ -1,2 +1,2 @@
 <src>/@First/dlls/mexfunction.m:1: WARNING: [sphinxcontrib-matlabdomain] @First/dlls/mexfunction.m is empty; it is documented as a script. [mat.empty_code_file]
-<src>/@First/dlls/mexfunction.m:1: WARNING: [sphinxcontrib-matlabdomain] @First/dlls/mexfunction.m is not callable in MATLAB R2026b (files in subfolders of a class folder are not callable since R2026a); it is documented by its path reference. [mat.not_callable]
+<src>/@First/dlls/mexfunction.m:1: WARNING: [sphinxcontrib-matlabdomain] @First/dlls/mexfunction.m is not callable in MATLAB R2026b (files in subfolders of a class folder are not callable since R2026a); it is left out of folder listings and API pages, and a page can document it by its path reference. [mat.not_callable]

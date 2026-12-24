@@ -124,7 +124,8 @@ class FileRecord:
     class_member : bool
         By the layout, it is a member of its class folder's class.
     method_of : PathReference or None
-        For a method file of a class folder, the file that defines the class.
+        For a method file of a class folder, the file that defines the class;
+        `None` for a file that is not callable.
     private : bool
         A folder above the file is a private folder.
     visible_from : PathReference
@@ -701,6 +702,7 @@ class _Build:
                 class_file is not None
                 and class_file != record.reference
                 and record.class_member
+                and record.callable
                 and _object_class_is(object_type, FunctionObject)
             ):
                 record = replace(record, method_of=class_file)

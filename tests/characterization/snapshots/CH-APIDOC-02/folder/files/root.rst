@@ -12,14 +12,6 @@ folder .\/
 Classes
 -------
 
-\@Bad\/Other.m
-~~~~~~~~~~~~~~
-
-.. mat:autoclass:: @Bad/Other.m
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
 ApCls
 ~~~~~
 
@@ -38,16 +30,6 @@ NmBox
 
 Functions
 ---------
-
-\@NmBox\/sub\/nm\_legacy.m
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. mat:autofunction:: @NmBox/sub/nm_legacy.m
-
-bad\-name.m
-~~~~~~~~~~~
-
-.. mat:autofunction:: bad-name.m
 
 Bad.bad\_fn
 ~~~~~~~~~~~

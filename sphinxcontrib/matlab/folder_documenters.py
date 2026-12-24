@@ -204,7 +204,7 @@ class FolderDocumenter(MatDocumenter):
             if object_type.object_class not in self._by_class:
                 continue
             if asked is ALL:
-                if not file.listed:
+                if not file.listed or not file.callable:
                     continue
             elif file.reference.file not in asked and (
                 not file.listed or _stem(file) not in asked

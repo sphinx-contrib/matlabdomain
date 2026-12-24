@@ -141,11 +141,12 @@ class Target:
     matlab_name: str | None = None
     member_separator: str = ""
     listed: bool = True
+    callable: bool = True
     unreadable: bool = False
     selected: bool = True
 ```
 
-`Target` is one project file, from its record in the index: its reference, absolute path, **classification** (`None` for none), **MATLAB name**, member separator, and the record's `listed` and `unreadable`. `selected` is false when `matlab_api_check_files` or `matlab_api_check_files_from` is set and no entry selects the file. Whether an entry selects a file is the builder's to decide.
+`Target` is one project file, from its record in the index: its reference, absolute path, **classification** (`None` for none), **MATLAB name**, member separator, and the record's `listed`, `callable` and `unreadable`. `selected` is false when `matlab_api_check_files` or `matlab_api_check_files_from` is set and no entry selects the file. Whether an entry selects a file is the builder's to decide.
 
 ```python
 @dataclass(frozen=True)
@@ -274,12 +275,12 @@ Decides, without the parsed object, whether a file is checked. The first of thes
 
 1. `target.selected` is false: one `NOT_SELECTED`.
 2. `target.unreadable`: one `UNREADABLE`.
-3. The file has a classification and is not `listed` (`Contents.m` and the other files MATLAB reads by name): one `HIDDEN`.
+3. The file has a classification, and is not `listed` (`Contents.m` and the other files MATLAB reads by name) or not **callable** (`bad-name.m`): one `HIDDEN`. No folder listing shows such a file.
 4. `ignored(str(target.reference))`: one `IGNORED`.
 5. The file has no classification: one `NOT_PARSED`.
 6. The object class of its object type is none of `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject`, nor derived from one: `without_rules` is the object type.
 
-Files in a **private folder** and files that are not **callable** are checked like any other.
+Callable files in a **private folder** are checked like any other.
 
 #### `check_file`
 
@@ -437,7 +438,7 @@ Findings: <n> errors, <n> warnings
 
 - `DEFAULT_SEVERITIES` has exactly the names of `RULES`, and each value is in `SEVERITIES`. `Settings.severities` and both `findings` summaries have every rule, in the order of `RULES`.
 - Rules are chosen by `isinstance` on the object classes of `model`, and for a file before its parse by `ObjectType.object_class`. No rule reads an object type's name or an extension, and the module names no file type.
-- Every file of the index gives exactly one outcome, from `before_parse` or from `check_file`. `before_parse` returns `None` only for a file that is selected, readable, classified, listed, not ignored and of an object class with rules, so the check asks for the object of no other file. The class of a method file is parsed for its declaration, with the other method files of its folder (`objects`).
+- Every file of the index gives exactly one outcome, from `before_parse` or from `check_file`. `before_parse` returns `None` only for a file that is selected, readable, classified, listed, callable, not ignored and of an object class with rules, so the check asks for the object of no other file. The class of a method file is parsed for its declaration, with the other method files of its folder (`objects`).
 - A finding's severity is `error` or `warning`, never `ignore`, and is `settings.severity(rule)`.
 - `Report.errors` and `Report.warnings` are the numbers of findings of each severity, and equal the sums of `summary.findings`.
 - `failed` depends on nothing but the report: not on `-W`, not on the order of the outcomes.

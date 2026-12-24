@@ -170,6 +170,7 @@ def _check_file(
         matlab_name=record.matlab_name,
         member_separator=record.member_separator,
         listed=record.listed,
+        callable=record.callable,
         unreadable=record.unreadable,
         selected=selected,
     )

@@ -1189,7 +1189,7 @@ def test_the_inventory_of_a_project(tmp_path):
         ("h", ("one/h.m", "two/h.m")),
         ("thing", ("thing.m", "thing.mlapp")),
     )
-    assert found.not_callable == ("bad-name.m",)
+    assert found.not_callable == ("bad-name.m", "private/bad-name2.m")
     assert found.encoding == ("latin.m",)
     with pytest.raises(TypeError):
         found.counts["script"] = 0  # type: ignore[index] - read-only on purpose
@@ -1224,6 +1224,7 @@ def record(text: str, **fields) -> FileRecord:
         "object_type": "function",
         "listed": True,
         "matlab_name": stem,
+        "callable": True,
     }
     return FileRecord(reference, Path(text), STAMP, **{**defaults, **fields})
 
@@ -1293,14 +1294,17 @@ def test_what_counts_as_a_duplicate(records, unreadable, left_out, duplicates):
     )
 
 
-def test_the_warning_lists_read_their_subtypes(tmp_path):
+def test_the_lists_of_files_to_look_at(tmp_path):
     def warned(subtype: str) -> tuple[ProjectWarning, ...]:
         return (ProjectWarning(subtype, "x"),)
 
     records = [
-        record("z.m", name_warnings=warned("not_callable")),
-        record("a.m", name_warnings=warned("not_callable")),
-        record("b.m", warnings=warned("not_callable")),
+        record("z.m", callable=False),
+        # Not callable, with or without a warning.
+        record("a.m", callable=False, name_warnings=warned("not_callable")),
+        # A file MATLAB reads by name, and one without a classification.
+        record("r.m", callable=False, listed=False),
+        record("n.m", callable=False, object_type=None),
         record("c.m", warnings=warned("encoding")),
         record("d.m", name_warnings=warned("encoding")),
         replace(record("e.m"), warnings=(*warned("other"), *warned("encoding"))),

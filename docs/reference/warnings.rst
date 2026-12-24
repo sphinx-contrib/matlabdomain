@@ -13,8 +13,8 @@ for a whole file or folder. For example::
 
    /home/me/project/src/1bad.m:1: WARNING: [sphinxcontrib-matlabdomain]
    1bad.m is not callable in MATLAB R2026b (its name '1bad' is not a valid
-   MATLAB identifier); it is documented by its path reference.
-   [mat.not_callable]
+   MATLAB identifier); it is left out of folder listings and API pages, and
+   a page can document it by its path reference. [mat.not_callable]
 
 Sphinx prints that on one line. A file the warning is about is still in the
 project unless the warning says it is left out.
@@ -76,12 +76,10 @@ project unless the warning says it is left out.
        ``mat:autoclass`` documents it without content
        (:ref:`function-class-or-script`).
    * - ``mat.not_callable``
-     - MATLAB cannot call a file by its name at :confval:`matlab_version`:
-       the name is no valid identifier, is a keyword or is too long, or the
-       file's place makes it uncallable. The warning gives the reason. The
-       file is documented by its path. A file below a private folder gets
-       no such warning, nor does a file that MATLAB reads by its name, such as
-       ``Contents.m`` (:ref:`files-matlab-reads-by-name`).
+     - MATLAB cannot call a file by its name at :confval:`matlab_version`.
+       The warning gives the reason, one of those under
+       :ref:`files-matlab-cannot-call`, which also says what becomes of the
+       file.
    * - ``mat.parse_error``
      - A file or a folder cannot be read; a name in a folder is not valid
        UTF-8 or holds a control character, such as a tab or a line break,
@@ -156,3 +154,41 @@ project unless the warning says it is left out.
        contents are left out. This one is an error, printed with
        ``ERROR:``, and ``suppress_warnings`` does not hide it. The build
        goes on.
+
+.. _files-matlab-cannot-call:
+
+Files MATLAB cannot call
+------------------------
+
+The name of a file, its place and whether it is a function, a class or a
+script decide if MATLAB can call it. Whether its code is valid does not. These
+are the reasons in a ``mat.not_callable`` warning; an app is a class here:
+
+* The name of the file is no identifier: an ASCII letter, then ASCII letters,
+  digits and ``_``, as in ``bad-name.m`` or ``1bad.m``. Or it is longer than
+  MATLAB accepts at :confval:`matlab_version`.
+* The name of the file is a keyword, as in ``for.m``. Two such files can be
+  called: a script in a namespace folder (``+geom/for.m`` is ``geom.for``), and
+  a function named ``end`` in a namespace folder or a class folder
+  (``@Shape/end.m``).
+* The name of a ``+`` or ``@`` folder above it is no identifier or is too long,
+  or it is a keyword and names a class folder or the first namespace, as in
+  ``+for/area.m``. ``+geom/+for/area.m`` can be called.
+* A ``+`` or ``@`` folder is inside a class folder.
+* It is a class in a class folder of another name, as in ``@Shape/Other.m``.
+* It is in a subfolder of a class folder. A class cannot be called there. A
+  function or a script can before R2026a.
+* It is a class directly in a ``private`` folder: MATLAB allows none there.
+
+A function or a script in a ``private`` folder is called by the code of the
+folder above. It gets the warning only when its own name is wrong. A file that
+MATLAB reads by its name, such as ``Contents.m``, gets none
+(:ref:`files-matlab-reads-by-name`).
+
+A file with this warning stays in the project, and a page documents it by its
+path: ``.. mat:autofunction:: tools/bad-name.m``. Nothing else shows it: no
+folder listing, unless ``:members:`` names the file, no page of
+``scmd apidoc``, no class it would be a method of, and no finding of the
+:doc:`API check <../user-guide/api-check>`. Rename or move the file, or leave
+it out of the project with :confval:`matlab_src_exclude_patterns`. No setting
+keeps the file and hides the warning for it alone.
