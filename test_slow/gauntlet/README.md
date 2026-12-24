@@ -18,6 +18,8 @@ uv run python test_slow/gauntlet/gauntlet.py --fetch --jobs
 uv run python test_slow/gauntlet/compare.py test_slow/gauntlet/summaries/linux.json test_slow/gauntlet/runs/latest
 ```
 
+On Windows, compare with `summaries/windows.json`.
+
 `--fetch` clones the missing projects and moves each checkout to its commit; later runs can leave it out. `--jobs` also builds each project with `-j auto` and compares the two builds; on Windows, `-j` builds serially (no fork). The output goes to `runs/latest`, or to the folder that `--out` names. Git ignores `test_slow/repos/` (the checkouts) and `test_slow/gauntlet/runs/`, so a run leaves `git status` clean as long as `--out` stays in `runs/`. Name a folder directly in `runs/`: a page shows the path of an image that is missing as seen from the output folder, so in a deeper folder the size of the HTML files differs.
 
 A name keeps the projects whose name contains it, in the same letter case. A name that no project has is an error:
@@ -63,15 +65,15 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The files
 
-| File                 | Purpose                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `gauntlet.py`        | Runs the gauntlet, and writes `results.json` (the summary) and `manifest.json` (the hash of each generated page).      |
-| `compare.py`         | Compares two runs, or a run and a baseline.                                                                            |
-| `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                  |
-| `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                     |
-| `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones. |
-| `projects.py`        | Reads the two lists, for the scripts.                                                                                  |
-| `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There is one for Linux, `linux.json`.     |
+| File                 | Purpose                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gauntlet.py`        | Runs the gauntlet, and writes `results.json` (the summary) and `manifest.json` (the hash of each generated page).                                       |
+| `compare.py`         | Compares two runs, or a run and a baseline.                                                                                                             |
+| `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                                                   |
+| `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                                                      |
+| `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones.                                  |
+| `projects.py`        | Reads the two lists, for the scripts.                                                                                                                   |
+| `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There is one for Linux, `linux.json`, and one for Windows, `windows.json`. |
 
 ## The commits of the projects
 
@@ -99,8 +101,10 @@ What it holds, for all 15 projects:
 
 The parser change at this commit changes fieldtrip's baseline: `conf` and `all`
 each lose 584 HTML bytes, and `api` gains 19 `property-description` findings.
-Those are the 19 properties whose help is a comment elsewhere on the same line,
-which MATLAB does not treat as their help.
+Those are 19 properties of `ft_plot_mesh_interactive.m` that follow another
+property on their line (`tri; pos; time;`): MATLAB gives the comment above such
+a line to its first property alone. The Linux baseline is from before this
+change, so a run on Linux shows the same difference.
 
 The Windows and Linux baselines differ in HTML counts and bytes. A file that is
 not valid UTF-8 also uses a different fallback encoding on each system.
