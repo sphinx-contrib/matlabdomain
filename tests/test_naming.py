@@ -1087,6 +1087,8 @@ REASONS = [
     ),
     ("4", "@C/D.m", CLASS, R2026A, "a class in @C must be named C"),
     ("4-run", "+p/@C/c.m", CLASS, R2026A, "a class in @C must be named C"),
+    # Rule 4 before rule 5, below a private folder too.
+    ("4-name", "private/x/@C/a-b.m", CLASS, R2026A, "a class in @C must be named C"),
     (
         "5-chars",
         "bad-name.m",

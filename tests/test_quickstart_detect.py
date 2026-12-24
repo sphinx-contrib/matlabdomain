@@ -1300,7 +1300,7 @@ def test_the_lists_of_files_to_look_at(tmp_path):
 
     records = [
         record("z.m", callable=False),
-        # Not callable, with or without a warning.
+        # Not callable.
         record("a.m", callable=False, name_warnings=warned("not_callable")),
         # A file MATLAB reads by name, and one without a classification.
         record("r.m", callable=False, listed=False),

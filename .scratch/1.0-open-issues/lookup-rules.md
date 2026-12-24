@@ -89,7 +89,7 @@ A file's name, its place and its classification decide, never whether its code i
 
    A private folder below a plain subfolder of a class folder (`@C/sub/private/y.m`) follows the version as that subfolder does: its functions and scripts have their names before R2026a, and are not callable from R2026a ([ticket 20](issues/20-private-folder-below-a-class-subfolder.md); [matlab-checks-18](../../tests/matlab_runs/matlab-checks-18.md), section 1).
 
-   A file of a `+` or `@` folder in a private folder (`private/@Y/Y.m`, `private/+q/f.m`, `private/+q/@Y/Y.m`) is not callable: MATLAB finds no such folder, not even from a private function ([MATLAB checks 19](../../tests/matlab_runs/matlab-checks-19.md), sections 3 and 3b). An ordinary folder in between starts afresh (`private/x/+q/f.m` is `q.f`). Decided on 2026-12-24, with rule 2.
+   A file of a `+`, `@` or private folder in a private folder (`private/@Y/Y.m`, `private/+q/f.m`, `private/+q/@Y/Y.m`, `private/private/z.m`) is not callable: MATLAB finds no such folder, not even from a private function ([MATLAB checks 19](../../tests/matlab_runs/matlab-checks-19.md), sections 3 and 3b). An ordinary folder in between starts afresh (`private/x/+q/f.m` is `q.f`). Decided on 2026-12-24, with rule 2.
 
 ### 5.4 What a not-callable file gets
 

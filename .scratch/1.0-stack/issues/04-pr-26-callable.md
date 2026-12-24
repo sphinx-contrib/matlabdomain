@@ -23,7 +23,7 @@ Status: ready-for-agent
 5. A function or script in a `private/` folder has its stem as its name for the code of the parent folder. A class or an app in a private folder is not callable, with a reason of its own: MATLAB allows no class in a private folder.
 6. A function or script in a private folder below a plain subfolder of a class folder (`@C/sub/private/y.m`) has its name before R2026a, and none from R2026a, as the files of the subfolder itself. Today it has none at any version: `naming._private_name` loses its check for a plain folder below a class folder.
 
-7. A file of a `+` or `@` folder in a private folder (`private/@Y/Y.m`, `private/+q/f.m`) is not callable, with a reason of its own. An ordinary folder in between starts afresh. (Added on 2026-12-24, see the comments.)
+7. A file of a `+`, `@` or private folder in a private folder (`private/@Y/Y.m`, `private/+q/f.m`, `private/private/z.m`) is not callable, with a reason of its own. An ordinary folder in between starts afresh. (Added on 2026-12-24, see the comments.)
 
 **What a not-callable file gets:**
 

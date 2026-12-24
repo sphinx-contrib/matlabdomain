@@ -177,8 +177,9 @@ are the reasons in a ``mat.not_callable`` warning; an app is a class here:
   ``+for/area.m``. ``+geom/+for/area.m`` can be called.
 * It is in a ``+`` or ``@`` folder that is inside a class folder.
 * It is a class in a class folder of another name, as in ``@Shape/Other.m``.
-* It is in a subfolder of a class folder. A class cannot be called there. A
-  function or a script in an ordinary subfolder can before R2026a.
+* It is in a subfolder of a class folder other than its ``private`` folder, as
+  in ``@Shape/tools/area.m``. A class cannot be called there. A function or a
+  script can before R2026a.
 * It is a class directly in a ``private`` folder: MATLAB allows none there.
 * It is in a ``+`` or ``@`` folder that is in a ``private`` folder, such as
   ``private/+geom/area.m`` or ``private/@Shape/area.m``, or in a ``private``
