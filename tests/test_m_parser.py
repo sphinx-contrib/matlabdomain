@@ -1014,6 +1014,52 @@ BROKEN = [
         False,
         None,
     ),
+    # MATLAB: a form feed and a vertical tab end a line, and only spaces and tabs
+    # may stand beside a mark (tests/matlab_runs/matlab-checks-12.md). The
+    # grammar takes a no-break space for a blank on Windows, an em space on Linux.
+    *(
+        (f"{name}-{place}", SCRIPT, text, SCRIPT, line is not None, line)
+        for name, blank, ends_line in (
+            ("form-feed", "\f", True),
+            ("vertical-tab", "\v", True),
+            ("no-break-space", "\xa0", False),
+            ("em-space", "\u2003", False),
+        )
+        for place, text, line in (
+            ("after-an-inline-opener", m(f"x = 1; %{{{blank}", "x = 2;"), None),
+            (
+                "before-an-opener",
+                m("x = 1;", f"{blank}%{{", ")", "%}"),
+                None,
+            ),
+            (
+                "after-an-opener",
+                m("x = 1;", f"%{{{blank}", ")", "%}"),
+                None if ends_line else 3,
+            ),
+            (
+                "before-a-closer",
+                m("x = 1;", "%{", ")", f"{blank}%}}"),
+                None if ends_line else 5,
+            ),
+            (
+                "after-a-closer",
+                m("x = 1;", "%{", ")", f"%}}{blank}"),
+                None if ends_line else 5,
+            ),
+        )
+        # The grammar takes this blank for code on one system and not on another,
+        # so the line of the error differs.
+        if ends_line or place != "before-an-opener"
+    ),
+    (
+        "marks-in-a-text",
+        SCRIPT,
+        m("x = '%{';", 'y = "%}";', "z = ["),
+        SCRIPT,
+        True,
+        3,
+    ),
     (
         "dotted-abstract-signature",
         CLASS,

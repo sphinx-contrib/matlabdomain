@@ -97,13 +97,15 @@ def _grammar() -> _Grammar:
 
 # --- Comment lines and blocks -----------------------------------------------
 
-_INLINE_OPENER = re.compile(
-    rb"^([ \t]*[^ \t\n][^\n]*)%\{(?=[ \t]*$)", flags=re.MULTILINE
+_BLOCK_MARK = re.compile(
+    r"(?<![^\n\f\v])(?P<alone>[ \t]*%[{}][ \t]*)(?![^\n\f\v])|%[{}]"
 )
-"""A ``%{`` that ends a line and has something else before it on that line.
+"""A ``%{`` or ``%}``; ``alone`` is set when it is on a line by itself.
 
-MATLAB opens a block comment only with a ``%{`` on a line by itself; the
-grammar opens one here too, and reads the code below as a comment.
+Only such a mark opens or closes a block comment in MATLAB, where a form feed
+and a vertical tab also end a line, and only spaces and tabs are blanks. The
+grammar also takes a ``%{`` after code, and other white space around a mark,
+which differs between systems.
 """
 
 _MARK = re.compile(r"^[ \t]*%%? ?")
@@ -958,6 +960,6 @@ def parse(
     lines = text.replace("\r\n", "\n").replace("\r", "\n")
     data = lines.encode("utf-8", "replace")
     # Of the same length, so each node still gives its place in `data`.
-    code = _INLINE_OPENER.sub(rb"\1% ", data)
-    tree = Parser(grammar.language).parse(code)
+    code = _BLOCK_MARK.sub(lambda mark: mark["alone"] or "% ", lines)
+    tree = Parser(grammar.language).parse(code.encode("utf-8", "replace"))
     return _Reader(data, grammar, reference, path).read(tree.root_node, object_type)
