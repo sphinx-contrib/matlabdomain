@@ -20,20 +20,14 @@ A file that an auto directive documents gets `mat.invalid_matlab` for it, though
 ## What to do, before 1.0.0
 
 - [x] An entry in `docs/reference/known-issues.rst`, labelled `.. _known-issue-tree-sitter-matlab-02:`: what the user sees, and to write a space in place of the tab. In the same commit, the mark `Known issue: yes` goes below the `Status:` line of this file: `tests/test_documentation.py` compares the two.
-- [ ] The report upstream, below, is posted by the maintainer or with their word, and linked from the entry.
+- [x] The report upstream, below, is posted by the maintainer or with their word, and linked from the entry.
 - [x] No workaround in matlabdomain.
 
 It is done when a release of tree-sitter-matlab that reads the tab is pinned; the entry then goes.
 
-## Draft of the report
+## The report
 
-> **Command syntax: a tab after the command name is a syntax error**
->
-> MATLAB takes a tab between the name of a command and its argument, as it takes a space. The parser reads only the space.
->
-> `edit<tab>a.m` gives `(source_file (field_expression object: (identifier) (ERROR) field: (identifier)))`, and `edit a.m` gives `(source_file (command (command_name) (command_argument)))`. A space followed by a tab is read right too.
->
-> Seen with 1.3.4 and 1.3.5 through the Python bindings. MATLAB R2026b runs a script with `format<tab>long` without an error.
+Posted on 2026-12-24 as [acristoffers/tree-sitter-matlab#184](https://github.com/acristoffers/tree-sitter-matlab/issues/184). The fix is the commit `6920003` of [acristoffers/tree-sitter-matlab#183](https://github.com/acristoffers/tree-sitter-matlab/pull/183), which also has the fix for a `%{` after code ([acristoffers/tree-sitter-matlab#182](https://github.com/acristoffers/tree-sitter-matlab/issues/182)).
 
 ## Source
 
