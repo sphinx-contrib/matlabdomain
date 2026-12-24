@@ -15,7 +15,7 @@ signature and its :doc:`help-text`, and writes the description that
 
    .. mat:autofunction:: geom.area
 
-   .. mat:autoscript:: examples/setup_path.m
+   .. mat:autoscript:: /examples/setup_path.m
 
 =============================  ==============================================
 Directive                      Documents
@@ -48,13 +48,11 @@ What to write
 -------------
 
 The argument names one file, as a role's text does: a MATLAB name, such as
-``geom.area``, a path from the current folder, or a path reference, such as
-``+geom/area.m``. A path with white space at the start or the end of a name,
-or with two spaces in a row, is written in double quotes:
-``.. mat:autofunction:: " lead/f.m"``. A signature may follow the name:
+``geom.area``, or a path, which starts with ``/``, ``./`` or ``../``, such as
+``/+geom/area.m`` (:ref:`writing-a-path`). A signature may follow the name:
 ``.. mat:autofunction:: area(r)`` shows ``r`` in place of what the code
 declares, and ``-> a`` after it shows a result. A name that finds nothing
-and cannot be a path, such as ``a//b`` or ``area(r`` with its ``(``
+and cannot be a path, such as ``/a//b`` or ``area(r`` with its ``(``
 unclosed, warns ``mat.directive``, as for a directive written by hand.
 
 The content of the directive is written after the help text, as more text
@@ -134,11 +132,11 @@ MATLAB and Simulink look for some files by their name, letter case included:
 * in a plain folder and in a namespace folder, ``Contents.m``.
 
 There, such a file has no MATLAB name: a directive or a role finds it only by
-its path, as in ``.. mat:autoscript:: tools/startup.m``. No listing shows it
+its path, as in ``.. mat:autoscript:: /tools/startup.m``. No listing shows it
 unless ``:members:`` names the file, and no warning is given about its
 name, its encoding or its code.
-Anywhere else a file of that name is an ordinary file: ``+pkg/startup.m`` is
-the function ``pkg.startup``, and ``@Shape/finish.m`` is a method.
+Anywhere else a file of that name is an ordinary file: ``/+pkg/startup.m``
+is the function ``pkg.startup``, and ``/@Shape/finish.m`` is a method.
 
 The signature
 -------------
@@ -268,7 +266,7 @@ class does not have warns ``mat.not_found``:
 
 .. code-block:: text
 
-   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object +geom/Circle.m [mat.not_found]
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object /+geom/Circle.m [mat.not_found]
 
 An inherited member is described under the class that inherits it
 (``geom.Circle.area`` for a method of ``Shape``), with a line "Inherited
@@ -303,7 +301,7 @@ A member's description shows what its block says:
 
 ``mat:automethod``, ``mat:autoattribute``, ``mat:autoenum`` and
 ``mat:autoevent`` document one member: ``.. mat:automethod:: Circle.area``,
-or ``.. mat:autoattribute:: +geom/Circle.m.Radius``. In the content of a
+or ``.. mat:autoattribute:: /+geom/Circle.m.Radius``. In the content of a
 class, the member's name alone is enough. A member that a class only
 inherits is documented on its own by its own class's name
 (``Shape.area``), not by the name of the class that inherits it. ``:annotation: text`` writes
@@ -322,25 +320,24 @@ class with its members as by ``mat:autoclass``, a script as by
 
 .. code-block:: rst
 
-   .. mat:autofolder:: tools/
+   .. mat:autofolder:: /tools/
       :members:
 
    .. mat:autonamespace:: geom
       :members:
       :undoc-members:
 
-The argument of ``mat:autofolder`` is read as that of ``mat:folder``: a path
-reference, with or without its last ``/``, ``.`` or ``./`` for the project
-root, or the MATLAB name of a namespace that has one folder. It is not read
-from the current folder. The argument of ``mat:autonamespace`` is the MATLAB
-name of a namespace, ``a.b`` for ``+a/+b/``. A folder that is not there
+The argument of ``mat:autofolder`` is read as that of ``mat:folder``: the
+path of a folder, which ends in ``/``, with ``/`` for the project root, or the
+MATLAB name of a namespace that has one folder. The argument of ``mat:autonamespace`` is the MATLAB
+name of a namespace, ``a.b`` for ``/+a/+b/``. A folder that is not there
 warns ``mat.not_found``, a name of several folders ``mat.ambiguous``, a
-text that cannot be a folder, such as ``a//b`` or the path of a file,
+text that cannot be a folder, such as ``tools`` or the path of a file,
 ``mat.directive`` as for ``mat:folder``. Then nothing is described or
 listed. A class folder warns ``mat.directive`` as for ``mat:folder``:
-document its class instead; nothing is listed. A folder whose name has
-parentheses, such as ``v(2)``, is that folder; after any other name,
-arguments in parentheses warn ``mat.directive`` and are left out. The directive takes ``:synopsis:``, ``:platform:`` and
+document its class instead; nothing is listed. A folder's name may
+have parentheses, as ``/v(2)/``; after a folder or a namespace, arguments in
+parentheses warn ``mat.directive`` and are left out. The directive takes ``:synopsis:``, ``:platform:`` and
 ``:deprecated:`` as ``mat:folder`` does, and its content follows the
 description, outside it.
 
@@ -356,7 +353,7 @@ What is listed:
   :ref:`files MATLAB reads by name <files-matlab-reads-by-name>` are not. The
   help of ``Contents.m`` is not shown as the folder's. A
   :ref:`file MATLAB cannot call <files-matlab-cannot-call>`, such as
-  ``bad-name.m``, is not listed either. A file that cannot be
+  ``/bad-name.m``, is not listed either. A file that cannot be
   classified, or is no function, class or script, is never listed.
 * ``:members: a, b`` lists the files named. A
   name is the file's name, ``area.m``, or its name without the extension,
@@ -364,11 +361,12 @@ What is listed:
   each file type that has one. A file that MATLAB reads by name is named with
   its extension: ``:members: Contents.m``. A file MATLAB cannot call is
   listed when it is named, either way. Only files directly in the folder are
-  named: ``sub/f`` is no name. A name no file has warns ``mat.not_found``:
+  named: an item with a ``/`` warns ``mat.directive``, with the name to write.
+  A name no file has warns ``mat.not_found``:
 
   .. code-block:: text
 
-     index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder tools/, attribute nosuch [mat.not_found]
+     index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder /tools/, attribute nosuch [mat.not_found]
 
 * A file without help text is listed with ``:undoc-members:``.
   ``:exclude-members:`` leaves files out by name. The access options do
@@ -402,15 +400,15 @@ startup arguments of an app: ``.. mat:autoapplication:: Viewer(radius)``.
 An app defines a class, and is named as MATLAB names a class:
 
 * in a plain folder or a namespace folder, by its file name:
-  ``apps/Viewer.mlapp`` is ``Viewer``, ``+tools/Viewer.mlapp`` is
+  ``/apps/Viewer.mlapp`` is ``Viewer``, ``/+tools/Viewer.mlapp`` is
   ``tools.Viewer``;
 * in a class folder, only when it has the folder's name:
-  ``@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder, or in
+  ``/@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder, or in
   a subfolder of one, is no method of the class and has no MATLAB name;
 * directly in a private folder, not at all: MATLAB allows no class there.
 
 An app without a MATLAB name warns ``mat.not_callable``, and a page documents
-it by its path reference, ``tools/private/Dialog.mlapp``
+it by its path reference, ``/tools/private/Dialog.mlapp``
 (:ref:`files-matlab-cannot-call`).
 
 An app and a function file of the same name in one folder are both listed
@@ -430,7 +428,7 @@ folder, and a listing shows it only with ``:undoc-members:``:
 
 .. code-block:: text
 
-   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] apps/Old.mlapp has no part metadata/appMetadata.xml; it has no help text. [mat.parse_error]
+   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] /apps/Old.mlapp has no part metadata/appMetadata.xml; it has no help text. [mat.parse_error]
 
 Other extensions
 ----------------

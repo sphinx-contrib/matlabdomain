@@ -12,9 +12,9 @@ with status 1 when the check fails, so it can guard the help text in CI.
 
    $ sphinx-build -M matlab-api-check docs docs/_build
    ...
-   /home/me/project/src/lerp.m:1: WARNING: [sphinxcontrib-matlabdomain] lerp.m (lerp): has no example section in its help (such as "Example:") [example] [mat.api_check]
-   /home/me/project/src/lerp.m:1: ERROR: [sphinxcontrib-matlabdomain] lerp.m (lerp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: a, b, t [inputs] [mat.api_check]
-   /home/me/project/src/lerp.m:1: ERROR: [sphinxcontrib-matlabdomain] lerp.m (lerp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs] [mat.api_check]
+   /home/me/project/src/lerp.m:1: WARNING: [sphinxcontrib-matlabdomain] /lerp.m (lerp): has no example section in its help (such as "Example:") [example] [mat.api_check]
+   /home/me/project/src/lerp.m:1: ERROR: [sphinxcontrib-matlabdomain] /lerp.m (lerp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: a, b, t [inputs] [mat.api_check]
+   /home/me/project/src/lerp.m:1: ERROR: [sphinxcontrib-matlabdomain] /lerp.m (lerp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs] [mat.api_check]
    build finished with problems, 3 warnings.
 
 It writes no pages. ``-M`` puts the reports in ``docs/_build/matlab-api-check``
@@ -51,7 +51,7 @@ one set to ``"warning"`` is logged and reported, and the check still passes.
 Some files are counted but not checked:
 
 * files that :confval:`matlab_api_check_ignore_patterns` matches, and the
-  members it matches, such as ``+pkg/Cls.m.helper``;
+  members it matches, such as ``/+pkg/Cls.m.helper``;
 * hidden files: those ``:members:`` alone does not list, which are the files
   MATLAB reads by name, such as ``Contents.m``, and the
   :ref:`files MATLAB cannot call <files-matlab-cannot-call>`, and classes with
@@ -60,7 +60,7 @@ Some files are counted but not checked:
 * files that cannot be read, and folders that cannot be read. These fail the
   check: what the check could not see may be missing its help.
 
-A method file of a class folder, such as ``@Shape/area.m``, is checked as the
+A method file of a class folder, such as ``/@Shape/area.m``, is checked as the
 method it is, with the attributes that the class gives it.
 
 The exit status
@@ -121,9 +121,9 @@ The output folder holds two files, in UTF-8 with LF line ends:
 
 .. code-block:: text
 
-   /home/me/project/src/lerp.m:1: warning: lerp.m (lerp): has no example section in its help (such as "Example:") [example]
-   /home/me/project/src/lerp.m:1: error: lerp.m (lerp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: a, b, t [inputs]
-   /home/me/project/src/lerp.m:1: error: lerp.m (lerp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs]
+   /home/me/project/src/lerp.m:1: warning: /lerp.m (lerp): has no example section in its help (such as "Example:") [example]
+   /home/me/project/src/lerp.m:1: error: /lerp.m (lerp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: a, b, t [inputs]
+   /home/me/project/src/lerp.m:1: error: /lerp.m (lerp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs]
 
    Checked: 2 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars
    Not checked: 0 ignored, 0 hidden, 0 unreadable, 0 not parsed
@@ -141,7 +141,7 @@ folder ends with ``/`` and takes every file below it:
 
 .. code-block:: python
 
-   matlab_api_check_files = ["utils/", "+demo/area.m", "x,y.m"]
+   matlab_api_check_files = ["/utils/", "/+demo/area.m", "/x,y.m"]
 
 In a list, a name with a comma needs nothing more. So does a line of the file
 that :confval:`matlab_api_check_files_from` names, with one entry on each

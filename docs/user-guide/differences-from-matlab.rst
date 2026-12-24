@@ -19,7 +19,7 @@ Finding an object by its name
 There is no search path yet
    Which of several files of one name MATLAB runs depends on its search path,
    which the extension does not know. So a name that several files share, such
-   as ``scale`` for ``tools/scale.m`` and ``old/scale.m``, chooses none of them:
+   as ``scale`` for ``/tools/scale.m`` and ``/old/scale.m``, chooses none of them:
    it warns ``mat.ambiguous``, or links to a chooser page with
    :confval:`matlab_link_shadowed_files_to_chooser_pages`. Write the path
    reference to name one of them. This difference will be gone in 1.0.0: the
@@ -31,17 +31,24 @@ There is no search path yet
    both. This difference will be gone in 1.0.0 too. Write the name in the
    file's letter case, and ``geom.Circle.area``.
 
+A path on a page starts with ``/``, ``./`` or ``../``
+   ``help tools/scale`` finds ``/tools/scale.m`` in MATLAB. On a page
+   ``tools/scale.m`` is read as a MATLAB name and finds nothing: the first
+   characters say whether a text is a path or a name, so no text can mean both
+   (:ref:`writing-a-path`). "See also" in help text reads ``tools/scale.m`` as
+   ``help`` does.
+
 A page finds the private files of its current folder
-   After ``.. mat:currentfolder:: tools`` a name finds the files of
-   ``tools/private/`` too. MATLAB's command line does not find them with
-   ``tools/`` as its current folder: only the code of ``tools/`` and of
-   ``tools/private/`` can call them. A page stands where the code of the folder
+   After ``.. mat:currentfolder:: /tools/`` a name finds the files of
+   ``/tools/private/`` too. MATLAB's command line does not find them with
+   ``/tools/`` as its current folder: only the code of ``/tools/`` and of
+   ``/tools/private/`` can call them. A page stands where the code of the folder
    stands, because that is what it documents.
 
 A private class hides nothing
-   After ``.. mat:currentfolder:: tools`` a name finds the public file of that
-   name, also when ``tools/private/`` holds a class or an app of the same name.
-   In the code of ``tools/`` MATLAB
+   After ``.. mat:currentfolder:: /tools/`` a name finds the public file of that
+   name, also when ``/tools/private/`` holds a class or an app of the same name.
+   In the code of ``/tools/`` MATLAB
    takes the private class first and stops with an error. A page is better
    served by a file that can be called.
 
@@ -63,7 +70,7 @@ Files in a subfolder of a class folder
    With :confval:`matlab_version` R2026a or later, no function or script in a
    subfolder of a class folder is callable, wherever the subfolder is. MATLAB
    still runs some of them, below a namespace folder inside the class folder,
-   such as ``@C/+q/x/f.m``. Which ones was read from examples and is nowhere
+   such as ``/@C/+q/x/f.m``. Which ones was read from examples and is nowhere
    documented, so the simple rule stands.
 
 Files that the ``what`` command lists
@@ -87,18 +94,18 @@ A class folder without a ``classdef``
    decided when its code runs, and the extension runs none.
 
 The name of a method in a file of its own
-   ``@Shape/area.m`` has the name ``Shape.area``, like every method of the
+   ``/@Shape/area.m`` has the name ``Shape.area``, like every method of the
    class. MATLAB calls it ``area(shape)`` and picks the class by the
    argument. A page has no argument to tell the class, so the name has to.
 
 A class folder or a namespace folder in a private folder
-   ``tools/private/@Shape/Shape.m`` is the class ``Shape`` here, and
-   ``tools/private/+geom/area.m`` is ``geom.area``. MATLAB finds neither, not
+   ``/tools/private/@Shape/Shape.m`` is the class ``Shape`` here, and
+   ``/tools/private/+geom/area.m`` is ``geom.area``. MATLAB finds neither, not
    even from a private function. The extension looks at the folder that names
    the file and not at the private folder above it.
 
 A function named like its class folder, in a namespace
-   ``+geom/@Old/Old.m`` that defines a function, not a class, is shown as
+   ``/+geom/@Old/Old.m`` that defines a function, not a class, is shown as
    ``geom.Old.Old``. It has no name in MATLAB. The extension names a file by
    its place, as it does the other files of that folder.
 
@@ -142,10 +149,10 @@ Syntax from ``arguments`` blocks
    the inputs.
 
 The help of a folder
-   ``help tools`` shows the text of ``tools/Contents.m``. The description of the
+   ``help tools`` shows the text of ``/tools/Contents.m``. The description of the
    folder on a page does not, since that file is mostly a list of the files,
    which the listing gives with links. Show it with ``:members: Contents.m``
-   or with ``.. mat:autoscript:: tools/Contents.m``.
+   or with ``.. mat:autoscript:: /tools/Contents.m``.
 
 A file that starts with ``...``
    A function or a class below a line that starts with ``...`` has its help

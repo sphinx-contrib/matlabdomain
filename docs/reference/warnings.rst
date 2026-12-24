@@ -12,7 +12,7 @@ every system, and a line as its location: the line of the problem, or 1
 for a whole file or folder. For example::
 
    /home/me/project/src/1bad.m:1: WARNING: [sphinxcontrib-matlabdomain]
-   1bad.m is not callable in MATLAB R2026b (its name '1bad' is not a valid
+   /1bad.m is not callable in MATLAB R2026b (its name '1bad' is not a valid
    MATLAB identifier); it is left out of folder listings and API pages, and
    a page can document it by its path reference. [mat.not_callable]
 
@@ -92,12 +92,6 @@ itself is left out or not documented.
        cannot be read is left out, and so is each such name. A sidecar doc
        that cannot be read is not rendered, and its page is read again in
        the next build.
-   * - ``mat.name_spacing``
-     - The name of a documented file or folder has white space at its start
-       or end. Sphinx strips that white space from a directive, so a page
-       must write the reference in double quotes, as in
-       ``" leading space/f.m"``; the warning gives the reference as a page
-       writes it.
    * - ``mat.stable_url``
      - A file of the stable addresses cannot be written, or
        ``html_file_suffix`` cannot name one; see
@@ -116,7 +110,8 @@ itself is left out or not documented.
        two folders of a namespace listing: each is listed. See
        :doc:`../user-guide/directives-and-roles`.
    * - ``mat.sidecar``
-     - ``mat:autosidecar`` names no sidecar doc: the file does not exist,
+     - ``mat:autosidecar`` names no sidecar doc: its argument does not start with
+       ``/``, ``./`` or ``../``, the file does not exist,
        has no suffix of :confval:`matlab_src_sidecar_suffixes`, or lies in
        a folder with a ``conf.py``, which the warning names. It writes
        nothing. Also a rendered sidecar doc without a heading: its file name
@@ -124,8 +119,10 @@ itself is left out or not documented.
        than the Sphinx source folder. See :doc:`../user-guide/sidecars`.
    * - ``mat.directive``
      - A directive cannot do what it was given: a signature that cannot be
-       read or cannot be the path of an object, such as ``a//b``; a folder
-       argument that is no folder, such as the path of a file; ``mat:folder``
+       read or cannot be the path of an object, such as ``/a//b``; a folder
+       argument that is no folder, such as the path of a file or a folder's path
+       without its last ``/``; an item with a ``/`` in the ``:members:`` or
+       ``:exclude-members:`` of a listing; ``mat:folder``
        or ``mat:autofolder`` of a class folder. The directive describes
        nothing. Also arguments given to ``mat:autofolder`` or
        ``mat:autonamespace``: the folder or namespace is documented without
@@ -169,34 +166,34 @@ are the reasons in a ``mat.not_callable`` warning; an app is a class here:
   digits and ``_``, as in ``bad-name.m`` or ``1bad.m``. Or it is longer than
   MATLAB accepts at :confval:`matlab_version`.
 * The name of the file is a keyword, as in ``for.m``. Two such files can be
-  called: a script in a namespace folder (``+geom/for.m`` is ``geom.for``), and
+  called: a script in a namespace folder (``/+geom/for.m`` is ``geom.for``), and
   a function named ``end`` in a namespace folder or a class folder
-  (``@Shape/end.m``).
+  (``/@Shape/end.m``).
 * The name of a ``+`` or ``@`` folder above it is no identifier or is too long,
   or it is a keyword and names a class folder or the first namespace, as in
-  ``+for/area.m``. ``+geom/+for/area.m`` can be called.
+  ``/+for/area.m``. ``/+geom/+for/area.m`` can be called.
 * It is in a ``+`` or ``@`` folder that is inside a class folder.
-* It is a class in a class folder of another name, as in ``@Shape/Other.m``.
+* It is a class in a class folder of another name, as in ``/@Shape/Other.m``.
 * It is in a subfolder of a class folder. A class cannot be called there. A
   function or a script in an ordinary subfolder can before R2026a.
 * It is a class directly in a ``private`` folder: MATLAB allows none there.
 
 An ordinary folder outside every class folder starts afresh: the folders above
-it do not matter, so ``+for/examples/area.m`` can be called.
+it do not matter, so ``/+for/examples/area.m`` can be called.
 
 A function or a script in a ``private`` folder is called by the code of the
 folder above. It gets the warning only when its own name is wrong. When a folder
-above is the reason, as in ``+for/private/area.m``, there is no warning, and the
+above is the reason, as in ``/+for/private/area.m``, there is no warning, and the
 file is left out in the same way. A file that
 MATLAB reads by its name, such as ``Contents.m``, gets none
 (:ref:`files-matlab-reads-by-name`).
 
 A file with this warning stays in the project, and a page documents it by its
-path: ``.. mat:autofunction:: tools/bad-name.m``. Nothing else shows it: no
+path: ``.. mat:autofunction:: /tools/bad-name.m``. Nothing else shows it: no
 folder listing, unless ``:members:`` names the file, no page of
 ``scmd apidoc``, and no finding of the
 :doc:`API check <../user-guide/api-check>`. A method file whose own name is
-wrong, such as ``@Shape/bad-name.m``, is not among the methods of its class.
+wrong, such as ``/@Shape/bad-name.m``, is not among the methods of its class.
 Rename or move the file, or leave it out of the project with
 :confval:`matlab_src_exclude_patterns`. No setting keeps the file and hides the
 warning for it alone.

@@ -22,9 +22,9 @@ Below the output folder, besides Sphinx's own pages:
 
    * - File
      - What it is
-   * - ``mat/ref/<path reference>.html``
+   * - ``mat/ref<path reference>.html``
      - The address of one object, by its path reference:
-       ``mat/ref/util/scale.m.html``. A folder's is
+       ``/util/scale.m`` is ``mat/ref/util/scale.m.html``. A folder's is
        ``mat/ref/<folder>/index.html``.
    * - ``mat/name/<MATLAB name>.html``
      - The address of a MATLAB name: ``mat/name/geom.Circle.html``. For a
@@ -44,7 +44,7 @@ Below the output folder, besides Sphinx's own pages:
 
 A name in a file name is written with ``~`` and two hex digits for a
 character that a file name may not hold, as the API pages are:
-``my folder/`` is ``mat/ref/my~20folder/``.
+``/my folder/`` is ``mat/ref/my~20folder/``.
 
 The other links of the site point to these addresses:
 
@@ -58,7 +58,7 @@ The other links of the site point to these addresses:
   :confval:`matlab_link_shadowed_files_to_chooser_pages`.
 
 The script serves an address that was kept from an earlier build, such as
-``api/global.html#mat-util/scale.m`` after ``scale.m`` moved to another page:
+``api/global.html#mat-/util/scale.m`` after ``scale.m`` moved to another page:
 when the page has no such anchor, it opens the object's stable address. On
 the ``404.html`` page it does the same for a page that is gone, and it points
 the page's start link to the site's root.
