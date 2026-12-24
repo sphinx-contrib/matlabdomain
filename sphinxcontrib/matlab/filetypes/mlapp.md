@@ -77,10 +77,10 @@ Every app is listed: folder listings and **API pages** show it. Whether an app w
 
 `name` names an app by MATLAB's rules for an app, not by those of a `.m` file (FT1-R8, ready). It reads no file. An app defines a class, wherever it is, so it is named as a class. Let `stem` be the file's name without `.mlapp`:
 
-- `matlab_name`: `naming.matlab_name(file.placement, stem, version, is_class=True)`.
+- `matlab_name`: `naming.matlab_name(file.placement, stem, version, defines=Definition.CLASS)`.
 - `callable`: that name is not `None`. `not_callable_reason`: `naming.not_callable_reason(...)` with the same arguments, or `""`.
 - `class_member`: always false. An app is never a method of the class of its class folder.
-- `warnings`: one `mat.not_callable` for an app that is not **callable**, unless `file.placement.private` is true.
+- `warnings`: one `mat.not_callable` for an app that is not **callable**, below a **private folder** too.
 
 | The app's folder                                     | MATLAB name                                                                        |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -89,10 +89,11 @@ Every app is listed: folder listings and **API pages** show it. Whether an app w
 | a class folder of its own name: `@Panel/Panel.mlapp` | `Panel`                                                                            |
 | another class folder: `@Cls/Panel.mlapp`             | none: `a class in @Cls must be named Cls`                                          |
 | a subfolder of a class folder: `@Cls/sub/App.mlapp`  | none, at every version: `classes in subfolders of a class folder are not callable` |
-| a **private folder**: `tools/private/Dialog.mlapp`   | none: `MATLAB cannot form a name for it`, and no warning                           |
+| a **private folder**: `tools/private/Dialog.mlapp`   | none: `MATLAB allows no class in a private folder`                                 |
+| in a private folder: `private/+pkg/App.mlapp`        | none: `namespace folder +pkg is in a private folder, where MATLAB finds none`      |
 | a stem that is no identifier: `My App.mlapp`         | none: `its name 'My App' is not a valid MATLAB identifier`                         |
 
-MATLAB R2026b calls an app in each of the first three rows, and finds no `Cls.Panel`: an app in a class folder is no method of the class. It finds an app below a private folder with `which`, but calling it from a function of the folder above fails with `MATLAB:m_mcos_private`, "Class definition files cannot be contained in a private directory": an app is documented there by its path reference, as a `classdef` file is. A function file in a subfolder of a class folder is callable before R2026a; an app there is a class, and is not.
+MATLAB R2026b calls an app in each of the first three rows, and finds no `Cls.Panel`: an app in a class folder is no method of the class. It finds an app below a private folder with `which`, but calling it from a function of the folder above fails with `MATLAB:m_mcos_private`, "Class definition files cannot be contained in a private directory": an app there is not callable, as a `classdef` file is not, and a page can document it by its path reference. A function file in a subfolder of a class folder is callable before R2026a; an app there is a class, and is not.
 
 ### `parse`: the help text of an app
 
@@ -132,11 +133,11 @@ The module raises nothing of its own.
 
 It returns three warnings as data. `<reference>` is the file's **path reference**, `<reason>` is `ContainerError.reason`.
 
-| Returned by | Condition                                | Subtype            | Message                                                                                                         | Location |
-| ----------- | ---------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- | -------- |
-| `classify`  | `container` refuses the file             | `mat.parse_error`  | `<reference> <reason>; it is left out of folder listings and API pages.`                                        | the file |
-| `parse`     | `container` refuses a metadata part      | `mat.parse_error`  | `<reference> <reason>; it has no help text.`                                                                    | the file |
-| `name`      | not callable, not below a private folder | `mat.not_callable` | `<reference> is not callable in MATLAB <version> (<reason of naming>); it is documented by its path reference.` | the file |
+| Returned by | Condition                           | Subtype            | Message                                                                                                                                                                    | Location |
+| ----------- | ----------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `classify`  | `container` refuses the file        | `mat.parse_error`  | `<reference> <reason>; it is left out of folder listings and API pages.`                                                                                                   | the file |
+| `parse`     | `container` refuses a metadata part | `mat.parse_error`  | `<reference> <reason>; it has no help text.`                                                                                                                               | the file |
+| `name`      | not callable                        | `mat.not_callable` | `<reference> is not callable in MATLAB <version> (<reason of naming>); it is left out of folder listings and API pages, and a page can document it by its path reference.` | the file |
 
 Where each is reported follows the stage: a warning of `classify` and of `name` at `builder-inited` in every build, a warning of `parse` in every build while a page documents the app or a folder listing reads its help text. The words of `parse` say only that the app has no help text: a listing without `:undoc-members:` leaves it out, and a directive documents it without content.
 

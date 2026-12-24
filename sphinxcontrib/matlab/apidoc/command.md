@@ -165,7 +165,7 @@ What the default templates write:
 
 Every toctree has `:maxdepth: <maxdepth>`, and every title goes through `e` and `heading`.
 
-Open (CHF-66): the namespace and the folder template get a toctree of the child pages, and the root page lists only the top ones (`apidoc/pages.md`, "The root page").
+With the nested pages (CHF-66, ready) the namespace and the folder template get a toctree of the child pages, and the root page lists only the top ones (`apidoc/pages.md`, "The root page").
 
 ### What a run prints
 

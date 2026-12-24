@@ -39,10 +39,12 @@ from sphinxcontrib.matlab.model import (
     ProjectWarning,
 )
 from sphinxcontrib.matlab.naming import (
+    Definition,
     FolderKind,
     MatlabVersion,
     matlab_name,
     not_callable_reason,
+    valid_stem,
 )
 
 # MATLAB ends a line at LF, CRLF or a lone CR.
@@ -141,6 +143,13 @@ _READ_BY_NAME = {
     FolderKind.NAMESPACE: frozenset({_FOLDER_HELP}),
 }
 _READ_BY_NAME_REASON = "MATLAB reads a file of this name in this folder by its name"
+
+# What the naming rules ask of a classification.
+_DEFINES: dict[ObjectType | None, Definition] = {
+    FUNCTION: Definition.FUNCTION,
+    CLASS: Definition.CLASS,
+    SCRIPT: Definition.SCRIPT,
+}
 
 _ENCODING = "encoding"
 _INVALID = "invalid_matlab"
@@ -423,8 +432,8 @@ class MFileType(FileType):
         -------
         FileName
             Its names, with ``mat.not_callable`` for a file that is not
-            callable and is not below a private folder. A file MATLAB reads
-            by name has no MATLAB name and no warning.
+            callable. A file MATLAB reads by name has no MATLAB name and no
+            warning.
         """
         if not classified.listed:
             return FileName(
@@ -432,21 +441,24 @@ class MFileType(FileType):
             )
         stem = _stem(file)
         placement = file.placement
-        is_class = classified.object_type is CLASS
-        name = matlab_name(placement, stem, version, is_class=is_class)
-        reason = not_callable_reason(placement, stem, version, is_class=is_class)
+        defines = _DEFINES.get(classified.object_type)
+        name = matlab_name(placement, stem, version, defines=defines)
+        reason = not_callable_reason(placement, stem, version, defines=defines)
         last = placement.last
+        own_name = valid_stem(placement, stem, version, defines=defines)
         class_member = (
             classified.object_type is FUNCTION
+            and own_name
             and last is not None
             and last.kind is FolderKind.CLASS
             and stem != last.name
         )
         warnings: tuple[ProjectWarning, ...] = ()
-        if reason is not None and not placement.private:
+        if reason is not None:
             text = (
-                f" is not callable in MATLAB {version} ({reason}); it is documented "
-                "by its path reference."
+                f" is not callable in MATLAB {version} ({reason}); it is left out of "
+                "folder listings and API pages, and a page can document it by its "
+                "path reference."
             )
             warnings = (_warning(file, _NOT_CALLABLE, text),)
         return FileName(

@@ -12,13 +12,13 @@ Status: resolved
 
 ## Sources
 
-- [MATLAB checks 9](../sources/matlab-checks-9.md), sections 1 and 3
+- [MATLAB checks 9](../../../tests/matlab_runs/matlab-checks-9.md), sections 1 and 3
 - [the lookup rules](../lookup-rules.md), sections 5.3, 5.4 and 7
 - `sphinxcontrib/matlab/filetypes/mlapp.md` (`name`), `sphinxcontrib/matlab/filetypes/m/parser.md` (the warnings)
 
 ## Answer
 
-Decided with the maintainer on 2026-12-23, after a run in R2026b and R2024b ([MATLAB checks 9](../sources/matlab-checks-9.md), section 5).
+Decided with the maintainer on 2026-12-23, after a run in R2026b and R2024b ([MATLAB checks 9](../../../tests/matlab_runs/matlab-checks-9.md), section 5).
 
 1. **A class or an app in a `private/` folder is not callable.** It is documented by its path reference, apidoc does not list it (with `matlab_apidoc_private` either), and it gets one `mat.not_callable`, whose reason says that MATLAB allows no class in a private folder. Q40 still holds for private functions and scripts with a valid name: they get no warning.
 2. **It shadows nothing**, as every file that is not callable (section 5.4, rule 9). MATLAB stops at a class directly in the private folder, so this is a deviation. An exception to the rule was rejected: no project looked at has such a class, and the warning names the file to fix.

@@ -169,10 +169,7 @@ def test_namespace_grouping_of_the_fixture():
         (
             "Functions",
             [
-                "+for/nm_kw.m",
-                "@NmBox/sub/nm_legacy.m",
                 "alpha/nm_shared.m",
-                "bad-name.m",
                 "@Bad/bad_fn.m",
                 "beta/nm_shared.m",
                 "données/donnees_fn.m",
@@ -181,7 +178,7 @@ def test_namespace_grouping_of_the_fixture():
                 "@OldStyle/display.m",
             ],
         ),
-        ("Classes", ["@Bad/Other.m", "@ApCls/ApCls.m", "@NmBox/NmBox.m"]),
+        ("Classes", ["@ApCls/ApCls.m", "@NmBox/NmBox.m"]),
         ("Scripts", ["ap_script.m"]),
         ("Apps", ["Application.mlapp"]),
     ]
@@ -198,7 +195,6 @@ def test_folder_grouping_of_the_fixture():
         "root",
         "+a/index",
         "+a/+b/index",
-        "+for/index",
         "+nmpkg/index",
         "+nmpkg/private/index",
         "alpha/index",
@@ -208,13 +204,11 @@ def test_folder_grouping_of_the_fixture():
         "private/index",
     )
     assert listing(page(model, "root")) == [
-        ("Classes", ["@Bad/Other.m", "@ApCls/ApCls.m", "@NmBox/NmBox.m"]),
+        ("Classes", ["@ApCls/ApCls.m", "@NmBox/NmBox.m"]),
         (
             "Functions",
             [
-                "@NmBox/sub/nm_legacy.m",
                 "@ApCls/private/ap_cls_helper.m",
-                "bad-name.m",
                 "@Bad/bad_fn.m",
                 "@OldStyle/OldStyle.m",
                 "@OldStyle/display.m",
@@ -243,6 +237,10 @@ def test_which_files_are_listed(tmp_path):
             "x.note": b"a note\n",
             "bad.toy": b"no gadget\n",
             "g.toy": GADGET,
+            "bad-name.m": function("bad"),
+            "+for/kw.m": function("kw"),
+            "private/a-b.m": function("ab"),
+            "private/Inner.m": CLASS % b"Inner",
         },
     )
     types = FileTypes([MFileType(), Toy(), Notes()])
@@ -252,8 +250,9 @@ def test_which_files_are_listed(tmp_path):
         for ref in refs
     ]
     # Not listed: Contents.m (not listed by its classification), a method
-    # file, private files, an object type without a section and a file
-    # without a classification.
+    # file, private files, an object type without a section, a file without a
+    # classification and, with private files too, the files that are not
+    # callable.
     assert sorted(listed) == ["@Cls/Cls.m", "@Loose/loose.m", "f.m", "g.toy"]
     with_private = pages_of(tmp_path, types, private=True)
     assert sorted(
@@ -326,7 +325,6 @@ def test_the_fields_of_a_listed_file(tmp_path):
             "@Cls/Cls.m": CLASS % b"Cls",
             "fn.m": function("fn"),
             "g.toy": GADGET,
-            "bad-name.m": function("bad"),
             "private/p.m": function("p"),
         },
     )
@@ -342,11 +340,10 @@ def test_the_fields_of_a_listed_file(tmp_path):
             "Cls",
             "Cls",
             "Cls",
-            True,
             False,
         ),
         "fn.m": ListedFile(
-            "fn.m", "function", "mat:autofunction", {}, "fn", "fn", "fn", True, False
+            "fn.m", "function", "mat:autofunction", {}, "fn", "fn", "fn", False
         ),
         "g.toy": ListedFile(
             "g.toy",
@@ -356,22 +353,10 @@ def test_the_fields_of_a_listed_file(tmp_path):
             "g",
             "g",
             "g",
-            True,
-            False,
-        ),
-        "bad-name.m": ListedFile(
-            "bad-name.m",
-            "function",
-            "mat:autofunction",
-            {},
-            "bad-name.m",
-            "bad-name.m",
-            None,
-            False,
             False,
         ),
         "private/p.m": ListedFile(
-            "private/p.m", "function", "mat:autofunction", {}, "p", "p", "p", True, True
+            "private/p.m", "function", "mat:autofunction", {}, "p", "p", "p", True
         ),
     }
     assert list(files["@Cls/Cls.m"].options) == [
@@ -512,6 +497,7 @@ def test_namespace_grouping(tmp_path):
             "one/+b/g.m": function("g"),
             "+a/@C/C.m": CLASS % b"C",
             "+for/kw.m": function("kw"),
+            "+for/notes.md": b"# Notes\n",
             "+a/private/p.m": function("p"),
             "+a/private/notes.md": b"# Notes\n",
             "+a/README.md": b"# Read me\n",
@@ -521,11 +507,11 @@ def test_namespace_grouping(tmp_path):
     )
     model = pages_of(tmp_path)
     # The global namespace first, then the namespaces without case; a + folder
-    # that gives no names (+for/) is in the global namespace, and a namespace
-    # in two folders is one group.
+    # that gives no names (+for/) is in the global namespace, with its sidecar
+    # docs and without its files. A namespace in two folders is one group.
     root = page(model, "index")
     assert root.context["pages"] == ("global", "a", "b")
-    assert listing(page(model, "global")) == [("Functions", ["+for/kw.m", "top.m"])]
+    assert listing(page(model, "global")) == [("Functions", ["top.m"])]
     assert listing(page(model, "b")) == [("Functions", ["+b/f.m", "one/+b/g.m"])]
     a = page(model, "a")
     assert listing(a) == [("Classes", ["+a/@C/C.m"])]
@@ -535,7 +521,10 @@ def test_namespace_grouping(tmp_path):
         "+a/private/notes.md",
         "+a/README.md",
     ]
-    assert [s.ref for s in sidecars_of(page(model, "global"))] == ["@D/sub/guide.md"]
+    assert [s.ref for s in sidecars_of(page(model, "global"))] == [
+        "@D/sub/guide.md",
+        "+for/notes.md",
+    ]
     assert a.context["title"] == "namespace a"
     assert page(model, "global").context["title"] == "Global"
     assert page(model, "global").context["kind"] == "global"

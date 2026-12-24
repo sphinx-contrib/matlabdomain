@@ -193,5 +193,11 @@ PR 25 was opened while the contract pass of this round was still to come; its le
 
 ## From PR 24 (#412), contract pass of the first round
 
-- A PR that makes a file warn that did not before has an entry in `CHANGES.rst` for it, which says that a build with `-W` fails now.
+PR 25 (#413) had no review when PR 26 was opened.
+
+- A PR that makes a file warn that did not before, also through a new release of a dependency, has an entry in `CHANGES.rst` that names the warning and says that a build with `-W` fails for it.
 - A rule on the white space beside a mark is tried in MATLAB with each control character and with a Unicode blank, not only with spaces and tabs: a form feed ends a line there.
+
+## From PR 25 (#413), user pass of the first round
+
+- A PR that follows a decided difference from MATLAB says so where a user meets it: on the docs page that promises MATLAB's behaviour (`help-text.rst`) and in `CHANGES.rst`, with what disappears from the pages. A table row alone reads as a mistake.

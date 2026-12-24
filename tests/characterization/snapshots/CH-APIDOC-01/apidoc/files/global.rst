@@ -10,25 +10,10 @@ Global
 Functions
 ---------
 
-\+for\/nm\_kw.m
-~~~~~~~~~~~~~~~
-
-.. mat:autofunction:: +for/nm_kw.m
-
-\@NmBox\/sub\/nm\_legacy.m
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. mat:autofunction:: @NmBox/sub/nm_legacy.m
-
 alpha\/nm\_shared.m
 ~~~~~~~~~~~~~~~~~~~
 
 .. mat:autofunction:: alpha/nm_shared.m
-
-bad\-name.m
-~~~~~~~~~~~
-
-.. mat:autofunction:: bad-name.m
 
 Bad.bad\_fn
 ~~~~~~~~~~~
@@ -62,14 +47,6 @@ OldStyle.display
 
 Classes
 -------
-
-\@Bad\/Other.m
-~~~~~~~~~~~~~~
-
-.. mat:autoclass:: @Bad/Other.m
-   :members:
-   :undoc-members:
-   :show-inheritance:
 
 ApCls
 ~~~~~

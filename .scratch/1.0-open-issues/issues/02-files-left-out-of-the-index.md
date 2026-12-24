@@ -21,8 +21,8 @@ Triage P2 is accepted: a file whose own name is not a valid MATLAB name leaves t
 
 - [triage P2](../triage.md#p-following-matlab)
 - [the history of "not callable" on big-update](../sources/not-callable-history.md)
-- [MATLAB checks 1](../sources/matlab-checks.md), check 1 and 2
-- [MATLAB checks 2](../sources/matlab-checks-2.md), check 4
+- [MATLAB checks 1](../../../tests/matlab_runs/matlab-checks.md), check 1 and 2
+- [MATLAB checks 2](../../../tests/matlab_runs/matlab-checks-2.md), check 4
 - [MATLAB checks 3](../../../tests/matlab_runs/matlab-checks-3.md): badly named folders, keywords in namespaces
 
 ## Answer

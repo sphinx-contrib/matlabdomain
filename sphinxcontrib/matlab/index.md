@@ -71,7 +71,7 @@ class FileRecord:
 - `warnings`: those of the classification: the file type's own, or the one of a `Failed`.
 - `matlab_name`, `callable`, `not_callable_reason`, `class_member`: as in `filetype.FileName`.
 - A file that its file type `refused` is no MATLAB object, and has no MATLAB name: `callable` is false, `not_callable_reason` is `its file type gave it no object type`, and a directive finds it only by its path reference. So it does not share a name with a file of another type, such as `Broken.m` beside a `Broken.mlapp` that is no zip container.
-- Another file without a classification, one that cannot be read, whose guarded call returned `Failed`, or that its file type calls `invalid`, such as a `.m` file with `function = 1;`, is still named, so a directive still finds it by name. `naming.matlab_name` names it from its placement and stem alone. Then:
+- Another file without a classification, one that cannot be read, whose guarded call returned `Failed`, or that its file type calls `invalid`, such as a `.m` file with `function = 1;`, is still named, so a directive still finds it by name. `naming.matlab_name` names it from its placement and stem alone, without what it defines. Then:
   - `callable` is whether it has that name;
   - `not_callable_reason` is `naming.not_callable_reason`;
   - `class_member` is false.
@@ -123,7 +123,7 @@ class SidecarRecord:
 A file is a **method file**, and its `method_of` is its folder's `class_file`, when all of these hold:
 
 - it is directly in that folder, and is not the class file;
-- its `FileName.class_member` is true;
+- its `FileName.class_member` is true: `@Box/bad-name.m`, which no code can call, stays a function of its own, while `+for/@Box/open.m` is a method file of a class that is not callable either;
 - its object type has the object class `model.FunctionObject` or one derived from it.
 
 A file in a private folder of a class folder is never one (decision 24). `objects` puts method files into their class.
@@ -142,7 +142,7 @@ For example, take this class folder:
 - `@Box/open.m` is a method file: its `method_of` is `@Box/Box.m`. Its entry in the name table has no MATLAB name, so `Box.open` is found through the class.
 - `@Box/private/tidy.m` is `private` and visible from `@Box/`. It is no method file, because it is not directly in the class folder.
 
-`NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, or one whose name is no identifier.
+`NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, one in a private folder (`private/+q/`), one whose name is no identifier, or one whose run starts with a keyword (`+for/`, `+for/+a/`).
 
 `SidecarRecord` is one sidecar doc. It is not read, not named and not classified, so it never competes with code for a name.
 

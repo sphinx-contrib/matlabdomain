@@ -716,6 +716,19 @@ class Placement:
         return any(folder.kind is FolderKind.PRIVATE for folder in self.folders)
 
 
+def _in_private(folders: tuple[PlacedFolder, ...], index: int) -> bool:
+    """Whether the ``+`` or ``@`` folder at ``index`` is in a private folder.
+
+    The row of ``+`` and ``@`` folders that ends with it stands directly in a
+    private folder. An ordinary folder in between ends the row: it can be on
+    the search path. False for a folder of another kind and for ``-1``, the root.
+    """
+    above = index
+    while above >= 0 and folders[above].kind in _PREFIXES:
+        above -= 1
+    return 0 <= above < index and folders[above].kind is FolderKind.PRIVATE
+
+
 def _placed(name: str) -> PlacedFolder:
     if name.startswith("+"):
         return PlacedFolder(FolderKind.NAMESPACE, name[1:])
@@ -778,6 +791,9 @@ def _gives_names(
     if folder.kind is FolderKind.PLAIN:
         return not class_above or version.class_subfolders_callable
     if folder.kind is FolderKind.PRIVATE or class_above:
+        return False
+    if _in_private(folders, index):
+        # MATLAB: tests/matlab_runs/matlab-checks-19.md, sections 3 to 3c.
         return False
     run = _run(folders, index)
     if folder.kind is FolderKind.CLASS and not _plain_identifier(folder.name, version):
@@ -900,13 +916,31 @@ def _plain_identifier(name: str, version: MatlabVersion) -> bool:
     return is_identifier(name, version) and not is_keyword(name, version)
 
 
-def matlab_name(
-    placement: Placement, stem: str, version: MatlabVersion, *, is_class: bool = False
-) -> str | None:
-    """Return the MATLAB name of a file, or `None` when it is not callable.
+class Definition(Enum):
+    """What a file defines, as far as a naming rule depends on it.
 
-    The name comes from the layout alone. It does not know whether a class
-    folder holds a ``classdef``.
+    A file type gives it from the file's classification. It gives `None` for a
+    file whose object type is none of these.
+    """
+
+    FUNCTION = "function"
+    CLASS = "class"
+    SCRIPT = "script"
+
+
+def valid_stem(
+    placement: Placement,
+    stem: str,
+    version: MatlabVersion,
+    *,
+    defines: Definition | None = None,
+) -> bool:
+    """Whether MATLAB can call a file's own name, whatever the folders above it.
+
+    The stem is an identifier. A keyword is accepted only for a function or a
+    script directly in a namespace folder or a class folder, where a dot comes
+    before the name. Whether the code declares that name, which MATLAB cannot
+    parse, plays no part.
 
     Parameters
     ----------
@@ -916,69 +950,77 @@ def matlab_name(
         The file's name without its extension.
     version : MatlabVersion
         The MATLAB version whose rules apply.
-    is_class : bool, optional
-        Whether the file defines a class.
+    defines : Definition or None, optional
+        What the file defines.
+
+    Returns
+    -------
+    bool
+        Whether the name is valid there.
+    """
+    if not is_identifier(stem, version):
+        return False
+    if not is_keyword(stem, version):
+        return True
+    return (
+        defines in (Definition.FUNCTION, Definition.SCRIPT)
+        and placement.last is not None
+        and placement.last.kind in _PREFIXES
+    )
+
+
+def matlab_name(
+    placement: Placement,
+    stem: str,
+    version: MatlabVersion,
+    *,
+    defines: Definition | None = None,
+) -> str | None:
+    """Return the MATLAB name of a file, or `None` when it is not callable.
+
+    The name comes from the layout and from what the file defines. It does not
+    know whether a class folder holds a ``classdef``.
+
+    Parameters
+    ----------
+    placement : Placement
+        The folders of the file.
+    stem : str
+        The file's name without its extension.
+    version : MatlabVersion
+        The MATLAB version whose rules apply.
+    defines : Definition or None, optional
+        What the file defines.
 
     Returns
     -------
     str or None
         The MATLAB name.
     """
+    if not valid_stem(placement, stem, version, defines=defines):
+        return None
     folders = placement.folders
     index = len(folders) - 1
     last = placement.last
+    is_class = defines is Definition.CLASS
     if last is not None and last.kind is FolderKind.PRIVATE:
-        return _private_name(folders, stem, version, is_class=is_class)
+        # The folder above decides, as for the files directly in it.
+        named = not is_class and _gives_names(folders, index - 1, version)
+        return stem if named else None
     if not _gives_names(folders, index, version):
-        return None
-    if last is not None and last.kind is FolderKind.CLASS:
-        return _class_folder_name(folders, stem, version, is_class=is_class)
-    if not _plain_identifier(stem, version):
         return None
     if last is None or last.kind is FolderKind.PLAIN:
         class_above = any(above.kind is FolderKind.CLASS for above in folders)
         return None if is_class and class_above else stem
-    return ".".join((*_run(folders, index), stem))
-
-
-def _class_folder_name(
-    folders: tuple[PlacedFolder, ...],
-    stem: str,
-    version: MatlabVersion,
-    *,
-    is_class: bool,
-) -> str | None:
-    """`matlab_name` of a file in a class folder that gives names."""
-    run = _run(folders, len(folders) - 1)
-    class_name = folders[-1].name
-    qualified = ".".join((*run, class_name))
+    run = _run(folders, index)
+    if last.kind is FolderKind.NAMESPACE:
+        return ".".join((*run, stem))
+    qualified = ".".join((*run, last.name))
     if is_class:
-        return qualified if stem == class_name else None
-    if not is_identifier(stem, version):
-        return None
-    if stem == class_name and not run:
+        return qualified if stem == last.name else None
+    if stem == last.name and not run:
         return stem
     return f"{qualified}.{stem}"
-
-
-def _private_name(
-    folders: tuple[PlacedFolder, ...],
-    stem: str,
-    version: MatlabVersion,
-    *,
-    is_class: bool,
-) -> str | None:
-    """`matlab_name` of a file in a private folder."""
-    if is_class or not _plain_identifier(stem, version):
-        return None
-    above = len(folders) - 2
-    if above >= 0 and folders[above].kind is FolderKind.PLAIN:
-        # A plain folder below a class folder does not count at any version.
-        if any(folder.kind is FolderKind.CLASS for folder in folders[:above]):
-            return None
-    elif above >= 0 and folders[above].kind is FolderKind.PRIVATE:
-        return None
-    return stem if _gives_names(folders, above, version) else None
 
 
 def _problem(name: str, version: MatlabVersion) -> str:
@@ -991,7 +1033,11 @@ def _problem(name: str, version: MatlabVersion) -> str:
 
 
 def not_callable_reason(
-    placement: Placement, stem: str, version: MatlabVersion, *, is_class: bool = False
+    placement: Placement,
+    stem: str,
+    version: MatlabVersion,
+    *,
+    defines: Definition | None = None,
 ) -> str | None:
     """Say why a file has no MATLAB name, in words for a warning.
 
@@ -1003,29 +1049,54 @@ def not_callable_reason(
         The file's name without its extension.
     version : MatlabVersion
         The MATLAB version whose rules apply.
-    is_class : bool, optional
-        Whether the file defines a class.
+    defines : Definition or None, optional
+        What the file defines.
 
     Returns
     -------
     str or None
         The reason; `None` when the file is callable.
     """
-    if matlab_name(placement, stem, version, is_class=is_class) is not None:
+    if matlab_name(placement, stem, version, defines=defines) is not None:
         return None
-    folders = placement.folders
-    reason = _folder_reason(folders, version, is_class=is_class)
+    last = placement.last
+    is_class = defines is Definition.CLASS
+    if is_class and last is not None and last.kind is FolderKind.PRIVATE:
+        return "MATLAB allows no class in a private folder"
+    reason = _hidden_reason(placement.folders) or _folder_reason(
+        placement.folders, version, is_class=is_class
+    )
     if reason is not None:
         return reason
-    last = placement.last
-    in_class_folder = last is not None and last.kind is FolderKind.CLASS
-    if is_class and last is not None and in_class_folder and stem != last.name:
-        return f"a class in {last.text} must be named {last.name}"
-    if not is_identifier(stem, version) or (
-        is_keyword(stem, version) and not in_class_folder
+    if (
+        is_class
+        and last is not None
+        and last.kind is FolderKind.CLASS
+        and stem != last.name
     ):
-        return f"its name {stem!r} {_problem(stem, version)}"
-    return "MATLAB cannot form a name for it"
+        return f"a class in {last.text} must be named {last.name}"
+    # Every place that gives no name has a reason above.
+    return f"its name {stem!r} {_problem(stem, version)}"
+
+
+def _hidden_reason(folders: tuple[PlacedFolder, ...]) -> str | None:
+    """Say which folder MATLAB does not find because it is in a private folder.
+
+    It is the file's own folder, or for a file of a private folder the folder
+    above: tests/matlab_runs/matlab-checks-19.md, sections 3 to 3c.
+    """
+    index = len(folders) - 1
+    if index > 0 and folders[index].kind is FolderKind.PRIVATE:
+        index -= 1
+        if folders[index].kind is FolderKind.PRIVATE:
+            return "MATLAB finds no private folder in a private folder"
+    if not _in_private(folders, index):
+        return None
+    folder = folders[index]
+    return (
+        f"{folder.kind.value} folder {folder.text} is in a private folder, where "
+        "MATLAB finds none"
+    )
 
 
 def _folder_reason(

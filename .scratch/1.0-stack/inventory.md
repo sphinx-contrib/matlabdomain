@@ -104,13 +104,13 @@ Two facts hold for every entry:
 
 **E24. Callable, by name, place and classification** (P2; LR 5.1, 5.2)
 
-- What HEAD lacks: `matlab_name` and `not_callable_reason` take only `is_class`, so every keyword stem in a namespace has no name; the rules let a script in a namespace and a function named `end` have one, and refuse method files with another keyword name.
+- What HEAD lacks: `matlab_name` and `not_callable_reason` take only `is_class`, so every keyword stem in a namespace has no name; the rules let a script and a function directly in a `+` or `@` folder have one (as decided on 2026-12-24).
 - Changes: P/naming.py+md, filetypes/m/file_type.py+md, filetypes/mlapp.py+md, filetype.py+md (contract); `T/test_naming.py`, `test_m_file_type.py`, `test_mlapp_file_type.py`; `D/reference/warnings.rst`.
 - Snapshots: few (likely CH-NAMES-06/08). Size: M. After: nothing in code. Together with E25 and E26.
 
 **E25. `mat.not_callable`: its reasons and what such a file gets** (ticket 17, no row; LR 5.4, Q40)
 
-- What: a private class or app gets the warning with a reason of its own; a file below `private/` whose own name is bad is warned about too (Q40); shadows nothing; no apidoc entry, no listing unless named, no API check; one quickstart line "Not callable (N)".
+- What: a private class or app gets the warning with a reason of its own; every other file below `private/` that is not callable is warned about too, and one that the folder above can call is not (Q40, and decided on 2026-12-24); shadows nothing; no apidoc entry, no listing unless named, no API check; one quickstart line "Not callable (N)".
 - Changes: P/naming.py+md (reason 6), filetypes/m/file_type.py+md and filetypes/mlapp.py+md ("no warning below a private folder"), folder_documenters.py+md, apidoc/pages.py+md, api_check/builder.py+md (likely), quickstart/report.py+md; tests of each; `D/reference/warnings.rst`.
 - Snapshots: yes: CH-APIDOC-01/02 (not-callable files leave the pages), CH-NAMES-08, CH-FAULT-01, CH-APICHECK-02/03 (likely). Size: M.
 - After or with E24. PR: "the PR that changes `mat.not_callable`".

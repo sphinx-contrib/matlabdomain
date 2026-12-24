@@ -124,7 +124,9 @@ class FileRecord:
     class_member : bool
         By the layout, it is a member of its class folder's class.
     method_of : PathReference or None
-        For a method file of a class folder, the file that defines the class.
+        For a method file of a class folder, the file that defines the class;
+        `None` when its own name is wrong. The method file of a class that is
+        not callable because of a folder above it keeps its class.
     private : bool
         A folder above the file is a private folder.
     visible_from : PathReference

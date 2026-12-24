@@ -44,6 +44,7 @@ from sphinxcontrib.matlab.model import (
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
     ROOT,
+    Definition,
     MatlabVersion,
     not_callable_reason,
     placement,
@@ -539,43 +540,75 @@ def test_the_message_of_an_encoding_warning_says_utf_8_in_capitals(tmp_path):
 
 V2026A = MatlabVersion.parse("R2026a")
 NAME = [
-    # (id, path, object type, MATLAB name, class member, warns)
-    ("root", "demo.m", FUNCTION, "demo", False, False),
-    ("namespace", "+pkg/+sub/demo.m", FUNCTION, "pkg.sub.demo", False, False),
-    ("plain-folder", "src/demo.m", SCRIPT, "demo", False, False),
-    ("class-file", "@Cls/Cls.m", CLASS, "Cls", False, False),
-    ("method-file", "@Cls/meth.m", FUNCTION, "Cls.meth", True, False),
-    ("function-of-the-folder-name", "@Cls/Cls.m", FUNCTION, "Cls", False, False),
-    ("script-in-a-class-folder", "@Cls/run_me.m", SCRIPT, "Cls.run_me", False, False),
+    # (id, path, object type, MATLAB name, class member)
+    ("root", "demo.m", FUNCTION, "demo", False),
+    ("namespace", "+pkg/+sub/demo.m", FUNCTION, "pkg.sub.demo", False),
+    ("plain-folder", "src/demo.m", SCRIPT, "demo", False),
+    ("class-file", "@Cls/Cls.m", CLASS, "Cls", False),
+    ("method-file", "@Cls/meth.m", FUNCTION, "Cls.meth", True),
+    ("function-of-the-folder-name", "@Cls/Cls.m", FUNCTION, "Cls", False),
+    ("script-in-a-class-folder", "@Cls/run_me.m", SCRIPT, "Cls.run_me", False),
     (
         "namespaced-method-file",
         "+pkg/@Cls/meth.m",
         FUNCTION,
         "pkg.Cls.meth",
         True,
-        False,
     ),
-    ("not-an-identifier", "bad-name.m", FUNCTION, None, False, True),
-    ("keyword-namespace", "+for/nm_kw.m", FUNCTION, None, False, True),
-    ("class-named-unlike-its-folder", "@Bad/Other.m", CLASS, None, False, True),
-    ("private", "private/bad-name.m", FUNCTION, None, False, False),
-    ("below-private", "private/+pkg/bad-name.m", SCRIPT, None, False, False),
-    ("private-callable", "private/helper.m", FUNCTION, "helper", False, False),
+    ("not-an-identifier", "bad-name.m", FUNCTION, None, False),
+    ("keyword-namespace", "+for/nm_kw.m", FUNCTION, None, False),
+    ("class-named-unlike-its-folder", "@Bad/Other.m", CLASS, None, False),
+    # Keywords (tests/matlab_runs/matlab-checks-19.md, sections 1 to 2b).
+    ("keyword-script", "+pkg/for.m", SCRIPT, "pkg.for", False),
+    ("keyword-function", "+pkg/for.m", FUNCTION, "pkg.for", False),
+    ("keyword-class", "+pkg/end.m", CLASS, None, False),
+    ("end-function", "+pkg/end.m", FUNCTION, "pkg.end", False),
+    ("keyword-later-in-a-run", "+pkg/+for/f.m", FUNCTION, "pkg.for.f", False),
+    ("keyword-class-folder", "@for/f.m", FUNCTION, None, True),
+    ("end-method", "@Cls/end.m", FUNCTION, "Cls.end", True),
+    ("keyword-method", "@Cls/for.m", FUNCTION, "Cls.for", True),
+    ("keyword-method-script", "@Cls/for.m", SCRIPT, "Cls.for", False),
+    ("name-of-a-method", "@Cls/a-b.m", FUNCTION, None, False),
+    ("top-level-script", "while.m", SCRIPT, None, False),
+    ("top-level-end", "end.m", FUNCTION, None, False),
+    # Places.
+    ("folder-name", "+1bad/f.m", FUNCTION, None, False),
+    ("namespace-in-class-folder", "@Cls/+p/f.m", FUNCTION, None, False),
+    ("class-in-class-subfolder", "@Cls/sub/K.m", CLASS, None, False),
+    ("class-subfolder", "@Cls/sub/x.m", SCRIPT, None, False),
+    # Below a private folder a file is called or warned about as elsewhere
+    # (tests/matlab_runs/matlab-checks-19.md, 3 to 3c, matlab-checks-9.md, 3).
+    ("private-callable", "private/helper.m", FUNCTION, "helper", False),
+    ("private-class", "private/Cls.m", CLASS, None, False),
+    ("private-name", "private/bad-name.m", FUNCTION, None, False),
+    ("private-keyword", "private/end.m", FUNCTION, None, False),
+    ("below-private-name", "private/+pkg/bad-name.m", SCRIPT, None, False),
+    ("below-bad-private-name", "+1bad/private/a-b.m", SCRIPT, None, False),
+    ("namespace-in-private", "private/+q/f.m", FUNCTION, None, False),
+    ("class-in-private", "private/@Y/Y.m", CLASS, None, False),
+    ("sub-in-private-class", "private/@Y/sub/f.m", FUNCTION, None, False),
+    ("private-in-private-ns", "private/+q/private/f.m", FUNCTION, None, False),
+    ("namespace-below-plain", "private/x/+q/f.m", FUNCTION, "q.f", False),
+    # The folder is at fault, not the method file: a member of its class.
+    ("method-in-private", "private/@Y/run.m", FUNCTION, None, True),
+    ("method-below-bad", "+1bad/@Cls/run.m", FUNCTION, None, True),
+    ("private-in-private", "private/private/f.m", FUNCTION, None, False),
+    ("private-below-bad", "+1bad/private/f.m", SCRIPT, None, False),
+    ("private-below-sub", "@Cls/sub/private/f.m", FUNCTION, None, False),
+    ("keyword-below-private", "private/x/+for/f.m", FUNCTION, None, False),
 ]
 
 
 @pytest.mark.parametrize(
-    ("path", "object_type", "matlab_name", "class_member", "warns"),
+    ("path", "object_type", "matlab_name", "class_member"),
     [pytest.param(*row[1:], id=row[0]) for row in NAME],
 )
-def test_the_names_of_a_file(
-    tmp_path, path, object_type, matlab_name, class_member, warns
-):
+def test_the_names_of_a_file(tmp_path, path, object_type, matlab_name, class_member):
     file = written(tmp_path, m("% Help."), path)
     result = M.name(file, Classified(object_type), V2026A)
     stem = path.rsplit("/", 1)[-1].removesuffix(".m")
     reason = not_callable_reason(
-        file.placement, stem, V2026A, is_class=object_type is CLASS
+        file.placement, stem, V2026A, defines=Definition(object_type.name)
     )
     assert (result.matlab_name, result.class_member) == (matlab_name, class_member)
     assert result.callable == (matlab_name is not None)
@@ -583,11 +616,12 @@ def test_the_names_of_a_file(
     assert bool(result.not_callable_reason) == (matlab_name is None)
     expected = ProjectWarning(
         "not_callable",
-        f"{file.reference} is not callable in MATLAB {V2026A} ({reason}); it is "
-        "documented by its path reference.",
+        f"{file.reference} is not callable in MATLAB {V2026A} ({reason}); it is left "
+        "out of folder listings and API pages, and a page can document it by its "
+        "path reference.",
         file.path,
     )
-    assert result.warnings == ((expected,) if warns else ())
+    assert result.warnings == (() if result.callable else (expected,))
 
 
 def test_name_follows_the_matlab_version(tmp_path):
@@ -673,6 +707,23 @@ PARSE_WARNINGS = [
         m("x = (1;"),
         (),
         SCRIPT,
+        [(syntax_error(1), 1)],
+    ),
+    # MATLAB cannot parse the name; the file is pkg.if all the same.
+    (
+        "declares-a-keyword-alone",
+        "+pkg/if.m",
+        m("function if", "x = 1;", "end"),
+        (),
+        FUNCTION,
+        [(syntax_error(1), 1)],
+    ),
+    (
+        "declares-a-keyword",
+        "+pkg/if.m",
+        m("function r = if(x)", "r = x;", "end"),
+        (),
+        FUNCTION,
         [(syntax_error(1), 1)],
     ),
     # The error node wraps the whole file: its place is not known.

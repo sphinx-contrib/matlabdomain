@@ -399,7 +399,7 @@ MANY = tuple(f"f{n}.m" for n in range(LIMIT + 2))
             replace(INVENTORY, not_callable=("1st.m", "a-b.m")),
             [
                 "  0 files indexed; 0 namespaces",
-                "  Not callable (2; documented by path): 1st.m, a-b.m",
+                "  Not callable (2; on no API page, document by path): 1st.m, a-b.m",
             ],
             id="not-callable",
         ),

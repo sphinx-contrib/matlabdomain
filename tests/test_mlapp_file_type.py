@@ -31,6 +31,7 @@ from sphinxcontrib.matlab.model import FileObject, ProjectWarning
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
     ROOT,
+    Definition,
     MatlabVersion,
     not_callable_reason,
     placement,
@@ -201,19 +202,27 @@ def test_a_file_that_cannot_be_opened_is_an_os_error(tmp_path, method):
 
 # --- name ------------------------------------------------------------------------
 
-# (path, MATLAB name, warns). The first three rows MATLAB R2026b finds; it
-# refuses to call an app below a private folder, as any class there.
+# (path, MATLAB name, warns): tests/matlab_runs/matlab-checks-9.md, section 4,
+# where MATLAB calls an app exactly when it calls a class file in its place.
 NAMES = [
     ("apps/Viewer.mlapp", "Viewer", False),
     ("+pkg/App.mlapp", "pkg.App", False),
     ("@Panel/Panel.mlapp", "Panel", False),
-    ("tools/private/Dialog.mlapp", None, False),
-    ("@Panel/private/Dialog.mlapp", None, False),
+    ("+pkg/+for/App.mlapp", "pkg.for.App", False),
+    ("tools/private/Dialog.mlapp", None, True),
+    ("@Panel/private/Dialog.mlapp", None, True),
     ("@Cls/Panel.mlapp", None, True),
     ("My App.mlapp", None, True),
     ("+for/App.mlapp", None, True),
     ("@Cls/sub/App.mlapp", None, True),
-    ("tools/private/My App.mlapp", None, False),
+    ("tools/private/My App.mlapp", None, True),
+    ("for.mlapp", None, True),
+    ("+pkg/for.mlapp", None, True),
+    ("+pkg/end.mlapp", None, True),
+    ("@Panel/end.mlapp", None, True),
+    ("@for/for.mlapp", None, True),
+    ("+1bad/App.mlapp", None, True),
+    ("@Cls/+p/App.mlapp", None, True),
 ]
 
 
@@ -222,7 +231,7 @@ def test_the_names_of_an_app(tmp_path, path, matlab_name, warns):
     file = written(tmp_path, app(), path)
     result = APP.name(file, Classified(APPLICATION), V2026A)
     stem = path.rsplit("/", 1)[-1].removesuffix(".mlapp")
-    reason = not_callable_reason(file.placement, stem, V2026A, is_class=True)
+    reason = not_callable_reason(file.placement, stem, V2026A, defines=Definition.CLASS)
     assert result.matlab_name == matlab_name
     assert not result.class_member
     assert result.callable == (matlab_name is not None)
@@ -230,8 +239,9 @@ def test_the_names_of_an_app(tmp_path, path, matlab_name, warns):
     assert bool(result.not_callable_reason) == (matlab_name is None)
     expected = ProjectWarning(
         "not_callable",
-        f"{file.reference} is not callable in MATLAB {V2026A} ({reason}); it is "
-        "documented by its path reference.",
+        f"{file.reference} is not callable in MATLAB {V2026A} ({reason}); it is left "
+        "out of folder listings and API pages, and a page can document it by its "
+        "path reference.",
         file.path,
     )
     assert result.warnings == ((expected,) if warns else ())
@@ -242,7 +252,15 @@ def test_the_names_of_an_app(tmp_path, path, matlab_name, warns):
     [
         ("@Cls/Panel.mlapp", "a class in @Cls must be named Cls"),
         ("My App.mlapp", "its name 'My App' is not a valid MATLAB identifier"),
-        ("tools/private/Dialog.mlapp", "MATLAB cannot form a name for it"),
+        (
+            "tools/private/Dialog.mlapp",
+            "MATLAB allows no class in a private folder",
+        ),
+        ("+pkg/end.mlapp", "its name 'end' is a MATLAB keyword"),
+        (
+            "private/+pkg/App.mlapp",
+            "namespace folder +pkg is in a private folder, where MATLAB finds none",
+        ),
     ],
 )
 def test_the_reason_of_an_app_that_is_not_callable(tmp_path, path, reason):

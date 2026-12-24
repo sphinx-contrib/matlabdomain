@@ -84,9 +84,9 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-24 at the commit `8b56cb54`, the package code of PR 25. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-24 at the commit `ead7737e`, the package code of PR 26. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
-Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
+Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read. The entry of regularizeNd is from a run of that project alone in a folder that is no link, at `4e0aaebd`, which changes one test only.
 
 What it holds, for all 15 projects:
 
@@ -94,21 +94,21 @@ What it holds, for all 15 projects:
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-24 at the commit
-`2329869e`. It holds:
+`4fb804fb`, the package code of PR 26. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
   for every `-j` build, including matpower because Windows builds it serially;
 - the Windows-specific HTML file counts and sizes.
 
-The parser change at this commit changes fieldtrip's baseline: `conf` and `all`
-each lose 584 HTML bytes, and `api` gains 19 `property-description` findings.
-Those are 19 properties of `ft_plot_mesh_interactive.m` that follow another
-property on their line (`tri; pos; time;`): MATLAB gives the comment above such
-a line to its first property alone. The Linux baseline holds them too.
+The parser changes of PR 24 are in this baseline too. In fieldtrip, `conf` and
+`all` each lose 584 HTML bytes from the previous parser run, and `api` gains 19
+`property-description` findings. Those are properties of
+`ft_plot_mesh_interactive.m` that follow another property on their line
+(`tri; pos; time;`): MATLAB gives the comment above such a line to its first
+property alone. The Linux baseline holds them too.
 
-The Windows baseline is from before PR 25, so a run on Windows shows what that
-PR changed, as it did on Linux:
+The Windows baseline now holds the changes of PR 25:
 
 - fieldtrip: 41 help-only files beside a P-file are functions, no longer
   scripts; 9 `Contents.m` files in class folders and private folders are
@@ -116,6 +116,14 @@ PR changed, as it did on Linux:
   `external/fastica/Contents.m` gives no `mat.encoding` any more.
 - mtex: `startup.m` in the root is not listed any more.
 - Psychtoolbox-3: `iViewXToolbox/contents.m` is listed.
+
+It holds the changes of PR 26 too. Files that MATLAB cannot call are out of the
+API pages and the API check, which counts them as hidden:
+
+- Psychtoolbox-3: 294 functions of `MOGL/wrap/` whose names start with `_`,
+  three pages fewer.
+- vhlab-toolbox-matlab: 6 functions in `file/@dirstruct/notyetconverted/`, a
+  subfolder of a class folder.
 
 The Windows and Linux baselines differ in HTML counts and bytes. A file that is
 not valid UTF-8 also uses a different fallback encoding on each system.

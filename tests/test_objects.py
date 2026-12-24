@@ -237,11 +237,14 @@ PROJECT = {
     "@Box/open.m": m("function open(box, how)", "% OPEN Open the box.", "end"),
     "@Box/plain.m": m("function plain(box)", "end"),
     "@Box/tidy.m": m("function tidy(box)", "end"),
-    "@Box/trail .m": m("function trail(box)", "end"),
+    "@Box/bad-name.m": m("function bad(box)", "end"),
     "@Box/private/helper.m": m("function helper(box)", "end"),
+    "+for/@Cup/Cup.m": classdef("Cup"),
+    "+for/@Cup/fill.m": m("function fill(cup)", "end"),
     "@Duo/Duo.m": classdef("Duo"),
     "@Duo/run.m": m("function run(duo)", "end"),
     "@Duo/run.toy": "function\n",
+    "@Duo/trail .toy": "function\n",
     "@Kit/Kit.toy": "class\n-open\n-size\n",
     "@Mix/Mix.m": classdef("Mix"),
     "@Mix/run.toy": "function\n",
@@ -495,6 +498,13 @@ def test_the_method_files_follow_the_members_of_the_classdef_file(project):
     ]
 
 
+def test_a_class_that_is_not_callable_keeps_its_method_files(project):
+    """The folder ``+for`` is at fault, for the class and its method alike."""
+    file = "+for/@Cup/Cup.m"
+    assert not project.index.files[ref(file)].callable
+    assert keys(project.get(file)) == ["fill"]
+
+
 @pytest.mark.parametrize(("stem", "object_type", "attributes"), METHOD_FILES)
 def test_a_method_file_gives_one_method(project, stem, object_type, attributes):
     """CH-NAMES-04: the attributes are those of the declaration, or none."""
@@ -529,7 +539,9 @@ def test_a_method_has_the_help_text_the_signature_and_the_lines_of_its_file(proj
 # Each row: a file, its own object type, and the class file of its folder.
 NOT_PUT_IN = [
     # A stem with white space at an end is no member key.
-    ("stem-is-no-member-key", "@Box/trail .m", FUNCTION, "@Box/Box.m"),
+    # The toy file type calls every file callable.
+    ("stem-is-no-member-key", "@Duo/trail .toy", FUNCTION, "@Duo/Duo.m"),
+    ("not-callable", "@Box/bad-name.m", FUNCTION, "@Box/Box.m"),
     ("private-folder", "@Box/private/helper.m", FUNCTION, "@Box/Box.m"),
     # CHF-11, CH-NAMES-08, CH-FAULT-01: a class folder without a classdef.
     ("no-class-file", "@OldStyle/display.m", FUNCTION, None),

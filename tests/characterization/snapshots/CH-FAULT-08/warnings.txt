@@ -1,2 +1,2 @@
 <src>/café.m:1: WARNING: [sphinxcontrib-matlabdomain] café.m: the names 'cafe\u0301.m' and 'caf\xe9.m' in its folder differ only by Unicode form; 'caf\xe9.m' is not documented. [mat.parse_error]
-<src>/café.m:1: WARNING: [sphinxcontrib-matlabdomain] café.m is not callable in MATLAB R2026b (its name 'café' is not a valid MATLAB identifier); it is documented by its path reference. [mat.not_callable]
+<src>/café.m:1: WARNING: [sphinxcontrib-matlabdomain] café.m is not callable in MATLAB R2026b (its name 'café' is not a valid MATLAB identifier); it is left out of folder listings and API pages, and a page can document it by its path reference. [mat.not_callable]
