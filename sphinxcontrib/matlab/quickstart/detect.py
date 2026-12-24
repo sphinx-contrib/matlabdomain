@@ -884,14 +884,14 @@ def path_suggestions(index: ProjectIndex, path: ProjectPath | None) -> tuple[str
         if "/".join(folders) in path.folders:
             continue
         if not folders:
-            suggested.add(reference.folders[0] if reference.folders else str(reference))
+            suggested.add(str(reference).split("/")[1])
             continue
         for end in range(1, len(folders) + 1):
             candidate = "/".join(folders[:end])
             if not _holds(candidate, path.folders):
                 suggested.add(candidate)
                 break
-    files = {str(reference) for reference in index.files}
+    files = {str(reference).removeprefix("/") for reference in index.files}
     suggested.update(hook for hook in path.hooks if hook in files)
     return tuple(sorted(suggested))
 

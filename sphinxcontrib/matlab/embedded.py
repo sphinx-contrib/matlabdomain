@@ -30,7 +30,7 @@ from sphinx.util.docutils import switch_source_input
 from sphinx.util.nodes import nested_parse_with_titles
 
 from sphinxcontrib.matlab.domain import help_source, of, source_file, warning_at
-from sphinxcontrib.matlab.naming import PathReference, quote
+from sphinxcontrib.matlab.naming import PathReference
 from sphinxcontrib.matlab.reporting import warn
 
 # --- Where text comes from --------------------------------------------------
@@ -405,7 +405,7 @@ def _reference(
         reftype=role,
         refexplicit=text is not None,
         refwarn=True,
-        reftarget=quote(str(reference)),
+        reftarget=str(reference),
     )
 
 

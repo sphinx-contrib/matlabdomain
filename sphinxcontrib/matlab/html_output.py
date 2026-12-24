@@ -44,6 +44,7 @@ from sphinxcontrib.matlab import (
     package_version,
     reporting,
 )
+from sphinxcontrib.matlab.model import SIDECAR
 from sphinxcontrib.matlab.naming import PathReference
 from sphinxcontrib.matlab.page_records import Described, Output
 
@@ -61,7 +62,8 @@ _NOT_FOUND = "404.html"
 _INVENTORY = "objects.inv"
 _PROBE = f"{_FOLDER}/name/x"
 _FRAGMENT_SAFE = "/+-._~:@!$()*,="
-_REF_PREFIX = f"{_FOLDER}/ref/"
+_REF_PREFIX = f"{_FOLDER}/ref"
+_NAME_PREFIX = f"{_FOLDER}/name/"
 _HOME = "sphinxcontrib-matlabdomain-home"
 _HEADERLINK = re.compile(r'(<a class="headerlink" href=")#(mat-[^"]*)(")')
 # A line of the inventory: name, domain and type, priority, address, shown name.
@@ -118,7 +120,8 @@ _JS = """\
       if (Date.now() - last < 10000) { sessionStorage.removeItem(guard); return; }
       sessionStorage.setItem(guard, String(Date.now()));
     } catch (e) {}
-    location.replace(root + "mat/ref/" + (refs[key] || key) + suffix);
+    var folder = key.charAt(0) === "/" ? "mat/ref" : "mat/name/";
+    location.replace(root + folder + (refs[key] || key) + suffix);
   }
   function find(list) {
     if (!list.length) { return; }
@@ -337,12 +340,16 @@ class _Addresses:
     names: dict[str, tuple[Described, ...]]
     by_name: dict[str, str]
 
-    def headerlink(self, described: Described) -> str:
-        """Return the address the "¶" link of an addressed object leads to."""
+    def headerlink(self, described: Described) -> str | None:
+        """Return the address the "¶" link of a described object leads to.
+
+        `None` for an object without a file whose MATLAB name is not its own:
+        its anchor on the page is all it has.
+        """
         alone = self.names.get(described.matlab_name or "", ())
         if len(alone) == 1 and alone[0].reference == described.reference:
             return self.by_name[cast(str, described.matlab_name)]
-        return self.refs[described.reference]
+        return self.refs.get(described.reference)
 
 
 def _addresses(
@@ -355,11 +362,15 @@ def _addresses(
     """
     suffix = _html_builder(builder).out_suffix
     records = domain.of(env).records
-    chosen = {str(item.reference): item for item in records.described_objects()}
+    chosen = {
+        str(item.reference): item
+        for item in records.described_objects()
+        if item.object_type != SIDECAR.name
+    }
     shown = {entry[0]: entry[1] for entry in env.get_domain("mat").get_objects()}
     addressed = tuple(chosen[reference] for reference in sorted(shown))
     refs = output_names.ref_addresses(
-        (described.reference for described in addressed),
+        (item.reference for item in addressed if item.reference.name is None),
         suffix=suffix,
         folds_case=folds_case,
     )
@@ -372,10 +383,9 @@ def _headerlinks(builder: Builder, found: _Addresses) -> dict[str, str]:
     """Return the URL of the "¶" link of each addressed object, by anchor."""
     link_suffix = _html_builder(builder).link_suffix
     return {
-        item.anchor: output_names.address_uri(
-            found.headerlink(item), link_suffix=link_suffix
-        )
+        item.anchor: output_names.address_uri(address, link_suffix=link_suffix)
         for item in found.addressed
+        if (address := found.headerlink(item)) is not None
     }
 
 
@@ -415,9 +425,15 @@ def _make_plan(
     by_ref: dict[str, list[Described]] = {}
     for described in found.addressed:
         reference = str(described.reference)
+        key = described.anchor.removeprefix(naming.ANCHOR_PREFIX)
+        if described.reference.name is not None:
+            name_address = by_name.get(described.matlab_name or "")
+            if name_address is not None:
+                value = name_address.removeprefix(_NAME_PREFIX)
+                script[key] = "" if value == key else value
+            continue
         address = refs[described.reference]
         by_ref.setdefault(address, []).append(described)
-        key = described.anchor.removeprefix(naming.ANCHOR_PREFIX)
         value = address.removeprefix(_REF_PREFIX)
         script[key] = "" if value == key else value
         ref_uris[reference] = (address + suffix, uri(address))

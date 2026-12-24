@@ -12,13 +12,14 @@ instance, and nothing is in a module-level variable. The lookup order is
 calls them.
 """
 
+import os
 import re
 import unicodedata
 from collections.abc import Callable, Iterable, Iterator, Mapping, Set
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, ClassVar, cast
+from typing import Any, ClassVar, NoReturn, cast
 
 from docutils import nodes, utils
 from docutils.nodes import Element, Node, system_message
@@ -50,19 +51,20 @@ from sphinxcontrib.matlab.model import (
     ProjectWarning,
 )
 from sphinxcontrib.matlab.naming import (
-    QUOTE,
     ROOT,
     FolderKind,
     PathReference,
     ReferenceSyntax,
     anchor,
+    is_member_key,
+    is_path,
     member_name,
+    name_reference,
     namespace_reference,
     parse_reference,
     placement,
-    read_quoted,
     resolve_relative,
-    written_reference,
+    split_path,
 )
 from sphinxcontrib.matlab.objects import ObjectStore
 from sphinxcontrib.matlab.page_records import Described, PageRecords
@@ -80,7 +82,7 @@ from sphinxcontrib.matlab.resolution import (
 )
 from sphinxcontrib.matlab.walk import ProjectSettings
 
-DATA_VERSION: int = 39
+DATA_VERSION: int = 40
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -93,7 +95,8 @@ _CLASS = "mat:class"
 _OWNER = "mat:owner"
 
 # What a role node holds besides its context.
-_TITLE = "mat:title"
+_SHORT = "mat:short"
+"""Whether a role without a title starts with ``~``; not there with a title."""
 _QUIET = "mat:quiet"
 
 _WRITTEN_AT = "mat:written_at"
@@ -238,13 +241,18 @@ def source_file(source: str | None) -> Path | None:
     Returns
     -------
     Path or None
-        The path, or the path part of a help-text source; `None` for no
-        source and for one that is no absolute path.
+        The path, or the path part of a help-text source. A relative one, as
+        docutils gives for an included file, is read from the working
+        directory, as docutils does. `None` for no source and for one that is
+        no absolute path and no file there.
     """
     if not source:
         return None
     path = Path(source.partition(_DOCSTRING_OF)[0])
-    return path if path.is_absolute() else None
+    if path.is_absolute():
+        return path
+    path = Path(os.path.abspath(path))
+    return path if path.is_file() else None
 
 
 def _help_folder(source: str | None, syntax: ReferenceSyntax) -> PathReference | None:
@@ -484,23 +492,25 @@ def _link_title(described: Described, index: ProjectIndex | None) -> str:
     return title
 
 
-def _relative_text(text: str) -> str:
-    while text.startswith(("./", "../")):
-        text = text.partition("/")[2]
-    return text
-
-
 def _last_part(text: str, syntax: ReferenceSyntax) -> str:
-    """Return the last part of a text, which ``~`` shows."""
-    relative = _relative_text(f"{text}/" if text in {".", ".."} else text)
-    if not relative:
-        return text.rstrip("/")
-    reference = parse_reference(relative, syntax)
-    if reference is None:
+    """Return the last part of a path or a MATLAB name, which ``~`` shows.
+
+    A path may stand after the name of an inventory: ``lib:/tools/f.m``.
+    """
+    after = text.partition(":")[2]
+    if is_path(after):
+        text = after
+    if not is_path(text):
         return text.rpartition(".")[2]
-    if reference.member is not None:
-        return reference.member
-    return reference.folders[-1] if reference.file is None else reference.file
+    relative = text
+    while relative.startswith(("./", "../")):
+        relative = relative.partition("/")[2]
+    reference = parse_reference(f"/{relative.removeprefix('/')}", syntax)
+    if reference is None:
+        return relative.rpartition("/")[2] or text
+    if reference == ROOT:
+        return text
+    return reference.member or reference.file or reference.folders[-1]
 
 
 def _with_parentheses(title: str, parentheses: bool, env: BuildEnvironment) -> str:
@@ -509,11 +519,82 @@ def _with_parentheses(title: str, parentheses: bool, env: BuildEnvironment) -> s
     return title
 
 
+def role_text(
+    env: BuildEnvironment,
+    node: pending_xref,
+    text: str,
+    shown: str,
+    object_type: ObjectType | None,
+) -> str | None:
+    """Return the text of a role's link to an object.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment.
+    node : pending_xref
+        The node of the role.
+    text : str
+        What the role looks up: its text, without the name of an inventory.
+    shown : str
+        The shown name of the object that the role found.
+    object_type : ObjectType or None
+        The object's type.
+
+    Returns
+    -------
+    str or None
+        For a path, the shown name; for a MATLAB name, the name as written;
+        with ``~``, the last part of either. ``()`` follows for an object
+        type that has them, but not in a role that finds every type. `None`
+        for a role with a title, and for a node that no role made.
+    """
+    short = node.get(_SHORT)
+    if short is None:
+        return None
+    name = shown if is_path(text) else text
+    if short:
+        name = _last_part(name, _domain(env).file_types.syntax())
+    parentheses = object_type is not None and object_type.parentheses
+    return _with_parentheses(name, parentheses and node["reftype"] != ANY_ROLE, env)
+
+
 def _retitled(contnode: Element, text: str) -> Element:
     if contnode.astext() == text:
         return contnode
     made = cast(Any, type(contnode))(text, text, classes=list(contnode["classes"]))
     return cast(Element, made)
+
+
+def written_reference(
+    text: str, here: Context, syntax: ReferenceSyntax
+) -> PathReference | None:
+    """Return the reference of an object that a page names and the project lacks.
+
+    Parameters
+    ----------
+    text : str
+        The name that a directive gives, which finds nothing.
+    here : Context
+        Where the directive stands.
+    syntax : ReferenceSyntax
+        The reference syntax of the project's file types.
+
+    Returns
+    -------
+    PathReference or None
+        For a path, the file or member it names. For another text, an object
+        without a file: the text is its MATLAB name, with the current
+        namespace in front when there is one. `None` for a path of a folder or
+        above the project root, and for a text that is neither.
+    """
+    if is_path(text):
+        path = resolve_relative(text, here.current_folder or ROOT)
+        reference = None if path is None else parse_reference(path, syntax)
+        return None if reference is None or reference.file is None else reference
+    if here.namespace is not None and not text.startswith(f"{here.namespace}."):
+        text = f"{here.namespace}.{text}"
+    return name_reference(text)
 
 
 # --- The signature ----------------------------------------------------------
@@ -556,34 +637,42 @@ def _closing(text: str) -> int | None:
     return None
 
 
-def split_signature(sig: str) -> tuple[str, str | None, str | None] | None:
+def split_signature(
+    sig: str, syntax: ReferenceSyntax
+) -> tuple[str, str | None, str | None] | None:
     """Split a signature into its name, its arguments and the text after ``->``.
 
     Parameters
     ----------
     sig : str
-        A name or a quoted reference, then optionally ``(arguments)``, whose
+        A path or a MATLAB name, then optionally ``(arguments)``, whose
         parentheses pair up, then optionally ``->`` and a text.
+    syntax : ReferenceSyntax
+        The reference syntax of the project's file types, which says where a
+        path ends.
 
     Returns
     -------
     tuple or None
-        The name as written, a quoted reference with its quotes; the
-        arguments, or `None`; the text after ``->``, or `None`. `None` for a
-        text of another form.
+        The name as written; the arguments, or `None`; the text after ``->``,
+        or `None`. `None` for a text of another form.
     """
     sig = sig.strip()
-    if sig.startswith(QUOTE):
-        quoted = read_quoted(sig)
-        if quoted is None:
-            return None
-        rest = quoted[1]
-        name = sig[: len(sig) - len(rest)]
-    else:
+    split = split_path(sig, syntax) if is_path(sig) else None
+    if split is None and is_path(sig) and sig.endswith("/"):
+        split = sig, ""
+    if split is None:
         parts = _NAME_AND_REST.fullmatch(sig)
         if parts is None or not parts["name"]:
             return None
-        name, rest = parts["name"], parts["rest"]
+        split = parts["name"], parts["rest"]
+    name, rest = split
+    ending = _split_rest(rest)
+    return None if ending is None else (name, *ending)
+
+
+def _split_rest(rest: str) -> tuple[str | None, str | None] | None:
+    """Split what follows the name: the arguments, and the text after ``->``."""
     rest = rest.strip()
     arguments = None
     if rest.startswith("("):
@@ -592,38 +681,35 @@ def split_signature(sig: str) -> tuple[str, str | None, str | None] | None:
             return None
         arguments, rest = rest[1:end], rest[end + 1 :].strip()
     if not rest:
-        return name, arguments, None
+        return arguments, None
     if not rest.startswith(_RETURNS):
         return None
-    return name, arguments, rest[len(_RETURNS) :].strip()
+    return arguments, rest[len(_RETURNS) :].strip()
 
 
 @dataclass(frozen=True)
 class _Signature:
     name: str
-    """The name as written: a quoted reference keeps its quotes."""
-    text: str
-    """The name, a quoted reference without its quotes."""
-    quoted: bool
+    """The name as written, in NFC."""
     arguments: str | None
     returns: str | None
 
 
-def _read_signature(sig: str) -> _Signature | None:
-    """Read a name or quoted reference, ``(arguments)`` and ``-> text``."""
-    split = split_signature(sig)
-    if split is None:
-        return None
-    written, arguments, returns = split
-    quoted = read_quoted(written) if written.startswith(QUOTE) else None
-    name = written if quoted is None else quoted[0]
-    return _Signature(
-        written,
-        unicodedata.normalize("NFC", name),
-        quoted is not None,
-        arguments,
-        returns,
-    )
+def _read_signature(
+    sig: str, syntax: ReferenceSyntax, reference: str | None
+) -> _Signature | None:
+    """Read a name, ``(arguments)`` and ``-> text``.
+
+    The signature may start with the text of the option ``:reference:``, which
+    then is the name, whatever it holds.
+    """
+    sig = unicodedata.normalize("NFC", sig.strip())
+    if reference and sig.startswith(reference):
+        ending = _split_rest(sig[len(reference) :])
+        if ending is not None:
+            return _Signature(reference, *ending)
+    split = split_signature(sig, syntax)
+    return None if split is None else _Signature(*split)
 
 
 _ARGUMENT_PARTS = re.compile(r"[\[\],]|[^\[\],]+")
@@ -666,12 +752,8 @@ class _Object:
     matlab_name: str | None
     owner: _Owner | None = None
     """The owner whose content the directive stands in, for a member of it."""
-
-
-def _unquoted(text: str) -> str:
-    """Return a quoted reference without its quotes; any other text as it is."""
-    quoted = read_quoted(text) if text.startswith(QUOTE) else None
-    return text if quoted is None else quoted[0]
+    key: str | None = None
+    """The member key, for a member of `owner`."""
 
 
 def _separator(reference: PathReference, file_types: FileTypes) -> str:
@@ -682,7 +764,7 @@ def _separator(reference: PathReference, file_types: FileTypes) -> str:
 
 NO_PATH = (
     "{name!r} names no object of the project and cannot be the path of one; write "
-    "a MATLAB name or a path such as tools/written"
+    "a MATLAB name or a path such as /tools/f.m"
 )
 """The warning of a name that finds nothing and cannot be the path of an object.
 
@@ -690,7 +772,7 @@ NO_PATH = (
 """
 _NO_FOLDER = (
     "{name!r} is no folder of the project and cannot be the path of one; write a "
-    'path such as tools/ or "two  spaces/", or the MATLAB name of a namespace'
+    "path such as /tools/, or the MATLAB name of a namespace"
 )
 _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
@@ -746,14 +828,21 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
                     node.line = field.line
 
     def before_content(self) -> None:
-        """Let the content stand in the folder, and the class, of the object."""
+        """Let the content stand in the folder, and the class, of the object.
+
+        An object without a file has no folder: its content stands where the
+        directive does.
+        """
         context = self.env.ref_context
         self._outer = {
             key: context.get(key) for key in (_OBJECT_FOLDER, _CLASS, _OWNER)
         }
         if self.names:
             reference = self.names[0][0]
-            context[_OBJECT_FOLDER] = None if reference.namespace else reference.folder
+            if reference.name is None:
+                context[_OBJECT_FOLDER] = (
+                    None if reference.namespace else reference.folder
+                )
 
     def after_content(self) -> None:
         """Bring back what the text around the directive stood in."""
@@ -889,7 +978,11 @@ class ObjectDirective(_Description):
         self, sig: str, signode: desc_signature
     ) -> tuple[PathReference, str]:
         """Show the signature, and decide the object's reference and name."""
-        signature = _read_signature(sig)
+        syntax = self._project().file_types.syntax()
+        given = self.options.get("reference")
+        signature = _read_signature(
+            sig, syntax, None if given is None else unicodedata.normalize("NFC", given)
+        )
         if signature is None:
             _warn_at("directive", NO_PATH.format(name=sig.strip()), self._location())
             raise ValueError(sig)
@@ -920,11 +1013,11 @@ class ObjectDirective(_Description):
     def _shown(self, found: _Object) -> tuple[str, str]:
         """Return what stands before the name, and the name."""
         reference, name = found.reference, found.matlab_name
-        if found.owner is not None and reference.member is not None:
-            return "", reference.member
+        if found.owner is not None and found.key is not None:
+            return "", found.key
         if name is None:
-            folder = "" if reference.folder == ROOT else str(reference.folder)
-            before, shown = folder, str(reference)[len(folder) :]
+            before = str(reference.folder)
+            shown = str(reference)[len(before) :]
         elif reference.member is None:
             dot = name.rfind(".") + 1
             before, shown = name[:dot], name[dot:]
@@ -942,44 +1035,44 @@ class ObjectDirective(_Description):
         given = self.options.get("reference")
         if given is not None:
             reference = self._given_reference(given.strip())
-            name = None if signature.text == str(reference) else signature.text
-            in_owner = owner is not None and reference.member is not None
-            return _Object(reference, name, owner if in_owner else None)
+            name = None if is_path(signature.name) else signature.name
+            if owner is None or reference.member is None:
+                return _Object(reference, reference.name or name)
+            return _Object(reference, name, owner, reference.member)
         if owner is not None:
             return self._member(signature, owner)
         return self._looked_up(signature)
 
+    def _refuse(self, name: str) -> NoReturn:
+        """Warn that a name finds nothing and names no object; describe nothing."""
+        _warn_at("directive", NO_PATH.format(name=name), self._location())
+        raise ValueError(name)
+
     def _given_reference(self, given: str) -> PathReference:
         syntax = self._project().file_types.syntax()
-        text: str | None = given
-        if given.startswith(QUOTE):
-            quoted = read_quoted(given)
-            text = None if quoted is None or quoted[1].strip() else quoted[0]
-        reference = (
-            None
-            if text is None
-            else parse_reference(text, syntax) or written_reference(text, ROOT)
-        )
+        reference = parse_reference(given, syntax) or name_reference(given)
         if reference is None:
-            _warn_at("directive", NO_PATH.format(name=given), self._location())
-            raise ValueError(given)
+            self._refuse(given)
         return reference
 
     def _member(self, signature: _Signature, owner: _Owner) -> _Object:
-        key = signature.text
+        key = signature.name
         if owner.matlab_name is not None:
             key = key.removeprefix(f"{owner.matlab_name}{owner.separator}")
-        try:
-            reference = owner.reference.with_member(key, owner.separator)
-        except ValueError:
-            _warn_at("directive", NO_PATH.format(name=key), self._location())
-            raise
+        if not is_member_key(key):
+            self._refuse(key)
+        reference = owner.reference.with_member(key, owner.separator)
+        syntax = self._project().file_types.syntax()
+        text = str(reference)
+        if reference != (parse_reference(text, syntax) or name_reference(text)):
+            # No page could write it, such as a path in the content of a class.
+            self._refuse(key)
         name = (
             None
             if owner.matlab_name is None
             else member_name(owner.matlab_name, key, owner.separator)
         )
-        return _Object(reference, name, owner)
+        return _Object(reference, name, owner, key)
 
     def _looked_up(self, signature: _Signature) -> _Object:
         project = self._project()
@@ -997,18 +1090,10 @@ class ObjectDirective(_Description):
             return _Object(result.reference, name)
         if isinstance(result, Ambiguous):
             _warn_at("ambiguous", advice(result), self._location())
-        folder = here.current_folder if here.current_folder is not None else ROOT
-        reference = written_reference(signature.text, folder)
+        reference = written_reference(signature.name, here, syntax)
         if reference is None:
-            message = NO_PATH.format(name=signature.text)
-            _warn_at("directive", message, self._location())
-            raise ValueError(signature.text)
-        path = (
-            signature.quoted
-            or "/" in signature.text
-            or signature.text.endswith(syntax.extensions)
-        )
-        return _Object(reference, None if path else signature.text)
+            self._refuse(signature.name)
+        return _Object(reference, reference.name)
 
     def add_target_and_index(
         self,
@@ -1017,9 +1102,23 @@ class ObjectDirective(_Description):
         signode: desc_signature,
     ) -> None:
         """Note the description; write the anchor and the index entry when first."""
-        reference = name[0]
+        self._note(self._described(name[0]), signode, self._entry(name[0]))
+
+    def _described(self, reference: PathReference) -> Described:
+        return Described(
+            reference,
+            self._found[reference].matlab_name,
+            self._type().name,
+            self.env.docname,
+            anchor(reference),
+            Path(),
+        )
+
+    def _entry(self, reference: PathReference) -> str:
+        """Return the text of the index entry; empty for a type without one."""
         found = self._found[reference]
         object_type = self._type()
+        text = str(_(object_type.index_text)) if object_type.index_text else ""
         if reference.member is not None:
             parent = reference.parent or ROOT
             owner_name = found.matlab_name
@@ -1033,19 +1132,18 @@ class ObjectDirective(_Description):
                 else str(parent)
             )
             values = (key, owner)
+        elif reference.name is not None and object_type.member:
+            owner_name = None if found.owner is None else found.owner.matlab_name
+            before, _dot, last = reference.name.rpartition(".")
+            values = (found.key or last, owner_name or before)
+        elif reference.name is not None:
+            # The texts of the object types name a folder, which it has not.
+            label = str(_(object_type.label))
+            parentheses = "()" if object_type.parentheses else ""
+            return f"{reference.name}{parentheses} ({label})" if text else ""
         else:
             values = (found.matlab_name or str(reference), str(reference.folder))
-        text = str(_(object_type.index_text)) if object_type.index_text else ""
-        entry = text % values[: text.count("%s")] if text else ""
-        described = Described(
-            reference,
-            found.matlab_name,
-            object_type.name,
-            self.env.docname,
-            anchor(reference),
-            Path(),
-        )
-        self._note(described, signode, entry)
+        return text % values[: text.count("%s")] if text else ""
 
     def before_content(self) -> None:
         """Let the content of an object with members stand in it as its class."""
@@ -1063,61 +1161,6 @@ class ObjectDirective(_Description):
 # --- Folders and namespaces -------------------------------------------------
 
 
-@dataclass(frozen=True)
-class _Folder:
-    reference: PathReference | None
-    """The folder; `None` when there is none."""
-    ambiguous: bool = False
-
-
-def _made_folder(text: str) -> PathReference | None:
-    """Return the folder that a text names, as a folder the project lacks."""
-    resolved = resolve_relative(text if text.endswith("/") else f"{text}/", ROOT)
-    if resolved is None:
-        return None
-    reference = ROOT
-    for name in resolved.removesuffix("/").split("/") if resolved != "./" else ():
-        try:
-            reference = reference.with_folder(name)
-        except ValueError:
-            return None
-    return reference
-
-
-def _folder_argument(
-    env: BuildEnvironment, text: str, location: tuple[str | None, int | None]
-) -> _Folder:
-    """Read a folder argument; warn when it names several or cannot be one."""
-    project = of(env)
-    project.records.note_lookup(env.docname)
-    text = text.strip()
-    if text in (".", "./"):
-        return _Folder(ROOT)
-    name = text
-    if text.startswith(QUOTE):
-        quoted = read_quoted(text)
-        if quoted is None or quoted[1].strip():
-            _warn_at("directive", _NO_FOLDER.format(name=text), location)
-            return _Folder(None)
-        name = quoted[0]
-    accepts = frozenset({FOLDER})
-    table = project.index.names(project.file_types)
-    result = resolve(table, text, Context(accepts=accepts))
-    if isinstance(result, Found):
-        return _Folder(result.reference)
-    if isinstance(result, NotFound) and result.other is not None:
-        # The text names an object of another kind, such as a file, and no folder.
-        _warn_at("directive", _NO_FOLDER.format(name=text), location)
-        return _Folder(None)
-    made = _made_folder(name)
-    if made is None:
-        _warn_at("directive", _NO_FOLDER.format(name=text), location)
-    if isinstance(result, Ambiguous):
-        _warn_at("ambiguous", advice(result), location)
-        return _Folder(made, ambiguous=True)
-    return _Folder(made)
-
-
 def folder_argument(
     env: BuildEnvironment, text: str, location: tuple[str | None, int | None]
 ) -> PathReference | None:
@@ -1128,7 +1171,8 @@ def folder_argument(
     env : BuildEnvironment
         The environment, while a page is read.
     text : str
-        The argument as written.
+        The argument as written: the path of a folder, or the MATLAB name of
+        a namespace with one folder.
     location : tuple
         The source and line of the directive, for the warnings.
 
@@ -1138,8 +1182,26 @@ def folder_argument(
         The folder, which may be one the project does not have; `None`
         after a warning, for a text that is no folder or names several.
     """
-    found = _folder_argument(env, text, location)
-    return None if found.ambiguous else found.reference
+    project = of(env)
+    project.records.note_lookup(env.docname)
+    text = unicodedata.normalize("NFC", text.strip())
+    syntax = project.file_types.syntax()
+    if is_path(text):
+        here = _context(env.ref_context, location[0], syntax)
+        path = resolve_relative(text, here.current_folder or ROOT)
+        reference = None if path is None else parse_reference(path, syntax)
+        if reference is not None and reference.is_folder:
+            return reference
+    else:
+        table = project.index.names(project.file_types)
+        result = resolve(table, text, Context(accepts=frozenset({FOLDER})))
+        if isinstance(result, Found):
+            return result.reference
+        if isinstance(result, Ambiguous):
+            _warn_at("ambiguous", advice(result), location)
+            return None
+    _warn_at("directive", _NO_FOLDER.format(name=text), location)
+    return None
 
 
 def _set_current(
@@ -1212,9 +1274,8 @@ class _FolderDirective(_FolderDescription):
         self, sig: str, signode: desc_signature
     ) -> tuple[PathReference, str]:
         """Show ``folder <reference>``, or ``namespace <name>`` for an only folder."""
-        found = _folder_argument(self.env, sig, self._location())
-        reference = found.reference
-        if reference is None or found.ambiguous:
+        reference = folder_argument(self.env, sig, self._location())
+        if reference is None:
             raise ValueError(sig)
         last = placement(reference).last
         if last is not None and last.kind is FolderKind.CLASS:
@@ -1246,7 +1307,7 @@ class _NamespaceDirective(_FolderDescription):
         if record is None:
             message = (
                 f"{name!r} is not a namespace of the project; write the MATLAB name "
-                "of a namespace (a.b for +a/+b/)"
+                "of a namespace (a.b for /+a/+b/)"
             )
             _warn_at("not_found", message, self._location())
             raise ValueError(sig)
@@ -1269,21 +1330,21 @@ class _CurrentFolderDirective(SphinxDirective):
         if text == "None":
             _set_current(self.env, None, None)
             return []
-        found = _folder_argument(self.env, text, self.get_source_info())
-        if found.reference is not None:
-            _set_current(self.env, found.reference, None)
+        folder = folder_argument(self.env, text, self.get_source_info())
+        if folder is not None:
+            _set_current(self.env, folder, None)
         return []
 
 
 # --- Roles ------------------------------------------------------------------
 
 
-_PREFIXED_QUOTE = re.compile(r'[^\s:"]+:"')
-"""A quoted target after a name and ``:``, which `external` reads as an inventory."""
+_LINE_BREAK = re.compile(r"\s*[\r\n]\s*")
+"""A line break in a role's text, which no name holds, with what surrounds it."""
 
 
 class _MatXRefRole(XRefRole):
-    """A role of the domain: it keeps a quoted target and notes its context."""
+    """A role of the domain: it keeps white space and notes its context."""
 
     def process_link(
         self,
@@ -1294,22 +1355,19 @@ class _MatXRefRole(XRefRole):
         target: str,
     ) -> tuple[str, str]:
         """Read the target, store the context, and make the shown text."""
-        target = target.removeprefix("~")
-        if not target.startswith(QUOTE) and not _PREFIXED_QUOTE.match(target):
-            title, target = super().process_link(
-                env, refnode, has_explicit_title, title, target
-            )
+        target = _LINE_BREAK.sub(" ", target.removeprefix("~")).strip()
         refnode.attributes.update(env.ref_context)
         if has_explicit_title:
             return title, target
+        title = _LINE_BREAK.sub(" ", title)
         shown = self._shown(env, title)
-        refnode[_TITLE] = shown
+        refnode[_SHORT] = title.startswith("~")
         return _with_parentheses(shown, self._parentheses(env), env), target
 
     def _shown(self, env: BuildEnvironment, title: str) -> str:
         """Return the text a role shows without an explicit text."""
         short = title.startswith("~")
-        text = _unquoted(title.removeprefix("~"))
+        text = title.removeprefix("~")
         if not short:
             return text
         return _last_part(text, of(env).file_types.syntax())
@@ -1358,7 +1416,9 @@ class _FolderIndex(Index):
         for described in rows:
             shown = _shown_name(described, index)
             qualifier = str(_("Deprecated")) if described.deprecated else ""
-            content.setdefault(shown[0].lower(), []).append(
+            # Every path starts with "/", so its first letter is the next one.
+            letter = shown.lstrip("/")[:1].lower() or "/"
+            content.setdefault(letter, []).append(
                 IndexEntry(
                     shown,
                     0,
@@ -1376,12 +1436,8 @@ class _FolderIndex(Index):
 
 
 def _leading_dot(text: str) -> bool:
-    """Whether a text starts with a dot that is not ``./``, ``../``, ``.``, ``..``."""
-    return (
-        text.startswith(".")
-        and text not in (".", "..")
-        and not text.startswith(("./", "../"))
-    )
+    """Whether a text starts with a dot that is not of ``./`` or ``../``."""
+    return text.startswith(".") and not is_path(text)
 
 
 class _MatlabDomain(Domain):
@@ -1465,16 +1521,13 @@ class _MatlabDomain(Domain):
         found: Found,
         node: pending_xref,
         contnode: Element,
-        decorated: bool,
+        lookup: Lookup,
     ) -> Element:
         described = self._chosen[found.reference]
-        title = node.get(_TITLE)
-        if decorated and title is not None:
-            object_type = found.entry.object_type
-            parentheses = object_type is not None and object_type.parentheses
-            contnode = _retitled(
-                contnode, _with_parentheses(title, parentheses, self.env)
-            )
+        shown = _shown_name(described, self.data["index"])
+        text = role_text(self.env, node, lookup.text, shown, found.entry.object_type)
+        if text is not None:
+            contnode = _retitled(contnode, text)
         title_text = _link_title(described, self.data["index"])
         return make_refnode(
             builder, fromdocname, described.page, described.anchor, contnode, title_text
@@ -1537,9 +1590,8 @@ class _MatlabDomain(Domain):
             if result.other is None:
                 return None
             result = result.other
-        decorated = lookup.context.accepts is not None
         if isinstance(result, Found):
-            link = self._link(builder, fromdocname, result, node, contnode, decorated)
+            link = self._link(builder, fromdocname, result, node, contnode, lookup)
             return link, self._role_of(result)
         made = self._ambiguous(builder, fromdocname, result, node, contnode)
         return made, self._role_of(result.candidates[0])
@@ -1616,7 +1668,9 @@ class _MatlabDomain(Domain):
         node: pending_xref,
         contnode: Element,
     ) -> nodes.reference | None:
-        text = unicodedata.normalize("NFC", _unquoted(lookup_of(env, node).text))
+        lookup = lookup_of(env, node)
+        folder = lookup.context.current_folder or ROOT
+        text = resolve_relative(unicodedata.normalize("NFC", lookup.text), folder)
         described = next(
             (
                 chosen
@@ -1768,7 +1822,7 @@ def excluded_target(
     Returns
     -------
     bool or None
-        `True` for a ``mat`` node whose text is the reference of a file that
+        `True` for a ``mat`` node whose text is the path of a file that
         the patterns leave out and that exists below the project root, which
         gets ``mat.not_found``. Otherwise `None`.
     """
@@ -1776,13 +1830,11 @@ def excluded_target(
         return None
     project = of(app.env)
     root = project.settings.root
-    text = _unquoted(lookup_of(app.env, node).text)
-    relative = resolve_relative(text, ROOT)
-    reference = (
-        None
-        if relative is None
-        else parse_reference(relative, project.file_types.syntax())
-    )
+    lookup = lookup_of(app.env, node)
+    text = unicodedata.normalize("NFC", lookup.text.strip().removesuffix("()"))
+    path = resolve_relative(text, lookup.context.current_folder or ROOT)
+    syntax = project.file_types.syntax()
+    reference = None if path is None else parse_reference(path, syntax)
     if (
         root is None
         or reference is None

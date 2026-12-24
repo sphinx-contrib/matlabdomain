@@ -21,7 +21,7 @@ from enum import Enum
 from pathlib import Path
 
 from sphinxcontrib.matlab.model import Object, ObjectType, ProjectWarning
-from sphinxcontrib.matlab.naming import PathReference, quote
+from sphinxcontrib.matlab.naming import PathReference, is_path
 from sphinxcontrib.matlab.resolution import (
     ANY_ROLE,
     Ambiguous,
@@ -467,6 +467,18 @@ def _role(role: str, text: str, target: str) -> str:
     return f":mat:{role}:`{_escaped(text, '`<')} <{_escaped(target, '`')}>`"
 
 
+def _readings(text: str) -> tuple[str, ...]:
+    """Return what a page would write for a name of a help text, in order.
+
+    A help text is no page: like MATLAB's ``help``, it names a file or folder
+    without a leading ``/``, from the project root or the current folder, and
+    a folder also without its final ``/``.
+    """
+    if is_path(text):
+        return (text,)
+    return (f"/{text}", f"./{text}", text, f"/{text}/", f"./{text}/")
+
+
 @dataclass(frozen=True)
 class _Target:
     """An object a name found."""
@@ -498,10 +510,12 @@ class _Linker:
     def _resolve(self, text: str) -> Found | Ambiguous | None:
         if text not in self._resolved:
             self.looked_up.setdefault(text)
-            found = resolve(self.names, text, self.context.lookup)
-            self._resolved[text] = (
-                found if isinstance(found, Found | Ambiguous) else None
-            )
+            self._resolved[text] = None
+            for written in _readings(text):
+                found = resolve(self.names, written, self.context.lookup)
+                if isinstance(found, Found | Ambiguous):
+                    self._resolved[text] = found
+                    break
         return self._resolved[text]
 
     def _object(self, text: str) -> _Target | None:
@@ -547,7 +561,7 @@ class _Linker:
         if target.reference == self.context.reference:
             return None
         text = f"{name}()" if self._parentheses(target) else name
-        return _role(target.object_type.role, text, quote(str(target.reference)))
+        return _role(target.object_type.role, text, str(target.reference))
 
     def _ambiguous(self, text: str, index: int) -> str | None:
         """Note an ambiguous name; return its link to the chooser page or `None`."""
@@ -555,7 +569,7 @@ class _Linker:
         if not isinstance(found, Ambiguous):
             return None
         if self.options.link_ambiguous:
-            return _role(ANY_ROLE, text, quote(text))
+            return _role(ANY_ROLE, text, text)
         first = self.ambiguous.get(text, (index, found))[0]
         self.ambiguous[text] = (min(first, index), found)
         return None

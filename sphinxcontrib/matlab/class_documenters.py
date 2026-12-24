@@ -53,7 +53,7 @@ from sphinxcontrib.matlab.model import (
     ProjectWarning,
     Property,
 )
-from sphinxcontrib.matlab.naming import PathReference, quote
+from sphinxcontrib.matlab.naming import PathReference
 from sphinxcontrib.matlab.reporting import warn
 
 # --- The hand-written directives with their flags ---------------------------
@@ -141,7 +141,7 @@ def _class_link(documenter: MatDocumenter, name: str, reference: PathReference) 
     """
     record = documenter.project.index.files.get(reference)
     shown = record.matlab_name if record is not None else None
-    return f":mat:class:`{shown or name} <{quote(str(reference))}>`"
+    return f":mat:class:`{shown or name} <{reference}>`"
 
 
 def _constructor(class_object: Object, reference: PathReference) -> Method | None:

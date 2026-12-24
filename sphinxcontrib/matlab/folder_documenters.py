@@ -33,10 +33,9 @@ from sphinxcontrib.matlab.documenters import (
 )
 from sphinxcontrib.matlab.embedded import Origin
 from sphinxcontrib.matlab.index import FileRecord, NamespaceRecord
-from sphinxcontrib.matlab.model import FOLDER, Object
-from sphinxcontrib.matlab.naming import FolderKind, PathReference, placement, quote
+from sphinxcontrib.matlab.model import Object
+from sphinxcontrib.matlab.naming import FolderKind, PathReference, is_path, placement
 from sphinxcontrib.matlab.reporting import warn
-from sphinxcontrib.matlab.resolution import Context, Found, resolve
 
 
 def _flag(argument: Any) -> bool:
@@ -53,6 +52,10 @@ LISTING_OPTIONS: Mapping[str, Callable[[Any], Any]] = {
 }
 """The options of a listing: those of members, and those of ``mat:folder``."""
 
+_NOT_A_NAME = (
+    "{item!r} in :{option}: of {kind} {name} is no name of a file; write its file "
+    "name without the folders, such as {file}"
+)
 _MISSING = "missing attribute mentioned in :members:: {kind} {name}, attribute {member}"
 _SEVERAL = (
     "'{name}' matches several objects: {references}; each is documented; link to "
@@ -128,7 +131,7 @@ class FolderDocumenter(MatDocumenter):
 
     def _header(self) -> str:
         """Return the line of the description directive."""
-        return f".. mat:folder:: {quote(str(self.reference))}"
+        return f".. mat:folder:: {self.reference}"
 
     # --- Writing ------------------------------------------------------------
 
@@ -166,6 +169,7 @@ class FolderDocumenter(MatDocumenter):
         """Write the selected files, each with the documenter of its class."""
         files = self._files()
         page = self.env.docname
+        self._refuse_paths()
         for file in files:
             self.project.records.note_rendered(page, file.reference, file.stamp)
         selected = select_members(
@@ -188,6 +192,30 @@ class FolderDocumenter(MatDocumenter):
             run_inside(self, documenter, subject, handed_on, turned_off)
 
     # --- Helpers ------------------------------------------------------------
+
+    def _refuse_paths(self) -> None:
+        """Warn for each item of the member options with a ``/``, and drop it.
+
+        An item is the name of a file of the listing, not a path.
+        """
+        for option in ("members", "exclude-members"):
+            items = self.options.get(option)
+            if not isinstance(items, list | set):
+                continue
+            paths = sorted(item for item in items if "/" in item)
+            for item in paths:
+                file = item.rstrip("/").rpartition("/")[2] or "scale.m"
+                message = _NOT_A_NAME.format(
+                    item=item,
+                    option=option,
+                    kind=self._kind,
+                    name=self._shown(),
+                    file=file,
+                )
+                self.warn("directive", message)
+            self.options[option] = type(items)(
+                item for item in items if item not in paths
+            )
 
     def _documenter(self, subject: Subject) -> type[MatDocumenter]:
         return self._by_class[type(subject.object)]
@@ -275,14 +303,13 @@ class NamespaceDocumenter(FolderDocumenter):
 
 _NOT_A_NAMESPACE = (
     "{name!r} is not a namespace of the project; write the MATLAB name of a "
-    "namespace (a.b for +a/+b/)"
+    "namespace (a.b for /+a/+b/)"
 )
 _SIGNATURE = "signature arguments or return annotation given for {auto} {name}"
 _FOLDER_ADVICE = (
-    "use a path reference from the project root, such as tools/, or the MATLAB "
+    "use a path reference from the project root, such as /tools/, or the MATLAB "
     "name of a namespace of one folder"
 )
-_FOLDERS = frozenset({FOLDER})
 
 
 def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
@@ -309,7 +336,8 @@ class _Listing(SphinxDirective):
 
     def split(self, argument: str) -> tuple[str, str | None, str | None]:
         """Split the argument into a name and a signature."""
-        return split_argument(argument)
+        syntax = domain.of(self.env).file_types.syntax()
+        return split_argument(argument, syntax)
 
     def run(self) -> list[Node]:
         """Read the argument, write the description and its listing, parse them."""
@@ -343,13 +371,11 @@ class _AutoFolder(_Listing):
     documenter = FolderDocumenter
 
     def split(self, argument: str) -> tuple[str, str | None, str | None]:
-        """Keep a folder's name whole, ``v(2)`` too; split any other argument."""
+        """Keep a folder's path whole, ``/v(2)/`` too; split any other argument."""
         text = argument.strip()
-        project = domain.of(self.env)
-        table = project.index.names(project.file_types)
-        if isinstance(resolve(table, text, Context(accepts=_FOLDERS)), Found):
+        if is_path(text) and text.endswith("/"):
             return text, None, None
-        return split_argument(argument)
+        return super().split(argument)
 
     def find(self, name: str) -> tuple[PathReference, str] | None:
         """Read the argument as ``mat:folder`` reads its own."""

@@ -96,24 +96,26 @@ def render(
 For example, with `"all"`, in the help of `tools/report.m`:
 
 ```text
-REPORT Write a report with scale.          ->  REPORT Write a report with :mat:func:`scale() <tools/scale.m>`.
+REPORT Write a report with scale.          ->  REPORT Write a report with :mat:func:`scale() </tools/scale.m>`.
 :param scale: the factor                   ->  :param scale: the factor
-See also scale, nothing                    ->  See also :mat:func:`scale() <tools/scale.m>`, ``nothing``
+See also scale, nothing                    ->  See also :mat:func:`scale() </tools/scale.m>`, ``nothing``
 ```
 
 ### What a name links to
 
 One rule serves steps 3 to 5. It has three parts. Step 3 tries them in this order, and the first that gives an object decides; step 4 uses part 2 only; step 5 uses parts 1 and 3 for a run and part 2 as said there.
 
-1. `resolve(names, text, context.lookup)` gives a `Found` without `member` whose row has an object type: that object.
+1. The lookup of the text gives a `Found` without `member` whose row has an object type: that object. A help text is no page: as in MATLAB's `help`, a file or folder is named without a leading `/`. So `resolve` with `context.lookup` is asked for these texts in turn, and the first that finds something, one object or several, decides:
+   - for a text that starts with `/`, `./` or `../`, the text itself, alone;
+   - for any other, `/<text>` and `./<text>`, a path from the project root and from the current folder; then the text, a MATLAB name; then `/<text>/` and `./<text>/`, a folder. So "See also" reads `tools/scale.m` and `tools`.
 2. `lookup.current_class` is set and `context.member` gives a member of that class with the key `text`: that member. Its reference is made with the `member_separator` of the class's row; a class without a row, or whose row has no separator, has no member found here.
-3. `resolve` gives a `Found` with `member`, and `context.member(found.reference)` gives an object: that member of the other class.
+3. The lookup of part 1 gives a `Found` with `member`, and `context.member(found.reference)` gives an object: that member of the other class.
 
 The link is `` :mat:<role>:`<text> <<reference>>` ``:
 
 - The role is the `ObjectType.role` of the object found, never a typed-in name.
 - `()` follows the text when that type's `parentheses` and `options.parentheses` are both true.
-- The reference is written as `naming.quote` gives it. In the text a backslash, a backquote and `<` are escaped with a backslash, and in the reference a backslash and a backquote, so the role reads back the text and the reference as they are.
+- The reference is written as it is. In the text a backslash, a backquote and `<` are escaped with a backslash, and in the reference a backslash and a backquote, so the role reads back the text and the reference as they are.
 - Where a link or a literal touches text that docutils does not allow beside inline markup, `\ ` is put between them. Before it, docutils allows white space, one of `- : / ' " < ( [ {` and a character of the Unicode categories Ps, Pi, Pf, Pd and Po; after it, white space, one of `- . , : ; ! ? \ / ' " ) ] } >` and a character of Pe, Pi, Pf, Pd and Po.
 
 **A name of several objects.** When no part gives an object and the lookup of part 1 gave an `Ambiguous`, the name gets no link and one `mat.ambiguous` warning, at the first line it stands on in steps 3 and 5 together. With `link_ambiguous` the name becomes a link with the role `resolution.ANY_ROLE` and the name as its target, and no warning is returned here: the role finds the **chooser page**, or reports the name itself when there is none (E2E-F1, ready).

@@ -144,6 +144,15 @@ def _reference_key(reference: PathReference) -> tuple[object, ...]:
     return (str(reference), reference.folders, reference.file or "")
 
 
+def _object(description: Described) -> tuple[str, bool]:
+    """Return what tells one object from another.
+
+    It is the text of the reference and whether the object is a sidecar doc:
+    ``/Cls.m.md`` is the sidecar doc of ``Cls.m`` and also its member ``md``.
+    """
+    return (str(description.reference), description.object_type == SIDECAR.name)
+
+
 def _place_key(path: Path, line: int | None) -> tuple[str, int]:
     """Sort by path, then by line; no line comes first."""
     return (path.as_posix(), -1 if line is None else line)
@@ -237,10 +246,9 @@ class PageRecords:
             `True` when the page had no description of that object yet: the
             caller then writes the anchor and the index entry.
         """
-        text = str(description.reference)
         earlier = self.described.get(description.page, ())
         self.described[description.page] = (*earlier, description)
-        return all(str(other.reference) != text for other in earlier)
+        return all(_object(other) != _object(description) for other in earlier)
 
     def note_rendered(
         self,
@@ -320,22 +328,22 @@ class PageRecords:
 
     # --- The described objects ----------------------------------------------
 
-    def _by_object(self) -> dict[str, list[tuple[Described, ...]]]:
-        """Group the descriptions by reference text, then by page.
+    def _by_object(self) -> list[list[tuple[Described, ...]]]:
+        """Group the descriptions by object, then by page.
 
         The objects come sorted by reference text; for each object, the
         descriptions of each page that describes it, the pages in the order
         of their names.
         """
-        grouped: dict[str, dict[str, list[Described]]] = {}
+        grouped: dict[tuple[str, bool], dict[str, list[Described]]] = {}
         for page in sorted(self.described):
             for description in self.described[page]:
-                pages = grouped.setdefault(str(description.reference), {})
+                pages = grouped.setdefault(_object(description), {})
                 pages.setdefault(page, []).append(description)
-        return {
-            text: [tuple(on_page) for on_page in grouped[text].values()]
-            for text in sorted(grouped)
-        }
+        return [
+            [tuple(on_page) for on_page in grouped[key].values()]
+            for key in sorted(grouped)
+        ]
 
     def described_objects(self) -> tuple[Described, ...]:
         """Return the chosen description of every object, by reference text.
@@ -344,11 +352,16 @@ class PageRecords:
         the order of the page names; for an object whose first description
         is of a sidecar doc, the first one on the first page.
         """
-        return tuple(_chosen(pages) for pages in self._by_object().values())
+        return tuple(_chosen(pages) for pages in self._by_object())
 
-    def description(self, reference: PathReference) -> Described | None:
-        """Return the chosen description of the object with that reference text."""
-        text = str(reference)
+    def description(
+        self, reference: PathReference, *, sidecar: bool = False
+    ) -> Described | None:
+        """Return the chosen description of the object with that reference text.
+
+        With ``sidecar``, of the sidecar doc with it; else of any other object.
+        """
+        wanted = (str(reference), sidecar)
         pages = [
             matching
             for page in sorted(self.described)
@@ -356,7 +369,7 @@ class PageRecords:
                 matching := tuple(
                     description
                     for description in self.described[page]
-                    if str(description.reference) == text
+                    if _object(description) == wanted
                 )
             )
         ]
@@ -427,7 +440,7 @@ class PageRecords:
         reference text.
         """
         warnings: list[tuple[Described, ProjectWarning]] = []
-        for pages in self._by_object().values():
+        for pages in self._by_object():
             for number, on_page in enumerate(pages):
                 first = on_page[0]
                 if number and first.object_type not in _SHARED:
