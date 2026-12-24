@@ -9,6 +9,7 @@ no file and gives no classification.
 """
 
 import re
+from bisect import bisect_right
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
@@ -97,15 +98,19 @@ def _grammar() -> _Grammar:
 
 # --- Comment lines and blocks -----------------------------------------------
 
-_BLOCK_MARK = re.compile(
-    r"(?<![^\n\f\v])(?P<alone>[ \t]*%[{}][ \t]*)(?![^\n\f\v])|%[{}]"
-)
+_LINE_ENDS_IN_CODE = str.maketrans("\f\v", "\n\n")
+"""A form feed and a vertical tab end a line of code in MATLAB, as LF does.
+
+They do not count as a line: MATLAB numbers the lines by LF alone, and so does
+every line that `parse` returns. The grammar takes them for blanks.
+"""
+
+_BLOCK_MARK = re.compile(r"^(?P<alone>[ \t]*%[{}][ \t]*)$|%[{}]", flags=re.MULTILINE)
 """A ``%{`` or ``%}``; ``alone`` is set when it is on a line by itself.
 
-Only such a mark opens or closes a block comment in MATLAB, where a form feed
-and a vertical tab also end a line, and only spaces and tabs are blanks. The
-grammar also takes a ``%{`` after code, and other white space around a mark,
-which differs between systems.
+Only such a mark opens or closes a block comment in MATLAB, where only spaces
+and tabs are blanks. The grammar also takes a ``%{`` after code, and other
+white space around a mark, which differs between systems.
 """
 
 _MARK = re.compile(r"^[ \t]*%%? ?")
@@ -306,11 +311,6 @@ class _Header:
         return True
 
 
-def _line(node: Node | None) -> int | None:
-    """Return the line, from 1, where a node starts; `None` without a node."""
-    return node.start_point.row + 1 if node is not None else None
-
-
 class _Comments:
     """The comment blocks of one block of members, for the member rule."""
 
@@ -319,15 +319,14 @@ class _Comments:
         self._after_code = {line.row: line for line in lines if line.after_code}
         self._started: set[int] = set()
 
-    def help(self, node: Node, inner: list[_Line]) -> tuple[str, int | None]:
+    def help(self, first: int, inner: list[_Line]) -> tuple[str, int | None]:
         """Return the help text of a member and its line, by the member rule.
 
-        Members are passed in text order. ``inner`` holds the lines of the
-        comments inside the member that start on its first line. The comment
-        that follows code on that line belongs to the first member that
-        starts there.
+        Members are passed in text order, each by its first line, from 0.
+        ``inner`` holds the lines of the comments inside the member that start
+        on its first line. The comment that follows code on that line belongs
+        to the first member that starts there.
         """
-        first = node.start_point.row
         first_on_its_line = first not in self._started
         self._started.add(first)
         block = self._by_last_row.get(first - 1)
@@ -360,14 +359,25 @@ class _Reader:
 
     # --- Text ---------------------------------------------------------------
 
+    def _row(self, offset: int) -> int:
+        """Return the line, from 0, of a place in the text.
+
+        The rows of the tree are not used: they count a form feed as a line.
+        """
+        return bisect_right(self._starts, offset) - 1
+
+    def _line(self, node: Node | None) -> int | None:
+        """Return the line, from 1, where a node starts; `None` without a node."""
+        return self._row(node.start_byte) + 1 if node is not None else None
+
     def _text(self, node: Node) -> str:
         """Return the source text of a node."""
         return self._data[node.start_byte : node.end_byte].decode("utf-8", "replace")
 
     def _after_code(self, node: Node) -> bool:
         """Return whether code stands before a node on its first line."""
-        start = self._starts[node.start_point.row]
-        return bool(self._data[start : node.start_byte].strip())
+        before = self._data[self._starts[self._row(node.start_byte)] : node.start_byte]
+        return bool(re.split(rb"[\f\v]", before)[-1].strip())
 
     def _key(self, node: Node) -> str:
         """Return the name in a node as a member key; ``""`` when it is none."""
@@ -390,30 +400,27 @@ class _Reader:
                 continue
             after_code = self._after_code(node)
             depth = 0
-            row = node.start_point.row
+            row = self._row(node.start_byte)
             for index, text in enumerate(self._text(node).split("\n")):
-                word = text.strip(" \t")
                 code_line = after_code and index == 0
-                opens = word == "%{" and not code_line
-                closes = word == "%}" and depth > 0
-                depth += opens - closes
-                lines.append(
-                    _Line(
-                        row + index,
-                        text,
-                        code_line,
-                        opens and depth == 1,
-                        closes and depth == 0,
-                    )
-                )
+                opens = closes = False
+                for part in re.split(r"[\f\v]", text):
+                    word = part.strip(" \t")
+                    if word == "%{" and not code_line:
+                        depth += 1
+                        opens = opens or depth == 1
+                    elif word == "%}" and depth > 0:
+                        depth -= 1
+                        closes = depth == 0
+                lines.append(_Line(row + index, text, code_line, opens, closes))
         return lines
 
     def _member_help(self, comments: _Comments, node: Node) -> tuple[str, int | None]:
         """Return the help text of a member and its line, by the member rule."""
-        row = node.start_point.row
+        row = self._row(node.start_byte)
         cuts = QueryCursor(self._grammar.cut).captures(node).get("cut", [])
-        inner = self._lines([cut for cut in cuts if cut.start_point.row == row])
-        return comments.help(node, inner)
+        inner = self._lines([cut for cut in cuts if self._row(cut.start_byte) == row])
+        return comments.help(row, inner)
 
     def _block_after(self, nodes: list[Node]) -> tuple[str, int | None]:
         """Return the help text of the block after a declaration.
@@ -606,8 +613,8 @@ class _Reader:
         name = header.name
         return _Function(
             header.prefix + (self._text(name) if name is not None else ""),
-            name.start_point.row + 1 if name is not None else None,
-            _line(header.keyword),
+            self._line(name),
+            self._line(header.keyword),
             Signature(_merged(inputs, filled_inputs), _merged(outputs, filled_outputs)),
             help_text,
             help_line,
@@ -658,7 +665,7 @@ class _Reader:
                 object_type=CLASS,
                 help_text=help_text,
                 help_line=help_line,
-                line=_line(keyword),
+                line=self._line(keyword),
                 members=self._once(members),
                 attributes=attributes,
                 superclasses=superclasses,
@@ -750,7 +757,7 @@ class _Reader:
                 key=key,
                 help_text=help_text,
                 help_line=help_line,
-                line=node.start_point.row + 1,
+                line=self._line(node),
                 **values,
             )
         ]
@@ -829,13 +836,13 @@ class _Reader:
         while stack:
             node = stack.pop()
             if node.is_error:
-                start, end = node.start_point.row, node.end_point.row
+                start, end = self._row(node.start_byte), self._row(node.end_byte)
                 self._error_starts.setdefault(start, []).append(node.start_byte)
                 self._error_ends.setdefault(end, []).append(node.end_byte)
                 if node.start_byte > first_code or self._data[node.end_byte :].strip():
                     rows.append(start)
             elif node.is_missing:
-                rows.append(node.start_point.row)
+                rows.append(self._row(node.start_byte))
             stack.extend(child for child in node.children if child.has_error)
         return min(rows) + 1 if rows else None
 
@@ -844,8 +851,8 @@ class _Reader:
 
         Such a node is a fragment of the break, which recovery does not read.
         """
-        before = self._error_ends.get(node.start_point.row, [])
-        after = self._error_starts.get(node.end_point.row, [])
+        before = self._error_ends.get(self._row(node.start_byte), [])
+        after = self._error_starts.get(self._row(node.end_byte), [])
         return any(end <= node.start_byte for end in before) or any(
             start >= node.end_byte for start in after
         )
@@ -931,7 +938,7 @@ def parse(
     ----------
     text : str
         The decoded content of the file. LF, CRLF and a lone CR all end a
-        line.
+        line; a form feed and a vertical tab end one for the code alone.
     object_type : ObjectType
         `FUNCTION`, `CLASS` or `SCRIPT`: what the file is read as.
     reference : PathReference
@@ -960,6 +967,8 @@ def parse(
     lines = text.replace("\r\n", "\n").replace("\r", "\n")
     data = lines.encode("utf-8", "replace")
     # Of the same length, so each node still gives its place in `data`.
-    code = _BLOCK_MARK.sub(lambda mark: mark["alone"] or "% ", lines)
+    code = _BLOCK_MARK.sub(
+        lambda mark: mark["alone"] or "% ", lines.translate(_LINE_ENDS_IN_CODE)
+    )
     tree = Parser(grammar.language).parse(code.encode("utf-8", "replace"))
     return _Reader(data, grammar, reference, path).read(tree.root_node, object_type)

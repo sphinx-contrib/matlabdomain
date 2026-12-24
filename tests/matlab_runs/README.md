@@ -16,6 +16,7 @@ A recorded run holds:
 | [matlab-checks-10.md](matlab-checks-10.md) | what depends on the release: R2024a, R2024b, R2025b, R2026a and R2026b side by side                                           | [release_claims.m](release_claims.m)             |
 | [matlab-checks-11.md](matlab-checks-11.md) | a `%{` after code, at the end of its line                                                                                     | [inline_block_comment.m](inline_block_comment.m) |
 | [matlab-checks-12.md](matlab-checks-12.md) | which white space may stand beside `%{` and `%}`, and which characters end a line                                             | [block_comment_blanks.m](block_comment_blanks.m) |
+| [matlab-checks-13.md](matlab-checks-13.md) | where a form feed and a vertical tab end a line, and how the lines are numbered                                               | [form_feed_line_ends.m](form_feed_line_ends.m)   |
 | [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows | [windows_checks.m](windows_checks.m)             |
 
 The Linux record was made with the locale `en_US.UTF-8`; the encoding depends on it.

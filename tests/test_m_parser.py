@@ -565,6 +565,35 @@ MEMBER_HELP = [
         "Own.",
         3,
     ),
+    # A form feed ends a line of code; the lines are those between LFs.
+    (
+        "form-feed-after-the-block-above",
+        a_class("properties", "  % Above.\f", "  % More.\f", "  A", "end"),
+        "A",
+        "Above.\nMore.",
+        3,
+    ),
+    (
+        "form-feed-in-the-block-above",
+        a_class("properties", "  % Above.\f% More.", "  A", "end"),
+        "A",
+        "Above.\f% More.",
+        3,
+    ),
+    (
+        "form-feed-in-a-block-comment",
+        a_class("properties", "  %{\f", "  Above.", "\f", "  %}\f", "  A", "end"),
+        "A",
+        "{\f\n  Above.\n\f\n}",
+        3,
+    ),
+    (
+        "form-feed-before-the-comment",
+        a_class("properties", "  B = 1;\f  % Above.", "  A", "end"),
+        "A",
+        "Above.",
+        3,
+    ),
 ]
 
 
@@ -1051,6 +1080,35 @@ BROKEN = [
         # The grammar takes this blank for code on one system and not on another,
         # so the line of the error differs.
         if ends_line or place != "before-an-opener"
+    ),
+    # The line end counts for the code, not for the number of a line
+    # (tests/matlab_runs/matlab-checks-13.md).
+    *(
+        (f"{name}-{place}", SCRIPT, text, SCRIPT, line is not None, line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, text, line in (
+            (
+                "between-a-closer-and-code",
+                m("x = 1;", "%{", ")", f"%}}{end}x = x + 1;"),
+                None,
+            ),
+            (
+                "between-a-closer-and-an-error",
+                m("x = 1;", "%{", ")", f"%}}{end}x = (;"),
+                4,
+            ),
+            ("for-every-line-end", f"x = 1;{end}%{{{end}){end}%}}{end}x = 2;", None),
+            (
+                "in-nested-blocks",
+                m(f"%{{{end}%{{", f"){end}%}}", ")", f"%}}{end}x = 2;"),
+                None,
+            ),
+            ("before-an-error", m(f"x = 1;{end}x = 2;", "x = (;"), 2),
+            ("in-a-comment-before-an-error", m(f"% Text.{end}x = (;"), 1),
+            ("in-a-matrix", m(f"x = [1{end}2];"), None),
+            ("after-three-dots", m(f"x = 1 + ...{end}1;"), None),
+            ("in-a-text", m(f"x = 'a{end}b';"), 1),
+        )
     ),
     (
         "marks-in-a-text",

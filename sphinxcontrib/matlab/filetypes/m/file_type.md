@@ -59,7 +59,7 @@ Reads the whole file once, decodes it with `file_text.decode(data, settings.enco
 
 **The first line of code.** The text is looked at line by line:
 
-- A line ends at LF, CRLF or a lone CR, and is looked at without the white space at its ends.
+- A line of code ends at LF, CRLF, a lone CR, a form feed or a vertical tab, and is looked at without the white space at its ends.
 - White space is MATLAB's: space, tab, form feed and vertical tab, and the line ends. Other Unicode spaces, such as U+00A0, are invalid characters in MATLAB R2026b, so they are code.
 - `file_text.decode` removes the leading byte-order mark. A U+FEFF other than the leading mark is code, as U+00A0 is.
 
