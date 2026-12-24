@@ -21,10 +21,12 @@ A recorded run holds:
 | [matlab-checks-15.md](matlab-checks-15.md) | whose help a comment is when members, comments or the keyword share a line                                                    | [form_feed_members.m](form_feed_members.m)       |
 | [matlab-checks-16.md](matlab-checks-16.md) | how far the text of a comment goes when a line holds several comments or code                                                 | [form_feed_runs.m](form_feed_runs.m)             |
 | [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows | [windows_checks.m](windows_checks.m)             |
+| [windows-R2026b.md](windows-R2026b.md)     | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Windows                                 | [windows_checks.m](windows_checks.m)             |
 
-The Linux record was made with the locale `en_US.UTF-8`; the encoding depends on it.
-
-Windows: [windows_checks.m](windows_checks.m) is not run there yet. On a system whose ANSI code page is 1252, it cannot tell that code page from a fixed windows-1252. macOS: nothing here was run on it.
+The Linux record was made with the locale `en_US.UTF-8`; the encoding depends
+on it. The Windows record used R2026b Update 4 and ANSI code page 1252, so it
+cannot tell that code page from a fixed windows-1252. macOS: nothing here was
+run on it.
 
 ## Run a script again
 

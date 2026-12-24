@@ -67,7 +67,21 @@ For every PR of the stack:
   HTML counts and bytes differ from the Linux baseline, as expected for
   platform-specific output paths and file-system behavior; Windows also uses
   its ANSI code page for files that are not valid UTF-8.
+- 2026-12-24: the Windows gauntlet at `2329869e`: 0 problems and all 15
+  projects pass. Fourteen projects are identical to the first Windows baseline.
+  Fieldtrip has 19 more `property-description` findings, in
+  `ft_plot_mesh_interactive.m`, and 584 fewer HTML bytes in both `conf` and
+  `all`, from removing help that is not for those properties. The Windows
+  baseline now holds this result.
+- 2026-12-24: the R2026b Update 4 run on Windows is
+  `tests/matlab_runs/windows-R2026b.md`. Invalid UTF-8 is decoded by the
+  Windows ANSI code page (1252 on this system); `genpath` returns folders in
+  `dir()`/character-code order, not case-folded order; the file system folds
+  path and file case, but MATLAB requires the declaration's case in code. For
+  two files whose names differ only by case, exact case selects one in either
+  path order, while an all-caps third spelling fails and `which -all` follows
+  path order.
 - 2026-12-23: a fresh agent reviewed the diff. Fixed: the script for Windows had no file that mixes the bytes on which the guess turns, did not record the locale, and could let a short user folder through; the conclusion on the encoding was too simple; the flag `read-only` did not read an empty access list as private.
 - 2026-12-23: the parser's module does change, for the agent review: tree-sitter-matlab reads a `%{` after code as the start of a block comment, and 1.3.5 also reports it as not closed. MATLAB reads a comment to the end of the line (`tests/matlab_runs/matlab-checks-11.md`), so the parser keeps such a `%{` from the grammar.
-- 2026-12-24: a member with anything before it on its line has no help text, as in MATLAB (`tests/matlab_runs/matlab-checks-15.md`). The gauntlet on Linux: 0 problems, and 14 of 15 projects are identical to the baseline. In fieldtrip, 19 properties of `ft_plot_mesh_interactive.m` lose the comment above their line (`tri; pos; time;`), which `help` in R2026b and R2024b gives to the first property alone. The baselines stay as they are, so a run on Windows shows the same difference.
+- 2026-12-24: a member with anything before it on its line has no help text, as in MATLAB (`tests/matlab_runs/matlab-checks-15.md`). The gauntlet on Linux: 0 problems, and 14 of 15 projects are identical to the baseline. In fieldtrip, 19 properties of `ft_plot_mesh_interactive.m` lose the comment above their line (`tri; pos; time;`), which `help` in R2026b and R2024b gives to the first property alone. The Windows run shows the same difference, and the Windows baseline now holds it.
 - 2026-12-24: the text of a comment goes on to the LF, as in MATLAB (`tests/matlab_runs/matlab-checks-16.md`), so a form feed or a vertical tab no longer splits a block or cuts a comment short. The gauntlet on Linux: 0 problems, and all 15 projects are identical to the run before this change.

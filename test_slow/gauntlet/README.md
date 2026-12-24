@@ -90,12 +90,17 @@ What it holds, for all 15 projects:
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-24 at the commit
-`bf04c371`. It holds:
+`2329869e`. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
   for every `-j` build, including matpower because Windows builds it serially;
 - the Windows-specific HTML file counts and sizes.
+
+The parser change at this commit changes fieldtrip's baseline: `conf` and `all`
+each lose 584 HTML bytes, and `api` gains 19 `property-description` findings.
+Those are the 19 properties whose help is a comment elsewhere on the same line,
+which MATLAB does not treat as their help.
 
 The Windows and Linux baselines differ in HTML counts and bytes. A file that is
 not valid UTF-8 also uses a different fallback encoding on each system.
