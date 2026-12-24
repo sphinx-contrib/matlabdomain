@@ -84,17 +84,17 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-24 at the commit `ead7737e`, the package code of PR 26. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-24 at the commit `2ea465c2`, the package code of PR 27. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
-Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read. The entry of regularizeNd is from a run of that project alone in a folder that is no link, at `4e0aaebd`, which changes one test only.
+Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read. The entry of regularizeNd is from a run of that project alone in a folder that is no link, at the same commit.
 
 What it holds, for all 15 projects:
 
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
-- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
+- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-24 at the commit
-`4fb804fb`, the package code of PR 26. It holds:
+`4fb804fb`, the package code of PR 26. PR 27 changes the bytes of every page and three warnings of matpower, as `linux.json` shows, and this file does not hold that yet. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
