@@ -312,37 +312,32 @@ class _Header:
 
 
 class _Comments:
-    """The comment blocks of one block of members, for the member rule."""
+    """The comment blocks of one block of members, for the member rule.
 
-    def __init__(self, lines: list[_Line]) -> None:
+    ``lines`` holds the comments between the members, and ``every`` those
+    inside a member too, both in text order.
+    """
+
+    def __init__(self, lines: list[_Line], every: list[_Line]) -> None:
         self._by_last_row = {block[-1].row: block for block in _blocks(lines)}
         self._after_code: dict[int, _Line] = {}
-        for line in lines:
+        for line in every:
             if line.after_code:
                 self._after_code.setdefault(line.row, line)
-        self._started: set[int] = set()
 
-    def help(self, first: int, inner: list[_Line]) -> tuple[str, int | None]:
+    def help(self, first: int) -> tuple[str, int | None]:
         """Return the help text of a member and its line, by the member rule.
 
-        Members are passed in text order, each by its first line, from 0.
-        ``inner`` holds the lines of the comments inside the member that start
-        on its first line. The first comment that follows code on that line
-        belongs to the first member that starts there.
+        ``first`` is the member's first line, from 0, on which nothing stands
+        before the member.
         """
-        first_on_its_line = first not in self._started
-        self._started.add(first)
         block = self._by_last_row.get(first - 1)
         if block is not None:
             text, line = _help(_without_code_line(block), percent_only=False)
             if text:
                 return text, line
-        own = self._after_code.get(first) or next(
-            (line for line in inner if line.after_code), None
-        )
-        if own is not None and first_on_its_line:
-            return _help([own], percent_only=False)
-        return "", None
+        own = self._after_code.get(first)
+        return ("", None) if own is None else _help([own], percent_only=False)
 
 
 class _Reader:
@@ -390,6 +385,10 @@ class _Reader:
             )
         )
 
+    def _cuts(self, node: Node) -> list[Node]:
+        """Return the comments and the ``...`` inside a node, in text order."""
+        return QueryCursor(self._grammar.cut).captures(node).get("cut", [])
+
     def _lines(self, nodes: list[Node]) -> list[_Line]:
         """Return the lines of comment nodes, in text order.
 
@@ -425,12 +424,26 @@ class _Reader:
                 lines.append(_Line(row + index, text, code_line, opens, closes))
         return lines
 
+    def _comments(self, children: list[Node]) -> _Comments:
+        """Return the comments of a block of members, from its children."""
+        every: list[Node] = []
+        for child in children:
+            if child.type == "comment":
+                every.append(child)
+            elif child.type != "function_definition":
+                every.extend(self._cuts(child))
+        return _Comments(self._lines(children), self._lines(every))
+
     def _member_help(self, comments: _Comments, node: Node) -> tuple[str, int | None]:
-        """Return the help text of a member and its line, by the member rule."""
+        """Return the help text of a member and its line, by the member rule.
+
+        MATLAB's help goes by the lines between LFs: a member with anything
+        before it on its line has no help text.
+        """
         row = self._row(node.start_byte)
-        cuts = QueryCursor(self._grammar.cut).captures(node).get("cut", [])
-        inner = self._lines([cut for cut in cuts if self._row(cut.start_byte) == row])
-        return comments.help(row, inner)
+        if self._data[self._starts[row] : node.start_byte].strip():
+            return "", None
+        return comments.help(row)
 
     def _block_after(self, nodes: list[Node]) -> tuple[str, int | None]:
         """Return the help text of the block after a declaration.
@@ -520,7 +533,7 @@ class _Reader:
             (child.end_byte for child in node.children if child.type == "="),
             node.start_byte,
         )
-        cuts = QueryCursor(self._grammar.cut).captures(node).get("cut", [])
+        cuts = self._cuts(node)
         pieces = []
         for cut in cuts:
             pieces.append(self._data[start : cut.start_byte])
@@ -543,7 +556,7 @@ class _Reader:
             next((child for child in children if child.type == "attributes"), None)
         )
         arguments = outputs if attributes.get("Output") is True else inputs
-        comments = _Comments(self._lines(children))
+        comments = self._comments(children)
         for line in children:
             name = line.child_by_field_name("name") if line.type == "property" else None
             if (
@@ -692,7 +705,7 @@ class _Reader:
         attributes = self._attributes(
             next((child for child in children if child.type == "attributes"), None)
         )
-        comments = _Comments(self._lines(children))
+        comments = self._comments(children)
         members: list[Object] = []
         for child in children:
             kind = child.type

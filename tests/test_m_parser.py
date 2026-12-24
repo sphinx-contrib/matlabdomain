@@ -667,6 +667,106 @@ MEMBER_HELP = [
         "Above.",
         5,
     ),
+    # MATLAB: a member with anything before it on its line has no help, and the
+    # first comment of the line is the first member's, also when it stands inside
+    # a member (tests/matlab_runs/matlab-checks-15.md).
+    (
+        "block-above-two-members-the-first",
+        a_class("properties", "  % Above.", "  B = 1; A = 1 % Own.", "end"),
+        "B",
+        "Above.",
+        3,
+    ),
+    (
+        "block-above-two-members-the-second",
+        a_class("properties", "  % Above.", "  B = 1; A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "after-the-keyword-of-the-block",
+        a_class("properties, A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "inside-the-second-member",
+        a_class("properties", "  A = 1; B = [1 % Inside.", "  2];", "end"),
+        "A",
+        "Inside.",
+        3,
+    ),
+    (
+        "after-a-member-over-two-lines",
+        a_class("properties", "  B = [1", "  2]; A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    *(
+        (f"{name}-{place}", a_class(*lines, "end"), key, help_text, help_line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, lines, key, help_text, help_line in (
+            (
+                "keyword-note-member",
+                (f"properties{end}% Note.{end}A = 1 % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "note-member",
+                ("properties", "  % Above.", f"  % Note.{end}A = 1 % Own."),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "member-note-member",
+                ("properties", f"  B = 1 % Note.{end}A = 1 % Own."),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "member-note-member-the-first",
+                ("properties", f"  B = 1 % Note.{end}A = 1 % Own."),
+                "B",
+                "Note.",
+                3,
+            ),
+            (
+                "enumeration-keyword-note-member",
+                (f"enumeration{end}% Note.{end}A % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "events-keyword-note-member",
+                (f"events{end}% Note.{end}A % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "abstract-keyword-note-member",
+                (f"methods (Abstract){end}% Note.{end}A(x) % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "inside-the-member-and-after-it",
+                ("properties", f"  A = [1 % Inside.{end}2]; % Own."),
+                "A",
+                "Inside.",
+                3,
+            ),
+        )
+    ),
 ]
 
 
