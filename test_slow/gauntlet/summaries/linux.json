@@ -6,7 +6,7 @@
   "sphinx": "9.2.0",
   "tree-sitter": "0.27.0",
   "tree-sitter-matlab": "1.3.5",
-  "matlabdomain": "8b56cb548da2"
+  "matlabdomain": "ead7737e4c84"
  },
  "projects": {
   "Psychtoolbox-3": {
@@ -16,43 +16,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 1.351,
+     "wall_s": 1.44,
      "summary": [
-      "43",
-      "43",
+      "40",
+      "40",
       "0",
       "0",
       "4265",
       "300",
-      "0.95"
+      "1.00"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 1.357,
+     "wall_s": 1.462,
      "summary": [
-      "43",
-      "43",
+      "40",
+      "40",
       "0",
       "0",
       "4265",
       "300",
-      "0.95"
+      "1.01"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 1.367,
+     "wall_s": 1.526,
      "summary": [
-      "43",
-      "43",
+      "40",
+      "40",
       "0",
       "0",
       "4265",
       "300",
-      "0.96"
+      "1.08"
      ],
      "traceback": false
     }
@@ -65,19 +65,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "43",
+     "40",
      "0",
      "0",
-     "43",
+     "40",
      "4265",
      "300",
-     "0.93"
+     "1.87"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 15.89,
+    "wall_s": 18.63,
     "warnings": {
      "docutils": 920,
      "mat.encoding": 1,
@@ -87,12 +87,12 @@
     "warning_records": 1221,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8125,
-    "html_bytes": 13163787
+    "html_files": 7828,
+    "html_bytes": 12320591
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 10.21,
+    "wall_s": 13.78,
     "warnings": {
      "docutils": 920,
      "mat.encoding": 1,
@@ -102,13 +102,13 @@
     "warning_records": 1221,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8125,
-    "html_bytes": 13163787,
+    "html_files": 7828,
+    "html_bytes": 12320591,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 17.1,
+    "wall_s": 21.11,
     "warnings": {
      "docutils": 920,
      "mat.encoding": 1,
@@ -118,12 +118,12 @@
     "warning_records": 1221,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8125,
-    "html_bytes": 14080647
+    "html_files": 7828,
+    "html_bytes": 13236527
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 10.52,
+    "wall_s": 12.97,
     "warnings": {
      "docutils": 920,
      "mat.encoding": 1,
@@ -133,28 +133,28 @@
     "warning_records": 1221,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8125,
-    "html_bytes": 14080647,
+    "html_files": 7828,
+    "html_bytes": 13236527,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 10.69,
+    "wall_s": 12.92,
     "warnings": {
      "docutils": 920,
-     "mat.api_check": 6609,
+     "mat.api_check": 6026,
      "mat.encoding": 1,
      "mat.invalid_matlab": 6,
      "mat.not_callable": 294
     },
-    "warning_records": 7830,
+    "warning_records": 7247,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 0,
     "html_bytes": 0,
     "api_check": {
      "checked": {
-      "function": 4081,
+      "function": 3787,
       "class": 1,
       "method": 16,
       "property": 0,
@@ -165,19 +165,19 @@
      },
      "not_checked": {
       "ignored": 0,
-      "hidden": 65,
+      "hidden": 359,
       "unreadable": 0,
       "not_parsed": 0
      },
-     "errors": 5253,
+     "errors": 4670,
      "warnings": 1356,
      "findings": {
       "description": 62,
       "method-description": 13,
       "property-description": 0,
       "event-description": 0,
-      "inputs": 3692,
-      "outputs": 1486,
+      "inputs": 3403,
+      "outputs": 1192,
       "name-value": 0,
       "example": 1341,
       "method-example": 15,
@@ -188,22 +188,22 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 4.65,
+    "wall_s": 6.73,
     "warnings": {
      "docutils": 920,
-     "mat.api_check": 6609,
+     "mat.api_check": 6026,
      "mat.encoding": 1,
      "mat.invalid_matlab": 6,
      "mat.not_callable": 294
     },
-    "warning_records": 7830,
+    "warning_records": 7247,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 0,
     "html_bytes": 0,
     "api_check": {
      "checked": {
-      "function": 4081,
+      "function": 3787,
       "class": 1,
       "method": 16,
       "property": 0,
@@ -214,19 +214,19 @@
      },
      "not_checked": {
       "ignored": 0,
-      "hidden": 65,
+      "hidden": 359,
       "unreadable": 0,
       "not_parsed": 0
      },
-     "errors": 5253,
+     "errors": 4670,
      "warnings": 1356,
      "findings": {
       "description": 62,
       "method-description": 13,
       "property-description": 0,
       "event-description": 0,
-      "inputs": 3692,
-      "outputs": 1486,
+      "inputs": 3403,
+      "outputs": 1192,
       "name-value": 0,
       "example": 1341,
       "method-example": 15,
@@ -244,7 +244,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.416,
+     "wall_s": 0.454,
      "summary": [
       "4",
       "4",
@@ -252,13 +252,13 @@
       "0",
       "171",
       "3",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.407,
+     "wall_s": 0.485,
      "summary": [
       "4",
       "4",
@@ -266,13 +266,13 @@
       "0",
       "171",
       "3",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.413,
+     "wall_s": 0.463,
      "summary": [
       "4",
       "4",
@@ -280,7 +280,7 @@
       "0",
       "171",
       "3",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     }
@@ -297,13 +297,13 @@
      "4",
      "171",
      "3",
-     "0.02"
+     "0.03"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 2.31,
+    "wall_s": 3.26,
     "warnings": {
      "docutils": 39
     },
@@ -315,7 +315,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 2.29,
+    "wall_s": 2.56,
     "warnings": {
      "docutils": 39
     },
@@ -328,7 +328,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 2.34,
+    "wall_s": 3.13,
     "warnings": {
      "docutils": 39,
      "mat.ambiguous": 4
@@ -341,7 +341,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 2.3,
+    "wall_s": 3.06,
     "warnings": {
      "docutils": 39,
      "mat.ambiguous": 4
@@ -355,7 +355,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 1.6,
+    "wall_s": 1.88,
     "warnings": {
      "docutils": 39,
      "mat.api_check": 591
@@ -401,7 +401,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.58,
+    "wall_s": 2.22,
     "warnings": {
      "docutils": 39,
      "mat.api_check": 591
@@ -454,7 +454,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.409,
+     "wall_s": 0.711,
      "summary": [
       "4",
       "4",
@@ -462,13 +462,13 @@
       "0",
       "224",
       "10",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.406,
+     "wall_s": 0.731,
      "summary": [
       "4",
       "4",
@@ -476,13 +476,13 @@
       "0",
       "224",
       "10",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.409,
+     "wall_s": 0.49,
      "summary": [
       "4",
       "4",
@@ -513,7 +513,7 @@
    },
    "conf": {
     "rc": 0,
-    "wall_s": 2.07,
+    "wall_s": 2.36,
     "warnings": {
      "docutils": 9,
      "mat.invalid_matlab": 1
@@ -526,7 +526,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 1.99,
+    "wall_s": 2.31,
     "warnings": {
      "docutils": 9,
      "mat.invalid_matlab": 1
@@ -540,7 +540,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 2.07,
+    "wall_s": 3.45,
     "warnings": {
      "docutils": 9,
      "mat.invalid_matlab": 1
@@ -553,7 +553,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 2.03,
+    "wall_s": 2.24,
     "warnings": {
      "docutils": 9,
      "mat.invalid_matlab": 1
@@ -567,7 +567,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 1.45,
+    "wall_s": 1.77,
     "warnings": {
      "docutils": 9,
      "mat.api_check": 859,
@@ -614,7 +614,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.41,
+    "wall_s": 2.48,
     "warnings": {
      "docutils": 9,
      "mat.api_check": 859,
@@ -668,7 +668,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.566,
+     "wall_s": 0.636,
      "summary": [
       "18",
       "18",
@@ -676,13 +676,27 @@
       "0",
       "1701",
       "17",
-      "0.17"
+      "0.19"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.567,
+     "wall_s": 0.643,
+     "summary": [
+      "18",
+      "18",
+      "0",
+      "0",
+      "1701",
+      "17",
+      "0.19"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.582,
      "summary": [
       "18",
       "18",
@@ -691,20 +705,6 @@
       "1701",
       "17",
       "0.18"
-     ],
-     "traceback": false
-    },
-    {
-     "rc": 0,
-     "wall_s": 0.559,
-     "summary": [
-      "18",
-      "18",
-      "0",
-      "0",
-      "1701",
-      "17",
-      "0.17"
      ],
      "traceback": false
     }
@@ -723,13 +723,13 @@
      "18",
      "1701",
      "17",
-     "0.18"
+     "0.20"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 5.77,
+    "wall_s": 7.76,
     "warnings": {
      "docutils": 73,
      "mat.empty_code_file": 1,
@@ -743,7 +743,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 3.83,
+    "wall_s": 4.9,
     "warnings": {
      "docutils": 73,
      "mat.empty_code_file": 1,
@@ -758,7 +758,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 5.94,
+    "wall_s": 7.4,
     "warnings": {
      "docutils": 73,
      "mat.empty_code_file": 1,
@@ -772,7 +772,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 3.92,
+    "wall_s": 4.51,
     "warnings": {
      "docutils": 73,
      "mat.empty_code_file": 1,
@@ -787,7 +787,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 3.9,
+    "wall_s": 5.03,
     "warnings": {
      "docutils": 73,
      "mat.api_check": 5490,
@@ -835,7 +835,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 2.3,
+    "wall_s": 2.73,
     "warnings": {
      "docutils": 73,
      "mat.api_check": 5490,
@@ -890,7 +890,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.649,
+     "wall_s": 0.876,
      "summary": [
       "15",
       "15",
@@ -898,13 +898,13 @@
       "0",
       "3435",
       "165",
-      "0.26"
+      "0.29"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.65,
+     "wall_s": 1.492,
      "summary": [
       "15",
       "15",
@@ -912,13 +912,13 @@
       "0",
       "3435",
       "165",
-      "0.26"
+      "0.46"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.66,
+     "wall_s": 1.023,
      "summary": [
       "15",
       "15",
@@ -926,7 +926,7 @@
       "0",
       "3435",
       "165",
-      "0.27"
+      "0.28"
      ],
      "traceback": false
     }
@@ -943,13 +943,13 @@
      "15",
      "3435",
      "165",
-     "0.26"
+     "0.29"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 12.72,
+    "wall_s": 16.75,
     "warnings": {
      "docutils": 731
     },
@@ -961,7 +961,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 11.09,
+    "wall_s": 15.25,
     "warnings": {
      "docutils": 731
     },
@@ -974,7 +974,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 13.99,
+    "wall_s": 18.47,
     "warnings": {
      "docutils": 731,
      "mat.ambiguous": 1
@@ -987,7 +987,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 12.1,
+    "wall_s": 16.33,
     "warnings": {
      "docutils": 731,
      "mat.ambiguous": 1
@@ -1001,7 +1001,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 8.36,
+    "wall_s": 10.77,
     "warnings": {
      "docutils": 731,
      "mat.api_check": 10079
@@ -1047,7 +1047,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 6.85,
+    "wall_s": 8.75,
     "warnings": {
      "docutils": 731,
      "mat.api_check": 10079
@@ -1100,7 +1100,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.718,
+     "wall_s": 0.819,
      "summary": [
       "8",
       "8",
@@ -1108,13 +1108,13 @@
       "0",
       "659",
       "0",
-      "0.33"
+      "0.35"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.704,
+     "wall_s": 1.015,
      "summary": [
       "8",
       "8",
@@ -1122,13 +1122,13 @@
       "0",
       "659",
       "0",
-      "0.32"
+      "0.45"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.708,
+     "wall_s": 1.097,
      "summary": [
       "8",
       "8",
@@ -1136,7 +1136,7 @@
       "0",
       "659",
       "0",
-      "0.32"
+      "0.45"
      ],
      "traceback": false
     }
@@ -1151,13 +1151,13 @@
      "8",
      "659",
      "0",
-     "0.33"
+     "0.35"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 5.16,
+    "wall_s": 7.08,
     "warnings": {
      "docutils": 1868
     },
@@ -1169,7 +1169,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 3.18,
+    "wall_s": 3.67,
     "warnings": {
      "docutils": 1868
     },
@@ -1182,7 +1182,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 5.87,
+    "wall_s": 7.61,
     "warnings": {
      "docutils": 1868
     },
@@ -1194,7 +1194,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 3.44,
+    "wall_s": 4.89,
     "warnings": {
      "docutils": 1868
     },
@@ -1207,7 +1207,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 4.25,
+    "wall_s": 6.59,
     "warnings": {
      "docutils": 1868,
      "mat.api_check": 544
@@ -1253,7 +1253,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 2.46,
+    "wall_s": 2.75,
     "warnings": {
      "docutils": 1868,
      "mat.api_check": 544
@@ -1306,7 +1306,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 1.485,
+     "wall_s": 1.712,
      "summary": [
       "42",
       "42",
@@ -1314,13 +1314,13 @@
       "0",
       "5332",
       "184",
-      "1.10"
+      "1.25"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 1.488,
+     "wall_s": 2.06,
      "summary": [
       "42",
       "42",
@@ -1328,13 +1328,13 @@
       "0",
       "5332",
       "184",
-      "1.10"
+      "1.47"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 1.513,
+     "wall_s": 1.826,
      "summary": [
       "42",
       "42",
@@ -1342,7 +1342,7 @@
       "0",
       "5332",
       "184",
-      "1.12"
+      "1.26"
      ],
      "traceback": false
     }
@@ -1361,13 +1361,13 @@
      "42",
      "5332",
      "184",
-     "1.12"
+     "1.18"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 19.46,
+    "wall_s": 25.2,
     "warnings": {
      "docutils": 4553,
      "mat.empty_code_file": 1,
@@ -1382,7 +1382,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 11.41,
+    "wall_s": 15.02,
     "warnings": {
      "docutils": 4553,
      "mat.empty_code_file": 1,
@@ -1398,7 +1398,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 21.21,
+    "wall_s": 26.93,
     "warnings": {
      "docutils": 4555,
      "mat.ambiguous": 344,
@@ -1414,7 +1414,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 12.04,
+    "wall_s": 16.57,
     "warnings": {
      "docutils": 4555,
      "mat.ambiguous": 344,
@@ -1431,7 +1431,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 15.39,
+    "wall_s": 20.0,
     "warnings": {
      "docutils": 4553,
      "mat.api_check": 12809,
@@ -1480,7 +1480,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 7.77,
+    "wall_s": 9.59,
     "warnings": {
      "docutils": 4553,
      "mat.api_check": 12809,
@@ -1536,7 +1536,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.441,
+     "wall_s": 0.511,
      "summary": [
       "2",
       "2",
@@ -1544,13 +1544,13 @@
       "0",
       "65",
       "0",
-      "0.05"
+      "0.06"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.434,
+     "wall_s": 0.497,
      "summary": [
       "2",
       "2",
@@ -1558,13 +1558,13 @@
       "0",
       "65",
       "0",
-      "0.05"
+      "0.06"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.445,
+     "wall_s": 0.625,
      "summary": [
       "2",
       "2",
@@ -1587,13 +1587,13 @@
      "2",
      "65",
      "0",
-     "0.05"
+     "0.06"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 1.1,
+    "wall_s": 1.67,
     "warnings": {
      "docutils": 46
     },
@@ -1605,7 +1605,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 1.15,
+    "wall_s": 1.69,
     "warnings": {
      "docutils": 46
     },
@@ -1618,7 +1618,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 1.11,
+    "wall_s": 1.3,
     "warnings": {
      "docutils": 46
     },
@@ -1630,7 +1630,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 1.15,
+    "wall_s": 1.31,
     "warnings": {
      "docutils": 46
     },
@@ -1643,7 +1643,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 1.02,
+    "wall_s": 1.18,
     "warnings": {
      "docutils": 46,
      "mat.api_check": 155
@@ -1689,7 +1689,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.12,
+    "wall_s": 1.31,
     "warnings": {
      "docutils": 46,
      "mat.api_check": 155
@@ -1742,7 +1742,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.465,
+     "wall_s": 0.76,
      "summary": [
       "65",
       "65",
@@ -1750,13 +1750,13 @@
       "0",
       "449",
       "1",
-      "0.08"
+      "0.11"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.472,
+     "wall_s": 1.308,
      "summary": [
       "65",
       "65",
@@ -1764,13 +1764,13 @@
       "0",
       "449",
       "1",
-      "0.08"
+      "0.24"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.474,
+     "wall_s": 0.515,
      "summary": [
       "65",
       "65",
@@ -1778,7 +1778,7 @@
       "0",
       "449",
       "1",
-      "0.08"
+      "0.09"
      ],
      "traceback": false
     }
@@ -1795,13 +1795,13 @@
      "65",
      "449",
      "1",
-     "0.08"
+     "0.09"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 6.37,
+    "wall_s": 7.84,
     "warnings": {
      "docutils": 64,
      "mat.encoding": 1
@@ -1814,7 +1814,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 4.95,
+    "wall_s": 6.24,
     "warnings": {
      "docutils": 64,
      "mat.encoding": 1
@@ -1828,7 +1828,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 6.45,
+    "wall_s": 7.75,
     "warnings": {
      "docutils": 64,
      "mat.encoding": 1
@@ -1841,7 +1841,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 5.04,
+    "wall_s": 6.64,
     "warnings": {
      "docutils": 64,
      "mat.encoding": 1
@@ -1855,7 +1855,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 3.68,
+    "wall_s": 4.5,
     "warnings": {
      "docutils": 64,
      "mat.api_check": 4100,
@@ -1902,7 +1902,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 2.45,
+    "wall_s": 3.95,
     "warnings": {
      "docutils": 64,
      "mat.api_check": 4100,
@@ -1956,7 +1956,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 2.016,
+     "wall_s": 2.179,
      "summary": [
       "25",
       "25",
@@ -1964,13 +1964,13 @@
       "0",
       "2429",
       "795",
-      "1.63"
+      "1.75"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 2.059,
+     "wall_s": 2.208,
      "summary": [
       "25",
       "25",
@@ -1978,13 +1978,13 @@
       "0",
       "2429",
       "795",
-      "1.67"
+      "1.77"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 2.093,
+     "wall_s": 2.429,
      "summary": [
       "25",
       "25",
@@ -1992,7 +1992,7 @@
       "0",
       "2429",
       "795",
-      "1.70"
+      "1.85"
      ],
      "traceback": false
     }
@@ -2009,13 +2009,13 @@
      "25",
      "2429",
      "795",
-     "1.71"
+     "1.78"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 41.79,
+    "wall_s": 53.83,
     "warnings": {
      "docutils": 1948,
      "mat.ambiguous": 615,
@@ -2031,7 +2031,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 29.5,
+    "wall_s": 40.22,
     "warnings": {
      "docutils": 1948,
      "mat.ambiguous": 615,
@@ -2044,11 +2044,11 @@
     "traceback": false,
     "html_files": 8469,
     "html_bytes": 36607616,
-    "diff": "2 files differ: mp-3.html, mp-5.html; warnings differ: serial 2739, parallel 2700"
+    "diff": "6 files differ: global-14.html, global-16.html, global-5.html, global-8.html, mp-3.html; warnings differ: serial 2739, parallel 2700"
    },
    "all": {
     "rc": 0,
-    "wall_s": 43.95,
+    "wall_s": 59.86,
     "warnings": {
      "docutils": 1946,
      "mat.ambiguous": 3168,
@@ -2064,7 +2064,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 29.96,
+    "wall_s": 41.3,
     "warnings": {
      "docutils": 1946,
      "mat.ambiguous": 3168,
@@ -2077,11 +2077,11 @@
     "traceback": false,
     "html_files": 8469,
     "html_bytes": 37708994,
-    "diff": "2 files differ: mp-3.html, mp-5.html; warnings differ: serial 5290, parallel 5251"
+    "diff": "6 files differ: global-14.html, global-16.html, global-5.html, global-8.html, mp-3.html; warnings differ: serial 5290, parallel 5251"
    },
    "api": {
     "rc": 1,
-    "wall_s": 31.18,
+    "wall_s": 44.28,
     "warnings": {
      "docutils": 1948,
      "mat.api_check": 11241,
@@ -2128,7 +2128,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 35.57,
+    "wall_s": 49.49,
     "warnings": {
      "docutils": 1948,
      "mat.api_check": 11241,
@@ -2182,7 +2182,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.755,
+     "wall_s": 1.011,
      "summary": [
       "17",
       "17",
@@ -2190,13 +2190,13 @@
       "0",
       "3414",
       "4",
-      "0.36"
+      "0.40"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.734,
+     "wall_s": 1.297,
      "summary": [
       "17",
       "17",
@@ -2204,13 +2204,13 @@
       "0",
       "3414",
       "4",
-      "0.35"
+      "0.52"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.748,
+     "wall_s": 1.178,
      "summary": [
       "17",
       "17",
@@ -2218,7 +2218,7 @@
       "0",
       "3414",
       "4",
-      "0.36"
+      "0.39"
      ],
      "traceback": false
     }
@@ -2235,13 +2235,13 @@
      "17",
      "3414",
      "4",
-     "0.35"
+     "0.41"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 16.01,
+    "wall_s": 21.28,
     "warnings": {
      "docutils": 1613,
      "mat.encoding": 4
@@ -2254,7 +2254,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 11.19,
+    "wall_s": 14.04,
     "warnings": {
      "docutils": 1613,
      "mat.encoding": 4
@@ -2268,7 +2268,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 17.78,
+    "wall_s": 23.62,
     "warnings": {
      "docutils": 1613,
      "mat.encoding": 4
@@ -2281,7 +2281,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 12.41,
+    "wall_s": 15.38,
     "warnings": {
      "docutils": 1613,
      "mat.encoding": 4
@@ -2295,7 +2295,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 10.36,
+    "wall_s": 14.34,
     "warnings": {
      "docutils": 1613,
      "mat.api_check": 8388,
@@ -2342,7 +2342,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 5.44,
+    "wall_s": 7.11,
     "warnings": {
      "docutils": 1613,
      "mat.api_check": 8388,
@@ -2396,7 +2396,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.394,
+     "wall_s": 0.647,
      "summary": [
       "2",
       "2",
@@ -2410,7 +2410,7 @@
     },
     {
      "rc": 0,
-     "wall_s": 0.4,
+     "wall_s": 0.685,
      "summary": [
       "2",
       "2",
@@ -2424,7 +2424,7 @@
     },
     {
      "rc": 0,
-     "wall_s": 0.393,
+     "wall_s": 0.652,
      "summary": [
       "2",
       "2",
@@ -2455,7 +2455,7 @@
    },
    "conf": {
     "rc": 0,
-    "wall_s": 1.07,
+    "wall_s": 1.25,
     "warnings": {
      "docutils": 5,
      "image.not_readable": 1
@@ -2468,7 +2468,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 1.11,
+    "wall_s": 1.24,
     "warnings": {
      "docutils": 5,
      "image.not_readable": 1
@@ -2482,7 +2482,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 1.06,
+    "wall_s": 1.23,
     "warnings": {
      "docutils": 5,
      "image.not_readable": 1
@@ -2495,7 +2495,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 1.15,
+    "wall_s": 1.33,
     "warnings": {
      "docutils": 5,
      "image.not_readable": 1
@@ -2509,7 +2509,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 0.95,
+    "wall_s": 1.62,
     "warnings": {
      "docutils": 5,
      "image.not_readable": 1,
@@ -2556,7 +2556,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.03,
+    "wall_s": 1.37,
     "warnings": {
      "docutils": 5,
      "image.not_readable": 1,
@@ -2610,7 +2610,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.41,
+     "wall_s": 0.468,
      "summary": [
       "3",
       "3",
@@ -2624,7 +2624,7 @@
     },
     {
      "rc": 0,
-     "wall_s": 0.415,
+     "wall_s": 0.468,
      "summary": [
       "3",
       "3",
@@ -2638,7 +2638,7 @@
     },
     {
      "rc": 0,
-     "wall_s": 0.413,
+     "wall_s": 0.488,
      "summary": [
       "3",
       "3",
@@ -2663,13 +2663,13 @@
      "3",
      "158",
      "1",
-     "0.02"
+     "0.03"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 2.29,
+    "wall_s": 3.4,
     "warnings": {
      "docutils": 263,
      "mat.encoding": 1,
@@ -2683,7 +2683,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 2.15,
+    "wall_s": 2.36,
     "warnings": {
      "docutils": 263,
      "mat.encoding": 1,
@@ -2698,7 +2698,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 2.66,
+    "wall_s": 3.18,
     "warnings": {
      "docutils": 263,
      "mat.encoding": 1,
@@ -2712,7 +2712,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 2.43,
+    "wall_s": 3.69,
     "warnings": {
      "docutils": 263,
      "mat.encoding": 1,
@@ -2727,7 +2727,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 1.77,
+    "wall_s": 1.98,
     "warnings": {
      "docutils": 263,
      "mat.api_check": 1188,
@@ -2775,7 +2775,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.7,
+    "wall_s": 2.13,
     "warnings": {
      "docutils": 263,
      "mat.api_check": 1188,
@@ -2830,7 +2830,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.607,
+     "wall_s": 0.936,
      "summary": [
       "95",
       "95",
@@ -2838,13 +2838,13 @@
       "0",
       "1726",
       "57",
-      "0.19"
+      "0.24"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.608,
+     "wall_s": 0.785,
      "summary": [
       "95",
       "95",
@@ -2852,13 +2852,13 @@
       "0",
       "1726",
       "57",
-      "0.18"
+      "0.22"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.608,
+     "wall_s": 0.622,
      "summary": [
       "95",
       "95",
@@ -2890,7 +2890,7 @@
    },
    "conf": {
     "rc": 0,
-    "wall_s": 12.01,
+    "wall_s": 14.28,
     "warnings": {
      "docutils": 1425,
      "mat.invalid_matlab": 1,
@@ -2899,12 +2899,12 @@
     "warning_records": 1432,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 6803,
-    "html_bytes": 11312714
+    "html_files": 6797,
+    "html_bytes": 11298330
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 7.7,
+    "wall_s": 9.66,
     "warnings": {
      "docutils": 1425,
      "mat.invalid_matlab": 1,
@@ -2913,13 +2913,13 @@
     "warning_records": 1432,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 6803,
-    "html_bytes": 11312714,
+    "html_files": 6797,
+    "html_bytes": 11298330,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 12.69,
+    "wall_s": 15.88,
     "warnings": {
      "docutils": 1421,
      "mat.ambiguous": 22,
@@ -2929,12 +2929,12 @@
     "warning_records": 1450,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 6803,
-    "html_bytes": 11554860
+    "html_files": 6797,
+    "html_bytes": 11540313
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 7.81,
+    "wall_s": 9.21,
     "warnings": {
      "docutils": 1421,
      "mat.ambiguous": 22,
@@ -2944,27 +2944,27 @@
     "warning_records": 1450,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 6803,
-    "html_bytes": 11554860,
+    "html_files": 6797,
+    "html_bytes": 11540313,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 7.14,
+    "wall_s": 10.0,
     "warnings": {
      "docutils": 1425,
-     "mat.api_check": 6201,
+     "mat.api_check": 6177,
      "mat.invalid_matlab": 1,
      "mat.not_callable": 6
     },
-    "warning_records": 7633,
+    "warning_records": 7609,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 0,
     "html_bytes": 0,
     "api_check": {
      "checked": {
-      "function": 1436,
+      "function": 1430,
       "class": 277,
       "method": 1214,
       "property": 366,
@@ -2975,21 +2975,21 @@
      },
      "not_checked": {
       "ignored": 0,
-      "hidden": 0,
+      "hidden": 6,
       "unreadable": 0,
       "not_parsed": 0
      },
-     "errors": 3375,
-     "warnings": 2826,
+     "errors": 3357,
+     "warnings": 2820,
      "findings": {
-      "description": 224,
+      "description": 218,
       "method-description": 544,
       "property-description": 256,
       "event-description": 0,
-      "inputs": 1315,
-      "outputs": 1279,
+      "inputs": 1309,
+      "outputs": 1273,
       "name-value": 13,
-      "example": 1386,
+      "example": 1380,
       "method-example": 1184,
       "sidecar-documented": 0,
       "sidecar-links": 0
@@ -2998,21 +2998,21 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 2.94,
+    "wall_s": 3.43,
     "warnings": {
      "docutils": 1425,
-     "mat.api_check": 6201,
+     "mat.api_check": 6177,
      "mat.invalid_matlab": 1,
      "mat.not_callable": 6
     },
-    "warning_records": 7633,
+    "warning_records": 7609,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 0,
     "html_bytes": 0,
     "api_check": {
      "checked": {
-      "function": 1436,
+      "function": 1430,
       "class": 277,
       "method": 1214,
       "property": 366,
@@ -3023,21 +3023,21 @@
      },
      "not_checked": {
       "ignored": 0,
-      "hidden": 0,
+      "hidden": 6,
       "unreadable": 0,
       "not_parsed": 0
      },
-     "errors": 3375,
-     "warnings": 2826,
+     "errors": 3357,
+     "warnings": 2820,
      "findings": {
-      "description": 224,
+      "description": 218,
       "method-description": 544,
       "property-description": 256,
       "event-description": 0,
-      "inputs": 1315,
-      "outputs": 1279,
+      "inputs": 1309,
+      "outputs": 1273,
       "name-value": 13,
-      "example": 1386,
+      "example": 1380,
       "method-example": 1184,
       "sidecar-documented": 0,
       "sidecar-links": 0
@@ -3053,7 +3053,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.437,
+     "wall_s": 0.468,
      "summary": [
       "22",
       "22",
@@ -3061,13 +3061,13 @@
       "0",
       "189",
       "2",
-      "0.03"
+      "0.04"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.443,
+     "wall_s": 0.572,
      "summary": [
       "22",
       "22",
@@ -3075,13 +3075,13 @@
       "0",
       "189",
       "2",
-      "0.03"
+      "0.04"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.44,
+     "wall_s": 0.816,
      "summary": [
       "22",
       "22",
@@ -3089,7 +3089,7 @@
       "0",
       "189",
       "2",
-      "0.03"
+      "0.05"
      ],
      "traceback": false
     }
@@ -3106,13 +3106,13 @@
      "22",
      "189",
      "2",
-     "0.03"
+     "0.09"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 3.58,
+    "wall_s": 3.97,
     "warnings": {
      "docutils": 8
     },
@@ -3124,7 +3124,7 @@
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 2.75,
+    "wall_s": 3.61,
     "warnings": {
      "docutils": 8
     },
@@ -3137,7 +3137,7 @@
    },
    "all": {
     "rc": 0,
-    "wall_s": 3.56,
+    "wall_s": 3.99,
     "warnings": {
      "docutils": 8
     },
@@ -3149,7 +3149,7 @@
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 2.78,
+    "wall_s": 4.02,
     "warnings": {
      "docutils": 8
     },
@@ -3162,7 +3162,7 @@
    },
    "api": {
     "rc": 1,
-    "wall_s": 2.1,
+    "wall_s": 2.48,
     "warnings": {
      "docutils": 8,
      "mat.api_check": 976
@@ -3208,7 +3208,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.47,
+    "wall_s": 2.06,
     "warnings": {
      "docutils": 8,
      "mat.api_check": 976
