@@ -542,6 +542,22 @@ MEMBER_HELP = [
         "Above.",
         4,
     ),
+    # The property below a %{ that follows code is one, and the text of the
+    # comment is the file's (tests/matlab_runs/matlab-checks-11.md).
+    (
+        "below-an-inline-opener",
+        a_class("properties", "  A = 1; %{", "  B % Own.", "end"),
+        "B",
+        "Own.",
+        4,
+    ),
+    (
+        "an-inline-opener",
+        a_class("properties", "  A = 1; %{", "  B % Own.", "end"),
+        "A",
+        "{",
+        3,
+    ),
     (
         "abstract-signature",
         a_class("methods (Abstract)", "  r = area(obj) % Own.", "end"),
@@ -952,6 +968,51 @@ BROKEN = [
         None,
         True,
         3,
+    ),
+    # MATLAB: a %{ after code is a comment to the end of its line
+    # (tests/matlab_runs/matlab-checks-11.md).
+    (
+        "inline-opener",
+        SCRIPT,
+        m("% Help.", "x = 1; %{", "x = 2;"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    ("inline-opener-and-blanks", SCRIPT, m("x = 1 %{ \t", "y"), SCRIPT, False, None),
+    ("inline-opener-in-a-matrix", SCRIPT, m("x = [1 %{", "2];"), SCRIPT, False, None),
+    (
+        "inline-opener-after-a-keyword",
+        SCRIPT,
+        m("if true %{", "x = 2;", "end"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    ("inline-opener-hides-no-error", SCRIPT, m("x = 1; %{", "y = (;"), SCRIPT, True, 2),
+    (
+        "inline-opener-then-a-block",
+        SCRIPT,
+        m("x = 1; %{", "x = 2;", "%{", "Text.", "%}"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    (
+        "inline-opener-then-an-open-block",
+        SCRIPT,
+        m("x = 1; %{", "  %{", "Text."),
+        SCRIPT,
+        True,
+        4,
+    ),
+    (
+        "inline-opener-in-a-block",
+        SCRIPT,
+        m("%{", "Text %{", "%}", "x = 1;"),
+        SCRIPT,
+        False,
+        None,
     ),
     (
         "dotted-abstract-signature",

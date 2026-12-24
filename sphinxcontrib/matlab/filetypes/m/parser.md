@@ -78,6 +78,8 @@ The object depends on `object_type` and on the declaration:
 
 A comment block is a run of comment lines with no blank line and no code between them. A comment that follows code on its line starts a block, which goes on with the comment lines right below it. A `%{ ... %}` block comment is a block of its own.
 
+A `%{` opens a block comment only on a line by itself, as in MATLAB. After anything else on its line it is an ordinary comment, which ends with the line: in `x = 1; %{` / `x = 2;` the second line is code. tree-sitter-matlab 1.3.4 and 1.3.5 open a block comment there too, so the parser gives the grammar such a `%{` as `%` and a space. Every text it returns comes from the file as written.
+
 Each line of help text loses its leading spaces and tabs, then `%%` or else one `%`, then one space. So `%% Inputs:` gives `Inputs:` and `%%%%%%` gives `%%%%`. Control characters are kept: `help_text` removes them before a page or a check reads the text, for every file type (CHF-26, ready). Help text with no character other than ASCII white space (space, tab, form feed, vertical tab) and line breaks is no help text: `""`, with `help_line` `None`. Otherwise `help_line` is the line of the first line kept. Any other character counts, a control character or a no-break space included: `%\x1f` gives `\x1f`.
 
 Nothing else is changed. The first line, the H1 line, is a line like the others. A copyright or licence line is not told apart: a header before the declaration is the help text. Indentation is left for the renderer.

@@ -97,6 +97,15 @@ def _grammar() -> _Grammar:
 
 # --- Comment lines and blocks -----------------------------------------------
 
+_INLINE_OPENER = re.compile(
+    rb"^([ \t]*[^ \t\n][^\n]*)%\{(?=[ \t]*$)", flags=re.MULTILINE
+)
+"""A ``%{`` that ends a line and has something else before it on that line.
+
+MATLAB opens a block comment only with a ``%{`` on a line by itself; the
+grammar opens one here too, and reads the code below as a comment.
+"""
+
 _MARK = re.compile(r"^[ \t]*%%? ?")
 """What a line of help text loses: leading blanks, ``%%`` or ``%``, a space."""
 
@@ -948,5 +957,7 @@ def parse(
     grammar = _grammar()
     lines = text.replace("\r\n", "\n").replace("\r", "\n")
     data = lines.encode("utf-8", "replace")
-    tree = Parser(grammar.language).parse(data)
+    # Of the same length, so each node still gives its place in `data`.
+    code = _INLINE_OPENER.sub(rb"\1% ", data)
+    tree = Parser(grammar.language).parse(code)
     return _Reader(data, grammar, reference, path).read(tree.root_node, object_type)

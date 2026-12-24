@@ -9,12 +9,13 @@ A recorded run holds:
 - **what MATLAB printed,** trimmed, with paths relative to the example;
 - what follows from it.
 
-| Run                                        | What it shows                                                                                                                 | Script                               |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| [matlab-checks-4.md](matlab-checks-4.md)   | which comment block is the help, names outside ASCII, the signature `help` shows, the default encoding, an unclosed `%{`      | none: the files are described        |
-| [matlab-checks-8.md](matlab-checks-8.md)   | what each `Access` value means, a tab after a command's name                                                                  | none: the files are described        |
-| [matlab-checks-10.md](matlab-checks-10.md) | what depends on the release: R2024a, R2024b, R2025b, R2026a and R2026b side by side                                           | [release_claims.m](release_claims.m) |
-| [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows | [windows_checks.m](windows_checks.m) |
+| Run                                        | What it shows                                                                                                                 | Script                                           |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [matlab-checks-4.md](matlab-checks-4.md)   | which comment block is the help, names outside ASCII, the signature `help` shows, the default encoding, an unclosed `%{`      | none: the files are described                    |
+| [matlab-checks-8.md](matlab-checks-8.md)   | what each `Access` value means, a tab after a command's name                                                                  | none: the files are described                    |
+| [matlab-checks-10.md](matlab-checks-10.md) | what depends on the release: R2024a, R2024b, R2025b, R2026a and R2026b side by side                                           | [release_claims.m](release_claims.m)             |
+| [matlab-checks-11.md](matlab-checks-11.md) | a `%{` after code, at the end of its line                                                                                     | [inline_block_comment.m](inline_block_comment.m) |
+| [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows | [windows_checks.m](windows_checks.m)             |
 
 The Linux record was made with the locale `en_US.UTF-8`; the encoding depends on it.
 

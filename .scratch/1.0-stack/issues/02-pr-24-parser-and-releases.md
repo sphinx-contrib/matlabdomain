@@ -62,3 +62,4 @@ For every PR of the stack:
 - 2026-12-23: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/412, from `1.0-pr-24-parser-and-releases` into `1.0-pr-23-ground-work`.
 - 2026-12-23: the gauntlet at `a35bbdb4`: 0 problems, and all 15 projects are identical to the baseline.
 - 2026-12-23: a fresh agent reviewed the diff. Fixed: the script for Windows had no file that mixes the bytes on which the guess turns, did not record the locale, and could let a short user folder through; the conclusion on the encoding was too simple; the flag `read-only` did not read an empty access list as private.
+- 2026-12-23: the parser's module does change, for the agent review: tree-sitter-matlab reads a `%{` after code as the start of a block comment, and 1.3.5 also reports it as not closed. MATLAB reads a comment to the end of the line (`tests/matlab_runs/matlab-checks-11.md`), so the parser keeps such a `%{` from the grammar.
