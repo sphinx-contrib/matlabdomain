@@ -84,7 +84,9 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-23 at the commit `1b484339`, before any change of the package in the stack of PRs 23 to 37. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-24 at the commit `8b56cb54`, the package code of PR 25. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+
+Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
 What it holds, for all 15 projects:
 
@@ -103,8 +105,17 @@ The parser change at this commit changes fieldtrip's baseline: `conf` and `all`
 each lose 584 HTML bytes, and `api` gains 19 `property-description` findings.
 Those are 19 properties of `ft_plot_mesh_interactive.m` that follow another
 property on their line (`tri; pos; time;`): MATLAB gives the comment above such
-a line to its first property alone. The Linux baseline is from before this
-change, so a run on Linux shows the same difference.
+a line to its first property alone. The Linux baseline holds them too.
+
+The Windows baseline is from before PR 25, so a run on Windows shows what that
+PR changed, as it did on Linux:
+
+- fieldtrip: 41 help-only files beside a P-file are functions, no longer
+  scripts; 9 `Contents.m` files in class folders and private folders are
+  listed, with one more page and the warnings of their help text; and
+  `external/fastica/Contents.m` gives no `mat.encoding` any more.
+- mtex: `startup.m` in the root is not listed any more.
+- Psychtoolbox-3: `iViewXToolbox/contents.m` is listed.
 
 The Windows and Linux baselines differ in HTML counts and bytes. A file that is
 not valid UTF-8 also uses a different fallback encoding on each system.
