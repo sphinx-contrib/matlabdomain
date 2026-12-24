@@ -27,4 +27,4 @@ U+000C
 
 Result: both characters end a line of code ([matlab-checks-13.md](matlab-checks-13.md)), but `help` goes by the lines between LFs. A comment after `function f<c>` or `classdef demo<c>` is on the declaration line, so it is not help text. A comment after `B = 1;<c>` is the help of `B`, not of the member below it.
 
-`parse` differs in two details. Of two comments on the line of `B`, it takes the first alone. After the `%}` of a block comment, it gives `A` the comment without the `}<c>%` before it.
+`parse` differs in one detail. After the `%}` of a block comment, it gives `A` the comment without the `}<c>%` before it.

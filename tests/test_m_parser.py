@@ -349,6 +349,57 @@ FILE_HELP = [
                 "After.",
                 2,
             ),
+            # The text of a comment goes on to the LF
+            # (tests/matlab_runs/matlab-checks-16.md).
+            (
+                "two-comments-on-a-line-of-the-lead-block",
+                FUNCTION,
+                m(f"% One.{end}{end}% Two.", "% Three.", "function f", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                1,
+            ),
+            (
+                "the-function-on-the-line-of-the-lead-block",
+                FUNCTION,
+                m(f"% One.{end}function f", "end"),
+                f"One.{end}function f",
+                1,
+            ),
+            (
+                "two-comments-on-a-line-of-the-block-after",
+                FUNCTION,
+                m("function f", f"% One.{end}{end}% Two.", "% Three.", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                2,
+            ),
+            (
+                "code-on-the-last-line-of-the-block-after",
+                FUNCTION,
+                m("function f", "% One.", f"% Two.{end}x = 1;", "end"),
+                f"One.\nTwo.{end}x = 1;",
+                2,
+            ),
+            (
+                "two-comments-on-a-line-of-a-class",
+                CLASS,
+                m("classdef demo", f"% One.{end}{end}% Two.", "% Three.", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                2,
+            ),
+            (
+                "two-comments-on-a-line-of-a-script",
+                SCRIPT,
+                m(f"% One.{end}{end}% Two.", "% Three.", "x = 1;"),
+                f"One.{end}{end}% Two.\nThree.",
+                1,
+            ),
+            (
+                "code-on-the-line-of-a-script",
+                SCRIPT,
+                f"% One.\n% Two.{end}x = 1;",
+                f"One.\nTwo.{end}x = 1;",
+                1,
+            ),
         )
     ),
 ]
@@ -657,7 +708,7 @@ MEMBER_HELP = [
         "form-feeds-between-two-comments-of-a-line",
         a_class("properties", "  A = 1 % Own.\f\f% More.", "end"),
         "A",
-        "Own.",
+        "Own.\f\f% More.",
         3,
     ),
     (
@@ -734,7 +785,7 @@ MEMBER_HELP = [
                 "member-note-member-the-first",
                 ("properties", f"  B = 1 % Note.{end}A = 1 % Own."),
                 "B",
-                "Note.",
+                f"Note.{end}A = 1 % Own.",
                 3,
             ),
             (
@@ -762,8 +813,65 @@ MEMBER_HELP = [
                 "inside-the-member-and-after-it",
                 ("properties", f"  A = [1 % Inside.{end}2]; % Own."),
                 "A",
-                "Inside.",
+                f"Inside.{end}2]; % Own.",
                 3,
+            ),
+            # The text of a comment goes on to the LF
+            # (tests/matlab_runs/matlab-checks-16.md).
+            (
+                "two-comments-end-the-block-above",
+                ("properties", "  % One.", f"  % Two.{end}{end}% Three.", "  A"),
+                "A",
+                f"One.\nTwo.{end}{end}% Three.",
+                3,
+            ),
+            (
+                "two-comments-start-the-block-above",
+                ("properties", f"  % One.{end}{end}% Two.", "  % Three.", "  A"),
+                "A",
+                f"One.{end}{end}% Two.\nThree.",
+                3,
+            ),
+            (
+                "three-comments-above",
+                ("properties", f"  % One.{end}{end}% Two.{end}{end}% Three.", "  A"),
+                "A",
+                f"One.{end}{end}% Two.{end}{end}% Three.",
+                3,
+            ),
+            (
+                "blanks-between-two-comments-above",
+                ("properties", "  % One.", f"  % Two.{end}  {end}  % Three.", "  A"),
+                "A",
+                f"One.\nTwo.{end}  {end}  % Three.",
+                3,
+            ),
+            (
+                "comment-and-member-above",
+                ("properties", f"  % Above.{end}B = 1 % Of B.", "  A"),
+                "A",
+                f"Above.{end}B = 1 % Of B.",
+                3,
+            ),
+            (
+                "two-comments-one-apart-after-the-member",
+                ("properties", f"  A = 1 % One.{end}% Two."),
+                "A",
+                f"One.{end}% Two.",
+                3,
+            ),
+            (
+                "two-comments-after-a-block-comment",
+                (
+                    "properties",
+                    "  %{",
+                    "  Text.",
+                    f"  %}}{end}% One.{end}{end}% Two.",
+                    "  A",
+                ),
+                "A",
+                f"One.{end}{end}% Two.",
+                5,
             ),
         )
     ),

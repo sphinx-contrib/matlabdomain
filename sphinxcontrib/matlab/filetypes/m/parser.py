@@ -385,6 +385,11 @@ class _Reader:
             )
         )
 
+    def _rest(self, offset: int) -> str:
+        """Return the text from a place to the LF, without white space at its end."""
+        stop = self._data.find(b"\n", offset) + 1 or None
+        return self._data[offset:stop].rstrip().decode("utf-8", "replace")
+
     def _cuts(self, node: Node) -> list[Node]:
         """Return the comments and the ``...`` inside a node, in text order."""
         return QueryCursor(self._grammar.cut).captures(node).get("cut", [])
@@ -396,6 +401,11 @@ class _Reader:
         form feed ends a line of code, but not a line of help text. A comment
         before it on the line is no code. A ``%{`` right after a form feed
         opens a block comment, also when it is after code.
+
+        The text of a comment goes on to the LF, as MATLAB's help reads it,
+        with the code and the comments that a form feed puts there; such a
+        comment is no line of its own. Only the ``%}`` that closes a block
+        comment ends its line.
         """
         lines: list[_Line] = []
         end = 0
@@ -408,9 +418,12 @@ class _Reader:
                 bool(lines) and lines[-1].row == row and lines[-1].after_code
             )
             beside_code = bool(re.split(rb"[\f\v]", before)[-1].strip())
+            # The line of the comment before holds this one's first line too.
+            held = bool(lines) and lines[-1].row == row and not lines[-1].closes
             end = node.end_byte
+            texts = self._text(node).split("\n")
             depth = 0
-            for index, text in enumerate(self._text(node).split("\n")):
+            for index, text in enumerate(texts):
                 code_line = after_code and index == 0
                 opens = closes = False
                 for place, part in enumerate(re.split(r"[\f\v]", text)):
@@ -421,6 +434,10 @@ class _Reader:
                     elif word == "%}" and depth > 0:
                         depth -= 1
                         closes = depth == 0
+                if held and index == 0:
+                    continue
+                if index == len(texts) - 1 and not closes:
+                    text += self._rest(end)
                 lines.append(_Line(row + index, text, code_line, opens, closes))
         return lines
 

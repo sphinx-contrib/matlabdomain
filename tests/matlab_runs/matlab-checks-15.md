@@ -58,4 +58,4 @@ U+000C
 
 Result: `help` goes by the lines between LFs, as in [matlab-checks-14.md](matlab-checks-14.md). A member with anything before it on its line (the block's keyword, a comment, another member or the end of one) has no help text, not from its own comment and not from the block above. The first comment on a line belongs to the member that starts the line, also when it stands inside that member or inside the next one. This holds without a form feed or a vertical tab too.
 
-`parse` follows this. It differs in two details. It gives the first comment alone, where `help` goes on to the LF. And it gives an abstract method the comment on its line, where `help` shows none; `B(x) % Note.` has none in MATLAB without a form feed too. `help` shows nothing for an event, so the script has none: `parse` treats an event as a property.
+`parse` follows this. It differs in one detail: it gives an abstract method the comment on its line, where `help` shows none; `B(x) % Note.` has none in MATLAB without a form feed too. `help` shows nothing for an event, so the script has none: `parse` treats an event as a property.
