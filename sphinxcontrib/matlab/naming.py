@@ -769,7 +769,7 @@ def _gives_names(
 def folder_namespace(placement: Placement, version: MatlabVersion) -> str | None:
     """Return the namespace that the last folder is a folder of.
 
-    ``x/+a/+b/`` gives ``a.b``.
+    ``/x/+a/+b/`` gives ``a.b``.
 
     Parameters
     ----------
