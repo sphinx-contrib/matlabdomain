@@ -53,9 +53,11 @@ through the inventories of intersphinx
   code page, with a ``mat.encoding`` warning.
 * A ``.m`` file is a function, a class or a script as MATLAB takes it
   (:ref:`function-class-or-script`). A file whose local functions come first,
-  with code after them, is a script, no longer a function; when one of them has
-  the name of the file, MATLAB refuses it, and it stays a function with a
-  ``mat.invalid_matlab`` warning. A line that starts with ``...`` above the
+  with code after them, is a script, no longer a function. Its help text is the
+  comment block at its top; without one it has none, no longer the help of the
+  first local function. When one of the functions has the name of the file,
+  MATLAB refuses it, and it stays a function with a ``mat.invalid_matlab``
+  warning. A line that starts with ``...`` above the
   declaration counts as a comment, so the file is a function or a class, no
   longer a script. A file with comments alone beside a P-file is a function, as
   it is beside a MEX file. A file that starts with ``function`` or ``classdef``
