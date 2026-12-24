@@ -6,7 +6,7 @@ Blocked by: 02 (PR 24): the run in MATLAB on Windows, which says what the defaul
 
 In the stack it follows PR 24, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-25-reading-a-file`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -83,3 +83,4 @@ For every PR of the stack:
 - 2026-12-24: the runs of an empty file, of local functions that come first, of help-only files beside a P-file or a MEX file and of the files read by name are recorded in [matlab-checks-17.md](../../../tests/matlab_runs/matlab-checks-17.md), R2026b Update 4 and R2024b Update 10, the same in both.
 - 2026-12-24, how two rows of the table were read. "Parses as another": a file has no classification when it starts with `function` or `classdef` and declares neither, such as `function = 1;`. A `classdef` without its `end`, or with a broken header, does declare a class; it stays one, with the syntax-error warning, as the last row says. "Never warned about": a file read by name gives no `mat.encoding` either.
 - 2026-12-24, decided by the maintainer: a file that starts with `function` and has code outside its functions stays a function when one of them has the name of the file, with one `mat.invalid_matlab` that names the cause. MATLAB does not run such a file (`LocalFunctionNameSameAsFileName`, section 7 of [matlab-checks-17.md](../../../tests/matlab_runs/matlab-checks-17.md)), so the reason of the row on local functions, "as MATLAB runs it", does not hold for it.
+- 2026-12-24: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/413.
