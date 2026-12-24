@@ -163,7 +163,7 @@ An entry is one of `matlab_src_search_path_changes`. A folder in its `top` or `b
 
 **What a folder has.**
 
-- Its own files and those in its `+` and `@` folders, by their MATLAB names, and members of those files. Only callable files count, never a private one: step 2.3 is for those.
+- Its own files and those in its `+` and `@` folders, by their MATLAB names, and members of those files. Only callable files count, never one of a private folder: step 2.3 is for those. A plain folder below a private folder that the search path lists (`/private/x/`) counts as an ordinary folder: its files and those of its `+` and `@` folders are found as those of any listed folder. Decided on 2026-12-24, for [PR 29](../1.0-stack/issues/07-pr-29-search-path.md).
 - A `+` or `@` folder as the current folder has what the plain folder above its run of `@` and `+` folders has: `/v1/+a/+b/@C/` has what `/v1/` has, without `/v1/private/`; step 2.3 still finds `/v1/+a/+b/@C/private/`. This holds for a page that sets one and for an off-path file that lies in one, as MATLAB runs a test there from the plain folder above (ticket 05; matlab-checks-6, check 1).
 - A **private folder** as a page's current folder has the files directly in it (step 2.3) and no others. An off-path file in one has the plain folder above as its current folder, since the code there calls it.
 
@@ -252,6 +252,7 @@ For the page "Where matlabdomain differs from MATLAB" (P6):
 - A file MATLAB reads by name (section 4) is found by path reference only; MATLAB also runs it by its name (`startup`, `slblocks()`).
 - A method in a method file has the MATLAB name `C.run`; MATLAB calls it `run`, dispatched on its first argument.
 - A method in a P-file or MEX file of a class folder, with no `.m` file, is not listed among the class's members; MATLAB's `methods` lists it (Q55).
+- A plain folder below a private folder (`private/x/`) is private too, with its `+` and `@` folders: a name finds its files only with that folder as the current folder, and apidoc lists them only with `matlab_apidoc_private`. In MATLAB any code calls them once the folder is on the path ([MATLAB checks 19](../../tests/matlab_runs/matlab-checks-19.md), section 3b); `genpath` leaves it out ([the runs on Linux](../../tests/matlab_runs/linux-R2026b.md), section 2). PR 29 changes this for a folder that the search path lists.
 - A class or an app directly in a `private/` folder shadows nothing: a name in the parent folder's text finds the callable file of that name. MATLAB stops at the private class with an error (section 5.4; matlab-checks-9, section 5).
 - An app whose class has another name than its file gets no warning; MATLAB refuses to run it (section 5).
 - From R2026a a function or script in a subfolder of a class folder is not callable, wherever the subfolder is; MATLAB still runs some below a namespace folder inside the class folder, such as `@C/+q/x/f.m` (section 5.2; matlab-checks-18, section 2).
