@@ -123,7 +123,7 @@ CORE = [
     ),
     ("matlab_src_sidecar_suffixes", [], (list, tuple), "env", {"pages", "apidoc"}),
     ("matlab_src_encoding", None, (), "env", {"pages", "apidoc"}),
-    ("matlab_version", "R2026a", (), "env", {"pages", "apidoc"}),
+    ("matlab_version", "R2026b", (), "env", {"pages", "apidoc"}),
     ("matlab_show_property_default_value", True, (bool,), "env", {"pages"}),
     ("matlab_show_property_specs", True, (bool,), "env", {"pages"}),
     ("matlab_auto_link", None, (), "env", {"pages"}),
@@ -458,6 +458,11 @@ BAD_VALUES = [
         "matlab_version",
         "R2023b",
         "matlab_version R2023b is older than the oldest supported release R2024a.",
+    ),
+    (
+        "matlab_version",
+        "R2027a",
+        "matlab_version R2027a is newer than the newest supported release R2026b.",
     ),
     (
         "matlab_show_property_specs",

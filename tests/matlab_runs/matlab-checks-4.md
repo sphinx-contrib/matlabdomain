@@ -1,6 +1,6 @@
 # MATLAB checks 4: a method file's help (B4), non-ASCII names (B3), the signature `help` shows (A1)
 
-Run on 2026-12-22 for [ticket 04](../issues/04-rows-a-and-b.md), with the `matlab` MCP server (R2026b Update 4); checks 1 and 3 also with R2024b Update 10 and R2025b Update 5. Files in a scratch folder `$D` on the path. Output is trimmed to the text; `<strong>` tags are left out.
+Run on 2026-12-22 for ticket 04 of the 1.0 open issues, with the `matlab` MCP server (R2026b Update 4); checks 1 and 3 also with R2024b Update 10 and R2025b Update 5. Files in a scratch folder `$D` on the path. Output is trimmed to the text; `<strong>` tags are left out.
 
 ## 1. Which block is the help (B4, CHF-31)
 
@@ -105,6 +105,8 @@ help utf -> Café in UTF-8.
 R2024b Update 10 and R2025b Update 5 give the same, with `DefaultCharacterSet` `UTF-8`.
 
 Result: a file that is not valid UTF-8 is read as ISO-8859-1 on Linux, in all three releases, as `matlab_src_encoding = None` does (`docs/reference/configuration.rst`). MATLAB has no setting that names the encoding of the code files, so an explicit `matlab_src_encoding` has no MATLAB counterpart. Windows' ANSI code page was not checked.
+
+Corrected on 2026-12-23: this holds for these files only. MATLAB guesses the encoding of a file that is not valid UTF-8 from its bytes, and `0xE9`, the only one tried here, is `é` in windows-1252 and in ISO-8859-1. With the locale `en_US.UTF-8`, a file with `0x93` and `0x94` is read as windows-1252 (`“”`), and one that also has `0xE9` as ISO-8859-1 (U+0093, U+0094). With the locale `C` such bytes are U+FFFD in some files. See [the Linux record](linux-R2026b.md), section 1; R2024b gives the same as that record.
 
 ## 5. An unclosed block comment (for A6: tree-sitter-matlab 1.3.5)
 

@@ -23,7 +23,11 @@ through the inventories of intersphinx
   ``sphinxcontrib.mat_tree_sitter_parser`` and ``sphinxcontrib.mat_types``.
   ``sphinxcontrib.matlab`` is now a package; the extension keeps its name.
 * MATLAB code is read with tree-sitter. Its two distributions are pinned
-  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.4.
+  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.5.
+* A block comment that is not closed, a ``%{`` line without its ``%}``, warns
+  ``mat.invalid_matlab``, as MATLAB refuses the file; a build with ``-W``
+  fails for it. A ``%{`` after code is a comment to the end of its line, as
+  in MATLAB, and gives no warning.
 * ``matlab_src_dir`` is removed. Set ``matlab_src_code_project_root`` (a
   relative path is relative to the Sphinx source folder) and select files
   with ``matlab_src_include_patterns`` and ``matlab_src_exclude_patterns``.
@@ -44,6 +48,12 @@ through the inventories of intersphinx
 * With ``matlab_src_encoding = None`` (the default), a file that is not valid
   UTF-8 is read as MATLAB reads it: as ISO-8859-1, or on Windows in the
   system's ANSI code page, with a ``mat.encoding`` warning.
+* ``matlab_version`` is the MATLAB release the code is for, from R2024a to
+  R2026b, the default. Another release stops the build with an error that
+  names the oldest or the newest supported one.
+* A member with an empty access list (``Access = {}``) is private, as in
+  MATLAB, so the auto directives leave it out unless ``:private-members:``
+  is given.
 * Help text is found where MATLAB R2026b finds it: a comment block between
   two members is the help of the member below it; a script that starts with
   a ``%{ ... %}`` block has ``{`` as its help; a comment block after code is

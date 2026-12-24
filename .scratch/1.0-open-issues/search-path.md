@@ -82,7 +82,7 @@ For a name in a file's help text or in the content of its description, after mem
 
 For the page "Where matlabdomain differs from MATLAB":
 
-- Before R2026a, MATLAB prefers a class folder to a function or script of the same name, whatever the path order, in the current folder too. The tool goes by path order for every `matlab_version`. MATLAB warned about the case in those releases (run in R2024a, R2024b and R2025b; R2026a and R2026b go by path order: [MATLAB checks 10](sources/matlab-checks-10.md), section 1).
+- Before R2026a, MATLAB prefers a class folder to a function or script of the same name, whatever the path order, in the current folder too. The tool goes by path order for every `matlab_version`. MATLAB warned about the case in those releases (run in R2024a, R2024b and R2025b; R2026a and R2026b go by path order: [MATLAB checks 10](../../tests/matlab_runs/matlab-checks-10.md), section 1).
 - A `.p`, `.mlx`, MEX or Simulink file can win in MATLAB. The tool does not index those files, so it finds the next one.
 - One state per file: a file that calls `addpath` halfway through has one path.
 - An entry does not carry over to the files that its file calls. In MATLAB they see the changed path too.

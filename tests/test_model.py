@@ -606,7 +606,15 @@ ACCESS = [
         ("A", "pkg.B"),
         False,
     ),
-    ("empty-cell", Method(attributes=attrs(("Access", ()))), "list", (), False),
+    # Private in MATLAB: tests/matlab_runs/matlab-checks-8.md, section 1.
+    ("empty-cell", Method(attributes=attrs(("Access", ()))), "private", (), False),
+    (
+        "empty-cell-hidden",
+        Property(attributes=attrs(("GetAccess", ()), ("Hidden", True))),
+        "private",
+        (),
+        True,
+    ),
     (
         "upper-case",
         Method(attributes=attrs(("Access", "Private"))),

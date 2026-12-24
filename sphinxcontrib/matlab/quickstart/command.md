@@ -206,14 +206,14 @@ Each error is one `<prog>: error: <message>` line on stderr, through `command.fa
 
 The messages of the checks, printed after `--answers <FILE>: ` or after `* ` at a prompt:
 
-| Answer                                         | Message                                                                                                                                                      |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `markdown`, `sidecars`, `guide`                | `<key> must be true or false, not <repr>.`; at a prompt `Answer y or n.`                                                                                     |
-| `group`, `make`, `api_pages`                   | `<key> must be '<a>' or '<b>', not <repr>.`                                                                                                                  |
-| `project`, `author`, `theme`, `matlab_version` | `<key> must be a text, not <repr>.`                                                                                                                          |
-| `matlab_version`                               | `matlab_version ` and `naming`'s message: `must look like 'R2026a' or 'R2025b'; got <repr>.`, `<version> is older than the oldest supported release R2024a.` |
-| `exclude`                                      | `exclude must be a list of glob patterns.`; `exclude: ` and the message of `walk.PatternError`                                                               |
-| `napoleon_custom_sections`                     | `<key> must be a list, not <repr>.`; `<key> must be a list of headings and [heading, style] pairs, not <repr>.`                                              |
+| Answer                                         | Message                                                                                                                                                                                                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `markdown`, `sidecars`, `guide`                | `<key> must be true or false, not <repr>.`; at a prompt `Answer y or n.`                                                                                                                                                     |
+| `group`, `make`, `api_pages`                   | `<key> must be '<a>' or '<b>', not <repr>.`                                                                                                                                                                                  |
+| `project`, `author`, `theme`, `matlab_version` | `<key> must be a text, not <repr>.`                                                                                                                                                                                          |
+| `matlab_version`                               | `matlab_version ` and `naming`'s message: `must look like 'R2026a' or 'R2025b'; got <repr>.`, `<version> is older than the oldest supported release R2024a.`, `<version> is newer than the newest supported release R2026b.` |
+| `exclude`                                      | `exclude must be a list of glob patterns.`; `exclude: ` and the message of `walk.PatternError`                                                                                                                               |
+| `napoleon_custom_sections`                     | `<key> must be a list, not <repr>.`; `<key> must be a list of headings and [heading, style] pairs, not <repr>.`                                                                                                              |
 
 A stop before anything is written gives 2, and work that failed gives 1; an interrupted run gives 1, also before anything is written. After a failed `uv add` or a failed write, what was written before stays.
 

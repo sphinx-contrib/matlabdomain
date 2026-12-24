@@ -71,3 +71,8 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-23, from PR 24: "ISO-8859-1 on Linux", in the facts above, `file_text.py` and the docs, is only part of what MATLAB does. MATLAB guesses the encoding of a file that is not valid UTF-8 from its bytes, and `0xE9`, the only one tried here, is `é` in windows-1252 and in ISO-8859-1. With the locale `en_US.UTF-8`, a file with `0x93` and `0x94` is read as windows-1252 (`“”`), and one that also has `0xE9` as ISO-8859-1 (U+0093, U+0094). With the locale `C` such bytes are U+FFFD in some files. So there is no single codec that reads as MATLAB does: [the record](../../../tests/matlab_runs/linux-R2026b.md), section 1, the same in R2026b and R2024b. What `None` means on Linux needs a decision, and so does the text "like MATLAB".
+- 2026-12-23, from PR 24: on a Windows system whose ANSI code page is 1252, the run cannot tell "the ANSI code page" from "always windows-1252". The record says which code page it was made with.

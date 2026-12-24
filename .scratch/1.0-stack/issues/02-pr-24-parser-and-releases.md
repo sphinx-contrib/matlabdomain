@@ -51,3 +51,37 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-23: work is on the branch `1.0-pr-24-parser-and-releases`, from `1.0-pr-23-ground-work` ([#411](https://github.com/sphinx-contrib/matlabdomain/pull/411)). PR 23 had no finding of the agent review when this one started; its contract pass was still running.
+- 2026-12-23: "its method is documented" is read as: the class is read without an error, and its other methods are documented. `pkg.Conv` itself is a declaration and no member, as CHF-70 and decision 25 have it.
+- 2026-12-23: `GetAccess = {}` and `ListenAccess = {}` are private too, run in R2024b and R2026b (`tests/matlab_runs/matlab-checks-8.md`, section 1).
+- 2026-12-23: the script for Windows is `tests/matlab_runs/windows_checks.m`. Its run on Linux, `linux-R2026b.md`, shows that MATLAB guesses the encoding of a file that is not UTF-8 from its bytes, so "ISO-8859-1 on Linux" is not the whole rule. Nothing changes for it here; [ticket 03](03-pr-25-reading-a-file.md) has the note.
+- 2026-12-23: the specs edited here are edited in place, as the stack's spec says, so no spec is rewritten or measured.
+- 2026-12-23: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/412, from `1.0-pr-24-parser-and-releases` into `1.0-pr-23-ground-work`.
+- 2026-12-23: the gauntlet at `a35bbdb4`: 0 problems, and all 15 projects are identical to the baseline.
+- 2026-12-24: the gauntlet at `bf04c371` on Windows: 0 problems, all 15
+  projects pass, and every `-j` build is identical to its serial build. The
+  first Windows baseline is `test_slow/gauntlet/summaries/windows.json`. Its
+  HTML counts and bytes differ from the Linux baseline, as expected for
+  platform-specific output paths and file-system behavior; Windows also uses
+  its ANSI code page for files that are not valid UTF-8.
+- 2026-12-24: the Windows gauntlet at `2329869e`: 0 problems and all 15
+  projects pass. Fourteen projects are identical to the first Windows baseline.
+  Fieldtrip has 19 more `property-description` findings, in
+  `ft_plot_mesh_interactive.m`, and 584 fewer HTML bytes in both `conf` and
+  `all`, from removing help that is not for those properties. The Windows
+  baseline now holds this result.
+- 2026-12-24: the R2026b Update 4 run on Windows is
+  `tests/matlab_runs/windows-R2026b.md`. Invalid UTF-8 is decoded by the
+  Windows ANSI code page (1252 on this system); `genpath` returns folders in
+  `dir()`/character-code order, not case-folded order; the file system folds
+  path and file case, but MATLAB requires the declaration's case in code. For
+  two files whose names differ only by case, exact case selects one in either
+  path order, while an all-caps third spelling fails and `which -all` follows
+  path order.
+- 2026-12-23: a fresh agent reviewed the diff. Fixed: the script for Windows had no file that mixes the bytes on which the guess turns, did not record the locale, and could let a short user folder through; the conclusion on the encoding was too simple; the flag `read-only` did not read an empty access list as private.
+- 2026-12-23: the parser's module does change, for the agent review: tree-sitter-matlab reads a `%{` after code as the start of a block comment, and 1.3.5 also reports it as not closed. MATLAB reads a comment to the end of the line (`tests/matlab_runs/matlab-checks-11.md`), so the parser keeps such a `%{` from the grammar.
+- 2026-12-24: a member with anything before it on its line has no help text, as in MATLAB (`tests/matlab_runs/matlab-checks-15.md`). The gauntlet on Linux: 0 problems, and 14 of 15 projects are identical to the baseline. In fieldtrip, 19 properties of `ft_plot_mesh_interactive.m` lose the comment above their line (`tri; pos; time;`), which `help` in R2026b and R2024b gives to the first property alone. The Windows run shows the same difference, and the Windows baseline now holds it.
+- 2026-12-24: the text of a comment goes on to the LF, as in MATLAB (`tests/matlab_runs/matlab-checks-16.md`), so a form feed or a vertical tab no longer splits a block or cuts a comment short. The gauntlet on Linux: 0 problems, and all 15 projects are identical to the run before this change.

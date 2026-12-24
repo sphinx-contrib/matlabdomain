@@ -11,6 +11,7 @@ import pytest
 from sphinxcontrib.matlab.naming import (
     ANCHOR_PREFIX,
     DEFAULT_VERSION,
+    NEWEST_VERSION,
     OLDEST_VERSION,
     QUOTE,
     ROOT,
@@ -86,7 +87,7 @@ def name_of(path: str, version=DEFAULT_VERSION, *, is_class=False):
 # --- The MATLAB version -----------------------------------------------------
 
 
-@pytest.mark.parametrize("text", ["R2024a", "R2024b", "R2026a", "R2031b", "R9999a"])
+@pytest.mark.parametrize("text", ["R2024a", "R2024b", "R2026a", "R2026b"])
 def test_a_version_is_read_and_written_back(text):
     version = MatlabVersion.parse(text)
     assert str(version) == text
@@ -113,6 +114,8 @@ def test_a_version_is_read_and_written_back(text):
         (R2026A, "must look like 'R2026a' or 'R2025b'; got MatlabVersion("),
         ("R2023b", "R2023b is older than the oldest supported release R2024a."),
         ("R0999a", "R0999a is older than the oldest supported release R2024a."),
+        ("R2027a", "R2027a is newer than the newest supported release R2026b."),
+        ("R9999a", "R9999a is newer than the newest supported release R2026b."),
     ],
 )
 def test_a_wrong_version_is_refused(value, message):
@@ -126,12 +129,14 @@ def test_versions_order_by_year_then_half():
     assert max(R2025B, R2025A) == R2025B
 
 
-def test_the_oldest_and_the_default_version():
-    assert (str(OLDEST_VERSION), str(DEFAULT_VERSION)) == ("R2024a", "R2026a")
+def test_the_supported_releases_and_the_default_version():
+    assert (str(OLDEST_VERSION), str(NEWEST_VERSION)) == ("R2024a", "R2026b")
     assert MatlabVersion.parse("R2024a") == OLDEST_VERSION
-    assert MatlabVersion.parse("R2026a") == DEFAULT_VERSION
+    assert MatlabVersion.parse("R2026b") == NEWEST_VERSION == DEFAULT_VERSION
 
 
+# Run in MATLAB: tests/matlab_runs/matlab-checks-10.md, sections 2 and 4; R2025a is
+# from MathWorks' documentation.
 @pytest.mark.parametrize(
     ("version", "name_length_max", "class_subfolders_callable"),
     [

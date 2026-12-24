@@ -4,9 +4,10 @@ function release_claims(work)
 %   prints what MATLAB does with each. Run it on a new release and compare the
 %   output with the one recorded in matlab-checks-10.md:
 %
-%   matlab -batch "cd <this folder>; release_claims('<new folder>')"
+%   matlab -batch "cd('<this folder>'); release_claims('<new folder>')"
 %
-%   Ticket 19 of .scratch/1.0-open-issues. mlapp_naming_rules.m is the same for apps.
+%   Made for ticket 19 of the 1.0 open issues. mlapp_naming_rules.m is the same
+%   for apps.
 
 if isfolder(work), error('zq:work', '%s exists: give a new folder', work); end
 mkdir(work);

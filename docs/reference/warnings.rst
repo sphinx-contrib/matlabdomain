@@ -12,7 +12,7 @@ every system, and a line as its location: the line of the problem, or 1
 for a whole file or folder. For example::
 
    /home/me/project/src/1bad.m:1: WARNING: [sphinxcontrib-matlabdomain]
-   1bad.m is not callable in MATLAB R2026a (its name '1bad' is not a valid
+   1bad.m is not callable in MATLAB R2026b (its name '1bad' is not a valid
    MATLAB identifier); it is documented by its path reference.
    [mat.not_callable]
 
@@ -52,7 +52,16 @@ project unless the warning says it is left out.
    * - ``mat.empty_code_file``
      - A ``.m`` file holds nothing but white space. It is a script.
    * - ``mat.invalid_matlab``
-     - A ``.m`` file holds NUL bytes; it may be a binary file.
+     - The code of a ``.m`` file is not valid MATLAB: it has a syntax error;
+       it is a class whose name is not the file's, also when only the letter
+       case differs; it is a function file that declares a name with a dot;
+       a class declares one member name twice, or an event or an enumeration
+       member has the name of a method file in its class folder; the first
+       line of code says one kind of file (function, class or script) and
+       the whole text reads as another; or the file holds NUL bytes, and may
+       be a binary file. The file stays in the project, and what could be
+       read is documented. A few valid files get this warning too
+       (:doc:`known-issues`).
    * - ``mat.not_callable``
      - MATLAB cannot call a file by its name at :confval:`matlab_version`:
        the name is no valid identifier, is a keyword or is too long, or the

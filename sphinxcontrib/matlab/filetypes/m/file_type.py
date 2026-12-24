@@ -43,7 +43,10 @@ from sphinxcontrib.matlab.naming import (
 # MATLAB ends a line at LF, CRLF or a lone CR.
 _LINE_END = re.compile(r"\r\n?|\n")
 
-# MATLAB's white space inside a line. Other Unicode spaces (U+00A0, U+2028,
+# A form feed and a vertical tab end a line of code too, but do not count as one.
+_CODE_LINE_END = re.compile(r"\r\n?|[\n\f\v]")
+
+# MATLAB's white space beside the line ends. Other Unicode spaces (U+00A0, U+2028,
 # ...) are "invalid text characters" in MATLAB R2026b, so they are code.
 _WHITE_SPACE = " \t\f\v"
 
@@ -93,8 +96,8 @@ def _first_line_of_code(text: str) -> str | None:
     block comments nest, as in MATLAB. `None` when no line is left.
     """
     depth = 0
-    for line in _LINE_END.split(text):
-        line = line.strip(_WHITE_SPACE)
+    for line in _CODE_LINE_END.split(text):
+        line = line.strip(" \t")
         if line == "%{":
             depth += 1
         elif depth:

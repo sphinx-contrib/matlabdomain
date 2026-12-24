@@ -178,3 +178,9 @@ PR 19's threads came after PR 20 started; PR 20 did not take them in.
 - An error that a library raises (`shutil.Error`) is printed as the command's own errors are: one line, `/` in paths, tested with a real failure, not a stub.
 - A promise of one error line holds for every way argparse can fail, also an unknown argument with a line break.
 - A key point about what a wheel ships is tried by building the wheel with names that a glob may skip (a leading dot).
+
+## From PR 23 (#411)
+
+PR 23 had no finding when PR 24 started; this comes from a CI job of its own.
+
+- A test that replaces a function of the standard library replaces it for the module under test only: coverage and pytest call the same function at any time, in an order that changes with the random seed.

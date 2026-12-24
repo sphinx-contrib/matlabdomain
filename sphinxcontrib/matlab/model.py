@@ -595,7 +595,8 @@ def access(member: Object) -> Access:
     For a `Method`, a `Property` or an `Event`, the value read is that of the
     first attribute given among ``Access``, ``GetAccess`` and
     ``ListenAccess``. A level in lower case is the level; a tuple, or a text
-    that starts with ``?``, is a list of classes; anything else is public.
+    that starts with ``?``, is a list of classes; an empty tuple is private,
+    as in MATLAB; anything else is public.
     Any other object is public and not hidden.
 
     Parameters
@@ -618,6 +619,8 @@ def access(member: Object) -> Access:
     value = attributes.get(given[0])
     word = attributes.word(given[0])
     if isinstance(value, tuple):
+        if not value:
+            return Access("private", hidden=hidden)
         classes = tuple(name.removeprefix("?") for name in value)
         return Access("list", classes, hidden)
     if word is not None and word.startswith("?"):

@@ -34,7 +34,7 @@ Between `.mlapp` and `.m`, only the text or the error where neither can be calle
 | `help ZqH1`             | the app's own help         | the heading `help for ZqHost/…` |
 | `ZqH2(ZqHost)`, in code | `MATLAB:UndefinedFunction` | `MATLAB:m_class_filename`       |
 
-R2024b gives the right-hand column for both. So the two errors of [checks 8](matlab-checks-8.md), section 3, are the releases', not the copy's.
+R2024b gives the right-hand column for both. So the two errors of [checks 8](../../../tests/matlab_runs/matlab-checks-8.md), section 3, are the releases', not the copy's.
 
 Between R2024b and R2026b, besides that: the rows of 64 and 200 characters, and `feval('while')` with a private `while` file, which gives no error in R2024b.
 

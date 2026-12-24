@@ -45,7 +45,7 @@ Grilled on 2026-12-23. K1 and K2 of [the triage](../triage.md) are decided: ever
 - **Builds.** Parse-stage warnings come in every build. A page that only has roles is written again, not read again. Turning stable addresses off removes every file that carries the marker.
 - **Commands.** `scmd apidoc` exits with 2 for a template that fails and with 1 for a write that fails, and warns about page names that collide. `scmd skills install` counts a link that points nowhere as existing. A dry run of the quickstart writes nothing, and it counts the namespaces of the project index.
 - **API check.** Anything unreadable fails it. A folder read only in part is warned about and does not fail it. A finding from an included file has no `file` key.
-- **Parsing.** An `Access` value that MATLAB refuses counts as public ([checks 8](../sources/matlab-checks-8.md), section 1). XML has no depth limit.
+- **Parsing.** An `Access` value that MATLAB refuses counts as public ([checks 8](../../../tests/matlab_runs/matlab-checks-8.md), section 1). XML has no depth limit.
 - **Other projects.** An ambiguous name warns for the plain role too, and the namespace name of a folder follows MATLAB's rules.
 - **Warning texts** stand. They can change after 1.0.0; the subtypes cannot.
 

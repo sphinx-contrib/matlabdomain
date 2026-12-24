@@ -33,6 +33,7 @@ from sphinxcontrib.matlab.index import FileRecord, ProjectIndex
 from sphinxcontrib.matlab.model import ProjectWarning
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
+    NEWEST_VERSION,
     OLDEST_VERSION,
     FolderKind,
     MatlabVersion,
@@ -231,10 +232,11 @@ def _default_version(releases: tuple[NamedRelease, ...]) -> tuple[MatlabVersion,
         return DEFAULT_VERSION, "the default; none is named"
     # The newest of a tie: release texts order as the releases do.
     release = max(releases, key=lambda named: (_total(named), named.release)).release
-    try:
-        return MatlabVersion.parse(release), ""
-    except ValueError:
+    if release < str(OLDEST_VERSION):
         return OLDEST_VERSION, f"the oldest supported release; {release} is named"
+    if release > str(NEWEST_VERSION):
+        return NEWEST_VERSION, f"the newest supported release; {release} is named"
+    return MatlabVersion.parse(release), ""
 
 
 def _uv(root: Path, pyproject: dict[str, Any] | None) -> str:
@@ -537,8 +539,8 @@ def matlab_version(text: object) -> MatlabVersion:
     Raises
     ------
     ValueError
-        For a text that is no version, or an older one than the oldest
-        supported release.
+        For a text that is no version, or a release outside the supported
+        ones.
     """
     return MatlabVersion.parse(text)
 

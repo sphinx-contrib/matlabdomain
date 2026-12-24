@@ -16,7 +16,7 @@ Decide the rows of sections H, I and J. With PR 22 parked, decide for each "PR 2
 
 ## Answer
 
-Grilled on 2026-12-23. All rows of sections H, I and J of [the triage](../triage.md) have their decisions, and two rows are new: J9 and J10. The runs are in [checks 8](../sources/matlab-checks-8.md). No row is "after". These decisions differ from the triage's recommendation: J2 is dropped, and J4 is before.
+Grilled on 2026-12-23. All rows of sections H, I and J of [the triage](../triage.md) have their decisions, and two rows are new: J9 and J10. The runs are in [checks 8](../../../tests/matlab_runs/matlab-checks-8.md). No row is "after". These decisions differ from the triage's recommendation: J2 is dropped, and J4 is before.
 
 | Row | Decision                                                                                                                                                                                 |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
