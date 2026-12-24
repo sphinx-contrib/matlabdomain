@@ -36,6 +36,8 @@ from sphinxcontrib.matlab.documenters import (
     split_argument,
 )
 from sphinxcontrib.matlab.embedded import Origin
+from sphinxcontrib.matlab.filetype import FileTypes
+from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
 from sphinxcontrib.matlab.index import FileRecord, Stamp
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
@@ -331,7 +333,7 @@ def test_each_help_line_has_the_source_and_line_of_its_file(make_app, tmp_path):
     app = build(make_app, tmp_path, ".. mat:autofunction:: broken\n")
     code = "<src>/code"
     assert warnings_of(app, tmp_path) == [
-        f"{code}/broken.m:docstring of broken.m:4: WARNING: Inline interpreted text "
+        f"{code}/broken.m:docstring of /broken.m:4: WARNING: Inline interpreted text "
         "or phrase reference start-string without end-string. [docutils]"
     ]
 
@@ -393,7 +395,7 @@ def test_each_entry_napoleon_rewrote_keeps_its_line(make_app, tmp_path):
         line for line in warnings_of(app, tmp_path) if "Unknown target" in line
     )
     assert found == sorted(
-        f"<src>/code/napo.m:docstring of napo.m:{line}: ERROR: Unknown target "
+        f"<src>/code/napo.m:docstring of /napo.m:{line}: ERROR: Unknown target "
         f'name: "{name}". [docutils]'
         for line, name in ((5, "ta"), (6, "tb"), (9, "tc"), (10, "td"))
     )
@@ -410,7 +412,7 @@ def test_a_help_signature_line_and_the_blank_lines_after_it_keep_file_lines(
     app = build(make_app, tmp_path, ".. mat:autofunction:: signed2\n")
     code = "<src>/code"
     assert warnings_of(app, tmp_path) == [
-        f"{code}/signed2.m:docstring of signed2.m:4: WARNING: Inline interpreted text "
+        f"{code}/signed2.m:docstring of /signed2.m:4: WARNING: Inline interpreted text "
         "or phrase reference start-string without end-string. [docutils]"
     ]
     assert "desc_returns" in doctree(app)
@@ -442,7 +444,7 @@ def test_the_two_events_may_change_the_signature_and_the_lines(make_app, tmp_pat
     code = "<src>/code"
     # The rewritten lines take the lines of the old ones.
     assert warnings_of(app, tmp_path) == [
-        f"{code}/greet.m:docstring of greet.m:4: WARNING: Inline interpreted text "
+        f"{code}/greet.m:docstring of /greet.m:4: WARNING: Inline interpreted text "
         "or phrase reference start-string without end-string. [docutils]"
     ]
 
@@ -458,7 +460,7 @@ def test_a_blank_help_text_emits_the_event_with_no_lines(make_app, tmp_path):
         "    )\n"
         "    return metadata\n"
     )
-    write(tmp_path, ".. mat:autonote:: empty.note\n")
+    write(tmp_path, ".. mat:autonote:: /empty.note\n")
     conf = tmp_path / "conf.py"
     conf.write_text(conf.read_text(encoding="utf-8") + extra, encoding="utf-8")
     app = make_app("html", srcdir=tmp_path)
@@ -477,15 +479,15 @@ def test_a_script_is_written_as_a_script_and_as_data(make_app, tmp_path):
 
 
 def test_a_plain_file_is_documented_by_its_own_type(make_app, tmp_path):
-    app = build(make_app, tmp_path, ".. mat:autonote:: readme.note\n")
+    app = build(make_app, tmp_path, ".. mat:autonote:: /readme.note\n")
     tree = doctree(app)
     assert 'desctype="note"' in tree
     assert "A note." in tree
 
 
-def test_a_quoted_reference_documents_its_file_and_reads_back(make_app, tmp_path):
-    # Finding 5 of the agent review of #380.
-    page = '.. mat:autofunction:: " lead/f.m"\n\nSee :mat:func:`/" lead/f.m"`.\n'
+def test_a_path_with_white_space_documents_its_file_and_reads_back(make_app, tmp_path):
+    # Finding 5 of the agent review of #380: written as it is, without quotes.
+    page = ".. mat:autofunction:: / lead/f.m\n\nSee :mat:func:`/ lead/f.m`.\n"
     app = build(make_app, tmp_path, page)
     assert warnings_of(app, tmp_path) == []
     tree = resolved(app, "index").pformat()
@@ -525,8 +527,8 @@ def test_names_in_help_text_link_and_the_page_notes_the_lookup(make_app, tmp_pat
     app = build(make_app, tmp_path, page, extra="matlab_auto_link = 'basic'")
     assert warnings_of(app, tmp_path) == []
     tree = doctree(app)
-    assert 'reftarget="box.toy/Lid"' in tree
-    assert 'reftarget="greet.m"' in tree
+    assert 'reftarget="/box.toy/Lid"' in tree
+    assert 'reftarget="/greet.m"' in tree
 
 
 def test_a_member_is_found_by_its_reference(make_app, tmp_path):
@@ -567,7 +569,7 @@ NOT_FOUND = (
 NO_PATH = (
     "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] {name!r} names no "
     "object of the project and cannot be the path of one; write a MATLAB name or a "
-    "path such as tools/written [mat.directive]"
+    "path such as /tools/f.m [mat.directive]"
 )
 
 
@@ -575,43 +577,44 @@ NO_PATH = (
     ("page", "message"),
     [
         (".. mat:autofunction:: nothing", NOT_FOUND.format(name="nothing")),
-        (".. mat:autopart:: /box.toy/Nope", NOT_FOUND.format(name="box.toy/Nope")),
-        (".. mat:autopart:: /notes.toy", NOT_FOUND.format(name="notes.toy")),
+        (".. mat:autopart:: /box.toy/Nope", NOT_FOUND.format(name="/box.toy/Nope")),
+        (".. mat:autopart:: /notes.toy", NOT_FOUND.format(name="/notes.toy")),
         (
             ".. mat:autofunction:: twin",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'twin' matches "
-            "several objects: alpha/twin.m, beta/twin.m; use a path reference "
+            "several objects: /alpha/twin.m, /beta/twin.m; use a path reference "
             "[mat.ambiguous]",
         ),
         (
             ".. mat:autofunction:: runme",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction "
-            "cannot document runme.m, whose object type is script, not function "
+            "cannot document /runme.m, whose object type is script, not function "
             "[mat.directive]",
         ),
         (
             ".. mat:autoscript:: greet",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autoscript "
-            "cannot document greet.m, whose object type is function, not script "
+            "cannot document /greet.m, whose object type is function, not script "
             "[mat.directive]",
         ),
         (
             ".. mat:autogadget:: /box.toy/Lid",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autogadget "
-            "cannot document box.toy/Lid, whose object type is part, not gadget "
+            "cannot document /box.toy/Lid, whose object type is part, not gadget "
             "[mat.directive]",
         ),
         (
             ".. mat:autopart:: /box.toy/Spare",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autopart "
-            "cannot document box.toy/Spare, whose object type is spare, not part "
+            "cannot document /box.toy/Spare, whose object type is spare, not part "
             "[mat.directive]",
         ),
         # A name that finds nothing and cannot be a path is the directive's fault.
-        (".. mat:autofunction:: /a//b", NO_PATH.format(name="a//b")),
+        (".. mat:autofunction:: /a//b", NO_PATH.format(name="/a//b")),
         (".. mat:autofunction:: greet(x", NO_PATH.format(name="greet(x")),
-        ('.. mat:autofunction:: "a.m" (x', NO_PATH.format(name='"a.m" (x')),
-        ('.. mat:autofunction:: "a//b"', NO_PATH.format(name='"a//b"')),
+        (".. mat:autofunction:: /a.m (x", NO_PATH.format(name="/a.m (x")),
+        # A quotation mark is no part of the notation.
+        ('.. mat:autofunction:: "/a.m"', NO_PATH.format(name='"/a.m"')),
         (
             ".. mat:autofunction:: greet\n   :noindex: false",
             "<src>/index.rst:4: ERROR: [sphinxcontrib-matlabdomain] An option to "
@@ -661,7 +664,7 @@ def test_a_file_without_a_classification_is_documented_without_content(
 def test_a_member_of_a_file_without_a_classification_is_not_found(make_app, tmp_path):
     app = build(make_app, tmp_path, ".. mat:autopart:: /notes.toy/Lid\n")
     assert [line for line in warnings_of(app, tmp_path) if "index.rst" in line] == [
-        NOT_FOUND.format(name="notes.toy/Lid")
+        NOT_FOUND.format(name="/notes.toy/Lid")
     ]
 
 
@@ -670,7 +673,7 @@ def test_the_files_a_page_shows_are_noted_and_one_lookup_each(make_app, tmp_path
     from sphinxcontrib.matlab import domain
 
     records = domain.of(app.env).records
-    assert [str(reference) for reference in records.rendered["index"]] == ["greet.m"]
+    assert [str(reference) for reference in records.rendered["index"]] == ["/greet.m"]
     assert "index" in records.lookups
 
 
@@ -866,12 +869,14 @@ def test_a_documenter_with_base_options_takes_no_member_option():
         ("greet(a, b)", ("greet", "a, b", None)),
         ("greet (a) -> out", ("greet", "a", "out")),
         ("greet -> out", ("greet", None, "out")),
-        ("lead/f.m()", ("lead/f.m", "", None)),
-        ('" lead/f.m"', ('" lead/f.m"', None, None)),
-        ('" lead/(f).m"(x)', ('" lead/(f).m"', "x", None)),
-        ('"a""b.m" -> y', ('"a""b.m"', None, "y")),
-        ('"unclosed', ('"unclosed', None, None)),
-        ('"a.m" (x', ('"a.m" (x', None, None)),
+        ("/lead/f.m()", ("/lead/f.m", "", None)),
+        # White space in a path is part of a name; parentheses too.
+        ("/ lead/f.m", ("/ lead/f.m", None, None)),
+        ("/ lead/(f).m(x)", ("/ lead/(f).m", "x", None)),
+        ("/two  spaces/f.m (x) -> y", ("/two  spaces/f.m", "x", "y")),
+        ("./f.m -> y", ("./f.m", None, "y")),
+        ("/C.m.area(x)", ("/C.m.area", "x", None)),
+        ("/a.m (x", ("/a.m (x", None, None)),
         # Parentheses inside the arguments pair up; the text after -> may hold some.
         ("f(a(b))", ("f", "a(b)", None)),
         ("f(A(:)) -> g(y)", ("f", "A(:)", "g(y)")),
@@ -892,7 +897,8 @@ def test_a_documenter_with_base_options_takes_no_member_option():
     ],
 )
 def test_split_argument(argument, expected):
-    assert split_argument(argument) == expected
+    syntax = FileTypes([MFileType()]).syntax()
+    assert split_argument(argument, syntax) == expected
 
 
 # --- select_members -----------------------------------------------------------

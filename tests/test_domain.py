@@ -734,12 +734,12 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
 # Each directive, then what the text after it stands in, as the probe shows
 # it: "<folder> <namespace>".
 FOLDERS = [
-    (".. mat:folder:: /", ["mat-/ folder ./"], "./ None"),
+    (".. mat:folder:: /", ["mat-/ folder /"], "./ None"),
     (".. mat:folder:: tools", ["mat-/tools/ folder tools/"], "tools/ None"),
     # The only folder of a namespace is shown as the namespace.
     (".. mat:folder:: /+geom", ["mat-/+geom/ namespace geom"], "+geom/ None"),
     (".. mat:folder:: geom\n   :no-index:", ["- namespace geom"], "+geom/ None"),
-    (".. mat:namespace:: geom", ["mat-+geom namespace geom"], "None geom"),
+    (".. mat:namespace:: geom", ["mat-/+geom namespace geom"], "None geom"),
     # CHF-36: several folders describe nothing and change nothing.
     (".. mat:folder:: multi", ["- multi"], "None geom"),
     (".. mat:folder:: @Box", ["- @Box"], "None geom"),
@@ -758,16 +758,20 @@ FOLDERS = [
     (".. mat:currentfolder:: None", [], "None None"),
     (
         ".. mat:namespace:: multi\n   :synopsis: Two.",
-        ["mat-+multi namespace multi"],
+        ["mat-/+multi namespace multi"],
         "None multi",
     ),
     ('.. mat:currentfolder:: "bad', [], "None multi"),
     (".. mat:currentfolder:: ./", [], "./ None"),
-    (".. mat:folder:: /a/./b", ["- a/./b"], "./ None"),
+    (".. mat:folder:: /a/./b", ["- /a/./b"], "./ None"),
     # A text that names an object of another kind and no folder is no folder.
-    (".. mat:folder:: /tools/scale.m", ["- tools/scale.m"], "./ None"),
+    (".. mat:folder:: /tools/scale.m", ["- /tools/scale.m"], "./ None"),
     (".. mat:currentfolder:: scale", [], "./ None"),
-    (".. mat:folder:: /x/+multi", ["mat-/x/+multi/ folder x/+multi/"], "x/+multi/ None"),
+    (
+        ".. mat:folder:: /x/+multi",
+        ["mat-/x/+multi/ folder x/+multi/"],
+        "x/+multi/ None",
+    ),
 ]
 
 
@@ -1021,16 +1025,16 @@ def described(text: str, name: str | None, object_type: str = "function") -> Des
 def test_name_objects_gives_the_names_of_chooser_pages():
     records = PageRecords()
     for description in [
-        described("beta/f.m", "f"),
-        described("alpha/f.m", "f"),
+        described("/beta/f.m", "f"),
+        described("/alpha/f.m", "f"),
         described("c/private/g.m", "g"),
-        described("c/g.m", "g"),
-        described("x/+multi/", "multi", FOLDER.name),
-        described("y/+multi/", "multi", FOLDER.name),
+        described("/c/g.m", "g"),
+        described("/x/+multi/", "multi", FOLDER.name),
+        described("/y/+multi/", "multi", FOLDER.name),
         described("x/+two/", "two", FOLDER.name),
         described("y/+two/", "two", FOLDER.name),
         Described(
-            PathReference(("+two",), namespace=True),
+            PathReference(("/+two",), namespace=True),
             "two",
             NAMESPACE.name,
             "index",
@@ -1045,10 +1049,10 @@ def test_name_objects_gives_the_names_of_chooser_pages():
         for name, objects in domain.name_objects(records).items()
     }
     assert found == {
-        "f": ["alpha/f.m", "beta/f.m"],
-        "g": ["c/g.m"],
-        "multi": ["x/+multi/", "y/+multi/"],
-        "two": ["+two"],
+        "f": ["/alpha/f.m", "/beta/f.m"],
+        "g": ["/c/g.m"],
+        "multi": ["/x/+multi/", "/y/+multi/"],
+        "two": ["/+two"],
     }
 
 
@@ -1163,8 +1167,8 @@ def test_the_sidecar_role_links_the_described_sidecar_doc(make_app, tmp_path):
         "Intro -> #section-intro-md | ",
         "Read -> #section-intro-md | ",
         "Intro -> #section-intro-md | ",
-        "docs/nothing.md -> -",
-        "docs/intro.md -> -",
+        "/docs/nothing.md -> -",
+        "/docs/intro.md -> -",
         "Ma\u00f1ana -> #section-ma\u00f1ana-md | ",
     ]
     assert items(app, "other") == ["Intro -> index.html | "]
@@ -1202,7 +1206,7 @@ def test_the_folder_index_and_the_inventory(make_app, tmp_path):
     mat = app.env.domains["mat"]
     assert list(mat.get_objects()) == [
         ("+geom/", "geom", "folder", "index", "mat-/+geom/", 0),
-        ("+multi", "multi", "namespace", "index", "mat-+multi", 0),
+        ("/+multi", "multi", "namespace", "index", "mat-/+multi", 0),
         ("Tools2/", "Tools2/", "folder", "index", "mat-/Tools2/", 0),
         ("alpha/", "alpha/", "folder", "other", "mat-/alpha/", 0),
         ("tools/", "tools/", "folder", "index", "mat-/tools/", 0),
@@ -1311,7 +1315,7 @@ def test_the_index_is_kept_and_a_build_that_writes_nothing_saves_nothing(
     CountingToy.classified.clear()
     first = build(make_app, source, page, conf)
     first.cleanup()
-    assert sorted(CountingToy.classified) == ["gizmo.toy", "thing.toy"]
+    assert sorted(CountingToy.classified) == ["/gizmo.toy", "/thing.toy"]
     pickle = source / "_build" / "doctrees" / "environment.pickle"
     saved = pickle.stat().st_mtime_ns
     # A file that no page renders changes: classified again, no page read or
@@ -1325,13 +1329,13 @@ def test_the_index_is_kept_and_a_build_that_writes_nothing_saves_nothing(
     second.build()
     second.cleanup()
     pages = [name for name in written if name in second.env.found_docs]
-    assert (CountingToy.classified, read, pages) == (["thing.toy"], [], [])
+    assert (CountingToy.classified, read, pages) == (["/thing.toy"], [], [])
     assert pickle.stat().st_mtime_ns == saved
     # The next build compares with the index of the first: classified again.
     CountingToy.classified.clear()
     third = make_app("html", srcdir=source)
     third.build()
-    assert CountingToy.classified == ["thing.toy"]
+    assert CountingToy.classified == ["/thing.toy"]
     clean = build(make_app, tmp_path / "clean", page, conf)
     assert signatures(third) == signatures(clean)
     assert items(third) == items(clean)

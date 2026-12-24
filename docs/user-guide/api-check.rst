@@ -136,8 +136,8 @@ Checking some files
 
 To check only some files, such as those a change touched, list them in
 ``conf.py`` or in a file, as paths or glob patterns below
-:confval:`matlab_src_code_project_root`. A folder ends with ``/`` and takes
-every file below it:
+:confval:`matlab_src_code_project_root`, with or without a leading ``/``. A
+folder ends with ``/`` and takes every file below it:
 
 .. code-block:: python
 
@@ -172,30 +172,14 @@ On the command line
 ~~~~~~~~~~~~~~~~~~~
 
 ``-D matlab_api_check_files=a.m,utils/`` gives the entries separated by
-commas. A name with a comma is written in double quotes, and those quotes must
-reach Sphinx: ``matlab_api_check_files="x,y.m",utils/``. Each shell needs its
-own form for that. In a POSIX shell, and in PowerShell 7.3 or later (unless
-``$PSNativeCommandArgumentPassing`` is ``Legacy``):
+commas. In a name with a comma, write ``?`` for it, which stands for any one
+character. In double quotes the option reaches Sphinx as it is written in every
+shell: a POSIX shell, PowerShell and ``cmd.exe``.
 
 .. code-block:: console
-   :caption: POSIX shell, PowerShell 7.3 or later
+   :caption: Any shell
 
-   $ sphinx-build -M matlab-api-check docs docs/_build -D 'matlab_api_check_files="x,y.m",utils/'
-
-In Windows PowerShell 5.1, PowerShell 7.0 to 7.2, and 7.3 or later in
-``Legacy`` mode:
-
-.. code-block:: ps1con
-   :caption: Windows PowerShell 5.1, PowerShell 7.0 to 7.2, Legacy mode
-
-   PS> sphinx-build -M matlab-api-check docs docs/_build -D 'matlab_api_check_files=\"x,y.m\",utils/'
-
-In ``cmd.exe``:
-
-.. code-block:: doscon
-   :caption: cmd.exe
-
-   > sphinx-build -M matlab-api-check docs docs\_build -D "matlab_api_check_files=\"x,y.m\",utils/"
+   $ sphinx-build -M matlab-api-check docs docs/_build -D "matlab_api_check_files=x?y.m,utils/"
 
 The ``make.bat`` that ``sphinx-quickstart`` writes passes on only its first
 argument and the variables ``SPHINXOPTS`` and ``O``: a ``-D`` after the
@@ -204,7 +188,7 @@ target is lost. Give the option in ``SPHINXOPTS``:
 .. code-block:: doscon
    :caption: make.bat, from cmd.exe
 
-   > set SPHINXOPTS=-D "matlab_api_check_files=\"x,y.m\",utils/"
+   > set SPHINXOPTS=-D "matlab_api_check_files=x?y.m,utils/"
    > .\make.bat matlab-api-check
 
 Another wrapper passes arguments in its own way. A list in ``conf.py``, or the

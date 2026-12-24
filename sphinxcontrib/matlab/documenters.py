@@ -532,8 +532,7 @@ def split_argument(
     -------
     tuple
         The name; the arguments, or `None`; the text after ``->``, or `None`.
-        An argument that does not
-        have that form is all name.
+        An argument that does not have that form is all name.
     """
     return domain.split_signature(argument, syntax) or (argument.strip(), None, None)
 

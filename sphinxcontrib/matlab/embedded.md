@@ -171,7 +171,7 @@ The module raises no exception of its own. An `OSError` or another exception of 
 | ------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `parse_into` is asked for a text that is being rendered | `mat.directive` | `<text> is already being rendered here and cannot be rendered inside itself` | the place docutils has for `state`: the last line of the directive that asked |
 
-`<text>` is `the help text of <reference>`, or for a whole file its path below the **project root** with `/`, or its absolute path with `/` when it is not below the root. It is made with `domain.warning_at` and given to `reporting.warn`. A missing image is Sphinx's `image.not_readable`, a missing download Sphinx's own warning, and a missing link gives none.
+`<text>` is `the help text of <reference>`, or for a whole file its **path reference**, `/tools/part.rst`, or its absolute path with `/` when it is not below the root. It is made with `domain.warning_at` and given to `reporting.warn`. A missing image is Sphinx's `image.not_readable`, a missing download Sphinx's own warning, and a missing link gives none.
 
 ## Scenarios
 

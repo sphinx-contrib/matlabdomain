@@ -23,11 +23,10 @@ from sphinx.addnodes import pending_xref
 from sphinxcontrib.matlab import domain, external
 from sphinxcontrib.matlab.model import FOLDER, NAMESPACE
 from sphinxcontrib.matlab.naming import (
-    ROOT,
     folder_namespace,
+    name_reference,
     parse_reference,
     placement,
-    written_reference,
 )
 from sphinxcontrib.matlab.resolution import (
     Context,
@@ -43,33 +42,33 @@ SITE = "https://lib.example.org/"
 
 #: A 1.0 project: name, type, address, shown name.
 LIB = (
-    ("util/scale.m", "mat:function", "mat/ref/util/scale.m.html", "scale"),
-    ("+geom/Circle.m", "mat:class", "mat/ref/%2Bgeom/Circle.m.html", "geom.Circle"),
+    ("/util/scale.m", "mat:function", "mat/ref/util/scale.m.html", "scale"),
+    ("/+geom/Circle.m", "mat:class", "mat/ref/%2Bgeom/Circle.m.html", "geom.Circle"),
     (
-        "+geom/Circle.m.area",
+        "/+geom/Circle.m.area",
         "mat:method",
         "mat/ref/%2Bgeom/Circle.m.area.html",
         "geom.Circle.area",
     ),
-    ("util/", "mat:folder", "mat/ref/util/index.html", "-"),
+    ("/util/", "mat:folder", "mat/ref/util/index.html", "-"),
     ("+geom", "mat:namespace", "mat/ref/%2Bgeom.html", "geom"),
-    ("toolbox/helper.m", "mat:function", "mat/ref/toolbox/helper.m.html", "helper"),
-    ("examples/helper.m", "mat:function", "mat/ref/examples/helper.m.html", "helper"),
+    ("/toolbox/helper.m", "mat:function", "mat/ref/toolbox/helper.m.html", "helper"),
+    ("/examples/helper.m", "mat:function", "mat/ref/examples/helper.m.html", "helper"),
     ("helper", "mat:function", "mat/name/helper.html", "-"),
-    ("x/+p/", "mat:folder", "mat/ref/x/%2Bp/index.html", "-"),
-    ("y/+p/", "mat:folder", "mat/ref/y/%2Bp/index.html", "-"),
-    ("z/@C/+p/", "mat:folder", "mat/ref/z/%40C/%2Bp/index.html", "-"),
+    ("/x/+p/", "mat:folder", "mat/ref/x/%2Bp/index.html", "-"),
+    ("/y/+p/", "mat:folder", "mat/ref/y/%2Bp/index.html", "-"),
+    ("/z/@C/+p/", "mat:folder", "mat/ref/z/%40C/%2Bp/index.html", "-"),
     # The only folder of a namespace has the namespace's name as its shown name.
-    ("a/+q/", "mat:folder", "mat/ref/a/%2Bq/index.html", "q"),
+    ("/a/+q/", "mat:folder", "mat/ref/a/%2Bq/index.html", "q"),
     # A file of a folder mat/name/ of the project is no chooser item.
-    ("mat/name/f.m", "mat:function", "mat/ref/mat/name/f.m.html", "f"),
+    ("/mat/name/f.m", "mat:function", "mat/ref/mat/name/f.m.html", "f"),
     # Found by its text, were the suffix form looked up.
     (".area", "mat:method", "api.html#.area", "-"),
-    ("private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "secret"),
-    ("app/Viewer.xyz", "mat:widget", "mat/ref/app/Viewer.xyz.html", "Viewer"),
+    ("/private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "secret"),
+    ("/app/Viewer.xyz", "mat:widget", "mat/ref/app/Viewer.xyz.html", "Viewer"),
     ("a//b", "mat:function", "mat/ref/a--b.html", "b"),
-    # A path that only a quoted reference can write.
-    ("two  sp/g2.m", "mat:function", "mat/ref/two~20~20sp/g2.m.html", "g2"),
+    # A path with two spaces in a row.
+    ("/two  sp/g2.m", "mat:function", "mat/ref/two~20~20sp/g2.m.html", "g2"),
     ("scale", "py:function", "py.html#scale", "-"),
 )
 
@@ -339,7 +338,7 @@ def test_a_lookup_gives_what_resolution_gives_on_the_same_rows(built):
     }
     entries, addresses = [], {}
     for name, kind, uri, shown in LIB:
-        reference = parse_reference(name, syntax) or written_reference(name, ROOT)
+        reference = parse_reference(name, syntax) or name_reference(name)
         if not kind.startswith("mat:") or reference is None or "/name/" in uri:
             continue
         if reference.file is None and not reference.namespace:

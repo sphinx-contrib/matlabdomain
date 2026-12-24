@@ -50,10 +50,12 @@ def never(text):
     return False
 
 
-def target(text="f.m", object_type=model.FUNCTION, **kwargs):
+def target(text="/f.m", object_type=model.FUNCTION, **kwargs):
     kwargs.setdefault("matlab_name", Path(text).stem)
     kwargs.setdefault("member_separator", ".")
-    return rules.Target(reference(text), ROOT / text, object_type, **kwargs)
+    return rules.Target(
+        reference(text), ROOT / text.removeprefix("/"), object_type, **kwargs
+    )
 
 
 def function(inputs=(), outputs=(), help_text="Do it.\nExample:", line=1):
@@ -428,7 +430,7 @@ def test_the_members_of_a_class():
             method("C", inputs=("x",), line=9),
             method("s", object_type=model.STATIC_METHOD, inputs=("y",)),
             method("a", (("Abstract", True),)),
-            method("other", file=reference("@C/other.m")),
+            method("other", file=reference("/@C/other.m")),
             EnumerationMember(model.ATTRIBUTE, "Red"),
             member(Event, "e", model.EVENT, line=7),
             member(Property, "skip"),
@@ -482,7 +484,7 @@ def test_a_hidden_class_counts_once():
     ],
 )
 def test_a_method_file(attributes, class_attributes, checked):
-    of = target("@C/m.m", matlab_name="C.m")
+    of = target("/@C/m.m", matlab_name="C")
     owner = klass(
         member(Property, "p"),
         method("m", attributes, file=of.reference, line=2),
@@ -495,13 +497,13 @@ def test_a_method_file(attributes, class_attributes, checked):
     assert outcome.checked == checked
     assert {(str(f.reference), f.matlab_name, f.path, f.line) for f in
             outcome.findings} == (
-        {("@C/m.m", "C.m", ROOT / "@C/m.m", 2)} if checked else set()
+        {("/@C/m.m", "C", ROOT / "@C/m.m", 2)} if checked else set()
     )  # fmt: skip
 
 
 def test_a_method_file_that_no_member_has_is_a_function():
     # ``@Box/open.m`` beside a method ``open`` in ``Box.m``'s own block.
-    of = target("@Box/open.m", matlab_name=None)
+    of = target("/@Box/open.m", matlab_name=None)
     settings = rules.settings(config())
     owner = klass(method("open"))
     outcome = rules.check_file(
@@ -513,7 +515,7 @@ def test_a_method_file_that_no_member_has_is_a_function():
 
 def sidecar(*pages, missing=(), **kwargs):
     return rules.Sidecar(
-        reference("guide.rst"), ROOT / "guide.rst", pages, tuple(missing), **kwargs
+        reference("/guide.rst"), ROOT / "guide.rst", pages, tuple(missing), **kwargs
     )
 
 

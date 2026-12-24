@@ -173,8 +173,8 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
         "R2024b",
         "both",
         "folder",
-        '"x,y"/, build/',
-        '"x,y/", build/',
+        "../x, build/",
+        "/x?y/, build/",
         "maybe",
         "YES",
         "",
@@ -191,7 +191,7 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
         "docs is in use: it has files but no conf.py.",
         "* matlab_version R2000a is older than the oldest supported release R2024a.",
         "* group must be 'namespace' or 'folder', not 'both'.",
-        "* exclude: '\"x,y\"/' must end with its closing double quote.",
+        "* exclude: '../x' leaves ",
         "* Answer y or n.",
         "1 file indexed",
         "Saved the answers: --answers",
@@ -200,7 +200,7 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
     assert "> Markdown notes next to the code as API pages (1 found) [Y/n]: " in asked
     values = conf(root, "doc")
     assert values["project"] == "My toolbox"
-    assert values["matlab_src_exclude_patterns"][-2:] == ['"x,y/"', "build/"]
+    assert values["matlab_src_exclude_patterns"][-2:] == ["x?y/", "build/"]
     assert values["html_theme"] == "alabaster"
     assert not (root / "doc" / "BUILDING_DOCS.md").exists()
     with (root / "scmd-quickstart.toml").open("rb") as stream:
@@ -211,7 +211,7 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
         "matlab_version": "R2024b",
         "group": "folder",
         "theme": "alabaster",
-        "exclude": ['"x,y/"', "build/"],
+        "exclude": ["x?y/", "build/"],
         "markdown": True,
         "sidecars": True,
         "make": "uv",

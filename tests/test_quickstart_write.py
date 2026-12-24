@@ -606,7 +606,7 @@ def test_a_rendered_folder_builds_without_a_warning(tmp_path, context):
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
-def test_make_bat_passes_sphinxopts_with_a_quoted_name(tmp_path):
+def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
     """The ``SPHINXOPTS`` form of the API check guide, through this make.bat."""
     docs = comma_project(tmp_path)
     context = replace(
@@ -628,7 +628,7 @@ def test_make_bat_passes_sphinxopts_with_a_quoted_name(tmp_path):
         check=False,
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
+    assert selection_of(docs)["entries"] == ["x?y.m", "utils/"]
 
 
 # --- write_files -----------------------------------------------------------------

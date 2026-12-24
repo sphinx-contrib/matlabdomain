@@ -163,7 +163,7 @@ def _text_of(root: Path | None, origin: Origin) -> str:
     if origin.help_of is not None:
         return f"the help text of {origin.help_of}"
     if root is not None and origin.path.is_relative_to(root):
-        return origin.path.relative_to(root).as_posix()
+        return f"/{origin.path.relative_to(root).as_posix()}"
     return origin.path.as_posix()
 
 
@@ -201,19 +201,6 @@ def _exists(path: Path) -> bool:
     return path.exists()
 
 
-def _file_of(source: str | None) -> Path | None:
-    """Return the file a docutils source names.
-
-    docutils gives the lines of a file that ``include`` reads its path from
-    the working folder when the two share their first folder, so such a path
-    is made absolute from there.
-    """
-    file = source_file(source)
-    if file is None and source:
-        return Path(os.path.abspath(source))
-    return file
-
-
 def _where(node: Element) -> tuple[Path | None, int | None]:
     """Return the file and line of a node.
 
@@ -228,7 +215,7 @@ def _where(node: Element) -> tuple[Path | None, int | None]:
     if line is not None and holder is not node and node.rawsource:
         found = _place(holder, node)
         line += holder.rawsource.count("\n", 0, max(found, 0))
-    return _file_of(holder.source), line
+    return source_file(holder.source), line
 
 
 def _holder(node: Element) -> Element | None:
@@ -290,7 +277,7 @@ def _relfn2path(env: BuildEnvironment, state: RSTState, run: _Run) -> Iterator[N
     document = state.document
 
     def relfn2path(filename: str | Path, docname: str | None = None) -> tuple[str, str]:
-        current = _file_of(document.current_source)
+        current = source_file(document.current_source)
         name = os.fspath(filename)
         if docname is None and current in run.embedded and not _left_as_written(name):
             target = _joined(current.parent, name)
@@ -511,7 +498,8 @@ def _help_files(lines: StringList) -> Iterator[Path]:
     """Yield the file of each line of help text: its source names an object."""
     for source, _ in lines.items:
         file = source_file(source)
-        if file is not None and Path(source) != file:
+        # The source of a page's own lines, or of a file it includes, is a path.
+        if file is not None and Path(os.path.abspath(source)) != file:
             yield file
 
 

@@ -130,19 +130,19 @@ LONG_KEY = "k" * 2048
 # both with the suffix `.html`.
 LONG = [
     pytest.param(
-        [file_in("a" * 180)], [], {"a" * 180: "mat/ref/" + "a" * 180}, id="180"
+        [file_in("a" * 180)], [], {"/" + "a" * 180: "mat/ref/" + "a" * 180}, id="180"
     ),
     pytest.param(
         [file_in("a" * 181)],
         [],
-        {"a" * 181: "mat/ref/" + shortened("a" * 160, "a" * 181)},
+        {"/" + "a" * 181: "mat/ref/" + shortened("a" * 160, "a" * 181)},
         id="181",
     ),
     pytest.param(
         [file_in("ab" + "\xe9" * 60)],
         [],
         {
-            "ab" + "\xe9" * 60: "mat/ref/"
+            "/" + "ab" + "\xe9" * 60: "mat/ref/"
             + shortened("ab" + "~C3~A9" * 26, "ab" + "~C3~A9" * 60)
         },
         id="cut-at-158",
@@ -150,7 +150,10 @@ LONG = [
     pytest.param(
         [file_in("\xe9" * 60)],
         [],
-        {"\xe9" * 60: "mat/ref/" + shortened("~C3~A9" * 26 + "~C3", "~C3~A9" * 60)},
+        {
+            "/" + "\xe9" * 60: "mat/ref/"
+            + shortened("~C3~A9" * 26 + "~C3", "~C3~A9" * 60)
+        },
         id="cut-at-159",
     ),
     pytest.param(
@@ -169,7 +172,7 @@ LONG = [
         [file_in("Cls.m").with_member(LONG_KEY, ".")],
         [],
         {
-            f"Cls.m.{LONG_KEY}": "mat/ref/"
+            f"/Cls.m.{LONG_KEY}": "mat/ref/"
             + shortened(f"Cls.m.{LONG_KEY}"[:160], f"Cls.m.{LONG_KEY}")
         },
         id="member-key",
@@ -178,7 +181,7 @@ LONG = [
         [ROOT.with_folder(CJK)],
         [],
         {
-            f"{CJK}/": "mat/ref/"
+            f"/{CJK}/": "mat/ref/"
             + shortened("~E6~BC~A2" * 17 + "~E6~BC", "~E6~BC~A2" * 30)
             + "/index"
         },
@@ -215,45 +218,45 @@ def test_a_long_segment_is_shortened(references, names, expected):
     ("texts", "sidecars", "expected"),
     [
         pytest.param(
-            ["a/+p/", "a/+p/Cls.m", "./"],
+            ["/a/+p/", "/a/+p/Cls.m", "/"],
             [],
-            {"a/+p/": "a/+p/index", "a/+p/Cls.m": "a/+p/Cls.m", "./": "root"},
+            {"/a/+p/": "a/+p/index", "/a/+p/Cls.m": "a/+p/Cls.m", "/": "root"},
             id="folder-file-root",
         ),
         pytest.param(
             [],
-            ["a/guide.md", "README.rst", "a.b.txt"],
+            ["/a/guide.md", "/README.rst", "/a.b.txt"],
             {
-                "a/guide.md": "a/guide-md",
-                "README.rst": "README-rst",
-                "a.b.txt": "a.b-txt",
+                "/a/guide.md": "a/guide-md",
+                "/README.rst": "README-rst",
+                "/a.b.txt": "a.b-txt",
             },
             id="sidecar-docs",
         ),
         pytest.param(
-            ["my folder/nm_spaced.m", "données/"],
+            ["/my folder/nm_spaced.m", "/données/"],
             [],
             {
-                "my folder/nm_spaced.m": "my~20folder/nm_spaced.m",
-                "données/": "donn~C3~A9es/index",
+                "/my folder/nm_spaced.m": "my~20folder/nm_spaced.m",
+                "/données/": "donn~C3~A9es/index",
             },
             id="escaped-folders",
         ),
         pytest.param(
-            ["_util/", "_util/a.m", "_x.m", "b/_c/"],
+            ["/_util/", "/_util/a.m", "/_x.m", "/b/_c/"],
             [],
             {
-                "_util/": "~5Futil/index",
-                "_util/a.m": "~5Futil/a.m",
-                "_x.m": "_x.m",
-                "b/_c/": "b/~5Fc/index",
+                "/_util/": "~5Futil/index",
+                "/_util/a.m": "~5Futil/a.m",
+                "/_x.m": "_x.m",
+                "/b/_c/": "b/~5Fc/index",
             },
             id="rule-4-leading-underscore",
         ),
         pytest.param(
-            ["aux/x.m", "Nul.m"],
+            ["/aux/x.m", "/Nul.m"],
             [],
-            {"aux/x.m": "~61ux/x.m", "Nul.m": "~4Eul.m"},
+            {"/aux/x.m": "~61ux/x.m", "/Nul.m": "~4Eul.m"},
             id="device-names",
         ),
     ],
@@ -266,171 +269,175 @@ def test_the_names_of_api_pages(texts, sidecars, expected):
 # that the sibling rules give, and the collisions as (folder, names).
 SIBLINGS = [
     pytest.param(
-        ["guide-md.rst/"],
-        ["guide.md"],
+        ["/guide-md.rst/"],
+        ["/guide.md"],
         {},
-        {"guide-md.rst/": "guide-md~2Erst/index", "guide.md": "guide-md"},
+        {"/guide-md.rst/": "guide-md~2Erst/index", "/guide.md": "guide-md"},
         [("", ("guide-md.rst/", "guide.md"))],
         id="rule-6-folder-named-like-a-page-file",
     ),
     pytest.param(
-        ["Q" * 70 + ".m", "q" * 70 + ".m"],
+        ["/" + "Q" * 70 + ".m", "/" + "q" * 70 + ".m"],
         [],
         {},
         {
-            "Q" * 70 + ".m": shortened(("~51" * 70)[:159], "~51" * 70 + ".m"),
-            "q" * 70 + ".m": "q" * 70 + ".m",
+            "/" + "Q" * 70 + ".m": shortened(("~51" * 70)[:159], "~51" * 70 + ".m"),
+            "/" + "q" * 70 + ".m": "q" * 70 + ".m",
         },
         [("", ("Q" * 70 + ".m", "q" * 70 + ".m"))],
         id="rule-5-lengthens-before-rule-8",
     ),
     pytest.param(
-        ["Utils/", "utils/", "Utils/x.m"],
+        ["/Utils/", "/utils/", "/Utils/x.m"],
         [],
         {},
         {
-            "Utils/": "~55tils/index",
-            "utils/": "utils/index",
-            "Utils/x.m": "~55tils/x.m",
+            "/Utils/": "~55tils/index",
+            "/utils/": "utils/index",
+            "/Utils/x.m": "~55tils/x.m",
         },
         [("", ("Utils/", "utils/"))],
         id="rule-5-folders",
     ),
     pytest.param(
-        ["Cls.m", "cls.m.rst/"],
+        ["/Cls.m", "/cls.m.rst/"],
         [],
         {},
-        {"Cls.m": "~43ls.m", "cls.m.rst/": "cls.m.rst/index"},
+        {"/Cls.m": "~43ls.m", "/cls.m.rst/": "cls.m.rst/index"},
         [("", ("Cls.m", "cls.m.rst/"))],
         id="rule-5-page-and-folder",
     ),
     pytest.param(
-        ["Guide-md.rst/"],
-        ["guide.md"],
+        ["/Guide-md.rst/"],
+        ["/guide.md"],
         {},
-        {"Guide-md.rst/": "~47uide-md.rst/index", "guide.md": "guide-md"},
+        {"/Guide-md.rst/": "~47uide-md.rst/index", "/guide.md": "guide-md"},
         [("", ("Guide-md.rst/", "guide.md"))],
         id="rule-5-not-rule-6",
     ),
     pytest.param(
-        ["Guide-md.rst/"],
-        ["Guide.md"],
+        ["/Guide-md.rst/"],
+        ["/Guide.md"],
         {},
-        {"Guide-md.rst/": "~47uide-md~2Erst/index", "Guide.md": "~47uide-md"},
+        {"/Guide-md.rst/": "~47uide-md~2Erst/index", "/Guide.md": "~47uide-md"},
         [("", ("Guide-md.rst/", "Guide.md"))],
         id="rule-5-before-rule-6",
     ),
     pytest.param(
-        ["my folder/A.m", "my folder/a.m"],
+        ["/my folder/A.m", "/my folder/a.m"],
         [],
         {},
-        {"my folder/A.m": "my~20folder/~41.m", "my folder/a.m": "my~20folder/a.m"},
+        {"/my folder/A.m": "my~20folder/~41.m", "/my folder/a.m": "my~20folder/a.m"},
         [("my~20folder", ("A.m", "a.m"))],
         id="rule-5-in-an-escaped-folder",
     ),
     pytest.param(
-        ["Données/", "données/"],
+        ["/Données/", "/données/"],
         [],
         {},
-        {"Données/": "~44onn~C3~A9es/index", "données/": "donn~C3~A9es/index"},
+        {"/Données/": "~44onn~C3~A9es/index", "/données/": "donn~C3~A9es/index"},
         [("", ("Données/", "données/"))],
         id="rule-5-keeps-the-hex-digits",
     ),
     pytest.param(
-        ["a/index.rst/"],
+        ["/a/index.rst/"],
         [],
         {},
-        {"a/index.rst/": "a/~69ndex.rst/index"},
+        {"/a/index.rst/": "a/~69ndex.rst/index"},
         [("a", ("index.rst/",))],
         id="rule-7-own-page",
     ),
     pytest.param(
-        ["Index.rst/"],
+        ["/Index.rst/"],
         [],
         {},
-        {"Index.rst/": "~49ndex.rst/index"},
+        {"/Index.rst/": "~49ndex.rst/index"},
         [("", ("Index.rst/",))],
         id="rule-5-own-page",
     ),
     pytest.param(
-        ["contents.rst/", "a/contents.rst/"],
+        ["/contents.rst/", "/a/contents.rst/"],
         [],
         {"tocfile": "contents"},
         {
-            "contents.rst/": "~63ontents.rst/index",
-            "a/contents.rst/": "a/contents.rst/index",
+            "/contents.rst/": "~63ontents.rst/index",
+            "/a/contents.rst/": "a/contents.rst/index",
         },
         [("", ("contents.rst/",))],
         id="rule-7-tocfile-at-the-top",
     ),
     pytest.param(
-        ["~x.m", "~7Ex.m"],
+        ["/~x.m", "/~7Ex.m"],
         [],
         {"tocfile": "~7Ex.m"},
-        {"~x.m": "~7E~78.m", "~7Ex.m": "~7E7Ex.m"},
+        {"/~x.m": "~7E~78.m", "/~7Ex.m": "~7E7Ex.m"},
         [("", ("~x.m",))],
         id="rule-7-keeps-the-escapes-at-the-start",
     ),
     pytest.param(
-        ["f" * 181 + ".m"],
+        ["/" + "f" * 181 + ".m"],
         [],
         {"tocfile": shortened("f" * 160, "f" * 181 + ".m")},
-        {"f" * 181 + ".m": shortened("~66" + "f" * 157, "~66" + "f" * 180 + ".m")},
+        {
+            "/" + "f" * 181 + ".m": shortened(
+                "~66" + "f" * 157, "~66" + "f" * 180 + ".m"
+            )
+        },
         [],
         id="rule-7-tests-the-shortened-name",
     ),
     pytest.param(
-        ["./"],
+        ["/"],
         [],
         {"tocfile": "ROOT"},
-        {"./": "~72oot"},
+        {"/": "~72oot"},
         [],
         id="root-beside-a-tocfile-root",
     ),
     pytest.param(
-        ["./"],
+        ["/"],
         [],
         {"tocfile": "root-2"},
-        {"./": "~72oot"},
+        {"/": "~72oot"},
         [],
         id="root-beside-a-split-tocfile-root",
     ),
     pytest.param(
-        ["./"], [], {"tocfile": "api-2"}, {"./": "root"}, [], id="root-beside-api-2"
+        ["/"], [], {"tocfile": "api-2"}, {"/": "root"}, [], id="root-beside-api-2"
     ),
     pytest.param(
-        ["./"], [], {"tocfile": "root-1"}, {"./": "root"}, [], id="root-beside-root-1"
+        ["/"], [], {"tocfile": "root-1"}, {"/": "root"}, [], id="root-beside-root-1"
     ),
     pytest.param(
-        ["./"], [], {"tocfile": "root-02"}, {"./": "root"}, [], id="root-beside-root-02"
+        ["/"], [], {"tocfile": "root-02"}, {"/": "root"}, [], id="root-beside-root-02"
     ),
     pytest.param(
         [
-            "index-2.rst/",
-            "a/index-12.rst/",
-            "a/index-x.rst/",
-            "index-.rst/",
-            "index-1.rst/",
-            "index-01.rst/",
+            "/index-2.rst/",
+            "/a/index-12.rst/",
+            "/a/index-x.rst/",
+            "/index-.rst/",
+            "/index-1.rst/",
+            "/index-01.rst/",
         ],
         [],
         {},
         {
-            "index-1.rst/": "index-1.rst/index",
-            "index-01.rst/": "index-01.rst/index",
-            "index-2.rst/": "~69ndex-2.rst/index",
-            "a/index-12.rst/": "a/~69ndex-12.rst/index",
-            "a/index-x.rst/": "a/index-x.rst/index",
-            "index-.rst/": "index-.rst/index",
+            "/index-1.rst/": "index-1.rst/index",
+            "/index-01.rst/": "index-01.rst/index",
+            "/index-2.rst/": "~69ndex-2.rst/index",
+            "/a/index-12.rst/": "a/~69ndex-12.rst/index",
+            "/a/index-x.rst/": "a/index-x.rst/index",
+            "/index-.rst/": "index-.rst/index",
         },
         [],
         id="rule-7-split-own-page",
     ),
     pytest.param(
-        ["./", "a/", "b/x.m"],
+        ["/", "/a/", "/b/x.m"],
         [],
         {"tocfile": "contents"},
-        {"./": "root", "a/": "a/index", "b/x.m": "b/x.m"},
+        {"/": "root", "/a/": "a/index", "/b/x.m": "b/x.m"},
         [],
         id="no-collision",
     ),
@@ -451,14 +458,14 @@ def test_the_sibling_rules_of_api_pages(texts, sidecars, options, names, collisi
 def test_files_with_extensions_never_take_the_name_of_the_root_or_a_sidecar_doc():
     # The invariant holds for API pages when every file has the extension of
     # a file type and every sidecar doc a suffix.
-    references = [ROOT, file_in("root.m"), file_in("a/guide-md.m"), ref("a/")]
+    references = [ROOT, file_in("root.m"), file_in("a/guide-md.m"), ref("/a/")]
     sidecars = [file_in("a/guide.md"), file_in("root.md")]
     names = api_page_names(references, sidecars).names
     assert names == {
         ROOT: "root",
         file_in("root.m"): "root.m",
         file_in("a/guide-md.m"): "a/guide-md.m",
-        ref("a/"): "a/index",
+        ref("/a/"): "a/index",
         file_in("a/guide.md"): "a/guide-md",
         file_in("root.md"): "root-md",
     }
@@ -466,7 +473,10 @@ def test_files_with_extensions_never_take_the_name_of_the_root_or_a_sidecar_doc(
 
 def test_the_collisions_are_sorted_and_name_the_output_folder():
     result = api_page_names(
-        [ref(text) for text in ["z/B.m", "z/b.m", "x y/C.m", "x y/c.m", "A/", "a/"]]
+        [
+            ref(text)
+            for text in ["/z/B.m", "/z/b.m", "/x y/C.m", "/x y/c.m", "/A/", "/a/"]
+        ]
     )
     assert result.collisions == (
         Collision("", ("A/", "a/")),
@@ -476,11 +486,11 @@ def test_the_collisions_are_sorted_and_name_the_output_folder():
 
 
 def test_a_name_changes_only_when_it_or_a_folder_of_it_collides():
-    alone = pages(["a/x.m", "b/y.m"])
-    assert pages(["a/x.m", "b/y.m", "c/", "a/z.m"])["a/x.m"] == alone["a/x.m"]
-    assert pages(["a/x.m", "b/y.m", "A/"])["a/x.m"] == alone["a/x.m"]
-    assert pages(["a/x.m", "b/y.m", "B/"])["b/y.m"] == "b/y.m"
-    assert pages(["a/x.m", "A/x.m"]) == {"a/x.m": "a/x.m", "A/x.m": "~41/x.m"}
+    alone = pages(["/a/x.m", "/b/y.m"])
+    assert pages(["/a/x.m", "/b/y.m", "/c/", "/a/z.m"])["/a/x.m"] == alone["/a/x.m"]
+    assert pages(["/a/x.m", "/b/y.m", "/A/"])["/a/x.m"] == alone["/a/x.m"]
+    assert pages(["/a/x.m", "/b/y.m", "/B/"])["/b/y.m"] == "b/y.m"
+    assert pages(["/a/x.m", "/A/x.m"]) == {"/a/x.m": "a/x.m", "/A/x.m": "~41/x.m"}
 
 
 @pytest.mark.parametrize(
@@ -608,21 +618,20 @@ def test_a_ranged_page_name(name, number, expected):
 # --- Stable addresses -------------------------------------------------------
 
 ADDRESSES = [
-    (ref("tools/"), "mat/ref/tools/index"),
-    (ref("+shapes"), "mat/ref/+shapes"),
-    (ref("+shapes/"), "mat/ref/+shapes/index"),
-    (ref("+shapes/Circle.m"), "mat/ref/+shapes/Circle.m"),
-    (ref("+shapes/Circle.m.area"), "mat/ref/+shapes/Circle.m.area"),
-    (ref("+a/+b"), "mat/ref/+a/+b"),
-    (ref("my folder/spaced.m"), "mat/ref/my~20folder/spaced.m"),
-    (ref("données/"), "mat/ref/donn~C3~A9es/index"),
+    (ref("/tools/"), "mat/ref/tools/index"),
+    (ref("/+shapes/"), "mat/ref/+shapes/index"),
+    (ref("/+shapes/Circle.m"), "mat/ref/+shapes/Circle.m"),
+    (ref("/+shapes/Circle.m.area"), "mat/ref/+shapes/Circle.m.area"),
+    (namespace_reference("a.b"), "mat/ref/+a/+b"),
+    (ref("/my folder/spaced.m"), "mat/ref/my~20folder/spaced.m"),
+    (ref("/données/"), "mat/ref/donn~C3~A9es/index"),
     (file_in("café.m"), "mat/ref/caf~C3~A9.m"),
     (file_in("Manual"), "mat/ref/Manual"),
     (file_in("manual"), "mat/ref/manual"),
-    (ref("lib.slx/Group/Gain"), "mat/ref/lib.slx~2FGroup~2FGain"),
+    (ref("/lib.slx/Group/Gain"), "mat/ref/lib.slx~2FGroup~2FGain"),
     (ROOT, "mat/ref/index"),
     (file_in("index"), "mat/ref/~69ndex"),
-    (ref("_util/x.m"), "mat/ref/~5Futil/x.m"),
+    (ref("/_util/x.m"), "mat/ref/~5Futil/x.m"),
 ]
 
 
@@ -643,7 +652,7 @@ def test_a_method_and_a_file_with_one_text_get_one_address():
 
 
 # One set of references with each suffix: the sibling rules compare files.
-SUFFIX_SET = ["x", "x.htm/", "x.html/", "+shapes", "+shapes/Circle.m"]
+SUFFIX_SET = ["x", "/x.htm/", "/x.html/", "/+shapes", "/+shapes/Circle.m"]
 
 
 @pytest.mark.parametrize(
@@ -702,31 +711,31 @@ def test_the_suffix_takes_part_in_the_sibling_rules(suffix, expected):
     [
         pytest.param(
             ["+geom"],
-            ["+geom/"],
+            ["/+geom/"],
             ["mat/ref/+geom", "mat/ref/~2Bgeom/index"],
             id="+geom",
         ),
         pytest.param(
             ["nul"],
-            ["nul/", "~6Eul/"],
+            ["/nul/", "/~6Eul/"],
             ["mat/ref/~6Eul", "mat/ref/~6E~75l/index", "mat/ref/~7E6Eul/index"],
             id="escapes-at-the-start-stay",
         ),
         pytest.param(
             ["Ab"],
-            ["Ab/", "aB/"],
+            ["/Ab/", "/aB/"],
             ["mat/ref/Ab", "mat/ref/~41b/index", "mat/ref/~61B/index"],
             id="in-lower-case",
         ),
         pytest.param(
             ["A"],
-            ["A/", "~41/"],
+            ["/A/", "/~41/"],
             ["mat/ref/A", "mat/ref/~41/index", "mat/ref/~7E41/index"],
             id="a-capital-beside-its-escape",
         ),
         pytest.param(
             [" "],
-            [" /", "~20/"],
+            ["/ /", "/~20/"],
             ["mat/ref/~20", "mat/ref/~7E20/index", "mat/ref/~7E20/index"],
             id="only-escapes",
         ),
@@ -763,26 +772,26 @@ def test_the_addresses_of_names(names, expected):
 # whose file system takes twins as one, and the addresses with `.html`.
 TWINS = [
     pytest.param(
-        ["geom/Circle.m.area", "geom/Circle.m.Area", "geom/Circle.m"],
+        ["/geom/Circle.m.area", "/geom/Circle.m.Area", "/geom/Circle.m"],
         ["CaseDemo", "casedemo"],
         set(),
         {
-            "geom/Circle.m.area": "mat/ref/geom/Circle.m.area",
-            "geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
-            "geom/Circle.m": "mat/ref/geom/Circle.m",
+            "/geom/Circle.m.area": "mat/ref/geom/Circle.m.area",
+            "/geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
+            "/geom/Circle.m": "mat/ref/geom/Circle.m",
             "CaseDemo": "mat/name/CaseDemo",
             "casedemo": "mat/name/casedemo",
         },
         id="exact-names",
     ),
     pytest.param(
-        ["geom/Circle.m.area", "geom/Circle.m.Area", "geom/Circle.m"],
+        ["/geom/Circle.m.area", "/geom/Circle.m.Area", "/geom/Circle.m"],
         ["CaseDemo", "casedemo", "helper"],
         {"mat/ref/geom", "mat/name"},
         {
-            "geom/Circle.m.area": "mat/ref/geom/Circle.m.Area",
-            "geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
-            "geom/Circle.m": "mat/ref/geom/Circle.m",
+            "/geom/Circle.m.area": "mat/ref/geom/Circle.m.Area",
+            "/geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
+            "/geom/Circle.m": "mat/ref/geom/Circle.m",
             "CaseDemo": "mat/name/CaseDemo",
             "casedemo": "mat/name/CaseDemo",
             "helper": "mat/name/helper",
@@ -790,49 +799,49 @@ TWINS = [
         id="one-file-for-twins",
     ),
     pytest.param(
-        ["geom/Circle.m.area", "geom/Circle.m.Area", "Geom/x.m"],
+        ["/geom/Circle.m.area", "/geom/Circle.m.Area", "/Geom/x.m"],
         [],
         {"mat/name"},
         {
-            "geom/Circle.m.area": "mat/ref/geom/Circle.m.area",
-            "geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
-            "Geom/x.m": "mat/ref/Geom/x.m",
+            "/geom/Circle.m.area": "mat/ref/geom/Circle.m.area",
+            "/geom/Circle.m.Area": "mat/ref/geom/Circle.m.Area",
+            "/Geom/x.m": "mat/ref/Geom/x.m",
         },
         id="only-where-the-folder-folds",
     ),
     # Twin folders are one folder: their files are compared in it.
     pytest.param(
-        ["utils/a.m", "Utils/b.m", "utils/A.m", "Utils/", "utils/"],
+        ["/utils/a.m", "/Utils/b.m", "/utils/A.m", "/Utils/", "/utils/"],
         [],
         {"mat/ref"},
         {
-            "utils/a.m": "mat/ref/Utils/a.m",
-            "Utils/b.m": "mat/ref/Utils/b.m",
-            "utils/A.m": "mat/ref/Utils/A.m",
-            "Utils/": "mat/ref/Utils/index",
-            "utils/": "mat/ref/Utils/index",
+            "/utils/a.m": "mat/ref/Utils/a.m",
+            "/Utils/b.m": "mat/ref/Utils/b.m",
+            "/utils/A.m": "mat/ref/Utils/A.m",
+            "/Utils/": "mat/ref/Utils/index",
+            "/utils/": "mat/ref/Utils/index",
         },
         id="twin-folders",
     ),
     pytest.param(
-        ["utils/a.m", "Utils/b.m", "utils/A.m"],
+        ["/utils/a.m", "/Utils/b.m", "/utils/A.m"],
         [],
         {"mat/ref", "mat/ref/Utils"},
         {
-            "utils/a.m": "mat/ref/Utils/A.m",
-            "Utils/b.m": "mat/ref/Utils/b.m",
-            "utils/A.m": "mat/ref/Utils/A.m",
+            "/utils/a.m": "mat/ref/Utils/A.m",
+            "/Utils/b.m": "mat/ref/Utils/b.m",
+            "/utils/A.m": "mat/ref/Utils/A.m",
         },
         id="twin-folders-then-their-files",
     ),
     # Rules 7 and 8 keep apart what they change: no twins are left.
     pytest.param(
-        ["x/Index.m", "x/index.m"],
+        ["/x/Index.m", "/x/index.m"],
         ["index", "Index", "a" * 181, "A" * 181],
         {"mat/name", "mat/ref/x"},
         {
-            "x/Index.m": "mat/ref/x/Index.m",
-            "x/index.m": "mat/ref/x/Index.m",
+            "/x/Index.m": "mat/ref/x/Index.m",
+            "/x/index.m": "mat/ref/x/Index.m",
             "index": "mat/name/~69ndex",
             "Index": "mat/name/~49ndex",
             "a" * 181: "mat/name/" + shortened("a" * 160, "a" * 181),

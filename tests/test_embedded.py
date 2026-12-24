@@ -182,7 +182,7 @@ def test_a_warning_names_the_file_and_line_it_is_about(make_app, tmp_path):
     ] == [
         "code/tools/parts/part.txt:11: ERROR: Unknown directive type "
         '"unknown-in-part".',
-        "SRC/code/tools/f.m:docstring of tools/f.m:20: ERROR: Unknown directive "
+        "SRC/code/tools/f.m:docstring of /tools/f.m:20: ERROR: Unknown directive "
         'type "unknown-after".',
         "SRC/code/tools/parts/part.txt:9: WARNING: image file not readable: "
         "code/tools/parts/img/none.png [image.not_readable]",
@@ -194,7 +194,7 @@ def test_a_warning_names_the_file_and_line_it_is_about(make_app, tmp_path):
     [
         pytest.param(
             ".. probe-file:: self.rst\n",
-            "SRC/code/self.rst:3: WARNING: [sphinxcontrib-matlabdomain] self.rst is "
+            "SRC/code/self.rst:3: WARNING: [sphinxcontrib-matlabdomain] /self.rst is "
             "already being rendered here and cannot be rendered inside itself "
             "[mat.directive]",
             id="sidecar",
@@ -204,7 +204,7 @@ def test_a_warning_names_the_file_and_line_it_is_about(make_app, tmp_path):
             "   .. probe-help:: tools/g.m\n\n      G.\n\n"
             "      .. probe-help:: tools/f.m\n\n         F again.\n",
             "SRC/code/tools/g.m:5: WARNING: [sphinxcontrib-matlabdomain] the help "
-            "text of tools/f.m is already being rendered here and cannot be rendered "
+            "text of /tools/f.m is already being rendered here and cannot be rendered "
             "inside itself [mat.directive]",
             id="help-text",
         ),
@@ -408,10 +408,10 @@ def test_links_of_a_caller_s_parse(make_app, tmp_path):
     page = ".. probe-file:: tools/links.txt\n   :parse: links\n"
     app = build(make_app, tmp_path, page)
     assert _references(app) == [
-        "sidecar tools/guide.md implicit ''",
-        "sidecar tools/guide.md explicit 'Read the guide' part",
-        "obj tools/f.m implicit 'f'",
-        "obj tools/f.m explicit 'The f'",
+        "sidecar /tools/guide.md implicit ''",
+        "sidecar /tools/guide.md explicit 'Read the guide' part",
+        "obj /tools/f.m implicit 'f'",
+        "obj /tools/f.m explicit 'The f'",
         "download /code/tools/data.csv explicit 'data.csv'",
         "download /code/tools/data.csv explicit 'The data'",
     ]
@@ -431,11 +431,11 @@ def test_rest_hyperlinks_in_a_sidecar_doc(make_app, tmp_path):
     page = ".. probe-file:: tools/links.rst\n"
     app = build(make_app, tmp_path, page)
     assert _references(app) == [
-        "sidecar tools/guide.md explicit 'The guide'",
-        "obj tools/f.m implicit 'f'",
+        "sidecar /tools/guide.md explicit 'The guide'",
+        "obj /tools/f.m implicit 'f'",
         "download /code/tools/data.csv explicit 'data'",
-        "sidecar tools/guide.md explicit 'guide'",
-        "obj tools/f.m explicit 'the f'",
+        "sidecar /tools/guide.md explicit 'guide'",
+        "obj /tools/f.m explicit 'the f'",
         "download /code/tools/data.csv explicit 'data'",
     ]
     assert 'href="gone.txt"' in html(app)
@@ -464,7 +464,9 @@ def test_what_is_changed_is_put_back_when_the_parse_raises(make_app, tmp_path):
 def test_an_origin_gives_the_source_and_the_line_of_each_line(tmp_path):
     reference = ROOT.with_folder("tools").with_file("f.m")
     help_text = embedded.Origin(tmp_path / "f.m", [4, None], reference)
-    assert help_text.source == f"{(tmp_path / 'f.m').as_posix()}:docstring of tools/f.m"
+    assert (
+        help_text.source == f"{(tmp_path / 'f.m').as_posix()}:docstring of /tools/f.m"
+    )
     assert [help_text.line(i) for i in range(3)] == [4, 2, 3]
     whole = embedded.Origin(tmp_path / "a.md")
     assert whole.source == (tmp_path / "a.md").as_posix()

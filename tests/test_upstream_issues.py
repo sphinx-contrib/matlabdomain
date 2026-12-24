@@ -218,7 +218,7 @@ def test_issue_149_apidoc_documents_a_folder_recursively(
         "sub/d.m",
         "sub/deeper/f.m",
     ):
-        assert f'id="mat-{reference}"' in built
+        assert f'id="mat-/{reference}"' in built
 
 
 def test_issue_180_and_pr_346_inherited_members(make_app, tmp_path):
@@ -309,7 +309,7 @@ def test_issue_247_class_folder_below_the_current_folder(make_app, tmp_path):
         "target/@ClassFolder/m1.m": "function m1(obj)\n% M1 help\nend\n",
     }
     rst = (
-        ".. mat:currentfolder:: target\n\n"
+        ".. mat:currentfolder:: /target/\n\n"
         ".. mat:autoclass:: ClassFolder\n   :members:\n"
     )
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
@@ -350,7 +350,7 @@ def test_issue_271_excluded_files_are_left_out(make_app, tmp_path):
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst, conf)
     assert "A help" in text
     assert "T help" not in text
-    assert "don't know which object to document for 'tests/t.m'" in warnings
+    assert "don't know which object to document for '/tests/t.m'" in warnings
     assert warnings.count("WARNING") == 1
 
 
@@ -363,7 +363,7 @@ def test_issue_272_missing_folder_is_a_warning(make_app, tmp_path):
     )
     warnings, _, _ = build(make_app, tmp_path, files, rst)
     assert warnings.count("[mat.not_found]") == 2
-    assert "don't know which object to document for 'mech/nothere/'" in warnings
+    assert "don't know which object to document for '/mech/nothere/'" in warnings
 
 
 def test_issue_273_all_help_lines_are_rendered(make_app, tmp_path):

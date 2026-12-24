@@ -49,7 +49,7 @@ LATER = Stamp(2, 10)
 
 def ref(text: str) -> PathReference:
     """Return a reference to a file, ``a/b/f.m``, or a member, ``f.m.run``."""
-    *folders, file = text.split("/")
+    *folders, file = text.removeprefix("/").split("/")
     if file.count(".") > 1:
         name, _, key = file.rpartition(".")
         return folder("/".join(folders)).with_file(name).with_member(key, ".")
@@ -122,7 +122,7 @@ def messages(warnings: list[ProjectWarning]) -> list[str]:
 @pytest.mark.parametrize(
     "value",
     [
-        pytest.param(described("f.m", "index"), id="Described"),
+        pytest.param(described("/f.m", "index"), id="Described"),
         pytest.param(RenderedFile(STAMP), id="RenderedFile"),
         pytest.param(HTML, id="Output"),
         pytest.param(missing("guide.md", "nowhere"), id="MissingTarget"),
@@ -160,12 +160,12 @@ def test_the_defaults_of_the_stored_values():
 def full() -> PageRecords:
     """Return records with something in every part, and two pages."""
     records = noted(
-        described("f.m", "index"),
-        described("g.m", "other"),
-        described("tools/", "other", object_type=FOLDER.name),
+        described("/f.m", "index"),
+        described("/g.m", "other"),
+        described("/tools/", "other", object_type=FOLDER.name),
     )
-    records.note_rendered("index", ref("f.m"), STAMP, [warning("bad")])
-    records.note_rendered("other", ref("g.m"), STAMP)
+    records.note_rendered("index", ref("/f.m"), STAMP, [warning("bad")])
+    records.note_rendered("other", ref("/g.m"), STAMP)
     records.note_lookup("index")
     records.note_link("other")
     records.note_missing("other", missing("guide.md", "nowhere"))
@@ -223,17 +223,17 @@ def test_the_records_hold_no_object_type_and_no_callable():
 
 def test_note_described_is_true_once_for_one_object_on_one_page():
     records = PageRecords()
-    assert records.note_described(described("f.m", "index", 3)) is True
-    assert records.note_described(described("g.m", "index", 5)) is True
-    assert records.note_described(described("f.m", "index", 9)) is False
-    assert records.note_described(described("f.m", "other", 2)) is True
+    assert records.note_described(described("/f.m", "index", 3)) is True
+    assert records.note_described(described("/g.m", "index", 5)) is True
+    assert records.note_described(described("/f.m", "index", 9)) is False
+    assert records.note_described(described("/f.m", "other", 2)) is True
     assert [d.line for d in records.described["index"]] == [3, 5, 9]
     assert [d.line for d in records.described["other"]] == [2]
 
 
 def test_two_references_with_one_text_are_one_object():
     """CHF-19: a method ``f.m.run`` and a file ``f.m.run`` share a reference text."""
-    method = described("f.m.run", "index", 3, METHOD.name)
+    method = described("/f.m.run", "index", 3, METHOD.name)
     file = replace(method, reference=ROOT.with_file("f.m.run"), line=7)
     assert method.reference != file.reference
     assert str(method.reference) == str(file.reference)
@@ -241,7 +241,7 @@ def test_two_references_with_one_text_are_one_object():
     assert records.note_described(method) is True
     assert records.note_described(file) is False
     assert messages(records.reconcile()) == [
-        "index.rst:7: duplicate object description of f.m.run, other instance "
+        "index.rst:7: duplicate object description of /f.m.run, other instance "
         f"in {(SRC / 'index.rst').as_posix()}:3, use :no-index: for one of them"
     ]
 
@@ -249,13 +249,13 @@ def test_two_references_with_one_text_are_one_object():
 def test_note_rendered_replaces_the_stamp_and_adds_the_new_warnings():
     records = PageRecords()
     first, second, third = warning("one"), warning("two"), warning("three")
-    records.note_rendered("index", ref("f.m"), STAMP, [first, second])
-    records.note_rendered("index", ref("f.m"), LATER, [second, third, third])
-    records.note_rendered("index", ref("g.m"), STAMP)
+    records.note_rendered("index", ref("/f.m"), STAMP, [first, second])
+    records.note_rendered("index", ref("/f.m"), LATER, [second, third, third])
+    records.note_rendered("index", ref("/g.m"), STAMP)
     assert records.rendered == {
         "index": {
-            ref("f.m"): RenderedFile(LATER, (first, second, third)),
-            ref("g.m"): RenderedFile(STAMP),
+            ref("/f.m"): RenderedFile(LATER, (first, second, third)),
+            ref("/g.m"): RenderedFile(STAMP),
         }
     }
 
@@ -287,12 +287,12 @@ def test_missing_targets_are_sorted_and_each_once():
         (str(m.sidecar), m.path.name, m.line, m.target)
         for m in records.missing_targets()
     ] == [
-        ("a.md", "a.md", 8, "x"),
-        ("b.md", "a-part.md", 1, "w"),
-        ("b.md", "b.md", None, "y"),
-        ("b.md", "b.md", 2, "pic.png"),
-        ("b.md", "b.md", 2, "z"),
-        ("b.md", "b.md", 2, "z"),
+        ("/a.md", "a.md", 8, "x"),
+        ("/b.md", "a-part.md", 1, "w"),
+        ("/b.md", "b.md", None, "y"),
+        ("/b.md", "b.md", 2, "pic.png"),
+        ("/b.md", "b.md", 2, "z"),
+        ("/b.md", "b.md", 2, "z"),
     ]
     assert [m.image for m in records.missing_targets()][-2:] == [False, True]
     assert image in records.missing_targets()
@@ -323,16 +323,16 @@ def test_purge_of_a_page_without_records_changes_nothing():
 def test_merge_replaces_each_page_with_what_the_other_holds():
     records = full()
     worker = PageRecords()
-    worker.note_described(described("h.m", "index"))
-    worker.note_rendered("index", ref("h.m"), LATER)
+    worker.note_described(described("/h.m", "index"))
+    worker.note_rendered("index", ref("/h.m"), LATER)
     worker.note_link("index")
     worker.note_missing("index", missing("guide.md", "gone"))
     worker.note_lookup("new")
     worker.pages_to_write(TEXT, ["index"], (), changed=True)
     worker.replace_output_pages(TEXT, ["api/h"])
     records.merge(["index", "other", "new"], worker)
-    assert records.described == {"index": (described("h.m", "index"),)}
-    assert records.rendered == {"index": {ref("h.m"): RenderedFile(LATER)}}
+    assert records.described == {"index": (described("/h.m", "index"),)}
+    assert records.rendered == {"index": {ref("/h.m"): RenderedFile(LATER)}}
     assert records.lookups == {"new"}
     assert records.linking == {"index"}
     assert records.missing == {"index": (missing("guide.md", "gone"),)}
@@ -351,10 +351,10 @@ def test_merge_keeps_the_pages_it_is_not_given():
 def test_merged_records_do_not_share_the_files_of_a_page():
     records = PageRecords()
     worker = PageRecords()
-    worker.note_rendered("index", ref("f.m"), STAMP)
+    worker.note_rendered("index", ref("/f.m"), STAMP)
     records.merge(["index"], worker)
-    records.note_rendered("index", ref("g.m"), STAMP)
-    assert list(worker.rendered["index"]) == [ref("f.m")]
+    records.note_rendered("index", ref("/g.m"), STAMP)
+    assert list(worker.rendered["index"]) == [ref("/f.m")]
 
 
 def by_page(*descriptions: Described) -> list[PageRecords]:
@@ -370,10 +370,10 @@ def by_page(*descriptions: Described) -> list[PageRecords]:
 
 def test_a_parallel_build_ends_with_the_records_of_a_serial_build():
     descriptions = [
-        described("f.m", "b", 4),
-        described("f.m", "a", 2),
-        described("f.m", "a", 6),
-        described("g.m", "c", 1),
+        described("/f.m", "b", 4),
+        described("/f.m", "a", 2),
+        described("/f.m", "a", 6),
+        described("/g.m", "c", 1),
     ]
     serial = PageRecords()
     for worker in by_page(*descriptions):
@@ -393,56 +393,49 @@ def test_a_parallel_build_ends_with_the_records_of_a_serial_build():
 
 def test_the_chosen_description_is_the_first_on_the_last_page():
     records = noted(
-        described("f.m", "b", 4),
-        described("f.m", "c", 8),
-        described("f.m", "c", 9),
-        described("f.m", "a", 2),
-        described("e.m", "a", 1),
+        described("/f.m", "b", 4),
+        described("/f.m", "c", 8),
+        described("/f.m", "c", 9),
+        described("/f.m", "a", 2),
+        described("/e.m", "a", 1),
     )
     assert [
         (str(d.reference), d.page, d.line) for d in records.described_objects()
     ] == [
-        ("e.m", "a", 1),
-        ("f.m", "c", 8),
+        ("/e.m", "a", 1),
+        ("/f.m", "c", 8),
     ]
-    assert records.description(ref("f.m")) == described("f.m", "c", 8)
+    assert records.description(ref("/f.m")) == described("/f.m", "c", 8)
 
 
 def test_the_chosen_description_of_a_sidecar_doc_is_the_first_on_the_first_page():
-    guide = described("guide.md", "b", 3, SIDECAR.name, title="The guide")
+    guide = described("/guide.md", "b", 3, SIDECAR.name, title="The guide")
     records = noted(
         replace(guide, page="c"),
         guide,
         replace(guide, line=5),
     )
     assert records.described_objects() == (guide,)
-    assert records.description(ref("guide.md")) == guide
+    assert records.description(ref("/guide.md"), sidecar=True) == guide
 
 
-@pytest.mark.parametrize(
-    ("first", "last", "chosen"),
-    [
-        pytest.param(SIDECAR.name, FUNCTION.name, "a", id="first-is-a-sidecar-doc"),
-        pytest.param(FUNCTION.name, SIDECAR.name, "b", id="last-is-a-sidecar-doc"),
-    ],
-)
-def test_the_first_description_decides_whether_an_object_is_a_sidecar_doc(
-    first, last, chosen
-):
-    records = noted(
-        described("guide.md", "a", 1, first), described("guide.md", "b", 1, last)
-    )
-    found = records.description(ref("guide.md"))
-    assert found is not None
-    assert found.page == chosen
-    assert records.described_objects() == (found,)
+def test_a_sidecar_doc_and_a_member_with_the_same_reference_are_two_objects():
+    """`Cls.m.md` beside `Cls.m`, whose member `md` has the same path."""
+    member = described("/Cls.m.md", "b", 1, FUNCTION.name)
+    sidecar = described("/Cls.m.md", "a", 1, SIDECAR.name)
+    records = noted(member, sidecar)
+    assert set(records.described_objects()) == {member, sidecar}
+    assert records.description(member.reference) == member
+    assert records.description(sidecar.reference, sidecar=True) == sidecar
+    # On two pages: no duplicate of one another.
+    assert records.reconcile() == []
 
 
 def test_the_chosen_description_does_not_depend_on_the_order_of_the_notes():
     notes = [
-        described("f.m", "b", 4),
-        described("f.m", "a", 2),
-        described("g.m", "b", 1),
+        described("/f.m", "b", 4),
+        described("/f.m", "a", 2),
+        described("/g.m", "b", 1),
     ]
     assert (
         noted(*notes).described_objects() == noted(*reversed(notes)).described_objects()
@@ -450,18 +443,18 @@ def test_the_chosen_description_does_not_depend_on_the_order_of_the_notes():
 
 
 def test_description_of_an_object_that_no_page_describes_is_none():
-    assert noted(described("f.m", "a")).description(ref("g.m")) is None
-    assert PageRecords().description(ref("f.m")) is None
+    assert noted(described("/f.m", "a")).description(ref("/g.m")) is None
+    assert PageRecords().description(ref("/f.m")) is None
     assert PageRecords().described_objects() == ()
 
 
 def test_names_gives_one_entry_for_each_chosen_description():
     records = noted(
-        described("f.m", "b"),
-        described("f.m", "a"),
-        described("Shape.m", "a", object_type=CLASS.name),
-        described("Shape.m.area", "a", object_type=METHOD.name),
-        described("old.m", "a", object_type="gone"),
+        described("/f.m", "b"),
+        described("/f.m", "a"),
+        described("/Shape.m", "a", object_type=CLASS.name),
+        described("/Shape.m.area", "a", object_type=METHOD.name),
+        described("/old.m", "a", object_type="gone"),
     )
     syntax = FileTypes([MFileType()]).syntax()
     table = records.names([FUNCTION, CLASS, METHOD], syntax)
@@ -470,10 +463,10 @@ def test_names_gives_one_entry_for_each_chosen_description():
         (str(e.reference), e.matlab_name, e.object_type, e.member_separator)
         for e in table
     ] == [
-        ("Shape.m", "Shape", CLASS, ""),
-        ("Shape.m.area", "Shape", METHOD, ""),
-        ("f.m", "f", FUNCTION, ""),
-        ("old.m", "old", None, ""),
+        ("/Shape.m", "Shape", CLASS, ""),
+        ("/Shape.m.area", "Shape", METHOD, ""),
+        ("/f.m", "f", FUNCTION, ""),
+        ("/old.m", "old", None, ""),
     ]
 
 
@@ -632,14 +625,14 @@ def test_a_page_that_rendered_an_unreadable_file_is_read_in_every_build(project)
     for _ in range(2):
         project.rebuild()
         files = dict(project.index.files)
-        files[ref("g.m")] = replace(files[ref("g.m")], unreadable=True)
+        files[ref("/g.m")] = replace(files[ref("/g.m")], unreadable=True)
         project.index = replace(project.index, files=files)
         assert project.outdated(records) == {"g"}
 
 
 def test_outdated_gives_only_pages_with_a_rendered_file_or_a_lookup(project):
     records = pages(project)
-    records.note_described(described("f.m", "described-only"))
+    records.note_described(described("/f.m", "described-only"))
     records.note_missing("missing-only", missing("guide.md", "x"))
     (project.root / "f.m").unlink()
     project.rebuild()
@@ -671,37 +664,37 @@ def duplicate(
 
 def test_a_description_on_a_second_page_is_a_duplicate():
     """CH-ANCHORS-08: other.rst:4 names index.rst:10."""
-    records = noted(described("f.m", "other", 4), described("f.m", "index", 10))
+    records = noted(described("/f.m", "other", 4), described("/f.m", "index", 10))
     assert messages(records.reconcile()) == [
-        duplicate("f.m", "other", 4, place("index", 10))
+        duplicate("/f.m", "other", 4, place("index", 10))
     ]
-    assert records.description(ref("f.m")) == described("f.m", "other", 4)
+    assert records.description(ref("/f.m")) == described("/f.m", "other", 4)
 
 
 def test_a_later_description_on_one_page_names_the_first_on_it():
     """CHF-18: an object described twice more on one page."""
     records = noted(
-        described("f.m", "index", 10),
-        described("f.m", "index", 12),
-        described("f.m", "index", 14),
+        described("/f.m", "index", 10),
+        described("/f.m", "index", 12),
+        described("/f.m", "index", 14),
     )
     assert messages(records.reconcile()) == [
-        duplicate("f.m", "index", 12, place("index", 10)),
-        duplicate("f.m", "index", 14, place("index", 10)),
+        duplicate("/f.m", "index", 12, place("index", 10)),
+        duplicate("/f.m", "index", 14, place("index", 10)),
     ]
 
 
 def test_a_duplicate_on_three_pages_names_the_page_before_each():
     records = noted(
-        described("f.m", "c", 3),
-        described("f.m", "a", 1),
-        described("f.m", "b", 2),
-        described("f.m", "b", 5),
+        described("/f.m", "c", 3),
+        described("/f.m", "a", 1),
+        described("/f.m", "b", 2),
+        described("/f.m", "b", 5),
     )
     assert messages(records.reconcile()) == [
-        duplicate("f.m", "b", 2, place("a", 1)),
-        duplicate("f.m", "b", 5, place("b", 2)),
-        duplicate("f.m", "c", 3, place("b", 2)),
+        duplicate("/f.m", "b", 2, place("a", 1)),
+        duplicate("/f.m", "b", 5, place("b", 2)),
+        duplicate("/f.m", "c", 3, place("b", 2)),
     ]
 
 
@@ -742,25 +735,25 @@ def test_the_later_description_decides_whether_two_pages_are_a_duplicate(
     first, later, duplicates
 ):
     records = noted(
-        replace(described("f.m", "a", 1), object_type=first),
-        replace(described("f.m", "b", 1), object_type=later),
+        replace(described("/f.m", "a", 1), object_type=first),
+        replace(described("/f.m", "b", 1), object_type=later),
     )
     assert len(records.reconcile()) == duplicates
 
 
 def test_a_member_described_again_on_the_page_of_its_class():
     """CH-CLASS-11: ``mat:autoattribute`` after ``mat:autoclass``."""
-    member = described("Shape.m.Width", "shape", 3, "attribute")
+    member = described("/Shape.m.Width", "shape", 3, "attribute")
     records = noted(member, replace(member, line=20))
     assert messages(records.reconcile()) == [
-        duplicate("Shape.m.Width", "shape", 20, place("shape", 3))
+        duplicate("/Shape.m.Width", "shape", 20, place("shape", 3))
     ]
 
 
 def test_a_place_without_a_line_is_its_path():
-    records = noted(described("f.m", "a", None), described("f.m", "a", None))
+    records = noted(described("/f.m", "a", None), described("/f.m", "a", None))
     assert [w.message for w in records.reconcile()] == [
-        "duplicate object description of f.m, other instance in "
+        "duplicate object description of /f.m, other instance in "
         f"{(SRC / 'a.rst').as_posix()}, use :no-index: for one of them"
     ]
     assert records.reconcile()[0].line is None
@@ -768,12 +761,12 @@ def test_a_place_without_a_line_is_its_path():
 
 def test_the_duplicates_are_sorted_by_path_line_and_reference():
     records = noted(
-        described("g.m", "b", 9),
-        described("f.m", "b", 9),
-        described("g.m", "b", None),
-        described("f.m", "c", 1),
-        described("f.m", "a", 30),
-        described("g.m", "a", 2),
+        described("/g.m", "b", 9),
+        described("/f.m", "b", 9),
+        described("/g.m", "b", None),
+        described("/f.m", "c", 1),
+        described("/f.m", "a", 30),
+        described("/g.m", "a", 2),
     )
     assert [(Path(str(w.path)).name, w.line) for w in records.reconcile()] == [
         ("b.rst", None),
@@ -789,7 +782,7 @@ def test_the_duplicates_are_sorted_by_path_line_and_reference():
 
 def test_reconcile_and_parse_warnings_change_nothing():
     records = full()
-    records.note_described(described("f.m", "other"))
+    records.note_described(described("/f.m", "other"))
     kept = pickle.loads(pickle.dumps(records))
     assert records.reconcile() == records.reconcile()
     assert records.parse_warnings() == records.parse_warnings()
@@ -798,7 +791,7 @@ def test_reconcile_and_parse_warnings_change_nothing():
 
 
 def test_no_duplicate_without_a_second_description():
-    assert noted(described("f.m", "a"), described("g.m", "a")).reconcile() == []
+    assert noted(described("/f.m", "a"), described("/g.m", "a")).reconcile() == []
 
 
 # --- parse_warnings ---------------------------------------------------------
@@ -808,16 +801,16 @@ def test_the_warnings_of_a_file_are_given_once_however_many_pages_rendered_it():
     records = PageRecords()
     one, two = warning("one", "g.m"), warning("two", "g.m")
     other = warning("other", "f.m")
-    records.note_rendered("b", ref("g.m"), STAMP, [one, two])
-    records.note_rendered("a", ref("g.m"), STAMP, [one, two])
-    records.note_rendered("c", ref("f.m"), STAMP, [other])
-    records.note_rendered("c", ref("tools/h.m"), STAMP)
+    records.note_rendered("b", ref("/g.m"), STAMP, [one, two])
+    records.note_rendered("a", ref("/g.m"), STAMP, [one, two])
+    records.note_rendered("c", ref("/f.m"), STAMP, [other])
+    records.note_rendered("c", ref("/tools/h.m"), STAMP)
     assert records.parse_warnings() == [other, one, two]
 
 
 def test_a_page_not_read_again_keeps_the_warnings_of_its_files(project):
     records = PageRecords()
-    records.note_rendered("a", ref("f.m"), project.stamp("f.m"), [warning("bad")])
+    records.note_rendered("a", ref("/f.m"), project.stamp("f.m"), [warning("bad")])
     project.rebuild()
     assert project.outdated(records) == set()
     assert records.parse_warnings() == [warning("bad")]
@@ -826,7 +819,7 @@ def test_a_page_not_read_again_keeps_the_warnings_of_its_files(project):
 
 
 def test_files_with_one_reference_text_are_sorted_by_their_parts():
-    method = ref("f.m.run")
+    method = ref("/f.m.run")
     file = ROOT.with_file("f.m.run")
     records = PageRecords()
     records.note_rendered("a", file, STAMP, [warning("file")])
@@ -838,7 +831,7 @@ def test_files_with_one_reference_text_are_sorted_by_their_parts():
 
 
 def written() -> PageRecords:
-    records = noted(described("f.m", "a"), described("g.m", "b"))
+    records = noted(described("/f.m", "a"), described("/g.m", "b"))
     records.note_link("c")
     records.note_link("a")
     records.pages_to_write(HTML, ["a", "b", "c"], (), changed=True)
@@ -866,7 +859,7 @@ def test_an_output_in_step_writes_nothing_when_no_link_can_change():
     records = written()
     before = records.described_objects()
     records.purge("a")
-    records.note_described(described("f.m", "a", line=7))
+    records.note_described(described("/f.m", "a", line=7))
     assert records.pages_to_write(HTML, ["a", "b", "c"], before, changed=True) == set()
     assert records.in_step == {HTML}
 
@@ -874,7 +867,7 @@ def test_an_output_in_step_writes_nothing_when_no_link_can_change():
 @pytest.mark.parametrize(
     "change",
     [
-        pytest.param(lambda d: replace(d, reference=ref("e.m")), id="reference"),
+        pytest.param(lambda d: replace(d, reference=ref("/e.m")), id="reference"),
         pytest.param(lambda d: replace(d, page="z"), id="page"),
         pytest.param(lambda d: replace(d, anchor="mat-other"), id="anchor"),
         pytest.param(lambda d: replace(d, object_type=CLASS.name), id="object-type"),
@@ -889,7 +882,7 @@ def test_an_output_in_step_writes_the_linking_pages_when_a_link_can_change(chang
     records = written()
     before = records.described_objects()
     records.purge("a")
-    records.note_described(change(described("f.m", "a")))
+    records.note_described(change(described("/f.m", "a")))
     assert records.pages_to_write(HTML, ["a", "b", "c"], before, changed=True) == {"c"}
 
 
