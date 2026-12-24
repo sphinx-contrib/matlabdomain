@@ -1064,7 +1064,8 @@ def code_beside_function(text: str, name: str) -> int | None:
                 and data[called.start_byte : called.end_byte] == name.encode()
             )
         elif line is None and node.type not in _SKIPPED:
-            line = node.start_point[0] + 1
+            # Not the row of the tree, which counts a form feed as a line.
+            line = data.count(b"\n", 0, node.start_byte) + 1
     return line if named else None
 
 

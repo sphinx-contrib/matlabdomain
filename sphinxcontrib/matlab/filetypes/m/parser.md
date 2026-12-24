@@ -75,7 +75,7 @@ The fourth row is a script whose local functions come first, which MATLAB runs a
 def code_beside_function(text: str, name: str) -> int | None: ...
 ```
 
-For a text that reads as a script though it starts with `function`: the line of the first top-level code outside a definition, when a function at the top level is called `name`, compared exactly; else `None`. MATLAB refuses a file whose own name one of its functions has when it also holds such code.
+For a text that reads as a script though it starts with `function`: the line of the first top-level code outside a definition, when a function at the top level is called `name`, compared exactly; else `None`. The line is counted as Lines above says, so a form feed or a vertical tab before the code does not add one. MATLAB refuses a file whose own name one of its functions has when it also holds such code.
 
 ### The object
 

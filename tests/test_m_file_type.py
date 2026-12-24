@@ -481,6 +481,20 @@ CLASSIFY_WARNINGS = [
         [("invalid_matlab", BESIDE, 3)],
     ),
     (
+        "code-after-a-form-feed",
+        "demo.m",
+        "function demo\r\nend\fx = 1;\r\n",
+        None,
+        [("invalid_matlab", BESIDE, 2)],
+    ),
+    (
+        "code-after-a-vertical-tab",
+        "demo.m",
+        "% \u00e9\vfunction demo\nend\vx = 1;\n",
+        None,
+        [("invalid_matlab", BESIDE, 2)],
+    ),
+    (
         "code-after-a-function-named-otherwise",
         "demo.m",
         m("function Demo", "end", "Demo"),
