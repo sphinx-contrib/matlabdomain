@@ -159,6 +159,35 @@ cd(fullfile(T, 'private'));
 say('command line, private/ as current folder', attempt(@() evalin('base', 'zqq()')));
 cd(work);
 
+title('3b. below a namespace or class folder in a private folder');
+R = fullfile(work, 'c3b');
+spill(R, 'private/+zqu/+zqv/zqa.m', sprintf(one, 'zqa', 'zqa'));
+spill(R, 'private/+zqu/@ZqN/ZqN.m', 'classdef ZqN\nend\n');
+spill(R, 'private/+zqu/x/zqb.m', sprintf(one, 'zqb', 'zqb'));
+spill(R, 'private/@ZqR/ZqR.m', 'classdef ZqR\nend\n');
+spill(R, 'private/@ZqR/x/zqc.m', sprintf(one, 'zqc', 'zqc'));
+spill(R, 'private/y/zqe.m', sprintf(one, 'zqe', 'zqe'));
+spill(R, 'private/y/+zqw/zqh.m', sprintf(one, 'zqh', 'zqh'));
+spill(R, 'private/y/@ZqT/ZqT.m', 'classdef ZqT\nend\n');
+spill(R, 'private/zqina.m', 'function r = zqina()\nr = zqu.zqv.zqa();\nend\n');
+spill(R, 'private/zqinn.m', 'function r = zqinn()\nr = class(zqu.ZqN());\nend\n');
+spill(R, 'zqcalla.m', 'function r = zqcalla()\nr = zqina();\nend\n');
+spill(R, 'zqcalln.m', 'function r = zqcalln()\nr = zqinn();\nend\n');
+spill(R, 'zqcallb.m', 'function r = zqcallb()\nr = zqb();\nend\n');
+spill(R, 'zqcallc.m', 'function r = zqcallc()\nr = zqc();\nend\n');
+spill(R, 'zqcalle.m', 'function r = zqcalle()\nr = zqe();\nend\n');
+spill(R, 'zqcallh.m', 'function r = zqcallh()\nr = zqw.zqh();\nend\n');
+spill(R, 'zqcallt.m', 'function r = zqcallt()\nr = class(ZqT());\nend\n');
+addpath(R, fullfile(R, 'private', '+zqu', 'x'), fullfile(R, 'private', '@ZqR', 'x'), ...
+    fullfile(R, 'private', 'y')); rehash;
+say('a private function, for private/+zqu/+zqv/zqa.m', attempt(@() zqcalla()));
+say('the same, for private/+zqu/@ZqN/', attempt(@() zqcalln()));
+say('private/+zqu/x/ on the path, zqb.m', attempt(@() zqcallb()));
+say('private/@ZqR/x/ on the path, zqc.m', attempt(@() zqcallc()));
+say('private/y/ on the path, zqe.m', attempt(@() zqcalle()));
+say('the same, y/+zqw/zqh.m', attempt(@() zqcallh()));
+say('the same, y/@ZqT/', attempt(@() zqcallt()));
+
 title('4. a class without classdef, a converter, and how a method is called');
 R = fullfile(work, 'c4');
 spill(R, '@ZqOld/ZqOld.m', 'function o = ZqOld()\no = class(struct(''a'', 1), ''ZqOld'');\nend\n');

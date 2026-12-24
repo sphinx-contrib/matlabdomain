@@ -101,12 +101,6 @@ The name of a method in a file of its own
    class. MATLAB calls it ``area(shape)`` and picks the class by the
    argument. A page has no argument to tell the class, so the name has to.
 
-A class folder or a namespace folder in a private folder
-   ``tools/private/@Shape/Shape.m`` is the class ``Shape`` here, and
-   ``tools/private/+geom/area.m`` is ``geom.area``. MATLAB finds neither, not
-   even from a private function. The extension looks at the folder that names
-   the file and not at the private folder above it.
-
 A function named like its class folder, in a namespace
    ``+geom/@Old/Old.m`` that defines a function, not a class, is shown as
    ``geom.Old.Old``. It has no name in MATLAB. The extension names a file by

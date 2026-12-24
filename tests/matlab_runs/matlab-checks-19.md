@@ -82,6 +82,22 @@ MATLAB names a function by its file, and allows a keyword after a dot. So a func
 
 A private function or script is seen by the functions of the parent folder and by those of the private folder itself, and by no other: not by a subfolder, a namespace folder or a class folder below the parent, and not by the command line in the parent folder. The command line sees it only with `private/` itself as the current folder. A private folder inside a private folder is seen by nobody, and neither is a class folder or a namespace folder in a private folder, not even by a private function. A private class is refused, and a private file named like a keyword cannot be called, a function named `end` included.
 
+## 3b. below a namespace or class folder in a private folder
+
+Added later on 2026-12-24, in the same two releases. The folders `private/+zqu/x/`, `private/@ZqR/x/` and `private/y/` are on the path. The results differ in one line, which gives both.
+
+```
+  a private function, for private/+zqu/+zqv/zqa.m: MATLAB:undefinedVarOrClass
+  the same, for private/+zqu/@ZqN/: MATLAB:undefinedVarOrClass
+  private/+zqu/x/ on the path, zqb.m: zqb ran
+  private/@ZqR/x/ on the path, zqc.m: R2024b: zqc ran; R2026b: MATLAB:UndefinedFunction
+  private/y/ on the path, zqe.m: zqe ran
+  the same, y/+zqw/zqh.m: zqh ran
+  the same, y/@ZqT/: ZqT
+```
+
+What section 3 shows for a class folder and a namespace folder directly in a private folder holds for one inside such a folder too. An ordinary folder starts afresh: its files, and the namespace folders and class folders in it, are found once it is on the path, wherever it is. Only a subfolder of a class folder is closed from R2026a, as everywhere ([checks 18](matlab-checks-18.md)).
+
 ## 4. a class without classdef, a converter, and how a method is called
 
 ```

@@ -78,10 +78,12 @@ through the inventories of intersphinx
   (:ref:`files-matlab-cannot-call`).
 * ``mat.not_callable`` is also given for a class or an app directly in a
   ``private`` folder, which MATLAB refuses, for a function or a script there
-  whose own name is wrong, and for a method file with the name of a keyword other
-  than ``end``. A build with ``-W`` fails for them. A script with the name of
-  a keyword in a namespace folder, and a function in ``+pkg/end.m``, have their
-  MATLAB names, ``pkg.while`` and ``pkg.end``.
+  whose own name is wrong, and for every file of a ``+`` or ``@`` folder in a
+  ``private`` folder, which MATLAB does not find. A build with ``-W`` fails for
+  them.
+* A function or a script with the name of a keyword directly in a ``+`` or ``@``
+  folder has its MATLAB name: ``+pkg/while.m`` is ``pkg.while``, and
+  ``@Shape/end.m`` is ``Shape.end``.
 * The differences from MATLAB are on one page, each with its reason:
   :doc:`user-guide/differences-from-matlab`.
 * ``matlab_version`` is the MATLAB release the code is for, from R2024a to

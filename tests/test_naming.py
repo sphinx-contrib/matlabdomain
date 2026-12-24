@@ -634,18 +634,25 @@ def test_the_placement_of_a_reference():
 
 
 @pytest.mark.parametrize(
-    ("text", "last", "private"),
+    ("text", "last", "private", "folder_in_private"),
     [
-        ("F.m", None, False),
-        ("./", None, False),
-        ("a/Private/", PlacedFolder(FolderKind.PLAIN, "Private"), False),
-        ("private/", PlacedFolder(FolderKind.PRIVATE, "private"), True),
-        ("+a/+b", PlacedFolder(FolderKind.NAMESPACE, "b"), False),
+        ("F.m", None, False, False),
+        ("./", None, False, False),
+        ("a/Private/", PlacedFolder(FolderKind.PLAIN, "Private"), False, False),
+        ("private/", PlacedFolder(FolderKind.PRIVATE, "private"), True, False),
+        ("+a/+b", PlacedFolder(FolderKind.NAMESPACE, "b"), False, False),
+        ("private/+a/", PlacedFolder(FolderKind.NAMESPACE, "a"), True, True),
+        ("x/private/+a/@C/", PlacedFolder(FolderKind.CLASS, "C"), True, True),
+        ("private/x/", PlacedFolder(FolderKind.PLAIN, "x"), True, False),
+        ("private/x/+a/", PlacedFolder(FolderKind.NAMESPACE, "a"), True, False),
     ],
 )
-def test_the_last_folder_and_whether_one_is_private(text, last, private):
+def test_the_last_folder_and_the_private_folders(
+    text, last, private, folder_in_private
+):
     where = placement(ref(text))
     assert (where.last, where.private) == (last, private)
+    assert where.folder_in_private is folder_in_private
 
 
 @pytest.mark.parametrize(
@@ -659,6 +666,8 @@ def test_the_last_folder_and_whether_one_is_private(text, last, private):
         ("src/", R2026A, None),
         ("./", R2026A, None),
         ("private/", R2026A, None),
+        ("private/+a/", R2026A, None),
+        ("private/x/+a/", R2026A, "a"),
         ("+for/", R2026A, None),
         ("+for/+a/", R2026A, None),
         ("+1bad/", R2026A, None),
@@ -760,9 +769,6 @@ NAMES = [
     ("+pkg/private/pf.m", FUNCTION, "pf"),
     ("@C/private/cp.m", FUNCTION, "cp"),
     ("private/mcode/tut.m", FUNCTION, "tut"),
-    # MATLAB finds neither (matlab-checks-19.md, section 3); a deviation.
-    ("private/@X/X.m", CLASS, "X"),
-    ("private/+q/f.m", FUNCTION, "q.f"),
     ("+for/f.m", FUNCTION, None),
     ("+1bad/f.m", FUNCTION, None),
     ("@Bad/Other.m", CLASS, None),
@@ -797,6 +803,21 @@ NAMES = [
     ("@C/sub/private/y.m", FUNCTION, None),
     ("@C/private/sub/f.m", FUNCTION, None),
     ("@C/private/private/f.m", FUNCTION, None),
+    # A + or @ folder in a private folder, also in another such folder there;
+    # an ordinary folder in between starts afresh
+    # (tests/matlab_runs/matlab-checks-19.md, sections 3 and 3b).
+    ("private/@X/X.m", CLASS, None),
+    ("private/@X/X.m", FUNCTION, None),
+    ("private/@X/run.m", FUNCTION, None),
+    ("private/+q/f.m", FUNCTION, None),
+    ("private/+q/for.m", SCRIPT, None),
+    ("private/+q/+r/f.m", FUNCTION, None),
+    ("private/+q/@X/X.m", CLASS, None),
+    ("private/+q/private/f.m", FUNCTION, None),
+    ("+n/@C/private/+q/f.m", FUNCTION, None),
+    ("private/x/+q/f.m", FUNCTION, "q.f"),
+    ("private/x/@X/X.m", CLASS, "X"),
+    ("private/+q/x/f.m", FUNCTION, "f"),
     # Keywords as names: tests/matlab_runs/matlab-checks-19.md, sections 1 to 3,
     # and matlab-checks-3.md.
     ("+pkg/for.m", SCRIPT, "pkg.for"),
@@ -917,6 +938,8 @@ def test_the_name_agrees_with_matlab_r2026a(path, defines, expected):
         ("@C/private/sub/private/y.m", FUNCTION, "y", None),
         ("+n/@D/sub/private/y.m", FUNCTION, "y", None),
         ("@C/private/private/y.m", FUNCTION, None, None),
+        # tests/matlab_runs/matlab-checks-19.md, section 3b.
+        ("private/@C/sub/f.m", FUNCTION, "f", None),
         ("@C/sub/+p/f.m", FUNCTION, None, None),
         ("@C/sub/@D/D.m", CLASS, None, None),
         ("@C/helper.m", FUNCTION, "C.helper", "C.helper"),
@@ -949,6 +972,13 @@ def test_a_name_is_as_long_as_the_version_allows(length, path, defines, expected
 # Each row: the rule of the reasons table in the id, the file's path, what it
 # defines, the version, and the reason.
 NO_PRIVATE_CLASS = "MATLAB allows no class in a private folder"
+
+
+def in_private(folder: str) -> str:
+    """Return the reason of a file in a ``+`` or ``@`` folder in a private folder."""
+    return f"{folder} is in a private folder, where MATLAB finds none"
+
+
 REASONS = [
     (
         "1-ns",
@@ -1120,6 +1150,59 @@ REASONS = [
     ("class-folder", "+for/private/PC.m", CLASS, R2026A, NO_PRIVATE_CLASS),
     ("class-in-class-folder", "@C/private/PC.m", CLASS, R2026A, NO_PRIVATE_CLASS),
     ("class-below-sub", "@C/sub/private/PC.m", CLASS, R2025B, NO_PRIVATE_CLASS),
+    # A + or @ folder in a private folder, before every other rule: a right
+    # name would not make the file callable.
+    ("folder-class", "private/@Y/Y.m", CLASS, R2026A, in_private("class folder @Y")),
+    (
+        "folder-method",
+        "private/@Y/m.m",
+        FUNCTION,
+        R2026A,
+        in_private("class folder @Y"),
+    ),
+    (
+        "folder-ns",
+        "private/+q/f.m",
+        FUNCTION,
+        R2024A,
+        in_private("namespace folder +q"),
+    ),
+    (
+        "folder-name",
+        "private/+q/a-b.m",
+        SCRIPT,
+        R2026A,
+        in_private("namespace folder +q"),
+    ),
+    (
+        "folder-bad",
+        "private/+for/f.m",
+        SCRIPT,
+        R2026A,
+        in_private("namespace folder +for"),
+    ),
+    (
+        "folder-class-name",
+        "private/@Y/Z.m",
+        CLASS,
+        R2026A,
+        in_private("class folder @Y"),
+    ),
+    ("folder-run", "private/+q/@Y/Y.m", CLASS, R2026A, in_private("class folder @Y")),
+    (
+        "folder-deep",
+        "@C/private/+q/f.m",
+        FUNCTION,
+        R2026A,
+        in_private("namespace folder +q"),
+    ),
+    (
+        "folder-not-sub",
+        "private/@Y/sub/f.m",
+        FUNCTION,
+        R2026A,
+        "files in subfolders of a class folder are not callable since R2026a",
+    ),
     (
         "6-in-private",
         "private/private/z.m",
@@ -1185,8 +1268,12 @@ def test_a_file_has_a_name_or_a_reason_and_never_both(depth):
             name, reason = name_of(path, version, defines=defines)
             assert (name is None) is (reason is not None), path
             if reason == "MATLAB cannot form a name for it":
-                # Rule 6 is reached only by a private folder in a private folder.
-                assert names[-2:] == ("private", "private"), path
+                # Rule 6 is reached only by a private folder in a private
+                # folder, or in a + or @ folder of one.
+                *above, own = names
+                while above[-1].startswith(("+", "@")):
+                    above.pop()
+                assert (above[-1], own) == ("private", "private"), path
 
 
 @pytest.mark.parametrize(

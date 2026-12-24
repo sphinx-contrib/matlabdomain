@@ -257,6 +257,10 @@ def test_the_names_of_an_app(tmp_path, path, matlab_name, warns):
             "MATLAB allows no class in a private folder",
         ),
         ("+pkg/end.mlapp", "its name 'end' is a MATLAB keyword"),
+        (
+            "private/+pkg/App.mlapp",
+            "namespace folder +pkg is in a private folder, where MATLAB finds none",
+        ),
     ],
 )
 def test_the_reason_of_an_app_that_is_not_callable(tmp_path, path, reason):

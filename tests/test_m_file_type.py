@@ -577,15 +577,22 @@ NAME = [
     ("namespace-in-class-folder", "@Cls/+p/f.m", FUNCTION, None, False, True),
     ("class-in-class-subfolder", "@Cls/sub/K.m", CLASS, None, False, True),
     ("class-subfolder", "@Cls/sub/x.m", SCRIPT, None, False, True),
-    # Below a private folder only a class and a bad name of its own warn
-    # (tests/matlab_runs/matlab-checks-19.md, section 3, matlab-checks-9.md, 3).
+    # Below a private folder only a class, a bad name of its own and a file in
+    # a + or @ folder there warn
+    # (tests/matlab_runs/matlab-checks-19.md, 3 and 3b, matlab-checks-9.md, 3).
     ("private-callable", "private/helper.m", FUNCTION, "helper", False, False),
     ("private-class", "private/Cls.m", CLASS, None, False, True),
     ("private-name", "private/bad-name.m", FUNCTION, None, False, True),
     ("private-keyword", "private/end.m", FUNCTION, None, False, True),
     ("below-private-name", "private/+pkg/bad-name.m", SCRIPT, None, False, True),
     ("below-bad-private-name", "+1bad/private/a-b.m", SCRIPT, None, False, True),
+    ("namespace-in-private", "private/+q/f.m", FUNCTION, None, False, True),
+    ("class-in-private", "private/@Y/Y.m", CLASS, None, False, True),
+    ("sub-in-private-class", "private/@Y/sub/f.m", FUNCTION, None, False, False),
+    ("private-in-private-ns", "private/+q/private/f.m", FUNCTION, None, False, False),
+    ("namespace-below-plain", "private/x/+q/f.m", FUNCTION, "q.f", False, False),
     # The folder is at fault, not the method file: a member of its class.
+    ("method-in-private", "private/@Y/run.m", FUNCTION, None, True, True),
     ("method-below-bad", "+1bad/@Cls/run.m", FUNCTION, None, True, True),
     ("private-in-private", "private/private/f.m", FUNCTION, None, False, False),
     ("private-below-bad", "+1bad/private/f.m", SCRIPT, None, False, False),
