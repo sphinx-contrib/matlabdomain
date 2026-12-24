@@ -633,10 +633,8 @@ def test_an_object_without_a_file_has_no_namespace_name():
     [
         *(("Manual", "Manual"), ("nmpkg.sub.written", "nmpkg.sub.written")),
         *(("cafe\u0301", "caf\u00e9"), ("my name", "my name")),
-        # An inventory of another project can hold it.
-        ("tools/f.xyz", "tools/f.xyz"),
         *(("", None), ("/f.m", None), ("./x", None), (".x", None), (" x", None)),
-        *(("x ", None), ("a\nb", None), ("tools/", None)),
+        *(("x ", None), ("a\nb", None), ("tools/", None), ("tools/f", None)),
     ],
 )
 def test_the_reference_of_an_object_without_a_file(text, name):

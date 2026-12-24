@@ -14,15 +14,14 @@ from dataclasses import dataclass
 
 from sphinxcontrib.matlab.model import NAMESPACE, ObjectType
 from sphinxcontrib.matlab.naming import (
-    QUOTE,
     ROOT,
     FolderKind,
     PathReference,
     ReferenceSyntax,
     is_member_key,
+    is_path,
     parse_reference,
     placement,
-    read_quoted,
     resolve_relative,
     visible_from,
 )
@@ -64,7 +63,7 @@ class Entry:
     @property
     def is_folder(self) -> bool:
         """Whether the reference is the project root or a folder."""
-        return self.reference.file is None and not self.reference.namespace
+        return self.reference.is_folder
 
 
 class NameTable:
@@ -172,7 +171,8 @@ class Context:
     namespace : str or None
         The MATLAB name of the namespace that ``mat:namespace`` made current.
     current_class : PathReference or None
-        The file of the class whose content the text stands in.
+        The file of the class whose content the text stands in, or the class
+        without a file.
     role : str or None
         The role that was written; `None` for a directive and for help text.
     accepts : frozenset of ObjectType or None
@@ -182,7 +182,7 @@ class Context:
     ------
     ValueError
         When `current_folder` is no folder and not the root, or
-        `current_class` is no file.
+        `current_class` is neither a file nor an object without a file.
     """
 
     current_folder: PathReference | None = None
@@ -194,13 +194,15 @@ class Context:
     def __post_init__(self) -> None:
         """Check the current folder and the current class."""
         folder = self.current_folder
-        if folder is not None and (folder.file is not None or folder.namespace):
+        if folder is not None and not folder.is_folder:
             raise ValueError(
                 f"Context.current_folder: {str(folder)!r} is not a folder or the root."
             )
         current_class = self.current_class
-        if current_class is not None and (
-            current_class.file is None or current_class.member is not None
+        if (
+            current_class is not None
+            and current_class.name is None
+            and (current_class.file is None or current_class.member is not None)
         ):
             raise ValueError(
                 f"Context.current_class: {str(current_class)!r} is not a file."
@@ -299,10 +301,15 @@ def _rows(entries: Iterable[Entry], accepts: _Accepts) -> list[Found]:
     return [Found(entry) for entry in entries if _accepted(entry, accepts)]
 
 
-def _row_for(table: NameTable, text: str, accepts: _Accepts) -> list[Found]:
-    """Return "the row for" a reference text from the root, as a candidate."""
-    reference = parse_reference(text, table.syntax)
+def _row_for(table: NameTable, path: str, accepts: _Accepts) -> list[Found]:
+    """Return "the row for" a path from the project root, as a candidate.
+
+    A namespace object is never one: a page writes it by its MATLAB name.
+    """
+    reference = parse_reference(path, table.syntax)
     if reference is not None:
+        if reference.namespace:
+            return []
         entry = table.by_reference(reference)
         if entry is not None:
             return _rows((entry,), accepts)
@@ -312,7 +319,7 @@ def _row_for(table: NameTable, text: str, accepts: _Accepts) -> list[Found]:
             if entry is not None and entry.member_separator == reference.separator:
                 accepted = _members_accepted(accepts)
                 return [Found(entry, reference.member)] if accepted else []
-    return _rows(table.by_text(text)[:1], accepts)
+    return _rows(table.by_text(path)[:1], accepts)
 
 
 def _class_member(
@@ -384,13 +391,13 @@ def _steps(
 ) -> Iterator[tuple[list[Found], str | None]]:
     """Yield the candidates of each step in order, each with the name it used."""
     folder = context.current_folder
-    from_root = resolve_relative(text, ROOT)
-    if from_root is not None:
-        yield _row_for(table, from_root, accepts), None
+    if is_path(text):
+        path = resolve_relative(text, ROOT if folder is None else folder)
+        if path is not None:
+            yield _row_for(table, path, accepts), None
+        return
     if context.current_class is not None:
         yield _class_member(table, text, context.current_class, accepts), None
-    if folder is not None and (relative := resolve_relative(text, folder)):
-        yield _row_for(table, relative, accepts), None
     if context.namespace is not None:
         name = f"{context.namespace}.{text}"
         yield _by_name(table, name, _public_object, accepts), name
@@ -403,12 +410,6 @@ def _steps(
         ),
         text,
     )
-    if not text.endswith("/"):
-        folders = (ROOT,) if folder is None else (ROOT, folder)
-        for start in folders:
-            folder_text = resolve_relative(f"{text}/", start)
-            if folder_text is not None:
-                yield _row_for(table, folder_text, accepts), None
 
 
 def _lookup(
@@ -435,19 +436,9 @@ def _lookup(
 def _lookup_text(text: str) -> str:
     """Return the text the lookup steps search for; empty when none.
 
-    The text is stripped. A quoted reference gives its name as written, when
-    only nothing or ``()`` follows the closing quote; any other text loses one
-    ``()`` at its end. The result is put in NFC.
+    The text is stripped, loses one ``()`` at its end and is put in NFC.
     """
-    text = text.strip()
-    if text.startswith(QUOTE):
-        quoted = read_quoted(text)
-        if quoted is None or quoted[1] not in {"", "()"}:
-            return ""
-        text = quoted[0]
-    else:
-        text = text.removesuffix("()")
-    return unicodedata.normalize("NFC", text)
+    return unicodedata.normalize("NFC", text.strip().removesuffix("()"))
 
 
 def resolve(

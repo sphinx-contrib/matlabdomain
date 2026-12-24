@@ -228,7 +228,7 @@ def namespace_name(reference: PathReference) -> str | None: ...
 def name_reference(matlab_name: str) -> PathReference | None: ...
 ```
 
-`name_reference` gives the reference of an **object without a file**: one that a person describes on a page and the project does not have, or an item of another project's inventory that is no path. It is `None` for a text that is empty, starts with `/` or `.`, has white space at either end, ends with `/` or holds a line break. It checks no identifiers, and it takes a `/` inside the text, since an inventory of a 0.x project can hold one; `domain` refuses such a name in a directive.
+`name_reference` gives the reference of an **object without a file**: one that a person describes on a page and the project does not have, or an item of a 0.x project's inventory. It is `None` for a text that is empty, starts with `.`, holds `/` or a line break, or has white space at either end. It checks no identifiers.
 
 ### The folder layout
 

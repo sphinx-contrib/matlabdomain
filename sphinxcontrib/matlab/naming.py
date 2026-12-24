@@ -611,11 +611,11 @@ def name_reference(matlab_name: str) -> PathReference | None:
     Returns
     -------
     PathReference or None
-        `None` for a text that is empty, starts with ``/`` or ``.``, has white
-        space at either end or holds a line break.
+        `None` for a text that is empty, starts with ``.``, holds ``/`` or a
+        line break, or has white space at either end.
     """
     name = _nfc(matlab_name)
-    if name.startswith(("/", ".")) or not is_member_key(name):
+    if name.startswith(".") or "/" in name or not is_member_key(name):
         return None
     return PathReference(name=name)
 
