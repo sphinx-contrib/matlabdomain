@@ -195,6 +195,46 @@ say('private/y/ on the path, zqe.m', attempt(@() zqcalle()));
 say('the same, y/+zqw/zqh.m', attempt(@() zqcallh()));
 say('the same, y/@ZqT/', attempt(@() zqcallt()));
 
+title('3c. in the private folder of a namespace, a class and a plain folder');
+R = fullfile(work, 'c3c');
+call = 'function r = %s()\nr = %s;\nend\n';
+spill(R, '+zqn3/zqc1.m', sprintf(call, 'zqc1', 'zqn31()'));
+spill(R, '+zqn3/zqc2.m', sprintf(call, 'zqc2', 'zqq3.zqn32()'));
+spill(R, '+zqn3/zqc3.m', sprintf(call, 'zqc3', 'class(ZqN3())'));
+spill(R, '+zqn3/zqc4.m', sprintf(call, 'zqc4', 'zqn34()'));
+spill(R, '+zqn3/private/zqn31.m', sprintf(one, 'zqn31', 'zqn31'));
+spill(R, '+zqn3/private/+zqq3/zqn32.m', sprintf(one, 'zqn32', 'zqn32'));
+spill(R, '+zqn3/private/@ZqN3/ZqN3.m', 'classdef ZqN3\nend\n');
+spill(R, '+zqn3/private/private/zqn34.m', sprintf(one, 'zqn34', 'zqn34'));
+spill(R, '@ZqD3/ZqD3.m', ['classdef ZqD3\nmethods\n', ...
+    'function r = zqm2(o)\nr = zqq4.zqd32();\nend\n', ...
+    'function r = zqm3(o)\nr = class(ZqI3());\nend\n', ...
+    'function r = zqm4(o)\nr = zqd34();\nend\nend\nend\n']);
+spill(R, '@ZqD3/private/+zqq4/zqd32.m', sprintf(one, 'zqd32', 'zqd32'));
+spill(R, '@ZqD3/private/@ZqI3/ZqI3.m', 'classdef ZqI3\nend\n');
+spill(R, '@ZqD3/private/private/zqd34.m', sprintf(one, 'zqd34', 'zqd34'));
+spill(R, 'private/zqa1.m', sprintf(one, 'zqa1', 'zqa1'));
+spill(R, 'private/x/zqa2.m', sprintf(call, 'zqa2', 'zqa3()'));
+spill(R, 'private/x/zqa4.m', sprintf(call, 'zqa4', 'zqa1()'));
+spill(R, 'private/x/private/zqa3.m', sprintf(one, 'zqa3', 'zqa3'));
+spill(R, '+for/zqe1.m', sprintf(call, 'zqe1', 'zqe2()'));
+spill(R, '+for/private/zqe2.m', sprintf(one, 'zqe2', 'zqe2'));
+spill(R, 'private/x/+for/zqe3.m', sprintf(one, 'zqe3', 'zqe3'));
+spill(R, 'zqcall1.m', sprintf(call, 'zqcall1', 'for.zqe1()'));
+addpath(R, fullfile(R, 'private', 'x')); rehash;
+say('+zqn3/zqc1.m, for +zqn3/private/zqn31.m', attempt(@() zqn3.zqc1()));
+say('the same, for +zqn3/private/+zqq3/zqn32.m', attempt(@() zqn3.zqc2()));
+say('the same, for +zqn3/private/@ZqN3/', attempt(@() zqn3.zqc3()));
+say('the same, for +zqn3/private/private/zqn34.m', attempt(@() zqn3.zqc4()));
+say('a method, for @ZqD3/private/+zqq4/zqd32.m', attempt(@() zqm2(ZqD3)));
+say('the same, for @ZqD3/private/@ZqI3/', attempt(@() zqm3(ZqD3)));
+say('the same, for @ZqD3/private/private/zqd34.m', attempt(@() zqm4(ZqD3)));
+say('private/x/ on the path, for private/x/private/zqa3.m', attempt(@() zqa2()));
+say('the same, for private/zqa1.m', attempt(@() zqa4()));
+say('for.zqe1(), +for/zqe1.m', attempt(@() zqcall1()));
+say('feval(''for.zqe1''), which calls +for/private/zqe2.m', attempt(@() feval('for.zqe1')));
+say('feval(''for.zqe3''), private/x/+for/zqe3.m', attempt(@() feval('for.zqe3')));
+
 title('4. a class without classdef, a converter, and how a method is called');
 R = fullfile(work, 'c4');
 spill(R, '@ZqOld/ZqOld.m', 'function o = ZqOld()\no = class(struct(''a'', 1), ''ZqOld'');\nend\n');

@@ -793,7 +793,7 @@ def _gives_names(
     if folder.kind is FolderKind.PRIVATE or class_above:
         return False
     if _in_private(folders, index):
-        # MATLAB: tests/matlab_runs/matlab-checks-19.md, sections 3 and 3b.
+        # MATLAB: tests/matlab_runs/matlab-checks-19.md, sections 3 to 3c.
         return False
     run = _run(folders, index)
     if folder.kind is FolderKind.CLASS and not _plain_identifier(folder.name, version):
@@ -1083,7 +1083,7 @@ def _hidden_reason(folders: tuple[PlacedFolder, ...]) -> str | None:
     """Say which folder MATLAB does not find because it is in a private folder.
 
     It is the file's own folder, or for a file of a private folder the folder
-    above: tests/matlab_runs/matlab-checks-19.md, sections 3 and 3b.
+    above: tests/matlab_runs/matlab-checks-19.md, sections 3 to 3c.
     """
     index = len(folders) - 1
     if index > 0 and folders[index].kind is FolderKind.PRIVATE:

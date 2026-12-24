@@ -239,7 +239,7 @@ For the page "Where matlabdomain differs from MATLAB" (P6):
 - A page whose current folder is a `+` or `@` folder finds what the plain folder above it has; with such a current folder MATLAB finds nothing (section 7).
 - A name in help text that matches two files of one folder only without regard to case (`zqtwin.m`, `zqTwin.m`) is not linked; `help` links one of them (section 7).
 - A namespace object off the search path is found by its name; MATLAB does not find it (Q64).
-- A keyword-named script, or a function named `end`, at the top level is not callable, though `feval('while')` runs it (Q22).
+- A keyword-named script, or a function named `end`, at the top level is not callable, though `feval('while')` runs it (Q22). Nor is a file of `+for/`, though `feval('for.g')` runs `+for/g.m`, which can call the files of `+for/private/` ([MATLAB checks 19](../../tests/matlab_runs/matlab-checks-19.md), section 3c).
 - A function in a `+` or `@` folder that declares a keyword as its name (`+pkg/if.m` with `function if`) has its MATLAB name; MATLAB cannot parse it (section 5.1).
 - A script directly in a class folder has the name `C.x`; MATLAB lists it among the methods and refuses to run it ([MATLAB checks 19](../../tests/matlab_runs/matlab-checks-19.md), section 2b). It keeps the name, since a file with comments alone is a script too, and some toolboxes keep the help of a method in one.
 - An `@` folder without a `classdef` (an old-style class) is no class: its files are documented as functions with dotted names (triage A2).

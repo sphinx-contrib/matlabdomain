@@ -577,7 +577,7 @@ NAME = [
     ("class-in-class-subfolder", "@Cls/sub/K.m", CLASS, None, False),
     ("class-subfolder", "@Cls/sub/x.m", SCRIPT, None, False),
     # Below a private folder a file is called or warned about as elsewhere
-    # (tests/matlab_runs/matlab-checks-19.md, 3 and 3b, matlab-checks-9.md, 3).
+    # (tests/matlab_runs/matlab-checks-19.md, 3 to 3c, matlab-checks-9.md, 3).
     ("private-callable", "private/helper.m", FUNCTION, "helper", False),
     ("private-class", "private/Cls.m", CLASS, None, False),
     ("private-name", "private/bad-name.m", FUNCTION, None, False),

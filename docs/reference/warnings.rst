@@ -189,9 +189,10 @@ An ordinary folder outside every class folder starts afresh: the folders above
 it do not matter, so ``+for/examples/area.m`` and
 ``private/examples/+geom/area.m`` can be called.
 
-The files of a ``private`` folder follow the folder above it: nothing can call
-``+for/private/area.m``. Otherwise the code of the folder above calls a function
-or a script there, so it gets no warning for being private. A file that MATLAB
+The files of a ``private`` folder follow the folder above it. Code cannot write
+the name of a function in ``+for/``, so ``+for/private/area.m``, which only such
+a function calls, gets the warning too. A function or a script that the code of
+the folder above can call gets no warning for being private. A file that MATLAB
 reads by its name, such as ``Contents.m``, gets none either
 (:ref:`files-matlab-reads-by-name`).
 

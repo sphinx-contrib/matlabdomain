@@ -100,6 +100,27 @@ Added later on 2026-12-24, in the same two releases. The folders `private/+zqu/x
 
 What section 3 shows for a class folder and a namespace folder directly in a private folder holds for one inside such a folder too, and for a private folder there. The code of the parent folder does not find `private/private/` either. An ordinary folder starts afresh: its files, and the namespace folders and class folders in it, are found once it is on the path, wherever it is. Only a subfolder of a class folder is closed from R2026a, as everywhere ([checks 18](matlab-checks-18.md)).
 
+## 3c. in the private folder of a namespace, a class and a plain folder
+
+Added later on 2026-12-24, in the same two releases, with the same result in both. The project folder and `private/x/` are on the path. Each line names the caller first, then the file it calls.
+
+```
+  +zqn3/zqc1.m, for +zqn3/private/zqn31.m: zqn31 ran
+  the same, for +zqn3/private/+zqq3/zqn32.m: MATLAB:undefinedVarOrClass
+  the same, for +zqn3/private/@ZqN3/: MATLAB:UndefinedFunction
+  the same, for +zqn3/private/private/zqn34.m: MATLAB:UndefinedFunction
+  a method, for @ZqD3/private/+zqq4/zqd32.m: MATLAB:undefinedVarOrClass
+  the same, for @ZqD3/private/@ZqI3/: MATLAB:UndefinedFunction
+  the same, for @ZqD3/private/private/zqd34.m: MATLAB:UndefinedFunction
+  private/x/ on the path, for private/x/private/zqa3.m: zqa3 ran
+  the same, for private/zqa1.m: MATLAB:UndefinedFunction
+  for.zqe1(), +for/zqe1.m: MATLAB:m_illegal_reserved_keyword_usage
+  feval('for.zqe1'), which calls +for/private/zqe2.m: zqe2 ran
+  feval('for.zqe3'), private/x/+for/zqe3.m: zqe3 ran
+```
+
+What section 3 shows holds for the private folder of a namespace folder and of a class folder too: a namespace folder, a class folder or a private folder in it is found by nobody. `private/x/`, once it is on the path, has a private folder of its own and does not see the files of `private/`. Code cannot write a name that starts with `for.`, so it calls no function of `+for/`. `feval` reaches one by its name as text, and that function calls the files of `+for/private/`.
+
 ## 4. a class without classdef, a converter, and how a method is called
 
 ```

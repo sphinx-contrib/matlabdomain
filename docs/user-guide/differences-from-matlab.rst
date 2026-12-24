@@ -58,6 +58,9 @@ A file named like a keyword
    A script ``while.m`` in an ordinary folder is not callable here, nor is a
    function in ``end.m`` there. ``feval('while')`` runs the script in MATLAB,
    but code cannot call it by its name: MATLAB reads ``while`` as the keyword.
+   In the same way ``feval('for.area')`` runs ``+for/area.m``, though code cannot
+   write ``for.area()``. No file in ``+for/`` or in its ``private`` folder is
+   callable here.
 
    In a ``+`` or ``@`` folder a dot comes before the name, so ``+geom/if.m`` is
    ``geom.if``. That holds here also for a file that declares ``function if``,
