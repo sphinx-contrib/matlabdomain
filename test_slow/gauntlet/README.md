@@ -89,6 +89,15 @@ What it holds, for all 15 projects:
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
 
-There is no baseline for Windows yet. On Windows, a file that is not valid UTF-8 is read in another encoding than on Linux, so its warnings can differ from `linux.json`.
+`summaries/windows.json` is a run with `--jobs` of 2026-12-24 at the commit
+`bf04c371`. It holds:
+
+- 0 problems across all 15 projects;
+- the same exit codes, generated pages and warning counts as the serial run
+  for every `-j` build, including matpower because Windows builds it serially;
+- the Windows-specific HTML file counts and sizes.
+
+The Windows and Linux baselines differ in HTML counts and bytes. A file that is
+not valid UTF-8 also uses a different fallback encoding on each system.
 
 To replace the baseline after a change that is explained, copy `results.json` of a full run with `--jobs` to `summaries/<system>.json` (`linux`, `windows` or `macos`).
