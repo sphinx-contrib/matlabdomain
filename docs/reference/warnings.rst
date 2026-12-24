@@ -17,7 +17,8 @@ for a whole file or folder. For example::
    a page can document it by its path reference. [mat.not_callable]
 
 Sphinx prints that on one line. A file the warning is about is still in the
-project unless the warning says it is left out.
+project, and a page can document it, unless the warning says that the file
+itself is left out or not documented.
 
 .. list-table::
    :header-rows: 1
@@ -174,21 +175,28 @@ are the reasons in a ``mat.not_callable`` warning; an app is a class here:
 * The name of a ``+`` or ``@`` folder above it is no identifier or is too long,
   or it is a keyword and names a class folder or the first namespace, as in
   ``+for/area.m``. ``+geom/+for/area.m`` can be called.
-* A ``+`` or ``@`` folder is inside a class folder.
+* It is in a ``+`` or ``@`` folder that is inside a class folder.
 * It is a class in a class folder of another name, as in ``@Shape/Other.m``.
 * It is in a subfolder of a class folder. A class cannot be called there. A
-  function or a script can before R2026a.
+  function or a script in an ordinary subfolder can before R2026a.
 * It is a class directly in a ``private`` folder: MATLAB allows none there.
 
+An ordinary folder outside every class folder starts afresh: the folders above
+it do not matter, so ``+for/examples/area.m`` can be called.
+
 A function or a script in a ``private`` folder is called by the code of the
-folder above. It gets the warning only when its own name is wrong. A file that
+folder above. It gets the warning only when its own name is wrong. When a folder
+above is the reason, as in ``+for/private/area.m``, there is no warning, and the
+file is left out in the same way. A file that
 MATLAB reads by its name, such as ``Contents.m``, gets none
 (:ref:`files-matlab-reads-by-name`).
 
 A file with this warning stays in the project, and a page documents it by its
 path: ``.. mat:autofunction:: tools/bad-name.m``. Nothing else shows it: no
 folder listing, unless ``:members:`` names the file, no page of
-``scmd apidoc``, no class it would be a method of, and no finding of the
-:doc:`API check <../user-guide/api-check>`. Rename or move the file, or leave
-it out of the project with :confval:`matlab_src_exclude_patterns`. No setting
-keeps the file and hides the warning for it alone.
+``scmd apidoc``, and no finding of the
+:doc:`API check <../user-guide/api-check>`. A method file whose own name is
+wrong, such as ``@Shape/bad-name.m``, is not among the methods of its class.
+Rename or move the file, or leave it out of the project with
+:confval:`matlab_src_exclude_patterns`. No setting keeps the file and hides the
+warning for it alone.

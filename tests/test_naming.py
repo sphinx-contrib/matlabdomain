@@ -760,6 +760,9 @@ NAMES = [
     ("+pkg/private/pf.m", FUNCTION, "pf"),
     ("@C/private/cp.m", FUNCTION, "cp"),
     ("private/mcode/tut.m", FUNCTION, "tut"),
+    # MATLAB finds neither (matlab-checks-19.md, section 3); a deviation.
+    ("private/@X/X.m", CLASS, "X"),
+    ("private/+q/f.m", FUNCTION, "q.f"),
     ("+for/f.m", FUNCTION, None),
     ("+1bad/f.m", FUNCTION, None),
     ("@Bad/Other.m", CLASS, None),
@@ -1118,6 +1121,22 @@ REASONS = [
         FUNCTION,
         R2026A,
         "MATLAB cannot form a name for it",
+    ),
+    # Below a private folder a wrong name of its own is the reason, whatever is
+    # wrong with the folders: that name is what the warning is about.
+    (
+        "5-private-below-bad",
+        "+for/private/a-b.m",
+        FUNCTION,
+        R2026A,
+        "its name 'a-b' is not a valid MATLAB identifier",
+    ),
+    (
+        "5-private-below-sub",
+        "@C/sub/private/a-b.m",
+        FUNCTION,
+        R2026A,
+        "its name 'a-b' is not a valid MATLAB identifier",
     ),
     # Rule 3 skips the private folder of a class folder: @C/private/cp.m is
     # callable at R2026a.

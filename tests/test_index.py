@@ -241,12 +241,11 @@ FILES = [
     ),
     ("@Box/Box.m", {"object_type": "class", "listed": True, "matlab_name": "Box"}),
     (
-        # A method file that is not callable is no member of its class.
+        # A file whose own name no code can call is no member of its class.
         "@Box/for.m",
         {
             "object_type": "function",
             "listed": True,
-            "class_member": True,
             "not_callable_reason": "its name 'for' is a MATLAB keyword",
         },
     ),

@@ -702,7 +702,6 @@ class _Build:
                 class_file is not None
                 and class_file != record.reference
                 and record.class_member
-                and record.callable
                 and _object_class_is(object_type, FunctionObject)
             ):
                 record = replace(record, method_of=class_file)

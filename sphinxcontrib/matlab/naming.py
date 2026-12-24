@@ -1054,6 +1054,12 @@ def not_callable_reason(
     is_class = defines is Definition.CLASS
     if is_class and last is not None and last.kind is FolderKind.PRIVATE:
         return "MATLAB allows no class in a private folder"
+    own_name = None
+    if not valid_stem(placement, stem, version, defines=defines):
+        own_name = f"its name {stem!r} {_problem(stem, version)}"
+        if placement.private:
+            # The file types warn about such a file for its own name alone.
+            return own_name
     reason = _folder_reason(placement.folders, version, is_class=is_class)
     if reason is not None:
         return reason
@@ -1064,10 +1070,9 @@ def not_callable_reason(
         and stem != last.name
     ):
         return f"a class in {last.text} must be named {last.name}"
-    if not valid_stem(placement, stem, version, defines=defines):
-        return f"its name {stem!r} {_problem(stem, version)}"
-    # Only a file of a private folder in a private folder is left.
-    return "MATLAB cannot form a name for it"
+    # Without a wrong name, only a file of a private folder in a private folder
+    # is left.
+    return own_name or "MATLAB cannot form a name for it"
 
 
 def _folder_reason(

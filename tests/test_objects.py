@@ -239,6 +239,8 @@ PROJECT = {
     "@Box/tidy.m": m("function tidy(box)", "end"),
     "@Box/bad-name.m": m("function bad(box)", "end"),
     "@Box/private/helper.m": m("function helper(box)", "end"),
+    "+for/@Cup/Cup.m": classdef("Cup"),
+    "+for/@Cup/fill.m": m("function fill(cup)", "end"),
     "@Duo/Duo.m": classdef("Duo"),
     "@Duo/run.m": m("function run(duo)", "end"),
     "@Duo/run.toy": "function\n",
@@ -494,6 +496,13 @@ def test_the_method_files_follow_the_members_of_the_classdef_file(project):
         "@Box/bad.m has a syntax error at line 2; it is documented as far as it "
         "could be read."
     ]
+
+
+def test_a_class_that_is_not_callable_keeps_its_method_files(project):
+    """The folder ``+for`` is at fault, for the class and its method alike."""
+    file = "+for/@Cup/Cup.m"
+    assert not project.index.files[ref(file)].callable
+    assert keys(project.get(file)) == ["fill"]
 
 
 @pytest.mark.parametrize(("stem", "object_type", "attributes"), METHOD_FILES)

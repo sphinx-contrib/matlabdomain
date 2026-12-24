@@ -446,18 +446,16 @@ class MFileType(FileType):
         name = matlab_name(placement, stem, version, defines=defines)
         reason = not_callable_reason(placement, stem, version, defines=defines)
         last = placement.last
+        own_name = valid_stem(placement, stem, version, defines=defines)
         class_member = (
             classified.object_type is FUNCTION
+            and own_name
             and last is not None
             and last.kind is FolderKind.CLASS
             and stem != last.name
         )
         # A private function or script with a valid name is never warned about.
-        silent = (
-            placement.private
-            and defines is not Definition.CLASS
-            and valid_stem(placement, stem, version, defines=defines)
-        )
+        silent = placement.private and defines is not Definition.CLASS and own_name
         warnings: tuple[ProjectWarning, ...] = ()
         if reason is not None and not silent:
             text = (

@@ -22,25 +22,34 @@ There is no search path yet
    as ``scale`` for ``tools/scale.m`` and ``old/scale.m``, chooses none of them:
    it warns ``mat.ambiguous``, or links to a chooser page with
    :confval:`matlab_link_shadowed_files_to_chooser_pages`. Write the path
-   reference to name one of them. This goes before 1.0.0 is released: the
+   reference to name one of them. This difference will be gone in 1.0.0: the
    extension will take the search path as a setting.
+
+"See also" needs the exact name
+   In help text ``See also LOW`` does not find ``low.m``, and
+   ``geom.Circle/area`` does not find the method ``area``, where ``help`` links
+   both. This difference will be gone in 1.0.0 too. Write the name in the
+   file's letter case, and ``geom.Circle.area``.
 
 A page finds the private files of its current folder
    After ``.. mat:currentfolder:: tools`` a name finds the files of
-   ``tools/private/`` too. At MATLAB's command line it does not, whatever the
-   current folder is: only code can call a private function. A page stands
-   where the code of the folder stands, because that is what it documents.
+   ``tools/private/`` too. MATLAB's command line does not find them with
+   ``tools/`` as its current folder: only the code of ``tools/`` and of
+   ``tools/private/`` can call them. A page stands where the code of the folder
+   stands, because that is what it documents.
 
 A private class hides nothing
-   A name on a page of the folder ``tools/`` finds the public file of that name
-   when ``tools/private/`` holds a class or an app of the same name. MATLAB
+   After ``.. mat:currentfolder:: tools`` a name finds the public file of that
+   name, also when ``tools/private/`` holds a class or an app of the same name.
+   In the code of ``tools/`` MATLAB
    takes the private class first and stops with an error. A page is better
    served by a file that can be called.
 
 A file MATLAB reads by name is found by its path alone
    ``startup`` finds no ``startup.m`` on a page, though MATLAB also runs it as
-   an ordinary script (:ref:`files-matlab-reads-by-name`). Many folders have
-   such a file, and none is meant to be called by its name.
+   an ordinary script (:ref:`files-matlab-reads-by-name`). Many folders can
+   have such a file, and MATLAB looks for each in its place, so the name alone
+   does not tell which one a page means.
 
 Which names can be called
 -------------------------
@@ -57,8 +66,8 @@ Files in a subfolder of a class folder
    such as ``@C/+q/x/f.m``. Which ones was read from examples and is nowhere
    documented, so the simple rule stands.
 
-What ``what`` lists
-   MATLAB's ``what`` lists some files that cannot be called, such as
+Files that the ``what`` command lists
+   ``what`` lists some files that cannot be called, such as
    ``for.m``. The extension warns ``mat.not_callable`` for each, and leaves it
    out of folder listings and of the pages of ``scmd apidoc``. A page shows
    what a reader can use.
@@ -82,6 +91,17 @@ The name of a method in a file of its own
    class. MATLAB calls it ``area(shape)`` and picks the class by the
    argument. A page has no argument to tell the class, so the name has to.
 
+A class folder or a namespace folder in a private folder
+   ``tools/private/@Shape/Shape.m`` is the class ``Shape`` here, and
+   ``tools/private/+geom/area.m`` is ``geom.area``. MATLAB finds neither, not
+   even from a private function. The extension looks at the folder that names
+   the file and not at the private folder above it.
+
+A function named like its class folder, in a namespace
+   ``+geom/@Old/Old.m`` that defines a function, not a class, is shown as
+   ``geom.Old.Old``. It has no name in MATLAB. The extension names a file by
+   its place, as it does the other files of that folder.
+
 A converter to a class of a namespace
    A method whose name holds a dot, such as ``function r = geom.Circle(obj)`` in
    a ``classdef`` file, is not among the members of its class. MATLAB's
@@ -100,12 +120,12 @@ What kind of file it is
 A help file beside a P-file
    A ``.m`` file with comments alone beside a ``.p`` file of its name is
    documented as a function, also when the P-file holds a class or a script.
-   The extension cannot read P-code, and most P-files are functions.
+   The extension cannot read P-code, so it cannot tell.
 
 Files that MATLAB reads by name are not checked
    ``Contents.m``, ``startup.m`` and the others give no warning, not even one
-   about their encoding or invalid code. Many of them come with a tool or are
-   written by one, and few are documented.
+   about their encoding or invalid code. They are there for MATLAB, and a page
+   shows one only when it names the file.
 
 Help text
 ---------
@@ -116,14 +136,27 @@ A script whose local functions come first
    the text is about another function.
 
 Syntax from ``arguments`` blocks
-   ``help`` in R2026b prints lines with the syntax of a function that has an
-   ``arguments`` block. A page does not: the lines are made by ``help`` and are
-   not in the help text. The signature of the description shows the inputs.
+   For a function with an ``arguments`` block and no help text, ``help`` in
+   R2026b prints lines with its syntax, made from the block. A page does not:
+   the lines are no text of the file. The signature of the description shows
+   the inputs.
+
+The help of a folder
+   ``help tools`` shows the text of ``tools/Contents.m``. The description of the
+   folder on a page does not, since that file is mostly a list of the files,
+   which the listing gives with links. Show it with ``:members: Contents.m``
+   or with ``.. mat:autoscript:: tools/Contents.m``.
 
 A file that starts with ``...``
    A function or a class below a line that starts with ``...`` has its help
    text. ``help`` finds none in such a file, though MATLAB runs it. The
    text is there and is the author's.
+
+A comment beside a form feed or a vertical tab
+   Where one of these two characters stands between comments, or between a
+   comment and code, the help text can end at another place than in ``help``.
+   A page takes the whole comment block, up to the line of the first code.
+   Files with such characters in a comment are rare.
 
 A file that is not valid UTF-8
    On Linux and macOS such a file is read as ISO-8859-1, always. MATLAB on

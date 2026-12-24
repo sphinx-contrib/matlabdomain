@@ -297,8 +297,9 @@ relative to the folder of ``conf.py``.
    :type: ``bool``
    :default: ``False``
 
-   List the files below a ``private`` folder. Sidecar docs in a ``private``
-   folder are listed either way.
+   List the files below a ``private`` folder, but for those
+   :ref:`MATLAB cannot call <files-matlab-cannot-call>`, such as a class.
+   Sidecar docs in a ``private`` folder are listed either way.
 
 The API check
 -------------

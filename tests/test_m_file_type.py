@@ -553,7 +553,7 @@ NAME = [
     ("keyword-later-in-a-run", "+pkg/+for/f.m", FUNCTION, "pkg.for.f", False, False),
     ("keyword-class-folder", "@for/f.m", FUNCTION, None, True, True),
     ("end-method", "@Cls/end.m", FUNCTION, "Cls.end", True, False),
-    ("keyword-method", "@Cls/for.m", FUNCTION, None, True, True),
+    ("keyword-method", "@Cls/for.m", FUNCTION, None, False, True),
     ("top-level-script", "while.m", SCRIPT, None, False, True),
     ("top-level-end", "end.m", FUNCTION, None, False, True),
     # Places.
@@ -568,6 +568,9 @@ NAME = [
     ("private-name", "private/bad-name.m", FUNCTION, None, False, True),
     ("private-keyword", "private/end.m", FUNCTION, None, False, True),
     ("below-private-name", "private/+pkg/bad-name.m", SCRIPT, None, False, True),
+    ("below-bad-private-name", "+1bad/private/a-b.m", SCRIPT, None, False, True),
+    # The folder is at fault, not the method file: a member of its class.
+    ("method-below-bad", "+1bad/@Cls/run.m", FUNCTION, None, True, True),
     ("private-in-private", "private/private/f.m", FUNCTION, None, False, False),
     ("private-below-bad", "+1bad/private/f.m", SCRIPT, None, False, False),
     ("private-below-sub", "@Cls/sub/private/f.m", FUNCTION, None, False, False),

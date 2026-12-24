@@ -454,7 +454,7 @@ The `ValueError`s:
 
 The caller of `parse` puts the setting's name and a space in front: `matlab_version must look like …` and `matlab_version R2023b is older than …`.
 
-`not_callable_reason` gives one reason for each file that has no name. A class whose own folder is a private folder gets `MATLAB allows no class in a private folder`, whatever else is wrong. Any other file gets the first rule below that applies. Rules 1 to 3 are tried on each folder in turn; then rules 4 to 6 on the file. Rules 1 to 3 look only at the folders after the last plain folder that has no class folder above it, or at every folder when there is no such plain folder. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names). For example:
+`not_callable_reason` gives one reason for each file that has no name. A class whose own folder is a private folder gets `MATLAB allows no class in a private folder`, whatever else is wrong. Any other file below a private folder for which `valid_stem` is false gets rule 5: the file types warn about such a file for its own name alone. Every other file gets the first rule below that applies. Rules 1 to 3 are tried on each folder in turn; then rules 4 to 6 on the file. Rules 1 to 3 look only at the folders after the last plain folder that has no class folder above it, or at every folder when there is no such plain folder. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names). For example:
 
 - `+for/x/f.m` has the name `f`, so it gets no reason;
 - `+for/x/bad-name.m` gets rule 5, not rule 2;

@@ -77,9 +77,11 @@ FILES = {
         "classdef Shape\n% SHAPE A class.\n"
         "    properties\n        Size % SIZE The size.\n    end\nend\n"
     ),
+    "+pkg/odd-name.m": "function odd\n% ODD In the first folder.\nend\n",
     "+pkg/+inner/in.m": "function in\n% IN Inner.\nend\n",
     "lib/+pkg/two.m": "function two\n% TWO Second.\nend\n",
     "lib/+pkg/shared.m": "function shared\n% SHARED In the second folder.\nend\n",
+    "lib/+pkg/odd-name.m": "function odd\n% ODD In the second folder.\nend\n",
     "+solo/alone.m": "function alone\n% ALONE Only.\nend\n",
     "v(2)/f.m": "function f\n% F In a folder with parentheses.\nend\n",
 }
@@ -371,6 +373,17 @@ def test_a_namespace_lists_all_its_folders_and_their_classes(make_app, tmp_path)
         "by its path reference [mat.ambiguous]"
     ]
     # A class in a listing shows its members (Size): the listing hands them on.
+
+
+def test_files_that_are_not_callable_share_no_name(make_app, tmp_path):
+    page = build(
+        make_app, tmp_path, ".. mat:autonamespace:: pkg\n   :members: odd-name\n"
+    )
+    assert page.described()[1:] == [
+        "function +pkg/odd-name.m()",
+        "function lib/+pkg/odd-name.m()",
+    ]
+    assert page.lines() == []
 
 
 def test_a_folder_listing_lists_no_class_folder(make_app, tmp_path):

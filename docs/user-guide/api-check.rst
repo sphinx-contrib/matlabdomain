@@ -52,8 +52,8 @@ Some files are counted but not checked:
 
 * files that :confval:`matlab_api_check_ignore_patterns` matches, and the
   members it matches, such as ``+pkg/Cls.m.helper``;
-* hidden files: those no folder listing shows, which are the files MATLAB reads
-  by name, such as ``Contents.m``, and the
+* hidden files: those ``:members:`` alone does not list, which are the files
+  MATLAB reads by name, such as ``Contents.m``, and the
   :ref:`files MATLAB cannot call <files-matlab-cannot-call>`, and classes with
   the ``Hidden`` attribute;
 * files that cannot be parsed, such as an app that is no zip container;

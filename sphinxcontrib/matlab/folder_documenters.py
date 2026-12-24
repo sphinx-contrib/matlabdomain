@@ -257,10 +257,11 @@ class NamespaceDocumenter(FolderDocumenter):
         return f".. mat:namespace:: {self._shown()}"
 
     def _warn_several(self, members: Iterable[Subject]) -> None:
-        """Warn once for each name that files of several folders share."""
+        """Warn once for each name that callable files of several folders share."""
         by_name: dict[str, list[PathReference]] = {}
         for subject in members:
-            by_name.setdefault(_stem(subject.record), []).append(subject.reference)
+            if subject.record.callable:
+                by_name.setdefault(_stem(subject.record), []).append(subject.reference)
         for name, references in by_name.items():
             folders = {reference.folder for reference in references}
             if len(folders) == 1:

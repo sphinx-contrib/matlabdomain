@@ -68,8 +68,10 @@ through the inventories of intersphinx
   name and their place: ``startup.m`` is one in a plain folder and an ordinary
   function in a namespace (:ref:`files-matlab-reads-by-name`).
 * A file MATLAB cannot call, such as ``bad-name.m``, is in no folder listing
-  unless ``:members:`` names it, on no page of ``scmd apidoc``, no method of its
-  class, and not checked by the API check. A page documents it by its path.
+  unless ``:members:`` names it, on no page of ``scmd apidoc``, also with
+  :confval:`matlab_apidoc_private`, and not checked by the API check. With such
+  a name of its own it is no method of its class. A page documents it by its
+  path.
   ``mat.not_callable`` says why MATLAB cannot call it
   (:ref:`files-matlab-cannot-call`).
 * ``mat.not_callable`` is also given for a class or an app directly in a
@@ -78,7 +80,7 @@ through the inventories of intersphinx
   than ``end``. A build with ``-W`` fails for them. A script with the name of
   a keyword in a namespace folder, and a function in ``+pkg/end.m``, have their
   MATLAB names, ``pkg.while`` and ``pkg.end``.
-* Every known difference from MATLAB is on one page, with its reason:
+* The differences from MATLAB are on one page, each with its reason:
   :doc:`user-guide/differences-from-matlab`.
 * ``matlab_version`` is the MATLAB release the code is for, from R2024a to
   R2026b, the default. Another release stops the build with an error that

@@ -22,7 +22,7 @@ Sections 1 and 3 repeat, with one script, runs made by hand in R2026b on 2026-12
   methods(ZqS): ZqS, while
 ```
 
-A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class, but no code can call it: MATLAB reads the keyword. `feval` with the word gives the same error.
+A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class, but no code can call it: MATLAB reads the keyword. `feval` with the word fails too.
 
 ## 2. files named like a keyword in a namespace
 
@@ -50,13 +50,18 @@ A script named like a keyword runs as `zqn.for`, also when its local functions c
   a method, for @ZqC/private/: zqcp ran
   the parent folder, for a private class: MATLAB:m_mcos_private
   the same, for private/@ZqL/: MATLAB:UndefinedFunction
-  the same, for private/while.m, a script: MATLAB:m_unexpected_sep
+  the same, for private/@ZqM/ without classdef: MATLAB:UndefinedFunction
+  the same, for private/+zqr/zqg.m: MATLAB:undefinedVarOrClass
+  a private function, for private/@ZqL/: MATLAB:UndefinedFunction
+  the same, for private/@ZqM/ without classdef: MATLAB:UndefinedFunction
+  the same, for private/+zqr/zqg.m: MATLAB:undefinedVarOrClass
+  the parent folder, for private/while.m, a script: MATLAB:m_unexpected_sep
   the same, for private/end.m, a function: MATLAB:m_improper_grouping
   command line, the parent as current folder: MATLAB:UndefinedFunction
   command line, private/ as current folder: zqp ran
 ```
 
-A private function or script is seen by the functions of the parent folder and by those of the private folder itself, and by no other: not by a subfolder, a namespace folder or a class folder below the parent, and not by the command line in the parent folder. A private folder inside a private folder is seen by nobody. A private class is refused, and a private file named like a keyword cannot be called, a function named `end` included.
+A private function or script is seen by the functions of the parent folder and by those of the private folder itself, and by no other: not by a subfolder, a namespace folder or a class folder below the parent, and not by the command line in the parent folder. The command line sees it only with `private/` itself as the current folder. A private folder inside a private folder is seen by nobody, and neither is a class folder or a namespace folder in a private folder, not even by a private function. A private class is refused, and a private file named like a keyword cannot be called, a function named `end` included.
 
 ## 4. a class without classdef, a converter, and how a method is called
 
