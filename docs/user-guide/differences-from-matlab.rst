@@ -75,8 +75,11 @@ A file named like a keyword
 
 A script in a class folder
    ``/@Shape/setup.m`` that holds a script has the name ``Shape.setup`` here.
-   MATLAB lists it among the methods of the class but refuses to run it. The
-   extension names it by its place, as it does the other files of that folder.
+   MATLAB lists it among the methods of the class but refuses to run it,
+   whatever its name. A file with comments alone counts as a script too, and
+   some toolboxes keep the help text of a method in one. Without a name that
+   text would be on no API page. The file is shown as a script, not as a method
+   of its class.
 
 Files in a subfolder of a class folder
    With :confval:`matlab_version` R2026a or later, no function or script in a

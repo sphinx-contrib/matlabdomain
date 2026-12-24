@@ -241,7 +241,7 @@ For the page "Where matlabdomain differs from MATLAB" (P6):
 - A namespace object off the search path is found by its name; MATLAB does not find it (Q64).
 - A keyword-named script, or a function named `end`, at the top level is not callable, though `feval('while')` runs it (Q22).
 - A function in a `+` or `@` folder that declares a keyword as its name (`+pkg/if.m` with `function if`) has its MATLAB name; MATLAB cannot parse it (section 5.1).
-- A script directly in a class folder has the name `C.x`; MATLAB lists it among the methods and refuses to run it ([MATLAB checks 19](../../tests/matlab_runs/matlab-checks-19.md), section 2b).
+- A script directly in a class folder has the name `C.x`; MATLAB lists it among the methods and refuses to run it ([MATLAB checks 19](../../tests/matlab_runs/matlab-checks-19.md), section 2b). It keeps the name, since a file with comments alone is a script too, and some toolboxes keep the help of a method in one.
 - An `@` folder without a `classdef` (an old-style class) is no class: its files are documented as functions with dotted names (triage A2).
 - A script whose local functions come first, without a comment block at its top, has no help text; `help` shows that of its first local function, a bug of MATLAB (section 3).
 - A converter method whose name holds a dot (`pkg.Conv`) is no member of its class; MATLAB lists it.

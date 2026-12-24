@@ -101,3 +101,5 @@ For every PR of the stack:
   PR 25 and PR 26 changes already seen on Linux: fieldtrip, mtex,
   Psychtoolbox-3 and vhlab-toolbox-matlab. The Windows baseline now holds the
   PR 26 result.
+- 2026-12-24, decided by the maintainer: the variable `callable` of the template `object.rst.jinja` and of a listed file is removed. Every listed file is callable, so it was always true, and after 1.0.0 no template variable can go.
+- 2026-12-24, noted at the maintainer's request: a script directly in a class folder keeps its name `C.x`, though MATLAB runs none ([matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md), section 2b). The 15 projects of the gauntlet have 12 such files. Nine of them hold comments alone: seven `Contents.m`, and `@chebfun/eigs.m` and `@chebfun/expm.m`, each the help of a method. Were such scripts not callable, that help would be on no API page.
