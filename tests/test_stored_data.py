@@ -11,6 +11,7 @@ and fails when the fields change and the version does not.
 import dataclasses
 import enum
 import typing
+from pathlib import Path
 
 from sphinxcontrib.matlab.domain import DATA_VERSION
 from sphinxcontrib.matlab.index import ProjectIndex
@@ -147,6 +148,13 @@ def test_the_stored_fields_are_those_of_the_data_version():
         "and version in this test."
     )
     assert DATA_VERSION == STORED_AT
+
+
+def test_the_spec_of_the_domain_states_the_data_version():
+    root = Path(__file__).resolve().parent.parent
+    spec = root / "sphinxcontrib" / "matlab" / "domain.md"
+    line = f"\nDATA_VERSION: int = {DATA_VERSION}\n"
+    assert line in spec.read_text(encoding="utf-8")
 
 
 class _Colour(enum.Enum):
