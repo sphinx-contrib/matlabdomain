@@ -6,7 +6,7 @@ Blocked by: 02 (PR 24): R2026b in the texts of `mat.not_callable`, and its devia
 
 In the stack it follows PR 25, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-26-callable`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -76,4 +76,5 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-24: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/414.
 - 2026-12-23: branch `1.0-pr-26-callable`, from PR 25. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 03 (PR 25), which is not built and waits for the maintainer. Rule 2 asks whether a file is a script or a function, and today a script whose local functions come first is classified as a function, so `+a/for.m` of that kind would be called not callable, though MATLAB calls it `a.for`. The page of deviations also describes what PR 25 brings: help-only files beside a P-file, the help of a script whose local functions come first, and `startup`, found by path reference only.
