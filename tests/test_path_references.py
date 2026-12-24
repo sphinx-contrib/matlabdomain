@@ -94,8 +94,12 @@ def build(
 
 
 def warnings_of(app: Any) -> list[str]:
-    """Return the warnings, each without its place and the package's name."""
+    """Return the warnings, each without its place and the package's name.
+
+    The oldest Sphinx gives the warning of a page in no toctree without a type.
+    """
     text = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue())
+    text = text.replace(" [toc.not_included]", "")
     return [
         line.partition("WARNING: ")[2].removeprefix("[sphinxcontrib-matlabdomain] ")
         for line in text.splitlines()
@@ -353,7 +357,7 @@ def test_an_object_has_one_text(make_app, tmp_path):
     }
     left = [line for line in warnings if "duplicate" not in line]
     left = [line for line in left if "mat.not_callable" not in line]
-    assert left == ["document isn't included in any toctree [toc.not_included]"] * 2
+    assert left == ["document isn't included in any toctree"] * 2
     anchors = [line.partition(" ")[0] for line in signatures(app)]
     assert len(set(anchors)) == len(ALL_OBJECTS)
     linked = [item.partition("#")[2] for item in items(app, "roles")]
@@ -403,5 +407,5 @@ def test_another_project_finds_the_same_text(make_app, tmp_path):
     linked = [item.rpartition(" ")[2] for item in items(app, "links")]
     assert linked == [addresses[text] for text in (*FOR_ANY, *ALL_OBJECTS)]
     assert [line for line in warnings_of(app) if "registered" not in line] == [
-        "document isn't included in any toctree [toc.not_included]"
+        "document isn't included in any toctree"
     ]

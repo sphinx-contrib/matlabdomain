@@ -757,8 +757,8 @@ def test_a_name_that_ends_in_a_dot_or_a_space_on_windows(tmp_path):
             pass
     try:
         assert run(tmp_path) == {
-            "folders": ["./", "lib/"],
-            "files": ["lib/a.m"],
+            "folders": ["/", "/lib/"],
+            "files": ["/lib/a.m"],
             "sidecars": [],
             "warnings": [
                 "parse_error .: /: the name 'f.m.' ends in a dot or a space, which "

@@ -206,3 +206,8 @@ PR 25 (#413) had no review when PR 26 was opened.
 
 - A naming rule on a file's own name is run in MATLAB with files that declare another name than the file has. Runs of `+demo/switch.m` that declares `switch` missed that the same file, declaring another name, is callable.
 - A spec sentence that says a function gives `None` for "a file that is not callable" is tried on each reason: a method file that only a folder above makes not callable keeps its class.
+
+## From PR 27 (#417), before the first round
+
+- When the form of a printed text changes, read the tests that are skipped on this system (`skipif` with `win32`) and change them by hand: the local suite cannot fail on them. The push then costs a whole CI run.
+- A new test that compares Sphinx's own warnings is run with the oldest Sphinx before the push: the type at the end of a warning (`[toc.not_included]`) can be missing there.
