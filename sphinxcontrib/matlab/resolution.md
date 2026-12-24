@@ -170,20 +170,20 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 
 **A worked example.** A project has the files `/alpha/f.m`, `/beta/f.m`, `/alpha/private/g.m` and the class `/+geom/Circle.m`. On its table:
 
-| Text                 | Context                      | Result                                                                          | Why                                                              |
-| -------------------- | ---------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `f`                  | current folder `/alpha/`     | `Found`: `/alpha/f.m`                                                           | step 1.3: `/alpha/` sees its own files                           |
-| `f`                  | current folder `/`           | `Ambiguous`: `/alpha/f.m`, `/beta/f.m`                                          | the root sees neither file, so step 2 finds both                 |
-| `g`                  | current folder `/alpha/`     | `Found`: `/alpha/private/g.m`                                                   | step 1.3: a folder sees the files of its private folder          |
-| `g`                  | current folder `/`           | `NotFound()`                                                                    | step 2 leaves private rows out                                   |
-| `/beta/f.m`          | any                          | `Found`: `/beta/f.m`                                                            | a path from the root                                             |
-| `../beta/f.m`        | current folder `/alpha/`     | `Found`: `/beta/f.m`                                                            | a path from the current folder                                   |
-| `./f.m`              | none                         | `NotFound()`                                                                    | read from the root, which has no `f.m`                           |
-| `Circle`             | namespace `geom`             | `Found`: `/+geom/Circle.m`                                                      | step 1.2 looks up `geom.Circle`                                  |
-| `geom.Circle.area`   | none                         | `Found`: `/+geom/Circle.m` with member `area`, reference `/+geom/Circle.m.area` | step 2: no row has the name, so it is split                      |
-| `geom.Circle`        | `accepts` of the role `func` | `NotFound(other=Found(/+geom/Circle.m))`                                        | the row is a class                                               |
-| `/alpha/f`           | none                         | `NotFound()`                                                                    | a path names a file with its extension                           |
-| `/beta/f.m`, `alpha` | none                         | `NotFound()`                                                                    | neither starts as a path does, and no row has such a MATLAB name |
+| Text                | Context                      | Result                                                                          | Why                                                              |
+| ------------------- | ---------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `f`                 | current folder `/alpha/`     | `Found`: `/alpha/f.m`                                                           | step 1.3: `/alpha/` sees its own files                           |
+| `f`                 | current folder `/`           | `Ambiguous`: `/alpha/f.m`, `/beta/f.m`                                          | the root sees neither file, so step 2 finds both                 |
+| `g`                 | current folder `/alpha/`     | `Found`: `/alpha/private/g.m`                                                   | step 1.3: a folder sees the files of its private folder          |
+| `g`                 | current folder `/`           | `NotFound()`                                                                    | step 2 leaves private rows out                                   |
+| `/beta/f.m`         | any                          | `Found`: `/beta/f.m`                                                            | a path from the root                                             |
+| `../beta/f.m`       | current folder `/alpha/`     | `Found`: `/beta/f.m`                                                            | a path from the current folder                                   |
+| `./f.m`             | none                         | `NotFound()`                                                                    | read from the root, which has no `f.m`                           |
+| `Circle`            | namespace `geom`             | `Found`: `/+geom/Circle.m`                                                      | step 1.2 looks up `geom.Circle`                                  |
+| `geom.Circle.area`  | none                         | `Found`: `/+geom/Circle.m` with member `area`, reference `/+geom/Circle.m.area` | step 2: no row has the name, so it is split                      |
+| `geom.Circle`       | `accepts` of the role `func` | `NotFound(other=Found(/+geom/Circle.m))`                                        | the row is a class                                               |
+| `/alpha/f`          | none                         | `NotFound()`                                                                    | a path names a file with its extension                           |
+| `beta/f.m`, `alpha` | none                         | `NotFound()`                                                                    | neither starts as a path does, and no row has such a MATLAB name |
 
 The advice for the ambiguous `f` is `'f' matches several objects: /alpha/f.m, /beta/f.m; use a path reference`.
 

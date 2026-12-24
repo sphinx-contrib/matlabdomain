@@ -153,20 +153,20 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
 
 The result is `None` when no step applies, and when the name of a folder is empty, `.` or `..`.
 
-| Text (`.m` and `.mlapp` with `.`)                                                                                                              | Result                                             |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `/target/+package/ClassBar.m.myMethod`                                                                                                         | file `/target/+package/ClassBar.m`, key `myMethod` |
-| `/Cls.m.Inner.prop`                                                                                                                            | file `/Cls.m`, key `Inner.prop`                    |
-| `/apps/My App.mlapp`                                                                                                                           | a file                                             |
-| `/a.m/b/F.m.x`                                                                                                                                 | folders `a.m`, `b`; file `F.m`; key `x`            |
-| `/a.m.x/b/F.m`                                                                                                                                 | folders `a.m.x`, `b`; file `F.m`                   |
-| `/a.m old/F.m`, `/v.m(2)/F.m`                                                                                                                  | one folder; file `F.m`                             |
-| `/Odd.m.m`, `/App.mlapp.m`                                                                                                                     | files `Odd.m` and `App.mlapp`, key `m`             |
-| `/x/Cls.m/`, `/target/+package/`                                                                                                               | a folder                                           |
-| `/+a/+b`                                                                                                                                       | a namespace                                        |
-| `/target/F.m`, `./a/f.m`, `/target/x.mat`, `package.ClassBar`, `/target/+package`, `/Cls.m.`, `/.m`, `/F.M`, `/F.m(x)`, `/a//f.m`, `/a/../f.m` | `None`                                             |
-| `/lib.slx/Group/Gain`, when `.slx` has `/`                                                                                                     | file `/lib.slx`, key `Group/Gain`                  |
-| `/lib.slx/x/`, when `.slx` has `/`                                                                                                             | folders `lib.slx`, `x`                             |
+| Text (`.m` and `.mlapp` with `.`)                                                                                                             | Result                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `/target/+package/ClassBar.m.myMethod`                                                                                                        | file `/target/+package/ClassBar.m`, key `myMethod` |
+| `/Cls.m.Inner.prop`                                                                                                                           | file `/Cls.m`, key `Inner.prop`                    |
+| `/apps/My App.mlapp`                                                                                                                          | a file                                             |
+| `/a.m/b/F.m.x`                                                                                                                                | folders `a.m`, `b`; file `F.m`; key `x`            |
+| `/a.m.x/b/F.m`                                                                                                                                | folders `a.m.x`, `b`; file `F.m`                   |
+| `/a.m old/F.m`, `/v.m(2)/F.m`                                                                                                                 | one folder; file `F.m`                             |
+| `/Odd.m.m`, `/App.mlapp.m`                                                                                                                    | files `Odd.m` and `App.mlapp`, key `m`             |
+| `/x/Cls.m/`, `/target/+package/`                                                                                                              | a folder                                           |
+| `/+a/+b`                                                                                                                                      | a namespace                                        |
+| `target/F.m`, `./a/f.m`, `/target/x.mat`, `package.ClassBar`, `/target/+package`, `/Cls.m.`, `/.m`, `/F.M`, `/F.m(x)`, `/a//f.m`, `/a/../f.m` | `None`                                             |
+| `/lib.slx/Group/Gain`, when `.slx` has `/`                                                                                                    | file `/lib.slx`, key `Group/Gain`                  |
+| `/lib.slx/x/`, when `.slx` has `/`                                                                                                            | folders `lib.slx`, `x`                             |
 
 The accepted costs of the shortest start: a file named `Odd.m.m` has the text of the member `m` of `Odd.m`, and a file `App.mlapp.m` that of the member `m` of `App.mlapp`. MATLAB can call neither file, and neither can be named on a page.
 
