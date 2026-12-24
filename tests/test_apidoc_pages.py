@@ -184,7 +184,7 @@ def test_namespace_grouping_of_the_fixture():
     ]
     assert messages(model) == [
         "nm_shared is defined by several files in Global: /alpha/nm_shared.m, "
-"/beta/nm_shared.m; they are listed by path."
+        "/beta/nm_shared.m; they are listed by path."
     ]
 
 

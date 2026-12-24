@@ -568,7 +568,7 @@ def test_a_sphinx_source_folder_holds_no_sidecar_docs(
         pytest.param(
             ["x.m/a.m", "y.rst/b.m", "notes.MD/c.m", "g.TOYZ/d/", "m/", "z.txt/"],
             {"exclude": ("y.*",)},
-            ["/", "m/", "z.txt/"],
+            ["/", "/m/", "/z.txt/"],
             [
                 "folder_name g.TOYZ: /g.TOYZ/: a folder must not be named like a "
                 ".toyz file; its contents are not documented.",

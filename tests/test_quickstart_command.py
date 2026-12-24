@@ -200,7 +200,7 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
     assert "> Markdown notes next to the code as API pages (1 found) [Y/n]: " in asked
     values = conf(root, "doc")
     assert values["project"] == "My toolbox"
-    assert values["matlab_src_exclude_patterns"][-2:] == ["x?y/", "build/"]
+    assert values["matlab_src_exclude_patterns"][-2:] == ["/x?y/", "build/"]
     assert values["html_theme"] == "alabaster"
     assert not (root / "doc" / "BUILDING_DOCS.md").exists()
     with (root / "scmd-quickstart.toml").open("rb") as stream:
@@ -211,7 +211,7 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
         "matlab_version": "R2024b",
         "group": "folder",
         "theme": "alabaster",
-        "exclude": ["x?y/", "build/"],
+        "exclude": ["/x?y/", "build/"],
         "markdown": True,
         "sidecars": True,
         "make": "uv",

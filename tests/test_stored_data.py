@@ -18,7 +18,7 @@ from sphinxcontrib.matlab.page_records import PageRecords
 
 # The data version these fields belong to. When a field changes, raise the
 # data version and write the new fields and version here.
-STORED_AT = 39
+STORED_AT = 40
 
 STORED_FIELDS = {
     "index.FileRecord": (
@@ -68,7 +68,14 @@ STORED_FIELDS = {
     "index.Stamp": ("mtime_ns", "size"),
     "model.ProjectWarning": ("subtype", "message", "path", "line"),
     "naming.MatlabVersion": ("year", "half"),
-    "naming.PathReference": ("folders", "file", "member", "separator", "namespace"),
+    "naming.PathReference": (
+        "folders",
+        "file",
+        "member",
+        "separator",
+        "namespace",
+        "name",
+    ),
     "page_records.Described": (
         "reference",
         "matlab_name",

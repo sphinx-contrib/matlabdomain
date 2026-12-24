@@ -501,7 +501,8 @@ def _last_part(text: str, syntax: ReferenceSyntax) -> str:
     if is_path(after):
         text = after
     if not is_path(text):
-        return text.rpartition(".")[2]
+        # A MATLAB name holds a / only in front of a member key.
+        return text.partition("/")[2] or text.rpartition(".")[2] or text
     relative = text
     while relative.startswith(("./", "../")):
         relative = relative.partition("/")[2]
@@ -1059,13 +1060,13 @@ class ObjectDirective(_Description):
         key = signature.name
         if owner.matlab_name is not None:
             key = key.removeprefix(f"{owner.matlab_name}{owner.separator}")
-        if not is_member_key(key):
+        if is_path(key) or not is_member_key(key):
             self._refuse(key)
         reference = owner.reference.with_member(key, owner.separator)
         syntax = self._project().file_types.syntax()
         text = str(reference)
         if reference != (parse_reference(text, syntax) or name_reference(text)):
-            # No page could write it, such as a path in the content of a class.
+            # No page could write it.
             self._refuse(key)
         name = (
             None
@@ -1132,15 +1133,16 @@ class ObjectDirective(_Description):
                 else str(parent)
             )
             values = (key, owner)
-        elif reference.name is not None and object_type.member:
-            owner_name = None if found.owner is None else found.owner.matlab_name
-            before, _dot, last = reference.name.rpartition(".")
-            values = (found.key or last, owner_name or before)
         elif reference.name is not None:
-            # The texts of the object types name a folder, which it has not.
-            label = str(_(object_type.label))
-            parentheses = "()" if object_type.parentheses else ""
-            return f"{reference.name}{parentheses} ({label})" if text else ""
+            before, _dot, last = reference.name.rpartition(".")
+            if found.owner is not None and found.owner.matlab_name is not None:
+                before = found.owner.matlab_name
+            values = (found.key or last, before)
+            # The texts of the object types name a folder or an owner.
+            if text and not (object_type.member and before):
+                label = str(_(object_type.label))
+                parentheses = "()" if object_type.parentheses else ""
+                return f"{reference.name}{parentheses} ({label})"
         else:
             values = (found.matlab_name or str(reference), str(reference.folder))
         return text % values[: text.count("%s")] if text else ""

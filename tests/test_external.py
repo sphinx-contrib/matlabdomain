@@ -51,7 +51,7 @@ LIB = (
         "geom.Circle.area",
     ),
     ("/util/", "mat:folder", "mat/ref/util/index.html", "-"),
-    ("+geom", "mat:namespace", "mat/ref/%2Bgeom.html", "geom"),
+    ("/+geom", "mat:namespace", "mat/ref/%2Bgeom.html", "geom"),
     ("/toolbox/helper.m", "mat:function", "mat/ref/toolbox/helper.m.html", "helper"),
     ("/examples/helper.m", "mat:function", "mat/ref/examples/helper.m.html", "helper"),
     ("helper", "mat:function", "mat/name/helper.html", "-"),
@@ -66,7 +66,7 @@ LIB = (
     (".area", "mat:method", "api.html#.area", "-"),
     ("/private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "secret"),
     ("/app/Viewer.xyz", "mat:widget", "mat/ref/app/Viewer.xyz.html", "Viewer"),
-    ("a//b", "mat:function", "mat/ref/a--b.html", "b"),
+    ("/a//b.m", "mat:function", "mat/ref/a--b.html", "b"),
     # A path with two spaces in a row.
     ("/two  sp/g2.m", "mat:function", "mat/ref/two~20~20sp/g2.m.html", "g2"),
     ("scale", "py:function", "py.html#scale", "-"),
@@ -168,6 +168,7 @@ class Lookups:
             reftarget=text,
             refexplicit=title is not None,
             refdoc="index",
+            **({"mat:short": False} if title is None else {}),
             **attributes,
         )
         node.source = str(Path(self.app.srcdir) / "index.rst")
@@ -214,9 +215,11 @@ def built(make_app, tmp_path):
 @pytest.mark.parametrize(
     ("role", "text", "address", "shown"),
     [
-        pytest.param("func", "scale", "mat/ref/util/scale.m.html", "scale", id="name"),
         pytest.param(
-            "func", "util/scale.m", "mat/ref/util/scale.m.html", "scale", id="path"
+            "func", "scale", "mat/ref/util/scale.m.html", "scale()", id="name"
+        ),
+        pytest.param(
+            "func", "/util/scale.m", "mat/ref/util/scale.m.html", "scale()", id="path"
         ),
         pytest.param(
             "class",
@@ -229,40 +232,36 @@ def built(make_app, tmp_path):
             "meth",
             "geom.Circle.area",
             "mat/ref/%2Bgeom/Circle.m.area.html",
-            "geom.Circle.area",
+            "geom.Circle.area()",
             id="member",
         ),
         pytest.param(
             "namespace", "geom", "mat/ref/%2Bgeom.html", "geom", id="namespace"
         ),
         pytest.param(
-            "folder", "util/", "mat/ref/util/index.html", "util/", id="folder"
+            "folder", "/util/", "mat/ref/util/index.html", "/util/", id="folder"
         ),
         pytest.param(
             "folder",
-            "a/+q/",
+            "/a/+q/",
             "mat/ref/a/%2Bq/index.html",
-            "a/+q/",
+            "q",
             id="only-folder-of-a-namespace",
         ),
         pytest.param(
-            "func", "f", "mat/ref/mat/name/f.m.html", "f", id="in-a-folder-mat-name"
-        ),
-        # CHF-13: the folder-path step finds a folder without its slash.
-        pytest.param(
-            "folder", "util", "mat/ref/util/index.html", "util", id="folder-no-slash"
+            "func", "f", "mat/ref/mat/name/f.m.html", "f()", id="in-a-folder-mat-name"
         ),
         pytest.param(
             "func",
-            "private/secret.m",
+            "/private/secret.m",
             "mat/ref/private/secret.m.html",
-            "secret",
+            "secret()",
             id="private-by-path",
         ),
         # A row of a type this project does not have: :mat:obj: only.
         pytest.param(
             "obj",
-            "app/Viewer.xyz",
+            "/app/Viewer.xyz",
             "mat/ref/app/Viewer.xyz.html",
             "Viewer",
             id="other-type-any-role",
@@ -286,12 +285,19 @@ def test_a_role_finds_an_item_of_a_1_0_inventory(
     [
         pytest.param("func", "secret", id="private-by-name"),
         pytest.param("func", "geom.Circle", id="wrong-role"),
-        pytest.param("func", "app/Viewer.xyz", id="other-type-own-role"),
-        pytest.param("func", "a//b", id="no-reference"),
+        pytest.param("func", "/app/Viewer.xyz", id="other-type-own-role"),
+        pytest.param("func", "/a//b.m", id="no-reference"),
+        pytest.param("folder", "util", id="plain-folder-by-name"),
+        pytest.param("folder", "/util", id="folder-without-its-slash"),
+        pytest.param("func", "util/scale.m", id="path-without-its-slash"),
+        # A relative path is read from a folder of this project.
+        pytest.param("func", "./util/scale.m", id="relative-path"),
+        pytest.param("func", "lib:./util/scale.m", id="relative-after-a-prefix"),
+        pytest.param("func", '"/util/scale.m"', id="quotes"),
         pytest.param("func", "nowhere", id="unknown"),
         pytest.param("meth", ".area", id="suffix-form"),
         pytest.param("meth", "lib:.area", id="suffix-form-after-a-prefix"),
-        pytest.param("sidecar", "util/scale.m", id="sidecar-role"),
+        pytest.param("sidecar", "/util/scale.m", id="sidecar-role"),
         pytest.param("func", "py.html", id="other-domain-item"),
     ],
 )
@@ -317,7 +323,7 @@ def test_a_role_finds_an_item_of_a_0_x_inventory(built, form, role, text, addres
     lookups = built(old=inventory(OLD, form=form, project="old", version="0.22"))
     assert link(lookups.missing(role, text)) == (
         SITE + address,
-        text,
+        f"{text}()" if role == "meth" else text,
         "(in old v0.22)",
     )
 
@@ -350,7 +356,16 @@ def test_a_lookup_gives_what_resolution_gives_on_the_same_rows(built):
         entries.append(Entry(reference, matlab_name, types.get(kind[4:])))
         addresses[reference] = SITE + uri
     table = NameTable(entries, syntax)
-    texts = ["scale", "util/scale.m", "util", "geom", "geom.Circle", "helper", "p"]
+    texts = [
+        "scale",
+        "/util/scale.m",
+        "/util/",
+        "util",
+        "geom",
+        "geom.Circle",
+        "helper",
+        "p",
+    ]
     for role in ("func", "class", "folder", "namespace", "obj"):
         for text in texts:
             accepts = role_accepts(role, types.values())
@@ -374,7 +389,7 @@ def test_none_gives_none(built):
 
 def test_one_gives_a_link_to_its_item(built):
     lookups = built(lib=inventory(LIB))
-    assert link(lookups.missing("func", "toolbox/helper.m"))[0] == (
+    assert link(lookups.missing("func", "/toolbox/helper.m"))[0] == (
         SITE + "mat/ref/toolbox/helper.m.html"
     )
 
@@ -439,7 +454,7 @@ def test_several_in_one_inventory_warn_with_the_advice(built, chooser, rows, sit
     assert made.astext() == "helper"
     assert lookups.warnings() == [
         "[sphinxcontrib-matlabdomain] 'helper' matches several objects: "
-        "examples/helper.m, toolbox/helper.m; use a path reference [mat.ambiguous]"
+        "/examples/helper.m, /toolbox/helper.m; use a path reference [mat.ambiguous]"
     ]
 
 
@@ -448,38 +463,38 @@ def test_the_folders_of_a_namespace_are_those_matlab_counts(built):
     lookups = built(lib=inventory(LIB))
     assert isinstance(lookups.missing("folder", "p"), nodes.literal)
     assert lookups.warnings() == [
-        "[sphinxcontrib-matlabdomain] 'p' matches several objects: x/+p/, y/+p/; "
+        "[sphinxcontrib-matlabdomain] 'p' matches several objects: /x/+p/, /y/+p/; "
         "use a path reference for one folder [mat.ambiguous]"
     ]
 
 
 def test_the_folders_of_a_described_namespace_advise_its_role(built):
     """A hint names :mat:namespace: only where it links in that project."""
-    rows = [*LIB, ("+p", "mat:namespace", "mat/ref/%2Bp.html", "p")]
+    rows = [*LIB, ("/+p", "mat:namespace", "mat/ref/%2Bp.html", "p")]
     lookups = built(lib=inventory(rows))
     assert isinstance(lookups.missing("folder", "p"), nodes.literal)
     assert link(lookups.missing("namespace", "p"))[0] == SITE + "mat/ref/%2Bp.html"
     assert lookups.warnings() == [
-        "[sphinxcontrib-matlabdomain] 'p' matches several objects: x/+p/, y/+p/; "
+        "[sphinxcontrib-matlabdomain] 'p' matches several objects: /x/+p/, /y/+p/; "
         "use a path reference for one folder, or :mat:namespace: for the whole "
         "namespace [mat.ambiguous]"
     ]
 
 
 def test_several_in_two_inventories_list_each_with_its_inventory(built):
-    other = [(n, k, u, s) for n, k, u, s in LIB if n == "util/scale.m"]
+    other = [(n, k, u, s) for n, k, u, s in LIB if n == "/util/scale.m"]
     lookups = built(
         lib=inventory(LIB),
         tools=inventory(other, project="tools", site="https://tools.example.org/"),
     )
-    for text in ("scale", "scale()", '"scale"'):
+    for text in ("scale", "scale()"):
         made = lookups.missing("func", text)
         assert isinstance(made, nodes.literal)
-    assert lookups.warnings() == 3 * [
+    assert lookups.warnings() == 2 * [
         "[sphinxcontrib-matlabdomain] 'scale' matches several objects: "
-        "lib:util/scale.m, tools:util/scale.m; write one of them [mat.ambiguous]"
+        "lib:/util/scale.m, tools:/util/scale.m; write one of them [mat.ambiguous]"
     ]
-    assert link(lookups.missing("func", "tools:util/scale.m"))[0] == (
+    assert link(lookups.missing("func", "tools:/util/scale.m"))[0] == (
         "https://tools.example.org/mat/ref/util/scale.m.html"
     )
 
@@ -497,7 +512,7 @@ def test_two_inventories_of_one_site_count_once(built):
     [
         pytest.param({"lib": LIB}, "helper", id="one-inventory"),
         pytest.param(
-            {"lib": LIB, "tools": [r for r in LIB if r[0] == "util/scale.m"]},
+            {"lib": LIB, "tools": [r for r in LIB if r[0] == "/util/scale.m"]},
             "scale",
             id="two-inventories",
         ),
@@ -517,7 +532,7 @@ def test_a_quiet_lookup_gives_the_text_without_a_warning(built, inventories, tex
     assert lookups.warnings() == []
 
 
-ONLY_Q = [r for r in LIB if r[0] == "a/+q/"]
+ONLY_Q = [r for r in LIB if r[0] == "/a/+q/"]
 
 
 @pytest.mark.parametrize(
@@ -527,7 +542,7 @@ ONLY_Q = [r for r in LIB if r[0] == "a/+q/"]
             ONLY_Q, None, "q", SITE + "mat/ref/a/%2Bq/index.html", id="one-folder"
         ),
         pytest.param(
-            [r for r in LIB if r[0] in ("x/+p/", "y/+p/")], None, "p", None, id="two"
+            [r for r in LIB if r[0] in ("/x/+p/", "/y/+p/")], None, "p", None, id="two"
         ),
         pytest.param([], None, "p", None, id="none"),
         # Folders with one address count once, as candidates do.
@@ -537,7 +552,7 @@ ONLY_Q = [r for r in LIB if r[0] == "a/+q/"]
         pytest.param(ONLY_Q, "https://tools.example.org/", "q", None, id="two-sites"),
     ],
 )
-@pytest.mark.parametrize("spelling", ["{}", " {}()", '"{}"', '"{}"()'])
+@pytest.mark.parametrize("spelling", ["{}", " {}()"])
 def test_a_namespace_without_a_namespace_object_finds_its_only_folder(
     built, rows, mirror, name, found, spelling
 ):
@@ -557,24 +572,20 @@ def test_a_prefix_names_one_inventory_and_is_not_shown(built):
         lib=inventory(LIB),
         tools=inventory(LIB, project="tools", site="https://tools.example.org/"),
     )
-    assert link(lookups.missing("folder", "lib:util/")) == (
+    assert link(lookups.missing("folder", "lib:/util/")) == (
         SITE + "mat/ref/util/index.html",
-        "util/",
+        "/util/",
         "(in lib v1.2)",
     )
-    assert link(lookups.missing("folder", 'lib:"util/"'))[:2] == (
-        SITE + "mat/ref/util/index.html",
-        "util/",
-    )
-    assert link(lookups.missing("func", 'lib:"two  sp/g2.m"'))[:2] == (
+    assert link(lookups.missing("func", "lib:/two  sp/g2.m"))[:2] == (
         SITE + "mat/ref/two~20~20sp/g2.m.html",
-        "g2",
+        "g2()",
     )
     assert isinstance(
         lookups.missing("func", "lib:helper", title="Help"), nodes.literal
     )
     assert lookups.warnings()[-1].startswith(
-        "[sphinxcontrib-matlabdomain] 'helper' matches several objects: examples"
+        "[sphinxcontrib-matlabdomain] 'helper' matches several objects: /examples"
     )
 
 
@@ -593,7 +604,7 @@ PLAIN = ("func", "obj")
         pytest.param(["mat:class"], PLAIN, "scale", True, id="another-object-type"),
         pytest.param(["py:*", "std:doc"], PLAIN, "scale", True, id="another-domain"),
         # As in intersphinx, a text that names its inventory is no implicit link.
-        pytest.param(["*"], PLAIN, "lib:util/scale.m", True, id="prefix"),
+        pytest.param(["*"], PLAIN, "lib:/util/scale.m", True, id="prefix"),
         # A type is left out of the inventory, not of what the role accepts:
         # the one folder of a namespace is a folder, and a type that this
         # project does not have is named like any other.
@@ -601,8 +612,8 @@ PLAIN = ("func", "obj")
         pytest.param(["mat:namespace"], ("obj", "namespace"), "q", True, id="ns"),
         pytest.param(["mat:function"], ("obj",), "pkg", True, id="unknown-type"),
         pytest.param(["mat:module"], ("obj",), "pkg", False, id="unknown-named"),
-        pytest.param(["mat:function"], ("obj",), "app/Viewer.xyz", True, id="xyz"),
-        pytest.param(["mat:widget"], ("obj",), "app/Viewer.xyz", False, id="widget"),
+        pytest.param(["mat:function"], ("obj",), "/app/Viewer.xyz", True, id="xyz"),
+        pytest.param(["mat:widget"], ("obj",), "/app/Viewer.xyz", False, id="widget"),
     ],
 )
 def test_a_plain_role_keeps_the_opt_out_of_intersphinx(
@@ -622,7 +633,7 @@ def test_a_plain_role_keeps_the_opt_out_of_intersphinx(
 
 def test_a_text_before_a_colon_that_is_no_inventory_is_looked_up_whole(built):
     lookups = built(lib=inventory(LIB))
-    assert lookups.missing("func", "other:util/scale.m") is None
+    assert lookups.missing("func", "other:/util/scale.m") is None
 
 
 # --- The link -------------------------------------------------------------------
@@ -659,7 +670,7 @@ def test_a_shown_name_keeps_the_class_and_classes_of_the_role(built):
     (content,) = made.children
     assert isinstance(content, nodes.literal)
     assert content["classes"] == ["xref", "mat", "mat-meth"]
-    assert content.astext() == "geom.Circle.area"
+    assert content.astext() == "geom.Circle.area()"
 
 
 @pytest.mark.parametrize(
@@ -702,8 +713,7 @@ def test_resolve_missing_leaves_other_nodes_alone(built):
         pytest.param("class", "matlab.mixin.Copyable", False, True, id="pattern"),
         pytest.param("func", "sin", False, False, id="not-listed"),
         pytest.param("class", "handles", False, False, id="not-whole"),
-        pytest.param("class", '"handle"', False, True, id="quoted"),
-        pytest.param("class", '"handle"x', False, False, id="text-after-the-quote"),
+        pytest.param("class", '"handle"', False, False, id="quotes"),
         pytest.param("class", "nowhere", True, True, id="quiet"),
     ],
 )
@@ -787,7 +797,7 @@ Page
 * :external:mat:func:`scale`, :external+lib:mat:func:`/util/scale.m`
 * :external:mat:func:`local`
 * :external:mat:func:`helper`
-* :mat:func:`lib:/"two  sp/g2.m"`, :mat:func:`lib:/"two  sp/g2.m"()`
+* :mat:func:`lib:/two  sp/g2.m`, :mat:func:`lib:/two  sp/g2.m()`
 * :mat:class:`handle`, :mat:func:`nowhere`
 
 .. mat:function:: typed(x)

@@ -12,7 +12,7 @@ It hides the formats of these files, what is kept in the output folder between b
 
 Layer 13.
 
-- Imports: `domain`, `page_records`, `config`, `output_names`, `owned_files`, `reporting`, `naming`, `package_version`; also Sphinx's HTML builder.
+- Imports: `domain`, `page_records`, `config`, `output_names`, `owned_files`, `reporting`, `naming`, `package_version`, `model`; also Sphinx's HTML builder.
 - Of the builder it reads `name`, `outdir`, `out_suffix`, `link_suffix`, `get_target_uri` and `get_outfilename`. Of Sphinx it also uses `relative_uri` (`sphinx.util.osutil`), `getLogger` (`sphinx.util.logging`) for one verbose message, and `sphinx.__display_version__`.
 - It imports no tool. The marker of API pages is `owned_files.API_PAGE_MARKER`, and every address is `output_names`'.
 - Called by: `extension.setup_with`, which calls `callbacks()` once and connects the six callbacks: `builder_inited` after those of `config` and `domain`, `outdated` after `domain`'s, and the other four alone on their events as far as this extension goes. `domain` does not call this module.
