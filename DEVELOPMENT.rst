@@ -55,6 +55,9 @@ branch coverage:
 
     uv run pytest
 
+    # one file, or one folder
+    uv run pytest tests/test_naming.py
+
 The gate is 100% line and branch coverage of the package and the tests, over
 the test jobs of every system together: the combined coverage report of the
 pull request workflow fails under it.

@@ -1,0 +1,94 @@
+# Real-project gauntlet
+
+Runs `scmd apidoc` and `sphinx-build` on 15 real MATLAB projects (about 24,000 `.m` files). It reports crashes, warnings by type, times, and differences between a serial and a `-j` build.
+
+## When to run it
+
+Run it by hand, never in CI: after each PR that changes the lookup, the parser or the output. It passes when both hold:
+
+- the run reports 0 problems;
+- every difference from the [baseline](#the-baseline) is explained in the PR.
+
+## Run it
+
+It needs Git, about 4 GB of disk for the checkouts, and network access the first time. It needs no MATLAB. From the root of the repository:
+
+```bash
+uv run python test_slow/gauntlet/gauntlet.py --fetch --jobs
+uv run python test_slow/gauntlet/compare.py test_slow/gauntlet/summaries/linux.json test_slow/gauntlet/runs/latest
+```
+
+`--fetch` clones the missing projects and moves each checkout to its commit; later runs can leave it out. `--jobs` also builds each project with `-j auto` and compares the two builds; on Windows, `-j` builds serially (no fork). The output goes to `runs/latest`, or to the folder that `--out` names. Git ignores `test_slow/repos/` (the checkouts) and `test_slow/gauntlet/runs/`, so a run leaves `git status` clean as long as `--out` stays in `runs/`. Name a folder directly in `runs/`: a page shows the path of an image that is missing as seen from the output folder, so in a deeper folder the size of the HTML files differs.
+
+A name keeps the projects whose name contains it, in the same letter case. A name that no project has is an error:
+
+```bash
+uv run python test_slow/gauntlet/gauntlet.py matpower --trials 1 --out test_slow/gauntlet/runs/mp
+```
+
+For each project, `gauntlet.py`:
+
+1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`);
+2. generates them again with `-f`, which must succeed, and create and update nothing;
+3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, documents the inherited members of every class.
+
+It exits with 1 when it finds a problem, and lists each one at the end:
+
+- a checkout that is missing or not at its commit;
+- in any step, the second generation and the `-j` builds too, an exit code other than 0 (for `api`: other than 1 with findings of severity `error`, and 0 without);
+- in any step, a traceback, or in a build an object described twice;
+- a second run of `scmd apidoc` that changes pages;
+- a `-j` build that differs from the serial one, unless the project has `parallel_may_differ`. That allows other pages and warnings, never a `-j` build that fails.
+
+A changed number of warnings is no problem of the run. `compare.py` shows it, and exits with 1 when a project differs. It does not compare times.
+
+### What a comparison sees
+
+- **With a baseline**, which holds numbers only: the commits, the pages and files that `scmd apidoc` counts, the warnings by type, the exit codes, the number and bytes of the HTML files, the numbers of the API check, and whether the `-j` build was the same as the serial one.
+- **With another run folder**, also which generated pages changed, the texts of the warnings and the findings of the API check.
+
+So a page that changes without changing its size is not seen, and a changed number does not say which page it comes from. To find that out, run the gauntlet on the commit before the change too, with another `--out`, and compare the two folders.
+
+### The quickstart
+
+```bash
+uv run python test_slow/gauntlet/gauntlet.py --quickstart --out test_slow/gauntlet/runs/quickstart
+```
+
+This runs `scmd quickstart -q` in place of the steps above, on a temporary `git worktree` of each checkout, and then `sphinx-build -E -n` on what it wrote. The checkout must stay as it was. It has no baseline.
+
+### Coverage
+
+`--coverage` measures the commands of a run with the coverage settings of the test suite, and writes `report.txt`, `coverage.json` and `htmlcov/` to `coverage/` in the output folder. Read the lines of the package's modules: the total also counts the files of `tests/`, which a run never imports.
+
+## The files
+
+| File                 | Purpose                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `gauntlet.py`        | Runs the gauntlet, and writes `results.json` (the summary) and `manifest.json` (the hash of each generated page).      |
+| `compare.py`         | Compares two runs, or a run and a baseline.                                                                            |
+| `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                  |
+| `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                     |
+| `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones. |
+| `projects.py`        | Reads the two lists, for the scripts.                                                                                  |
+| `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There is one for Linux, `linux.json`.     |
+
+## The commits of the projects
+
+- `commit` in `projects.toml` pins a project to a SHA (best in full) or a tag.
+- Without `commit`, the first fetch takes the newest commit of the default branch and records it in `projects.lock.toml`. Later fetches keep it, and `fetch.py --update` moves it.
+- A checkout with local changes is not moved, and `fetch.py` says so. `fetch.py --reset` discards the changes (`git reset --hard`, `git clean -fd`).
+- New checkouts have no history (depth 1) and set `core.symlinks=true`. Without it, Git for Windows writes a symbolic link as a text file, and the pages differ from Linux.
+
+## The baseline
+
+`summaries/linux.json` is a run with `--jobs` of 2026-12-23 at the commit `1b484339`, before any change of the package in the stack of PRs 23 to 37. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+
+What it holds, for all 15 projects:
+
+- 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
+- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
+
+There is no baseline for Windows yet. On Windows, a file that is not valid UTF-8 is read in another encoding than on Linux, so its warnings can differ from `linux.json`.
+
+To replace the baseline after a change that is explained, copy `results.json` of a full run with `--jobs` to `summaries/<system>.json` (`linux`, `windows` or `macos`).

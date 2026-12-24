@@ -12,6 +12,7 @@ import sys
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.error import URLError
 
 import pytest
@@ -617,7 +618,9 @@ def test_myst_is_found_without_importing_it(monkeypatch, found):
         names.append(name)
         return object() if found else None
 
-    monkeypatch.setattr(detect.importlib.util, "find_spec", find_spec)
+    # For the module only: coverage calls importlib's own find_spec at any time.
+    util = SimpleNamespace(find_spec=find_spec)
+    monkeypatch.setattr(detect, "importlib", SimpleNamespace(util=util))
     assert facts(Path("missing")).myst is found
     assert names == ["myst_parser"]
 

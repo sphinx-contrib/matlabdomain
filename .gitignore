@@ -14,3 +14,6 @@ htmlcov
 coverage.xml
 # Anchored: a fixture folder named build must stay visible.
 /build/
+# The gauntlet's checkouts and its output
+/test_slow/repos/
+/test_slow/gauntlet/runs/

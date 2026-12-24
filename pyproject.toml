@@ -296,7 +296,10 @@ pythonVersion = "3.11"
 typeCheckingMode = "standard"
 
 [tool.pytest.ini_options]
-addopts = "-ra --strict-config --strict-markers --show-capture=all --showlocals -s -vv --cov"
+# --cov stands first: it takes a value, so at the end it would take the first
+# path of the command line, and `pytest tests/test_naming.py` would run every
+# test.
+addopts = "--cov -ra --strict-config --strict-markers --show-capture=all --showlocals -s -vv"
 doctest_optionflags = "NORMALIZE_WHITESPACE ELLIPSIS"
 # A deprecation warning attributed to this package's own modules fails the
 # suite (decision 26); warnings of other packages are untouched. The module
@@ -362,6 +365,11 @@ max-complexity = 15
 # needs the "Z" replaced (FURB162). It runs from a checkout of 1.0-rc, never
 # from a PR's branch. PR 22 removes the loop and this entry.
 ".scratch/big-update-try-2/loop/*" = ["D205", "FURB162"]
+# Scripts run by hand, ported from big-update with its rules: no limits on
+# size, and a summary of more than one line (D205). projects.py is read by the
+# two scripts only (D1).
+"test_slow/gauntlet/*" = ["C901", "D205", "PLR0912", "PLR2004"]
+"test_slow/gauntlet/projects.py" = ["D1"]
 # Pytest passes fixtures by parameter name, used in the body or not (ARG001),
 # and test doubles keep the signature of the method they replace (ARG002).
 # Test names say what they test (D1). Tests compare with literal expected

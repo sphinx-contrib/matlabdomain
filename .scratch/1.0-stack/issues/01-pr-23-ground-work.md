@@ -38,3 +38,12 @@ For every PR of the stack:
 
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-23: work is on the branch `1.0-pr-23-ground-work`, from `1.0-rc`. [lessons.md](../../big-update-try-2/loop/lessons.md) gets the lessons of PR 19 (#402) and PR 20 (#403) as the closed PR 21 (#404) wrote them, since that branch is not on `1.0-rc`.
+- 2026-12-23: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/411, from `1.0-pr-23-ground-work` into `1.0-rc`.
+- 2026-12-23: a fresh agent reviewed the diff. Fixed, all in the gauntlet's scripts as they were on `big-update`: `compare.py` did not compare the number and size of the HTML files, and passed over a variant that only one run has; it ended in a traceback on a character that the encoding of a pipe lacks; it took the name and the line out of a warning that says "in the docstring of"; and a name that no project has gave "0 problems".
+- 2026-12-23: `doc8` leaves out the four copied files, since one has a line that is too long and they stay as they are.
+- 2026-12-23: the baseline was made at `d2f15e35`, and again at `1b484339` when the review of the PR asked for the exit codes of the `-j` builds in it; the two runs have the same numbers. The commits after `d2f15e35` change no file of the package, and of the gauntlet only what the review found.
+- 2026-12-23: a CI job failed on a test that this PR did not touch: two tests replaced `importlib.util.find_spec` for the whole process, and coverage calls it when `sys.path` has changed, which depends on the random order of the tests. They now replace it for the module under test only.

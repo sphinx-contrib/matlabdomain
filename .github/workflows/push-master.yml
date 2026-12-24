@@ -84,8 +84,18 @@ jobs:
     - name: Release to GitHub
       env:
         GH_TOKEN: ${{ github.token }}
-      run: >-
-        gh release create "$GITHUB_REF_NAME" dist/*
-        --repo "$GITHUB_REPOSITORY"
-        --title "$GITHUB_REF_NAME"
-        --verify-tag
+      # The version is read from the wheel's name, where the build has written
+      # it in its normal form (1.0.0rc1, also for a tag 1.0.0-RC1). A version
+      # with a, b, rc or .dev is a pre-release, as on PyPI; 1.0.0.post1 is not.
+      run: |
+        wheel=$(basename dist/*.whl)
+        version=$(cut -d- -f2 <<< "$wheel")
+        options=()
+        if [[ $version =~ (a|b|rc|\.dev)[0-9]+ ]]; then
+          options+=(--prerelease)
+        fi
+        gh release create "$GITHUB_REF_NAME" dist/* \
+          --repo "$GITHUB_REPOSITORY" \
+          --title "$GITHUB_REF_NAME" \
+          --verify-tag \
+          "${options[@]}"
