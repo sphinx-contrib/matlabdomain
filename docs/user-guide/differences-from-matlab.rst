@@ -55,14 +55,16 @@ Which names can be called
 -------------------------
 
 A file named like a keyword
-   A script ``while.m`` that is in no namespace is not callable here, nor is a
+   A script ``while.m`` in an ordinary folder is not callable here, nor is a
    function in ``end.m`` there. ``feval('while')`` runs the script in MATLAB,
    but code cannot call it by its name: MATLAB reads ``while`` as the keyword.
 
    In a ``+`` or ``@`` folder a dot comes before the name, so ``+geom/if.m`` is
    ``geom.if``. That holds here also for a file that declares ``function if``,
    which MATLAB cannot read. The code of a file never decides whether it is
-   callable; ``mat.invalid_matlab`` reports the error in it.
+   callable; ``mat.invalid_matlab`` reports the error in it. The extension may
+   not find the help text of such a file, and a folder listing then leaves it
+   out like any file without help text, unless ``:undoc-members:`` is given.
 
 A script in a class folder
    ``@Shape/setup.m`` that holds a script has the name ``Shape.setup`` here.

@@ -407,7 +407,8 @@ An app defines a class, and is named as MATLAB names a class:
 * in a class folder, only when it has the folder's name:
   ``@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder, or in
   a subfolder of one, is no method of the class and has no MATLAB name;
-* directly in a private folder, not at all: MATLAB allows no class there.
+* directly in a private folder, or in a ``+`` or ``@`` folder there, not at all:
+  MATLAB allows no class in a private folder and finds no such folder in one.
 
 An app without a MATLAB name warns ``mat.not_callable``, and a page documents
 it by its path reference, ``tools/private/Dialog.mlapp``

@@ -34,7 +34,8 @@ Status: ready-for-agent
 
 **The page of deviations (E70)** starts here, with every deviation that is true by now:
 
-- a keyword-named script, or a function named `end`, at the top level is not callable, though `feval('while')` runs it;
+- a keyword-named script, or a function named `end`, at the top level is not callable, though `feval('while')` runs it; in a `+` or `@` folder `+pkg/if.m` that declares `if` is `pkg.if`, though MATLAB cannot parse it;
+- a script directly in a class folder has the name `C.x`; MATLAB lists it among the methods and refuses to run it;
 - an `@` folder without a `classdef` (an old-style class) is no class: its files are documented as functions with dotted names;
 - a script whose local functions come first, without a comment block at its top, has no help text; `help` shows that of its first local function, a bug of MATLAB;
 - a converter method whose name holds a dot (`pkg.Conv`) is no member of its class;
@@ -94,3 +95,4 @@ For every PR of the stack:
 - 2026-12-24, decided by the maintainer ([comment on #414](https://github.com/sphinx-contrib/matlabdomain/pull/414#issuecomment-8046436133)), after finding 1 of the agent review: a script, a function and a method file with a keyword name are callable directly in a namespace folder or a class folder, and a class with a keyword name never is. `end` is no special case. Rule 2 above says so now. MATLAB runs such a function when its declaration parses ([matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md), section 2b). A file that starts with `function` and declares nothing has no classification, so with a keyword name it stays not callable.
 - 2026-12-24, decided in the same comment: the files of a class folder or a namespace folder in a private folder are not callable. This settles the open point above, and is rule 7 now. Section 3b of the same record is new: a folder inside such a folder is not found either, while an ordinary folder starts afresh. The reason comes before a wrong name of the file's own, since another name would not make it callable.
 - 2026-12-24: the page of deviations lost its entry on those folders and got one on a script in a class folder: MATLAB lists it among the methods and refuses to run it (section 2b).
+- 2026-12-24, after a fresh review of the two rules: a function that declares a keyword without an output or with several (`function if`, `function [a, b] = if(x)`) loses its help text, since tree-sitter reads the keyword as the start of a statement. So a listing leaves it out without `:undoc-members:`. The parser is not changed here; the page of deviations says it. A function or script below a private folder in another place than a `+` or `@` folder there (`private/x/+for/f.m`) stays without a warning, as before.

@@ -88,6 +88,7 @@ PROJECT: dict[str, bytes] = {
     "x.m/": b"",
     "@Box/Box.m": CLASS_TEXT % b"Box",
     "@Box/a-b.m": FUNCTION_TEXT % b"f",
+    "@Box/if.m": FUNCTION_TEXT % b"f",
     "@Box/open.m": FUNCTION_TEXT % b"open",
     "@Box/private/helper.m": FUNCTION_TEXT % b"helper",
     "@OldStyle/display.m": FUNCTION_TEXT % b"display",
@@ -105,6 +106,7 @@ PROJECT: dict[str, bytes] = {
     "tools/invalid.m": b"function = 1;\n",
     "tools/notes.md": b"# Notes\n",
     "tools/private/p.m": FUNCTION_TEXT % b"p",
+    "tools/private/+hid/f.m": FUNCTION_TEXT % b"f",
 }
 try:
     b"\xff".decode("utf-8")
@@ -247,6 +249,17 @@ FILES = [
             "object_type": "function",
             "listed": True,
             "not_callable_reason": "its name 'a-b' is not a valid MATLAB identifier",
+        },
+    ),
+    (
+        # A keyword is a name after a dot: matlab-checks-19.md, section 2b.
+        "@Box/if.m",
+        {
+            "object_type": "function",
+            "listed": True,
+            "matlab_name": "Box.if",
+            "class_member": True,
+            "method_of": ref("@Box/Box.m"),
         },
     ),
     (
@@ -472,9 +485,10 @@ def test_the_records_are_in_walk_order_and_keyed_by_reference(project):
     assert texts(index.folders) == [
         "./", "@Box/", "@Box/private/", "@OldStyle/", "a/", "a/+pkg/",
         "b/", "b/+pkg/", "b/+pkg/+sub/", "gadgets/", "tools/", "tools/private/",
+        "tools/private/+hid/",
     ]  # fmt: skip
-    assert texts(index.files)[:5] == [
-        "Odd.m", "Odd.m.m", "@Box/Box.m", "@Box/a-b.m", "@Box/open.m",
+    assert texts(index.files)[:6] == [
+        "Odd.m", "Odd.m.m", "@Box/Box.m", "@Box/a-b.m", "@Box/if.m", "@Box/open.m",
     ]  # fmt: skip
     for records in (index.files, index.folders, index.sidecars):
         assert all(key == record.reference for key, record in records.items())
@@ -484,7 +498,10 @@ def test_the_records_are_in_walk_order_and_keyed_by_reference(project):
 
 
 def test_namespaces(project):
-    """CH-NSPACE-02, 08: one record for a namespace in two folders."""
+    """CH-NSPACE-02, 08: one record for a namespace in two folders.
+
+    A ``+`` folder in a private folder, ``hid``, is of no namespace.
+    """
     namespaces = project.index.namespaces
     assert list(namespaces) == ["pkg", "pkg.sub"]
     assert namespaces["pkg"] == NamespaceRecord(
@@ -618,6 +635,12 @@ def test_the_warnings_in_their_order(project):
             "not_callable",
             project.index.files[ref("tools/2bad.m")].name_warnings[0].message,
             project.root / "tools/2bad.m",
+            None,
+        ),
+        (
+            "not_callable",
+            project.index.files[ref("tools/private/+hid/f.m")].name_warnings[0].message,
+            project.root / "tools/private/+hid/f.m",
             None,
         ),
     ]

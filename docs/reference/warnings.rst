@@ -189,9 +189,11 @@ it do not matter, so ``+for/examples/area.m`` and
 ``private/examples/+geom/area.m`` can be called.
 
 A function or a script directly in a ``private`` folder is called by the code
-of the folder above. It gets the warning only when its own name is wrong. When a
-folder above is the reason, as in ``+for/private/area.m``, there is no warning,
-and the file is left out in the same way. A file that
+of the folder above. Anywhere below a ``private`` folder, a function or a script
+gets the warning only when its own name is wrong, or when it is in a ``+`` or
+``@`` folder there, as above. When something else is the reason, as in
+``+for/private/area.m``, there is no warning, and the file is left out in the
+same way. A file that
 MATLAB reads by its name, such as ``Contents.m``, gets none
 (:ref:`files-matlab-reads-by-name`).
 

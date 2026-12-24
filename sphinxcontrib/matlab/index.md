@@ -142,7 +142,7 @@ For example, take this class folder:
 - `@Box/open.m` is a method file: its `method_of` is `@Box/Box.m`. Its entry in the name table has no MATLAB name, so `Box.open` is found through the class.
 - `@Box/private/tidy.m` is `private` and visible from `@Box/`. It is no method file, because it is not directly in the class folder.
 
-`NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, or one whose name is no identifier.
+`NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, one in a private folder (`private/+q/`), one whose name is no identifier, or one whose run starts with a keyword (`+for/`, `+for/+a/`).
 
 `SidecarRecord` is one sidecar doc. It is not read, not named and not classified, so it never competes with code for a name.
 

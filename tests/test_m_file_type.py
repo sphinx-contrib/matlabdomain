@@ -714,6 +714,14 @@ PARSE_WARNINGS = [
     ),
     # MATLAB cannot parse the name; the file is pkg.if all the same.
     (
+        "declares-a-keyword-alone",
+        "+pkg/if.m",
+        m("function if", "x = 1;", "end"),
+        (),
+        FUNCTION,
+        [(syntax_error(1), 1)],
+    ),
+    (
         "declares-a-keyword",
         "+pkg/if.m",
         m("function r = if(x)", "r = x;", "end"),
