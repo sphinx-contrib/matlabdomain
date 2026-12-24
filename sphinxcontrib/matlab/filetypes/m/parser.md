@@ -2,11 +2,11 @@
 
 ## Purpose
 
-`filetypes.m.parser` turns the text of one `.m` file into a `model` object: a function, a class with its **members**, or a script, each with its **help text** and its line numbers. Its only caller is `filetypes.m.file_type`, in the parse stage. With the object it returns what the code reads as, whether the code has a syntax error and on which line, and the warnings that only the code can give.
+`filetypes.m.parser` turns the text of one `.m` file into a `model` object: a function, a class with its **members**, or a script, each with its **help text** and its line numbers. Its only caller is `filetypes.m.file_type`, in the parse stage. With the object it returns whether the code has a syntax error and on which line, and the warnings that only the code can give. In the index stage it also says what a whole text reads as, for the files whose first line of code does not settle that.
 
 It promises three things. It raises nothing for any text read as a function, a class or a script. It reads broken code as far as it parsed. And it hides tree-sitter: the grammar, the queries, the shape of the tree and its error nodes. It is the only module that imports tree-sitter, and no tree-sitter object leaves it.
 
-It reads no file and gives no **classification**. `filetypes.m.file_type` reads and decodes the file, says what to read it as, and compares that with what the code reads as.
+It reads no file and gives no **classification**. `filetypes.m.file_type` reads and decodes the file, decides what a file is, with `reads_as` where it needs it, and says what to read it as.
 
 ## Layer and imports
 
@@ -20,7 +20,7 @@ Layer 5. It is the lower of the two modules of the package `filetypes.m`.
 
 ## Public interface
 
-`filetypes.m.file_type` calls `parse` with a file's decoded text and the object type the index stage gave the file. `parse` always returns an object of that type, whatever the code holds, and says beside it what the code reads as (`found`) and where it is broken. The file type compares `found` with the object type and words the syntax error; the parser reports neither.
+`filetypes.m.file_type` calls `parse` with a file's decoded text and the object type the index stage gave the file. `parse` always returns an object of that type, whatever the code holds, and says beside it where the code is broken. The file type words the syntax error; the parser does not report it. `reads_as` is the other call: it gives an object type and no object, and the file type calls it before there is a classification.
 
 ```python
 def parse(
@@ -34,16 +34,14 @@ Reads `text`, the decoded content of one `.m` file, as an object of `object_type
 @dataclass(frozen=True)
 class Parsed:
     object: FunctionObject | ClassObject | ScriptObject
-    found: ObjectType | None = None
     syntax_error: bool = False
     error_line: int | None = None
     warnings: tuple[ProjectWarning, ...] = ()
 ```
 
 - `object`: the object, of `object_type`, whatever the code is.
-- `found`: what the code reads as (below). The caller compares it with `object_type`.
 - `syntax_error`: the tree holds an error. `error_line`: the line where the first break starts (see Broken code), or `None` when there is none or its place is not known.
-- `warnings`: see Errors and warnings. The parser does not report a syntax error itself; the file type words it, together with the comparison.
+- `warnings`: see Errors and warnings. The parser does not report a syntax error itself; the file type words it.
 
 ### Lines
 
@@ -51,28 +49,43 @@ A line ends at LF, CRLF or a lone CR, as in MATLAB. Every line number is counted
 
 ### What the code reads as
 
-The declaration is the first node of the tree that is neither a comment nor a line continuation. `found` says what it is:
+```python
+def reads_as(text: str) -> ObjectType | None: ...
+```
 
-- `CLASS`: a `classdef`.
-- `FUNCTION`: a function definition.
-- `SCRIPT`: anything else, an error node included.
-- `None`: there is none. The text holds no statement, only white space, comments, line continuations and the separators `;` and `,`.
+Gives what MATLAB would take the whole text for, from the top-level statements of its tree. Comments, line continuations and the separators `;` and `,` are no statements.
 
-| The text                                  | `found`    |
-| ----------------------------------------- | ---------- |
-| `% Help.` / `classdef Dial` / `end`       | `CLASS`    |
-| `function y = f(x)` / `end`               | `FUNCTION` |
-| `x = 1;`                                  | `SCRIPT`   |
-| `% Help.` / `@@@` / `classdef Dial` / ... | `SCRIPT`   |
-| `% Help.` / `;,`                          | `None`     |
+| The text                                                                                                            | `reads_as` |
+| ------------------------------------------------------------------------------------------------------------------- | ---------- |
+| no statement: only white space, comments and separators                                                             | `None`     |
+| the first statement is a `classdef`                                                                                 | `CLASS`    |
+| the first is a function, and only functions or a `classdef` follow                                                  | `FUNCTION` |
+| the first is a function, other code follows at the top level, and the text has no syntax error                      | `SCRIPT`   |
+| the first is a function, and the text has a syntax error anywhere                                                   | `FUNCTION` |
+| the first is any other statement, or text that is no statement (`@@@`)                                              | `SCRIPT`   |
+| the first is broken, and starts with `function` and then a name or `[`                                              | `FUNCTION` |
+| the first is broken, and starts with `classdef`, attributes or none, and then a name                                | `CLASS`    |
+| the first is broken, and is `function` or `classdef` with anything else after it: `function = 1;`, `function` alone | `None`     |
 
-The object depends on `object_type` and on the declaration:
+The fourth row is a script whose local functions come first, which MATLAB runs as a script. With a syntax error MATLAB runs neither, and an `end` too many looks like code after the function, so there the first statement decides (`tests/matlab_runs/matlab-checks-17.md`, section 2).
+
+`reads_as` gives no line, no warning and no reason, and `parse` does not use it.
+
+```python
+def code_beside_function(text: str, name: str) -> int | None: ...
+```
+
+For a text that reads as a script though it starts with `function`: the line of the first top-level code outside a definition, when a function at the top level is called `name`, compared exactly; else `None`. MATLAB refuses a file whose own name one of its functions has when it also holds such code.
+
+### The object
+
+The declaration is the first node of the tree that is neither a comment nor a line continuation. The object depends on `object_type` and on the declaration:
 
 - `SCRIPT`: a `ScriptObject` with help text and no line.
-- `FUNCTION`, when `found` is `FUNCTION`: a `FunctionObject` read from the declaration. Local functions after it and nested functions in it are not in the model.
-- `CLASS`, when `found` is `CLASS`: a `ClassObject` read from the declaration. Functions after the `classdef` are not in the model.
+- `FUNCTION`, when the declaration is a function definition: a `FunctionObject` read from the declaration. Local functions after it and nested functions in it are not in the model.
+- `CLASS`, when the declaration is a `classdef`: a `ClassObject` read from the declaration. Functions after the `classdef` are not in the model.
 - `FUNCTION` or `CLASS`, when the declaration is an error node: the object is read from that node, as "Broken code" below says.
-- `FUNCTION` or `CLASS`, in any other case: the object has the help text a script would have, and nothing else. That is the case when `found` is `None`, the help-only file beside a MEX file; when the declaration is another statement; and when it is a definition of the other kind (a `classdef` read as a function).
+- `FUNCTION` or `CLASS`, in any other case: the object has the help text a script would have, and nothing else. That is the case when there is no declaration, as in the help-only file beside a MEX file; when the declaration is another statement; and when it is a definition of the other kind (a `classdef` read as a function).
 
 ### Help text
 
@@ -134,7 +147,7 @@ These rules follow what `help` shows in MATLAB R2026b; they were checked in Upda
 - `default`, here and for a property, is the source text after `=`. Each of its lines loses the white space at both ends; `...` and the rest of its line are not part of it, nor is a comment; each line break stays as `\n`, but an empty line at its start or end is left out (CHF-40, ready).
 - The attributes of an `arguments` block (`Input`, `Output`, `Repeating`) are `True`.
 
-The model holds what is declared, because either answer to CHF-10 needs it.
+The model holds all that is declared. A signature shows the inputs only; it is decided (CHF-10) that it shows the outputs too before 1.0, and what an `arguments` block declares after it.
 
 ### A class
 
@@ -178,7 +191,7 @@ tree-sitter gives a tree for any text; where it could not read the code, the tre
 
 ### What is kept between calls
 
-The first call of `parse` in a process makes the grammar (`tree_sitter.Language`) and the compiled queries. They are kept for the life of the process, in the cache of one private function of this module. Importing the module compiles nothing, so the index stage, which does not parse, never pays for it.
+The first call of `parse` or `reads_as` in a process makes the grammar (`tree_sitter.Language`) and the compiled queries. They are kept for the life of the process, in the cache of one private function of this module. Importing the module compiles nothing, so a build that classifies no file anew and renders none never pays for it.
 
 This is not build state. The kept values are made from the grammar and from query text that is constant in this module. They depend on no **project**, no config, no file and no earlier call; a result is the same with a cold cache and a warm one. They are never stored, pickled or handed to another module, and each worker of a `-j` build makes its own.
 
@@ -188,7 +201,7 @@ This is not build state. The kept values are made from the grammar and from quer
 - `parsed.object.object_type is object_type`, and the object is an instance of that type's object class.
 - The same arguments give an equal result on every call, the first in a process included.
 - The result holds no tree-sitter object and can be pickled.
-- `found` is `None` exactly when the text holds no statement.
+- `reads_as` and `code_beside_function` raise nothing for any `str`, and give equal results for a text and the same text with other line ends.
 - `error_line` is given only when `syntax_error` is true.
 - No two members have one key; a member has a key that is a name of the code, in its letter case; no member is a `get.` or `set.` method or has a dot in its key.
 - When `help_line` is given, line `i` of `help_text`, from 0, comes from line `help_line + i` of the text.
@@ -207,15 +220,15 @@ The file type never gives another object type; inside its `parse` the guard of `
 
 Warnings, returned as data. The path is the file's.
 
-| Condition                                                                         | Subtype              | Message                                                                                                                                                                  | Line                    |
-| --------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| read as a function, `found` is `FUNCTION`, and the declared name holds a dot      | `mat.invalid_matlab` | `<reference> declares the dotted function name <name>; MATLAB allows dotted names only in a classdef file. It is documented under its file name.`                        | of the name             |
-| read as a class, and the declared name is not the file's stem; letter case counts | `mat.invalid_matlab` | `<reference> declares the class <Name>, but its file is <file name>; MATLAB requires a classdef file to be named after its class. It is documented under its file name.` | of `classdef`           |
-| a member key is declared again later in the class                                 | `mat.invalid_matlab` | `<reference> declares '<key>' more than once (lines <a> and <b>); the declaration at line <b> is documented.`                                                            | `<a>`, the one left out |
+| Condition                                                                               | Subtype              | Message                                                                                                                                                                  | Line                    |
+| --------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| read as a function, the declaration is no error node, and the declared name holds a dot | `mat.invalid_matlab` | `<reference> declares the dotted function name <name>; MATLAB allows dotted names only in a classdef file. It is documented under its file name.`                        | of the name             |
+| read as a class, and the declared name is not the file's stem; letter case counts       | `mat.invalid_matlab` | `<reference> declares the class <Name>, but its file is <file name>; MATLAB requires a classdef file to be named after its class. It is documented under its file name.` | of `classdef`           |
+| a member key is declared again later in the class                                       | `mat.invalid_matlab` | `<reference> declares '<key>' more than once (lines <a> and <b>); the declaration at line <b> is documented.`                                                            | `<a>`, the one left out |
 
 - `<b>` is the line of the last declaration of the key.
 - A function named unlike its file is valid MATLAB and gives no warning.
-- A syntax error and a disagreement between `found` and `object_type` are reported by the file type, from `found`, `syntax_error` and `error_line`.
+- A syntax error is reported by the file type, from `syntax_error` and `error_line`. So is a text that declares nothing, from `reads_as`.
 
 ## Scenarios
 
@@ -230,7 +243,7 @@ Warnings, returned as data. The path is the file's.
 | CH-HELP-07                     | Class help: the lead block, else the block after `classdef`.                                                                                                               | As pinned.                                                                                                                                                                                                                                                                                            |
 | CH-HELP-08                     | A nested function's help is not its parent's.                                                                                                                              | As pinned.                                                                                                                                                                                                                                                                                            |
 | CH-HELP-11, CH-CLASSIFY-06     | `help_line` and `line` are the file's lines, also with CR and CRLF line ends.                                                                                              | As pinned.                                                                                                                                                                                                                                                                                            |
-| CH-FTYPE-07, CH-NAMES-01       | Inputs, outputs, `~`, `varargin`, no parentheses, continuation lines; input and output `arguments` blocks with sizes, classes, validators, defaults and name-value fields. | Open (CHF-10): pinned behaviour: all of it is read, and a signature shows the inputs only; recommendation: keep that for 1.0. The parser's part does not change with the answer.                                                                                                                      |
+| CH-FTYPE-07, CH-NAMES-01       | Inputs, outputs, `~`, `varargin`, no parentheses, continuation lines; input and output `arguments` blocks with sizes, classes, validators, defaults and name-value fields. | All of it is read, and a signature shows the inputs only. Decided (CHF-10): the outputs are shown before 1.0, `arguments` blocks after it. The parser reads both, so nothing here changes.                                                                                                            |
 | CH-CLASS-01                    | Class attributes as logical values, text and tuples; superclasses in order.                                                                                                | As pinned.                                                                                                                                                                                                                                                                                            |
 | CH-CLASS-02                    | A property's size, class, validators and default; the attributes of its block.                                                                                             | Changes with CHF-40 (ready): a default over several lines keeps its line breaks with or without `...`, and the `...` is not part of it. Changes with CHF-68 (ready) too: `Table` and `Rows`, whose comments stand on the last line of a default over three lines, have no help text.                  |
 | CH-CLASS-03                    | Static methods, abstract signatures as methods, the attributes of `methods` blocks, the constructor as a method.                                                           | As pinned.                                                                                                                                                                                                                                                                                            |
@@ -242,4 +255,4 @@ Warnings, returned as data. The path is the file's.
 | CH-FAULT-02                    | A `classdef` without its final `end`; garbage in a `methods` block; unbalanced parentheses.                                                                                | Changes with CHF-24 (ready): the class without its `end` keeps its help text, its property and its method; all three report `syntax_error`, with a line where the place is known.                                                                                                                     |
 | CH-FAULT-05                    | A NUL character in help text.                                                                                                                                              | The parser keeps the NUL in the help text. With CHF-26 (ready) `help_text` removes it, so the page reads "help here.".                                                                                                                                                                                |
 
-No scenario covers a key declared twice, the attributes of an `arguments` block, a default that is not a number or a name, the old size words, a missing node, or code nested deeper than the recursion limit. Unit tests do, on text, in `tests/test_m_parser.py`: one table of help positions, one of declarations, one of attribute values, one of broken files with their `found`, `syntax_error` and `error_line`. They also cover the scenarios above until the first page scenario passes (PR 6); the module arrives in the foundation PR.
+No scenario covers a key declared twice, the attributes of an `arguments` block, a default that is not a number or a name, the old size words, a missing node, or code nested deeper than the recursion limit. Unit tests do, on text, in `tests/test_m_parser.py`: one table of help positions, one of declarations, one of attribute values, one of broken files with what they read as, their `syntax_error` and `error_line`, one of what a declaration reads as. They also cover the scenarios above until the first page scenario passes (PR 6); the module arrives in the foundation PR.

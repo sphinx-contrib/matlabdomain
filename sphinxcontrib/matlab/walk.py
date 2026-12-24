@@ -68,8 +68,9 @@ class ProjectSettings:
         when the project has none.
     source_folder : Path or None
         The Sphinx source folder; for a tool, the folder of ``conf.py``.
-    encoding : str or None
-        The encoding of project files, for `read_settings`.
+    fallback_encoding : str or None
+        The encoding of project files that are not valid UTF-8, for
+        `read_settings`.
     version : MatlabVersion
         The MATLAB version, for `read_settings`.
     own : tuple of (str, object)
@@ -81,7 +82,7 @@ class ProjectSettings:
     exclude: tuple[str, ...] = DEFAULT_EXCLUDE
     sidecar_suffixes: tuple[str, ...] = ()
     source_folder: Path | None = None
-    encoding: str | None = None
+    fallback_encoding: str | None = None
     version: MatlabVersion = DEFAULT_VERSION
     own: tuple[tuple[str, object], ...] = ()
 
@@ -96,16 +97,16 @@ class ProjectSettings:
         Returns
         -------
         ReadSettings
-            The encoding, the version, and the values of the settings the
-            file type declares, in their order; a setting without a value
-            gets its default.
+            The fallback encoding, the version, and the values of the
+            settings the file type declares, in their order; a setting
+            without a value gets its default.
         """
         given = dict(self.own)
         own = tuple(
             (setting.name, given.get(setting.name, setting.default))
             for setting in file_type.settings
         )
-        return ReadSettings(self.encoding, self.version, own)
+        return ReadSettings(self.fallback_encoding, self.version, own)
 
 
 # --- The include and exclude patterns ---------------------------------------

@@ -4,7 +4,7 @@ mat:folder ./ 0 mat/ref/index.html -
 mat:folder lib/ 0 mat/ref/lib/index.html -
 mat:function edge_func.m 1 mat/ref/edge_func.m.html edge_func
 mat:function lib/lib_fn.m 1 mat/ref/lib/lib_fn.m.html lib_fn
-mat:function slblocks.m 1 mat/ref/slblocks.m.html slblocks
+mat:function slblocks.m 1 mat/ref/slblocks.m.html -
 mat:method EdgeCls.m.EdgeCls 1 mat/ref/EdgeCls.m.EdgeCls.html EdgeCls.EdgeCls
 mat:method EdgeCls.m.grow 1 mat/ref/EdgeCls.m.grow.html EdgeCls.grow
 mat:script edge_script.m 1 mat/ref/edge_script.m.html edge_script

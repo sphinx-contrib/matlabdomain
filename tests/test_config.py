@@ -122,7 +122,7 @@ CORE = [
         {"pages", "apidoc"},
     ),
     ("matlab_src_sidecar_suffixes", [], (list, tuple), "env", {"pages", "apidoc"}),
-    ("matlab_src_encoding", None, (), "env", {"pages", "apidoc"}),
+    ("matlab_src_fallback_encoding", None, (), "env", {"pages", "apidoc"}),
     ("matlab_version", "R2026b", (), "env", {"pages", "apidoc"}),
     ("matlab_show_property_default_value", True, (bool,), "env", {"pages"}),
     ("matlab_show_property_specs", True, (bool,), "env", {"pages"}),
@@ -233,6 +233,11 @@ def test_the_removed_names():
             "MATLAB names (without '+')"
         ),
         "matlab_short_links": Removed("signatures show MATLAB names by default"),
+        "matlab_src_encoding": Removed(
+            "use matlab_src_fallback_encoding, which is used only for files that "
+            "are not valid UTF-8",
+            "matlab_src_fallback_encoding",
+        ),
     }
 
 
@@ -434,21 +439,25 @@ BAD_VALUES = [
         "'.rst'.",
     ),
     (
-        "matlab_src_encoding",
+        "matlab_src_fallback_encoding",
         "nope",
-        "matlab_src_encoding 'nope' is not a known text encoding.",
+        "matlab_src_fallback_encoding 'nope' is not a known text encoding.",
     ),
     (
-        "matlab_src_encoding",
+        "matlab_src_fallback_encoding",
         "rot13",
-        "matlab_src_encoding 'rot13' is not a known text encoding.",
+        "matlab_src_fallback_encoding 'rot13' is not a known text encoding.",
     ),
     (
-        "matlab_src_encoding",
+        "matlab_src_fallback_encoding",
         "utf\0",
-        "matlab_src_encoding 'utf\\x00' is not a known text encoding.",
+        "matlab_src_fallback_encoding 'utf\\x00' is not a known text encoding.",
     ),
-    ("matlab_src_encoding", 8, "matlab_src_encoding 8 is not a known text encoding."),
+    (
+        "matlab_src_fallback_encoding",
+        8,
+        "matlab_src_fallback_encoding 8 is not a known text encoding.",
+    ),
     (
         "matlab_version",
         "2026a",
@@ -502,7 +511,7 @@ GOOD_VALUES = [
     (ROOT, "code"),
     (INCLUDE, ("a/*.m", "b/**")),
     ("matlab_src_sidecar_suffixes", (".rst",)),
-    ("matlab_src_encoding", "latin-1"),
+    ("matlab_src_fallback_encoding", "latin-1"),
     ("matlab_version", "R2024a"),
     ("matlab_auto_link", "basic"),
     ("matlab_auto_link", "all"),
@@ -845,6 +854,15 @@ KEEP = REMOVED["matlab_keep_package_prefix"].advice
             id="removed-whatever-its-value",
         ),
         pytest.param(
+            {"matlab_src_encoding": None},
+            {},
+            {},
+            "matlab_src_encoding was removed: use matlab_src_fallback_encoding, "
+            "which is used only for files that are not valid UTF-8. Remove it from "
+            "conf.py.",
+            id="the-encoding-of-0x",
+        ),
+        pytest.param(
             {"matlab_short_links": True, "matlab_keep_package_prefix": False},
             {},
             {},
@@ -902,7 +920,7 @@ def test_the_default_settings(tmp_path):
         exclude=DEFAULT_EXCLUDE,
         sidecar_suffixes=(),
         source_folder=tmp_path,
-        encoding=None,
+        fallback_encoding=None,
         version=DEFAULT_VERSION,
         own=(("matlab_toy_colour", "red"), ("matlab_toy_size", 1)),
     )
@@ -915,7 +933,7 @@ def test_the_settings_of_a_project(tmp_path):
         INCLUDE: ["sub//*.m", "none/*.m", "./**/*.m"],
         "matlab_src_exclude_patterns": [],
         "matlab_src_sidecar_suffixes": [".rst", ".md", ".rst"],
-        "matlab_src_encoding": "latin-1",
+        "matlab_src_fallback_encoding": "latin-1",
         "matlab_version": "R2025b",
         "matlab_toy_size": [1, (2, [3, []]), [[4]], {"k": [5]}],
     }
@@ -926,7 +944,7 @@ def test_the_settings_of_a_project(tmp_path):
         exclude=(),
         sidecar_suffixes=(".md", ".rst"),
         source_folder=tmp_path,
-        encoding="latin-1",
+        fallback_encoding="latin-1",
         version=MatlabVersion.parse("R2025b"),
         own=(
             ("matlab_toy_colour", "red"),

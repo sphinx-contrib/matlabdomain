@@ -56,9 +56,6 @@ class Parsed:
     object : FunctionObject or ClassObject or ScriptObject
         The object, of the object type `parse` was given, whatever the code
         is.
-    found : ObjectType or None
-        What the code reads as: `CLASS`, `FUNCTION` or `SCRIPT`; `None` when
-        the text holds no statement.
     syntax_error : bool
         Whether the tree holds an error node or a missing node.
     error_line : int or None
@@ -69,7 +66,6 @@ class Parsed:
     """
 
     object: FunctionObject | ClassObject | ScriptObject
-    found: ObjectType | None = None
     syntax_error: bool = False
     error_line: int | None = None
     warnings: tuple[ProjectWarning, ...] = ()
@@ -221,12 +217,27 @@ _DECIMAL = re.compile(r"(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 _SKIPPED = frozenset({"comment", "line_continuation"})
 """Named nodes that are neither code nor a value."""
 
+_SEPARATORS = frozenset({"\n", ";", ","})
+"""The nodes between two statements."""
+
 _SIZE_WORDS = {"scalar": ("1", "1"), "vector": (":", "1"), "matrix": (":", ":")}
 """The old size words after a property's class."""
 
-_FOUND = {"class_definition": CLASS, "function_definition": FUNCTION}
+_DEFINITIONS = {"class_definition": CLASS, "function_definition": FUNCTION}
 
 _TYPES = (FUNCTION, CLASS, SCRIPT)
+
+# The start of a broken declaration: the keyword, and the start of what it
+# declares, which ``function = 1;`` and ``classdef(1) = 3;`` do not have.
+_GAP = r"(?:[ \t\f\v]|\.\.\.[^\n]*\n)*"
+_KEYWORD = re.compile(r"(function|classdef)\b")
+_DECLARES = {
+    "function": (FUNCTION, re.compile(rf"function{_GAP}[\[A-Za-z]")),
+    "classdef": (
+        CLASS,
+        re.compile(rf"classdef{_GAP}(?:\([^()]*\){_GAP})?[A-Za-z]"),
+    ),
+}
 
 _HELP_ONLY: dict[str, type[FunctionObject | ClassObject | ScriptObject]] = {
     FUNCTION.name: FunctionObject,
@@ -901,7 +912,6 @@ class _Reader:
         """Read the tree of the text as an object of ``object_type``."""
         code = [child for child in root.named_children if child.type not in _SKIPPED]
         declaration = code[0] if code else None
-        found = None if declaration is None else _FOUND.get(declaration.type, SCRIPT)
         first_code = len(self._data) if declaration is None else declaration.start_byte
         lead_blocks = _blocks(
             self._lines(
@@ -922,7 +932,7 @@ class _Reader:
             )
         elif object_type == FUNCTION:
             function = self._function(declaration, lead)
-            if found == FUNCTION and "." in function.name:
+            if declaration.type != "ERROR" and "." in function.name:
                 self._warn(
                     f"declares the dotted function name {function.name}; MATLAB "
                     "allows dotted names only in a classdef file. It is documented "
@@ -945,7 +955,7 @@ class _Reader:
                     "It is documented under its file name.",
                     result.line,
                 )
-        return Parsed(result, found, root.has_error, error_line, tuple(self.warnings))
+        return Parsed(result, root.has_error, error_line, tuple(self.warnings))
 
 
 def _merged(
@@ -969,6 +979,95 @@ def _method_type(attributes: Attributes) -> ObjectType:
 # --- The interface ----------------------------------------------------------
 
 
+def _tree(text: str) -> tuple[bytes, Node]:
+    """Return the text with LF line ends, as bytes, and the root of its tree."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n")
+    # Of the same length as the data, so each node gives its place in it.
+    code = _BLOCK_MARK.sub(
+        lambda mark: mark["alone"] or "% ", lines.translate(_LINE_ENDS_IN_CODE)
+    )
+    tree = Parser(_grammar().language).parse(code.encode("utf-8", "replace"))
+    return lines.encode("utf-8", "replace"), tree.root_node
+
+
+def reads_as(text: str) -> ObjectType | None:
+    """Return what the whole text of a ``.m`` file reads as.
+
+    Parameters
+    ----------
+    text : str
+        The decoded content of the file, as `parse` takes it.
+
+    Returns
+    -------
+    ObjectType or None
+        `CLASS` or `FUNCTION` when the first statement declares one, also
+        when the declaration or what follows is broken. `SCRIPT` when the
+        first statement is another one, or a function with other code after
+        it at the top level, in a text without a syntax error. `None` when
+        the text holds no statement, or starts with ``function`` or
+        ``classdef`` and declares neither (``function = 1;``).
+    """
+    data, root = _tree(text)
+    code = [child for child in root.named_children if child.type not in _SKIPPED]
+    first = _DEFINITIONS.get(code[0].type) if code else None
+    if not root.has_error:
+        if not code:
+            return None
+        # MATLAB: tests/matlab_runs/matlab-checks-17.md, section 2.
+        scripted = any(node.type not in _DEFINITIONS for node in code)
+        return CLASS if first is CLASS else SCRIPT if scripted else FUNCTION
+    if first is not None:
+        return first
+    # An error node holds the start of the file, or the root is one, and then
+    # its first child is the keyword, which has no name in the grammar.
+    starts = [
+        node.start_byte
+        for node in root.children
+        if node.type not in _SKIPPED | _SEPARATORS and not node.is_missing
+    ]
+    if not starts:
+        return None
+    # An error node may start with the separators above the statement.
+    statement = data[starts[0] :].decode().lstrip(" \t\n\f\v;,")
+    keyword = _KEYWORD.match(statement)
+    if keyword is None:
+        return SCRIPT
+    object_type, declaration = _DECLARES[keyword[1]]
+    return object_type if declaration.match(statement) else None
+
+
+def code_beside_function(text: str, name: str) -> int | None:
+    """Return where code stands beside a function of the given name.
+
+    Parameters
+    ----------
+    text : str
+        The decoded content of a file that `reads_as` a script.
+    name : str
+        The name of the function, compared exactly.
+
+    Returns
+    -------
+    int or None
+        The line of the first top-level code outside a definition, when a
+        function at the top level has the name; else `None`.
+    """
+    data, root = _tree(text)
+    line = None
+    named = False
+    for node in root.named_children:
+        if node.type == "function_definition":
+            called = node.child_by_field_name("name")
+            named = named or (
+                called is not None
+                and data[called.start_byte : called.end_byte] == name.encode()
+            )
+        elif line is None and node.type not in _SKIPPED:
+            line = node.start_point[0] + 1
+    return line if named else None
+
+
 def parse(
     text: str, object_type: ObjectType, reference: PathReference, path: Path
 ) -> Parsed:
@@ -990,8 +1089,7 @@ def parse(
     Returns
     -------
     Parsed
-        The object, what the code reads as, the syntax error and the
-        warnings.
+        The object, the syntax error and the warnings.
 
     Raises
     ------
@@ -1003,12 +1101,5 @@ def parse(
             "The .m parser reads a function, a class or a script, not the object "
             f"type '{object_type.name}'."
         )
-    grammar = _grammar()
-    lines = text.replace("\r\n", "\n").replace("\r", "\n")
-    data = lines.encode("utf-8", "replace")
-    # Of the same length, so each node still gives its place in `data`.
-    code = _BLOCK_MARK.sub(
-        lambda mark: mark["alone"] or "% ", lines.translate(_LINE_ENDS_IN_CODE)
-    )
-    tree = Parser(grammar.language).parse(code.encode("utf-8", "replace"))
-    return _Reader(data, grammar, reference, path).read(tree.root_node, object_type)
+    data, root = _tree(text)
+    return _Reader(data, _grammar(), reference, path).read(root, object_type)

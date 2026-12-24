@@ -35,7 +35,7 @@ to the folder of ``conf.py``, which the command takes as the Sphinx source
 folder. The other settings of the extension select the files
 (:confval:`matlab_src_include_patterns`,
 :confval:`matlab_src_exclude_patterns`, :confval:`matlab_src_sidecar_suffixes`,
-:confval:`matlab_src_encoding`, :confval:`matlab_version`), and
+:confval:`matlab_src_fallback_encoding`, :confval:`matlab_version`), and
 :confval:`matlab_apidoc_group`, :confval:`matlab_apidoc_separate`,
 :confval:`matlab_apidoc_maxdepth`, :confval:`matlab_apidoc_tocfile`,
 :confval:`matlab_apidoc_page_size` and :confval:`matlab_apidoc_private` shape

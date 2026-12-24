@@ -2,7 +2,7 @@
 
 Each table reads MATLAB text with `parse` and compares what it returns: one
 table of help positions, one of member help, one of declarations, one of
-attribute values, one of broken files with their ``found``, ``syntax_error``
+attribute values, one of broken files with what they read as, their ``syntax_error``
 and ``error_line``, and one of warnings. The rows marked "MATLAB" follow what
 ``help`` shows in MATLAB R2026b; the issues of ``.scratch/characterization``
 record each check.
@@ -16,7 +16,7 @@ from typing import TypeVar
 
 import pytest
 
-from sphinxcontrib.matlab.filetypes.m.parser import Parsed, parse
+from sphinxcontrib.matlab.filetypes.m.parser import Parsed, parse, reads_as
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
     CLASS,
@@ -1163,7 +1163,6 @@ def test_a_class_reads_its_declaration_and_members_in_file_order():
                 MethodDeclaration("area", abstract),
             ),
         ),
-        CLASS,
     )
 
 
@@ -1242,8 +1241,8 @@ BROKEN = [
         True,
         1,
     ),
-    ("function-assigned", FUNCTION, m("function = 1;"), SCRIPT, True, 1),
-    ("classdef-assigned", CLASS, m("% Help.", "classdef = 3;"), SCRIPT, True, 2),
+    ("function-assigned", FUNCTION, m("function = 1;"), None, True, 1),
+    ("classdef-assigned", CLASS, m("% Help.", "classdef = 3;"), None, True, 2),
     (
         "garbage-in-methods",
         CLASS,
@@ -1412,11 +1411,65 @@ BROKEN = [
         "classdef-without-end",
         CLASS,
         m("% Help.", "classdef demo", "  properties", "    A", "  end"),
-        SCRIPT,
+        CLASS,
         True,
         None,
     ),
 ]
+# What a declaration is that did not parse; the object type is the one read.
+DECLARATIONS = [
+    # (id, text, what it reads as)
+    ("function-alone", m("function"), None),
+    ("function-then-a-line", m("function", "f(x)"), None),
+    ("function-indexed", m("function(1) = 3;"), None),
+    ("classdef-indexed", m("classdef(1) = 3;"), None),
+    ("function-with-outputs", m("function [a] =", "x = 1;"), FUNCTION),
+    ("function-named-for", m("function for()", "x = 1;", "end"), FUNCTION),
+    ("class-named-for", m("classdef for", "end"), CLASS),
+    ("attributes", m("classdef (Sealed) demo", "properties", "A", "end"), CLASS),
+    (
+        "attributes-and-a-continuation",
+        m("classdef (Sealed) ... Note.", "demo < handle", "methods", "end"),
+        CLASS,
+    ),
+    ("after-separators", m(";", "classdef demo", "properties", "A", "end"), CLASS),
+    # The root of the tree is the error node, with no named node but the comment.
+    ("two-names-then-a-comment", m("", "classdef x y", "", "%}"), CLASS),
+    # The error node starts at the separators above the declaration.
+    ("broken-after-a-blank-line", '\nclassdef (,?"', None),
+    ("garbage-first", m("@@@", "classdef demo", "end"), SCRIPT),
+    # The root of the tree is the error node.
+    ("some-functions-without-end", m("function a", "function b", "end", "x"), FUNCTION),
+    # MATLAB: a script (tests/matlab_runs/matlab-checks-17.md, section 2).
+    ("local-function-then-code", m("function f", "end", "f"), SCRIPT),
+    (
+        "local-functions-then-code",
+        m("function f", "end", "function g", "end", "f"),
+        SCRIPT,
+    ),
+    (
+        "code-between-functions",
+        m("function f", "end", "f", "function g", "end"),
+        SCRIPT,
+    ),
+    # MATLAB: a function (the same section).
+    ("function-then-a-comment", m("function f", "end", "% A."), FUNCTION),
+    ("function-then-separators", m("function f", "end;", ";,"), FUNCTION),
+    # MATLAB: neither parses, so the first line decides (the same section).
+    ("one-end-too-many", m("function f", "end", "end"), FUNCTION),
+    ("broken-code-after", m("function f", "end", "disp(f("), FUNCTION),
+    ("class-then-code", m("classdef demo", "end", "x = 1;"), CLASS),
+    ("class-then-a-function", m("classdef demo", "end", "function f", "end"), CLASS),
+    ("two-functions-without-end", m("function f", "x", "function g", "y"), FUNCTION),
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [pytest.param(*row[1:], id=row[0]) for row in DECLARATIONS],
+)
+def test_what_a_declaration_reads_as(text, found):
+    assert reads_as(text) is found
 
 
 @pytest.mark.parametrize(
@@ -1427,11 +1480,8 @@ def test_what_the_code_reads_as_and_its_first_error(
     object_type, text, found, syntax_error, error_line
 ):
     parsed = read(text, object_type)
-    assert (parsed.found, parsed.syntax_error, parsed.error_line) == (
-        found,
-        syntax_error,
-        error_line,
-    )
+    assert reads_as(text) is found
+    assert (parsed.syntax_error, parsed.error_line) == (syntax_error, error_line)
 
 
 def test_a_classdef_without_its_end_keeps_its_help_and_members():
@@ -1843,13 +1893,15 @@ def test_strange_text_parses():
     for text in ("﻿% Help.\nx = 1;", "\ud800 = 1;", "\0\0\0", "%{\n%{\n", "..."):
         for object_type in (FUNCTION, CLASS, SCRIPT):
             check_invariants(text, object_type)
+        assert reads_as(text) in (None, SCRIPT)
 
 
 def test_code_nested_deeper_than_the_recursion_limit_parses():
     depth = sys.getrecursionlimit() * 3
     text = m("function f", "x = " + "(" * depth + "1" + ")" * (depth - 1) + ";", "end")
     parsed = read(text)
-    assert (parsed.found, parsed.syntax_error, parsed.error_line) == (FUNCTION, True, 2)
+    assert (parsed.syntax_error, parsed.error_line) == (True, 2)
+    assert reads_as(text) is FUNCTION
 
 
 FIRST_CALL = """

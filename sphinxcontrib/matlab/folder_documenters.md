@@ -67,7 +67,7 @@ tools/
 The page shows the description `folder tools/`, then `function greet(name)` and `script run_me`, each written as its own auto directive writes it:
 
 - `quiet.m` is left out, because it has no help; `:undoc-members:` adds it.
-- `Contents.m` is left out, because the `.m` file type does not list it; `:members: Contents` shows it.
+- `Contents.m` is left out, because the `.m` file type does not list it; `:members: Contents.m` shows it.
 - `private/`, `sub/` and `@Cls/` are subfolders, and a listing never goes into one. Each gets its own directive; `@Cls/` is documented through its class.
 
 All four files directly in `tools/` are noted as rendered on the page, the two left out included. With `.. mat:autonamespace:: pkg` and `:members:`, the files of every folder of `pkg` are listed, and the class of each class folder directly in one of them, such as `+pkg/@Shape/Shape.m`.
@@ -112,7 +112,7 @@ The description itself is `domain`'s: what it shows (`folder <path reference>`, 
 **The candidates** are the files that have a classification and whose object class has a documenter in `documenters`. A file without a classification is never listed (`filetype`); an auto directive that names it documents it without content. `setup_with` refuses an object type whose object class no documenter renders, so in a build every classified file has a documenter. With a shorter list, as a unit test gives, such a file is left out, and still noted.
 
 - With `members` alone: the candidates whose record is `listed`. A file type decides that; `Contents.m` is not.
-- With names: every candidate one of whose `Subject.names` is written, `listed` or not. A name is a file's name, or a file's name without its extension, which matches the files of every file type with that name in the folder; here and nowhere else a name without an extension finds a file. Only files directly in the folder are named: a path below it is no name.
+- With names: every candidate whose name is written. A name is a file's name, `listed` or not, or the name of a `listed` file without its extension, which matches the files of every file type with that name in the folder; here and nowhere else a name without an extension finds a file. So `Contents.m` shows that file and `Contents` is missing: MATLAB reads the file by its name, and it has no MATLAB name. Only files directly in the folder are named: a path below it is no name.
 - Several files of one name without extension are all candidates and all listed (FT1-R10, ready).
 
 Each candidate is read with `documenters.load` and is a `Subject` with its record's reference and its parsed object. With names, only the files a name matches are read.

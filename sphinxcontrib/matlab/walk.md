@@ -36,7 +36,7 @@ class ProjectSettings:
     exclude: tuple[str, ...] = DEFAULT_EXCLUDE
     sidecar_suffixes: tuple[str, ...] = ()
     source_folder: Path | None = None
-    encoding: str | None = None
+    fallback_encoding: str | None = None
     version: MatlabVersion = DEFAULT_VERSION
     own: tuple[tuple[str, object], ...] = ()
 
@@ -49,9 +49,9 @@ class ProjectSettings:
 - `include`, `exclude`: patterns as `normalize_pattern` returns them.
 - `sidecar_suffixes`: the suffixes of sidecar docs, each one of `SIDECAR_SUFFIXES`. Empty: the project has no sidecar docs.
 - `source_folder`: the Sphinx source folder; for a tool, the folder of `conf.py`.
-- `encoding`, `version`: for `ReadSettings`. The walk does not read them.
+- `fallback_encoding`, `version`: for `ReadSettings`. The walk does not read them.
 - `own`: the values of the file types' own settings, `(name, value)`.
-- `read_settings`: the `filetype.ReadSettings` of one file type: `encoding`, `version`, and the pairs of `own` whose names that file type's `settings` declare, in their order. A declared name without a pair gets the `Setting.default`.
+- `read_settings`: the `filetype.ReadSettings` of one file type: `fallback_encoding`, `version`, and the pairs of `own` whose names that file type's `settings` declare, in their order. A declared name without a pair gets the `Setting.default`.
 
 `SIDECAR_SUFFIXES` are the two formats a sidecar doc can have, in the order every list of them takes. They are not file types: no file type reads a sidecar doc.
 

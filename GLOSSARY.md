@@ -29,7 +29,7 @@ The part of a **file type** that reads its files: it gives each file its **class
 The part of a **file type** that shows its **objects** on a page. A file type has one only when its objects hold something the tool's own pages do not show, as a Simulink model does.
 
 **Classification**:
-The **object type** a file's **file type** gives it: what the file defines (a function, a class, a script, an application). A file that cannot be read, or is not what its extension says, has none.
+The **object type** a file's **file type** gives it: what the file defines (a function, a class, a script, an application). A file that cannot be read, is not what its extension says, or declares nothing where it starts to declare something (`function = 1;`), has none.
 _Avoid_: file kind
 
 **Namespace**:

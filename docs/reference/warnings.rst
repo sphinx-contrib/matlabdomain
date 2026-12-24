@@ -45,29 +45,43 @@ project unless the warning says it is left out.
        The build ignores the value. It has no location. A value of a type
        that Sphinx itself warns about gets Sphinx's warning instead.
    * - ``mat.encoding``
-     - A file is not valid UTF-8 and is read as MATLAB reads it, or holds
-       bytes that :confval:`matlab_src_encoding` cannot decode; a sidecar
-       doc holds bytes that are not valid UTF-8, which are replaced. The
-       line is the first line with such bytes.
+     - A ``.m`` file is not valid UTF-8 and is read as ISO-8859-1, which
+       MATLAB mostly uses, or on Windows in the system's ANSI code page; or
+       it holds bytes that its byte-order mark or
+       :confval:`matlab_src_fallback_encoding` cannot decode, which are
+       replaced; or a sidecar doc holds bytes that are not valid UTF-8,
+       which are replaced. The line is the first line with such bytes. Save
+       the file as UTF-8, or set :confval:`matlab_src_fallback_encoding` to
+       its encoding. When curly quotes or dashes are missing on the page,
+       that is ``"windows-1252"``; such a file can look right in a build on
+       Windows and not on Linux.
    * - ``mat.empty_code_file``
-     - A ``.m`` file holds nothing but white space. It is a script.
+     - A ``.m`` file holds nothing but white space. It is a script, as in
+       MATLAB.
    * - ``mat.invalid_matlab``
      - The code of a ``.m`` file is not valid MATLAB: it has a syntax error;
        it is a class whose name is not the file's, also when only the letter
        case differs; it is a function file that declares a name with a dot;
-       a class declares one member name twice, or an event or an enumeration
-       member has the name of a method file in its class folder; the first
-       line of code says one kind of file (function, class or script) and
-       the whole text reads as another; or the file holds NUL bytes, and may
-       be a binary file. The file stays in the project, and what could be
-       read is documented. A few valid files get this warning too
-       (:doc:`known-issues`).
+       a function file has code outside its functions, one of which has the
+       name of the file; a class declares one member name twice, or an event
+       or an enumeration member has the name of a method file in its class
+       folder; or the file holds NUL bytes, and may be a binary file. The file
+       stays in the project, and what could be read is documented. A few valid
+       files get this warning too (:doc:`known-issues`).
+
+       It is also given for a file whose first line of code starts with
+       ``function`` or ``classdef`` and declares neither, such as
+       ``function = 1;``. Such a file is no function, no class and no script:
+       no listing and no API page has it, and ``mat:autofunction`` or
+       ``mat:autoclass`` documents it without content
+       (:ref:`function-class-or-script`).
    * - ``mat.not_callable``
      - MATLAB cannot call a file by its name at :confval:`matlab_version`:
        the name is no valid identifier, is a keyword or is too long, or the
        file's place makes it uncallable. The warning gives the reason. The
        file is documented by its path. A file below a private folder gets
-       no such warning.
+       no such warning, nor does a file that MATLAB reads by its name, such as
+       ``Contents.m`` (:ref:`files-matlab-reads-by-name`).
    * - ``mat.parse_error``
      - A file or a folder cannot be read; a name in a folder is not valid
        UTF-8 or holds a control character, such as a tab or a line break,

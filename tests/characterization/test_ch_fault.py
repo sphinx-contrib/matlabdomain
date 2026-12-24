@@ -75,7 +75,7 @@ _CORPUS_PAGES = {
     "+package, submodule, Application.mlapp) as project root and Sphinx source "
     "folder, one page per folder: every page, the inventory, and its only five "
     "warnings (a latin-1 file, a class-folder subfolder not callable, "
-    "ClassWithErrors.m read as a script and documented as a class, a classdef "
+    "ClassWithErrors.m, a class with a syntax error, a classdef "
     "named unlike its file, a syntax error in f_inputargs_error.m)",
     defects=("CHF-11",),
     note="the one large snapshot; the fallback is <fallback>: ISO-8859-1, or "
@@ -93,8 +93,8 @@ def test_ch_fault_01_test_data(tmp_path, snapshot):
     )
     result = build(src, tmp_path, pages=tuple(name[:-4] for name in _CORPUS_PAGES))
     warnings = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         result.warnings(),
     )
     snapshot(
@@ -299,8 +299,8 @@ def test_ch_fault_04_encodings(tmp_path, snapshot):
     body = "".join(f".. mat:autofunction:: {name[:-2]}\n\n" for name in _ENCODED)
     files = _fault_build(tmp_path, _ENCODED, body)
     files["warnings.txt"] = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         files["warnings.txt"],
     )
     snapshot(files)
