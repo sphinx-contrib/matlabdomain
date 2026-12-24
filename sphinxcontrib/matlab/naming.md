@@ -257,6 +257,8 @@ class Placement:
     def last(self) -> PlacedFolder | None: ...
     @property
     def private(self) -> bool: ...
+    @property
+    def folder_in_private(self) -> bool: ...
 
 
 def placement(reference: PathReference) -> Placement: ...
@@ -271,6 +273,7 @@ def visible_from(reference: PathReference) -> PathReference: ...
   - any other name is a **plain folder**. The project root is a plain folder and is not in the tuple.
 - `PlacedFolder.name` is the name without its `+` or `@`; `text` is the name as it is on disk.
 - `last`: the file's own folder; `None` at the root. `private`: one of the folders is a private folder.
+- `folder_in_private`: the file's own folder is a namespace or class folder in a private folder, directly (`/private/+q/`) or in another such folder there (`/private/+q/@C/`). A plain folder in between ends the row, so it is false for `/private/x/+q/`. MATLAB finds no such folder, not even from a private function, and the file types warn about each file in it.
 - `folder_namespace`: the MATLAB name of the namespace that the last folder is a folder of (`a.b` for `/x/+a/+b/`). `None` when it is no namespace folder or gives no names (below).
 - `visible_from`: the folder that must be the **current folder** for the MATLAB names of the reference's folder to be found where it stands. It looks at the folders of the reference:
   - when the last of them is a private folder, it is the folder above it;
@@ -323,7 +326,7 @@ def member_name(matlab_name: str, key: str, separator: str) -> str: ...
 - `is_identifier`: an ASCII letter, then ASCII letters, digits and `_`, at most `version.name_length_max` characters in all. A keyword is an identifier.
 - `is_keyword`: one of `break case catch classdef continue else elseif end for function global if otherwise parfor persistent return spmd switch try while`. The list is the same at every supported version.
 - `Definition`: what a file defines, as far as a rule here depends on it. A file type gives it from the **classification**, and `None` for a file whose object type is none of the three. This module cannot take an `ObjectType`: `model` stands above it.
-- `valid_stem`: whether the file's own name is one MATLAB can call there, whatever the folders above it. The stem is an identifier. When it is a keyword, the file is a script directly in a namespace folder, or it is a function named `end` directly in a namespace folder or a class folder.
+- `valid_stem`: whether the file's own name is one MATLAB can call there, whatever the folders above it. The stem is an identifier. When it is a keyword, the file is a function or a script directly in a namespace folder or a class folder: there a dot comes before the name, and MATLAB reads a keyword after a dot as a name. It is never a class, and never a file with no `Definition`. Whether the code declares the keyword as its name, which MATLAB cannot parse, plays no part.
 - `matlab_name`: the MATLAB name of the file with this stem in this placement, or `None` when the file is not callable. `defines` says what the file defines. Whether its code is valid plays no part. A file type's `name` calls it. `index` also calls it and `not_callable_reason` without `defines`, for a file that no file type named: a file with no object type, or one whose file type's `name` gave `Failed`.
 - `not_callable_reason`: why, in words for a warning; `None` when the file is callable.
 - `member_name`: the MATLAB name of a member: the name of its file, the separator and the key.
@@ -333,10 +336,10 @@ The **run** of a folder is the unbroken row of namespace folders that ends with 
 A folder **gives names** when it is:
 
 - a plain folder (the root is one) with no class folder above it, or with one when `version.class_subfolders_callable`;
-- a namespace folder with a valid run and no class folder above it;
-- a class folder whose name is an identifier and no keyword, with a valid run or none, and no class folder above it.
+- a namespace folder with a valid run and no class folder above it, whose run is not directly in a private folder;
+- a class folder whose name is an identifier and no keyword, with a valid run or none, and no class folder above it; neither it nor its run is directly in a private folder.
 
-Only the file's own folder, its run and the class folders above it count. A plain folder ends a run, so `/+a/x/f.m` is `f`.
+Only the file's own folder, its run, the folder that holds the run and the class folders above it count. A plain folder ends a run, so `/+a/x/f.m` is `f`.
 
 A file has a name only when `valid_stem` is true for it. The table gives what else it takes:
 
@@ -351,8 +354,8 @@ A file has a name only when `valid_stem` is true for it. The table gives what el
 
 Examples at R2026a:
 
-- With a name: `/+pkg/+sub/demo.m` is `pkg.sub.demo`; `/+pkg/@Class/Class.m` is `pkg.Class` and `/+pkg/@Class/helper.m` is `pkg.Class.helper`; `/@Class/end.m` is `Class.end`; `/+pkg/+for/demo.m` is `pkg.for.demo`; `/+pkg/while.m` (a script) is `pkg.while`; `/+pkg/end.m` (a function) is `pkg.end`; `/+pkg/private/pf.m` is `pf`; `/@C/private/cp.m` is `cp`; `/private/mcode/tut.m` is `tut`.
-- Without a name: `/+for/f.m`, `/+1bad/f.m`, `/@Bad/Other.m` (a class), `/@Outer/@Inner/Inner.m`, `/@C/+p/f.m`, `/@C/sub/f.m`, `/private/PrivCls.m` (a class), `/private/private/z.m`, `end.m`, `bad-name.m`, `/+pkg/if.m` (a function), `/+pkg/end.m` (a class), `/@Class/for.m`, `/@C/sub/private/y.m`.
+- With a name: `/+pkg/+sub/demo.m` is `pkg.sub.demo`; `/+pkg/@Class/Class.m` is `pkg.Class` and `/+pkg/@Class/helper.m` is `pkg.Class.helper`; `/@Class/end.m` is `Class.end` and `/@Class/for.m` is `Class.for`; `/+pkg/+for/demo.m` is `pkg.for.demo`; `/+pkg/while.m` (a script) is `pkg.while`; `/+pkg/if.m` (a function) is `pkg.if`; `/+pkg/private/pf.m` is `pf`; `/@C/private/cp.m` is `cp`; `/private/mcode/tut.m` is `tut`; `/private/x/+q/f.m` is `q.f`.
+- Without a name: `/+for/f.m`, `/+1bad/f.m`, `/@Bad/Other.m` (a class), `/@Outer/@Inner/Inner.m`, `/@C/+p/f.m`, `/@C/sub/f.m`, `/private/PrivCls.m` (a class), `/private/private/z.m`, `/private/@Y/Y.m`, `/private/+q/f.m`, `end.m`, `bad-name.m`, `/+pkg/end.m` (a class), `/private/for.m`, `/@C/sub/private/y.m`.
 
 Before R2026a `/@C/sub/f.m` is `f` and `/@C/sub/private/y.m` is `y`.
 
@@ -395,7 +398,7 @@ def sidecar_anchor(reference: PathReference) -> str: ...
   - `/+nm1/+end/@obj/obj.m` gives the class `nm1.end.obj`;
   - a class `/@while/while.m` fails to load;
   - with `+for/x` on the path, `fx()` in `/+for/x/fx.m` runs.
-- The keyword rules of `valid_stem`, and who can call a file of a private folder, are recorded runs of R2024b and R2026b (`tests/matlab_runs/matlab-checks-19.md`). Private folders below a subfolder of a class folder are `matlab-checks-18.md` there, and the names of apps and of classes in a private folder `matlab-checks-9.md`.
+- The keyword rules of `valid_stem`, and who can call a file of a private folder or below it, are recorded runs of R2024b and R2026b (`tests/matlab_runs/matlab-checks-19.md`). Private folders below a subfolder of a class folder are `matlab-checks-18.md` there, and the names of apps and of classes in a private folder `matlab-checks-9.md`.
 
 ## Errors and warnings
 
@@ -414,7 +417,7 @@ The `ValueError`s:
 
 The caller of `parse` puts the setting's name and a space in front: `matlab_version must look like …` and `matlab_version R2023b is older than …`.
 
-`not_callable_reason` gives one reason for each file that has no name. A class whose own folder is a private folder gets `MATLAB allows no class in a private folder`, whatever else is wrong. Any other file below a private folder for which `valid_stem` is false gets rule 5: the file types warn about such a file for its own name alone. Every other file gets the first rule below that applies. Rules 1 to 3 are tried on each folder in turn; then rules 4 to 6 on the file. Rules 1 to 3 look only at the folders after the last plain folder that has no class folder above it, or at every folder when there is no such plain folder. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names). For example:
+`not_callable_reason` gives one reason for each file that has no name. A class whose own folder is a private folder gets `MATLAB allows no class in a private folder`, whatever else is wrong. A file for which `folder_in_private` is true gets `<kind> folder <text> is in a private folder, where MATLAB finds none`, such as `namespace folder +q is in a private folder, where MATLAB finds none`, also when its own name is wrong: another name would not make it callable. Any other file below a private folder for which `valid_stem` is false gets rule 5: the file types warn about such a file for its own name alone. Every other file gets the first rule below that applies. Rules 1 to 3 are tried on each folder in turn; then rules 4 to 6 on the file. Rules 1 to 3 look only at the folders after the last plain folder that has no class folder above it, or at every folder when there is no such plain folder. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names). For example:
 
 - `/+for/x/f.m` has the name `f`, so it gets no reason;
 - `/+for/x/bad-name.m` gets rule 5, not rule 2;
@@ -431,7 +434,7 @@ The caller of `parse` puts the setting's name and a space in front: `matlab_vers
 
 `<problem>` is the first of: `is not a valid MATLAB identifier` (the characters are wrong), `is longer than <name_length_max> characters`, `is a MATLAB keyword`. A name is quoted as Python's `repr` does.
 
-Rule 6 is reached only by a file of a private folder that is itself in a private folder. No warning shows its reason, because the two file types do not warn about a private function or script whose own name is valid. The text is kept so that every file without a name has a reason.
+Rule 6 is reached only by a file of a private folder that is itself in a private folder, or in a namespace or class folder of one (`/private/+q/private/f.m`). No warning shows its reason, because the two file types do not warn about a private function or script whose own name is valid. The text is kept so that every file without a name has a reason.
 
 ## Scenarios
 

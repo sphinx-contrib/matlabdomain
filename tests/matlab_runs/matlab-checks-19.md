@@ -22,7 +22,7 @@ Sections 1 and 3 repeat, with one script, runs made by hand in R2026b on 2026-12
   methods(ZqS): ZqS, while
 ```
 
-A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class. The one here cannot be called: `for(obj)` is read as the keyword, and `feval` fails too, since the file declares `function r = for(obj)`, which does not parse. A file that declares another name is called with a dot (section 2b).
+A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class. The one here cannot be called: `for(obj)` is read as the keyword, and `feval` fails too, since the file declares `function r = for(obj)`, which does not parse. A function file that declares another name is called with a dot (section 2b).
 
 ## 2. files named like a keyword in a namespace
 
@@ -46,13 +46,15 @@ Added later on 2026-12-24, in the same two releases, with the same result in bot
   zqo.end(): end ran
   zqo.case(), a class: MATLAB:m_class_filename
   p.switch(), @ZqP/switch.m: switch ran
+  p.while, @ZqP/while.m, a script: MATLAB:scriptNotAFunction
+  p.zqplain, @ZqP/zqplain.m, a script: MATLAB:scriptNotAFunction
   switch(p), @ZqP/switch.m: MATLAB:m_illegal_reserved_keyword_usage
-  methods(ZqP): ZqP, switch
+  methods(ZqP): ZqP, switch, while, zqplain
   if(), at the top level: MATLAB:m_illegal_reserved_keyword_usage
   try(), private/try.m: MATLAB:m_illegal_reserved_keyword_usage
 ```
 
-MATLAB names a function by its file, and allows a keyword after a dot. So a function in `+zqo/switch.m` or `@ZqP/switch.m` can be called with a dot when its declaration parses. At the top level and in a private folder no dot comes before the name, so it cannot.
+MATLAB names a function by its file, and allows a keyword after a dot. So a function in `+zqo/switch.m` or `@ZqP/switch.m` can be called with a dot when its declaration parses. At the top level and in a private folder no dot comes before the name, so it cannot. MATLAB lists a script in a class folder among the methods and refuses to run it, whatever its name.
 
 ## 3. who sees the files of a private folder
 
@@ -79,6 +81,22 @@ MATLAB names a function by its file, and allows a keyword after a dot. So a func
 ```
 
 A private function or script is seen by the functions of the parent folder and by those of the private folder itself, and by no other: not by a subfolder, a namespace folder or a class folder below the parent, and not by the command line in the parent folder. The command line sees it only with `private/` itself as the current folder. A private folder inside a private folder is seen by nobody, and neither is a class folder or a namespace folder in a private folder, not even by a private function. A private class is refused, and a private file named like a keyword cannot be called, a function named `end` included.
+
+## 3b. below a namespace or class folder in a private folder
+
+Added later on 2026-12-24, in the same two releases. The folders `private/+zqu/x/`, `private/@ZqR/x/` and `private/y/` are on the path. The results differ in one line, which gives both.
+
+```
+  a private function, for private/+zqu/+zqv/zqa.m: MATLAB:undefinedVarOrClass
+  the same, for private/+zqu/@ZqN/: MATLAB:undefinedVarOrClass
+  private/+zqu/x/ on the path, zqb.m: zqb ran
+  private/@ZqR/x/ on the path, zqc.m: R2024b: zqc ran; R2026b: MATLAB:UndefinedFunction
+  private/y/ on the path, zqe.m: zqe ran
+  the same, y/+zqw/zqh.m: zqh ran
+  the same, y/@ZqT/: ZqT
+```
+
+What section 3 shows for a class folder and a namespace folder directly in a private folder holds for one inside such a folder too. An ordinary folder starts afresh: its files, and the namespace folders and class folders in it, are found once it is on the path, wherever it is. Only a subfolder of a class folder is closed from R2026a, as everywhere ([checks 18](matlab-checks-18.md)).
 
 ## 4. a class without classdef, a converter, and how a method is called
 

@@ -123,7 +123,7 @@ class SidecarRecord:
 A file is a **method file**, and its `method_of` is its folder's `class_file`, when all of these hold:
 
 - it is directly in that folder, and is not the class file;
-- its `FileName.class_member` is true: `/@Box/for.m` and `/@Box/bad-name.m`, which no code can call, stay functions of their own, while `/+for/@Box/open.m` is a method file of a class that is not callable either;
+- its `FileName.class_member` is true: `/@Box/bad-name.m`, which no code can call, stays a function of its own, while `/+for/@Box/open.m` is a method file of a class that is not callable either;
 - its object type has the object class `model.FunctionObject` or one derived from it.
 
 A file in a private folder of a class folder is never one (decision 24). `objects` puts method files into their class.
@@ -142,7 +142,7 @@ For example, take this class folder:
 - `/@Box/open.m` is a method file: its `method_of` is `/@Box/Box.m`. Its entry in the name table has no MATLAB name, so `Box.open` is found through the class.
 - `/@Box/private/tidy.m` is `private` and visible from `/@Box/`. It is no method file, because it is not directly in the class folder.
 
-`NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, or one whose name is no identifier.
+`NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, one in a private folder (`/private/+q/`), one whose name is no identifier, or one whose run starts with a keyword (`/+for/`, `/+for/+a/`).
 
 `SidecarRecord` is one sidecar doc. It is not read, not named and not classified, so it never competes with code for a name.
 

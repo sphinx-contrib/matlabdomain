@@ -680,6 +680,27 @@ class Placement:
         """Whether one of the folders is a private folder."""
         return any(folder.kind is FolderKind.PRIVATE for folder in self.folders)
 
+    @property
+    def folder_in_private(self) -> bool:
+        """Whether the file's own folder is a ``+`` or ``@`` folder in a private one.
+
+        Also when it is in such a folder (``private/+a/@C/``). An ordinary
+        folder in between ends the row: it can be on the search path.
+        """
+        return _in_private(self.folders, len(self.folders) - 1)
+
+
+def _in_private(folders: tuple[PlacedFolder, ...], index: int) -> bool:
+    """Whether the ``+`` or ``@`` folder at ``index`` is in a private folder.
+
+    The row of ``+`` and ``@`` folders that ends with it stands directly in a
+    private folder. False for a folder of another kind and for ``-1``, the root.
+    """
+    above = index
+    while above >= 0 and folders[above].kind in _PREFIXES:
+        above -= 1
+    return 0 <= above < index and folders[above].kind is FolderKind.PRIVATE
+
 
 def _placed(name: str) -> PlacedFolder:
     if name.startswith("+"):
@@ -743,6 +764,9 @@ def _gives_names(
     if folder.kind is FolderKind.PLAIN:
         return not class_above or version.class_subfolders_callable
     if folder.kind is FolderKind.PRIVATE or class_above:
+        return False
+    if _in_private(folders, index):
+        # MATLAB: tests/matlab_runs/matlab-checks-19.md, sections 3 and 3b.
         return False
     run = _run(folders, index)
     if folder.kind is FolderKind.CLASS and not _plain_identifier(folder.name, version):
@@ -877,11 +901,6 @@ class Definition(Enum):
     SCRIPT = "script"
 
 
-# The one keyword that MATLAB accepts as the name of a function: it is how a
-# class overloads ``end`` in an index.
-_FUNCTION_KEYWORD = "end"
-
-
 def valid_stem(
     placement: Placement,
     stem: str,
@@ -891,9 +910,10 @@ def valid_stem(
 ) -> bool:
     """Whether MATLAB can call a file's own name, whatever the folders above it.
 
-    The stem is an identifier. A keyword is accepted only for a script in a
-    namespace folder, and ``end`` only for such a script and for a function in
-    a namespace folder or a class folder.
+    The stem is an identifier. A keyword is accepted only for a function or a
+    script directly in a namespace folder or a class folder, where a dot comes
+    before the name. Whether the code declares that name, which MATLAB cannot
+    parse, plays no part.
 
     Parameters
     ----------
@@ -915,13 +935,10 @@ def valid_stem(
         return False
     if not is_keyword(stem, version):
         return True
-    kind = None if placement.last is None else placement.last.kind
-    if kind is FolderKind.NAMESPACE and defines is Definition.SCRIPT:
-        return True
     return (
-        stem == _FUNCTION_KEYWORD
-        and defines is Definition.FUNCTION
-        and kind in (FolderKind.NAMESPACE, FolderKind.CLASS)
+        defines in (Definition.FUNCTION, Definition.SCRIPT)
+        and placement.last is not None
+        and placement.last.kind in _PREFIXES
     )
 
 
@@ -1019,6 +1036,11 @@ def not_callable_reason(
     is_class = defines is Definition.CLASS
     if is_class and last is not None and last.kind is FolderKind.PRIVATE:
         return "MATLAB allows no class in a private folder"
+    if last is not None and placement.folder_in_private:
+        return (
+            f"{last.kind.value} folder {last.text} is in a private folder, where "
+            "MATLAB finds none"
+        )
     own_name = None
     if not valid_stem(placement, stem, version, defines=defines):
         own_name = f"its name {stem!r} {_problem(stem, version)}"
@@ -1035,8 +1057,8 @@ def not_callable_reason(
         and stem != last.name
     ):
         return f"a class in {last.text} must be named {last.name}"
-    # Without a wrong name, only a file of a private folder in a private folder
-    # is left.
+    # Without a wrong name, only a file of a private folder is left whose folder
+    # above is a private folder, or is itself in one.
     return own_name or "MATLAB cannot form a name for it"
 
 

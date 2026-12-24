@@ -62,9 +62,21 @@ Which names can be called
 -------------------------
 
 A file named like a keyword
-   A script ``while.m`` that is in no namespace is not callable here, nor is a
+   A script ``while.m`` in an ordinary folder is not callable here, nor is a
    function in ``end.m`` there. ``feval('while')`` runs the script in MATLAB,
    but code cannot call it by its name: MATLAB reads ``while`` as the keyword.
+
+   In a ``+`` or ``@`` folder a dot comes before the name, so ``/+geom/if.m`` is
+   ``geom.if``. That holds here also for a file that declares ``function if``,
+   which MATLAB cannot read. The code of a file never decides whether it is
+   callable; ``mat.invalid_matlab`` reports the error in it. The extension may
+   not find the help text of such a file, and a folder listing then leaves it
+   out like any file without help text, unless ``:undoc-members:`` is given.
+
+A script in a class folder
+   ``/@Shape/setup.m`` that holds a script has the name ``Shape.setup`` here.
+   MATLAB lists it among the methods of the class but refuses to run it. The
+   extension names it by its place, as it does the other files of that folder.
 
 Files in a subfolder of a class folder
    With :confval:`matlab_version` R2026a or later, no function or script in a
@@ -97,12 +109,6 @@ The name of a method in a file of its own
    ``/@Shape/area.m`` has the name ``Shape.area``, like every method of the
    class. MATLAB calls it ``area(shape)`` and picks the class by the
    argument. A page has no argument to tell the class, so the name has to.
-
-A class folder or a namespace folder in a private folder
-   ``/tools/private/@Shape/Shape.m`` is the class ``Shape`` here, and
-   ``/tools/private/+geom/area.m`` is ``geom.area``. MATLAB finds neither, not
-   even from a private function. The extension looks at the folder that names
-   the file and not at the private folder above it.
 
 A function named like its class folder, in a namespace
    ``/+geom/@Old/Old.m`` that defines a function, not a class, is shown as

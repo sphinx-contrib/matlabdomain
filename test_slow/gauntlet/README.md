@@ -94,21 +94,21 @@ What it holds, for all 15 projects:
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-24 at the commit
-`2329869e`. It holds:
+`4fb804fb`, the package code of PR 26. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
   for every `-j` build, including matpower because Windows builds it serially;
 - the Windows-specific HTML file counts and sizes.
 
-The parser change at this commit changes fieldtrip's baseline: `conf` and `all`
-each lose 584 HTML bytes, and `api` gains 19 `property-description` findings.
-Those are 19 properties of `ft_plot_mesh_interactive.m` that follow another
-property on their line (`tri; pos; time;`): MATLAB gives the comment above such
-a line to its first property alone. The Linux baseline holds them too.
+The parser changes of PR 24 are in this baseline too. In fieldtrip, `conf` and
+`all` each lose 584 HTML bytes from the previous parser run, and `api` gains 19
+`property-description` findings. Those are properties of
+`ft_plot_mesh_interactive.m` that follow another property on their line
+(`tri; pos; time;`): MATLAB gives the comment above such a line to its first
+property alone. The Linux baseline holds them too.
 
-The Windows baseline is from before PR 25, so a run on Windows shows what PR 25
-and PR 26 changed, as they did on Linux. PR 25:
+The Windows baseline now holds the changes of PR 25:
 
 - fieldtrip: 41 help-only files beside a P-file are functions, no longer
   scripts; 9 `Contents.m` files in class folders and private folders are
@@ -117,8 +117,8 @@ and PR 26 changed, as they did on Linux. PR 25:
 - mtex: `startup.m` in the root is not listed any more.
 - Psychtoolbox-3: `iViewXToolbox/contents.m` is listed.
 
-PR 26 leaves the files that MATLAB cannot call out of the API pages and the API
-check, which counts them as hidden:
+It holds the changes of PR 26 too. Files that MATLAB cannot call are out of the
+API pages and the API check, which counts them as hidden:
 
 - Psychtoolbox-3: 294 functions of `MOGL/wrap/` whose names start with `_`,
   three pages fewer.

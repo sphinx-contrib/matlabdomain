@@ -17,22 +17,25 @@ Status: ready-for-agent
 **The rules.** A file's name, its place and its classification decide, never whether its code is valid. Each file type answers through the file-type contract; an app follows the rules of a class file in every case.
 
 1. The stem matches `^[A-Za-z][A-Za-z0-9_]{0,N-1}$`, where `N` is 63 before R2025a and 2048 from R2025a. The names of `+` and `@` folders follow the same rule, and a file below a folder that breaks it is not callable.
-2. A stem that is a keyword is callable only as a script in a namespace (`+a/for.m` is `a.for`), or as a function named `end`, in a namespace (`+a/end.m`) or as a method file (`@C/end.m`). Every other file with a keyword name is not callable: at the top level, every class, every function with another keyword name, `@C/for.m` included. Today every keyword stem in a namespace has no name.
+2. A stem that is a keyword is callable as a script or a function directly in a namespace folder (`+a/for.m` is `a.for`), and as a script, a function or a method file directly in a class folder (`@C/end.m`, `@C/for.m`). Every other file with a keyword name is not callable: at the top level, in a private folder, and every class. Whether the code declares the keyword plays no part. (Changed on 2026-12-24, see the comments.)
 3. A keyword as the first namespace of a run (`+for/g.m`) makes every file below it not callable. Later in the run it is a normal namespace (`+a/+for/g.m` is `a.for.g`). A class folder `@for/` is not callable.
 4. The placement rules stay: a `+` or `@` folder inside a class folder, a class in a plain subfolder of a class folder, a class in `@C` whose name is not `C`, and from R2026a a function or script in a plain subfolder of a class folder.
 5. A function or script in a `private/` folder has its stem as its name for the code of the parent folder. A class or an app in a private folder is not callable, with a reason of its own: MATLAB allows no class in a private folder.
 6. A function or script in a private folder below a plain subfolder of a class folder (`@C/sub/private/y.m`) has its name before R2026a, and none from R2026a, as the files of the subfolder itself. Today it has none at any version: `naming._private_name` loses its check for a plain folder below a class folder.
 
+7. A file of a `+` or `@` folder in a private folder (`private/@Y/Y.m`, `private/+q/f.m`) is not callable, with a reason of its own. An ordinary folder in between starts afresh. (Added on 2026-12-24, see the comments.)
+
 **What a not-callable file gets:**
 
-- One `mat.not_callable` in every Sphinx build, with the reason. A file below `private/` whose own name breaks rule 1 or 2 is warned about too. A private function or script with a valid name never is.
+- One `mat.not_callable` in every Sphinx build, with the reason. A file below `private/` whose own name breaks rule 1 or 2 is warned about too. A private function or script with a valid name never is; a file of rule 7 always is.
 - It stays in the index and is documented by its path reference, with an auto directive or by hand. It shadows no other file.
 - apidoc writes no entry or page for it, with `matlab_apidoc_private` either. A folder listing leaves it out unless the page names it. The API check does not check it. The quickstart report counts it on one line, "Not callable (N)".
 - `matlab_src_exclude_patterns` silences it. No setting keeps the file and hides its warning.
 
 **The page of deviations (E70)** starts here, with every deviation that is true by now:
 
-- a keyword-named script, or a function named `end`, at the top level is not callable, though `feval('while')` runs it;
+- a keyword-named script, or a function named `end`, at the top level is not callable, though `feval('while')` runs it; in a `+` or `@` folder `+pkg/if.m` that declares `if` is `pkg.if`, though MATLAB cannot parse it;
+- a script directly in a class folder has the name `C.x`; MATLAB lists it among the methods and refuses to run it;
 - an `@` folder without a `classdef` (an old-style class) is no class: its files are documented as functions with dotted names;
 - a script whose local functions come first, without a comment block at its top, has no help text; `help` shows that of its first local function, a bug of MATLAB;
 - a converter method whose name holds a dot (`pkg.Conv`) is no member of its class;
@@ -89,3 +92,12 @@ For every PR of the stack:
 - 2026-12-24, after the fresh review. A class that is not callable because of a folder above it (`+for/@Box/Box.m`) keeps its method files on the page that documents it: only a method file whose own name is wrong is no member. Below a private folder a wrong own name is the reason given, whatever the folders above. Files that are not callable no longer count in the `mat.ambiguous` of a namespace listing.
 - 2026-12-24, open, for the maintainer: a class folder or a namespace folder in a private folder. `private/@Y/Y.m` has the name `Y` and `private/+q/f.m` the name `q.f`, as before this PR; MATLAB finds neither, not even from a private function ([matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md), section 3). The rules above name no such folder and say that the placement rules stay, so nothing was changed; the page of deviations has an entry. Recommended: both are not callable, with the reason that MATLAB finds no `+` or `@` folder in a private folder.
 - 2026-12-24: the page of deviations has five entries more than the list above, each true today: "See also" needs the exact name (goes with PR 29), the help of a folder (`Contents.m`), a function named like its class folder in a namespace, a class or namespace folder in a private folder, a comment beside a form feed.
+- 2026-12-24, decided by the maintainer ([comment on #414](https://github.com/sphinx-contrib/matlabdomain/pull/414#issuecomment-8046436133)), after finding 1 of the agent review: a script, a function and a method file with a keyword name are callable directly in a namespace folder or a class folder, and a class with a keyword name never is. `end` is no special case. Rule 2 above says so now. MATLAB runs such a function when its declaration parses ([matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md), section 2b). A file that starts with `function` and declares nothing has no classification, so with a keyword name it stays not callable.
+- 2026-12-24, decided in the same comment: the files of a class folder or a namespace folder in a private folder are not callable. This settles the open point above, and is rule 7 now. Section 3b of the same record is new: a folder inside such a folder is not found either, while an ordinary folder starts afresh. The reason comes before a wrong name of the file's own, since another name would not make it callable.
+- 2026-12-24: the page of deviations lost its entry on those folders and got one on a script in a class folder: MATLAB lists it among the methods and refuses to run it (section 2b).
+- 2026-12-24, after a fresh review of the two rules: a function that declares a keyword without an output or with several (`function if`, `function [a, b] = if(x)`) loses its help text, since tree-sitter reads the keyword as the start of a statement. So a listing leaves it out without `:undoc-members:`. The parser is not changed here; the page of deviations says it. A function or script below a private folder in another place than a `+` or `@` folder there (`private/x/+for/f.m`) stays without a warning, as before.
+- 2026-12-24: the Windows gauntlet at `4fb804fb`: 0 problems and all 15
+  projects pass. Four projects differ from the PR 24 Windows baseline, with the
+  PR 25 and PR 26 changes already seen on Linux: fieldtrip, mtex,
+  Psychtoolbox-3 and vhlab-toolbox-matlab. The Windows baseline now holds the
+  PR 26 result.

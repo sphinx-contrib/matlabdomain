@@ -165,10 +165,10 @@ are the reasons in a ``mat.not_callable`` warning; an app is a class here:
 * The name of the file is no identifier: an ASCII letter, then ASCII letters,
   digits and ``_``, as in ``bad-name.m`` or ``1bad.m``. Or it is longer than
   MATLAB accepts at :confval:`matlab_version`.
-* The name of the file is a keyword, as in ``for.m``. Two such files can be
-  called: a script in a namespace folder (``/+geom/for.m`` is ``geom.for``), and
-  a function named ``end`` in a namespace folder or a class folder
-  (``/@Shape/end.m``).
+* The name of the file is a keyword, as in ``for.m``. This is no reason for a
+  function or a script directly in a ``+`` or ``@`` folder, because a dot comes
+  before its name: ``/+geom/for.m`` is ``geom.for``, and ``/@Shape/end.m`` is
+  ``Shape.end``. For a class it always is.
 * The name of a ``+`` or ``@`` folder above it is no identifier or is too long,
   or it is a keyword and names a class folder or the first namespace, as in
   ``/+for/area.m``. ``/+geom/+for/area.m`` can be called.
@@ -177,14 +177,20 @@ are the reasons in a ``mat.not_callable`` warning; an app is a class here:
 * It is in a subfolder of a class folder. A class cannot be called there. A
   function or a script in an ordinary subfolder can before R2026a.
 * It is a class directly in a ``private`` folder: MATLAB allows none there.
+* It is in a ``+`` or ``@`` folder that is in a ``private`` folder, such as
+  ``/private/+geom/area.m`` or ``/private/@Shape/area.m``. MATLAB does not find
+  such a folder.
 
 An ordinary folder outside every class folder starts afresh: the folders above
-it do not matter, so ``/+for/examples/area.m`` can be called.
+it do not matter, so ``/+for/examples/area.m`` and
+``/private/examples/+geom/area.m`` can be called.
 
-A function or a script in a ``private`` folder is called by the code of the
-folder above. It gets the warning only when its own name is wrong. When a folder
-above is the reason, as in ``/+for/private/area.m``, there is no warning, and the
-file is left out in the same way. A file that
+A function or a script directly in a ``private`` folder is called by the code
+of the folder above. Anywhere below a ``private`` folder, a function or a script
+gets the warning only when its own name is wrong, or when it is in a ``+`` or
+``@`` folder there, as above. When something else is the reason, as in
+``/+for/private/area.m``, there is no warning, and the file is left out in the
+same way. A file that
 MATLAB reads by its name, such as ``Contents.m``, gets none
 (:ref:`files-matlab-reads-by-name`).
 
