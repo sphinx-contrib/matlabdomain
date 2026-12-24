@@ -209,7 +209,8 @@ def _inventory(report: Report, file_types: FileTypes) -> list[str]:
             lines += _row(f"and {more} more", _GO_ON)
     if found.not_callable:
         lines += _row(
-            f"Not callable ({len(found.not_callable)}; documented by path): "
+            f"Not callable ({len(found.not_callable)}; on no API page, document "
+            f"by path): "
             f"{_items(found.not_callable)}"
         )
     if found.encoding:

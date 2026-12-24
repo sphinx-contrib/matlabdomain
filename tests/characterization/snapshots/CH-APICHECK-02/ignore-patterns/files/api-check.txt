@@ -1,6 +1,4 @@
 <src>/src/argComments.m:1: warning: argComments.m (argComments): has no example section in its help (such as "Example:") [example]
-<src>/src/bad-name.m:1: error: bad-name.m: has no description: its help is empty or starts with a blank line [description]
-<src>/src/bad-name.m:1: warning: bad-name.m: has no example section in its help (such as "Example:") [example]
 <src>/src/blankH1.m:1: error: blankH1.m (blankH1): has no description: its help is empty or starts with a blank line [description]
 <src>/src/blankH1.m:1: warning: blankH1.m (blankH1): has no example section in its help (such as "Example:") [example]
 <src>/src/good.m:1: warning: good.m (good): has no example section in its help (such as "Example:") [example]
@@ -18,17 +16,17 @@
 <src>/src/varargs.m:1: error: varargs.m (varargs): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: varargin [inputs]
 <src>/src/varargs.m:1: error: varargs.m (varargs): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: varargout [outputs]
 
-Checked: 11 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars
-Not checked: 6 ignored, 1 hidden, 0 unreadable, 0 not parsed
-Findings: 8 errors, 11 warnings
-  description (error): 4 errors, 0 warnings
+Checked: 10 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars
+Not checked: 6 ignored, 2 hidden, 0 unreadable, 0 not parsed
+Findings: 7 errors, 10 warnings
+  description (error): 3 errors, 0 warnings
   method-description (error): 0 errors, 0 warnings
   property-description (warning): 0 errors, 0 warnings
   event-description (warning): 0 errors, 0 warnings
   inputs (error): 2 errors, 0 warnings
   outputs (error): 1 errors, 0 warnings
   name-value (error): 1 errors, 0 warnings
-  example (warning): 0 errors, 11 warnings
+  example (warning): 0 errors, 10 warnings
   method-example (warning): 0 errors, 0 warnings
   sidecar-documented (error): 0 errors, 0 warnings
   sidecar-links (error): 0 errors, 0 warnings

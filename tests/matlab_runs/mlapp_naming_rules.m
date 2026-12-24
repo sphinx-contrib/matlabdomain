@@ -8,7 +8,7 @@ function mlapp_naming_rules(app, work, out)
 %
 %   matlab -batch "cd <this folder>; mlapp_naming_rules('<...>/GUI.mlapp', '<new folder>', '<out.md>')"
 %
-%   Ticket 14 of .scratch/1.0-open-issues.
+%   Made for ticket 14 of the 1.0 open issues.
 
 if isfolder(work), error('zq:work', '%s exists: give a new folder', work); end
 mkdir(work); mkdir(work, 'lib');

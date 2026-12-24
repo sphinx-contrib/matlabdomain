@@ -150,7 +150,7 @@ _SEPARATE_PAGES = (
     "matlab_apidoc_separate = True: the pages each writes (folder pages that "
     "mirror the folder tree, escaped folder names, the root folder's page "
     "root.rst; one page per file listed in toctrees of the namespace pages)",
-    note="folder/ and separate/ are the two runs; separate/ keeps six of its 25 "
+    note="folder/ and separate/ are the two runs; separate/ keeps six of its 21 "
     "pages (stdout lists all)",
 )
 def test_ch_apidoc_02_folder_and_separate(tmp_path, snapshot):

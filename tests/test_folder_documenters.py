@@ -66,6 +66,7 @@ FILES = {
     "tools/thing.m": "function thing\n% THING A function.\nend\n",
     "tools/thing.toy": "gadget\nA thing.\n",
     "tools/Contents.m": "% TOOLS The tools.\n",
+    "tools/odd-name.m": "function odd\n% ODD Not callable.\nend\n",
     "tools/run_me.m": "% RUN_ME A script.\nx = 1;\n",
     "tools/sub/deep.m": "function deep\n% DEEP Below.\nend\n",
     "tools/private/secret.m": "function secret\n% SECRET Private.\nend\n",
@@ -76,9 +77,11 @@ FILES = {
         "classdef Shape\n% SHAPE A class.\n"
         "    properties\n        Size % SIZE The size.\n    end\nend\n"
     ),
+    "+pkg/odd-name.m": "function odd\n% ODD In the first folder.\nend\n",
     "+pkg/+inner/in.m": "function in\n% IN Inner.\nend\n",
     "lib/+pkg/two.m": "function two\n% TWO Second.\nend\n",
     "lib/+pkg/shared.m": "function shared\n% SHARED In the second folder.\nend\n",
+    "lib/+pkg/odd-name.m": "function odd\n% ODD In the second folder.\nend\n",
     "+solo/alone.m": "function alone\n% ALONE Only.\nend\n",
     "v(2)/f.m": "function f\n% F In a folder with parentheses.\nend\n",
 }
@@ -212,14 +215,15 @@ def test_a_listing_leaves_out_what_is_not_listed_or_has_no_help(make_app, tmp_pa
     )
     shown = page.described()
     # quiet.m has no help: listed with undoc-members. Contents.m is not listed,
-    # notes.toy has no classification, and subfolders are never listed.
+    # odd-name.m is not callable, notes.toy has no classification, and
+    # subfolders are never listed.
     assert "function quiet()" in shown
     assert [each for each in shown if each.startswith("part")] == [
         "part Hinge",
         "part Lid",
     ]
-    assert not any("Contents" in each or "notes" in each for each in shown)
-    assert not any(name in " ".join(shown) for name in ("deep", "secret", "Cls"))
+    left_out = ("Contents", "notes", "odd", "deep", "secret", "Cls")
+    assert not any(name in " ".join(shown) for name in left_out)
 
 
 @pytest.mark.parametrize(
@@ -234,7 +238,20 @@ def test_a_listing_leaves_out_what_is_not_listed_or_has_no_help(make_app, tmp_pa
             id="two-file-types-one-name",
         ),
         pytest.param("thing.toy", ["gadget thing red"], [], id="one-of-two"),
-        pytest.param("Contents", ["script Contents"], [], id="not-listed-but-named"),
+        pytest.param(
+            "Contents.m", ["script tools/Contents.m"], [], id="read-by-name-and-named"
+        ),
+        # The file has no MATLAB name.
+        pytest.param("Contents", [], ["Contents"], id="read-by-name-by-its-stem"),
+        pytest.param(
+            "odd-name", ["function tools/odd-name.m()"], [], id="not-callable-by-stem"
+        ),
+        pytest.param(
+            "odd-name.m",
+            ["function tools/odd-name.m()"],
+            [],
+            id="not-callable-by-file-name",
+        ),
         pytest.param("quiet", [], [], id="named-without-help"),
         pytest.param("notes", [], ["notes"], id="no-classification"),
         pytest.param("sub/deep", [], ["sub/deep"], id="path-below"),
@@ -358,6 +375,17 @@ def test_a_namespace_lists_all_its_folders_and_their_classes(make_app, tmp_path)
     # A class in a listing shows its members (Size): the listing hands them on.
 
 
+def test_files_that_are_not_callable_share_no_name(make_app, tmp_path):
+    page = build(
+        make_app, tmp_path, ".. mat:autonamespace:: pkg\n   :members: odd-name\n"
+    )
+    assert page.described()[1:] == [
+        "function +pkg/odd-name.m()",
+        "function lib/+pkg/odd-name.m()",
+    ]
+    assert page.lines() == []
+
+
 def test_a_folder_listing_lists_no_class_folder(make_app, tmp_path):
     page = build(make_app, tmp_path, ".. mat:autofolder:: +pkg/\n   :members:\n")
     shown = page.described()
@@ -373,6 +401,7 @@ def test_the_files_of_a_listing_are_noted_shown_or_not(make_app, tmp_path):
         "tools/box.toy",
         "tools/greet.m",
         "tools/notes.toy",
+        "tools/odd-name.m",
         "tools/quiet.m",
         "tools/run_me.m",
         "tools/thing.m",

@@ -7,12 +7,12 @@ A and B are run folders (gauntlet.py --out) or results.json files (such as
 summaries/*.json). Per project: the commit, the CLI summary (pages, created,
 updated, unchanged, files indexed, warnings), the warnings by subtype of the
 CLI and each build, exit codes, the number and bytes of the HTML files, the
-api-check summary, and whether serial and -j builds matched. When both are
-run folders, also the generated pages (manifest.json), the api-check findings
-(api-check.json) and the warnings themselves, with paths normalized (project
-root, generated docs folder, separators) and the fallback codec's name
-(Windows ANSI or ISO-8859-1) replaced; prints a few warnings found on one
-side only. Exit 1 when a project differs.
+api-check summary, and of the -j builds the exit codes and whether they matched
+the serial ones. When both are run folders, also the generated pages
+(manifest.json), the api-check findings (api-check.json) and the warnings
+themselves, with paths normalized (project root, generated docs folder,
+separators) and the fallback codec's name (Windows ANSI or ISO-8859-1)
+replaced; prints a few warnings found on one side only. Exit 1 when a project differs.
 """
 
 import collections
@@ -104,7 +104,7 @@ def counts(a, b):
 def compare(name, ra, rb, a, b):
     """Return the differences of project ``name`` between its results ``ra`` and ``rb``:
     commit, CLI summary and warnings, and per build its exit code, warnings, HTML files,
-    api-check summary and -j match, or that only one of the two has it.
+    api-check summary, -j exit code and -j match, or that only one of the two has it.
 
     ``a`` and ``b`` are ``(manifest, folder)`` of the runs; when both are run folders,
     the generated pages, api-check findings and warning logs are compared too.
@@ -144,6 +144,9 @@ def compare(name, ra, rb, a, b):
                 f"{variant} api-check: {va.get('api_check')} vs {vb.get('api_check')}"
             )
         ja, jb = ra.get(f"{variant}_jobs"), rb.get(f"{variant}_jobs")
+        # a summary from before the -j builds kept their exit code has none
+        if ja and jb and "rc" in ja and "rc" in jb and ja["rc"] != jb["rc"]:
+            problems.append(f"{variant} -j exit {ja['rc']} vs {jb['rc']}")
         if ja and jb and (ja["diff"] == "identical") != (jb["diff"] == "identical"):
             problems.append(f"{variant} -j: {ja['diff']} vs {jb['diff']}")
     if a[0] is not None and b[0] is not None:

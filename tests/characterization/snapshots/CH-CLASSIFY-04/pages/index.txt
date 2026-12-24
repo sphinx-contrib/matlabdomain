@@ -10,13 +10,6 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ./
             <desc_content>
-        <index entries="('single',\ 'cd_bad()\ (function\ in\ ./)',\ 'mat-cd_bad.m',\ '',\ None)">
-        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cd_bad.m">
-                <desc_name classes="sig-name descname" xml:space="preserve">
-                    cd_bad
-                <desc_parameterlist xml:space="preserve">
-            <desc_content>
         <index entries="('single',\ 'cd_broken\ (class\ in\ ./)',\ 'mat-cd_broken.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
             <desc_signature _toc_name="cd_broken" _toc_parts="('cd_broken',)" classes="sig sig-object mat" ids="mat-cd_broken.m">
@@ -41,14 +34,6 @@
                                             cd_broken
                                         <desc_parameterlist xml:space="preserve">
                                     <desc_content>
-        <index entries="('single',\ 'cd_classvar\ (class\ in\ ./)',\ 'mat-cd_classvar.m',\ '',\ None)">
-        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="cd_classvar" _toc_parts="('cd_classvar',)" classes="sig sig-object mat" ids="mat-cd_classvar.m">
-                <desc_annotation xml:space="preserve">
-                    class
-                <desc_name classes="sig-name descname" xml:space="preserve">
-                    cd_classvar
-            <desc_content>
         <index entries="('single',\ 'cdpkg.cd_dotted()\ (function\ in\ +cdpkg/)',\ 'mat-+cdpkg/cd_dotted.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+cdpkg/cd_dotted.m">

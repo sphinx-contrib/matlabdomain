@@ -35,7 +35,7 @@ to the folder of ``conf.py``, which the command takes as the Sphinx source
 folder. The other settings of the extension select the files
 (:confval:`matlab_src_include_patterns`,
 :confval:`matlab_src_exclude_patterns`, :confval:`matlab_src_sidecar_suffixes`,
-:confval:`matlab_src_encoding`, :confval:`matlab_version`), and
+:confval:`matlab_src_fallback_encoding`, :confval:`matlab_version`), and
 :confval:`matlab_apidoc_group`, :confval:`matlab_apidoc_separate`,
 :confval:`matlab_apidoc_maxdepth`, :confval:`matlab_apidoc_tocfile`,
 :confval:`matlab_apidoc_page_size` and :confval:`matlab_apidoc_private` shape
@@ -116,7 +116,9 @@ clashing character as ``~`` and two hex digits, and warns.
 ``separate`` gives every file a page of its own as well, and the namespace and
 folder pages then list those pages in toctrees. Each folder page also lists
 the sidecar docs of its folder, one page for each. Files below a ``private``
-folder are left out unless :confval:`matlab_apidoc_private` is on.
+folder are left out unless :confval:`matlab_apidoc_private` is on. A
+:ref:`file MATLAB cannot call <files-matlab-cannot-call>` is on no page; document
+it by its path on a page of your own.
 
 Which files it writes over
 --------------------------

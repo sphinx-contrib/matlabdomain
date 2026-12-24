@@ -107,11 +107,11 @@
             <desc_content>
                 <paragraph>
                     EDGE_SCRIPT A root script.
-        <index entries="('single',\ 'slblocks()\ (function\ in\ ./)',\ 'mat-slblocks.m',\ '',\ None)">
+        <index entries="('single',\ 'slblocks.m()\ (function\ in\ ./)',\ 'mat-slblocks.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-slblocks.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    slblocks
+                    slblocks.m
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
@@ -132,11 +132,10 @@
                 <literal classes="xref mat mat-obj">
                     lib/Contents.m
                 ,
-                <reference internal="1" refid="mat-slblocks.m" reftitle="slblocks">
-                    <literal classes="xref mat mat-func">
-                        slblocks()
+                <literal classes="xref mat mat-func">
+                    slblocks()
                 ,
-                <reference internal="1" refid="mat-slblocks.m" reftitle="slblocks">
+                <reference internal="1" refid="mat-slblocks.m" reftitle="slblocks.m">
                     <literal classes="xref mat mat-func">
                         slblocks.m()
                 ,

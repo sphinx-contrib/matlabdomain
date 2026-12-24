@@ -1,12 +1,12 @@
 """``filetypes.m.file_type``: the tables and invariants of its spec.
 
 The spec is ``file_type.md``. Every test writes a real ``.m`` file in its
-temporary folder and calls `MFileType` with the parser real: a table of first
-lines for `classify`, a table of sibling names for the MEX rule, a table of
-names for ``listed``, a table of files for the warnings of `classify`, a table
-of layouts for `name`, and a table of files for the warnings of `parse`. The
-rows marked "MATLAB" follow MATLAB R2026b; the issues of
-``.scratch/characterization`` record each check.
+temporary folder and calls `MFileType` with the parser real: a table of texts
+for `classify`, a table of sibling names for the rule on MEX files and P-files,
+a table of paths for the files MATLAB reads by name, a table of files for the
+warnings of `classify`, a table of layouts for `name`, and a table of files for
+the warnings of `parse`. The rows marked "MATLAB" follow MATLAB R2026b; the
+issues of ``.scratch/characterization`` record each check.
 """
 
 import pickle
@@ -25,7 +25,9 @@ from sphinxcontrib.matlab.filetype import (
     name_file,
     parse_file,
 )
+from sphinxcontrib.matlab.filetypes.m import file_type
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
+from sphinxcontrib.matlab.filetypes.m.parser import reads_as
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
     CLASS,
@@ -35,12 +37,14 @@ from sphinxcontrib.matlab.model import (
     METHOD,
     SCRIPT,
     STATIC_METHOD,
+    FunctionObject,
     ObjectType,
     ProjectWarning,
 )
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
     ROOT,
+    Definition,
     MatlabVersion,
     not_callable_reason,
     placement,
@@ -90,7 +94,7 @@ FIRST_LINES = [
     # (id, text, object type, help-only)
     ("function", m("function f", "end"), FUNCTION, False),
     ("function-before-spaces", m("function   f"), FUNCTION, False),
-    ("function-alone", m("function"), FUNCTION, False),
+    ("function-alone", m("function"), None, False),
     ("function-with-outputs", m("function[a] = f"), FUNCTION, False),
     ("classdef", m("classdef demo", "end"), CLASS, False),
     ("classdef-with-attributes", m("classdef (Sealed) demo"), CLASS, False),
@@ -99,8 +103,43 @@ FIRST_LINES = [
     ("function-handle", m("function_handle = @sin;"), SCRIPT, False),
     ("classdefs-assigned", m("classdefs = 2;"), SCRIPT, False),
     ("function-digit", m("function2 = 1;"), SCRIPT, False),
-    ("function-assigned", m("function = 1;"), FUNCTION, False),
+    ("function-assigned", m("function = 1;"), None, False),
+    ("function-indexed", m("% A.", "function(1) = 1;"), None, False),
+    ("classdef-assigned", m("classdef = 3;", "x = 1;"), None, False),
+    ("classdef-assigned-nul", m("classdef = 3;\0"), None, False),
+    (
+        "declared-after-a-continuation",
+        m("classdef (Sealed) ...", "demo", "end"),
+        CLASS,
+        False,
+    ),
+    ("classdef-without-end", m("classdef demo", "properties", "end"), CLASS, False),
+    # MATLAB: tests/matlab_runs/matlab-checks-17.md, section 7.
+    ("dots-above-a-function", m("... A.", "function f", "end"), FUNCTION, False),
+    ("dots-above-a-class", m("... A.", "classdef demo", "end"), CLASS, False),
+    ("dots-above-other-code", m("... A.", "disp(1)"), SCRIPT, False),
+    ("dots-alone", m("% A.", "... A."), SCRIPT, True),
+    ("syntax-error-in-a-function", m("function f", "x = (;", "end"), FUNCTION, False),
     ("local-functions", m("x = 1;", "function f", "end"), SCRIPT, False),
+    # MATLAB: tests/matlab_runs/matlab-checks-17.md, section 2, and in R2024a to
+    # R2026b matlab-checks-10.md, section 3.
+    (
+        "local-functions-first",
+        m("% Help.", "", "function r = f()", "r = 7;", "end", "", "disp(f())"),
+        SCRIPT,
+        False,
+    ),
+    (
+        "comments-after-the-function",
+        m("function f", "end", "% A.", "%{", "f", "%}"),
+        FUNCTION,
+        False,
+    ),
+    # MATLAB: they do not parse, so the first line of code decides.
+    ("one-end-too-many", m("function f", "end", "end"), FUNCTION, False),
+    # MATLAB refuses it: the same record, section 7.
+    ("code-after-demo", m("function demo", "end", "x = 1;"), FUNCTION, False),
+    ("broken-code-after", m("function f", "end", "disp(f("), FUNCTION, False),
     ("comment-before", m("% Help.", "%", "function f"), FUNCTION, False),
     ("leading-blanks", m("", "  \t", "\t  function f"), FUNCTION, False),
     ("indented-comment", m("   % Help.", "classdef demo"), CLASS, False),
@@ -127,6 +166,13 @@ FIRST_LINES = [
     ("marks-everywhere", m("﻿% A.", "﻿", "fun﻿ction f"), SCRIPT, False),
     ("crlf", "% A.\r\n\r\nclassdef c\r\nend\r\n", CLASS, False),
     ("lone-cr", "% A.\r%{\rx\r%}\rfunction f\r", FUNCTION, False),
+    # MATLAB: a form feed and a vertical tab end a line
+    # (tests/matlab_runs/matlab-checks-13.md).
+    ("form-feed-after-a-comment", "% A.\ffunction f\n", FUNCTION, False),
+    ("vertical-tab-after-a-comment", "% A.\vfunction f\n", FUNCTION, False),
+    ("form-feeds-at-a-block", "%{\f)\f%}\fclassdef c\n", CLASS, False),
+    # MATLAB: a help-only and an empty file are scripts
+    # (tests/matlab_runs/matlab-checks-17.md, section 1).
     ("comments-only", m("% Help.", "% More."), SCRIPT, True),
     ("block-comment-only", m("%{", "Help.", "%}"), SCRIPT, True),
     ("empty", "", SCRIPT, False),
@@ -142,15 +188,84 @@ FIRST_LINES = [
     ("text", "object_type", "help_only"),
     [pytest.param(*row[1:], id=row[0]) for row in FIRST_LINES],
 )
-def test_the_first_line_of_code_gives_the_classification(
-    tmp_path, text, object_type, help_only
-):
+def test_the_code_gives_the_classification(tmp_path, text, object_type, help_only):
     result = classified(tmp_path, text)
     assert (result.object_type, result.help_only) == (object_type, help_only)
     assert (result.listed, result.folder_help) == (True, False)
+    assert result.invalid is (object_type is None)
 
 
-# --- classify: the MEX rule --------------------------------------------------
+# --- classify: when the parser is asked ---------------------------------------
+
+BLOCKS = [
+    # (id, text after ``function f``, whether the parser is asked)
+    ("no-end", m("x = 1;"), False),
+    ("one-end", m("x = 1;", "end"), False),
+    ("two-functions", m("end", "", "% A.", "function g", "end"), False),
+    ("code-after-a-block", m("if a", "end", "x = 1;", "end"), False),
+    ("block-on-one-line", m("if a, x = 1; end", "x = 2;", "end"), False),
+    ("block-with-a-comment", m("for i = 1:3 % A.", "end % B.", "x = 2;", "end"), False),
+    ("arguments", m("arguments (Input) % A.", "a", "end", "x = 2;", "end"), False),
+    (
+        "two-blocks-of-arguments",
+        m("arguments", "a", "end", "arguments (Output)", "b", "end", "x = 2;", "end"),
+        False,
+    ),
+    # After code the word is a command and opens no block: a script.
+    ("arguments-after-code", m("x = 1;", "arguments", "end", "f"), True),
+    (
+        "arguments-twice-after-code",
+        m("x = 1;", "arguments", "arguments", "end", "f"),
+        True,
+    ),
+    ("arguments-after-a-block", m("if a, end", "arguments", "end", "f"), True),
+    ("end-as-an-index", m("x(end) = 1;", "y = x( end - 1 );", "end"), False),
+    ("end-after-a-colon", m("y = x(1:end);", "z = x(2, end)", "end"), False),
+    ("end-in-a-comment", m("x = 1; % The end", "x = 2;", "end"), False),
+    ("end-in-a-comment-line", m("% end", "x = 2;", "end"), False),
+    (
+        "end-in-a-block-comment",
+        m("%{", "%{", "end", "%}", "%}", "x = 2;", "end"),
+        False,
+    ),
+    ("separators-after", m("end;", ",;", "% A."), False),
+    ("words-that-start-alike", m("iffy = 1;", "endless = 2;", "end"), False),
+    ("form-feeds", "if a\fend\fx = 1;\fend\f", False),
+    ("cr-line-ends", "if a\rend\rx = 1;\rend\r", False),
+    ("code-after", m("end", "f"), True),
+    ("code-on-the-line-of-the-end", m("end, f"), True),
+    ("code-after-a-block-comment", m("end", "%{", "A.", "%}", "f"), True),
+    ("code-after-the-second", m("end", "function g", "end", "f"), True),
+    ("end-too-many", m("end", "end"), True),
+    ("two-ends-in-a-comment", m("x = 1; % end, end", "x = 2;", "end"), False),
+    ("two-indexes-on-a-line", m("x(end) = y(end);", "x = 2;", "end"), False),
+    # Asked, and a function all the same: the count errs on this side.
+    ("two-blocks-on-a-line", m("for i = 1, if a, end, end", "x = 2;", "end"), True),
+    ("end-in-a-text", m("x = 'the end';", "x = 2;", "end"), True),
+    ("end-after-a-text-with-a-percent", m("if a, disp('%d'); end", "end"), False),
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "asked"), [pytest.param(*row[1:], id=row[0]) for row in BLOCKS]
+)
+def test_the_parser_is_asked_when_the_rest_may_change_the_type(
+    tmp_path, monkeypatch, text, asked
+):
+    text = "function f\n" + text
+    calls = []
+
+    def spy(given):
+        calls.append(given)
+        return reads_as(given)
+
+    monkeypatch.setattr(file_type, "reads_as", spy)
+    assert classified(tmp_path, text).object_type is reads_as(text)
+    assert bool(calls) is asked
+
+
+# --- classify: a MEX file or a P-file beside the file -------------------------
+# MATLAB: tests/matlab_runs/matlab-checks-17.md, section 3.
 
 HELP = m("% Help of the MEX file.")
 MEX = [
@@ -166,18 +281,21 @@ MEX = [
             ".mexglx",
             ".mexmaci",
             ".mexmac",
+            ".p",
         )
     ),
     ("among-others", HELP, ("demo.c", "demo.mexa64", "demo.txt"), FUNCTION),
     ("no-mex-file", HELP, ("demo.c", "demo.mat"), SCRIPT),
     ("no-siblings", HELP, (), SCRIPT),
-    ("other-letter-case", HELP, ("demo.MEXA64",), SCRIPT),
+    ("other-letter-case", HELP, ("demo.MEXA64", "demo.P"), SCRIPT),
     ("other-stem", HELP, ("Demo.mexa64",), SCRIPT),
     ("not-a-mex-extension", HELP, ("demo.mexa64x",), SCRIPT),
     ("empty-file", "", ("demo.mexa64",), SCRIPT),
     ("blank-file", m("", "  "), ("demo.mexa64",), SCRIPT),
     ("script-code", m("% Help.", "x = 1;"), ("demo.mexa64",), SCRIPT),
     ("class-code", m("classdef demo"), ("demo.mexa64",), CLASS),
+    ("script-code-beside-a-p-file", m("x = 1;"), ("demo.p",), SCRIPT),
+    ("function-code-beside-a-p-file", m("function f"), ("demo.p",), FUNCTION),
 ]
 
 
@@ -185,7 +303,7 @@ MEX = [
     ("text", "siblings", "object_type"),
     [pytest.param(*row[1:], id=row[0]) for row in MEX],
 )
-def test_a_help_only_file_beside_a_mex_file_is_a_function(
+def test_a_help_only_file_beside_a_mex_file_or_a_p_file_is_a_function(
     tmp_path, text, siblings, object_type
 ):
     result = classified(tmp_path, text, siblings=siblings)
@@ -194,29 +312,56 @@ def test_a_help_only_file_beside_a_mex_file_is_a_function(
 
 # --- classify: the files MATLAB reads by name -------------------------------
 
-NAMES = [
-    # (name, listed, folder help)
-    ("Contents.m", False, True),
-    ("contents.m", False, True),
-    ("CONTENTS.m", False, True),
-    ("slblocks.m", False, False),
-    ("sl_customization.m", False, False),
-    ("pathdef.m", False, False),
-    ("matlabrc.m", False, False),
-    ("rtwmakecfg.m", False, False),
-    ("RtwMakeCfg.m", False, False),
-    ("Contents2.m", True, False),
-    ("my_contents.m", True, False),
-    ("startup.m", True, False),
-    ("demo.m", True, False),
+# MATLAB: tests/matlab_runs/matlab-checks-17.md, sections 4 and 5, for startup,
+# finish and Contents. The other names follow its documentation.
+IN_PLAIN_FOLDERS = (
+    "startup.m",
+    "finish.m",
+    "pathdef.m",
+    "matlabrc.m",
+    "slblocks.m",
+    "sl_customization.m",
+    "rtwmakecfg.m",
+)
+BY_NAME = [
+    # (path, MATLAB name; `None` for a file MATLAB reads by name)
+    *((name, None) for name in (*IN_PLAIN_FOLDERS, "Contents.m")),
+    *((f"tools/{name}", None) for name in (*IN_PLAIN_FOLDERS, "Contents.m")),
+    ("+pkg/tools/startup.m", None),
+    ("+pkg/Contents.m", None),
+    *((f"+pkg/{name}", f"pkg.{name[:-2]}") for name in IN_PLAIN_FOLDERS),
+    *((f"@Cls/{name}", f"Cls.{name[:-2]}") for name in IN_PLAIN_FOLDERS),
+    ("@Cls/Contents.m", "Cls.Contents"),
+    ("private/startup.m", "startup"),
+    ("private/Contents.m", "Contents"),
+    ("contents.m", "contents"),
+    ("+pkg/contents.m", "pkg.contents"),
+    ("CONTENTS.m", "CONTENTS"),
+    ("Startup.m", "Startup"),
+    ("RtwMakeCfg.m", "RtwMakeCfg"),
+    ("Contents2.m", "Contents2"),
+    ("my_contents.m", "my_contents"),
+    ("demo.m", "demo"),
 ]
 
 
-@pytest.mark.parametrize(("name", "listed", "folder_help"), NAMES)
-def test_files_matlab_reads_by_name_are_not_listed(tmp_path, name, listed, folder_help):
-    result = classified(tmp_path, m("% Help.", "x = 1;"), path=f"+pkg/{name}")
-    assert (result.listed, result.folder_help) == (listed, folder_help)
-    assert result.object_type is SCRIPT
+@pytest.mark.parametrize(("path", "matlab_name"), BY_NAME, ids=[p for p, _ in BY_NAME])
+def test_a_file_matlab_reads_by_name_is_not_listed_and_has_no_name(
+    tmp_path, path, matlab_name
+):
+    file = written(tmp_path, m("function r = f(o)", "end"), path)
+    result = M.classify(file, SETTINGS)
+    names = M.name(file, result, DEFAULT_VERSION)
+    by_name = matlab_name is None
+    assert result.object_type is FUNCTION
+    assert result.listed is not by_name
+    assert result.folder_help is (by_name and path.endswith("Contents.m"))
+    assert (names.matlab_name, names.callable) == (matlab_name, not by_name)
+    assert names.class_member is path.startswith("@Cls/")
+    assert names.warnings == ()
+    assert names.not_callable_reason == (
+        "MATLAB reads a file of this name in this folder by its name" if by_name else ""
+    )
 
 
 # --- classify: the warnings --------------------------------------------------
@@ -237,8 +382,24 @@ def encoding_warning(data: bytes, encoding: str | None = None) -> tuple[str, int
             decoded.line,
         )
     return (
-        f" is not valid UTF-8 {where}; decoded as {decoded.fallback} like MATLAB.",
+        f" is not valid UTF-8 {where}; decoded as {decoded.fallback}, which MATLAB "
+        "mostly uses.",
         decoded.line,
+    )
+
+
+BESIDE = (
+    " has code outside its functions, and its function demo has the name of the "
+    "file; MATLAB does not run such a file. It is documented as a function."
+)
+
+
+def undeclared(keyword: str, label: str) -> str:
+    """Return the message, without the reference, of a file that declares nothing."""
+    return (
+        f": its first line of code starts with '{keyword}', but the code declares no "
+        f"{label}; the file may be invalid MATLAB. It is left out of folder listings "
+        f"and API pages, and mat:auto{label} documents it without content."
     )
 
 
@@ -289,15 +450,70 @@ CLASSIFY_WARNINGS = [
         [("encoding", *encoding_warning(INVALID_UTF8, "utf8"))],
     ),
     ("latin-1-configured", "demo.m", m("% café").encode(), "latin-1", []),
-    ("unlisted-empty", "Contents.m", "", None, []),
-    ("unlisted-nul", "pathdef.m", "x\0", None, []),
+    ("latin-1-beside-utf-8", "demo.m", INVALID_UTF8, "latin-1", []),
     (
-        "unlisted-encoding",
-        "slblocks.m",
-        INVALID_UTF8,
+        "function-assigned",
+        "demo.m",
+        m("% A.", "", "function = 1;"),
         None,
-        [("encoding", *encoding_warning(INVALID_UTF8))],
+        [("invalid_matlab", undeclared("function", "function"), 3)],
     ),
+    (
+        "classdef-assigned",
+        "demo.m",
+        "% A.\fclassdef = 1;\r\n",
+        None,
+        [("invalid_matlab", undeclared("classdef", "class"), 1)],
+    ),
+    # MATLAB: tests/matlab_runs/matlab-checks-17.md, section 7.
+    (
+        "code-after-the-function-of-the-file",
+        "demo.m",
+        m("function r = demo(x)", "r = x^2;", "end", "", "x = 1;", "y = 2;"),
+        None,
+        [("invalid_matlab", BESIDE, 5)],
+    ),
+    (
+        "code-before-the-function-of-the-file",
+        "demo.m",
+        m("function f", "end", "f", "function demo", "end"),
+        None,
+        [("invalid_matlab", BESIDE, 3)],
+    ),
+    (
+        "code-after-a-form-feed",
+        "demo.m",
+        "function demo\r\nend\fx = 1;\r\n",
+        None,
+        [("invalid_matlab", BESIDE, 2)],
+    ),
+    (
+        "code-after-a-vertical-tab",
+        "demo.m",
+        "% \u00e9\vfunction demo\nend\vx = 1;\n",
+        None,
+        [("invalid_matlab", BESIDE, 2)],
+    ),
+    (
+        "code-after-a-function-named-otherwise",
+        "demo.m",
+        m("function Demo", "end", "Demo"),
+        None,
+        [],
+    ),
+    (
+        "nul-in-an-invalid-file",
+        "demo.m",
+        "function = 1;\0",
+        None,
+        [("invalid_matlab", NUL, 1)],
+    ),
+    # MATLAB reads these by name: they are never warned about.
+    ("by-name-empty", "Contents.m", "", None, []),
+    ("by-name-nul", "pathdef.m", "x\0", None, []),
+    ("by-name-encoding", "slblocks.m", INVALID_UTF8, None, []),
+    ("by-name-invalid", "startup.m", m("function = 1;"), None, []),
+    ("by-name-refused", "startup.m", m("function startup", "end", "x"), None, []),
 ]
 
 
@@ -343,10 +559,35 @@ NAME = [
     ("not-an-identifier", "bad-name.m", FUNCTION, None, False, True),
     ("keyword-namespace", "+for/nm_kw.m", FUNCTION, None, False, True),
     ("class-named-unlike-its-folder", "@Bad/Other.m", CLASS, None, False, True),
-    ("private", "private/bad-name.m", FUNCTION, None, False, False),
-    ("below-private", "private/+pkg/bad-name.m", SCRIPT, None, False, False),
+    # Keywords (tests/matlab_runs/matlab-checks-19.md, sections 1 and 2).
+    ("keyword-script", "+pkg/for.m", SCRIPT, "pkg.for", False, False),
+    ("keyword-function", "+pkg/for.m", FUNCTION, None, False, True),
+    ("keyword-class", "+pkg/end.m", CLASS, None, False, True),
+    ("end-function", "+pkg/end.m", FUNCTION, "pkg.end", False, False),
+    ("keyword-later-in-a-run", "+pkg/+for/f.m", FUNCTION, "pkg.for.f", False, False),
+    ("keyword-class-folder", "@for/f.m", FUNCTION, None, True, True),
+    ("end-method", "@Cls/end.m", FUNCTION, "Cls.end", True, False),
+    ("keyword-method", "@Cls/for.m", FUNCTION, None, False, True),
+    ("top-level-script", "while.m", SCRIPT, None, False, True),
+    ("top-level-end", "end.m", FUNCTION, None, False, True),
+    # Places.
+    ("folder-name", "+1bad/f.m", FUNCTION, None, False, True),
+    ("namespace-in-class-folder", "@Cls/+p/f.m", FUNCTION, None, False, True),
+    ("class-in-class-subfolder", "@Cls/sub/K.m", CLASS, None, False, True),
+    ("class-subfolder", "@Cls/sub/x.m", SCRIPT, None, False, True),
+    # Below a private folder only a class and a bad name of its own warn
+    # (tests/matlab_runs/matlab-checks-19.md, section 3, matlab-checks-9.md, 3).
     ("private-callable", "private/helper.m", FUNCTION, "helper", False, False),
-    ("unlisted", "+for/Contents.m", SCRIPT, None, False, False),
+    ("private-class", "private/Cls.m", CLASS, None, False, True),
+    ("private-name", "private/bad-name.m", FUNCTION, None, False, True),
+    ("private-keyword", "private/end.m", FUNCTION, None, False, True),
+    ("below-private-name", "private/+pkg/bad-name.m", SCRIPT, None, False, True),
+    ("below-bad-private-name", "+1bad/private/a-b.m", SCRIPT, None, False, True),
+    # The folder is at fault, not the method file: a member of its class.
+    ("method-below-bad", "+1bad/@Cls/run.m", FUNCTION, None, True, True),
+    ("private-in-private", "private/private/f.m", FUNCTION, None, False, False),
+    ("private-below-bad", "+1bad/private/f.m", SCRIPT, None, False, False),
+    ("private-below-sub", "@Cls/sub/private/f.m", FUNCTION, None, False, False),
 ]
 
 
@@ -358,11 +599,10 @@ def test_the_names_of_a_file(
     tmp_path, path, object_type, matlab_name, class_member, warns
 ):
     file = written(tmp_path, m("% Help."), path)
-    listed = M.classify(file, SETTINGS).listed
-    result = M.name(file, Classified(object_type, listed=listed), V2026A)
+    result = M.name(file, Classified(object_type), V2026A)
     stem = path.rsplit("/", 1)[-1].removesuffix(".m")
     reason = not_callable_reason(
-        file.placement, stem, V2026A, is_class=object_type is CLASS
+        file.placement, stem, V2026A, defines=Definition(object_type.name)
     )
     assert (result.matlab_name, result.class_member) == (matlab_name, class_member)
     assert result.callable == (matlab_name is not None)
@@ -370,8 +610,9 @@ def test_the_names_of_a_file(
     assert bool(result.not_callable_reason) == (matlab_name is None)
     expected = ProjectWarning(
         "not_callable",
-        f"{file.reference} is not callable in MATLAB {V2026A} ({reason}); it is "
-        "documented by its path reference.",
+        f"{file.reference} is not callable in MATLAB {V2026A} ({reason}); it is left "
+        "out of folder listings and API pages, and a page can document it by its "
+        "path reference.",
         file.path,
     )
     assert result.warnings == ((expected,) if warns else ())
@@ -395,14 +636,6 @@ def test_name_reads_no_file(tmp_path):
 # --- parse ----------------------------------------------------------------------
 
 
-def disagreement(label: str, found: str) -> str:
-    """Return the message, without the reference, of a disagreement."""
-    return (
-        f": its first line of code makes it a {label}, but the file reads as a "
-        f"{found}; the file may be invalid MATLAB. It is documented as a {label}."
-    )
-
-
 def syntax_error(line: int | None) -> str:
     """Return the message, without the reference, of a syntax error."""
     at = "" if line is None else f" at line {line}"
@@ -423,28 +656,28 @@ PARSE_WARNINGS = [
     ("stray-mark", "demo.m", " ﻿ \n", (), SCRIPT, [(syntax_error(None), None)]),
     ("help-only-beside-mex", "demo.m", HELP, ("demo.mexa64",), FUNCTION, []),
     (
-        "function-assigned",
-        "demo.m",
-        m("function = 1;"),
-        (),
-        FUNCTION,
-        [(disagreement("function", "script"), 1)],
-    ),
-    (
-        "classdef-assigned",
-        "demo.m",
-        m("% Help.", "classdef = 3;"),
-        (),
-        CLASS,
-        [(disagreement("class", "script"), 2)],
-    ),
-    (
         "classdef-without-end",
         "demo.m",
         m("% Help.", "classdef demo", "  properties", "    A", "  end"),
         (),
         CLASS,
-        [(disagreement("class", "script"), None)],
+        [(syntax_error(None), None)],
+    ),
+    (
+        "local-functions-first",
+        "demo.m",
+        m("function f", "end", "f"),
+        (),
+        SCRIPT,
+        [],
+    ),
+    (
+        "one-end-too-many",
+        "demo.m",
+        m("function f", "end", "end"),
+        (),
+        FUNCTION,
+        [(syntax_error(3), 3)],
     ),
     (
         "unbalanced-parenthesis",
@@ -480,7 +713,7 @@ PARSE_WARNINGS = [
         FUNCTION,
         [(DOTTED, 1)],
     ),
-    ("unlisted", "Contents.m", m("function = 1;"), (), FUNCTION, []),
+    ("unlisted", "Contents.m", m("function f", "x = (;"), (), FUNCTION, []),
     (
         "unlisted-parser-warning",
         "+pkg/Contents.m",
@@ -521,15 +754,31 @@ def test_a_help_only_function_has_its_comments_as_help(tmp_path):
     assert result.object.help_text == "Help of the MEX file."
 
 
+@pytest.mark.parametrize(
+    ("above", "help_text"),
+    [
+        pytest.param(("% Help.", ""), "Help.", id="block-at-the-top"),
+        pytest.param(("% Help.",), "Help.", id="block-that-touches-the-function"),
+        pytest.param((), "", id="no-block-at-the-top"),
+    ],
+)
+def test_a_script_never_has_the_help_of_its_local_function(tmp_path, above, help_text):
+    # MATLAB shows the local function's in the last case, on purpose not followed
+    # (tests/matlab_runs/matlab-checks-17.md, section 2).
+    local = ("function r = f()", "% Help of f.", "r = 7;", "end", "", "disp(f())")
+    file = written(tmp_path, m(*above, *local))
+    result = M.parse(file, M.classify(file, SETTINGS), SETTINGS)
+    assert result.object.object_type is SCRIPT
+    assert result.object.help_text == help_text
+
+
 def test_parse_reads_the_file_again(tmp_path):
     file = written(tmp_path, m("function f", "end"))
     classification = M.classify(file, SETTINGS)
     file.path.write_text(m("classdef demo", "end"))
     result = M.parse(file, classification, SETTINGS)
-    assert result.object.object_type is FUNCTION
-    assert [w.message for w in result.warnings] == [
-        f"demo.m{disagreement('function', 'class')}"
-    ]
+    assert result.object == FunctionObject(object_type=FUNCTION)
+    assert result.warnings == ()
 
 
 def test_parse_decodes_with_the_configured_encoding(tmp_path):
@@ -594,8 +843,7 @@ def test_the_instance_holds_nothing():
 
 def test_the_file_type_keeps_the_contract_of_the_guard(tmp_path):
     file_types = FileTypes([M])
-    file_type = file_types.for_file("demo.m")
-    assert file_type is M
+    assert file_types.for_file("demo.m") is M
     file = written(tmp_path, m("% Help.", "function f(x)", "end"), "+pkg/demo.m")
     classification = classify_file(M, file, SETTINGS)
     assert isinstance(classification, Classified)
@@ -635,8 +883,8 @@ def test_two_instances_give_equal_results(tmp_path):
     assert results[0] == results[1]
 
 
-def test_every_object_type_is_one_of_three(tmp_path):
+def test_every_object_type_is_one_of_three_or_none(tmp_path):
     types: set[ObjectType | None] = {
         classified(tmp_path, text).object_type for _, text, *_ in FIRST_LINES
     }
-    assert types == {FUNCTION, CLASS, SCRIPT}
+    assert types == {FUNCTION, CLASS, SCRIPT, None}

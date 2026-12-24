@@ -360,6 +360,8 @@ def test_a_class_has_an_entry_in_the_table_of_contents(
         ".. mat:autoclass:: C\n\n.. mat:autoclass:: geom.Circle\n\n"
         ".. mat:autoclass:: private/Secret.m\n\n.. mat:function:: f\n"
     )
+    # MATLAB allows no class in a private folder, so this one is not callable.
+    conf += "suppress_warnings = ['mat.not_callable']\n"
     page = build(make_app, tmp_path, files, rst, conf)
     found = {
         signature["ids"][0]: signature["_toc_name"]

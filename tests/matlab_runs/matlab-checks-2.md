@@ -1,6 +1,6 @@
 # MATLAB checks 2 (R2026b)
 
-`version` -> `26.2.0.3476561 (R2026b) Update 3`. Files in <scratchpad>/matlab-checks-2/.
+`version` -> `26.2.0.3476561 (R2026b) Update 3`. Files in a scratch folder.
 `evalc('help ...')` already emits `<a href=...>` (`feature('hotlinks')` is 1).
 
 ## 1. "See also" with file names

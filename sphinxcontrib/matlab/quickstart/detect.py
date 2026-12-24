@@ -20,7 +20,7 @@ import stat
 import tomllib
 import unicodedata
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path
@@ -30,7 +30,6 @@ from urllib.parse import urlparse
 from urllib.request import url2pathname
 
 from sphinxcontrib.matlab.index import FileRecord, ProjectIndex
-from sphinxcontrib.matlab.model import ProjectWarning
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
     NEWEST_VERSION,
@@ -657,8 +656,11 @@ class Inventory:
         The namespaces and the sidecar docs.
     duplicates : tuple of (str, tuple of str)
         Each MATLAB name of two or more files, with their path references.
-    not_callable, encoding : tuple of str
-        The files with a ``mat.not_callable`` or a ``mat.encoding`` warning.
+    not_callable : tuple of str
+        The files with a classification that are not callable. A file MATLAB
+        reads by name is not among them.
+    encoding : tuple of str
+        The files with a ``mat.encoding`` warning.
     """
 
     files: int
@@ -894,19 +896,9 @@ def path_suggestions(index: ProjectIndex, path: ProjectPath | None) -> tuple[str
     return tuple(sorted(suggested))
 
 
-def _warned(
-    records: Iterable[FileRecord],
-    subtype: str,
-    warnings: Callable[[FileRecord], tuple[ProjectWarning, ...]],
-) -> tuple[str, ...]:
-    """Return the sorted references of the records with a warning of a subtype."""
-    return tuple(
-        sorted(
-            str(record.reference)
-            for record in records
-            if any(warning.subtype == subtype for warning in warnings(record))
-        )
-    )
+def _references(records: Iterable[FileRecord]) -> tuple[str, ...]:
+    """Return the references of the records as text, sorted."""
+    return tuple(sorted(str(record.reference) for record in records))
 
 
 def inventory(index: ProjectIndex) -> Inventory:
@@ -953,8 +945,16 @@ def inventory(index: ProjectIndex) -> Inventory:
             for name, files in sorted(named.items())
             if len(files) > 1
         ),
-        _warned(records, "not_callable", lambda record: record.name_warnings),
-        _warned(records, "encoding", lambda record: record.warnings),
+        _references(
+            record
+            for record in records
+            if record.object_type is not None and record.listed and not record.callable
+        ),
+        _references(
+            record
+            for record in records
+            if any(warning.subtype == "encoding" for warning in record.warnings)
+        ),
     )
 
 

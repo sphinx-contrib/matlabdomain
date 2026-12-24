@@ -9,8 +9,14 @@ Help text
    folders and namespaces; :doc:`sidecars` place a whole file the same way.
 
 The help text of a MATLAB file is the comment block MATLAB's ``help`` shows.
+The few cases where it is not are under :ref:`differences-from-matlab`.
 The extension reads it as reStructuredText: whatever you write there is
 markup, as on a page, and may hold any directive a page may hold.
+
+A script that starts with local functions and has no comment block at its top
+has no help text. MATLAB's ``help`` shows the help of the first local function
+there, which is about that function and not about the script. To document such a
+script, write a comment block at the top of its file.
 
 How help text is read
 ---------------------

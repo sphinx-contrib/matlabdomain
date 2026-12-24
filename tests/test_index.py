@@ -87,6 +87,7 @@ PROJECT: dict[str, bytes] = {
     "Odd.m.m": FUNCTION_TEXT % b"odd",
     "x.m/": b"",
     "@Box/Box.m": CLASS_TEXT % b"Box",
+    "@Box/for.m": FUNCTION_TEXT % b"f",
     "@Box/open.m": FUNCTION_TEXT % b"open",
     "@Box/private/helper.m": FUNCTION_TEXT % b"helper",
     "@OldStyle/display.m": FUNCTION_TEXT % b"display",
@@ -101,6 +102,7 @@ PROJECT: dict[str, bytes] = {
     "gadgets/locked.toy": GADGET_TEXT,
     "gadgets/none.toy": b"no gadget\n",
     "tools/2bad.m": FUNCTION_TEXT % b"bad",
+    "tools/invalid.m": b"function = 1;\n",
     "tools/notes.md": b"# Notes\n",
     "tools/private/p.m": FUNCTION_TEXT % b"p",
 }
@@ -239,6 +241,15 @@ FILES = [
     ),
     ("@Box/Box.m", {"object_type": "class", "listed": True, "matlab_name": "Box"}),
     (
+        # A file whose own name no code can call is no member of its class.
+        "@Box/for.m",
+        {
+            "object_type": "function",
+            "listed": True,
+            "not_callable_reason": "its name 'for' is a MATLAB keyword",
+        },
+    ),
+    (
         "@Box/open.m",
         {
             "object_type": "function",
@@ -276,7 +287,8 @@ FILES = [
             "object_type": "script",
             "folder_help": True,
             "help_only": True,
-            "matlab_name": "pkg.Contents",
+            "not_callable_reason": "MATLAB reads a file of this name in this folder "
+            "by its name",
             "visible_from": ref("b/"),
         },
     ),
@@ -329,7 +341,9 @@ FILES = [
             "visible_from": GADGETS_FOLDER,
         },
     ),
-    # Failed or unreadable: named by the layout alone, no mat.not_callable.
+    # Invalid, failed or unreadable: named by the layout alone, no
+    # mat.not_callable.
+    ("tools/invalid.m", {"matlab_name": "invalid", "visible_from": ref("tools/")}),
     ("gadgets/bad.toy", {"matlab_name": "bad", "visible_from": GADGETS_FOLDER}),
     (
         "gadgets/locked.toy",
@@ -459,7 +473,9 @@ def test_the_records_are_in_walk_order_and_keyed_by_reference(project):
         "./", "@Box/", "@Box/private/", "@OldStyle/", "a/", "a/+pkg/",
         "b/", "b/+pkg/", "b/+pkg/+sub/", "gadgets/", "tools/", "tools/private/",
     ]  # fmt: skip
-    assert texts(index.files)[:4] == ["Odd.m", "Odd.m.m", "@Box/Box.m", "@Box/open.m"]
+    assert texts(index.files)[:5] == [
+        "Odd.m", "Odd.m.m", "@Box/Box.m", "@Box/for.m", "@Box/open.m",
+    ]  # fmt: skip
     for records in (index.files, index.folders, index.sidecars):
         assert all(key == record.reference for key, record in records.items())
     assert all(
@@ -499,7 +515,8 @@ CONTENTS = [
     # FT1-R10: both files of one stem.
     ("b/+pkg/", ["b/+pkg/Contents.m", "b/+pkg/thing.m", "b/+pkg/thing.toy"],
      ["b/+pkg/+sub/"], []),
-    ("tools/", ["tools/2bad.m"], ["tools/private/"], ["tools/notes.md"]),
+    ("tools/", ["tools/2bad.m", "tools/invalid.m"],
+     ["tools/private/"], ["tools/notes.md"]),
     ("gadgets/", [f"gadgets/{n}.toy" for n in ("bad", "broken", "g", "locked", "none")],
      [], []),
     ("nosuch/", [], [], []),
@@ -580,9 +597,21 @@ def test_the_warnings_in_their_order(project):
             1,
         ),
         (
+            "invalid_matlab",
+            project.index.files[ref("tools/invalid.m")].warnings[0].message,
+            project.root / "tools/invalid.m",
+            1,
+        ),
+        (
             "not_callable",
             project.index.files[ref("Odd.m.m")].name_warnings[0].message,
             project.root / "Odd.m.m",
+            None,
+        ),
+        (
+            "not_callable",
+            project.index.files[ref("@Box/for.m")].name_warnings[0].message,
+            project.root / "@Box/for.m",
             None,
         ),
         (
@@ -716,7 +745,7 @@ KEPT: list[tuple[str, Callable[[Path], None] | None, dict, list[str]]] = [
     ("a new mtime", _retouch, {}, ["gadgets/g.toy"]),
     ("a new sibling", _sibling, {}, ["gadgets/g.toy"]),
     ("its own setting", None, {"own": ((COLOUR.name, "blue"),)}, GADGETS),
-    ("the encoding", None, {"encoding": "latin-1"}, GADGETS),
+    ("the encoding", None, {"fallback_encoding": "latin-1"}, GADGETS),
     ("the version", None, {"version": MatlabVersion(2025, "b")}, GADGETS),
     ("a setting of no file type", None, {"own": (("matlab_other", 1),)}, []),
 ]  # fmt: skip

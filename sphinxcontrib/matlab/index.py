@@ -1,10 +1,10 @@
 """``index``: the index stage.
 
-Every file of the project with its classification and its MATLAB name,
-without parsing. For each file of the walk it asks the file's file type,
-through the guard of `filetype`, and keeps a record. It also keeps the records
-of folders, namespaces and sidecar docs, and gives the name table that
-`resolution` works on.
+Every file of the project with its classification and its MATLAB name. For
+each file of the walk it asks the file's file type, through the guard of
+`filetype`, and keeps a record. It also keeps the records of folders,
+namespaces and sidecar docs, and gives the name table that `resolution` works
+on.
 
 A `ProjectIndex` is plain data: it holds an object type by its name, no text
 and no parsed object, so a stored index loads whatever the file types are.
@@ -111,8 +111,8 @@ class FileRecord:
     unreadable : bool
         The file could not be read.
     refused : bool
-        Its file type read it and gave no object type: it is not a file of
-        that type, and has no MATLAB name.
+        Its file type read it, gave no object type and did not call it
+        invalid: it is not a file of that type, and has no MATLAB name.
     warnings : tuple of ProjectWarning
         Those of the classification, or the one of a `filetype.Failed`.
     matlab_name : str or None
@@ -124,7 +124,9 @@ class FileRecord:
     class_member : bool
         By the layout, it is a member of its class folder's class.
     method_of : PathReference or None
-        For a method file of a class folder, the file that defines the class.
+        For a method file of a class folder, the file that defines the class;
+        `None` when its own name is wrong. The method file of a class that is
+        not callable because of a folder above it keeps its class.
     private : bool
         A folder above the file is a private folder.
     visible_from : PathReference
@@ -191,7 +193,7 @@ class FileRecord:
             self.listed,
             self.folder_help,
             self.help_only,
-            self.warnings,
+            warnings=self.warnings,
         )
 
 
@@ -485,7 +487,11 @@ class _Classification:
 
     def classified(self, object_type: ObjectType) -> Classified:
         return Classified(
-            object_type, self.listed, self.folder_help, self.help_only, self.warnings
+            object_type,
+            self.listed,
+            self.folder_help,
+            self.help_only,
+            warnings=self.warnings,
         )
 
     def failed(self, failure: Failed) -> "_Classification":
@@ -571,7 +577,7 @@ class _Build:
         if isinstance(result, Failed):
             return _Classification().failed(result)
         if result.object_type is None:
-            return _Classification(refused=True, warnings=result.warnings)
+            return _Classification(refused=not result.invalid, warnings=result.warnings)
         return _Classification(
             _declared(file_type, result.object_type.name),
             result.listed,

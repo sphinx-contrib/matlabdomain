@@ -72,7 +72,7 @@ class Toy(FileType):
 
     def classify(self, file: ProjectFile, settings: ReadSettings) -> Classified:
         """Return `GADGET`, or no object type for a file without ``gadget``."""
-        text = file.path.read_text(encoding=settings.encoding or "utf-8")
+        text = file.path.read_text(encoding=settings.fallback_encoding or "utf-8")
         if text.startswith("gadget\n"):
             return Classified(GADGET)
         warning = ProjectWarning("toy", f"{file.reference} is no gadget", file.path, 1)
@@ -91,7 +91,9 @@ class Toy(FileType):
         self, file: ProjectFile, classified: Classified, settings: ReadSettings
     ) -> ParsedFile:
         """Return the gadget with its parts, in the colour of the setting."""
-        lines = file.path.read_text(encoding=settings.encoding or "utf-8").splitlines()
+        lines = file.path.read_text(
+            encoding=settings.fallback_encoding or "utf-8"
+        ).splitlines()
         help_lines = list(takewhile(lambda line: not _is_part(line), lines[1:]))
         parts = tuple(
             Part(object_type=PART, key=line[1:].strip(), line=number)

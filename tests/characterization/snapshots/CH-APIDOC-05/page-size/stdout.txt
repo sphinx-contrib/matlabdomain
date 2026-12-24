@@ -3,7 +3,6 @@ Creating file <src>/api/a.b.rst.
 Creating file <src>/api/global.rst.
 Creating file <src>/api/global-2.rst.
 Creating file <src>/api/global-3.rst.
-Creating file <src>/api/global-4.rst.
 Creating file <src>/api/index.rst.
 Creating file <src>/api/nmpkg.rst.
-8 pages: 8 created, 0 updated, 0 unchanged, 0 removed; 27 files indexed, 1 warning, <time> s.
+7 pages: 7 created, 0 updated, 0 unchanged, 0 removed; 27 files indexed, 1 warning, <time> s.

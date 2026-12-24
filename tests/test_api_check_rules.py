@@ -307,10 +307,14 @@ def test_config_messages(severities, labels, messages):
         pytest.param({"selected": False}, True, "not_selected", id="not-selected"),
         pytest.param({"unreadable": True}, True, "unreadable", id="unreadable"),
         pytest.param({"listed": False}, True, "hidden", id="hidden"),
+        pytest.param({"callable": False}, True, "hidden", id="not-callable"),
         pytest.param({}, True, "ignored", id="ignored"),
         pytest.param({"object_type": None}, False, "not_parsed", id="no-class"),
         pytest.param(
-            {"object_type": None, "listed": False}, False, "not_parsed", id="unlisted"
+            {"object_type": None, "listed": False, "callable": False},
+            False,
+            "not_parsed",
+            id="unlisted",
         ),
     ],
 )

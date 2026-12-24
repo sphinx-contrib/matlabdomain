@@ -34,7 +34,7 @@ Which files are sidecar docs
 * A folder below the project root with a ``conf.py`` of its own is the
   Sphinx source folder of another project: its files are that project's
   pages, not sidecar docs. Code there is still read.
-* A sidecar doc is read as UTF-8, whatever :confval:`matlab_src_encoding`
+* A sidecar doc is read as UTF-8, whatever :confval:`matlab_src_fallback_encoding`
   says; a byte-order mark decides first. Bytes that cannot be decoded are
   replaced, with a ``mat.encoding`` warning.
 * A sidecar doc has a path reference, such as ``+demo/guide.md``, and no

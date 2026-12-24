@@ -13,11 +13,12 @@ for a whole file or folder. For example::
 
    /home/me/project/src/1bad.m:1: WARNING: [sphinxcontrib-matlabdomain]
    1bad.m is not callable in MATLAB R2026b (its name '1bad' is not a valid
-   MATLAB identifier); it is documented by its path reference.
-   [mat.not_callable]
+   MATLAB identifier); it is left out of folder listings and API pages, and
+   a page can document it by its path reference. [mat.not_callable]
 
 Sphinx prints that on one line. A file the warning is about is still in the
-project unless the warning says it is left out.
+project, and a page can document it, unless the warning says that the file
+itself is left out or not documented.
 
 .. list-table::
    :header-rows: 1
@@ -45,29 +46,41 @@ project unless the warning says it is left out.
        The build ignores the value. It has no location. A value of a type
        that Sphinx itself warns about gets Sphinx's warning instead.
    * - ``mat.encoding``
-     - A file is not valid UTF-8 and is read as MATLAB reads it, or holds
-       bytes that :confval:`matlab_src_encoding` cannot decode; a sidecar
-       doc holds bytes that are not valid UTF-8, which are replaced. The
-       line is the first line with such bytes.
+     - A ``.m`` file is not valid UTF-8 and is read as ISO-8859-1, which
+       MATLAB mostly uses, or on Windows in the system's ANSI code page; or
+       it holds bytes that its byte-order mark or
+       :confval:`matlab_src_fallback_encoding` cannot decode, which are
+       replaced; or a sidecar doc holds bytes that are not valid UTF-8,
+       which are replaced. The line is the first line with such bytes. Save
+       the file as UTF-8, or set :confval:`matlab_src_fallback_encoding` to
+       its encoding. When curly quotes or dashes are missing on the page,
+       that is ``"windows-1252"``; such a file can look right in a build on
+       Windows and not on Linux.
    * - ``mat.empty_code_file``
-     - A ``.m`` file holds nothing but white space. It is a script.
+     - A ``.m`` file holds nothing but white space. It is a script, as in
+       MATLAB.
    * - ``mat.invalid_matlab``
      - The code of a ``.m`` file is not valid MATLAB: it has a syntax error;
        it is a class whose name is not the file's, also when only the letter
        case differs; it is a function file that declares a name with a dot;
-       a class declares one member name twice, or an event or an enumeration
-       member has the name of a method file in its class folder; the first
-       line of code says one kind of file (function, class or script) and
-       the whole text reads as another; or the file holds NUL bytes, and may
-       be a binary file. The file stays in the project, and what could be
-       read is documented. A few valid files get this warning too
-       (:doc:`known-issues`).
+       a function file has code outside its functions, one of which has the
+       name of the file; a class declares one member name twice, or an event
+       or an enumeration member has the name of a method file in its class
+       folder; or the file holds NUL bytes, and may be a binary file. The file
+       stays in the project, and what could be read is documented. A few valid
+       files get this warning too (:doc:`known-issues`).
+
+       It is also given for a file whose first line of code starts with
+       ``function`` or ``classdef`` and declares neither, such as
+       ``function = 1;``. Such a file is no function, no class and no script:
+       no listing and no API page has it, and ``mat:autofunction`` or
+       ``mat:autoclass`` documents it without content
+       (:ref:`function-class-or-script`).
    * - ``mat.not_callable``
-     - MATLAB cannot call a file by its name at :confval:`matlab_version`:
-       the name is no valid identifier, is a keyword or is too long, or the
-       file's place makes it uncallable. The warning gives the reason. The
-       file is documented by its path. A file below a private folder gets
-       no such warning.
+     - MATLAB cannot call a file by its name at :confval:`matlab_version`.
+       The warning gives the reason, one of those under
+       :ref:`files-matlab-cannot-call`, which also says what becomes of the
+       file.
    * - ``mat.parse_error``
      - A file or a folder cannot be read; a name in a folder is not valid
        UTF-8 or holds a control character, such as a tab or a line break,
@@ -142,3 +155,48 @@ project unless the warning says it is left out.
        contents are left out. This one is an error, printed with
        ``ERROR:``, and ``suppress_warnings`` does not hide it. The build
        goes on.
+
+.. _files-matlab-cannot-call:
+
+Files MATLAB cannot call
+------------------------
+
+The name of a file, its place and whether it is a function, a class or a
+script decide if MATLAB can call it. Whether its code is valid does not. These
+are the reasons in a ``mat.not_callable`` warning; an app is a class here:
+
+* The name of the file is no identifier: an ASCII letter, then ASCII letters,
+  digits and ``_``, as in ``bad-name.m`` or ``1bad.m``. Or it is longer than
+  MATLAB accepts at :confval:`matlab_version`.
+* The name of the file is a keyword, as in ``for.m``. Two such files can be
+  called: a script in a namespace folder (``+geom/for.m`` is ``geom.for``), and
+  a function named ``end`` in a namespace folder or a class folder
+  (``@Shape/end.m``).
+* The name of a ``+`` or ``@`` folder above it is no identifier or is too long,
+  or it is a keyword and names a class folder or the first namespace, as in
+  ``+for/area.m``. ``+geom/+for/area.m`` can be called.
+* It is in a ``+`` or ``@`` folder that is inside a class folder.
+* It is a class in a class folder of another name, as in ``@Shape/Other.m``.
+* It is in a subfolder of a class folder. A class cannot be called there. A
+  function or a script in an ordinary subfolder can before R2026a.
+* It is a class directly in a ``private`` folder: MATLAB allows none there.
+
+An ordinary folder outside every class folder starts afresh: the folders above
+it do not matter, so ``+for/examples/area.m`` can be called.
+
+A function or a script in a ``private`` folder is called by the code of the
+folder above. It gets the warning only when its own name is wrong. When a folder
+above is the reason, as in ``+for/private/area.m``, there is no warning, and the
+file is left out in the same way. A file that
+MATLAB reads by its name, such as ``Contents.m``, gets none
+(:ref:`files-matlab-reads-by-name`).
+
+A file with this warning stays in the project, and a page documents it by its
+path: ``.. mat:autofunction:: tools/bad-name.m``. Nothing else shows it: no
+folder listing, unless ``:members:`` names the file, no page of
+``scmd apidoc``, and no finding of the
+:doc:`API check <../user-guide/api-check>`. A method file whose own name is
+wrong, such as ``@Shape/bad-name.m``, is not among the methods of its class.
+Rename or move the file, or leave it out of the project with
+:confval:`matlab_src_exclude_patterns`. No setting keeps the file and hides the
+warning for it alone.
