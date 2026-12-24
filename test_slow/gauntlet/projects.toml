@@ -7,7 +7,8 @@
 # root: the project root inside the checkout (default: the whole checkout).
 # submodules: true fetches the submodules too (default false).
 # enabled: false keeps the entry but skips the project (default true).
-# parallel_may_differ: true when a serial vs -j difference is not a problem.
+# parallel_may_differ: true when a serial vs -j difference is not a problem
+# (a -j build that fails still is).
 #
 # The pins: the default branch HEADs on 2026-10-30; the projects added
 # before that date kept their earlier pins.

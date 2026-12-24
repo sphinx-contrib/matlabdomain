@@ -308,6 +308,100 @@ FILE_HELP = [
         "Lead.",
         1,
     ),
+    # MATLAB: help text goes by the lines between LFs, so a form feed does not
+    # take a comment off the line of code (tests/matlab_runs/matlab-checks-14.md).
+    *(
+        (f"{name}-{place}", object_type, text, help_text, help_line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, object_type, text, help_text, help_line in (
+            (
+                "on-the-declaration-line",
+                FUNCTION,
+                m(f"function f{end}% Note.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+            (
+                "on-the-declaration-line-alone",
+                FUNCTION,
+                m(f"function f{end}% Note.", "x = 1;", "end"),
+                "",
+                None,
+            ),
+            (
+                "twice-on-the-declaration-line",
+                FUNCTION,
+                m(f"function f{end}% Note.{end}{end}% Two.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+            (
+                "before-a-block-comment",
+                FUNCTION,
+                m(f"function f{end}%{{", "Text.", "%}", "% After.", "end"),
+                "",
+                None,
+            ),
+            (
+                "on-the-classdef-line",
+                CLASS,
+                m(f"classdef demo{end}% Note.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+            # The text of a comment goes on to the LF
+            # (tests/matlab_runs/matlab-checks-16.md).
+            (
+                "two-comments-on-a-line-of-the-lead-block",
+                FUNCTION,
+                m(f"% One.{end}{end}% Two.", "% Three.", "function f", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                1,
+            ),
+            (
+                "the-function-on-the-line-of-the-lead-block",
+                FUNCTION,
+                m(f"% One.{end}function f", "end"),
+                f"One.{end}function f",
+                1,
+            ),
+            (
+                "two-comments-on-a-line-of-the-block-after",
+                FUNCTION,
+                m("function f", f"% One.{end}{end}% Two.", "% Three.", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                2,
+            ),
+            (
+                "code-on-the-last-line-of-the-block-after",
+                FUNCTION,
+                m("function f", "% One.", f"% Two.{end}x = 1;", "end"),
+                f"One.\nTwo.{end}x = 1;",
+                2,
+            ),
+            (
+                "two-comments-on-a-line-of-a-class",
+                CLASS,
+                m("classdef demo", f"% One.{end}{end}% Two.", "% Three.", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                2,
+            ),
+            (
+                "two-comments-on-a-line-of-a-script",
+                SCRIPT,
+                m(f"% One.{end}{end}% Two.", "% Three.", "x = 1;"),
+                f"One.{end}{end}% Two.\nThree.",
+                1,
+            ),
+            (
+                "code-on-the-line-of-a-script",
+                SCRIPT,
+                f"% One.\n% Two.{end}x = 1;",
+                f"One.\nTwo.{end}x = 1;",
+                1,
+            ),
+        )
+    ),
 ]
 
 
@@ -542,12 +636,244 @@ MEMBER_HELP = [
         "Above.",
         4,
     ),
+    # The property below a %{ that follows code is one, and the text of the
+    # comment is the file's (tests/matlab_runs/matlab-checks-11.md).
+    (
+        "below-an-inline-opener",
+        a_class("properties", "  A = 1; %{", "  B % Own.", "end"),
+        "B",
+        "Own.",
+        4,
+    ),
+    (
+        "an-inline-opener",
+        a_class("properties", "  A = 1; %{", "  B % Own.", "end"),
+        "A",
+        "{",
+        3,
+    ),
     (
         "abstract-signature",
         a_class("methods (Abstract)", "  r = area(obj) % Own.", "end"),
         "area",
         "Own.",
         3,
+    ),
+    # A form feed ends a line of code; the lines are those between LFs.
+    (
+        "form-feed-after-the-block-above",
+        a_class("properties", "  % Above.\f", "  % More.\f", "  A", "end"),
+        "A",
+        "Above.\nMore.",
+        3,
+    ),
+    (
+        "form-feed-in-the-block-above",
+        a_class("properties", "  % Above.\f% More.", "  A", "end"),
+        "A",
+        "Above.\f% More.",
+        3,
+    ),
+    (
+        "form-feed-in-a-block-comment",
+        a_class("properties", "  %{\f", "  Above.", "\f", "  %}\f", "  A", "end"),
+        "A",
+        "{\f\n  Above.\n\f\n}",
+        3,
+    ),
+    # The comment is on the line of B, so it is B's help and not A's
+    # (tests/matlab_runs/matlab-checks-14.md).
+    (
+        "form-feed-before-the-comment",
+        a_class("properties", "  B = 1;\f  % Of B.", "  A", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "form-feed-before-the-members-own-comment",
+        a_class("properties", "  B = 1;\f  % Of B.", "  A", "end"),
+        "B",
+        "Of B.",
+        3,
+    ),
+    (
+        "form-feed-after-the-keyword-of-the-block",
+        a_class("properties\f% No one's.", "  A", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "form-feeds-between-two-comments-of-a-line",
+        a_class("properties", "  A = 1 % Own.\f\f% More.", "end"),
+        "A",
+        "Own.\f\f% More.",
+        3,
+    ),
+    (
+        "form-feed-after-a-block-comment",
+        a_class("properties", "  %{", "  Text.", "  %}\f% Above.", "  A", "end"),
+        "A",
+        "Above.",
+        5,
+    ),
+    # MATLAB: a member with anything before it on its line has no help, and the
+    # first comment of the line is the first member's, also when it stands inside
+    # a member (tests/matlab_runs/matlab-checks-15.md).
+    (
+        "block-above-two-members-the-first",
+        a_class("properties", "  % Above.", "  B = 1; A = 1 % Own.", "end"),
+        "B",
+        "Above.",
+        3,
+    ),
+    (
+        "block-above-two-members-the-second",
+        a_class("properties", "  % Above.", "  B = 1; A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "after-the-keyword-of-the-block",
+        a_class("properties, A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "inside-the-second-member",
+        a_class("properties", "  A = 1; B = [1 % Inside.", "  2];", "end"),
+        "A",
+        "Inside.",
+        3,
+    ),
+    (
+        "after-a-member-over-two-lines",
+        a_class("properties", "  B = [1", "  2]; A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    *(
+        (f"{name}-{place}", a_class(*lines, "end"), key, help_text, help_line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, lines, key, help_text, help_line in (
+            (
+                "keyword-note-member",
+                (f"properties{end}% Note.{end}A = 1 % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "note-member",
+                ("properties", "  % Above.", f"  % Note.{end}A = 1 % Own."),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "member-note-member",
+                ("properties", f"  B = 1 % Note.{end}A = 1 % Own."),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "member-note-member-the-first",
+                ("properties", f"  B = 1 % Note.{end}A = 1 % Own."),
+                "B",
+                f"Note.{end}A = 1 % Own.",
+                3,
+            ),
+            (
+                "enumeration-keyword-note-member",
+                (f"enumeration{end}% Note.{end}A % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "events-keyword-note-member",
+                (f"events{end}% Note.{end}A % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "abstract-keyword-note-member",
+                (f"methods (Abstract){end}% Note.{end}A(x) % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "inside-the-member-and-after-it",
+                ("properties", f"  A = [1 % Inside.{end}2]; % Own."),
+                "A",
+                f"Inside.{end}2]; % Own.",
+                3,
+            ),
+            # The text of a comment goes on to the LF
+            # (tests/matlab_runs/matlab-checks-16.md).
+            (
+                "two-comments-end-the-block-above",
+                ("properties", "  % One.", f"  % Two.{end}{end}% Three.", "  A"),
+                "A",
+                f"One.\nTwo.{end}{end}% Three.",
+                3,
+            ),
+            (
+                "two-comments-start-the-block-above",
+                ("properties", f"  % One.{end}{end}% Two.", "  % Three.", "  A"),
+                "A",
+                f"One.{end}{end}% Two.\nThree.",
+                3,
+            ),
+            (
+                "three-comments-above",
+                ("properties", f"  % One.{end}{end}% Two.{end}{end}% Three.", "  A"),
+                "A",
+                f"One.{end}{end}% Two.{end}{end}% Three.",
+                3,
+            ),
+            (
+                "blanks-between-two-comments-above",
+                ("properties", "  % One.", f"  % Two.{end}  {end}  % Three.", "  A"),
+                "A",
+                f"One.\nTwo.{end}  {end}  % Three.",
+                3,
+            ),
+            (
+                "comment-and-member-above",
+                ("properties", f"  % Above.{end}B = 1 % Of B.", "  A"),
+                "A",
+                f"Above.{end}B = 1 % Of B.",
+                3,
+            ),
+            (
+                "two-comments-one-apart-after-the-member",
+                ("properties", f"  A = 1 % One.{end}% Two."),
+                "A",
+                f"One.{end}% Two.",
+                3,
+            ),
+            (
+                "two-comments-after-a-block-comment",
+                (
+                    "properties",
+                    "  %{",
+                    "  Text.",
+                    f"  %}}{end}% One.{end}{end}% Two.",
+                    "  A",
+                ),
+                "A",
+                f"One.{end}{end}% Two.",
+                5,
+            ),
+        )
     ),
 ]
 
@@ -950,6 +1276,126 @@ BROKEN = [
         SCRIPT,
         m("%{", "Text."),
         None,
+        True,
+        3,
+    ),
+    # MATLAB: a %{ after code is a comment to the end of its line
+    # (tests/matlab_runs/matlab-checks-11.md).
+    (
+        "inline-opener",
+        SCRIPT,
+        m("% Help.", "x = 1; %{", "x = 2;"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    ("inline-opener-and-blanks", SCRIPT, m("x = 1 %{ \t", "y"), SCRIPT, False, None),
+    ("inline-opener-in-a-matrix", SCRIPT, m("x = [1 %{", "2];"), SCRIPT, False, None),
+    (
+        "inline-opener-after-a-keyword",
+        SCRIPT,
+        m("if true %{", "x = 2;", "end"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    ("inline-opener-hides-no-error", SCRIPT, m("x = 1; %{", "y = (;"), SCRIPT, True, 2),
+    (
+        "inline-opener-then-a-block",
+        SCRIPT,
+        m("x = 1; %{", "x = 2;", "%{", "Text.", "%}"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    (
+        "inline-opener-then-an-open-block",
+        SCRIPT,
+        m("x = 1; %{", "  %{", "Text."),
+        SCRIPT,
+        True,
+        4,
+    ),
+    (
+        "inline-opener-in-a-block",
+        SCRIPT,
+        m("%{", "Text %{", "%}", "x = 1;"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    # MATLAB: a form feed and a vertical tab end a line, and only spaces and tabs
+    # may stand beside a mark (tests/matlab_runs/matlab-checks-12.md). The
+    # grammar takes a no-break space for a blank on Windows, an em space on Linux.
+    *(
+        (f"{name}-{place}", SCRIPT, text, SCRIPT, line is not None, line)
+        for name, blank, ends_line in (
+            ("form-feed", "\f", True),
+            ("vertical-tab", "\v", True),
+            ("no-break-space", "\xa0", False),
+            ("em-space", "\u2003", False),
+        )
+        for place, text, line in (
+            ("after-an-inline-opener", m(f"x = 1; %{{{blank}", "x = 2;"), None),
+            (
+                "before-an-opener",
+                m("x = 1;", f"{blank}%{{", ")", "%}"),
+                None,
+            ),
+            (
+                "after-an-opener",
+                m("x = 1;", f"%{{{blank}", ")", "%}"),
+                None if ends_line else 3,
+            ),
+            (
+                "before-a-closer",
+                m("x = 1;", "%{", ")", f"{blank}%}}"),
+                None if ends_line else 5,
+            ),
+            (
+                "after-a-closer",
+                m("x = 1;", "%{", ")", f"%}}{blank}"),
+                None if ends_line else 5,
+            ),
+        )
+        # The grammar takes this blank for code on one system and not on another,
+        # so the line of the error differs.
+        if ends_line or place != "before-an-opener"
+    ),
+    # The line end counts for the code, not for the number of a line
+    # (tests/matlab_runs/matlab-checks-13.md).
+    *(
+        (f"{name}-{place}", SCRIPT, text, SCRIPT, line is not None, line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, text, line in (
+            (
+                "between-a-closer-and-code",
+                m("x = 1;", "%{", ")", f"%}}{end}x = x + 1;"),
+                None,
+            ),
+            (
+                "between-a-closer-and-an-error",
+                m("x = 1;", "%{", ")", f"%}}{end}x = (;"),
+                4,
+            ),
+            ("for-every-line-end", f"x = 1;{end}%{{{end}){end}%}}{end}x = 2;", None),
+            (
+                "in-nested-blocks",
+                m(f"%{{{end}%{{", f"){end}%}}", ")", f"%}}{end}x = 2;"),
+                None,
+            ),
+            ("before-an-error", m(f"x = 1;{end}x = 2;", "x = (;"), 2),
+            ("in-a-comment-before-an-error", m(f"% Text.{end}x = (;"), 1),
+            ("in-a-matrix", m(f"x = [1{end}2];"), None),
+            ("after-three-dots", m(f"x = 1 + ...{end}1;"), None),
+            ("in-a-text", m(f"x = 'a{end}b';"), 1),
+        )
+    ),
+    (
+        "marks-in-a-text",
+        SCRIPT,
+        m("x = '%{';", 'y = "%}";', "z = ["),
+        SCRIPT,
         True,
         3,
     ),

@@ -127,6 +127,11 @@ FIRST_LINES = [
     ("marks-everywhere", m("﻿% A.", "﻿", "fun﻿ction f"), SCRIPT, False),
     ("crlf", "% A.\r\n\r\nclassdef c\r\nend\r\n", CLASS, False),
     ("lone-cr", "% A.\r%{\rx\r%}\rfunction f\r", FUNCTION, False),
+    # MATLAB: a form feed and a vertical tab end a line
+    # (tests/matlab_runs/matlab-checks-13.md).
+    ("form-feed-after-a-comment", "% A.\ffunction f\n", FUNCTION, False),
+    ("vertical-tab-after-a-comment", "% A.\vfunction f\n", FUNCTION, False),
+    ("form-feeds-at-a-block", "%{\f)\f%}\fclassdef c\n", CLASS, False),
     ("comments-only", m("% Help.", "% More."), SCRIPT, True),
     ("block-comment-only", m("%{", "Help.", "%}"), SCRIPT, True),
     ("empty", "", SCRIPT, False),
