@@ -139,7 +139,7 @@ def _reference_key(reference: PathReference) -> tuple[object, ...]:
     """Sort by the text of a reference; equal texts by their parts.
 
     Two references with one text differ in their folders or their file: the
-    method ``run`` of ``f.m`` and the file ``f.m.run``.
+    method ``run`` of ``/f.m`` and the file ``/f.m.run``.
     """
     return (str(reference), reference.folders, reference.file or "")
 
@@ -479,6 +479,7 @@ class PageRecords:
         pages: Iterable[str],
         before: tuple[Described, ...],
         changed: bool,
+        moved: bool = False,
     ) -> set[str]:
         """Return the pages an output must write again besides Sphinx's own.
 
@@ -492,22 +493,25 @@ class PageRecords:
             What `described_objects` gave before reading.
         changed : bool
             A page was read or removed in this build.
+        moved : bool
+            The files of the project changed what a link finds or shows.
 
         Returns
         -------
         set of str
             Every page when ``output`` is not in step with the doctrees;
-            otherwise the pages in `linking` when the described objects
-            differ from ``before`` in what a link uses; otherwise none.
-            `in_step` is emptied when ``changed``, then holds ``output``.
+            otherwise the pages in `linking` when ``moved``, or when the
+            described objects differ from ``before`` in what a link uses;
+            otherwise none. `in_step` is emptied when ``changed`` or
+            ``moved``, then holds ``output``.
         """
         if output not in self.in_step:
             result = set(pages)
-        elif _link_fields(self.described_objects()) != _link_fields(before):
+        elif moved or (_link_fields(self.described_objects()) != _link_fields(before)):
             result = set(self.linking)
         else:
             result = set()
-        if changed:
+        if changed or moved:
             self.in_step.clear()
         self.in_step.add(output)
         return result

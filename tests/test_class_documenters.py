@@ -177,6 +177,20 @@ BASES = {
 }
 
 
+def test_a_base_class_in_a_folder_with_a_backtick(make_app, tmp_path):
+    files = {
+        "C.m": classdef("", "classdef C < Base"),
+        "a`/Base.m": classdef("", "classdef Base", "% BASE"),
+    }
+    rst = (
+        ".. mat:autoclass:: C\n   :show-inheritance:\n\n.. mat:autoclass:: /a`/Base.m\n"
+    )
+    page = build(make_app, tmp_path, files, rst)
+    assert "Bases: Base C A class." in page.text()
+    targets = [node.get("refid") for node in page.tree.findall(nodes.reference)]
+    assert "mat-/a~60/Base.m" in targets
+
+
 def test_the_line_of_base_classes(make_app, tmp_path):
     rst = ".. mat:autoclass:: C\n   :show-inheritance:\n"
     page = build(make_app, tmp_path, BASES, rst)

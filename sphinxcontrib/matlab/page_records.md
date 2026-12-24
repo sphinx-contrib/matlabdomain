@@ -196,6 +196,7 @@ def pages_to_write(
     pages: Iterable[str],
     before: tuple[Described, ...],
     changed: bool,
+    moved: bool = False,
 ) -> set[str]: ...
 def replace_output_pages(
     self, output: Output, pages: Iterable[str]
@@ -237,13 +238,13 @@ It runs at `env-updated`, in the main process, in every build. A page that was n
 
 #### `pages_to_write`: the pages an output must write again
 
-It gives the pages an output must write again besides those Sphinx names itself, and brings `in_step` up to date. `pages` are all pages of the project, `before` is what `described_objects()` gave before reading, and `changed` says that a page was read or removed in this build.
+It gives the pages an output must write again besides those Sphinx names itself, and brings `in_step` up to date. `pages` are all pages of the project, `before` is what `described_objects()` gave before reading, `changed` says that a page was read or removed in this build, and `moved` that the files of the project changed what a role finds or shows (`domain.links_moved`).
 
 1. When `output` is not in `in_step`, the result is every page: another builder changed the doctrees since this output was written.
-2. Otherwise, when the described objects differ from `before` in reference, page, anchor, object type, MATLAB name, title, synopsis, platform or deprecated, the result is the pages in `linking`: a link on them may go elsewhere now, or show another title. The title of a link to a folder object or a namespace object shows its synopsis, platform and deprecated (`domain.md`, "Resolving"). Only `path` and `line` change no link.
+2. Otherwise, when `moved`, or when the described objects differ from `before` in reference, page, anchor, object type, MATLAB name, title, synopsis, platform or deprecated, the result is the pages in `linking`: a link on them may go elsewhere now, or show another title. The title of a link to a folder object or a namespace object shows its synopsis, platform and deprecated (`domain.md`, "Resolving"). Only `path` and `line` change no link.
 3. Otherwise the result is empty.
 
-Then, when `changed` is true, `in_step` is emptied; then `output` is added to it.
+Then, when `changed` or `moved` is true, `in_step` is emptied; then `output` is added to it.
 
 #### `replace_output_pages`
 

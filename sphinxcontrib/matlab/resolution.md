@@ -197,7 +197,7 @@ A path that parses as a namespace (`/+geom`) has no row: a **namespace object** 
 
 **"The MATLAB name"** in the steps 1.2, 1.3 and 2 is every row with that name. When no row of the step has it, the name is split.
 
-- The rows of the step are those its own filters leave (not private, seen from the current folder), before `accepts` narrows them. A name that a row of the step has is never split, also when `accepts` rejects that row. So with a class `/pkg.m` and a function `/+pkg/f.m`, `pkg.f` for a method role is `NotFound(other=/+pkg/f.m)`, not the member `f` of `pkg.m`.
+- The rows of the step are those its own filters leave (not private, seen from the current folder), before `accepts` narrows them. A name that a row of the step has is never split, also when `accepts` rejects that row. So with a class `/pkg.m` and a function `/+pkg/f.m`, `pkg.f` for a method role is `NotFound(other=/+pkg/f.m)`, not the member `f` of `/pkg.m`.
 - The split: take each row of the step with a `member_separator` whose MATLAB name, followed by that separator and at least one more character, starts the name. It gives `Found(row, member=<the rest>)` when the rest is a member key that `PathReference.with_member` takes. The candidates with the longest MATLAB name count.
 - Folders take part only in step 2, after everything else of that name, the members it splits into included. So a namespace object is found before its folders.
 

@@ -55,6 +55,9 @@ declares, and ``-> a`` after it shows a result. A name that finds nothing
 and cannot be a path, such as ``/a//b`` or ``area(r`` with its ``(``
 unclosed, warns ``mat.directive``, as for a directive written by hand.
 
+On a Markdown page, write an auto directive in an ``eval-rst`` block: it writes
+reST, which MyST would read as Markdown.
+
 The content of the directive is written after the help text, as more text
 of the description:
 
@@ -73,7 +76,7 @@ file of another type warns ``mat.directive`` and documents nothing:
 
 .. code-block:: text
 
-   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction cannot document setup_path.m, whose object type is script, not function [mat.directive]
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction cannot document /examples/setup_path.m, whose object type is script, not function [mat.directive]
 
 A file that cannot be read is documented without help text, as the
 directive's own type. A name that finds nothing, or several files, warns
@@ -329,16 +332,16 @@ class with its members as by ``mat:autoclass``, a script as by
 
 The argument of ``mat:autofolder`` is read as that of ``mat:folder``: the
 path of a folder, which ends in ``/``, with ``/`` for the project root, or the
-MATLAB name of a namespace that has one folder. The argument of ``mat:autonamespace`` is the MATLAB
-name of a namespace, ``a.b`` for ``/+a/+b/``. A folder that is not there
+MATLAB name of a namespace that has one folder. The argument of
+``mat:autonamespace`` is the MATLAB name of a namespace, ``a.b`` for ``/+a/+b/``. A folder that is not there
 warns ``mat.not_found``, a name of several folders ``mat.ambiguous``, a
 text that cannot be a folder, such as ``tools`` or the path of a file,
 ``mat.directive`` as for ``mat:folder``. Then nothing is described or
 listed. A class folder warns ``mat.directive`` as for ``mat:folder``:
 document its class instead; nothing is listed. A folder's name may
 have parentheses, as ``/v(2)/``; after a folder or a namespace, arguments in
-parentheses warn ``mat.directive`` and are left out. The directive takes ``:synopsis:``, ``:platform:`` and
-``:deprecated:`` as ``mat:folder`` does, and its content follows the
+parentheses warn ``mat.directive``. The directive takes ``:synopsis:``,
+``:platform:`` and ``:deprecated:`` as ``mat:folder`` does, and its content follows the
 description, outside it.
 
 What is listed:

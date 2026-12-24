@@ -124,10 +124,10 @@ through the inventories of intersphinx
   itself as ``~7E``: the file ``/my folder/f.m`` has the anchor
   ``mat-/my~20folder/f.m``. Copy a deep link from the permalink of the
   description rather than writing it.
-* A MATLAB name is looked up from the current folder first, then in the whole
-  project. A name of several objects warns ``mat.ambiguous`` and stays text;
-  there is no found-first rule. ``:any:`` looks from the current folder as the
-  roles do.
+* A MATLAB name is looked up from where the text stands first, such as the
+  current folder, then in the whole project. A name of several objects warns
+  ``mat.ambiguous`` and stays text; there is no found-first rule. ``:any:``
+  looks from the current folder as the roles do.
 * A role without a text of its own shows the MATLAB name of the object when it
   is written with a path: ``:mat:func:`/tools/scale.m``` shows ``scale()``. The
   path is shown when the object has no MATLAB name.

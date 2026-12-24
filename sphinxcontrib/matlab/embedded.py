@@ -324,7 +324,7 @@ def link_node(
     -------
     Element or None
         A reference of the role ``sidecar`` to a sidecar doc, of the role
-        ``obj`` to a file of the index, a download of another file that
+        ``obj`` to a file or folder of the index, a download of another file that
         exists, or `None` when the link stays as written. A target that does
         not exist is a `Missing` of the running `parse_into`, and a dependency
         of the page.
@@ -349,6 +349,14 @@ def link_node(
             text if text is not None else record.matlab_name or str(record.reference)
         )
         node = _reference(env, "obj", record.reference, shown, nodes.literal)
+        node["refexplicit"] = text is not None
+        return node
+    folder = next(
+        (record for record in index.folders.values() if record.path == file), None
+    )
+    if folder is not None:
+        shown = text if text is not None else str(folder.reference)
+        node = _reference(env, "obj", folder.reference, shown, nodes.literal)
         node["refexplicit"] = text is not None
         return node
     relative = _from_srcdir(env, file)

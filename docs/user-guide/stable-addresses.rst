@@ -50,7 +50,8 @@ The other links of the site point to these addresses:
 
 - The "¶" link of an object leads to the address of its MATLAB name when
   the name is the object's alone, and to its own address otherwise.
-- The ``mat`` items of ``objects.inv`` lead to the objects' own addresses,
+- The ``mat`` items of ``objects.inv`` lead to the objects' own addresses, or
+  for an object without a file to the address of its MATLAB name,
   so another project that links with intersphinx follows an object to its
   new page, also with an old copy of the inventory. A name of several
   objects gets an item for its chooser page, which a search leaves out.
@@ -68,8 +69,8 @@ Names that differ only in letter case
 
 An address keeps the exact name. ``CaseDemo`` is
 ``mat/name/CaseDemo.html``, and ``casedemo`` is ``mat/name/casedemo.html``.
-The same holds for path references: the members ``Circle.m.area`` and
-``Circle.m.Area`` have an address each. So the address of ``CaseDemo`` stays
+The same holds for path references: the members ``/Circle.m.area`` and
+``/Circle.m.Area`` have an address each. So the address of ``CaseDemo`` stays
 the same when ``casedemo`` is documented too.
 
 A file system that ignores case, as on Windows and on macOS by default,

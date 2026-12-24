@@ -37,7 +37,7 @@ from sphinxcontrib.matlab.documenters import (
     select_members,
 )
 from sphinxcontrib.matlab.domain import ObjectDirective
-from sphinxcontrib.matlab.help_text import Help
+from sphinxcontrib.matlab.help_text import Help, link_role
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
     METHOD,
@@ -141,7 +141,7 @@ def _class_link(documenter: MatDocumenter, name: str, reference: PathReference) 
     """
     record = documenter.project.index.files.get(reference)
     shown = record.matlab_name if record is not None else None
-    return f":mat:class:`{shown or name} <{reference}>`"
+    return link_role("class", shown or name, str(reference))
 
 
 def _constructor(class_object: Object, reference: PathReference) -> Method | None:

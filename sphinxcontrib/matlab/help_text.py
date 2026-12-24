@@ -462,8 +462,23 @@ def _escaped(text: str, characters: str) -> str:
     return text
 
 
-def _role(role: str, text: str, target: str) -> str:
-    """Return a role with an explicit text that reads back as written."""
+def link_role(role: str, text: str, target: str) -> str:
+    """Return a role with an explicit text that reads back as written.
+
+    Parameters
+    ----------
+    role : str
+        The name of a ``mat`` role, without ``mat:``.
+    text : str
+        The text it shows.
+    target : str
+        What it links to: a path reference or a MATLAB name.
+
+    Returns
+    -------
+    str
+        The reST, with what reST would read otherwise escaped.
+    """
     return f":mat:{role}:`{_escaped(text, '`<')} <{_escaped(target, '`')}>`"
 
 
@@ -561,7 +576,7 @@ class _Linker:
         if target.reference == self.context.reference:
             return None
         text = f"{name}()" if self._parentheses(target) else name
-        return _role(target.object_type.role, text, str(target.reference))
+        return link_role(target.object_type.role, text, str(target.reference))
 
     def _ambiguous(self, text: str, index: int) -> str | None:
         """Note an ambiguous name; return its link to the chooser page or `None`."""
@@ -569,7 +584,7 @@ class _Linker:
         if not isinstance(found, Ambiguous):
             return None
         if self.options.link_ambiguous:
-            return _role(ANY_ROLE, text, text)
+            return link_role(ANY_ROLE, text, text)
         first = self.ambiguous.get(text, (index, found))[0]
         self.ambiguous[text] = (min(first, index), found)
         return None

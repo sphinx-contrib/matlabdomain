@@ -36,12 +36,12 @@ Take `.. mat:autofunction:: geom.area` with `/+geom/area.m` in the project. `fin
 ```rst
 
 .. mat:function:: geom.area(r, n)
-   :reference: +geom/area.m
+   :reference: /+geom/area.m
 
    AREA The area of a regular polygon.
 ```
 
-and `parse_result` parses it. The help line keeps its place: a problem docutils finds in it is reported at `<path of the file>:docstring of +geom/area.m:<line in the file>`.
+and `parse_result` parses it. The help line keeps its place: a problem docutils finds in it is reported at `<path of the file>:docstring of /+geom/area.m:<line in the file>`.
 
 ### The page part
 
@@ -402,17 +402,17 @@ All three have `BASE_OPTIONS`, `described_by = ObjectDirective`, no flags, no an
 
 All are at the auto directive a person wrote. `<directive>` is its name as written. Every record of the package goes to Sphinx through `reporting`, so the error of an option has a subtype too.
 
-| When                                                                                         | Subtype                      | Text                                                                                                                                                     |
-| -------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the argument names nothing, or a member its file does not have                               | `mat.not_found`              | `don't know which object to document for <repr of the argument> (use a path reference, a MATLAB name, or a "mat:currentfolder" directive)`               |
-| the same, and `settings.root` is `None` (CHF-04, ready)                                      | `mat.not_found`              | `don't know which object to document for <repr of the argument>: matlab_src_code_project_root is not set, so the project has no files`                   |
-| the argument names nothing and cannot be the path of an object (`a//b`, `f(x`)               | `mat.directive`              | `domain.NO_PATH`: `<repr of the name> names no object of the project and cannot be the path of one; write a MATLAB name or a path such as tools/written` |
-| the argument names several objects                                                           | `mat.ambiguous`              | `resolution.advice`: `'<text>' matches several objects: <references>; <hint>`                                                                            |
-| the argument names an object of a type the directive does not accept (FT1-R8, FT1-R9, ready) | `mat.directive`              | `mat:<auto name> cannot document <reference>, whose object type is <label>, not <labels it accepts, joined by " or ">`                                   |
-| `:inherited-members:` is written and `matlab_inherited_members` is off                       | `mat.directive`              | `:inherited-members: needs matlab_inherited_members = True in conf.py; the inherited members are left out`                                               |
-| an option is unknown or its value is refused                                                 | `mat.directive`, error level | `An option to <directive> is either unknown or has an invalid value: <reason>`                                                                           |
-| the help text is being rendered already                                                      | `mat.directive`              | `embedded`'s refusal                                                                                                                                     |
-| a name in the help text is ambiguous                                                         | `mat.ambiguous`              | `help_text`'s, at `<file>:<line>`                                                                                                                        |
+| When                                                                                         | Subtype                      | Text                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the argument names nothing, or a member its file does not have                               | `mat.not_found`              | `don't know which object to document for <repr of the argument> (use a path reference, a MATLAB name, or a "mat:currentfolder" directive)`            |
+| the same, and `settings.root` is `None` (CHF-04, ready)                                      | `mat.not_found`              | `don't know which object to document for <repr of the argument>: matlab_src_code_project_root is not set, so the project has no files`                |
+| the argument names nothing and cannot be the path of an object (`/a//b`, `f(x`)              | `mat.directive`              | `domain.NO_PATH`: `<repr of the name> names no object of the project and cannot be the path of one; write a MATLAB name or a path such as /tools/f.m` |
+| the argument names several objects                                                           | `mat.ambiguous`              | `resolution.advice`: `'<text>' matches several objects: <references>; <hint>`                                                                         |
+| the argument names an object of a type the directive does not accept (FT1-R8, FT1-R9, ready) | `mat.directive`              | `mat:<auto name> cannot document <reference>, whose object type is <label>, not <labels it accepts, joined by " or ">`                                |
+| `:inherited-members:` is written and `matlab_inherited_members` is off                       | `mat.directive`              | `:inherited-members: needs matlab_inherited_members = True in conf.py; the inherited members are left out`                                            |
+| an option is unknown or its value is refused                                                 | `mat.directive`, error level | `An option to <directive> is either unknown or has an invalid value: <reason>`                                                                        |
+| the help text is being rendered already                                                      | `mat.directive`              | `embedded`'s refusal                                                                                                                                  |
+| a name in the help text is ambiguous                                                         | `mat.ambiguous`              | `help_text`'s, at `<file>:<line>`                                                                                                                     |
 
 `extension.setup_with` turns the `ValueError`s of `auto_directives` into its refusal.
 

@@ -148,14 +148,14 @@ def _table(
     types = {object_type.name: object_type for object_type in project.object_types}
     entries: list[Entry] = []
     items: dict[PathReference, _Item] = {}
-    choosers: dict[tuple[str, str], _Item] = {}
+    at_name: dict[tuple[str, str], _Item] = {}
     type_keys = (k for k in inventory if k.startswith(_TYPE_PREFIX))
     for type_key in sorted(k for k in type_keys if k not in disabled):
         type_name = type_key.removeprefix(_TYPE_PREFIX)
         for item_name in sorted(inventory[type_key]):
             item = _item(inventory[type_key][item_name])
             if output_names.is_name_address(_location(item.uri, base)):
-                choosers[item_name, type_name] = item
+                at_name[item_name, type_name] = item
                 continue
             reference = _reference(item_name, project.syntax)
             if reference is None or reference in items:
@@ -165,6 +165,15 @@ def _table(
             else:
                 matlab_name = reference.name if item.shown == _SAME else item.shown
             entries.append(Entry(reference, matlab_name, types.get(type_name)))
+            items[reference] = item
+    # Of the items at the address of a name, a chooser item stands beside the
+    # objects of that name; any other is an object without a file.
+    names = {entry.matlab_name for entry in entries}
+    choosers = {key: item for key, item in at_name.items() if key[0] in names}
+    for (item_name, type_name), item in at_name.items():
+        reference = name_reference(item_name)
+        if item_name not in names and reference and reference not in items:
+            entries.append(Entry(reference, item_name, types.get(type_name)))
             items[reference] = item
     return _Inventory(name, NameTable(entries, project.syntax), items, choosers)
 

@@ -11,6 +11,7 @@ import inspect
 import os
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -286,7 +287,7 @@ SIGNATURES = [
             "mat-/gizmo.toy gizmo",
             "mat-/gizmo.toy/Lid Lid",
             "mat-/gizmo.toy/Group/Gain Group/Gain",
-            "- /gizmo.toy/Lid",
+            "- Lid",
         ],
     ),
     (".. mat:part:: /gizmo.toy/Lid", ["- gizmo/Lid"]),
@@ -387,6 +388,19 @@ SIGNATURES = [
         ".. mat:class:: /tools/Thing.m\n   :no-index:\n\n   .. mat:method:: two words",
         ["- class /tools/Thing.m", "- two words"],
     ),
+    # In a class's content a path names a member of that class, and no other object.
+    (
+        ".. mat:class:: /+geom/Circle.m\n   :no-index:\n\n"
+        "   .. mat:method:: /+geom/Circle.m.area(p)\n      :no-index:\n\n"
+        "   .. mat:method:: /tools/scale.m\n\n"
+        "   .. mat:method:: /tools/Thing.m.area\n",
+        [
+            "- class geom.Circle",
+            "- area(p)",
+            "- /tools/scale.m",
+            "- /tools/Thing.m.area",
+        ],
+    ),
     # In a namespace, an object without a file has the namespace's name.
     (
         ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:function:: other\n\n"
@@ -411,7 +425,6 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         f"SRC/index.rst:21: {prefix} '/a//b' {no_path}",
         f"SRC/index.rst:33: {prefix} 'f' matches several objects: / lead/f.m, "
         "/alpha/f.m, /beta/f.m, /lead/f.m; use a path reference [mat.ambiguous]",
-        f"SRC/index.rst:39: {prefix} '/gizmo.toy/Lid' {no_path}",
         f"SRC/index.rst:56: {prefix} '/a//b' {no_path}",
         f"SRC/index.rst:70: {prefix} '/c/g.m(]' {no_path}",
         f"SRC/index.rst:72: {prefix} '(x)' {no_path}",
@@ -423,8 +436,16 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         f"SRC/index.rst:118: {prefix} 'Manual8(s = \")' {no_path}",
         f"SRC/index.rst:120: {prefix} '/tools (old)/' {no_path}",
         f"SRC/index.rst:129: {prefix} 'two words' {no_path}",
+        *(
+            f"SRC/index.rst:{line}: {prefix} '{path}' is no member of "
+            "/+geom/Circle.m, in whose content it stands; write a member of that "
+            "file, or move the directive out of the content [mat.directive]"
+            for line, path in ((137, "/tools/scale.m"), (139, "/tools/Thing.m.area"))
+        ),
         f"SRC/index.rst:11: {prefix} {duplicate} /+geom/Circle.m.area, other instance "
         "in SRC/index.rst:8, use :no-index: for one of them [mat.duplicate]",
+        f"SRC/index.rst:39: {prefix} {duplicate} /gizmo.toy/Lid, other instance in "
+        "SRC/index.rst:37, use :no-index: for one of them [mat.duplicate]",
         f"SRC/index.rst:41: {prefix} {duplicate} /gizmo.toy/Lid, other instance in "
         "SRC/index.rst:37, use :no-index: for one of them [mat.duplicate]",
         f"SRC/index.rst:53: {prefix} {duplicate} / lead/f.m, other instance in "
@@ -564,6 +585,7 @@ ROLES = [
         "area() -> #mat-/+geom/Circle.m.area | geom.Circle.area",
     ),
     (":mat:part:`~/gizmo.toy/Lid`", "Lid -> #mat-/gizmo.toy/Lid | gizmo/Lid"),
+    (":mat:meth:`~/h.m.nope()`", "nope() -> -"),
     (":mat:func:`~./`", "./() -> -"),
     (":mat:folder:`~../`", "../ -> -"),
     (":mat:folder:`~/`", "/ -> -"),
@@ -717,28 +739,28 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
     )
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     assert warnings == [
-        f"SRC/index.rst:61: {prefix} '..' {no_reference}",
-        f"SRC/index.rst:78: {prefix} '.area' {no_reference}",
-        "SRC/index.rst:79: WARNING: 'any' reference target not found: .area [ref.any]",
-        "SRC/index.rst:80: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        f"SRC/index.rst:62: {prefix} '..' {no_reference}",
+        f"SRC/index.rst:79: {prefix} '.area' {no_reference}",
+        "SRC/index.rst:80: WARNING: 'any' reference target not found: .area [ref.any]",
+        "SRC/index.rst:81: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
         "several objects: / lead/f.m, /alpha/f.m, /beta/f.m, /lead/f.m; use a path "
         "reference [mat.ambiguous]",
-        "SRC/index.rst:81: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
+        "SRC/index.rst:82: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
         "several objects: /thing.m, /thing.toy; use a path reference [mat.ambiguous]",
         # E2E-F7: the advice does not name the role that was written.
-        "SRC/index.rst:82: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
+        "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
         "several objects: /x/+multi/, /y/+multi/; use a path reference for one "
         "folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
         "whole namespace [mat.ambiguous]",
-        "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
+        "SRC/index.rst:84: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
         "several objects: /x/+multi/, /y/+multi/; use a path reference for one "
         "folder, or document the namespace with mat:namespace or "
         "mat:autonamespace [mat.ambiguous]",
-        "SRC/index.rst:84: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
+        "SRC/index.rst:85: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
         "several objects: / lead/f.m, /alpha/f.m, /beta/f.m, /lead/f.m; use a path "
         "reference [mat.ambiguous]",
         # E2E-F1: without chooser pages, a private file's name warns too.
-        "SRC/index.rst:124: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
+        "SRC/index.rst:125: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
         "several objects: /c/g.m, /c/private/g.m; use a path reference "
         "[mat.ambiguous]",
     ]
@@ -1163,7 +1185,7 @@ def test_excluded_target_leaves_other_nodes_to_sphinx(make_app, tmp_path):
         stage.project.objects,
         stage.project.records,
     )
-    app.env.domains["mat"].stage = type(stage)(project, stage.changes)
+    app.env.domains["mat"].stage = replace(stage, project=project)
     assert domain.excluded_target(app, None, node) is None
 
 

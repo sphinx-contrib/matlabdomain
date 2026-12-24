@@ -45,6 +45,8 @@ PROJECT: dict[str, str | bytes] = {
         "-> f.m The f\n"
         "-> data.csv\n"
         "-> data.csv The data\n"
+        "-> ../tools/\n"
+        "-> .. The project\n"
         "-> gone.txt\n"
         "-> https://example.org/x.png\n"
         "-> #here\n"
@@ -414,13 +416,15 @@ def test_links_of_a_caller_s_parse(make_app, tmp_path):
         "obj /tools/f.m explicit 'The f'",
         "download /code/tools/data.csv explicit 'data.csv'",
         "download /code/tools/data.csv explicit 'The data'",
+        "obj /tools/ implicit '/tools/'",
+        "obj / explicit 'The project'",
     ]
     assert paragraphs(app)[-5:] == [
         "-> https://example.org/x.png",
         "-> #here",
         "-> /docs/a.txt",
         "plain text",
-        "missing link gone.txt links.txt:7",
+        "missing link gone.txt links.txt:9",
     ]
     assert ("code", "tools", "gone.txt") in {
         Path(path).parts[-3:] for path in app.env.dependencies["index"]

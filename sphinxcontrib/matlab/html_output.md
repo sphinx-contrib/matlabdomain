@@ -71,7 +71,7 @@ So `singlehtml`, and `html` with `matlab_stable_urls = False`, remove the files 
 
 The **addressed objects** are the described objects that the domain's `get_objects()` lists: the **chosen description** of every object that is no **sidecar doc**. `get_objects()` gives the shown name of each, and `records.described_objects()` the description with the same reference text. So the module names no object type: which objects have an address is `domain`'s rule.
 
-- **The address of an object:** `output_names.ref_addresses(references, suffix=...)[reference]`, with the references of all addressed objects: `mat/ref/util/scale.m`, in the file `mat/ref/util/scale.m.html`, and `mat/ref/util/index` for a folder.
+- **The address of an object:** `output_names.ref_addresses(references, suffix=...)[reference]`, with the path references of all addressed objects: `mat/ref/util/scale.m`, in the file `mat/ref/util/scale.m.html`, and `mat/ref/util/index` for a folder. An **object without a file** has no path reference; its address is that of its MATLAB name.
 - **The address of a MATLAB name:** `output_names.name_addresses(names, suffix=...)[name]`, with `names` the keys of `domain.name_objects(records)`: `mat/name/geom.Circle`, in the file `mat/name/geom.Circle.html`. A file in a **private folder** and a file MATLAB cannot call have no such address.
 - A name with one object leads to that object. A name with two or more has a chooser page. The folders of a **namespace** share the namespace's name unless its **namespace object** is described, which is `name_objects`' rule.
 - Both functions get the whole set and never a part of it, because one name's escaping depends on the others. Rule 8 of `output_names` keeps every name of an address within the 255 bytes a system allows, however long the reference or the MATLAB name. `domain` passes the same set of names, so a link to a chooser page and the page agree.
@@ -165,7 +165,7 @@ It holds nothing that differs between an incremental and a clean build. The them
 
 **The inventory.** `finished` reads `objects.inv`, which Sphinx has written by then, and writes it back when it changed, with the same header and compression.
 
-- The address of each `mat` item whose name is the reference of an addressed object becomes `output_names.address_uri` of the object's address.
+- The address of each `mat` item whose name is the reference of an addressed object becomes `output_names.address_uri` of the object's address. The item of an object without a file, `Manual`, leads to `mat/name/Manual.html`; when other objects have its name too, that is a chooser page, and the item keeps the page and the anchor.
 - For each name with several objects and each object type among them, in sorted order, it adds `<name> mat:<object type> -1 <address_uri of the name's address> -`. The priority -1 keeps the item out of the search. The name's address is the shared one where case twins share it; a name of one object gets no item, also when it shares a chooser page with a twin.
 - No such item is added when an item of that name and type exists: the file `a.m` in the root and the name `a.m` of two files `/+a/m.m`. The item then leads to that object, as a local reference does.
 - An address whose file could not be written is left out, and the item keeps the page's address.
@@ -210,7 +210,7 @@ So a stale file or folder of an earlier build, such as a folder `SCALE.M.HTM/` w
 
 `updated` (`env-get-updated`, in the main process, after reading) returns, sorted:
 
-- `records.pages_to_write(output, env.found_docs, before, changed)`. `output` is `page_records.Output(builder.name, folder)` with `folder` the absolute output folder after `os.path.normcase`, with `/`. `before` is what `outdated` remembered. `changed` is true when `env.all_docs` differs from the copy: a page was read or removed.
+- `records.pages_to_write(output, env.found_docs, before, changed, domain.links_moved(env))`. `output` is `page_records.Output(builder.name, folder)` with `folder` the absolute output folder after `os.path.normcase`, with `/`. `before` is what `outdated` remembered. `changed` is true when `env.all_docs` differs from the copy: a page was read or removed.
 - the root document, for the chooser pages, as said above.
 - in a build with stable addresses, the page of each addressed object whose "¶" link leads to another address than before reading. Such a page may only describe objects, so no rule of `page_records` writes it again; but its "¶" link changes when another object gets the same MATLAB name, or loses it, or when the escaping of a name changes.
 
@@ -264,7 +264,7 @@ The warning is made with `domain.warning_at` without a source and given to `repo
 Case twins give no warning: they are valid MATLAB, and a warning names something the user can fix. When case twins share an address, one message at Sphinx's verbose level, which `-v` shows, names the files, once a build, when the addresses are worked out in `env-get-updated`:
 
 ```text
-[sphinxcontrib-matlabdomain] case twins share one stable address, as the output folder takes names that differ only in case as one: mat/name/CaseDemo.html (CaseDemo, casedemo); mat/ref/geom/Circle.m.Area.html (geom/Circle.m.Area, geom/Circle.m.area)
+[sphinxcontrib-matlabdomain] case twins share one stable address, as the output folder takes names that differ only in case as one: mat/name/CaseDemo.html (CaseDemo, casedemo); mat/ref/geom/Circle.m.Area.html (/geom/Circle.m.Area, /geom/Circle.m.area)
 ```
 
 ## Scenarios
@@ -292,4 +292,4 @@ No scenario has a file in the way, a file that cannot be written, a `dirhtml` bu
 - links: a junction and a symbolic link below `mat/` to a folder outside the output folder, which the clearing leaves with the folder they point to and the marked file in it, also in a build without stable addresses (the junction on Windows only); `mat/` itself as such a link, which stops the build at `builder-inited` with stable addresses and is not walked without them; a link at `mat/ref/<folder>` to a folder outside, or named as a file of the build such as `mat/ref/util/scale.m.html`, which gives the error of a path in the way at `updated`, before any page is written and before any path through it is stat'ed; a symbolic link `404.html` to a marked file outside the output folder, which stays and whose target is not opened; `_static/` as a link, which stops the build at `builder-inited`;
 - a `404.html` of the project's own, a file or a folder with a page in it, which stays without a warning in an `html` build, one without stable addresses and a `singlehtml` build;
 - each place where a file is in the way, a file where a folder goes and a `mat_urls.js` of `html_static_path` among them; the removal of stale files in both cases; a page that only describes objects, written again when its "¶" link changes; and an API page removed between two builds, with a hand-written page beside it that stays;
-- case twins (ADR 0005): the names `CaseDemo` and `casedemo`, `Helper` beside the name `helper` of two files, and the members `Circle.m.Area` and `Circle.m.area`. Where the folder keeps case apart, the address of `CaseDemo` is the same after `casedemo` is added in a second build in the same output folder, and no message is logged. Where it folds case, as `owned_files.folds_case` is replaced to say on Linux, the twins share one chooser page each, the "¶" links, `mat/refs.js`, the link to `helper` and its inventory item lead to it, one verbose message names the files, and a clean `-j 2` build writes the same files. `tests/test_owned_files.py` asks the real file system.
+- case twins (ADR 0005): the names `CaseDemo` and `casedemo`, `Helper` beside the name `helper` of two files, and the members `/Circle.m.Area` and `/Circle.m.area`. Where the folder keeps case apart, the address of `CaseDemo` is the same after `casedemo` is added in a second build in the same output folder, and no message is logged. Where it folds case, as `owned_files.folds_case` is replaced to say on Linux, the twins share one chooser page each, the "¶" links, `mat/refs.js`, the link to `helper` and its inventory item lead to it, one verbose message names the files, and a clean `-j 2` build writes the same files. `tests/test_owned_files.py` asks the real file system.

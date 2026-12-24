@@ -511,6 +511,28 @@ def test_a_page_that_links_is_written_again_when_its_target_moves(tmp_path):
     assert 'href="more.html#mat-/tools/scale.m"' in text(out, "links.html")
 
 
+def test_a_link_by_the_path_of_a_method_file_follows_the_file(tmp_path):
+    """No page is read again: ``api`` and ``links`` are written by hand."""
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   api\n   links\n",
+        "api": "API\n===\n\n.. mat:class:: K\n\n   .. mat:method:: run\n",
+        "links": "Links\n=====\n\n* :mat:meth:`/@K/run.m`\n",
+    }
+    code = {"@K/K.m": "classdef K\nend\n"}
+    source = project(tmp_path, pages, code=code)
+    out = tmp_path / "out"
+    link = 'href="api.html#mat-/&#64;K/K.m.run"'
+    run(source, out)
+    assert link not in text(out, "links.html")
+    method = source / "code" / "@K" / "run.m"
+    method.write_text("function run(k)\nend\n", encoding="utf-8")
+    run(source, out)
+    assert link in text(out, "links.html")
+    method.unlink()
+    run(source, out)
+    assert link not in text(out, "links.html")
+
+
 def test_chooser_pages_that_are_current_are_not_written_again(tmp_path):
     source = project(tmp_path)
     out = tmp_path / "out"

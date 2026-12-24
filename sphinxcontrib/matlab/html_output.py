@@ -431,6 +431,8 @@ def _make_plan(
             name_address = by_name[cast(str, described.matlab_name)]
             value = name_address.removeprefix(_NAME_PREFIX)
             script[key] = "" if value == key else value
+            if len(names[cast(str, described.matlab_name)]) == 1:
+                ref_uris[reference] = (name_address + suffix, uri(name_address))
             continue
         address = refs[described.reference]
         by_ref.setdefault(address, []).append(described)
@@ -887,7 +889,10 @@ class _Build:
             ]
         records = domain.of(env).records
         changed = dict(env.all_docs) != self.docs
-        pages = records.pages_to_write(output, env.found_docs, self.before, changed)
+        moved = domain.links_moved(env)
+        pages = records.pages_to_write(
+            output, env.found_docs, self.before, changed, moved
+        )
         return sorted({*pages, *root})
 
     def page_context(

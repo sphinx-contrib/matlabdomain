@@ -886,6 +886,16 @@ def test_an_output_in_step_writes_the_linking_pages_when_a_link_can_change(chang
     assert records.pages_to_write(HTML, ["a", "b", "c"], before, changed=True) == {"c"}
 
 
+def test_files_that_move_a_link_write_the_linking_pages_in_every_output():
+    records = written()
+    before = records.described_objects()
+    pages = ["a", "b", "c"]
+    records.in_step.add(TEXT)
+    found = records.pages_to_write(HTML, pages, before, changed=False, moved=True)
+    assert found == {"a", "c"}
+    assert records.in_step == {HTML}
+
+
 def test_a_read_page_takes_every_other_output_out_of_step():
     records = written()
     records.pages_to_write(TEXT, [], (), changed=False)

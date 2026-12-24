@@ -3,7 +3,7 @@ mat:class /+nmpkg/+sub/SubCls.m 1 mat/ref/%2Bnmpkg/%2Bsub/SubCls.m.html nmpkg.su
 mat:folder /+nmpkg/+sub/ 0 mat/ref/%2Bnmpkg/%2Bsub/index.html nmpkg.sub
 mat:function /+nmpkg/+sub/sub_fn.m 1 mat/ref/%2Bnmpkg/%2Bsub/sub_fn.m.html nmpkg.sub.sub_fn
 mat:function /+nmpkg/top_fn.m 1 mat/ref/%2Bnmpkg/top_fn.m.html nmpkg.top_fn
-mat:function nmpkg.sub.written 1 index.html#mat-nmpkg.sub.written -
+mat:function nmpkg.sub.written 1 mat/name/nmpkg.sub.written.html -
 mat:method /+nmpkg/+sub/SubCls.m.SubCls 1 mat/ref/%2Bnmpkg/%2Bsub/SubCls.m.SubCls.html nmpkg.sub.SubCls.SubCls
 mat:method /+nmpkg/+sub/SubCls.m.run 1 mat/ref/%2Bnmpkg/%2Bsub/SubCls.m.run.html nmpkg.sub.SubCls.run
 mat:namespace /+nmpkg 0 mat/ref/%2Bnmpkg.html nmpkg

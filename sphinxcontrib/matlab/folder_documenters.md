@@ -51,7 +51,7 @@ def directives(
 
 ### A worked example
 
-A project has this folder, and a page holds `.. mat:autofolder:: tools/` with `:members:`:
+A project has this folder, and a page holds `.. mat:autofolder:: /tools/` with `:members:`:
 
 ```text
 tools/
@@ -76,16 +76,16 @@ All four files directly in `/tools/` are noted as rendered on the page, the two 
 
 `run()` of both, in order:
 
-1. Splits the argument into a name and a signature. `mat:autofolder` keeps the argument whole when it names one folder as a whole, that is, when `resolution.resolve`, with no current folder and accepting `model.FOLDER`, finds exactly one; so `v(2)` is the folder `v(2)/`. Any other argument, and every argument of `mat:autonamespace`, is split by `documenters.split_argument`.
+1. Splits the argument into a name and a signature. `mat:autofolder` keeps the argument whole when it names one folder as a whole, that is, when `resolution.resolve`, with no current folder and accepting `model.FOLDER`, finds exactly one; so `/v(2)/` is the folder of that name. Any other argument, and every argument of `mat:autonamespace`, is split by `documenters.split_argument`.
 2. Reads the options with `documenters.directive_options` and the listing's documenter. Without options the directive adds nothing. So a written `inherited-members` warns here once, also for the classes in the listing.
 3. Calls `records.note_lookup(env.docname)` and reads the name, as below. Without an object the directive adds nothing.
 4. Arguments or a text after `->` give a `mat.directive` warning; the directive goes on without them.
 5. Makes the documenter, calls `generate` with its content, and returns `documenters.parse_result`. The origin is the object's reference with the folder's path; for a namespace, the path of its first folder.
 
-**The argument of `mat:autofolder`** is read as `mat:folder` reads its own, with `domain.folder_argument`, and not from the **current folder**:
+**The argument of `mat:autofolder`** is read as `mat:folder` reads its own, with `domain.folder_argument`:
 
-- `.` or `./` is the **project root**.
-- Otherwise `resolution.resolve` on `index.names(file_types)` with no current folder, accepting `model.FOLDER`. It finds a path reference with or without its last `/`, and the MATLAB name of a namespace with one folder.
+- `/` is the **project root**. A path that starts with `./` or `../` is read from the **current folder**.
+- `resolution.resolve` on `index.names(file_types)`, accepting `model.FOLDER`. It finds a path that ends in `/`, and the MATLAB name of a namespace with one folder.
 - Several folders give `mat.ambiguous` with `resolution.advice`, as `mat:folder` gives it.
 - A text that is no folder (`/a//b`, `/tools` without its last `/`, the path of a file) gives `domain`'s `mat.directive`, as `mat:folder` gives it.
 - A folder the project does not have gives `mat.not_found`: `documenters.not_found`, with this module's advice; without a project root, `documenters`' text that the root is not set.
@@ -145,20 +145,20 @@ A value handed on replaces the default of the same name in `autodoc_default_opti
 
 ## Errors and warnings
 
-| When                                                                                                                                        | Subtype         | Text                                                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| the argument of `mat:autofolder` is no folder of the project                                                                                | `mat.not_found` | `don't know which object to document for <repr of the argument> (use a path reference from the project root, such as tools/, or the MATLAB name of a namespace of one folder)` |
-| the same, without a project root                                                                                                            | `mat.not_found` | `documenters`' text: `don't know which object to document for <repr of the argument>: matlab_src_code_project_root is not set, so the project has no files`                    |
-| it names several folders                                                                                                                    | `mat.ambiguous` | `resolution.advice`                                                                                                                                                            |
-| it is no folder: `/a//b`, `/tools` without its last `/`, the path of a file                                                                 | `mat.directive` | `domain`'s, as for `mat:folder`: `<repr of the argument> is no folder of the project and cannot be the path of one; ...`                                                       |
-| it names a class folder                                                                                                                     | `mat.directive` | `domain`'s, from the `mat:folder` line: `<reference> is a class folder; document its class instead`                                                                            |
-| the argument of `mat:autonamespace` is no namespace                                                                                         | `mat.not_found` | `'<name>' is not a namespace of the project; write the MATLAB name of a namespace (a.b for +a/+b/)`                                                                            |
-| arguments or a text after `->` are given                                                                                                    | `mat.directive` | `signature arguments or return annotation given for autofolder <path reference>`; `... for autonamespace <MATLAB name>`                                                        |
-| a name in `:members:` matches no candidate: no file directly in the folder, or one without a classification or a documenter (E2E-F3, ready) | `mat.not_found` | `missing attribute mentioned in :members:: folder <path reference>, attribute <name>`                                                                                          |
-| the same for a namespace                                                                                                                    | `mat.not_found` | `missing attribute mentioned in :members:: namespace <MATLAB name>, attribute <name>`                                                                                          |
-| callable files of several folders of a namespace have one name                                                                              | `mat.ambiguous` | `'<MATLAB name of the namespace>.<name>' matches several objects: <references, joined by ", ">; each is documented; link to one by its path reference`                         |
-| `:inherited-members:` is written while the setting is off; an option is unknown or refused                                                  | `mat.directive` | `documenters`'                                                                                                                                                                 |
-| a default of `autodoc_default_options` that a listed file's documenter refuses                                                              | `mat.directive` | an error, as `documenters`' for an option: `An option to mat:<auto> is either unknown or has an invalid value: <reason>`; the file is left out                                 |
+| When                                                                                                                                        | Subtype         | Text                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the argument of `mat:autofolder` is no folder of the project                                                                                | `mat.not_found` | `don't know which object to document for <repr of the argument> (use a path reference from the project root, such as /tools/, or the MATLAB name of a namespace of one folder)` |
+| the same, without a project root                                                                                                            | `mat.not_found` | `documenters`' text: `don't know which object to document for <repr of the argument>: matlab_src_code_project_root is not set, so the project has no files`                     |
+| it names several folders                                                                                                                    | `mat.ambiguous` | `resolution.advice`                                                                                                                                                             |
+| it is no folder: `/a//b`, `/tools` without its last `/`, the path of a file                                                                 | `mat.directive` | `domain`'s, as for `mat:folder`: `<repr of the argument> is no folder of the project and cannot be the path of one; ...`                                                        |
+| it names a class folder                                                                                                                     | `mat.directive` | `domain`'s, from the `mat:folder` line: `<reference> is a class folder; document its class instead`                                                                             |
+| the argument of `mat:autonamespace` is no namespace                                                                                         | `mat.not_found` | `'<name>' is not a namespace of the project; write the MATLAB name of a namespace (a.b for +a/+b/)`                                                                             |
+| arguments or a text after `->` are given                                                                                                    | `mat.directive` | `signature arguments or return annotation given for autofolder <path reference>`; `... for autonamespace <MATLAB name>`                                                         |
+| a name in `:members:` matches no candidate: no file directly in the folder, or one without a classification or a documenter (E2E-F3, ready) | `mat.not_found` | `missing attribute mentioned in :members:: folder <path reference>, attribute <name>`                                                                                           |
+| the same for a namespace                                                                                                                    | `mat.not_found` | `missing attribute mentioned in :members:: namespace <MATLAB name>, attribute <name>`                                                                                           |
+| callable files of several folders of a namespace have one name                                                                              | `mat.ambiguous` | `'<MATLAB name of the namespace>.<name>' matches several objects: <references, joined by ", ">; each is documented; link to one by its path reference`                          |
+| `:inherited-members:` is written while the setting is off; an option is unknown or refused                                                  | `mat.directive` | `documenters`'                                                                                                                                                                  |
+| a default of `autodoc_default_options` that a listed file's documenter refuses                                                              | `mat.directive` | an error, as `documenters`' for an option: `An option to mat:<auto> is either unknown or has an invalid value: <reason>`; the file is left out                                  |
 
 The folder's warning for `:members:` names the path reference, `/tools/`: the name on disk of the project root is a name the project does not have.
 

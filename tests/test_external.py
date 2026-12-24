@@ -70,6 +70,10 @@ LIB = (
     # A path with two spaces in a row.
     ("/two  sp/g2.m", "mat:function", "mat/ref/two~20~20sp/g2.m.html", "g2"),
     ("scale", "py:function", "py.html#scale", "-"),
+    # An object without a file has the address of its name, and no other object
+    # has the name. A second type of one name is left out.
+    ("Manual", "mat:class", "mat/name/Manual.html", "-"),
+    ("Manual", "mat:function", "mat/name/Manual.html", "-"),
 )
 
 #: A 0.x project: items named by MATLAB name.
@@ -257,6 +261,9 @@ def built(make_app, tmp_path):
             "mat/ref/private/secret.m.html",
             "secret()",
             id="private-by-path",
+        ),
+        pytest.param(
+            "class", "Manual", "mat/name/Manual.html", "Manual", id="without-a-file"
         ),
         # A row of a type this project does not have: :mat:obj: only.
         pytest.param(

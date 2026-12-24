@@ -63,14 +63,14 @@ PAGES: Pages
 - `mat:automethod` documents a method and a static method, and writes the member's own type: `mat:method` or `mat:staticmethod`. There is no `mat:autostaticmethod`. `MethodDirective` describes both types.
 - `mat:autoattribute` and `mat:autoenum` are one documenter. Each accepts a property and an enumeration member, since both have the object type `ATTRIBUTE`, and each writes `mat:attribute`.
 - The three directive classes are the hand-written directives with their flags; `extension.setup_with` registers them in place of the domain's `ObjectDirective`.
-- `ClassDirective` also gives a class an entry in the table of contents of its page, under the section it stands in, as Sphinx gives one to a Python class: the parts are the shown name split at its dots (`("geom", "Circle")`), or for a class shown by its path reference the shown path whole (`("private/Secret.m",)`), and the entry is the last part, or the whole name when `toc_object_entries_show_parents` is `all`. With `toc_object_entries` off there is none. No other object type has an entry.
+- `ClassDirective` also gives a class an entry in the table of contents of its page, under the section it stands in, as Sphinx gives one to a Python class: the parts are the shown name split at its dots (`("geom", "Circle")`), or for a class shown by its path reference the shown path whole (`("/private/Secret.m",)`), and the entry is the last part, or the whole name when `toc_object_entries_show_parents` is `all`. With `toc_object_entries` off there is none. No other object type has an entry.
 - A member directive names its member as a role names a method: a MATLAB name or a path reference with the member key (`Cls.method`, `/+pkg/Cls.m.method`), or, in the content of its class, the key alone. `documenters.find_object` reads it: a key alone whose member has a type the directive does not accept goes on to the name's other objects, and warns "cannot document" only when the name finds nothing else. A member the class inherits is not found this way: it is documented on its own under the class that declares it.
 
 Take `/+geom/Circle.m`, a class with a constructor `obj = Circle(r)`, a property `Radius (1,1) double = 1` and a method `area(obj)`, each with help text. With the default settings, `.. mat:autoclass:: geom.Circle` with `:members:` writes, in outline:
 
 ```rst
 .. mat:class:: geom.Circle
-   :reference: +geom/Circle.m
+   :reference: /+geom/Circle.m
 
    CIRCLE A circle.
 
@@ -110,7 +110,7 @@ Take `/+geom/Circle.m`, a class with a constructor `obj = Circle(r)`, a property
 
 **Base classes.** With `show-inheritance`, `lead()` gives the line `Bases: <links>` and an empty line, when `objects.bases(reference)` is not empty. The links are joined by `, `, in the order of the `classdef` line. The word `Bases:` is translated.
 
-- A base with a reference is `` :mat:class:`<name> <reference>` ``, where the name is the base's **MATLAB name**, or the text of its reference when it has none.
+- A base with a reference is `help_text.link_role`, `` :mat:class:`<name> <reference>` `` with what reST would read otherwise escaped, where the name is the base's **MATLAB name**, or the text of its reference when it has none.
 - A base without one (`handle`, `matlab.mixin.Copyable`, a name of several classes) is `` :mat:class:`<name as written>` ``, which resolves or not as a role a person writes.
 
 **Help text.** By Sphinx's `autoclass_content`:

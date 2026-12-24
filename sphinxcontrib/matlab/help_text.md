@@ -71,7 +71,10 @@ class Rendered:
 def render(
     help: Help, options: Options, names: NameTable, context: HelpContext
 ) -> Rendered: ...
+def link_role(role: str, text: str, target: str) -> str: ...
 ```
+
+`link_role(role, text, target)` writes one `mat` role with a text of its own, and escapes what reST would read otherwise. `class_documenters` writes its links to classes with it.
 
 `names` is the name table of the project (`ProjectIndex.names`). `lines` are the reST lines; `line_of[i]` is the line of the file that `lines[i]` came from, or `None` when `help.line` is `None`. `looked_up` holds every text given to `resolution.resolve`, each once, in the order of first use; when it is not empty the documenter calls `page_records.note_lookup`. `warnings` are the `mat.ambiguous` warnings of "A name of several objects", below.
 

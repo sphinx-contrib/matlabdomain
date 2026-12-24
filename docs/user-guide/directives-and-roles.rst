@@ -22,7 +22,8 @@ Writing a path
 
 A text that starts with ``/``, ``./`` or ``../`` is a path, and any other text
 is a MATLAB name. ``tools/f.m`` without its ``/`` is no path, and finds
-nothing.
+nothing. A MATLAB name has no extension either: ``scale.m`` asks for a member
+``m`` of ``scale``. Write ``./scale.m`` or ``/tools/scale.m``.
 
 .. list-table::
    :header-rows: 1
@@ -63,10 +64,10 @@ parentheses. Write it as it is, without quotes:
 Sphinx's own ``:any:`` role makes several spaces one; use ``:mat:obj:`` for
 such a name.
 
-A path ends after the first extension of a MATLAB file in it that the end of
-the text, ``(``, white space or a member follows. So a few names cannot be written:
-``/Odd.m.m`` is the member ``m`` of ``/Odd.m``, never a file ``Odd.m.m``. MATLAB
-cannot call such a file either.
+The file of a path ends at the first extension that the end of the text, ``(``,
+white space or a member follows. So beside a file ``/Odd.m`` the text
+``/Odd.m.m`` is its member ``m`` and not a file ``Odd.m.m``, which MATLAB cannot
+call either.
 
 On Windows a name that ends in ``.`` or a space cannot be opened by an
 ordinary path: the file or folder is left out with a ``mat.parse_error``
@@ -121,7 +122,8 @@ it adds.
 The signature is a name, then optionally the arguments in ``(...)``, where
 arguments in ``[...]`` are optional, then optionally ``->`` and what it
 returns. A member in the content of its class may be written with its key
-alone (``area``) or with the class's name in front (``geom.Circle.area``).
+alone (``area``), with the class's name in front (``geom.Circle.area``) or by
+its path (``/+geom/Circle.m.area``).
 
 The name is looked up in the project, as a role's text is (below):
 
@@ -134,7 +136,8 @@ The name is looked up in the project, as a role's text is (below):
   as ``Manual`` or ``nmpkg.sub.written``, is an object without a file. A path,
   such as ``/tools/other.m``, is an object without a MATLAB name, shown by its
   path. A path that no file can have, such as ``/a//b`` or ``/tools/written``
-  without an extension, warns ``mat.directive``, and nothing is described.
+  without an extension, warns ``mat.directive``, and nothing is described. So
+  does a text that is neither, such as ``tools/scale.m``.
 
 The options of every object directive:
 
@@ -146,7 +149,8 @@ The options of every object directive:
    A text shown after the signature.
 
 ``:reference:``
-   The path reference of the object. The signature then gives the MATLAB
+   The path reference of the object, which starts with ``/``, or the MATLAB
+   name of an object without a file. The signature then gives the MATLAB
    name that is shown; a signature that is the path reference itself means
    the object has no MATLAB name.
 
@@ -324,11 +328,13 @@ project is not looked up elsewhere.
    :mat:func:`lib:/util/scale.m`
    :external:mat:class:`geom.Circle`, :external+lib:mat:func:`scale`
 
-In another project a lookup differs from one in this project in four ways:
+In another project a lookup differs from one in this project in five ways:
 
 * There is no current folder, namespace or class: write the MATLAB name or
   the path reference from the other project's root. A text with a leading
   dot, such as ``./f.m`` or ``.area``, is not looked up there.
+* The path of a method file (``/@Circle/area.m``) finds nothing there: write
+  the member (``/@Circle/Circle.m.area``) or the MATLAB name.
 * A role finds objects of its own kind only, and ``:mat:obj:`` any kind:
   ``:mat:func:`geom.Circle``` does not link to a class of another project.
 * ``lib:`` in front of the text looks in that inventory alone. The

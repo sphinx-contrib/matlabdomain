@@ -3,7 +3,7 @@
 Status: wontfix
 Known issue: yes
 
-From [the lookup rules](../../1.0-open-issues/lookup-rules.md), section 11 (E71). Reproduced in PR 27 with Sphinx 9.1 and myst-parser 5.2, in a small project.
+From [the lookup rules](../../1.0-open-issues/lookup-rules.md), section 11 (E71). Reproduced in PR 27 with Sphinx 9.2 and myst-parser 5.2, in a small project.
 
 ## What happens
 

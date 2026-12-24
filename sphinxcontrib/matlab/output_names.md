@@ -201,7 +201,7 @@ The address of each reference and of each MATLAB name: a page name below the HTM
 - A name is `mat/name/<name>`, the name as one segment. The names are siblings in one folder whose own page is `index`.
 - The sibling rules need all references, or all names, of the build at once. So these take the whole set, and every caller passes the same set: the **objects** the pages describe.
 
-**Case twins.** Rule 5 does not run for addresses, so an address keeps the exact name: `CaseDemo` is `mat/name/CaseDemo` whether or not `casedemo` is documented too. Case twins are the siblings of one output folder whose file-system names are equal in lower case but differ: two names, two references (the members `Circle.m.area` and `Circle.m.Area`), or two folders (`Utils/` and `utils/`). Rules 6 and 7 compare in lower case, so a folder and a file, or a sibling and the folder's own page, are never twins: the name `Index` is `mat/name/~49ndex` by rule 7. A long twin is no twin after rule 8, whose hash of the exact name sets it apart.
+**Case twins.** Rule 5 does not run for addresses, so an address keeps the exact name: `CaseDemo` is `mat/name/CaseDemo` whether or not `casedemo` is documented too. Case twins are the siblings of one output folder whose file-system names are equal in lower case but differ: two names, two references (the members `/Circle.m.area` and `/Circle.m.Area`), or two folders (`Utils/` and `utils/`). Rules 6 and 7 compare in lower case, so a folder and a file, or a sibling and the folder's own page, are never twins: the name `Index` is `mat/name/~49ndex` by rule 7. A long twin is no twin after rule 8, whose hash of the exact name sets it apart.
 
 On a file system that keeps case apart, twins are files or folders of their own. On one that ignores case (Windows, macOS by default), they would be one. `folds_case` says which it is. It is called with the address of the output folder that holds twins, such as `mat/name` or `mat/ref/geom`, at most once for each folder, and only for one that holds twins:
 
@@ -210,18 +210,17 @@ On a file system that keeps case apart, twins are files or folders of their own.
 
 So a result with a `folds_case` that answers true has no two files and no two folders in one output folder that are equal in lower case, and each address is a spelling of the exact one. `html_output` writes one chooser page at a shared address.
 
-| Reference or name                                           | Address, with the suffix `.html`                       |
-| ----------------------------------------------------------- | ------------------------------------------------------ |
-| `/tools/`                                                   | `mat/ref/tools/index`                                  |
-| `/+shapes` (a namespace reference)                          | `mat/ref/+shapes`                                      |
-| `/+shapes/Circle.m.area`                                    | `mat/ref/+shapes/Circle.m.area`                        |
-| `/my folder/spaced.m`                                       | `mat/ref/my~20folder/spaced.m`                         |
-| `Manual` beside `manual`                                    | `mat/ref/Manual`, `mat/ref/manual`                     |
-| `Manual` beside `manual`, where `mat/ref` folds case        | `mat/ref/Manual` for both                              |
-| the names `CaseDemo` and `casedemo`                         | `mat/name/CaseDemo`, `mat/name/casedemo`               |
-| the name `shapes.Circle.area`                               | `mat/name/shapes.Circle.area`                          |
-| the name `index`                                            | `mat/name/~69ndex`                                     |
-| `/+shapes` beside `/+shapes/Circle.m`, with the suffix `""` | `mat/ref/+shapes`, and the folder `mat/ref/~2Bshapes/` |
+| Reference or name                                                | Address, with the suffix `.html`                       |
+| ---------------------------------------------------------------- | ------------------------------------------------------ |
+| `/tools/`                                                        | `mat/ref/tools/index`                                  |
+| `/+shapes` (a namespace reference)                               | `mat/ref/+shapes`                                      |
+| `/+shapes/Circle.m.area`                                         | `mat/ref/+shapes/Circle.m.area`                        |
+| `/my folder/spaced.m`                                            | `mat/ref/my~20folder/spaced.m`                         |
+| the names `CaseDemo` and `casedemo`                              | `mat/name/CaseDemo`, `mat/name/casedemo`               |
+| the names `CaseDemo` and `casedemo`, where `mat/name` folds case | `mat/name/CaseDemo` for both                           |
+| the name `shapes.Circle.area`                                    | `mat/name/shapes.Circle.area`                          |
+| the name `index`                                                 | `mat/name/~69ndex`                                     |
+| `/+shapes` beside `/+shapes/Circle.m`, with the suffix `""`      | `mat/ref/+shapes`, and the folder `mat/ref/~2Bshapes/` |
 
 ```python
 def address_uri(address: str, *, link_suffix: str) -> str: ...
@@ -249,7 +248,7 @@ True when the path of `location` starts with `mat/name/`. `location` is an addre
 - Among the names that the sibling rules give in one result, no output folder is equal in lower case to a file. Of API pages, no two files are equal in lower case either. Of addresses, two files or two folders may be, as case twins; with a `folds_case` that answers true for their folder, they are not, because the twins share one name.
 - A result has exactly the inputs as keys and does not depend on their order.
 - A name depends on the text of its reference, on the references it collides with, for a stable address on its suffix (rules 2 and 6), and on the answers of `folds_case`, and on nothing else. A reference keeps its name when others are added, unless it or one of its folders collides with one of them; for a stable address, a case twin is no collision unless its folder folds case.
-- Two references with one text get one name: the method `m` of `Odd.m` and the file `Odd.m.m` (CHF-19).
+- Two references with one text get one name: the method `m` of `/Odd.m` and the file `/Odd.m.m` (CHF-19).
 - No segment of a name is a Windows device name, ends in `.` or, for a folder, starts with `_`.
 - The same on every operating system for the same answers of `folds_case`. Nothing is read from disk and nothing is kept between calls.
 - The rules that make a stable address, from `ref_addresses` and `name_addresses`, cannot change after 1.0.0: the escapes, the sibling rules, rule 8's shortening and the layout of `mat/`. Published links and bookmarks point at the addresses, and a changed rule would break them without a warning, so a change needs a major release. The names of API pages, from `api_page_names` and `namespace_page_names`, are no stable addresses and are not bound by this. Why addresses keep the exact names of case twins, and what a later change would break, is in `.agents/adr/0005-exact-names-in-stable-addresses.md`.
@@ -291,5 +290,5 @@ No scenario covers device names, a leading `_`, a folder named like a page's fil
 - The suffix in the sibling rules and in URLs (Finding 2, third round): the addresses of one set with `.html`, `.htm`, `""` and `_x`; the folder `x.htm/` beside the page `x` with the first two; a namespace object beside its folder with the last two; and `address_uri` with `link_suffix` `".html"`, `""` and `"?v=2"`, which stays unquoted.
 - The suffix in rule 2's device test (Finding 2, fifth and sixth rounds): the name `nu` with the suffixes `l` and `.html`, and `co` with the suffix `n`; `NUL` with the suffixes `_x`, `.html` and `""`, each `~4EUL`.
 - Long names, rule 8 (Finding 4): a segment of 180 and of 181 characters, a cut that would split an escape at each of its two places, the example above, a MATLAB name and a member key of 2048 characters, a folder of 30 CJK characters, and two long names that differ only in case: as addresses they keep their letters and differ by their hashes, and as API pages rule 5 lengthens them before rule 8 shortens them. The property test draws long names too and checks that no segment passes 226 characters.
-- Case twins (ADR 0005): the names `CaseDemo` and `casedemo` and the members `Circle.m.area` and `Circle.m.Area` with their exact names, and sharing the first spelling where their folder folds case; a folder that folds case beside one that does not; twin folders, whose files are compared in the folder they share; twins that rules 7 and 8 set apart, which are not merged; and that `folds_case` is asked once for a folder, and only for one with twins. The property tests check the addresses with no `folds_case` and with one that always answers true, against the invariants above.
+- Case twins (ADR 0005): the names `CaseDemo` and `casedemo` and the members `/Circle.m.area` and `/Circle.m.Area` with their exact names, and sharing the first spelling where their folder folds case; a folder that folds case beside one that does not; twin folders, whose files are compared in the folder they share; twins that rules 7 and 8 set apart, which are not merged; and that `folds_case` is asked once for a folder, and only for one with twins. The property tests check the addresses with no `folds_case` and with one that always answers true, against the invariants above.
 - Long names and the reservations (Finding 1 of the contract pass of #381): a page at the top whose shortened name is `tocfile`, and a namespace whose shortened name is `tocfile` or in `taken`, the page of a file with the namespace's text. In its second round: a namespace that both reservations hit, where the escape for `tocfile` lands on the page in `taken`, with a short name and with a long one.

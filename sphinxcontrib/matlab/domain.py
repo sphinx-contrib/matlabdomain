@@ -147,6 +147,7 @@ class _Stage:
 
     project: Project
     changes: Changes
+    links_moved: bool
 
 
 #: The key of ``env.metadata[page]`` that holds the heading slugs of each
@@ -393,6 +394,23 @@ def written_at(
     return _written_at(env, source, line)
 
 
+def links_moved(env: BuildEnvironment) -> bool:
+    """Return whether the files changed what a role finds or shows.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, after the index stage.
+
+    Returns
+    -------
+    bool
+        True when, since the build before, a method file was added or removed,
+        or a namespace got its only folder or lost it.
+    """
+    return _stage(env).links_moved
+
+
 def writes_stable_addresses(builder: Builder) -> bool:
     """Return whether a build writes stable addresses and chooser pages.
 
@@ -497,6 +515,8 @@ def _last_part(text: str, syntax: ReferenceSyntax) -> str:
 
     A path may stand after the name of an inventory: ``lib:/tools/f.m``.
     """
+    if text.endswith("()"):
+        return f"{_last_part(text.removesuffix('()'), syntax)}()"
     after = text.partition(":")[2]
     if is_path(after):
         text = after
@@ -774,6 +794,10 @@ NO_PATH = (
 _NO_FOLDER = (
     "{name!r} is no folder of the project and cannot be the path of one; write a "
     "path such as /tools/, or the MATLAB name of a namespace"
+)
+_NO_MEMBER = (
+    "{name!r} is no member of {owner}, in whose content it stands; write a member "
+    "of that file, or move the directive out of the content"
 )
 _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
@@ -1058,9 +1082,11 @@ class ObjectDirective(_Description):
 
     def _member(self, signature: _Signature, owner: _Owner) -> _Object:
         key = signature.name
+        if is_path(key):
+            return self._member_by_path(signature, owner)
         if owner.matlab_name is not None:
             key = key.removeprefix(f"{owner.matlab_name}{owner.separator}")
-        if is_path(key) or not is_member_key(key):
+        if not is_member_key(key):
             self._refuse(key)
         reference = owner.reference.with_member(key, owner.separator)
         syntax = self._project().file_types.syntax()
@@ -1074,6 +1100,17 @@ class ObjectDirective(_Description):
             else member_name(owner.matlab_name, key, owner.separator)
         )
         return _Object(reference, name, owner, key)
+
+    def _member_by_path(self, signature: _Signature, owner: _Owner) -> _Object:
+        found = self._looked_up(signature)
+        key = found.reference.member
+        if key is None or found.reference != owner.reference.with_member(
+            key, owner.separator
+        ):
+            message = _NO_MEMBER.format(name=signature.name, owner=owner.reference)
+            _warn_at("directive", message, self._location())
+            raise ValueError(message)
+        return replace(found, owner=owner, key=key)
 
     def _looked_up(self, signature: _Signature) -> _Object:
         project = self._project()
@@ -1774,6 +1811,14 @@ def domain_class(file_types: FileTypes) -> type[Domain]:
 # --- The callbacks ----------------------------------------------------------
 
 
+def _links(index: ProjectIndex) -> tuple[object, object]:
+    """Return what a role's link depends on in the index itself."""
+    alone = {
+        name for name, record in index.namespaces.items() if len(record.folders) == 1
+    }
+    return index.methods(), alone
+
+
 def index_stage(app: Sphinx) -> None:
     """``builder-inited``: index the project, report its warnings, store it."""
     env = app.env
@@ -1788,7 +1833,8 @@ def index_stage(app: Sphinx) -> None:
     project = Project(
         file_types, settings, current, ObjectStore(current, file_types), domain.records
     )
-    domain.stage = _Stage(project, found)
+    moved = previous is not None and _links(previous) != _links(current)
+    domain.stage = _Stage(project, found, moved)
 
 
 def outdated(

@@ -102,6 +102,10 @@ the file and the line it is written in, also in an included file. Before
 myst-parser 5.2, a warning in a file that MyST's own ``{include}`` reads names a
 line that is one too high.
 
+That holds for images, included files and links, not for the text of a role: the
+``./`` or ``../`` of a role starts at the current folder of the page that renders
+the sidecar doc. Write a role's path from the root, with ``/``.
+
 A relative link, written in Markdown (``[notes](notes.rst)``) or as a reST
 hyperlink (```notes <notes.rst>`_``, or ``notes_`` with a target
 ``.. _notes: notes.rst`` in the same file), goes to:
@@ -114,6 +118,7 @@ hyperlink (```notes <notes.rst>`_``, or ``notes_`` with a target
   it is written in, as when the file is read on its own;
 * a code file (``[](scale.m)``): its description, with its MATLAB name when
   the link has no text;
+* a folder of the project (``[tools](../tools/)``): its description;
 * any other file that exists: a download;
 * anything else: the link stays as the page's parser leaves it. A missing
   Markdown target warns ``myst.xref_missing``; a missing reST target stays

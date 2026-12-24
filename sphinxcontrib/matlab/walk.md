@@ -155,10 +155,10 @@ x.m/g.m
 
 `walk` returns:
 
-- `folders`: `./`, then `+pkg/`.
-- `files`: `a.m` with the sibling `a.mexa64`, `b.m`, then `/+pkg/f.m`. The root's own files come before those of its subfolders.
+- `folders`: `/`, then `/+pkg/`.
+- `files`: `/a.m` with the sibling `a.mexa64`, `/b.m`, then `/+pkg/f.m`. The root's own files come before those of its subfolders.
 - `sidecars`: `notes.md`. `README.md` is not one, because `DEFAULT_EXCLUDE` excludes it.
-- `warnings`: one `mat.folder_name`: `x.m/: a folder must not be named like a .m file; its contents are not documented.`
+- `warnings`: one `mat.folder_name`: `/x.m/: a folder must not be named like a .m file; its contents are not documented.`
 
 `.git/` is left out without a warning. `a.mexa64` is in no list, since no file type takes it, but it is a sibling of `a.m`.
 

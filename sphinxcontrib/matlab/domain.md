@@ -111,7 +111,7 @@ A worked example. The project has `/tools/scale.m`, the class `/+geom/Circle.m`,
 **The object.** The directive decides the **path reference** and the **MATLAB name**, by the first of these that applies:
 
 1. **`:reference:` is given.** Every auto directive writes it. The reference is that text, read with `naming.parse_reference` and the file types' syntax, or else with `naming.name_reference`, which reads the name of an object without a file. A text that neither reads gives `mat.directive`, and the directive describes nothing. The name in the signature is the MATLAB name; a path there means the object has none.
-2. **The directive stands in the content of an object whose type has `has_members`.** It describes a member of that owner. The name loses the owner's MATLAB name and separator at its start; the rest is the member key. A path is none, nor is a key that a page could not write after its owner, such as `two words` in `/tools/Thing.m`: `mat.directive`, and nothing is described. The reference is `owner.with_member(key, separator)`, and the MATLAB name is `naming.member_name`. An inherited member, whose reference is another, is written with `:reference:` (step 1). The separator is the owner's file type's, and `.` for an owner without a file.
+2. **The directive stands in the content of an object whose type has `has_members`.** It describes a member of that owner. The name loses the owner's MATLAB name and separator at its start; the rest is the member key. A key that a page could not write after its owner, such as `two words` in `/tools/Thing.m`, gives `mat.directive`, and nothing is described. A path is read as in step 3 and must name a member of the owner; any other gives `mat.directive`, and nothing is described. The reference is `owner.with_member(key, separator)`, and the MATLAB name is `naming.member_name`. An inherited member, whose reference is another, is written with `:reference:` (step 1). The separator is the owner's file type's, and `.` for an owner without a file.
 3. **Otherwise the name is looked up in the project index**: `resolution.resolve` on `index.names(file_types)`, from where the text stands, accepting every object type of the file types. The page is noted with `note_lookup`, found or not.
    - One file or one member of a file: its reference and MATLAB name.
    - Several: `mat.ambiguous`, then as nothing.
@@ -284,6 +284,7 @@ def warning_at(
 def written_at(
     env: BuildEnvironment, source: str | None, line: int | None
 ) -> AbstractContextManager[None]: ...
+def links_moved(env: BuildEnvironment) -> bool: ...
 def writes_stable_addresses(builder: Builder) -> bool: ...
 def use_folds_case(
     env: BuildEnvironment, folds_case: Callable[[str], bool]
@@ -321,6 +322,7 @@ NO_PATH: str
 - `source_file`: the file a docutils source names: the path itself, or the path part of a help-text source. A relative one, as docutils gives for a file that an `include` reads, is read from the working folder, as docutils does. `None` for no source and for a relative one that names no file there.
 - `warning_at`: a `ProjectWarning` with the file of `source` and the line. A module that may not import `model` makes its page warnings with it.
 - `written_at`: until it ends, a description is recorded as written at this place and not at its own line. It takes effect when none is in force, or when `source` is a sidecar doc of the index; otherwise the outer one stays. An auto directive wraps what its documenter wrote in it, so a `mat.duplicate` names the directive a person wrote.
+- `links_moved`: whether the index stage found a change of what a role finds or shows although no description changed: the methods that the method files give (`index.methods()`), or the namespaces with one folder only, whose folder shows the namespace's name. `html_output` passes it to `page_records.pages_to_write`.
 - `use_folds_case`: gives the domain the test of whether an output folder takes case twins as one, for the links to chooser pages (see The chooser page). `html_output` calls it at `env-get-updated`; nothing is stored.
 - `writes_stable_addresses`: whether a build writes stable addresses and chooser pages. It is true when all of these hold:
   - `matlab_stable_urls` is true;
@@ -334,7 +336,7 @@ NO_PATH: str
   - EPUB and the builders of other formats have no URLs;
   - a builder of another extension under another name writes none either: the test is by name, so it does not change when Sphinx adds a builder.
 
-- `name_objects`: for each MATLAB name of a described object that is not private, the chosen descriptions with that name, sorted by reference text. The folders of a namespace whose namespace object is described are left out: the name is then the namespace's alone. A name with two or more has a chooser page. The set of references for `output_names.ref_addresses` is that of the addressed objects: every one of `records.described_objects()` that is no **sidecar doc**, which is what `get_objects()` lists (CH-ANCHORS-02 pins no address file for a sidecar doc).
+- `name_objects`: for each MATLAB name of a described object that is not private, the chosen descriptions with that name, sorted by reference text. The folders of a namespace whose namespace object is described are left out: the name is then the namespace's alone. A name with two or more has a chooser page. The addressed objects are every one of `records.described_objects()` that is no **sidecar doc**, which is what `get_objects()` lists; those with a path reference are the set for `output_names.ref_addresses`, and an **object without a file** has the address of its name only (CH-ANCHORS-02 pins no address file for a sidecar doc).
 
 ## Invariants
 
@@ -344,7 +346,7 @@ NO_PATH: str
 - `mat.duplicate` and the parse-stage warnings are given once in a build, at `env-updated`, in the main process; a serial and a `-j` build give the same ones.
 - No directive and no role gives `mat.duplicate`; a directive writes an anchor exactly when `note_described` returns `True`, so no page has one id twice.
 - Every anchor is `naming.anchor(reference)`; a sidecar doc's is `naming.sidecar_anchor(reference)`.
-- A role never reads the index and never parses a file: it resolves against the described objects, when its page is written. A directive that asks the index notes a lookup, so its page is read again when what it finds can change.
+- A role never parses a file: it resolves against the described objects, when its page is written. Of the index it uses only what `links_moved` compares, so its page is written again when that changes. A directive that asks the index notes a lookup, so its page is read again when what it finds can change.
 - A role and a directive at one place of a page get the same current folder, namespace and current class, and `:any:` gets what a role gets.
 - A text that is the path reference of a described object links to it from every place.
 - The shown text of a role without an explicit text is the shown name of the object for a path, and what was written for a MATLAB name, less the parts `~` drops, plus `()`.

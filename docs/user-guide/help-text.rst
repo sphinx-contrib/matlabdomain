@@ -62,9 +62,8 @@ from ``geom.Shape``, ``area()`` and ``See also area`` in its help link to
 
 Every kind of object links, scripts and the objects of other file types too.
 A name is looked up as a role looks it up, from the folder of the file the
-help text is in. A "See also" line may also name a file or a folder by a path
-without a leading ``/``, as in MATLAB: ``tools/scale.m`` or ``tools``. These
-are never linked:
+help text is in. A "See also" line may also name a file by a path without a
+leading ``/``, as in MATLAB: ``tools/scale.m``. These are never linked:
 
 * the object's own name, in its own help text;
 * a folder or a namespace;
