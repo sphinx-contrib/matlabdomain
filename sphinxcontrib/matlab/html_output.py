@@ -427,10 +427,10 @@ def _make_plan(
         reference = str(described.reference)
         key = described.anchor.removeprefix(naming.ANCHOR_PREFIX)
         if described.reference.name is not None:
-            name_address = by_name.get(described.matlab_name or "")
-            if name_address is not None:
-                value = name_address.removeprefix(_NAME_PREFIX)
-                script[key] = "" if value == key else value
+            # An object without a file always has a MATLAB name.
+            name_address = by_name[cast(str, described.matlab_name)]
+            value = name_address.removeprefix(_NAME_PREFIX)
+            script[key] = "" if value == key else value
             continue
         address = refs[described.reference]
         by_ref.setdefault(address, []).append(described)

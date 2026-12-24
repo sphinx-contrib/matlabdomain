@@ -125,6 +125,7 @@ DESCRIBED = [
     ("/C.m.area", "C.area", METHOD),
     ("/App.m.area", "App.area", ATTRIBUTE),
     ("/Odd.m.m", "/Odd.m", METHOD),
+    ("/@EdgeBox/EdgeBox.m.open", "EdgeBox.open", METHOD),
     ("/gizmo.toy/Group/Gain", "gizmo/Group/Gain", PART),
     ("/+pkg", "pkg", NAMESPACE),
     ("/+p", "p", NAMESPACE),
@@ -139,12 +140,16 @@ def _separator(text, object_type):
     return SYNTAX.separator(reference.extension or "")
 
 
+#: The path of a method file, which names the member of its class.
+METHODS = {ref("/@EdgeBox/open.m"): ref("/@EdgeBox/EdgeBox.m.open")}
+
 PROJECT = NameTable(
     (
         Entry(ref(text), name, object_type, _separator(text, object_type))
         for text, name, object_type in FILES
     ),
     SYNTAX,
+    METHODS,
 )
 PAGES = NameTable(
     [
@@ -154,6 +159,7 @@ PAGES = NameTable(
         *(Entry(ref(text), name, object_type) for text, name, object_type in DESCRIBED),
     ],
     SYNTAX,
+    METHODS,
 )
 
 
@@ -208,6 +214,14 @@ LOOKUPS = [
     ("./C.m.area", AT_ROOT, "/C.m [area]", "/C.m.area"),
     ("/gizmo.toy/Group/Gain", NONE, "/gizmo.toy [Group/Gain]", "/gizmo.toy/Group/Gain"),
     ("/Nope.m.x", NONE, "-", "-"),
+    # A method file is another path of its method, a member of the class's file.
+    (
+        "/@EdgeBox/open.m",
+        NONE,
+        "/@EdgeBox/EdgeBox.m [open]",
+        "/@EdgeBox/EdgeBox.m.open",
+    ),
+    ("./open.m", IN_EDGEBOX, "/@EdgeBox/EdgeBox.m [open]", "/@EdgeBox/EdgeBox.m.open"),
     # CHF-19: the text finds the method m of Odd.m, never the file Odd.m.m.
     ("/Odd.m.m", NONE, "/Odd.m [m]", "/Odd.m.m"),
     # A path without its extension is not found (CH-NAMES-07).

@@ -92,8 +92,9 @@
                     <literal classes="xref mat mat-meth">
                         NmBox.nm_open()
                 ,
-                <literal classes="xref mat mat-func">
-                    /@NmBox/nm_open.m()
+                <reference internal="1" refid="mat-/@NmBox/NmBox.m.nm_open" reftitle="NmBox.nm_open">
+                    <literal classes="xref mat mat-func">
+                        NmBox.nm_open()
                 ,
                 <reference internal="1" refid="mat-/+nmpkg/@NmCls/NmCls.m" reftitle="nmpkg.NmCls">
                     <literal classes="xref mat mat-class">
@@ -107,8 +108,9 @@
                     <literal classes="xref mat mat-meth">
                         nmpkg.NmCls.nm_helper()
                 ,
-                <literal classes="xref mat mat-func">
-                    /+nmpkg/@NmCls/nm_helper.m()
+                <reference internal="1" refid="mat-/+nmpkg/@NmCls/NmCls.m.nm_helper" reftitle="nmpkg.NmCls.nm_helper">
+                    <literal classes="xref mat mat-func">
+                        nmpkg.NmCls.nm_helper()
                 ,
                 <literal classes="xref mat mat-folder">
                     /@NmBox/

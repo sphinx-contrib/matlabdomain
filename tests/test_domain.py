@@ -328,7 +328,8 @@ SIGNATURES = [
     ),
     # An owner without a MATLAB name; a member key that is none.
     (
-        ".. mat:class:: /tools/Thing.m\n\n   .. mat:method:: run\n   .. mat:method:: bad/",
+        ".. mat:class:: /tools/Thing.m\n\n   .. mat:method:: run\n"
+        "   .. mat:method:: bad/",
         [
             "mat-/tools/Thing.m class /tools/Thing.m",
             "mat-/tools/Thing.m.run run()",
@@ -373,6 +374,25 @@ SIGNATURES = [
         ["""mat-Manual7 Manual7(c = ')', x', s = "x"')"""],
     ),
     ('.. mat:function:: Manual8(s = ")', ['- Manual8(s = ")']),
+    # A folder takes no arguments: its parentheses belong to its name.
+    (".. mat:function:: /tools (old)/", ["- /tools (old)/"]),
+    # A signature that only starts with the text of its :reference:.
+    (
+        ".. mat:function:: /tools/scale.mm\n   :reference: /tools/scale.m\n"
+        "   :no-index:",
+        ["- /tools/scale.m()"],
+    ),
+    # A member key with white space inside: no page could write its reference.
+    (
+        ".. mat:class:: /tools/Thing.m\n   :no-index:\n\n   .. mat:method:: two words",
+        ["- class /tools/Thing.m", "- two words"],
+    ),
+    # In a namespace, an object without a file has the namespace's name.
+    (
+        ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:function:: other\n\n"
+        ".. mat:currentfolder:: None",
+        ["- namespace geom", "mat-geom.other geom.other()"],
+    ),
 ]
 
 
@@ -401,6 +421,8 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         f"SRC/index.rst:105: {prefix} '\"/quoted.m\"' {no_path}",
         f"SRC/index.rst:112: {prefix} 'Manual5(x' {no_path}",
         f"SRC/index.rst:118: {prefix} 'Manual8(s = \")' {no_path}",
+        f"SRC/index.rst:120: {prefix} '/tools (old)/' {no_path}",
+        f"SRC/index.rst:129: {prefix} 'two words' {no_path}",
         f"SRC/index.rst:11: {prefix} {duplicate} /+geom/Circle.m.area, other instance "
         "in SRC/index.rst:8, use :no-index: for one of them [mat.duplicate]",
         f"SRC/index.rst:41: {prefix} {duplicate} /gizmo.toy/Lid, other instance in "
@@ -454,6 +476,7 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "Manual4() (function) -> mat-Manual4",
         "Manual6() (function) -> mat-Manual6",
         "Manual7() (function) -> mat-Manual7",
+        "geom.other() (function) -> mat-geom.other",
     ]
 
 
@@ -583,6 +606,8 @@ ROLES = [
     # ! makes no link.
     (":mat:func:`!scale`", "scale() -> -"),
     (":mat:func:`!~/tools/scale.m`", "scale.m() -> -"),
+    (":mat:func:`!~lib:/tools/scale.m`", "scale.m() -> -"),
+    (":mat:func:`!~/tools/written`", "written() -> -"),
     (":mat:class:`!scale`", "scale -> -"),
     (":mat:func:`!x <scale>`", "x <scale> -> -"),
     (":mat:func:`/bad-name.m`", "/bad-name.m() -> #mat-/bad-name.m | /bad-name.m"),
@@ -713,7 +738,7 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         "several objects: / lead/f.m, /alpha/f.m, /beta/f.m, /lead/f.m; use a path "
         "reference [mat.ambiguous]",
         # E2E-F1: without chooser pages, a private file's name warns too.
-        "SRC/index.rst:122: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
+        "SRC/index.rst:124: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
         "several objects: /c/g.m, /c/private/g.m; use a path reference "
         "[mat.ambiguous]",
     ]
@@ -889,6 +914,36 @@ def test_a_description_is_written_where_written_at_says(make_app, tmp_path):
         "SRC/code/notes.md:7",
         "SRC/index.rst:7",
         "SRC/index.rst:7",
+    ]
+
+
+def test_an_included_file_is_named_where_docutils_gives_a_relative_path(
+    make_app, tmp_path, monkeypatch
+):
+    """Docutils names an included file by its path from the working folder."""
+    monkeypatch.chdir(tmp_path)
+    source = tmp_path / "docs"
+    source.mkdir()
+    (source / "part.txt").write_text(
+        ".. mat:function:: /tools/scale.m\n\n.. mat:function:: /a//b\n\n"
+        "See :mat:func:`.f`.\n",
+        encoding="utf-8",
+    )
+    page = "Title\n=====\n\n.. include:: part.txt\n\n.. mat:function:: /tools/scale.m\n"
+    app = build(make_app, source, page)
+    (described,) = domain.of(app.env).records.described_objects()
+    assert (described.path, described.line) == (source / "part.txt", 1)
+    prefix = "WARNING: [sphinxcontrib-matlabdomain]"
+    assert warnings_of(app)[1:] == [
+        f"SRC/part.txt:3: {prefix} '/a//b' names no object of the project and cannot "
+        "be the path of one; write a MATLAB name or a path such as /tools/f.m "
+        "[mat.directive]",
+        f"SRC/index.rst:6: {prefix} duplicate object description of /tools/scale.m, "
+        "other instance in SRC/part.txt:1, use :no-index: for one of them "
+        "[mat.duplicate]",
+        f"SRC/part.txt:5: {prefix} '.f' is no reference: a leading dot is not "
+        "supported; write the MATLAB name, or a path from the current folder that "
+        "starts with ./ [mat.not_found]",
     ]
 
 

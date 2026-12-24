@@ -610,7 +610,8 @@ VAULT_DEFAULTS = (
             ],
         ),
         (
-            ".. mat:autofolder:: /tools/\n   :members: Vault\n   :no-private-members:\n",
+            ".. mat:autofolder:: /tools/\n   :members: Vault\n"
+            "   :no-private-members:\n",
             VAULT_DEFAULTS,
             [
                 "class class Vault",

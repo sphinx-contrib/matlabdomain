@@ -9,7 +9,7 @@ another project's inventory. It is pure: no Sphinx, no file access, no state.
 """
 
 import unicodedata
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 
 from sphinxcontrib.matlab.model import NAMESPACE, ObjectType
@@ -77,6 +77,9 @@ class NameTable:
         The rows.
     syntax : ReferenceSyntax
         The reference syntax of the project's file types.
+    methods : mapping of PathReference to PathReference or None
+        For the file of each method file, the reference of its method, a
+        member of the class's file; `None` when there is none.
 
     Raises
     ------
@@ -84,9 +87,15 @@ class NameTable:
         When two rows have equal references.
     """
 
-    def __init__(self, entries: Iterable[Entry], syntax: ReferenceSyntax) -> None:
+    def __init__(
+        self,
+        entries: Iterable[Entry],
+        syntax: ReferenceSyntax,
+        methods: Mapping[PathReference, PathReference] | None = None,
+    ) -> None:
         self._entries = tuple(entries)
         self._syntax = syntax
+        self._methods = methods or {}
         self._by_reference: dict[PathReference, Entry] = {}
         by_text: dict[str, list[Entry]] = {}
         named: dict[str, list[Entry]] = {}
@@ -118,6 +127,10 @@ class NameTable:
     def by_reference(self, reference: PathReference) -> Entry | None:
         """Return the row of a reference, or `None`."""
         return self._by_reference.get(reference)
+
+    def meant(self, reference: PathReference) -> PathReference:
+        """Return the reference of the method when this is its method file."""
+        return self._methods.get(reference, reference)
 
     def by_text(self, text: str) -> tuple[Entry, ...]:
         """Return the rows whose reference has this text, in table order."""
@@ -310,6 +323,7 @@ def _row_for(table: NameTable, path: str, accepts: _Accepts) -> list[Found]:
     if reference is not None:
         if reference.namespace:
             return []
+        reference = table.meant(reference)
         entry = table.by_reference(reference)
         if entry is not None:
             return _rows((entry,), accepts)

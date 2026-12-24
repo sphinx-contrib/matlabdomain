@@ -1,7 +1,5 @@
 <src>/+for/nm_kw.m:1: WARNING: [sphinxcontrib-matlabdomain] /+for/nm_kw.m is not callable in MATLAB R2026b (folder name 'for' is a MATLAB keyword); it is left out of folder listings and API pages, and a page can document it by its path reference. [mat.not_callable]
 <src>/@NmBox/sub/nm_legacy.m:1: WARNING: [sphinxcontrib-matlabdomain] /@NmBox/sub/nm_legacy.m is not callable in MATLAB R2026b (files in subfolders of a class folder are not callable since R2026a); it is left out of folder listings and API pages, and a page can document it by its path reference. [mat.not_callable]
-<src>/index.rst:13: WARNING: mat:func reference target not found: /@NmBox/nm_open.m [ref.func]
-<src>/index.rst:13: WARNING: mat:func reference target not found: /+nmpkg/@NmCls/nm_helper.m [ref.func]
 <src>/index.rst:13: WARNING: mat:folder reference target not found: /@NmBox/ [ref.folder]
 <src>/index.rst:13: WARNING: mat:folder reference target not found: /+nmpkg/@NmCls/ [ref.folder]
 <src>/index.rst:13: WARNING: mat:meth reference target not found: NmBox.nm_legacy [ref.meth]

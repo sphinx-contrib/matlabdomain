@@ -693,12 +693,12 @@ def test_names_with_white_space(tmp_path):
     assert found["folders"] == [
         "/",
         "/ leading space/",
-        "/en quad/",
+        "/en\u2002quad/",
         "/ideographic　/",
         "/leading space/",
         "/two  spaces/",
         "/two spaces/",
-        "/ nbsp/",
+        "/\u00a0nbsp/",
     ]
     assert found["files"] == [
         "/ lead.m",

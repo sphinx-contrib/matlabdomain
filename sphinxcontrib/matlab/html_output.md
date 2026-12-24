@@ -109,11 +109,11 @@ The script is written before any page, so the pages of a clean build load it wit
 </head><body><p><a href="<target>"><shown name></a></p></body></html>
 ```
 
-**`mat/refs.js`.** One object in JSON with sorted keys and ASCII escapes. A key is an anchor without `mat-`, which is the text of the reference. A value is the object's address below `mat/ref/`, or the empty text when that equals the key.
+**`mat/refs.js`.** One object in JSON with sorted keys and ASCII escapes. A key is an anchor without `mat-`, which is the text of the reference. A value is the object's address after `mat/ref`, or, for an object without a file, whose key has no leading `/`, after `mat/name/`; or the empty text when that equals the key.
 
 ```text
 /* sphinxcontrib-matlabdomain stable address */
-window.matStableRefs = {"données/fonction.m": "donn~C3~A9es/fonction.m", "tools/": "tools/index", "util/scale.m": ""};
+window.matStableRefs = {"/donn\u00e9es/fonction.m": "/donn~C3~A9es/fonction.m", "/tools/": "/tools/index", "/util/scale.m": ""};
 ```
 
 **A chooser page.** Its body lists the objects of the name in the order of `name_objects`, each with its target, its reference and the name of its object type. `<title>` is the name. The chooser page of case twins has the names, or the references, joined by `, ` as its title, and each in its own `<code>` element in the sentence, the last joined by `or`: `Several objects are named CaseDemo or casedemo:`. For references the sentence reads `Several objects have the reference ...`.
@@ -156,18 +156,18 @@ It holds nothing that differs between an incremental and a clean build. The them
 <p>This page does not exist. <a id="sphinxcontrib-matlabdomain-home" data-page="<root page>" href="/">Start page</a></p>
 ```
 
-**The script.** It serves a link to a page address that was kept from an earlier build, such as `api/global.html#mat-util/scale.m`.
+**The script.** It serves a link to a page address that was kept from an earlier build, such as `api/global.html#mat-/util/scale.m`.
 
 1. It acts when the page has the element `sphinxcontrib-matlabdomain-home`, or when the fragment starts with `mat-` and the page has no element with that id.
 2. It looks for the site's root: the `data-content_root` of the page, then the page's folder and each folder above it. The root is the first of them where `mat/refs.js` loads and defines `window.matStableRefs`.
 3. It points the start link of the 404 page to the root and its `data-page`.
-4. When the list has the fragment without `mat-`, it opens `mat/ref/<value or key><link suffix>` below the root with `location.replace`; the build writes its `link_suffix` into the script. It does not do so twice within 10 seconds for one fragment (kept in `sessionStorage`), so a stale address cannot make a loop.
+4. When the list has the fragment without `mat-`, it opens `mat/ref<value or key><link suffix>` below the root, or `mat/name/<value or key><link suffix>` for a key without a leading `/`, with `location.replace`; the build writes its `link_suffix` into the script. It does not do so twice within 10 seconds for one fragment (kept in `sessionStorage`), so a stale address cannot make a loop.
 
 **The inventory.** `finished` reads `objects.inv`, which Sphinx has written by then, and writes it back when it changed, with the same header and compression.
 
 - The address of each `mat` item whose name is the reference of an addressed object becomes `output_names.address_uri` of the object's address.
 - For each name with several objects and each object type among them, in sorted order, it adds `<name> mat:<object type> -1 <address_uri of the name's address> -`. The priority -1 keeps the item out of the search. The name's address is the shared one where case twins share it; a name of one object gets no item, also when it shares a chooser page with a twin.
-- No such item is added when an item of that name and type exists: the file `a.m` in the root and the name `a.m` of two files `+a/m.m`. The item then leads to that object, as a local reference does.
+- No such item is added when an item of that name and type exists: the file `a.m` in the root and the name `a.m` of two files `/+a/m.m`. The item then leads to that object, as a local reference does.
 - An address whose file could not be written is left out, and the item keeps the page's address.
 
 **The "¶" links.** `page_context` changes the `body` of every page. Each `<a class="headerlink" href="#mat-...">` whose anchor is an addressed object's gets the relative address, quoted and escaped for HTML, of the object's name address when `name_objects` has this object alone for its MATLAB name, and of its own address otherwise. Either is the shared address where case twins share one, as in `mat/refs.js` and the inventory. Other links stay. For the first page of a document that is written, which Sphinx writes in the main process also with `-j`, it also notes that a page was written and removes `mat/choosers.json`.

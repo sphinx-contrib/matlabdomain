@@ -284,7 +284,7 @@ def build(make_app, source: Path, page: str, **kwargs):
     return app
 
 
-INDEX_STAGE = ("[mat.name_spacing]", "[mat.toy]")
+INDEX_STAGE = ("[mat.toy]",)
 """The warnings of the index stage that `PROJECT` always gives."""
 
 

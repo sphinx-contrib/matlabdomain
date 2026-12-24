@@ -46,17 +46,23 @@ One row of a name table: something a lookup can find.
 
 ```python
 class NameTable:
-    def __init__(self, entries: Iterable[Entry], syntax: ReferenceSyntax) -> None: ...
+    def __init__(
+        self,
+        entries: Iterable[Entry],
+        syntax: ReferenceSyntax,
+        methods: Mapping[PathReference, PathReference] | None = None,
+    ) -> None: ...
     @property
     def syntax(self) -> ReferenceSyntax: ...
     def __iter__(self) -> Iterator[Entry]: ...
     def __len__(self) -> int: ...
     def by_reference(self, reference: PathReference) -> Entry | None: ...
+    def meant(self, reference: PathReference) -> PathReference: ...
     def by_text(self, text: str) -> tuple[Entry, ...]: ...
     def named(self, matlab_name: str) -> tuple[Entry, ...]: ...
 ```
 
-The rows a lookup searches, in the order given, with the reference syntax of the project's file types. It is made once and never changed. `by_text` gives the rows whose reference has that text, and `named` the rows with that MATLAB name, both in table order.
+The rows a lookup searches, in the order given, with the reference syntax of the project's file types. It is made once and never changed. `by_text` gives the rows whose reference has that text, and `named` the rows with that MATLAB name, both in table order. `methods` has, for each **method file**, the reference of its method, a member of the class's file; `meant` gives that method for the path of a method file, and any other reference as it is. A table of another project's inventory has none.
 
 The same `resolve` works on three tables:
 
@@ -164,26 +170,26 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 
 **A worked example.** A project has the files `/alpha/f.m`, `/beta/f.m`, `/alpha/private/g.m` and the class `/+geom/Circle.m`. On its table:
 
-| Text                | Context                      | Result                                                                          | Why                                                              |
-| ------------------- | ---------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `f`                 | current folder `/alpha/`     | `Found`: `/alpha/f.m`                                                           | step 1.3: `/alpha/` sees its own files                           |
-| `f`                 | current folder `/`           | `Ambiguous`: `/alpha/f.m`, `/beta/f.m`                                          | the root sees neither file, so step 2 finds both                 |
-| `g`                 | current folder `/alpha/`     | `Found`: `/alpha/private/g.m`                                                   | step 1.3: a folder sees the files of its private folder          |
-| `g`                 | current folder `/`           | `NotFound()`                                                                    | step 2 leaves private rows out                                   |
-| `/beta/f.m`         | any                          | `Found`: `/beta/f.m`                                                            | a path from the root                                             |
-| `../beta/f.m`       | current folder `/alpha/`     | `Found`: `/beta/f.m`                                                            | a path from the current folder                                   |
-| `./f.m`             | none                         | `NotFound()`                                                                    | read from the root, which has no `f.m`                           |
-| `Circle`            | namespace `geom`             | `Found`: `/+geom/Circle.m`                                                      | step 1.2 looks up `geom.Circle`                                  |
-| `geom.Circle.area`  | none                         | `Found`: `/+geom/Circle.m` with member `area`, reference `/+geom/Circle.m.area` | step 2: no row has the name, so it is split                      |
-| `geom.Circle`       | `accepts` of the role `func` | `NotFound(other=Found(/+geom/Circle.m))`                                        | the row is a class                                               |
-| `/alpha/f`          | none                         | `NotFound()`                                                                    | a path names a file with its extension                           |
-| `beta/f.m`, `alpha` | none                         | `NotFound()`                                                                    | neither starts as a path does, and no row has such a MATLAB name |
+| Text                 | Context                      | Result                                                                          | Why                                                              |
+| -------------------- | ---------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `f`                  | current folder `/alpha/`     | `Found`: `/alpha/f.m`                                                           | step 1.3: `/alpha/` sees its own files                           |
+| `f`                  | current folder `/`           | `Ambiguous`: `/alpha/f.m`, `/beta/f.m`                                          | the root sees neither file, so step 2 finds both                 |
+| `g`                  | current folder `/alpha/`     | `Found`: `/alpha/private/g.m`                                                   | step 1.3: a folder sees the files of its private folder          |
+| `g`                  | current folder `/`           | `NotFound()`                                                                    | step 2 leaves private rows out                                   |
+| `/beta/f.m`          | any                          | `Found`: `/beta/f.m`                                                            | a path from the root                                             |
+| `../beta/f.m`        | current folder `/alpha/`     | `Found`: `/beta/f.m`                                                            | a path from the current folder                                   |
+| `./f.m`              | none                         | `NotFound()`                                                                    | read from the root, which has no `f.m`                           |
+| `Circle`             | namespace `geom`             | `Found`: `/+geom/Circle.m`                                                      | step 1.2 looks up `geom.Circle`                                  |
+| `geom.Circle.area`   | none                         | `Found`: `/+geom/Circle.m` with member `area`, reference `/+geom/Circle.m.area` | step 2: no row has the name, so it is split                      |
+| `geom.Circle`        | `accepts` of the role `func` | `NotFound(other=Found(/+geom/Circle.m))`                                        | the row is a class                                               |
+| `/alpha/f`           | none                         | `NotFound()`                                                                    | a path names a file with its extension                           |
+| `/beta/f.m`, `alpha` | none                         | `NotFound()`                                                                    | neither starts as a path does, and no row has such a MATLAB name |
 
 The advice for the ambiguous `f` is `'f' matches several objects: /alpha/f.m, /beta/f.m; use a path reference`.
 
 **"The row for" a path** is the first of these that exists:
 
-1. the row whose reference is `naming.parse_reference(path, table.syntax)`;
+1. the row whose reference is `table.meant(naming.parse_reference(path, table.syntax))`. So `/@C/run.m` and `/@C/C.m.run` name the same method;
 2. when that is a member reference, the row of its file, if that row's `member_separator` is the reference's separator: `Found(row, member=key)`;
 3. the first row of `by_text(path)`. This finds a reference that was not made by parsing: a file of a file type that only the other project has, in the table of its inventory, or the file `/Odd.m.m` when no `/Odd.m` is in the table.
 
@@ -261,7 +267,7 @@ The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None`
 | CH-REFS-05                               | A name no row has is `NotFound()`.                                                                                                                                                                                                                                        | As pinned.                                                                                                                                                                           |
 | CH-REFS-06                               | The same order on an inventory; a wrong role is not found; `/util/` finds the folder and `util` nothing.                                                                                                                                                                  | As pinned.                                                                                                                                                                           |
 | CH-REFS-07                               | Folders of a namespace name in an inventory.                                                                                                                                                                                                                              | Changes with G4-u (ready): `/z/@C/+p/` has no MATLAB name, so two folders are listed.                                                                                                |
-| CH-NAMES-05                              | A file of `private/` is seen from its folder, also from the root as current folder; one of `@EdgeBox/private/` is not seen from the root.                                                                                                                                 | As pinned.                                                                                                                                                                           |
+| CH-NAMES-05                              | A file of `private/` is seen from its folder, also from the root as current folder; one of `/@EdgeBox/private/` is not seen from the root.                                                                                                                                | As pinned.                                                                                                                                                                           |
 | CH-NAMES-07                              | Paths in roles: files, folders, members, from the root and from a current folder, and a path without `.m`.                                                                                                                                                                | As pinned.                                                                                                                                                                           |
 | CH-NSPACE-02, CH-NSPACE-04, CH-NSPACE-08 | Names of a namespace in two folders, the name of a namespace given where a folder is wanted, and short names after `mat:namespace` and `mat:currentfolder`.                                                                                                               | As pinned.                                                                                                                                                                           |
 | CH-FTYPE-01, CH-FTYPE-04                 | A role and a directive of one object type given a file of another.                                                                                                                                                                                                        | Changes with CHF-12 and FT1-R8 (ready): the file is `NotFound.other`; the role links it, the directive warns.                                                                        |

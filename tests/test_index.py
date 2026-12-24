@@ -137,8 +137,8 @@ NEEDS_FORMS = pytest.mark.skipif(
 
 
 def ref(text: str) -> PathReference:
-    """Return the reference of a folder (``a/``) or file (``a/b.m``) text."""
-    if text == "./":
+    """Return the reference of a folder (``/a/``) or file (``/a/b.m``) text."""
+    if text == "/":
         return ROOT
     reference = ROOT
     *folders, last = text.removeprefix("/").split("/")
@@ -398,7 +398,7 @@ def test_a_record_without_a_classification_gives_none(project):
 
 # Each row: a folder, then the fields of its record that are not the default.
 FOLDERS = [
-    ("./", {}),
+    ("/", {}),
     ("@Box/", {"class_file": ref("/@Box/Box.m")}),
     ("@Box/private/", {"private": True, "visible_from": ref("/@Box/")}),
     ("@OldStyle/", {}),
@@ -421,7 +421,7 @@ FOLDERS = [
 def test_a_folder_record(project, text, fields):
     reference = ref(text)
     record = project.index.folders[reference]
-    path = project.root / text if text != "./" else project.root
+    path = project.root / text if text != "/" else project.root
     assert record == FolderRecord(reference, path, **fields)
 
 
@@ -511,22 +511,23 @@ def test_sidecar_docs_and_stamps(project):
 
 # Each row: a folder, then what is directly in it: files, folders, sidecars.
 CONTENTS = [
-    ("./", ["/Odd.m", "/Odd.m.m"], ["/@Box/", "/@OldStyle/", "/a/", "/b/"], []),
+    ("/", ["/Odd.m", "/Odd.m.m"], ["/@Box/", "/@OldStyle/", "/a/", "/b/"], []),
     # FT1-R10: both files of one stem.
-    ("b/+pkg/", ["/b/+pkg/Contents.m", "/b/+pkg/thing.m", "/b/+pkg/thing.toy"],
+    ("/b/+pkg/", ["/b/+pkg/Contents.m", "/b/+pkg/thing.m", "/b/+pkg/thing.toy"],
      ["/b/+pkg/+sub/"], []),
     ("/tools/", ["/tools/2bad.m", "/tools/invalid.m"],
      ["/tools/private/"], ["/tools/notes.md"]),
-    ("/gadgets/", [f"/gadgets/{n}.toy" for n in ("bad", "broken", "g", "locked", "none")],
+    ("/gadgets/",
+     [f"/gadgets/{n}.toy" for n in ["bad", "broken", "g", "locked", "none"]],
      [], []),
-    ("nosuch/", [], [], []),
+    ("/nosuch/", [], [], []),
 ]  # fmt: skip
 
 
 @pytest.mark.parametrize(("folder", "files", "folders", "sidecars"), CONTENTS)
 def test_what_is_directly_in_a_folder(project, folder, files, folders, sidecars):
     index = project.index
-    if folder == "./":
+    if folder == "/":
         folders = [*folders, "/gadgets/", "/tools/"]
     assert texts(r.reference for r in index.files_in(ref(folder))) == files
     assert texts(r.reference for r in index.folders_in(ref(folder))) == folders
@@ -643,6 +644,11 @@ def test_the_name_table(project):
     assert rows["/b/+pkg/"].matlab_name == "pkg"
     assert rows["/b/+pkg/"].object_type is FOLDER
     assert rows["/@Box/open.m"].matlab_name is None
+    # The path of a method file names the member of its class.
+    opened = ref("/@Box/open.m")
+    assert str(table.meant(opened)) == "/@Box/Box.m.open"
+    assert project.index.methods()[opened] == table.meant(opened)
+    assert table.meant(ref("/@Box/Box.m")) == ref("/@Box/Box.m")
     # CHF-11: without a class file, a class member is a function by its name.
     assert rows["/@OldStyle/display.m"].matlab_name == "OldStyle.display"
     assert rows["/@Box/Box.m"].object_type == CLASS
@@ -665,17 +671,17 @@ def test_the_name_table_is_kept_for_its_file_types_and_not_stored(project):
 
 # Each row: the text, the current folder, the object types, the file or None.
 FIND = [
-    ("Box", "./", (CLASS,), "/@Box/Box.m"),
-    ("Box.open", "./", (FUNCTION,), None),  # a method file is found as a member
-    ("OldStyle.display", "./", (FUNCTION,), "/@OldStyle/display.m"),
-    ("pkg.thing", "./", (FUNCTION,), "/b/+pkg/thing.m"),
+    ("Box", "/", (CLASS,), "/@Box/Box.m"),
+    ("Box.open", "/", (FUNCTION,), None),  # a method file is found as a member
+    ("OldStyle.display", "/", (FUNCTION,), "/@OldStyle/display.m"),
+    ("pkg.thing", "/", (FUNCTION,), "/b/+pkg/thing.m"),
     ("p", "tools/", (FUNCTION,), "/tools/private/p.m"),
-    ("p", "./", (FUNCTION,), None),
-    ("Box", "./", (FUNCTION,), None),
-    ("thing", "./", (GADGET,), "/b/+pkg/thing.toy"),
-    ("b/+pkg/", "./", (FOLDER,), None),  # a folder
-    ("Odd.m.m", "./", (METHOD, FUNCTION), None),  # CH-ANCHORS-08: the method
-    ("nosuch", "./", (FUNCTION,), None),
+    ("p", "/", (FUNCTION,), None),
+    ("Box", "/", (FUNCTION,), None),
+    ("thing", "/", (GADGET,), "/b/+pkg/thing.toy"),
+    ("/b/+pkg/", "/", (FOLDER,), None),  # a folder
+    ("/Odd.m.m", "/", (METHOD, FUNCTION), None),  # CH-ANCHORS-08: the method
+    ("nosuch", "/", (FUNCTION,), None),
 ]
 
 

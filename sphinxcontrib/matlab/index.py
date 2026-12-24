@@ -40,6 +40,7 @@ from sphinxcontrib.matlab.naming import (
     FolderKind,
     PathReference,
     folder_namespace,
+    is_member_key,
     matlab_name,
     namespace_reference,
     not_callable_reason,
@@ -433,9 +434,27 @@ class ProjectIndex:
             )
             for record in self.files.values()
         )
-        table = NameTable((*folders, *files), file_types.syntax())
+        table = NameTable((*folders, *files), file_types.syntax(), self.methods())
         object.__setattr__(self, "_kept_names", (file_types, table))
         return table
+
+    def methods(self) -> dict[PathReference, PathReference]:
+        """Return the reference of the method of each method file.
+
+        Returns
+        -------
+        dict of PathReference to PathReference
+            The file's reference, and that of the member of the class's file
+            which it defines: ``/@Box/open.m`` and ``/@Box/Box.m.open``. A
+            file whose stem cannot be a member key is not in it.
+        """
+        return {
+            reference: record.method_of.with_member(
+                reference.stem or "", self.files[record.method_of].member_separator
+            )
+            for reference, record in self.files.items()
+            if record.method_of is not None and is_member_key(reference.stem or "")
+        }
 
     def find_file(
         self,

@@ -1500,10 +1500,13 @@ class _MatlabDomain(Domain):
 
     def _described(self) -> NameTable:
         if self._table is None:
+            index: ProjectIndex = self.data["index"]
             syntax = self.file_types.syntax()
             entries = self.records.names(self.mat_types.values(), syntax)
             self._table = NameTable(
-                (entry for entry in entries if entry.object_type != SIDECAR), syntax
+                (entry for entry in entries if entry.object_type != SIDECAR),
+                syntax,
+                index.methods(),
             )
             self._chosen = {
                 described.reference: described

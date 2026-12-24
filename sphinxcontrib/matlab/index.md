@@ -123,7 +123,7 @@ class SidecarRecord:
 A file is a **method file**, and its `method_of` is its folder's `class_file`, when all of these hold:
 
 - it is directly in that folder, and is not the class file;
-- its `FileName.class_member` is true: `@Box/for.m` and `@Box/bad-name.m`, which no code can call, stay functions of their own, while `+for/@Box/open.m` is a method file of a class that is not callable either;
+- its `FileName.class_member` is true: `/@Box/for.m` and `/@Box/bad-name.m`, which no code can call, stay functions of their own, while `/+for/@Box/open.m` is a method file of a class that is not callable either;
 - its object type has the object class `model.FunctionObject` or one derived from it.
 
 A file in a private folder of a class folder is never one (decision 24). `objects` puts method files into their class.
@@ -138,9 +138,9 @@ For example, take this class folder:
         tidy.m     function tidy(box)
 ```
 
-- The record of `@Box/` has the `class_file` `@Box/Box.m`.
-- `@Box/open.m` is a method file: its `method_of` is `@Box/Box.m`. Its entry in the name table has no MATLAB name, so `Box.open` is found through the class.
-- `@Box/private/tidy.m` is `private` and visible from `@Box/`. It is no method file, because it is not directly in the class folder.
+- The record of `/@Box/` has the `class_file` `/@Box/Box.m`.
+- `/@Box/open.m` is a method file: its `method_of` is `/@Box/Box.m`. Its entry in the name table has no MATLAB name, so `Box.open` is found through the class.
+- `/@Box/private/tidy.m` is `private` and visible from `/@Box/`. It is no method file, because it is not directly in the class folder.
 
 `NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, or one whose name is no identifier.
 
@@ -165,6 +165,7 @@ class ProjectIndex:
     def excluded(self, reference: PathReference) -> bool: ...
     def warnings(self) -> tuple[ProjectWarning, ...]: ...
     def names(self, file_types: FileTypes) -> NameTable: ...
+    def methods(self) -> dict[PathReference, PathReference]: ...
     def find_file(
         self,
         text: str,
@@ -186,11 +187,12 @@ The mappings are in walk order. `namespaces` is keyed by MATLAB name and sorted 
   3. each file's `name_warnings`, in walk order.
 - `names`: the name table for `resolution`: one `Entry` for each folder, then one for each file, each in walk order.
   - A file's entry has its reference, its MATLAB name, its `ObjectType` (`None` without a classification) and its member separator. Whether it is private follows from the reference.
-  - The entry of a method file (with `method_of`) has no MATLAB name. It is found by its path reference, and as a member through its class.
+  - The entry of a method file (with `method_of`) has no MATLAB name. It is found as a member through its class, by the path of the class's file or by its own path (`methods`).
   - A file with `class_member` in a class folder without a `class_file` keeps its MATLAB name, a function's. Old-style classes are not supported (CHF-11, wontfix).
   - A folder's entry has the type `model.FOLDER` and, as its MATLAB name, `FolderRecord.namespace`.
   - Namespaces and sidecar docs have no entry; they are found in `namespaces` and `sidecars`.
   - The table holds `ObjectType` values, so it is not stored. It is kept on the instance for the `FileTypes` it was made with, and left out of the pickle and of comparison.
+- `methods`: for each method file whose stem can be a member key, the reference of its method: `/@Box/open.m` gives `/@Box/Box.m.open`. `names` gives it to the name table, and `domain` to the table of the described objects.
 - `find_file`: the file that `resolution.resolve` finds for `text` on `names(file_types)`, from `current_folder`, among these object types. `None` when the lookup finds nothing, several objects, a folder or a member. It is for a module that may not import `resolution`: `objects` finds a base class with it.
 
 ### Building and comparing
@@ -281,8 +283,8 @@ The index words no warning of its own, and gives none to a logger. It returns, u
 | CH-CLASSIFY-03             | A `.mexa64` beside a help-only `.m` file reaches `classify` as a sibling; a sibling added or removed makes the file classified again.                                                                                   | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-FAULT-06                | A file that cannot be read: no classification, `unreadable`, one `mat.parse_error` in every build, and still the name `ft_locked`, by which `mat:autofunction` finds it. A folder that cannot be read keeps its record. | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-FAULT-08                | The walk's warning comes before the `mat.not_callable` of the file that was kept.                                                                                                                                       | As pinned.                                                                                                                                                                                                                                                                                               |
-| CH-NAMES-04                | `@NmBox/nm_open.m` has `method_of` `@NmBox/NmBox.m`, and its entry has no MATLAB name; `NmBox.nm_open` is found through the class.                                                                                      | As pinned.                                                                                                                                                                                                                                                                                               |
-| CH-NAMES-05                | Files below `private/` are `private` and visible from the folder above; a file in `@EdgeBox/private/` is no method file.                                                                                                | As pinned.                                                                                                                                                                                                                                                                                               |
+| CH-NAMES-04                | `/@NmBox/nm_open.m` has `method_of` `/@NmBox/NmBox.m`, and its entry has no MATLAB name; `NmBox.nm_open` is found through the class.                                                                                    | As pinned.                                                                                                                                                                                                                                                                                               |
+| CH-NAMES-05                | Files below `private/` are `private` and visible from the folder above; a file in `/@EdgeBox/private/` is no method file.                                                                                               | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-NAMES-08                | The `mat.not_callable` warnings, one per file, in walk order.                                                                                                                                                           | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-NAMES-08, CH-FAULT-01   | `@OldStyle/` holds no classdef: its record has no `class_file`, no file in it has `method_of`, and its files are functions named by the layout, found by those names.                                                   | Stays (CHF-11, wontfix): the names come from the layout alone, and old-style classes are not supported.                                                                                                                                                                                                  |
 | CH-NAMES-11                | `Contents.m` and the other files left out of listings keep their records; `listed` is false, and they have no MATLAB name.                                                                                              | As pinned.                                                                                                                                                                                                                                                                                               |
