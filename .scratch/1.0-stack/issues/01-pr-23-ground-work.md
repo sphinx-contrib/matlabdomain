@@ -4,7 +4,7 @@
 
 Blocked by: none. It needs the planning files on `1.0-rc`, which a pull request without a number brings before it (E01).
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-23-ground-work`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -47,3 +47,4 @@ For every PR of the stack:
 - 2026-12-23: `doc8` leaves out the four copied files, since one has a line that is too long and they stay as they are.
 - 2026-12-23: the baseline was made at `d2f15e35`. The commits after it change no file of the package, and of the gauntlet only what the review found.
 - 2026-12-23: a CI job failed on a test that this PR did not touch: two tests replaced `importlib.util.find_spec` for the whole process, and coverage calls it when `sys.path` has changed, which depends on the random order of the tests. They now replace it for the module under test only.
+- 2026-12-23: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/411.

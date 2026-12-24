@@ -190,3 +190,9 @@ PR 23 had no finding when PR 24 started; this comes from a CI job of its own.
 PR 25 was opened while the contract pass of this round was still to come; its lessons come later.
 
 - A new release of the grammar is compared with the old one on each token it reads differently, in each place a line can hold it (`%{` alone on its line, and after code), and each new warning is checked against a run of that file in MATLAB.
+
+## From PR 24 (#412), contract pass of the first round
+
+PR 25 (#413) had no review when PR 26 was opened.
+
+- A new release of a dependency that gives a new warning is a change that users meet: `CHANGES.rst` names the warning and says that a build with `-W` fails for it, not only the new version number.

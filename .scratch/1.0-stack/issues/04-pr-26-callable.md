@@ -73,3 +73,7 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-23: branch `1.0-pr-26-callable`, from PR 25. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 03 (PR 25), which is not built and waits for the maintainer. Rule 2 asks whether a file is a script or a function, and today a script whose local functions come first is classified as a function, so `+a/for.m` of that kind would be called not callable, though MATLAB calls it `a.for`. The page of deviations also describes what PR 25 brings: help-only files beside a P-file, the help of a script whose local functions come first, and `startup`, found by path reference only.
