@@ -68,6 +68,33 @@ for i = 1:size(files, 1)
 end
 say('zqm.end, a class', printed('zqm_end'));
 
+title('2b. functions in files named like a keyword, declared with another name');
+R = fullfile(work, 'c2b');
+other = 'function r = zqother(varargin)\nr = ''%s ran'';\nend\n';
+spill(R, '+zqo/switch.m', sprintf(other, 'switch'));
+spill(R, '+zqo/end.m', sprintf(other, 'end'));
+spill(R, '+zqo/case.m', 'classdef ZqOther\nend\n');
+spill(R, '@ZqP/ZqP.m', 'classdef ZqP\nend\n');
+spill(R, '@ZqP/switch.m', sprintf(other, 'switch'));
+spill(R, 'if.m', sprintf(other, 'if'));
+spill(R, 'private/try.m', sprintf(other, 'try'));
+spill(R, 'zqoswitch.m', 'function r = zqoswitch()\nr = zqo.switch();\nend\n');
+spill(R, 'zqoend.m', 'function r = zqoend()\nr = zqo.end();\nend\n');
+spill(R, 'zqocase.m', 'function r = zqocase()\nr = class(zqo.case());\nend\n');
+spill(R, 'zqpdot.m', 'function r = zqpdot()\np = ZqP;\nr = p.switch();\nend\n');
+spill(R, 'zqpcall.m', 'function r = zqpcall()\nr = switch(ZqP);\nend\n');
+spill(R, 'zqotop.m', 'function r = zqotop()\nr = if();\nend\n');
+spill(R, 'zqopriv.m', 'function r = zqopriv()\nr = try();\nend\n');
+addpath(R); rehash;
+say('zqo.switch()', attempt(@() zqoswitch()));
+say('zqo.end()', attempt(@() zqoend()));
+say('zqo.case(), a class', attempt(@() zqocase()));
+say('p.switch(), @ZqP/switch.m', attempt(@() zqpdot()));
+say('switch(p), @ZqP/switch.m', attempt(@() zqpcall()));
+say('methods(ZqP)', strjoin(methods('ZqP')', ', '));
+say('if(), at the top level', attempt(@() zqotop()));
+say('try(), private/try.m', attempt(@() zqopriv()));
+
 title('3. who sees the files of a private folder');
 R = fullfile(work, 'c3');
 T = fullfile(R, 'zqt');

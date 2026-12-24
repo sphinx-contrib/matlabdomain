@@ -22,7 +22,7 @@ Sections 1 and 3 repeat, with one script, runs made by hand in R2026b on 2026-12
   methods(ZqS): ZqS, while
 ```
 
-A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class, but no code can call it: MATLAB reads the keyword. `feval` with the word fails too.
+A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class. The one here cannot be called: `for(obj)` is read as the keyword, and `feval` fails too, since the file declares `function r = for(obj)`, which does not parse. A file that declares another name is called with a dot (section 2b).
 
 ## 2. files named like a keyword in a namespace
 
@@ -35,7 +35,24 @@ A method file named `end` overloads `end` in an index. A method file with anothe
   zqm.end, a class: MATLAB:m_illegal_reserved_keyword_usage
 ```
 
-A script named like a keyword runs as `zqn.for`, also when its local functions come first. A function runs only when it is named `end`. A class runs under no keyword name, `end` included.
+A script named like a keyword runs as `zqn.for`, also when its local functions come first. Of the functions here, which declare the name of their file, only `end` runs: `function if` does not parse. A function that declares another name runs (section 2b). A class runs under no keyword name, `end` included.
+
+## 2b. functions in files named like a keyword, declared with another name
+
+Added later on 2026-12-24, in the same two releases, with the same result in both. Each function file declares `function r = zqother(varargin)`, and the class file `classdef ZqOther`.
+
+```
+  zqo.switch(): switch ran
+  zqo.end(): end ran
+  zqo.case(), a class: MATLAB:m_class_filename
+  p.switch(), @ZqP/switch.m: switch ran
+  switch(p), @ZqP/switch.m: MATLAB:m_illegal_reserved_keyword_usage
+  methods(ZqP): ZqP, switch
+  if(), at the top level: MATLAB:m_illegal_reserved_keyword_usage
+  try(), private/try.m: MATLAB:m_illegal_reserved_keyword_usage
+```
+
+MATLAB names a function by its file, and allows a keyword after a dot. So a function in `+zqo/switch.m` or `@ZqP/switch.m` can be called with a dot when its declaration parses. At the top level and in a private folder no dot comes before the name, so it cannot.
 
 ## 3. who sees the files of a private folder
 
