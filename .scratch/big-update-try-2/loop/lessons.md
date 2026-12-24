@@ -201,3 +201,8 @@ PR 25 (#413) had no review when PR 26 was opened.
 ## From PR 25 (#413), user pass of the first round
 
 - A PR that follows a decided difference from MATLAB says so where a user meets it: on the docs page that promises MATLAB's behaviour (`help-text.rst`) and in `CHANGES.rst`, with what disappears from the pages. A table row alone reads as a mistake.
+
+## From PR 26 (#414), first round
+
+- A naming rule on a file's own name is run in MATLAB with files that declare another name than the file has. Runs of `+demo/switch.m` that declares `switch` missed that the same file, declaring another name, is callable.
+- A spec sentence that says a function gives `None` for "a file that is not callable" is tried on each reason: a method file that only a folder above makes not callable keeps its class.
