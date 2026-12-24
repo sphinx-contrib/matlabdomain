@@ -240,7 +240,7 @@ def test_which_files_are_listed(tmp_path):
             "bad-name.m": function("bad"),
             "+for/kw.m": function("kw"),
             "private/a-b.m": function("ab"),
-            "private/Hidden.m": CLASS % b"Hidden",
+            "private/Inner.m": CLASS % b"Inner",
         },
     )
     types = FileTypes([MFileType(), Toy(), Notes()])
