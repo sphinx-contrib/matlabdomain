@@ -42,7 +42,8 @@ generated file per project). Prints the problems: a checkout not at its
 pinned or locked commit, a nonzero exit code (for ``api``: other than 1
 with findings of severity error, 0 without), a traceback, a duplicate
 object, a rerun that changes pages, and a serial vs -j difference (unless
-``parallel_may_differ``). Exit 1 when there is one.
+``parallel_may_differ``, which allows only the difference: the -j build must
+pass the other checks). Exit 1 when there is one.
 """
 
 import argparse
@@ -271,7 +272,7 @@ def environment():
 def problems(project, row):
     """Return the problems in the results ``row`` of ``project``: failed generations, a
     rerun that failed or changed pages, unexpected exit codes, tracebacks and duplicate
-    objects, and -j differences.
+    objects of the serial and -j builds, and -j differences.
     """
     out = [
         f"apidoc: exit {t['rc']}, traceback {t['traceback']}, summary {t['summary']}"
@@ -287,15 +288,16 @@ def problems(project, row):
     elif list(rerun["summary"][1:3]) != ["0", "0"]:
         out.append(f"the -f rerun created or updated pages: {rerun['summary']}")
     for variant in VARIANTS:
-        b = row.get(variant)
-        if b and (
-            b["rc"] != expected_rc(b) or b["traceback"] or b["duplicate_objects"]
-        ):
-            out.append(
-                f"{variant}: exit {b['rc']}, traceback {b['traceback']}, "
-                f"duplicate objects {b['duplicate_objects']}"
-            )
         jobs = row.get(f"{variant}_jobs")
+        # parallel_may_differ allows a difference, never a -j build that failed
+        for label, b in ((variant, row.get(variant)), (f"{variant} -j", jobs)):
+            if b and (
+                b["rc"] != expected_rc(b) or b["traceback"] or b["duplicate_objects"]
+            ):
+                out.append(
+                    f"{label}: exit {b['rc']}, traceback {b['traceback']}, "
+                    f"duplicate objects {b['duplicate_objects']}"
+                )
         if jobs and jobs["diff"] != "identical" and not project.parallel_may_differ:
             out.append(f"{variant} -j: {jobs['diff']}")
     return out
@@ -348,7 +350,7 @@ def run_project(project, lock, args, out):
             jobs = out / project.name / f"{variant}-j"
             par, pfiles, pwarnings = build(docs, jobs, root, variant, ["-j", "auto"])
             diff = compare_jobs(serial, files, warnings, par, pfiles, pwarnings)
-            row[f"{variant}_jobs"] = {"wall_s": par["wall_s"], "diff": diff}
+            row[f"{variant}_jobs"] = {**par, "diff": diff}
             shutil.rmtree(jobs, ignore_errors=True)
         shutil.rmtree(base, ignore_errors=True)
     return row, manifest(docs), found + problems(project, row)

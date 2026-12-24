@@ -29,22 +29,22 @@ uv run python test_slow/gauntlet/gauntlet.py matpower --trials 1 --out test_slow
 For each project, `gauntlet.py`:
 
 1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`);
-2. generates them again with `-f`, which must create and update nothing;
+2. generates them again with `-f`, which must succeed, and create and update nothing;
 3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, documents the inherited members of every class.
 
 It exits with 1 when it finds a problem, and lists each one at the end:
 
 - a checkout that is missing or not at its commit;
-- an exit code other than 0 (for `api`: other than 1 with findings of severity `error`, and 0 without);
-- a traceback, or an object described twice;
+- in any step, the second generation and the `-j` builds too, an exit code other than 0 (for `api`: other than 1 with findings of severity `error`, and 0 without);
+- in any step, a traceback, or in a build an object described twice;
 - a second run of `scmd apidoc` that changes pages;
-- a `-j` build that differs from the serial one, unless the project has `parallel_may_differ`.
+- a `-j` build that differs from the serial one, unless the project has `parallel_may_differ`. That allows other pages and warnings, never a `-j` build that fails.
 
 A changed number of warnings is no problem of the run. `compare.py` shows it, and exits with 1 when a project differs. It does not compare times.
 
 ### What a comparison sees
 
-- **With a baseline**, which holds numbers only: the commits, the pages and files that `scmd apidoc` counts, the warnings by type, the exit codes, the number and bytes of the HTML files, the numbers of the API check, and whether the `-j` build was the same.
+- **With a baseline**, which holds numbers only: the commits, the pages and files that `scmd apidoc` counts, the warnings by type, the exit codes, the number and bytes of the HTML files, the numbers of the API check, and whether the `-j` build was the same as the serial one.
 - **With another run folder**, also which generated pages changed, the texts of the warnings and the findings of the API check.
 
 So a page that changes without changing its size is not seen, and a changed number does not say which page it comes from. To find that out, run the gauntlet on the commit before the change too, with another `--out`, and compare the two folders.
