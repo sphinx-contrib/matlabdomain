@@ -340,11 +340,10 @@ def test_the_fields_of_a_listed_file(tmp_path):
             "Cls",
             "Cls",
             "Cls",
-            True,
             False,
         ),
         "fn.m": ListedFile(
-            "fn.m", "function", "mat:autofunction", {}, "fn", "fn", "fn", True, False
+            "fn.m", "function", "mat:autofunction", {}, "fn", "fn", "fn", False
         ),
         "g.toy": ListedFile(
             "g.toy",
@@ -354,11 +353,10 @@ def test_the_fields_of_a_listed_file(tmp_path):
             "g",
             "g",
             "g",
-            True,
             False,
         ),
         "private/p.m": ListedFile(
-            "private/p.m", "function", "mat:autofunction", {}, "p", "p", "p", True, True
+            "private/p.m", "function", "mat:autofunction", {}, "p", "p", "p", True
         ),
     }
     assert list(files["@Cls/Cls.m"].options) == [

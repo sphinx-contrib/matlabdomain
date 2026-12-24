@@ -249,7 +249,7 @@ never writes it. The variables of the templates are:
    * - ``object.rst.jinja``
      - ``docname`` and the fields of one listed file: ``ref``,
        ``object_type``, ``directive``, ``options``, ``title``, ``display``,
-       ``matlab_name``, ``callable`` and ``private``.
+       ``matlab_name`` and ``private``.
    * - ``sidecar.rst.jinja``
      - ``ref``, ``name`` and ``docname``.
    * - ``root.rst.jinja``

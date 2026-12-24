@@ -100,8 +100,6 @@ class ListedFile:
         Its MATLAB name, or the text of its path reference.
     matlab_name : str or None
         Its MATLAB name.
-    callable : bool
-        Whether it has a MATLAB name.
     private : bool
         A folder above it is a private folder.
     docname : str or None
@@ -116,7 +114,6 @@ class ListedFile:
     title: str
     display: str
     matlab_name: str | None
-    callable: bool
     private: bool
     docname: str | None = None
 
@@ -262,7 +259,6 @@ def _listed_files(
             title=title,
             display=title,
             matlab_name=record.matlab_name,
-            callable=record.matlab_name is not None,
             private=record.private,
         )
         files.append(_File(record, object_type, listed))
