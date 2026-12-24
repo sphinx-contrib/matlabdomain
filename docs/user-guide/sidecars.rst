@@ -61,16 +61,16 @@ there.
 Rendering a sidecar doc
 -----------------------
 
-``mat:autosidecar`` takes the path of a sidecar doc and renders it where the directive stands:
+``mat:autosidecar`` takes the path of a sidecar doc and renders it where the
+directive stands:
 
 .. code-block:: rst
 
    .. mat:autosidecar:: /+demo/getting-started.md
 
 The path starts with ``/`` for the project root, or with ``./`` or ``../`` for
-the :ref:`current folder <where-a-text-stands>`. It is read to its end, white space
-included. An argument that names no sidecar doc writes nothing
-and warns ``mat.sidecar``; when it lies in a folder with a ``conf.py``, the
+the :ref:`current folder <where-a-text-stands>`. It is read to its end, white
+space included. An argument that names no sidecar doc writes nothing and warns ``mat.sidecar``; when it lies in a folder with a ``conf.py``, the
 warning names that folder, and when a pattern leaves it out, the setting and
 the pattern.
 
