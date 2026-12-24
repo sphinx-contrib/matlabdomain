@@ -308,6 +308,49 @@ FILE_HELP = [
         "Lead.",
         1,
     ),
+    # MATLAB: help text goes by the lines between LFs, so a form feed does not
+    # take a comment off the line of code (tests/matlab_runs/matlab-checks-14.md).
+    *(
+        (f"{name}-{place}", object_type, text, help_text, help_line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, object_type, text, help_text, help_line in (
+            (
+                "on-the-declaration-line",
+                FUNCTION,
+                m(f"function f{end}% Note.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+            (
+                "on-the-declaration-line-alone",
+                FUNCTION,
+                m(f"function f{end}% Note.", "x = 1;", "end"),
+                "",
+                None,
+            ),
+            (
+                "twice-on-the-declaration-line",
+                FUNCTION,
+                m(f"function f{end}% Note.{end}{end}% Two.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+            (
+                "before-a-block-comment",
+                FUNCTION,
+                m(f"function f{end}%{{", "Text.", "%}", "% After.", "end"),
+                "",
+                None,
+            ),
+            (
+                "on-the-classdef-line",
+                CLASS,
+                m(f"classdef demo{end}% Note.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+        )
+    ),
 ]
 
 
@@ -587,12 +630,42 @@ MEMBER_HELP = [
         "{\f\n  Above.\n\f\n}",
         3,
     ),
+    # The comment is on the line of B, so it is B's help and not A's
+    # (tests/matlab_runs/matlab-checks-14.md).
     (
         "form-feed-before-the-comment",
-        a_class("properties", "  B = 1;\f  % Above.", "  A", "end"),
+        a_class("properties", "  B = 1;\f  % Of B.", "  A", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "form-feed-before-the-members-own-comment",
+        a_class("properties", "  B = 1;\f  % Of B.", "  A", "end"),
+        "B",
+        "Of B.",
+        3,
+    ),
+    (
+        "form-feed-after-the-keyword-of-the-block",
+        a_class("properties\f% No one's.", "  A", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "form-feeds-between-two-comments-of-a-line",
+        a_class("properties", "  A = 1 % Own.\f\f% More.", "end"),
+        "A",
+        "Own.",
+        3,
+    ),
+    (
+        "form-feed-after-a-block-comment",
+        a_class("properties", "  %{", "  Text.", "  %}\f% Above.", "  A", "end"),
         "A",
         "Above.",
-        3,
+        5,
     ),
 ]
 

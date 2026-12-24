@@ -316,7 +316,10 @@ class _Comments:
 
     def __init__(self, lines: list[_Line]) -> None:
         self._by_last_row = {block[-1].row: block for block in _blocks(lines)}
-        self._after_code = {line.row: line for line in lines if line.after_code}
+        self._after_code: dict[int, _Line] = {}
+        for line in lines:
+            if line.after_code:
+                self._after_code.setdefault(line.row, line)
         self._started: set[int] = set()
 
     def help(self, first: int, inner: list[_Line]) -> tuple[str, int | None]:
@@ -324,8 +327,8 @@ class _Comments:
 
         Members are passed in text order, each by its first line, from 0.
         ``inner`` holds the lines of the comments inside the member that start
-        on its first line. The comment that follows code on that line belongs
-        to the first member that starts there.
+        on its first line. The first comment that follows code on that line
+        belongs to the first member that starts there.
         """
         first_on_its_line = first not in self._started
         self._started.add(first)
@@ -374,11 +377,6 @@ class _Reader:
         """Return the source text of a node."""
         return self._data[node.start_byte : node.end_byte].decode("utf-8", "replace")
 
-    def _after_code(self, node: Node) -> bool:
-        """Return whether code stands before a node on its first line."""
-        before = self._data[self._starts[self._row(node.start_byte)] : node.start_byte]
-        return bool(re.split(rb"[\f\v]", before)[-1].strip())
-
     def _key(self, node: Node) -> str:
         """Return the name in a node as a member key; ``""`` when it is none."""
         text = self._text(node)
@@ -393,20 +391,32 @@ class _Reader:
         )
 
     def _lines(self, nodes: list[Node]) -> list[_Line]:
-        """Return the lines of comment nodes, in text order."""
-        lines = []
+        """Return the lines of comment nodes, in text order.
+
+        A comment is after code when code stands before it between two LFs: a
+        form feed ends a line of code, but not a line of help text. A comment
+        before it on the line is no code. A ``%{`` right after a form feed
+        opens a block comment, also when it is after code.
+        """
+        lines: list[_Line] = []
+        end = 0
         for node in nodes:
             if node.type != "comment":
                 continue
-            after_code = self._after_code(node)
-            depth = 0
             row = self._row(node.start_byte)
+            before = self._data[max(self._starts[row], end) : node.start_byte]
+            after_code = bool(before.strip()) or (
+                bool(lines) and lines[-1].row == row and lines[-1].after_code
+            )
+            beside_code = bool(re.split(rb"[\f\v]", before)[-1].strip())
+            end = node.end_byte
+            depth = 0
             for index, text in enumerate(self._text(node).split("\n")):
                 code_line = after_code and index == 0
                 opens = closes = False
-                for part in re.split(r"[\f\v]", text):
+                for place, part in enumerate(re.split(r"[\f\v]", text)):
                     word = part.strip(" \t")
-                    if word == "%{" and not code_line:
+                    if word == "%{" and not (beside_code and index == place == 0):
                         depth += 1
                         opens = opens or depth == 1
                     elif word == "%}" and depth > 0:
