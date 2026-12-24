@@ -2,5 +2,6 @@
 <src>/hidden.rst:15: WARNING: mat:func reference target not found: pathdef.m [ref.func]
 <src>/hidden.rst:15: WARNING: mat:obj reference target not found: Contents.m [ref.obj]
 <src>/hidden.rst:15: WARNING: mat:obj reference target not found: lib/Contents.m [ref.obj]
+<src>/hidden.rst:15: WARNING: mat:func reference target not found: slblocks [ref.func]
 <src>/hidden.rst:15: WARNING: mat:func reference target not found: lib/sl_customization.m [ref.func]
 <src>/hidden.rst:15: WARNING: mat:scpt reference target not found: matlabrc.m [ref.scpt]

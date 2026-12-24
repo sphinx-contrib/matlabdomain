@@ -84,7 +84,8 @@ builtin = "clear,rare"
 # Test file names that are not ASCII, and their escaped forms in addresses
 # and in Python strings; a byte written as @ until the test swaps it. The
 # French function of the anchors fixture, also in capitals in its help. The
-# ignored words hold "donn", the start of données as JSON writes it.
+# ignored words hold "donn", the start of données as JSON writes it, and
+# "ans", the variable in which MATLAB puts a result.
 ignore-regex = "caf~C3~A9|caf\\\\+|caf@|(données|donn~C3~A9es)(/[a-z]+)?|(?i:fonction)"
 ignore-words = ".github/codespell_ignore_words.txt"
 skip = "./.git"

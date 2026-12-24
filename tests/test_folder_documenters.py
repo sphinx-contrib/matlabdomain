@@ -234,7 +234,11 @@ def test_a_listing_leaves_out_what_is_not_listed_or_has_no_help(make_app, tmp_pa
             id="two-file-types-one-name",
         ),
         pytest.param("thing.toy", ["gadget thing red"], [], id="one-of-two"),
-        pytest.param("Contents", ["script Contents"], [], id="not-listed-but-named"),
+        pytest.param(
+            "Contents.m", ["script tools/Contents.m"], [], id="read-by-name-and-named"
+        ),
+        # The file has no MATLAB name.
+        pytest.param("Contents", [], ["Contents"], id="read-by-name-by-its-stem"),
         pytest.param("quiet", [], [], id="named-without-help"),
         pytest.param("notes", [], ["notes"], id="no-classification"),
         pytest.param("sub/deep", [], ["sub/deep"], id="path-below"),

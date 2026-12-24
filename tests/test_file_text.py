@@ -10,13 +10,15 @@ import pytest
 
 from sphinxcontrib.matlab.file_text import Decoded, decode
 
-# The fallback of this system: MATLAB reads a file that is not UTF-8 in the
-# ANSI code page on Windows and as ISO-8859-1 elsewhere. The rows use bytes
-# that the two read alike, except the row "fallback-of-the-system".
+# The default fallback of this system: MATLAB reads a file that is not UTF-8 in
+# the ANSI code page on Windows (tests/matlab_runs/windows-R2026b.md, section 1)
+# and mostly as ISO-8859-1 elsewhere (linux-R2026b.md, section 1). The rows use
+# bytes that the two read alike, except the rows "default-fallback-*".
 FALLBACK = "Windows ANSI" if sys.platform == "win32" else "ISO-8859-1"
-# The byte 0x80 in that fallback: the ANSI code page of the Windows runners is
-# cp1252.
-FALLBACK_80 = "\u20ac" if sys.platform == "win32" else "\x80"
+# The ANSI code page of the Windows runners is 1252, as in the recorded run: a
+# curly quote and a euro sign beside an accented letter.
+MIXED = b"\x93\xe9\x94 \x80"
+MIXED_TEXT = "“é” €" if sys.platform == "win32" else "\x93é\x94 \x80"
 
 UTF8 = codecs.BOM_UTF8
 UTF16LE = codecs.BOM_UTF16_LE
@@ -27,7 +29,14 @@ BAD_START = "invalid start byte"
 BAD_CONTINUATION = "invalid continuation byte"
 ASCII_RANGE = "ordinal not in range(128)"
 
-# Each row: the bytes, the configured encoding, and the result.
+# Before Python 3.13 punycode refuses some bytes even with an error handler.
+PUNYCODE = (
+    ("abc", "Invalid extended code point")
+    if sys.version_info >= (3, 13)
+    else ("\ufffd" * 12, ASCII_RANGE)
+)
+
+# Each row: the bytes, the configured fallback, and the result.
 DECODES = [
     # Clean.
     ("utf-8", b"caf\xc3\xa9\r\nx\x00", None, Decoded("café\r\nx\x00", "UTF-8")),
@@ -75,9 +84,16 @@ DECODES = [
     ("configured-utf8", b"x", "utf8", Decoded("x", "UTF-8")),
     ("configured-UTF_8", b"x", "UTF_8", Decoded("x", "UTF-8")),
     ("configured-latin-1", b"caf\xe9", "latin-1", Decoded("café", "ISO8859-1")),
-    ("configured-cp1252", b"\x80", "cp1252", Decoded("€", "CP1252")),
-    # CHF-06: UTF-8 read as latin-1 is clean mojibake.
-    ("mojibake", b"caf\xc3\xa9", "latin-1", Decoded("cafÃ©", "ISO8859-1")),
+    ("configured-cp1252", b"\x93\xe9\x94", "windows-1252", Decoded("“é”", "CP1252")),
+    # CHF-06: a UTF-8 file is UTF-8, whatever is configured.
+    ("utf-8-with-latin-1", b"caf\xc3\xa9", "latin-1", Decoded("café", "UTF-8")),
+    ("utf-8-with-utf-16", b"abcd", "utf-16-le", Decoded("abcd", "UTF-8")),
+    (
+        "one-bad-byte-with-latin-1",
+        b"caf\xc3\xa9 \xe9",
+        "latin-1",
+        Decoded("cafÃ© é", "ISO8859-1"),
+    ),
     # Fallback.
     (
         "latin-1",
@@ -153,22 +169,34 @@ DECODES = [
     # reason is Python's own words, which differ between versions.
     (
         "configured-idna-no-round-trip",
-        b"xn--abc-",
+        b"xn--abc-.\xff",
         "idna",
-        Decoded("\ufffd" * 8, "IDNA", replaced=True, line=1, reason="IDNA does not"),
+        Decoded("\ufffd" * 10, "IDNA", replaced=True, line=1, reason="IDNA does not"),
     ),
     (
         "configured-punycode",
-        b"abc-9999999",
+        b"abc-9999999\xff",
         "punycode",
-        Decoded("abc", "PUNYCODE", replaced=True, line=1, reason="incomplete pun"),
+        Decoded(PUNYCODE[0], "PUNYCODE", replaced=True, line=1, reason=PUNYCODE[1]),
     ),
-    # The system's fallback: cp1252 on Windows, ISO-8859-1 elsewhere.
     (
-        "fallback-of-the-system",
-        b"x\n\x80",
+        "configured-cp1252-undefined-byte",
+        b"\xe9\n\x81",
+        "cp1252",
+        Decoded("é\n\ufffd", "CP1252", replaced=True, line=2, reason="character maps"),
+    ),
+    # The two systems differ here; see FALLBACK.
+    (
+        "default-fallback-of-one-byte",
+        b"x\n" + MIXED[-1:],
         None,
-        Decoded("x\n" + FALLBACK_80, "UTF-8", FALLBACK, line=2, reason=BAD_START),
+        Decoded("x\n" + MIXED_TEXT[-1:], "UTF-8", FALLBACK, line=2, reason=BAD_START),
+    ),
+    (
+        "default-fallback-of-mixed-bytes",
+        b"x\n" + MIXED,
+        None,
+        Decoded("x\n" + MIXED_TEXT, "UTF-8", FALLBACK, line=2, reason=BAD_START),
     ),
 ]
 

@@ -86,7 +86,7 @@ help for.m / help for (cwd has for.m) -> "<strong>for</strong> keyword-named."  
 
 - A function file named after a keyword can never be called: its `function` line does not parse.
 
-> **Corrected on 2026-12-22** by [MATLAB checks 3](matlab-checks-3.md), runs four and five, in R2026b:
+> **Corrected on 2026-12-22** by [MATLAB checks 3](../../../tests/matlab_runs/matlab-checks-3.md), runs four and five, in R2026b:
 >
 > - `run(<full path>)` on a keyword-named file gives `MATLAB:run:FileNotFound`, not the shadowing error above; the shadowing error comes from `run('for.m')`.
 > - A function named `end` does run, at the top level through `feval` and in a namespace (`a.end`); every other keyword-named function does not.

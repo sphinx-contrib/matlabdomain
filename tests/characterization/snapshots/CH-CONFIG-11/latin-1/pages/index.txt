@@ -19,4 +19,4 @@
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
-                    UTF CafÃ© in UTF-8.
+                    UTF Café in UTF-8.

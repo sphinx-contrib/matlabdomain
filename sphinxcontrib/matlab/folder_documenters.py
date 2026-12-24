@@ -206,7 +206,9 @@ class FolderDocumenter(MatDocumenter):
             if asked is ALL:
                 if not file.listed:
                     continue
-            elif not ({_stem(file), file.reference.file} & set(asked)):
+            elif file.reference.file not in asked and (
+                not file.listed or _stem(file) not in asked
+            ):
                 continue
             loaded = load(self.env, file.reference)
             found = loaded.object or object_type.empty()

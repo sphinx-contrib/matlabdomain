@@ -1,6 +1,6 @@
 # MATLAB checks 3 (R2026b): badly named folders, invalid names in class and private folders
 
-Run on 2026-12-21 for ticket 02, with the `matlab` MCP server (R2026b). Files in a scratch folder `$D`, the current folder:
+Run on 2026-12-21, with the `matlab` MCP server (R2026b). Files in a scratch folder `$D`, the current folder:
 
 - `+1bad/f.m` and `+for/g.m`: functions returning text.
 - `@9x/9x.m`: `classdef 9x`.
@@ -108,7 +108,7 @@ Result: `end` differs from the other keywords. A function may be named `end` (MA
 
 ## Members MATLAB sees that are not in the class's file (sixth run, 2026-12-22)
 
-For Q52. `@C/C.m` (`classdef C < handle`, method `a`), `@C/b.m` (a method file), `@C/pm.p` (a method file P-coded, its `.m` deleted), `@C/mx.mexa64` (a shipped MEX file copied in, no `.m`); `@D/D.m` (`classdef D < dynamicprops`).
+`@C/C.m` (`classdef C < handle`, method `a`), `@C/b.m` (a method file), `@C/pm.p` (a method file P-coded, its `.m` deleted), `@C/mx.mexa64` (a shipped MEX file copied in, no `.m`); `@D/D.m` (`classdef D < dynamicprops`).
 
 ```
 methods(C)          -> C, a, addlistener, b, delete, eq, findobj, findprop, ge, gt, isvalid, le, listener, lt, mx, ne, notify, pm
@@ -125,7 +125,7 @@ Result: a class has members that no `.m` file of the project declares: methods i
 
 ## A script whose local functions come first (seventh run, 2026-12-22)
 
-For Q53. `lfirst.m`: `function r = helper() / r = 7; / end`, a blank line, then `disp(helper())`. Run with `matlab-r2025b -batch` (the shell command; the version-named MCP servers were off).
+`lfirst.m`: `function r = helper() / r = 7; / end`, a blank line, then `disp(helper())`. Run with `matlab-r2025b -batch` (the shell command; the version-named MCP servers were off).
 
 ```
 25.2.0.3177638 (R2025b) Update 5
@@ -144,4 +144,4 @@ nargin('lfirst') -> [MATLAB:nargin:isScript] lfirst is a script.
 r = lfirst()    -> [MATLAB:scriptNotAFunction] Execution of script lfirst as a function is not supported
 ```
 
-Result: in R2024b, R2025b and R2026b (third review, E1), a file whose local functions come first and whose top level has code after them is a script. The same in R2024a and R2026a, run on 2026-12-23 ([checks 10](../../../tests/matlab_runs/matlab-checks-10.md), section 3). (Two earlier attempts with R2024b, before the repair, did not finish starting.)
+Result: in R2024b, R2025b and R2026b ([checks 17](matlab-checks-17.md), section 2), a file whose local functions come first and whose top level has code after them is a script. The same in R2024a and R2026a, run on 2026-12-23 ([checks 10](matlab-checks-10.md), section 3). (Two earlier attempts with R2024b, before the repair, did not finish starting.)

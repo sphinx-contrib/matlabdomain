@@ -4,7 +4,7 @@ Settled on 2026-12-22, from the grilling of ticket 02 on 2026-12-21 and its cont
 
 The additions of 2026-12-23 come from [ticket 05](issues/05-rows-c.md) and say so. On the same day [ticket 16](issues/16-search-path-into-the-lookup-rules.md) brought in [the search path](search-path.md) (Q62 to Q65 are its questions), and [ticket 17](issues/17-classes-matlab-refuses.md) settled the classes MATLAB refuses. That file says how the settings are written, how the user gets the lists and what each warning is; this one says what is in the index and how a name is looked up.
 
-The MATLAB facts are recorded runs of R2026b: [MATLAB checks 1](sources/matlab-checks.md), [2](sources/matlab-checks-2.md), [3](sources/matlab-checks-3.md), [5](sources/matlab-checks-5.md) and [6](sources/matlab-checks-6.md). The breaks found in the first proposal are in [the first review](sources/path-marker-review.md).
+The MATLAB facts are recorded runs of R2026b: [MATLAB checks 1](sources/matlab-checks.md), [2](sources/matlab-checks-2.md), [3](../../tests/matlab_runs/matlab-checks-3.md), [5](sources/matlab-checks-5.md) and [6](sources/matlab-checks-6.md). The breaks found in the first proposal are in [the first review](sources/path-marker-review.md).
 
 ## 1. Words
 
