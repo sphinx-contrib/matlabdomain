@@ -211,3 +211,8 @@ PR 25 (#413) had no review when PR 26 was opened.
 
 - When the form of a printed text changes, read the tests that are skipped on this system (`skipif` with `win32`) and change them by hand: the local suite cannot fail on them. The push then costs a whole CI run.
 - A new test that compares Sphinx's own warnings is run with the oldest Sphinx before the push: the type at the end of a warning (`[toc.not_included]`) can be missing there.
+
+## From PR 27 (#417), first round
+
+- After a sweep that gives every path a new form, read each example whose point is that the text is _not_ such a path (rows with `None`, `NotFound()` or "finds nothing"): the sweep turns them into the opposite. Running the rows of the spec's tables against the code finds them at once.
+- A number that a spec repeats from the code (`DATA_VERSION`) is held by a test, or it stays behind when the code's rises.
