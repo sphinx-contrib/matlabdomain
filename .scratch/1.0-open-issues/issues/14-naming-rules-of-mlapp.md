@@ -19,7 +19,7 @@ The facts: where `.mlapp` follows the `.m` rules and where it does not. A differ
 ## Sources
 
 - [the lookup rules](../lookup-rules.md), sections 5 and 10
-- [MATLAB checks 3](../sources/matlab-checks-3.md), for the form of a recorded run
+- [MATLAB checks 3](../../../tests/matlab_runs/matlab-checks-3.md), for the form of a recorded run
 
 ## Answer
 

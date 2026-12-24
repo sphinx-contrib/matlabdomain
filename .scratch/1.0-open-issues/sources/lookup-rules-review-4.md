@@ -164,6 +164,8 @@ For the unusual findings a clause each is enough, and none blocks the ADR. The t
 
 ## Evidence
 
+> The runs on help-only files, `startup.m`, `finish.m` and `Contents.m`, and on the help of a script whose local functions come first are also recorded in [checks 17](../../../tests/matlab_runs/matlab-checks-17.md), made again with a script.
+
 Errors are written `[identifier]`. HTML tags are stripped from `help` output. A link is written `text->target`.
 
 ### E1. MATLAB R2026b Update 4
