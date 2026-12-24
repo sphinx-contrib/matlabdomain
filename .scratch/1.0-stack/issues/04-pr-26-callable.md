@@ -57,15 +57,15 @@ Status: ready-for-agent
 
 **Acceptance criteria:**
 
-- [ ] `matlab_name` and `not_callable_reason` take the classification, not only whether the file is a class, and each rule above has rows in `tests/test_naming.py`, `tests/test_m_file_type.py` and `tests/test_mlapp_file_type.py`.
-- [ ] In `tests/test_naming.py`, `@C/sub/private/y.m` has the name `y` before R2026a, and the rows `6-below-sub` and `6-below-sub-run` are gone. In `naming.md` the last sentence of the private folder's row in "Names" and the third case of reason 6 are gone.
-- [ ] A class and an app in `private/` get one `mat.not_callable` that says MATLAB allows no class there.
-- [ ] A not-callable file is in no page of `scmd apidoc`, in no folder listing that does not name it, and in no report of the API check, but for what counts it. A page can document it by its path.
-- [ ] The core names no file type: the reasons come through the file-type contract.
-- [ ] `docs/reference/warnings.rst` describes `mat.not_callable` with its reasons.
-- [ ] The page "Where matlabdomain differs from MATLAB" is in the user docs, with the deviations above, each with its reason, and one entry says where the lookup is not MATLAB's yet.
-- [ ] These move to `tests/matlab_runs/`: `matlab-checks.md`, `matlab-checks-2.md`, `matlab-checks-9.md` with `mlapp_naming_rules.m`, and `matlab-checks-11.md` with `priv_below_sub.m` and `class_sub_edges.m`. From `lookup-rules-review.md`, E1, the runs of `@C/end.m`, `@C/for.m` and of who sees a private file are recorded there too.
-- [ ] No spec this PR touches calls a decided question "Open": in `folder_documenters.md` CHF-38. In `apidoc/pages.md` the notes on CHF-66 say that nested toctrees are decided; PR 31 builds them.
+- [x] `matlab_name` and `not_callable_reason` take the classification, not only whether the file is a class, and each rule above has rows in `tests/test_naming.py`, `tests/test_m_file_type.py` and `tests/test_mlapp_file_type.py`.
+- [x] In `tests/test_naming.py`, `@C/sub/private/y.m` has the name `y` before R2026a, and the rows `6-below-sub` and `6-below-sub-run` are gone. In `naming.md` the last sentence of the private folder's row in "Names" and the third case of reason 6 are gone.
+- [x] A class and an app in `private/` get one `mat.not_callable` that says MATLAB allows no class there.
+- [x] A not-callable file is in no page of `scmd apidoc`, in no folder listing that does not name it, and in no report of the API check, but for what counts it. A page can document it by its path.
+- [x] The core names no file type: the reasons come through the file-type contract.
+- [x] `docs/reference/warnings.rst` describes `mat.not_callable` with its reasons.
+- [x] The page "Where matlabdomain differs from MATLAB" is in the user docs, with the deviations above, each with its reason, and one entry says where the lookup is not MATLAB's yet.
+- [x] These move to `tests/matlab_runs/`: `matlab-checks.md`, `matlab-checks-2.md`, `matlab-checks-9.md` with `mlapp_naming_rules.m`, and `matlab-checks-11.md` with `priv_below_sub.m` and `class_sub_edges.m`. From `lookup-rules-review.md`, E1, the runs of `@C/end.m`, `@C/for.m` and of who sees a private file are recorded there too.
+- [x] No spec this PR touches calls a decided question "Open": in `folder_documenters.md` CHF-38. In `apidoc/pages.md` the notes on CHF-66 say that nested toctrees are decided; PR 31 builds them.
 
 For every PR of the stack:
 
@@ -80,3 +80,9 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-23: branch `1.0-pr-26-callable`, from PR 25. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 03 (PR 25), which is not built and waits for the maintainer. Rule 2 asks whether a file is a script or a function, and today a script whose local functions come first is classified as a function, so `+a/for.m` of that kind would be called not callable, though MATLAB calls it `a.for`. The page of deviations also describes what PR 25 brings: help-only files beside a P-file, the help of a script whose local functions come first, and `startup`, found by path reference only.
+- 2026-12-24: built. The rules hold as written; [matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md) records the runs of rules 2 and 5 in R2024b and R2026b, among them those of E1.
+- 2026-12-24: `matlab-checks-11.md` of the open issues moved as [matlab-checks-18.md](../../../tests/matlab_runs/matlab-checks-18.md), since PR 24 had taken 11 in `tests/matlab_runs/`. The links to it follow.
+- 2026-12-24, how three points of "What a not-callable file gets" were read. A method file that is not callable (`@C/for.m`, `@C/bad-name.m`) is no member of its class either, or the class's page would list it. The API check counts such a file under `hidden`, which the docs explain as "those no folder listing shows", so its report has no new key. The quickstart's line counts every file that is not callable, also a private one that gives no warning, but not the files MATLAB reads by name.
+- 2026-12-24: the end of the warning is new, "it is left out of folder listings and API pages, and a page can document it by its path reference". The old end, "it is documented by its path reference", would now be wrong for a project whose pages come from `scmd apidoc`.
+- 2026-12-24, for the maintainer: the variable `callable` of the template `object.rst.jinja` and of a listed file is now always true. It stays, because removing a name that a project's own template may read is not this ticket's to decide.
+- 2026-12-24: CH-APIDOC-05 changed too, which the ticket does not name: with `matlab_apidoc_page_size = 4` its Global page has 11 items, no longer 15, so three pages in place of four. In CH-FAULT-08 the page now names its two files, since the one it is about is not callable.
