@@ -96,3 +96,8 @@ For every PR of the stack:
 - 2026-12-24, decided in the same comment: the files of a class folder or a namespace folder in a private folder are not callable. This settles the open point above, and is rule 7 now. Section 3b of the same record is new: a folder inside such a folder is not found either, while an ordinary folder starts afresh. The reason comes before a wrong name of the file's own, since another name would not make it callable.
 - 2026-12-24: the page of deviations lost its entry on those folders and got one on a script in a class folder: MATLAB lists it among the methods and refuses to run it (section 2b).
 - 2026-12-24, after a fresh review of the two rules: a function that declares a keyword without an output or with several (`function if`, `function [a, b] = if(x)`) loses its help text, since tree-sitter reads the keyword as the start of a statement. So a listing leaves it out without `:undoc-members:`. The parser is not changed here; the page of deviations says it. A function or script below a private folder in another place than a `+` or `@` folder there (`private/x/+for/f.m`) stays without a warning, as before.
+- 2026-12-24: the Windows gauntlet at `4fb804fb`: 0 problems and all 15
+  projects pass. Four projects differ from the PR 24 Windows baseline, with the
+  PR 25 and PR 26 changes already seen on Linux: fieldtrip, mtex,
+  Psychtoolbox-3 and vhlab-toolbox-matlab. The Windows baseline now holds the
+  PR 26 result.
