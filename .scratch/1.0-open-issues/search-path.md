@@ -49,7 +49,7 @@ For a name in a file's help text or in the content of its description, after mem
 - **A relative path** (`./f.m`) in a file's text is read from the file's own folder, also when the file has no current folder for names.
 - **A name in a namespace** (`pkg.f`) that several listed folders have goes by the same order. The contents of a namespace's folders are merged.
 - **An off-path file is found by its bare name** only through a current folder or an entry. A path reference always finds it. A namespace object is no file: its name finds it wherever its folders are (Q64).
-- **Two files of one name in one folder**: MATLAB's fixed order: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m` ([MATLAB checks 9](sources/matlab-checks-9.md)).
+- **Two files of one name in one folder**: MATLAB's fixed order: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m` ([MATLAB checks 9](../../tests/matlab_runs/matlab-checks-9.md)).
 - **The type a role or directive names does not choose**: the path chooses the file, then the type is checked (Q62).
 - So two files of the project never tie, and `mat.ambiguous_superclass` (ticket 05, not written yet) is dropped.
 

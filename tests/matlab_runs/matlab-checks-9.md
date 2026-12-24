@@ -1,6 +1,6 @@
 # MATLAB checks 9: the naming rules of `.mlapp` (ticket 14)
 
-Run on 2026-12-23 for [ticket 14](../issues/14-naming-rules-of-mlapp.md), on Linux, with `matlab -batch` in R2026b Update 4 and R2024b Update 10. The script is [mlapp_naming_rules.m](mlapp_naming_rules.m). To run it on a new release, then compare its output with section 4:
+Run on 2026-12-23 for ticket 14 of the 1.0 open issues, on Linux, with `matlab -batch` in R2026b Update 4 and R2024b Update 10. The script is [mlapp_naming_rules.m](mlapp_naming_rules.m). To run it on a new release, then compare its output with section 4:
 
 ```bash
 matlab -batch "cd <this folder>; mlapp_naming_rules('<workspace>/reference/GUI.mlapp', '<a new folder>', '<out.md>')"
@@ -34,7 +34,7 @@ Between `.mlapp` and `.m`, only the text or the error where neither can be calle
 | `help ZqH1`             | the app's own help         | the heading `help for ZqHost/…` |
 | `ZqH2(ZqHost)`, in code | `MATLAB:UndefinedFunction` | `MATLAB:m_class_filename`       |
 
-R2024b gives the right-hand column for both. So the two errors of [checks 8](../../../tests/matlab_runs/matlab-checks-8.md), section 3, are the releases', not the copy's.
+R2024b gives the right-hand column for both. So the two errors of [checks 8](matlab-checks-8.md), section 3, are the releases', not the copy's.
 
 Between R2024b and R2026b, besides that: the rows of 64 and 200 characters, and `feval('while')` with a private `while` file, which gives no error in R2024b.
 

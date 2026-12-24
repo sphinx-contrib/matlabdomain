@@ -67,7 +67,7 @@ zqpk.f()          -> path/+zqpk/f.m
 which zqpk.f -all -> path/+zqpk/f.m only
 ```
 
-Result: the namespace function wins over the current folder too, not only over the path order ([MATLAB checks 2](matlab-checks-2.md), check 2).
+Result: the namespace function wins over the current folder too, not only over the path order ([MATLAB checks 2](../../../tests/matlab_runs/matlab-checks-2.md), check 2).
 
 ## 6. A file that is not callable, first on the path
 

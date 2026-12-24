@@ -1,6 +1,6 @@
 # MATLAB checks 12: a property and a method file of one name (ticket 21)
 
-Run on 2026-12-23 for [ticket 21](../issues/21-what-the-recheck-found.md), on Linux, in R2026b Update 4 and R2024b Update 10 (the MCP servers `matlab` and `matlab-r2024b`). It repeats section 4 (b) of [checks 1](matlab-checks.md) and adds code inside the class and the code checker.
+Run on 2026-12-23 for [ticket 21](../issues/21-what-the-recheck-found.md), on Linux, in R2026b Update 4 and R2024b Update 10 (the MCP servers `matlab` and `matlab-r2024b`). It repeats section 4 (b) of [checks 1](../../../tests/matlab_runs/matlab-checks.md) and adds code inside the class and the code checker.
 
 `@Zqc/Zqc.m` has the property `area = 1`, with a comment above it, and two methods: `viaDot(o)` returns `o.area`, `viaCall(o)` returns `area(o)`. `@Zqc/area.m` is `function r = area(o)` with the help "AREA help of the method file" and returns "method".
 

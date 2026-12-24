@@ -1,6 +1,6 @@
-# MATLAB checks 11: below a subfolder of a class folder (ticket 20)
+# MATLAB checks 18: below a subfolder of a class folder (ticket 20)
 
-Run on 2026-12-23 for [ticket 20](../issues/20-private-folder-below-a-class-subfolder.md), on Linux, with `matlab -batch` in R2024a, R2025b, R2026a and R2026b. The scripts are [priv_below_sub.m](priv_below_sub.m) (section 1) and [class_sub_edges.m](class_sub_edges.m) (section 2). To run them on a new release:
+Run on 2026-12-23 for ticket 20 of the 1.0 open issues, on Linux, with `matlab -batch` in R2024a, R2025b, R2026a and R2026b. The scripts are [priv_below_sub.m](priv_below_sub.m) (section 1) and [class_sub_edges.m](class_sub_edges.m) (section 2). To run them on a new release:
 
 ```bash
 matlab -batch "cd <this folder>; priv_below_sub('<a new folder>'); class_sub_edges('<another new folder>')"

@@ -1,0 +1,76 @@
+# MATLAB checks 19 (R2024b and R2026b): which names MATLAB can call
+
+Run on 2026-12-24 on Linux (`glnxa64`) with [callable_names.m](callable_names.m), which writes the files:
+
+- R2026b: 26.2.0.3491903, Update 4.
+- R2024b: 24.2.0.3361896, Update 10.
+
+Both printed what is below, with the license line and the line of the version left out. Each call stands in the code of a function file of its own, unless the line says otherwise. An error is given by its identifier.
+
+Sections 1 and 3 repeat, with one script, runs made by hand in R2026b on 2026-12-22, with the same results: `@C/end.m`, `@C/for.m`, and who sees a private file. More of the naming rules is in [checks 1](matlab-checks.md), [2](matlab-checks-2.md), [3](matlab-checks-3.md), [9](matlab-checks-9.md) and [18](matlab-checks-18.md).
+
+## 1. method files named like a keyword
+
+```
+  e(end), @ZqE/end.m: 13
+  for(obj), @ZqF/for.m: MATLAB:m_illegal_reserved_keyword_usage
+  feval('for', obj): MATLAB:m_illegal_reserved_keyword_usage
+  while(obj), @ZqS/while.m, a script: MATLAB:invalidConversion
+  feval('while', obj): MATLAB:scriptNotAFunction
+  methods(ZqE): ZqE, end, subsref
+  methods(ZqF): ZqF, for
+  methods(ZqS): ZqS, while
+```
+
+A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class, but no code can call it: MATLAB reads the keyword. `feval` with the word gives the same error.
+
+## 2. files named like a keyword in a namespace
+
+```
+  zqn.for, a script: ran
+  zqn.while, a script whose local function comes first: ran
+  zqn.end, a function: ans = / 'end ran'
+  zqn.if, a function: MATLAB:m_illegal_reserved_keyword_usage
+  zqn.try, a class: MATLAB:m_illegal_reserved_keyword_usage
+  zqm.end, a class: MATLAB:m_illegal_reserved_keyword_usage
+```
+
+A script named like a keyword runs as `zqn.for`, also when its local functions come first. A function runs only when it is named `end`. A class runs under no keyword name, `end` included.
+
+## 3. who sees the files of a private folder
+
+```
+  a function of the parent folder: zqp ran
+  the same, a private script: zqs ran
+  a private function: zqp ran
+  a private function, for private/private/: MATLAB:UndefinedFunction
+  a function of a subfolder: MATLAB:UndefinedFunction
+  a function of a namespace folder: MATLAB:UndefinedFunction
+  a method, for the folder above @ZqC: MATLAB:UndefinedFunction
+  a method, for @ZqC/private/: zqcp ran
+  the parent folder, for a private class: MATLAB:m_mcos_private
+  the same, for private/@ZqL/: MATLAB:UndefinedFunction
+  the same, for private/while.m, a script: MATLAB:m_unexpected_sep
+  the same, for private/end.m, a function: MATLAB:m_improper_grouping
+  command line, the parent as current folder: MATLAB:UndefinedFunction
+  command line, private/ as current folder: zqp ran
+```
+
+A private function or script is seen by the functions of the parent folder and by those of the private folder itself, and by no other: not by a subfolder, a namespace folder or a class folder below the parent, and not by the command line in the parent folder. A private folder inside a private folder is seen by nobody. A private class is refused, and a private file named like a keyword cannot be called, a function named `end` included.
+
+## 4. a class without classdef, a converter, and how a method is called
+
+```
+  class(ZqOld): ZqOld
+  zqshow(ZqOld): zqshow of ZqOld ran
+  methods(ZqOld): ZqOld, zqshow
+  methods(ZqV): ZqV, zqk.Conv, zqrun
+  zqrun(ZqV): zqrun ran
+  ZqV.zqrun(ZqV): MATLAB:subscripting:classHasNoPropertyOrMethod
+```
+
+An `@` folder without a `classdef` makes a class, whose methods are its files. A method whose name holds a dot is in the list of methods. MATLAB calls a method in a method file by its own name, dispatched on its argument; `ZqV.zqrun`, the name matlabdomain shows, is no call.
+
+## Not run
+
+- Windows and macOS.
