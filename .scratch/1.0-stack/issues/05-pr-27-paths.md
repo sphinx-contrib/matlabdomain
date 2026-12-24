@@ -79,3 +79,7 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-24: branch `1.0-pr-27-paths`, from PR 26. Only this file is changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 04 (PR 26), which is not built and waits for the maintainer. This PR writes a file without a MATLAB name by its path, in its anchor, its address and `objects.inv`, and PR 26 decides which files those are (a class in `private/`, keyword names by classification). The page of deviations is not there yet either. The branch of PR 26 also lacks what PR 25 has built since: rule 8 needs its files read by name, and its change touches 82 files of the package, the tests and the docs. PR 26 had no review, so there is no lesson to add.
