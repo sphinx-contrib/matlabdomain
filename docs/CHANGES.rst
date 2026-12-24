@@ -76,11 +76,13 @@ through the inventories of intersphinx
   path.
   ``mat.not_callable`` says why MATLAB cannot call it
   (:ref:`files-matlab-cannot-call`).
-* ``mat.not_callable`` is also given for a class or an app directly in a
-  ``private`` folder, which MATLAB refuses, for a function or a script there
-  whose own name is wrong, and for every file of a ``+`` or ``@`` folder in a
-  ``private`` folder, which MATLAB does not find. A build with ``-W`` fails for
-  them.
+* ``mat.not_callable`` is also given for each file below a ``private`` folder
+  that MATLAB cannot call: a class or an app directly in one, a file with a wrong
+  name of its own, a file below a folder that keeps MATLAB from calling it, as
+  in ``/+for/private/area.m``, and a file of a ``+``, ``@`` or
+  ``private`` folder in a ``private`` folder, which MATLAB does not find. A
+  function or a script that the code of the folder above can call gets none. A
+  build with ``-W`` fails for the warning.
 * A function or a script with the name of a keyword directly in a ``+`` or ``@``
   folder has its MATLAB name: ``/+pkg/while.m`` is ``pkg.while``, and
   ``/@Shape/end.m`` is ``Shape.end``.

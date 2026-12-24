@@ -52,6 +52,17 @@ A private class hides nothing
    takes the private class first and stops with an error. A page is better
    served by a file that can be called.
 
+An ordinary folder below a private folder is private too
+   A page finds ``/tools/private/extra/fit.m`` by the name ``fit`` only with
+   ``/tools/private/extra/`` as its current folder, and otherwise by its path.
+   ``scmd apidoc`` lists the file only with :confval:`matlab_apidoc_private`. The
+   same holds for the ``+`` and ``@`` folders in ``extra/``. In MATLAB
+   ``extra/`` is an ordinary folder: once it is on the search path, any code can
+   call ``fit``. But ``genpath`` leaves out a ``private`` folder with everything
+   below it, so ``extra/`` is on the path only when someone adds it by itself,
+   and the extension does not know the path yet. In 1.0.0 the setting for the
+   search path will take such a folder, and a name will find its files.
+
 A file MATLAB reads by name is found by its path alone
    ``startup`` finds no ``startup.m`` on a page, though MATLAB also runs it as
    an ordinary script (:ref:`files-matlab-reads-by-name`). Many folders can
@@ -65,6 +76,9 @@ A file named like a keyword
    A script ``while.m`` in an ordinary folder is not callable here, nor is a
    function in ``end.m`` there. ``feval('while')`` runs the script in MATLAB,
    but code cannot call it by its name: MATLAB reads ``while`` as the keyword.
+   In the same way ``feval('for.area')`` runs ``/+for/area.m``, though code cannot
+   write ``for.area()``. No file in ``+for/`` or in its ``private`` folder is
+   callable here.
 
    In a ``+`` or ``@`` folder a dot comes before the name, so ``/+geom/if.m`` is
    ``geom.if``. That holds here also for a file that declares ``function if``,

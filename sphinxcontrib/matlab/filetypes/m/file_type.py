@@ -432,10 +432,8 @@ class MFileType(FileType):
         -------
         FileName
             Its names, with ``mat.not_callable`` for a file that is not
-            callable. A function or script below a private folder gets the
-            warning only for its own name, or when its folder is a ``+`` or
-            ``@`` folder in the private folder. A file MATLAB reads by name has
-            no MATLAB name and no warning.
+            callable. A file MATLAB reads by name has no MATLAB name and no
+            warning.
         """
         if not classified.listed:
             return FileName(
@@ -455,16 +453,8 @@ class MFileType(FileType):
             and last.kind is FolderKind.CLASS
             and stem != last.name
         )
-        # A private function or script with a valid name is never warned about,
-        # but one in a ``+`` or ``@`` folder there is: no code can call it.
-        silent = (
-            placement.private
-            and not placement.folder_in_private
-            and defines is not Definition.CLASS
-            and own_name
-        )
         warnings: tuple[ProjectWarning, ...] = ()
-        if reason is not None and not silent:
+        if reason is not None:
             text = (
                 f" is not callable in MATLAB {version} ({reason}); it is left out of "
                 "folder listings and API pages, and a page can document it by its "

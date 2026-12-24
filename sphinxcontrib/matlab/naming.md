@@ -258,7 +258,6 @@ class Placement:
     @property
     def private(self) -> bool: ...
     @property
-    def folder_in_private(self) -> bool: ...
 
 
 def placement(reference: PathReference) -> Placement: ...
@@ -273,7 +272,6 @@ def visible_from(reference: PathReference) -> PathReference: ...
   - any other name is a **plain folder**. The project root is a plain folder and is not in the tuple.
 - `PlacedFolder.name` is the name without its `+` or `@`; `text` is the name as it is on disk.
 - `last`: the file's own folder; `None` at the root. `private`: one of the folders is a private folder.
-- `folder_in_private`: the file's own folder is a namespace or class folder in a private folder, directly (`/private/+q/`) or in another such folder there (`/private/+q/@C/`). A plain folder in between ends the row, so it is false for `/private/x/+q/`. MATLAB finds no such folder, not even from a private function, and the file types warn about each file in it.
 - `folder_namespace`: the MATLAB name of the namespace that the last folder is a folder of (`a.b` for `/x/+a/+b/`). `None` when it is no namespace folder or gives no names (below).
 - `visible_from`: the folder that must be the **current folder** for the MATLAB names of the reference's folder to be found where it stands. It looks at the folders of the reference:
   - when the last of them is a private folder, it is the folder above it;
@@ -417,11 +415,11 @@ The `ValueError`s:
 
 The caller of `parse` puts the setting's name and a space in front: `matlab_version must look like …` and `matlab_version R2023b is older than …`.
 
-`not_callable_reason` gives one reason for each file that has no name. A class whose own folder is a private folder gets `MATLAB allows no class in a private folder`, whatever else is wrong. A file for which `folder_in_private` is true gets `<kind> folder <text> is in a private folder, where MATLAB finds none`, such as `namespace folder +q is in a private folder, where MATLAB finds none`, also when its own name is wrong: another name would not make it callable. Any other file below a private folder for which `valid_stem` is false gets rule 5: the file types warn about such a file for its own name alone. Every other file gets the first rule below that applies. Rules 1 to 3 are tried on each folder in turn; then rules 4 to 6 on the file. Rules 1 to 3 look only at the folders after the last plain folder that has no class folder above it, or at every folder when there is no such plain folder. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names). For example:
+`not_callable_reason` gives one reason for each file that has no name. A class whose own folder is a private folder gets `MATLAB allows no class in a private folder`, whatever else is wrong. Then come the folders that MATLAB does not find because they are in a private folder, not even from a private function. A file of a private folder in a private folder (`/private/private/z.m`) gets `MATLAB finds no private folder in a private folder`. A file of a namespace or class folder there gets `<kind> folder <text> is in a private folder, where MATLAB finds none`, such as `namespace folder +q is in a private folder, where MATLAB finds none`. The folder is there directly (`/private/+q/`) or in another such folder (`/private/+q/@C/`); a plain folder in between ends the row, so `/private/x/+q/` is not. A file of the private folder of such a folder (`/private/+q/private/f.m`) gets the same reason. Every other file gets the first rule below that applies. So a wrong folder is the reason before a wrong name of the file's own: another name would not make the file callable. The reason names one thing that is wrong, and another may be left: `/@for/sub/f.m` gets rule 2 for `@for`, and with a right name there it gets rule 3 from R2026a. Rules 1 to 3 are tried on each folder in turn; then rules 4 and 5 on the file. Rules 1 to 3 look only at the folders after the last plain folder that has no class folder above it, or at every folder when there is no such plain folder. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names). For example:
 
 - `/+for/x/f.m` has the name `f`, so it gets no reason;
 - `/+for/x/bad-name.m` gets rule 5, not rule 2;
-- `/x/+for/f.m` gets rule 2.
+- `/x/+for/f.m`, `/private/x/+for/f.m`, `/+for/private/f.m` and `/+for/private/bad-name.m` get rule 2.
 
 | #   | Applies to                                                                                                                             | Reason                                                                                                                                                                        |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -429,12 +427,9 @@ The caller of `parse` puts the setting's name and a space in front: `matlab_vers
 | 2   | a namespace or class folder whose name is no identifier, or is a keyword and the folder is a class folder or the first of its run      | `folder name '<name>' <problem>`                                                                                                                                              |
 | 3   | another folder, other than the private folder of the class folder, when the last namespace or class folder before it is a class folder | for a class: `classes in subfolders of a class folder are not callable`; for another file, from R2026a: `files in subfolders of a class folder are not callable since R2026a` |
 | 4   | a class in a class folder whose stem is not the folder's name                                                                          | `a class in @C must be named C`                                                                                                                                               |
-| 5   | a file for which `valid_stem` is false                                                                                                 | `its name '<stem>' <problem>`                                                                                                                                                 |
-| 6   | anything else                                                                                                                          | `MATLAB cannot form a name for it`                                                                                                                                            |
+| 5   | any other file: `valid_stem` is false                                                                                                  | `its name '<stem>' <problem>`                                                                                                                                                 |
 
 `<problem>` is the first of: `is not a valid MATLAB identifier` (the characters are wrong), `is longer than <name_length_max> characters`, `is a MATLAB keyword`. A name is quoted as Python's `repr` does.
-
-Rule 6 is reached only by a file of a private folder that is itself in a private folder, or in a namespace or class folder of one (`/private/+q/private/f.m`). No warning shows its reason, because the two file types do not warn about a private function or script whose own name is valid. The text is kept so that every file without a name has a reason.
 
 ## Scenarios
 
@@ -456,4 +451,4 @@ Rule 6 is reached only by a file of a private folder that is itself in a private
 | CH-ANCHORS-07               | `~20` for a space; a character that is not ASCII is kept in the anchor.                                                                  | Stays (CHF-21, wontfix).                                                                                                                                                              |
 | CH-ANCHORS-08               | The file `/Odd.m.m` and the method `m` of `/Odd.m` have one text and one anchor.                                                         | As pinned (CHF-19): an accepted cost of the shortest start. The file is never found by its text and only its `mat.not_callable` (stem `Odd.m`) shows. MATLAB cannot call such a file. |
 
-No scenario covers `split_path` on its own, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, the keyword rules but for a keyword folder, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.
+No scenario covers `split_path` on its own, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, the keyword rules but for a keyword folder, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec, the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.
