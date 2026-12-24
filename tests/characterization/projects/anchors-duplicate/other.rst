@@ -1,4 +1,4 @@
 Other page
 ==========
 
-.. mat:autofunction:: tools/scale.m
+.. mat:autofunction:: /tools/scale.m

@@ -194,7 +194,7 @@ def test_directives_refuses_two_documenters_of_one_object_class():
 
 
 def test_a_folder_listing_renders_each_file_with_its_own_documenter(make_app, tmp_path):
-    page = build(make_app, tmp_path, ".. mat:autofolder:: tools/\n   :members:\n")
+    page = build(make_app, tmp_path, ".. mat:autofolder:: /tools/\n   :members:\n")
     # A part has no help, so the gadget box shows none without undoc-members.
     assert page.described() == [
         "folder folder tools/",
@@ -211,7 +211,7 @@ def test_a_listing_leaves_out_what_is_not_listed_or_has_no_help(make_app, tmp_pa
     page = build(
         make_app,
         tmp_path,
-        ".. mat:autofolder:: tools/\n   :members:\n   :undoc-members:\n",
+        ".. mat:autofolder:: /tools/\n   :members:\n   :undoc-members:\n",
     )
     shown = page.described()
     # quiet.m has no help: listed with undoc-members. Contents.m is not listed,
@@ -260,7 +260,7 @@ def test_a_listing_leaves_out_what_is_not_listed_or_has_no_help(make_app, tmp_pa
 )
 def test_names_in_members(make_app, tmp_path, members, shown, missing):
     page = build(
-        make_app, tmp_path, f".. mat:autofolder:: tools/\n   :members: {members}\n"
+        make_app, tmp_path, f".. mat:autofolder:: /tools/\n   :members: {members}\n"
     )
     assert page.described()[1:] == shown
     assert page.lines() == [
@@ -294,7 +294,7 @@ def test_the_order_of_a_listing(make_app, tmp_path, order, shown):
     page = build(
         make_app,
         tmp_path,
-        f".. mat:autofolder:: tools/\n   :members:\n   :member-order: {order}\n",
+        f".. mat:autofolder:: /tools/\n   :members:\n   :member-order: {order}\n",
     )
     names = [each.removesuffix(" red").split(" ")[-1] for each in page.described()[1:]]
     assert names == shown
@@ -309,7 +309,7 @@ def test_bysource_follows_the_texts_of_the_references(make_app, tmp_path):
     page = build(
         make_app,
         tmp_path,
-        ".. mat:autofolder:: f/\n   :members:\n   :member-order: bysource\n",
+        ".. mat:autofolder:: /f/\n   :members:\n   :member-order: bysource\n",
         files=files,
     )
     assert page.described()[1:] == ["function C()", "gadget a red", "function b()"]
@@ -327,7 +327,7 @@ def test_the_skip_event_gets_the_listing_and_decides(make_app, tmp_path):
     page = build(
         make_app,
         tmp_path,
-        ".. mat:autofolder:: tools/\n   :members:\n",
+        ".. mat:autofolder:: /tools/\n   :members:\n",
         setup=setup,
     )
     assert ("folder", "greet", "FunctionObject", False) in SKIPPED
@@ -339,7 +339,7 @@ def test_options_reach_the_description_and_the_files(make_app, tmp_path):
     page = build(
         make_app,
         tmp_path,
-        ".. mat:autofolder:: tools/\n"
+        ".. mat:autofolder:: /tools/\n"
         "   :members: box\n"
         "   :no-index:\n"
         "   :synopsis: The tools.\n"
@@ -387,14 +387,14 @@ def test_files_that_are_not_callable_share_no_name(make_app, tmp_path):
 
 
 def test_a_folder_listing_lists_no_class_folder(make_app, tmp_path):
-    page = build(make_app, tmp_path, ".. mat:autofolder:: +pkg/\n   :members:\n")
+    page = build(make_app, tmp_path, ".. mat:autofolder:: /+pkg/\n   :members:\n")
     shown = page.described()
     assert "class class pkg.Shape" not in shown
     assert "function pkg.one()" in shown
 
 
 def test_the_files_of_a_listing_are_noted_shown_or_not(make_app, tmp_path):
-    page = build(make_app, tmp_path, ".. mat:autofolder:: tools/\n   :members: box\n")
+    page = build(make_app, tmp_path, ".. mat:autofolder:: /tools/\n   :members: box\n")
     noted = {str(each) for each in domain.of(page.app.env).records.rendered["index"]}
     assert noted == {
         "tools/Contents.m",
@@ -410,7 +410,7 @@ def test_the_files_of_a_listing_are_noted_shown_or_not(make_app, tmp_path):
 
 
 def test_without_members_nothing_is_listed_or_noted(make_app, tmp_path):
-    page = build(make_app, tmp_path, ".. mat:autofolder:: tools/\n")
+    page = build(make_app, tmp_path, ".. mat:autofolder:: /tools/\n")
     assert page.described() == ["folder folder tools/"]
     assert "index" not in domain.of(page.app.env).records.rendered
 
@@ -423,7 +423,7 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
         "    app.add_directive_to_domain('mat', 'autofolder', folder, override=True)\n"
     )
     page = build(
-        make_app, tmp_path, ".. mat:autofolder:: tools/\n   :members:\n", setup=setup
+        make_app, tmp_path, ".. mat:autofolder:: /tools/\n   :members:\n", setup=setup
     )
     assert page.described() == [
         "folder folder tools/",
@@ -441,7 +441,7 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
     ("rst", "shown", "warnings"),
     [
         pytest.param(".. mat:autofolder:: ./\n", ["folder folder ./"], [], id="root"),
-        pytest.param(".. mat:autofolder:: .\n", ["folder folder ./"], [], id="dot"),
+        pytest.param(".. mat:autofolder:: /\n", ["folder folder ./"], [], id="dot"),
         pytest.param(
             ".. mat:autofolder:: tools\n", ["folder folder tools/"], [], id="no-slash"
         ),
@@ -493,7 +493,7 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
             id="a-folder-name-with-parentheses",
         ),
         pytest.param(
-            ".. mat:autofolder:: tools/\n   :deprecated: yes\n",
+            ".. mat:autofolder:: /tools/\n   :deprecated: yes\n",
             [],
             [
                 "4: ERROR: [sphinxcontrib-matlabdomain] An option to mat:autofolder "
@@ -522,7 +522,7 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
             )
         ),
         pytest.param(
-            ".. mat:autofolder:: tools/@Cls/\n   :members:\n",
+            ".. mat:autofolder:: /tools/@Cls/\n   :members:\n",
             ["folder tools/@Cls/"],
             [
                 "4: WARNING: [sphinxcontrib-matlabdomain] tools/@Cls/ is a class "
@@ -541,7 +541,7 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
             id="no-namespace",
         ),
         pytest.param(
-            ".. mat:autofolder:: tools/(a) -> b\n",
+            ".. mat:autofolder:: /tools/(a) -> b\n",
             ["folder folder tools/"],
             [
                 "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
@@ -559,7 +559,7 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
             id="namespace-arguments",
         ),
         pytest.param(
-            ".. mat:autofolder:: tools/\n   :nosuch:\n",
+            ".. mat:autofolder:: /tools/\n   :nosuch:\n",
             [],
             [
                 "4: ERROR: [sphinxcontrib-matlabdomain] An option to mat:autofolder "
@@ -594,14 +594,14 @@ VAULT_DEFAULTS = (
         # A written value replaces a default the files refuse, which is never
         # converted for the listing or for the files it lists.
         (
-            ".. mat:autofolder:: tools/\n   :members: greet\n"
+            ".. mat:autofolder:: /tools/\n   :members: greet\n"
             "   :member-order: bysource\n",
             "autodoc_default_options = {'member-order': 'bogus'}",
             ["function greet(name)"],
         ),
         # A default the listing turns off stays off in its classes.
         (
-            ".. mat:autofolder:: tools/\n   :members: Vault\n",
+            ".. mat:autofolder:: /tools/\n   :members: Vault\n",
             VAULT_DEFAULTS,
             [
                 "class class Vault",
@@ -612,7 +612,7 @@ VAULT_DEFAULTS = (
             ],
         ),
         (
-            ".. mat:autofolder:: tools/\n   :members: Vault\n   :no-private-members:\n",
+            ".. mat:autofolder:: /tools/\n   :members: Vault\n   :no-private-members:\n",
             VAULT_DEFAULTS,
             [
                 "class class Vault",
@@ -622,7 +622,7 @@ VAULT_DEFAULTS = (
             ],
         ),
         (
-            ".. mat:autofolder:: tools/\n   :members: Vault\n   :no-hidden-members:\n",
+            ".. mat:autofolder:: /tools/\n   :members: Vault\n   :no-hidden-members:\n",
             VAULT_DEFAULTS,
             [
                 "class class Vault",
@@ -632,7 +632,7 @@ VAULT_DEFAULTS = (
             ],
         ),
         (
-            ".. mat:autofolder:: tools/\n   :members: Vault\n   :no-undoc-members:\n",
+            ".. mat:autofolder:: /tools/\n   :members: Vault\n   :no-undoc-members:\n",
             VAULT_DEFAULTS,
             [
                 "class class Vault",
@@ -679,7 +679,7 @@ def test_a_default_that_a_listed_files_documenter_refuses_is_an_error(
     page = build(
         make_app,
         tmp_path,
-        ".. mat:autofolder:: tools/\n   :members: greet, thing\n",
+        ".. mat:autofolder:: /tools/\n   :members: greet, thing\n",
         extra="autodoc_default_options = {'width': 'wide'}",
         setup=setup,
     )
@@ -693,7 +693,7 @@ def test_a_default_that_a_listed_files_documenter_refuses_is_an_error(
 
 
 def test_without_a_project_root_the_warning_says_so(make_app, tmp_path):
-    page = build(make_app, tmp_path, ".. mat:autofolder:: tools/\n", root="")
+    page = build(make_app, tmp_path, ".. mat:autofolder:: /tools/\n", root="")
     assert page.lines() == [
         "4: WARNING: [sphinxcontrib-matlabdomain] don't know which object to "
         "document for 'tools/': matlab_src_code_project_root is not set, so the "

@@ -1,6 +1,6 @@
-mat:function a/helper.m 1 mat/ref/a/helper.m.html helper
-mat:function b/helper.m 1 mat/ref/b/helper.m.html helper
-mat:function c/user.m 1 mat/ref/c/user.m.html user
+mat:function /a/helper.m 1 mat/ref/a/helper.m.html helper
+mat:function /b/helper.m 1 mat/ref/b/helper.m.html helper
+mat:function /c/user.m 1 mat/ref/c/user.m.html user
 mat:function helper -1 mat/name/helper.html -
 std:doc index -1 index.html Shadowed files
 std:label genindex -1 genindex.html Index

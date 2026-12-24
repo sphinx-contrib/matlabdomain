@@ -1,7 +1,7 @@
 Member selection
 ================
 
-.. currentfolder:: lib
+.. currentfolder:: /lib/
 
 ``:members:``:
 

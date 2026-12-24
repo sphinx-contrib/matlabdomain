@@ -8,4 +8,4 @@ private helper, ``check_range``:
    :language: matlab
    :lines: 1-2
 
-The :mat:sidecar:`+demo/getting-started.md` tutorial uses the shapes.
+The :mat:sidecar:`/+demo/getting-started.md` tutorial uses the shapes.

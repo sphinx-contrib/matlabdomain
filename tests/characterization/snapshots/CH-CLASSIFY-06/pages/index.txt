@@ -2,17 +2,17 @@
     <section ids="line-ends" names="line\ ends">
         <title>
             Line ends
-        <index entries="('single',\ './\ (folder)',\ 'mat-./',\ '',\ None)">
+        <index entries="('single',\ '/\ (folder)',\ 'mat-/',\ '',\ None)">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-./">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/">
                 <desc_annotation xml:space="preserve">
                     folder
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    ./
+                    /
             <desc_content>
-        <index entries="('single',\ 'le_cr()\ (function\ in\ ./)',\ 'mat-le_cr.m',\ '',\ None)">
+        <index entries="('single',\ 'le_cr()\ (function\ in\ /)',\ 'mat-/le_cr.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-le_cr.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/le_cr.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     le_cr
                 <desc_parameterlist xml:space="preserve">
@@ -25,9 +25,9 @@
                     <problematic ids="id2" refid="id1">
                         *
                     unclosed emphasis
-        <index entries="('single',\ 'le_crlf\ (class\ in\ ./)',\ 'mat-le_crlf.m',\ '',\ None)">
+        <index entries="('single',\ 'le_crlf\ (class\ in\ /)',\ 'mat-/le_crlf.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="le_crlf" _toc_parts="('le_crlf',)" classes="sig sig-object mat" ids="mat-le_crlf.m">
+            <desc_signature _toc_name="le_crlf" _toc_parts="('le_crlf',)" classes="sig sig-object mat" ids="mat-/le_crlf.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -41,16 +41,16 @@
                     unclosed emphasis
         <index entries="">
         <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-le_script.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/le_script.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     le_script
             <desc_content>
                 <paragraph>
                     LE_SCRIPT A script with CR line ends.
                     Second help line.
-        <index entries="('single',\ 'lepkg.le_mixed()\ (function\ in\ +lepkg/)',\ 'mat-+lepkg/le_mixed.m',\ '',\ None)">
+        <index entries="('single',\ 'lepkg.le_mixed()\ (function\ in\ /+lepkg/)',\ 'mat-/+lepkg/le_mixed.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+lepkg/le_mixed.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+lepkg/le_mixed.m">
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     lepkg.
                 <desc_name classes="sig-name descname" xml:space="preserve">

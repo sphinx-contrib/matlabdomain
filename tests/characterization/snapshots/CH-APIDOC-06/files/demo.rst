@@ -15,13 +15,13 @@ Classes
 demo.Shape
 ~~~~~~~~~~
 
-.. mat:autoclass:: +demo/@Shape/Shape.m
+.. mat:autoclass:: /+demo/@Shape/Shape.m
    :members:
    :show-inheritance:
 
 Sidecar docs
 ------------
 
-.. mat:autosidecar:: +demo/getting-started.md
+.. mat:autosidecar:: /+demo/getting-started.md
 
-.. mat:autosidecar:: +demo/README.md
+.. mat:autosidecar:: /+demo/README.md

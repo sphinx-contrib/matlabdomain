@@ -2,7 +2,7 @@
     <section ids="no-project-root" names="no\ project\ root">
         <title>
             No project root
-        <index entries="('single',\ 'manual()\ (function\ in\ ./)',\ 'mat-manual',\ '',\ None)">
+        <index entries="('single',\ 'manual()\ (function)',\ 'mat-manual',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-manual">
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -13,7 +13,7 @@
             <desc_content>
                 <paragraph>
                     A function written by hand.
-        <index entries="('single',\ 'Manual\ (class\ in\ ./)',\ 'mat-Manual',\ '',\ None)">
+        <index entries="('single',\ 'Manual\ (class)',\ 'mat-Manual',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
             <desc_signature _toc_name="Manual" _toc_parts="('Manual',)" classes="sig sig-object mat" ids="mat-Manual">
                 <desc_annotation xml:space="preserve">
@@ -37,8 +37,8 @@
                 greet()
             ,
             <literal classes="xref mat mat-func">
-                tools/greet.m()
+                /tools/greet.m()
             ,
             <literal classes="xref mat mat-folder">
-                tools/
+                /tools/
             .

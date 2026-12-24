@@ -485,7 +485,7 @@ def test_a_plain_file_is_documented_by_its_own_type(make_app, tmp_path):
 
 def test_a_quoted_reference_documents_its_file_and_reads_back(make_app, tmp_path):
     # Finding 5 of the agent review of #380.
-    page = '.. mat:autofunction:: " lead/f.m"\n\nSee :mat:func:`" lead/f.m"`.\n'
+    page = '.. mat:autofunction:: " lead/f.m"\n\nSee :mat:func:`/" lead/f.m"`.\n'
     app = build(make_app, tmp_path, page)
     assert warnings_of(app, tmp_path) == []
     tree = resolved(app, "index").pformat()
@@ -499,8 +499,8 @@ def test_a_quoted_reference_documents_its_file_and_reads_back(make_app, tmp_path
 def test_a_file_types_documenter_writes_its_object_and_its_members(make_app, tmp_path):
     toy_pages.GadgetDocumenter.missing.clear()
     page = (
-        ".. mat:autogadget:: blue.toy\n\n"
-        ".. mat:autogadget:: box.toy\n"
+        ".. mat:autogadget:: /blue.toy\n\n"
+        ".. mat:autogadget:: /box.toy\n"
         "   :members: Lid, Hinge, Wheel\n"
         "   :undoc-members:\n"
     )
@@ -521,7 +521,7 @@ def test_a_file_types_documenter_writes_its_object_and_its_members(make_app, tmp
 
 
 def test_names_in_help_text_link_and_the_page_notes_the_lookup(make_app, tmp_path):
-    page = ".. mat:autogadget:: box.toy\n   :members: Lid\n"
+    page = ".. mat:autogadget:: /box.toy\n   :members: Lid\n"
     app = build(make_app, tmp_path, page, extra="matlab_auto_link = 'basic'")
     assert warnings_of(app, tmp_path) == []
     tree = doctree(app)
@@ -530,7 +530,7 @@ def test_names_in_help_text_link_and_the_page_notes_the_lookup(make_app, tmp_pat
 
 
 def test_a_member_is_found_by_its_reference(make_app, tmp_path):
-    app = build(make_app, tmp_path, ".. mat:autopart:: box.toy/Lid\n")
+    app = build(make_app, tmp_path, ".. mat:autopart:: /box.toy/Lid\n")
     assert warnings_of(app, tmp_path) == []
     assert 'desctype="part"' in doctree(app)
 
@@ -575,8 +575,8 @@ NO_PATH = (
     ("page", "message"),
     [
         (".. mat:autofunction:: nothing", NOT_FOUND.format(name="nothing")),
-        (".. mat:autopart:: box.toy/Nope", NOT_FOUND.format(name="box.toy/Nope")),
-        (".. mat:autopart:: notes.toy", NOT_FOUND.format(name="notes.toy")),
+        (".. mat:autopart:: /box.toy/Nope", NOT_FOUND.format(name="box.toy/Nope")),
+        (".. mat:autopart:: /notes.toy", NOT_FOUND.format(name="notes.toy")),
         (
             ".. mat:autofunction:: twin",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'twin' matches "
@@ -596,19 +596,19 @@ NO_PATH = (
             "[mat.directive]",
         ),
         (
-            ".. mat:autogadget:: box.toy/Lid",
+            ".. mat:autogadget:: /box.toy/Lid",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autogadget "
             "cannot document box.toy/Lid, whose object type is part, not gadget "
             "[mat.directive]",
         ),
         (
-            ".. mat:autopart:: box.toy/Spare",
+            ".. mat:autopart:: /box.toy/Spare",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autopart "
             "cannot document box.toy/Spare, whose object type is spare, not part "
             "[mat.directive]",
         ),
         # A name that finds nothing and cannot be a path is the directive's fault.
-        (".. mat:autofunction:: a//b", NO_PATH.format(name="a//b")),
+        (".. mat:autofunction:: /a//b", NO_PATH.format(name="a//b")),
         (".. mat:autofunction:: greet(x", NO_PATH.format(name="greet(x")),
         ('.. mat:autofunction:: "a.m" (x', NO_PATH.format(name='"a.m" (x')),
         ('.. mat:autofunction:: "a//b"', NO_PATH.format(name='"a//b"')),
@@ -625,7 +625,7 @@ NO_PATH = (
             "option 'bogus' [mat.directive]",
         ),
         (
-            ".. mat:autogadget:: box.toy\n   :inherited-members:",
+            ".. mat:autogadget:: /box.toy\n   :inherited-members:",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] "
             ":inherited-members: needs matlab_inherited_members = True in conf.py; the "
             "inherited members are left out [mat.directive]",
@@ -652,14 +652,14 @@ def test_without_a_project_root_the_warning_names_the_setting(make_app, tmp_path
 def test_a_file_without_a_classification_is_documented_without_content(
     make_app, tmp_path
 ):
-    app = build(make_app, tmp_path, ".. mat:autogadget:: notes.toy\n")
+    app = build(make_app, tmp_path, ".. mat:autogadget:: /notes.toy\n")
     tree = doctree(app)
     assert 'desctype="gadget"' in tree
     assert "not a gadget" not in tree
 
 
 def test_a_member_of_a_file_without_a_classification_is_not_found(make_app, tmp_path):
-    app = build(make_app, tmp_path, ".. mat:autopart:: notes.toy/Lid\n")
+    app = build(make_app, tmp_path, ".. mat:autopart:: /notes.toy/Lid\n")
     assert [line for line in warnings_of(app, tmp_path) if "index.rst" in line] == [
         NOT_FOUND.format(name="notes.toy/Lid")
     ]

@@ -10,22 +10,22 @@ Global \(1\-4\)
 Functions
 ---------
 
-alpha\/nm\_shared.m
-~~~~~~~~~~~~~~~~~~~
+\/alpha\/nm\_shared.m
+~~~~~~~~~~~~~~~~~~~~~
 
-.. mat:autofunction:: alpha/nm_shared.m
+.. mat:autofunction:: /alpha/nm_shared.m
+
+\/beta\/nm\_shared.m
+~~~~~~~~~~~~~~~~~~~~
+
+.. mat:autofunction:: /beta/nm_shared.m
 
 Bad.bad\_fn
 ~~~~~~~~~~~
 
-.. mat:autofunction:: @Bad/bad_fn.m
-
-beta\/nm\_shared.m
-~~~~~~~~~~~~~~~~~~
-
-.. mat:autofunction:: beta/nm_shared.m
+.. mat:autofunction:: /@Bad/bad_fn.m
 
 donnees\_fn
 ~~~~~~~~~~~
 
-.. mat:autofunction:: données/donnees_fn.m
+.. mat:autofunction:: /données/donnees_fn.m

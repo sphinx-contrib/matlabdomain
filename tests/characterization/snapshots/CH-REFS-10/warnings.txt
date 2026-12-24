@@ -1,1 +1,1 @@
-<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autoclass cannot document f.m, whose object type is function, not class [mat.directive]
+<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autoclass cannot document /f.m, whose object type is function, not class [mat.directive]

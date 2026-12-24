@@ -11,9 +11,9 @@
                                 Other page
         <paragraph>
             The same function twice on one page, then by hand:
-        <index entries="('single',\ 'scale()\ (function\ in\ tools/)',\ 'mat-tools/scale.m',\ '',\ None)">
+        <index entries="('single',\ 'scale()\ (function\ in\ /tools/)',\ 'mat-/tools/scale.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/scale.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tools/scale.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     scale
                 <desc_parameterlist xml:space="preserve">
@@ -63,9 +63,9 @@
             <literal>
                 Odd.m.m
             :
-        <index entries="('single',\ 'Odd\ (class\ in\ ./)',\ 'mat-Odd.m',\ '',\ None)">
+        <index entries="('single',\ 'Odd\ (class\ in\ /)',\ 'mat-/Odd.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Odd" _toc_parts="('Odd',)" classes="sig sig-object mat" ids="mat-Odd.m">
+            <desc_signature _toc_name="Odd" _toc_parts="('Odd',)" classes="sig sig-object mat" ids="mat-/Odd.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -80,9 +80,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'm()\ (Odd\ method)',\ 'mat-Odd.m.m',\ '',\ None)">
+                                <index entries="('single',\ 'm()\ (Odd\ method)',\ 'mat-/Odd.m.m',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Odd.m.m">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Odd.m.m">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             m
                                         <desc_parameterlist xml:space="preserve">
@@ -92,14 +92,14 @@
         <bullet_list bullet="*">
             <list_item>
                 <paragraph>
-                    <reference internal="1" reftitle="scale" refuri="other.html#mat-tools/scale.m">
+                    <reference internal="1" reftitle="scale" refuri="other.html#mat-/tools/scale.m">
                         <literal classes="xref mat mat-func">
                             scale()
                     ,
-                    <reference internal="1" refid="mat-Odd.m.m" reftitle="Odd.m">
+                    <reference internal="1" refid="mat-/Odd.m.m" reftitle="Odd.m">
                         <literal classes="xref mat mat-meth">
                             Odd.m()
                     ,
-                    <reference internal="1" refid="mat-Odd.m.m" reftitle="Odd.m">
+                    <reference internal="1" refid="mat-/Odd.m.m" reftitle="Odd.m">
                         <literal classes="xref mat mat-func">
-                            Odd.m.m()
+                            Odd.m()

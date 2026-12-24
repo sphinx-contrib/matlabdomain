@@ -1,8 +1,8 @@
-mat:folder +solo/ 0 mat/ref/%2Bsolo/index.html solo
-mat:folder tools/ 0 mat/ref/tools/index.html -
-mat:folder x/+multi/ 0 mat/ref/x/%2Bmulti/index.html -
-mat:function x/+multi/m1.m 1 mat/ref/x/%2Bmulti/m1.m.html multi.m1
-mat:namespace +solo 0 mat/ref/%2Bsolo.html solo
+mat:folder /+solo/ 0 mat/ref/%2Bsolo/index.html solo
+mat:folder /tools/ 0 mat/ref/tools/index.html -
+mat:folder /x/+multi/ 0 mat/ref/x/%2Bmulti/index.html -
+mat:function /x/+multi/m1.m 1 mat/ref/x/%2Bmulti/m1.m.html multi.m1
+mat:namespace /+solo 0 mat/ref/%2Bsolo.html solo
 std:doc folder -1 folder.html mat:folder
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

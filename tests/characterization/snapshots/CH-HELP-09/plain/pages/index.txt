@@ -2,9 +2,9 @@
     <section ids="a-rest-problem-in-napoleon-sections" names="a\ rest\ problem\ in\ napoleon\ sections">
         <title>
             A reST problem in napoleon sections
-        <index entries="('single',\ 'napo()\ (function\ in\ ./)',\ 'mat-napo.m',\ '',\ None)">
+        <index entries="('single',\ 'napo()\ (function\ in\ /)',\ 'mat-/napo.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-napo.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/napo.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     napo
                 <desc_parameterlist xml:space="preserve">

@@ -13,7 +13,7 @@
                         geom.Square
                     ,
                     <literal classes="xref mat mat-func">
-                        util/nowhere.m()
+                        /util/nowhere.m()
             <list_item>
                 <paragraph>
                     MATLAB built-ins:

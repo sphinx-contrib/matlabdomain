@@ -51,7 +51,7 @@ CONF = (
     "exclude_patterns = ['code']\n"
 )
 
-INDEX = "Title\n=====\n\n.. mat:autofunction:: shown.m\n"
+INDEX = "Title\n=====\n\n.. mat:autofunction:: /shown.m\n"
 
 
 def project(
@@ -197,7 +197,7 @@ def test_a_parallel_build_parses_in_the_main_process_and_reports_the_same(
         "index": INDEX + "\n.. toctree::\n\n" + "".join(f"   {n}\n" for n in names)
     }
     pages.update({n: f"{n}\n=====\n\nText.\n" for n in names})
-    pages["page0"] += "\n.. mat:autofunction:: hidden.m\n"
+    pages["page0"] += "\n.. mat:autofunction:: /hidden.m\n"
     source = project(tmp_path, pages=pages)
 
     def parses() -> tuple[list[str], list[str]]:

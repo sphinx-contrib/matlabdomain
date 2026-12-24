@@ -6,23 +6,23 @@
             <list_item>
                 <paragraph>
                     in util:
-                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-/util/scale.m">
                         <literal classes="xref mat mat-func">
                             scale()
                     , private
-                    <reference internal="1" reftitle="check" refuri="api.html#mat-util/private/check.m">
+                    <reference internal="1" reftitle="check" refuri="api.html#mat-/util/private/check.m">
                         <literal classes="xref mat mat-func">
                             check()
                     ,
                     by path below
-                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-/util/scale.m">
                         <literal classes="xref mat mat-func">
-                            scale.m()
+                            scale()
         <bullet_list bullet="*">
             <list_item>
                 <paragraph>
                     no current folder:
-                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-/util/scale.m">
                         <literal classes="xref mat mat-func">
                             scale()
                     , private
@@ -48,9 +48,9 @@
                         io.read()
                     ,
                     by path below
-                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-/+geom/Circle.m">
                         <literal classes="xref mat mat-class">
-                            Circle.m
+                            geom.Circle
         <index entries="">
         <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="namespace">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
@@ -63,15 +63,15 @@
             <list_item>
                 <paragraph>
                     in namespace geom:
-                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-+geom/Circle.m">
+                    <reference internal="1" reftitle="geom.Circle" refuri="api.html#mat-/+geom/Circle.m">
                         <literal classes="xref mat mat-class">
                             Circle
                     ,
-                    <reference internal="1" reftitle="geom.io.read" refuri="api.html#mat-+geom/+io/read.m">
+                    <reference internal="1" reftitle="geom.io.read" refuri="api.html#mat-/+geom/+io/read.m">
                         <literal classes="xref mat mat-func">
                             io.read()
                     ,
-                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-+geom/Circle.m.area">
+                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-/+geom/Circle.m.area">
                         <literal classes="xref mat mat-meth">
                             Circle.area()
         <bullet_list bullet="*">
@@ -103,15 +103,15 @@
                     Circle A circle.
                 <paragraph>
                     In the class:
-                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-+geom/Circle.m.area">
+                    <reference internal="1" reftitle="geom.Circle.area" refuri="api.html#mat-/+geom/Circle.m.area">
                         <literal classes="xref mat mat-meth">
                             area()
                     ,
-                    <reference internal="1" reftitle="geom.Circle.Radius" refuri="api.html#mat-+geom/Circle.m.Radius">
+                    <reference internal="1" reftitle="geom.Circle.Radius" refuri="api.html#mat-/+geom/Circle.m.Radius">
                         <literal classes="xref mat mat-attr">
                             Radius
                     ,
-                    <reference internal="1" reftitle="geom.Circle.Changed" refuri="api.html#mat-+geom/Circle.m.Changed">
+                    <reference internal="1" reftitle="geom.Circle.Changed" refuri="api.html#mat-/+geom/Circle.m.Changed">
                         <literal classes="xref mat mat-event">
                             Changed
                     .

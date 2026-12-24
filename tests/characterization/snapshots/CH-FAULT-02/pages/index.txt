@@ -2,9 +2,9 @@
     <section ids="fault-files" names="fault\ files">
         <title>
             Fault files
-        <index entries="('single',\ 'ft_ok()\ (function\ in\ ./)',\ 'mat-ft_ok.m',\ '',\ None)">
+        <index entries="('single',\ 'ft_ok()\ (function\ in\ /)',\ 'mat-/ft_ok.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-ft_ok.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_ok.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_ok
                 <desc_parameterlist xml:space="preserve">
@@ -13,9 +13,9 @@
             <desc_content>
                 <paragraph>
                     FT_OK A good function next to the bad files.
-        <index entries="('single',\ 'FtMissingEnd\ (class\ in\ ./)',\ 'mat-FtMissingEnd.m',\ '',\ None)">
+        <index entries="('single',\ 'FtMissingEnd\ (class\ in\ /)',\ 'mat-/FtMissingEnd.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="FtMissingEnd" _toc_parts="('FtMissingEnd',)" classes="sig sig-object mat" ids="mat-FtMissingEnd.m">
+            <desc_signature _toc_name="FtMissingEnd" _toc_parts="('FtMissingEnd',)" classes="sig sig-object mat" ids="mat-/FtMissingEnd.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -30,9 +30,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'width\ (FtMissingEnd\ attribute)',\ 'mat-FtMissingEnd.m.width',\ '',\ None)">
+                                <index entries="('single',\ 'width\ (FtMissingEnd\ attribute)',\ 'mat-/FtMissingEnd.m.width',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-FtMissingEnd.m.width">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/FtMissingEnd.m.width">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             width
                                         <desc_annotation xml:space="preserve">
@@ -45,18 +45,18 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'grow()\ (FtMissingEnd\ method)',\ 'mat-FtMissingEnd.m.grow',\ '',\ None)">
+                                <index entries="('single',\ 'grow()\ (FtMissingEnd\ method)',\ 'mat-/FtMissingEnd.m.grow',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-FtMissingEnd.m.grow">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/FtMissingEnd.m.grow">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             grow
                                         <desc_parameterlist xml:space="preserve">
                                     <desc_content>
                                         <paragraph>
                                             GROW help of a method
-        <index entries="('single',\ 'FtGarbage\ (class\ in\ ./)',\ 'mat-FtGarbage.m',\ '',\ None)">
+        <index entries="('single',\ 'FtGarbage\ (class\ in\ /)',\ 'mat-/FtGarbage.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="FtGarbage" _toc_parts="('FtGarbage',)" classes="sig sig-object mat" ids="mat-FtGarbage.m">
+            <desc_signature _toc_name="FtGarbage" _toc_parts="('FtGarbage',)" classes="sig sig-object mat" ids="mat-/FtGarbage.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -71,18 +71,18 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'run()\ (FtGarbage\ method)',\ 'mat-FtGarbage.m.run',\ '',\ None)">
+                                <index entries="('single',\ 'run()\ (FtGarbage\ method)',\ 'mat-/FtGarbage.m.run',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-FtGarbage.m.run">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/FtGarbage.m.run">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             run
                                         <desc_parameterlist xml:space="preserve">
                                     <desc_content>
                                         <paragraph>
                                             RUN help of a method after the garbage
-        <index entries="('single',\ 'FtParens\ (class\ in\ ./)',\ 'mat-FtParens.m',\ '',\ None)">
+        <index entries="('single',\ 'FtParens\ (class\ in\ /)',\ 'mat-/FtParens.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="FtParens" _toc_parts="('FtParens',)" classes="sig sig-object mat" ids="mat-FtParens.m">
+            <desc_signature _toc_name="FtParens" _toc_parts="('FtParens',)" classes="sig sig-object mat" ids="mat-/FtParens.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -97,9 +97,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'span\ (FtParens\ attribute)',\ 'mat-FtParens.m.span',\ '',\ None)">
+                                <index entries="('single',\ 'span\ (FtParens\ attribute)',\ 'mat-/FtParens.m.span',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-FtParens.m.span">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/FtParens.m.span">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             span
                                         <desc_annotation xml:space="preserve">
@@ -112,9 +112,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'size()\ (FtParens\ method)',\ 'mat-FtParens.m.size',\ '',\ None)">
+                                <index entries="('single',\ 'size()\ (FtParens\ method)',\ 'mat-/FtParens.m.size',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-FtParens.m.size">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/FtParens.m.size">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             size
                                         <desc_parameterlist xml:space="preserve">
@@ -125,27 +125,27 @@
                                             SIZE help of a method
         <paragraph>
             Links:
-            <reference internal="1" refid="mat-FtMissingEnd.m" reftitle="FtMissingEnd">
+            <reference internal="1" refid="mat-/FtMissingEnd.m" reftitle="FtMissingEnd">
                 <literal classes="xref mat mat-class">
                     FtMissingEnd
             ,
-            <reference internal="1" refid="mat-FtMissingEnd.m.grow" reftitle="FtMissingEnd.grow">
+            <reference internal="1" refid="mat-/FtMissingEnd.m.grow" reftitle="FtMissingEnd.grow">
                 <literal classes="xref mat mat-meth">
                     FtMissingEnd.grow()
             ,
-            <reference internal="1" refid="mat-FtGarbage.m" reftitle="FtGarbage">
+            <reference internal="1" refid="mat-/FtGarbage.m" reftitle="FtGarbage">
                 <literal classes="xref mat mat-class">
                     FtGarbage
             ,
-            <reference internal="1" refid="mat-FtGarbage.m.run" reftitle="FtGarbage.run">
+            <reference internal="1" refid="mat-/FtGarbage.m.run" reftitle="FtGarbage.run">
                 <literal classes="xref mat mat-meth">
                     FtGarbage.run()
             ,
-            <reference internal="1" refid="mat-FtParens.m" reftitle="FtParens">
+            <reference internal="1" refid="mat-/FtParens.m" reftitle="FtParens">
                 <literal classes="xref mat mat-class">
                     FtParens
             ,
-            <reference internal="1" refid="mat-FtParens.m.size" reftitle="FtParens.size">
+            <reference internal="1" refid="mat-/FtParens.m.size" reftitle="FtParens.size">
                 <literal classes="xref mat mat-meth">
                     FtParens.size()
             .

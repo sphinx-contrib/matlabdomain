@@ -2,6 +2,6 @@
 <!-- sphinxcontrib-matlabdomain stable address -->
 <html><head><meta charset="utf-8">
 <title>shapes.Circle.area</title>
-<meta http-equiv="refresh" content="0; url=../../../index.html#mat-+shapes/Circle.m.area">
-<script>location.replace("../../../index.html#mat-+shapes/Circle.m.area")</script>
-</head><body><p><a href="../../../index.html#mat-+shapes/Circle.m.area">shapes.Circle.area</a></p></body></html>
+<meta http-equiv="refresh" content="0; url=../../../index.html#mat-/+shapes/Circle.m.area">
+<script>location.replace("../../../index.html#mat-/+shapes/Circle.m.area")</script>
+</head><body><p><a href="../../../index.html#mat-/+shapes/Circle.m.area">shapes.Circle.area</a></p></body></html>

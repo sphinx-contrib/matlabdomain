@@ -14,8 +14,8 @@ Functions
    :maxdepth: 4
 
    alpha/nm_shared.m
-   @Bad/bad_fn.m
    beta/nm_shared.m
+   @Bad/bad_fn.m
    donn~C3~A9es/donnees_fn.m
    my~20folder/nm_spaced.m
    @OldStyle/OldStyle.m

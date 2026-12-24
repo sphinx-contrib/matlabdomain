@@ -2,9 +2,9 @@
     <section ids="function-signatures" names="function\ signatures">
         <title>
             Function signatures
-        <index entries="('single',\ 'argsIn()\ (function\ in\ ./)',\ 'mat-argsIn.m',\ '',\ None)">
+        <index entries="('single',\ 'argsIn()\ (function\ in\ /)',\ 'mat-/argsIn.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-argsIn.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/argsIn.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     argsIn
                 <desc_parameterlist xml:space="preserve">
@@ -17,9 +17,9 @@
             <desc_content>
                 <paragraph>
                     argsIn Inputs declared in an arguments block.
-        <index entries="('single',\ 'argsOut()\ (function\ in\ ./)',\ 'mat-argsOut.m',\ '',\ None)">
+        <index entries="('single',\ 'argsOut()\ (function\ in\ /)',\ 'mat-/argsOut.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-argsOut.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/argsOut.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     argsOut
                 <desc_parameterlist xml:space="preserve">
@@ -28,9 +28,9 @@
             <desc_content>
                 <paragraph>
                     argsOut Outputs declared in an output arguments block.
-        <index entries="('single',\ 'argsBoth()\ (function\ in\ ./)',\ 'mat-argsBoth.m',\ '',\ None)">
+        <index entries="('single',\ 'argsBoth()\ (function\ in\ /)',\ 'mat-/argsBoth.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-argsBoth.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/argsBoth.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     argsBoth
                 <desc_parameterlist xml:space="preserve">
@@ -41,9 +41,9 @@
             <desc_content>
                 <paragraph>
                     argsBoth Input and output arguments blocks, and a repeating input.
-        <index entries="('single',\ 'vararg()\ (function\ in\ ./)',\ 'mat-vararg.m',\ '',\ None)">
+        <index entries="('single',\ 'vararg()\ (function\ in\ /)',\ 'mat-/vararg.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-vararg.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/vararg.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     vararg
                 <desc_parameterlist xml:space="preserve">
@@ -54,27 +54,27 @@
             <desc_content>
                 <paragraph>
                     vararg Variable inputs and outputs.
-        <index entries="('single',\ 'noParens()\ (function\ in\ ./)',\ 'mat-noParens.m',\ '',\ None)">
+        <index entries="('single',\ 'noParens()\ (function\ in\ /)',\ 'mat-/noParens.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-noParens.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/noParens.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     noParens
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     noParens No parentheses, no inputs, no outputs.
-        <index entries="('single',\ 'noInputs()\ (function\ in\ ./)',\ 'mat-noInputs.m',\ '',\ None)">
+        <index entries="('single',\ 'noInputs()\ (function\ in\ /)',\ 'mat-/noInputs.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-noInputs.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/noInputs.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     noInputs
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     noInputs Empty parentheses and one output.
-        <index entries="('single',\ 'oneOutput()\ (function\ in\ ./)',\ 'mat-oneOutput.m',\ '',\ None)">
+        <index entries="('single',\ 'oneOutput()\ (function\ in\ /)',\ 'mat-/oneOutput.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-oneOutput.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/oneOutput.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     oneOutput
                 <desc_parameterlist xml:space="preserve">
@@ -83,9 +83,9 @@
             <desc_content>
                 <paragraph>
                     oneOutput One output in brackets.
-        <index entries="('single',\ 'manyOutputs()\ (function\ in\ ./)',\ 'mat-manyOutputs.m',\ '',\ None)">
+        <index entries="('single',\ 'manyOutputs()\ (function\ in\ /)',\ 'mat-/manyOutputs.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-manyOutputs.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/manyOutputs.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     manyOutputs
                 <desc_parameterlist xml:space="preserve">
@@ -96,9 +96,9 @@
             <desc_content>
                 <paragraph>
                     manyOutputs Three outputs.
-        <index entries="('single',\ 'tildeInput()\ (function\ in\ ./)',\ 'mat-tildeInput.m',\ '',\ None)">
+        <index entries="('single',\ 'tildeInput()\ (function\ in\ /)',\ 'mat-/tildeInput.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tildeInput.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tildeInput.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     tildeInput
                 <desc_parameterlist xml:space="preserve">
@@ -109,9 +109,9 @@
             <desc_content>
                 <paragraph>
                     tildeInput An ignored first input.
-        <index entries="('single',\ 'continued()\ (function\ in\ ./)',\ 'mat-continued.m',\ '',\ None)">
+        <index entries="('single',\ 'continued()\ (function\ in\ /)',\ 'mat-/continued.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-continued.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/continued.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     continued
                 <desc_parameterlist xml:space="preserve">
@@ -124,9 +124,9 @@
             <desc_content>
                 <paragraph>
                     continued Inputs over continuation lines.
-        <index entries="('single',\ 'helpSignature()\ (function\ in\ ./)',\ 'mat-helpSignature.m',\ '',\ None)">
+        <index entries="('single',\ 'helpSignature()\ (function\ in\ /)',\ 'mat-/helpSignature.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-helpSignature.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/helpSignature.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     helpSignature
                 <desc_parameterlist xml:space="preserve">
@@ -139,9 +139,9 @@
             <desc_content>
                 <paragraph>
                     helpSignature A first help line that is a signature.
-        <index entries="('single',\ 'helpProse()\ (function\ in\ ./)',\ 'mat-helpProse.m',\ '',\ None)">
+        <index entries="('single',\ 'helpProse()\ (function\ in\ /)',\ 'mat-/helpProse.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-helpProse.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/helpProse.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     helpProse
                 <desc_parameterlist xml:space="preserve">
@@ -152,9 +152,9 @@
             <desc_content>
                 <paragraph>
                     helpProse(alpha, beta) A first help line that starts like a signature.
-        <index entries="('single',\ 'explicit()\ (function\ in\ ./)',\ 'mat-explicit.m',\ '',\ None)">
+        <index entries="('single',\ 'explicit()\ (function\ in\ /)',\ 'mat-/explicit.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-explicit.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/explicit.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     explicit
                 <desc_parameterlist xml:space="preserve">

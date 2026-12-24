@@ -248,34 +248,34 @@ def test_of_is_valid_from_the_index_stage_on(make_app, tmp_path):
 # Each block of a page, with the signatures it shows: "<anchor> <text>", or
 # "- <text>" for a signature that describes nothing.
 SIGNATURES = [
-    (".. mat:function:: scale(x, [y])", ["mat-tools/scale.m scale(x, [y])"]),
+    (".. mat:function:: scale(x, [y])", ["mat-/tools/scale.m scale(x, [y])"]),
     (
         ".. mat:class:: geom.Circle\n\n   .. mat:method:: area(obj)\n"
         "   .. mat:attribute:: geom.Circle.r",
         [
-            "mat-+geom/Circle.m class geom.Circle",
-            "mat-+geom/Circle.m.area area(obj)",
-            "mat-+geom/Circle.m.r r",
+            "mat-/+geom/Circle.m class geom.Circle",
+            "mat-/+geom/Circle.m.area area(obj)",
+            "mat-/+geom/Circle.m.r r",
         ],
     ),
     # A member outside its owner: the owner's MATLAB name before its key.
     (".. mat:method:: geom.Circle.area", ["- geom.Circle.area()"]),
     # CHF-08: the whole file name of a file MATLAB cannot call.
-    (".. mat:function:: bad-name.m", ["mat-bad-name.m bad-name.m()"]),
+    (".. mat:function:: bad-name.m", ["mat-/bad-name.m bad-name.m()"]),
     # A hand-written signature that finds nothing (finding 6 of #380).
     (".. mat:function:: Manual", ["mat-Manual Manual()"]),
     (
         ".. mat:function:: nmpkg.sub.written",
         ["mat-nmpkg.sub.written nmpkg.sub.written()"],
     ),
-    (".. mat:function:: tools/written", ["mat-tools/written tools/written()"]),
+    (".. mat:function:: tools/written", ["mat-/tools/written tools/written()"]),
     (".. mat:function:: a//b", ["- a//b"]),
     # Quoted references keep their white space (finding 5 of #380).
-    ('.. mat:function:: "two  sp/g2.m"', ["mat-two~20~20sp/g2.m g2()"]),
-    ('.. mat:function:: " lead/f.m"', ["mat-~20lead/f.m f()"]),
-    (".. mat:function:: lead/f.m", ["mat-lead/f.m f()"]),
-    (".. mat:function:: two sp/g2.m", ["mat-two~20sp/g2.m g2()"]),
-    ('.. mat:function:: "two\u00a0sp/g2.m"', ["mat-two\u00a0sp/g2.m g2()"]),
+    ('.. mat:function:: "two  sp/g2.m"', ["mat-/two~20~20sp/g2.m g2()"]),
+    ('.. mat:function:: " lead/f.m"', ["mat-/~20lead/f.m f()"]),
+    (".. mat:function:: lead/f.m", ["mat-/lead/f.m f()"]),
+    (".. mat:function:: two sp/g2.m", ["mat-/two~20sp/g2.m g2()"]),
+    ('.. mat:function:: "two\u00a0sp/g2.m"', ["mat-/two\u00a0sp/g2.m g2()"]),
     # Several: mat.ambiguous, then an object without a file.
     (".. mat:function:: f", ["mat-f f()"]),
     # The made-up file type: its members follow "/".
@@ -283,9 +283,9 @@ SIGNATURES = [
         ".. mat:gadget:: gizmo\n\n   .. mat:part:: Lid\n"
         "   .. mat:part:: gizmo/Group/Gain",
         [
-            "mat-gizmo.toy gizmo",
-            "mat-gizmo.toy/Lid Lid",
-            "mat-gizmo.toy/Group/Gain Group/Gain",
+            "mat-/gizmo.toy gizmo",
+            "mat-/gizmo.toy/Lid Lid",
+            "mat-/gizmo.toy/Group/Gain Group/Gain",
         ],
     ),
     (".. mat:part:: gizmo.toy/Lid", ["- gizmo/Lid"]),
@@ -295,8 +295,8 @@ SIGNATURES = [
         ["mat-Manual2 class Manual2", "mat-Manual2.run run()"],
     ),
     # :reference: gives the object; the signature gives the MATLAB name.
-    (".. mat:script:: shown\n   :reference: thing.m", ["mat-thing.m shown"]),
-    (".. mat:data:: thing.toy\n   :reference: thing.toy", ["mat-thing.toy thing.toy"]),
+    (".. mat:script:: shown\n   :reference: thing.m", ["mat-/thing.m shown"]),
+    (".. mat:data:: thing.toy\n   :reference: thing.toy", ["mat-/thing.toy thing.toy"]),
     (
         '.. mat:function:: odd\n   :reference: " lead/f.m"',
         ["- odd()"],
@@ -305,17 +305,17 @@ SIGNATURES = [
     (
         ".. mat:function:: inner\n   :reference: +geom/+sub/inner.m\n"
         "   :annotation: = 1",
-        ["mat-+geom/+sub/inner.m inner() = 1"],
+        ["mat-/+geom/+sub/inner.m inner() = 1"],
     ),
-    (".. mat:function:: alpha/f.m -> y", ["mat-alpha/f.m f() -> y"]),
+    (".. mat:function:: alpha/f.m -> y", ["mat-/alpha/f.m f() -> y"]),
     (".. mat:function:: beta/f.m\n   :no-index:", ["- f()"]),
     ('.. mat:function:: "unclosed', ['- "unclosed']),
     (".. mat:function:: c/g.m(]", ["- c/g.m(]"]),
     (".. mat:function:: (x)", ["- (x)"]),
-    (".. mat:function:: c/g.m([a, b], c])", ["mat-c/g.m g([a, b], c)"]),
+    (".. mat:function:: c/g.m([a, b], c])", ["mat-/c/g.m g([a, b], c)"]),
     (
         ".. mat:function:: c/private/g.m(a[, b[, c]])",
-        ["mat-c/private/g.m g(a, [b, [c]])"],
+        ["mat-/c/private/g.m g(a, [b, [c]])"],
     ),
     (
         ".. mat:function:: thing.m(a], [b)\n   :no-index:\n\n"
@@ -325,7 +325,7 @@ SIGNATURES = [
     # An owner without a MATLAB name; a member key that is none.
     (
         ".. mat:class:: tools/Thing\n\n   .. mat:method:: run\n   .. mat:method:: bad/",
-        ["mat-tools/Thing class tools/Thing", "mat-tools/Thing.run run()", "- bad/"],
+        ["mat-/tools/Thing class tools/Thing", "mat-/tools/Thing.run run()", "- bad/"],
     ),
     # A member is no owner: in its content, a member directive looks its name up.
     (
@@ -340,10 +340,10 @@ SIGNATURES = [
         ".. mat:function:: ../x\n.. mat:function:: ../../x\n"
         ".. mat:function:: no-name.m",
         [
-            "mat-alpha/x alpha/x()",
+            "mat-/alpha/x alpha/x()",
             "mat-x x()",
             "- ../../x",
-            "mat-alpha/no-name.m alpha/no-name.m()",
+            "mat-/alpha/no-name.m alpha/no-name.m()",
         ],
     ),
     # A quoted :reference: must read, with nothing after its closing quote.
@@ -351,18 +351,18 @@ SIGNATURES = [
     ('.. mat:function:: unclosed\n   :reference: "unclosed', ["- unclosed"]),
     # Parentheses inside the arguments pair up, as on 0.x; the text after -> may
     # hold some too.
-    (".. mat:function:: Manual3(A(:))", ["mat-alpha/Manual3 Manual3(A(:))"]),
-    (".. mat:function:: Manual4(x) -> g(y)", ["mat-alpha/Manual4 Manual4(x) -> g(y)"]),
+    (".. mat:function:: Manual3(A(:))", ["mat-/alpha/Manual3 Manual3(A(:))"]),
+    (".. mat:function:: Manual4(x) -> g(y)", ["mat-/alpha/Manual4 Manual4(x) -> g(y)"]),
     (".. mat:function:: Manual5(x", ["- Manual5(x"]),
     # A parenthesis inside a MATLAB text is part of the text, as on 0.x; a text
     # that does not close leaves the ( open.
     (
         '.. mat:function:: Manual6(delimiter="(")',
-        ['mat-alpha/Manual6 Manual6(delimiter="(")'],
+        ['mat-/alpha/Manual6 Manual6(delimiter="(")'],
     ),
     (
         """.. mat:function:: Manual7(c = ')', x', s = "x"')""",
-        ["""mat-alpha/Manual7 Manual7(c = ')', x', s = "x"')"""],
+        ["""mat-/alpha/Manual7 Manual7(c = ')', x', s = "x"')"""],
     ),
     ('.. mat:function:: Manual8(s = ")', ['- Manual8(s = ")']),
 ]
@@ -430,41 +430,41 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
     ]
     # The name and the owner: a member's key and its owner's MATLAB name.
     assert entries(app) == [
-        "scale() (function in tools/) -> mat-tools/scale.m",
-        "geom.Circle (class in +geom/) -> mat-+geom/Circle.m",
-        "area() (geom.Circle method) -> mat-+geom/Circle.m.area",
-        "r (geom.Circle attribute) -> mat-+geom/Circle.m.r",
-        "bad-name.m() (function in ./) -> mat-bad-name.m",
+        "scale() (function in tools/) -> mat-/tools/scale.m",
+        "geom.Circle (class in +geom/) -> mat-/+geom/Circle.m",
+        "area() (geom.Circle method) -> mat-/+geom/Circle.m.area",
+        "r (geom.Circle attribute) -> mat-/+geom/Circle.m.r",
+        "bad-name.m() (function in ./) -> mat-/bad-name.m",
         "Manual() (function in ./) -> mat-Manual",
         "nmpkg.sub.written() (function in ./) -> mat-nmpkg.sub.written",
-        "tools/written() (function in tools/) -> mat-tools/written",
-        "g2() (function in two  sp/) -> mat-two~20~20sp/g2.m",
-        "f() (function in  lead/) -> mat-~20lead/f.m",
-        "f() (function in lead/) -> mat-lead/f.m",
-        "g2() (function in two sp/) -> mat-two~20sp/g2.m",
-        "g2() (function in two\u00a0sp/) -> mat-two\u00a0sp/g2.m",
+        "tools/written() (function in tools/) -> mat-/tools/written",
+        "g2() (function in two  sp/) -> mat-/two~20~20sp/g2.m",
+        "f() (function in  lead/) -> mat-/~20lead/f.m",
+        "f() (function in lead/) -> mat-/lead/f.m",
+        "g2() (function in two sp/) -> mat-/two~20sp/g2.m",
+        "g2() (function in two\u00a0sp/) -> mat-/two\u00a0sp/g2.m",
         "f() (function in ./) -> mat-f",
-        "gizmo (gadget in ./) -> mat-gizmo.toy",
-        "Lid (gizmo part) -> mat-gizmo.toy/Lid",
-        "Group/Gain (gizmo part) -> mat-gizmo.toy/Group/Gain",
+        "gizmo (gadget in ./) -> mat-/gizmo.toy",
+        "Lid (gizmo part) -> mat-/gizmo.toy/Lid",
+        "Group/Gain (gizmo part) -> mat-/gizmo.toy/Group/Gain",
         "Manual2 (class in ./) -> mat-Manual2",
         "run() (Manual2 method) -> mat-Manual2.run",
-        "thing.toy (data in ./) -> mat-thing.toy",
-        "inner() (function in +geom/+sub/) -> mat-+geom/+sub/inner.m",
-        "f() (function in alpha/) -> mat-alpha/f.m",
-        "g() (function in c/) -> mat-c/g.m",
-        "g() (function in c/private/) -> mat-c/private/g.m",
-        "tools/Thing (class in tools/) -> mat-tools/Thing",
-        "run() (tools/Thing method) -> mat-tools/Thing.run",
+        "thing.toy (data in ./) -> mat-/thing.toy",
+        "inner() (function in +geom/+sub/) -> mat-/+geom/+sub/inner.m",
+        "f() (function in alpha/) -> mat-/alpha/f.m",
+        "g() (function in c/) -> mat-/c/g.m",
+        "g() (function in c/private/) -> mat-/c/private/g.m",
+        "tools/Thing (class in tools/) -> mat-/tools/Thing",
+        "run() (tools/Thing method) -> mat-/tools/Thing.run",
         "Lid (./ part) -> mat-Lid",
         "Quoted() (function in ./) -> mat-Quoted",
-        "alpha/x() (function in alpha/) -> mat-alpha/x",
+        "alpha/x() (function in alpha/) -> mat-/alpha/x",
         "x() (function in ./) -> mat-x",
-        "alpha/no-name.m() (function in alpha/) -> mat-alpha/no-name.m",
-        "Manual3() (function in alpha/) -> mat-alpha/Manual3",
-        "Manual4() (function in alpha/) -> mat-alpha/Manual4",
-        "Manual6() (function in alpha/) -> mat-alpha/Manual6",
-        "Manual7() (function in alpha/) -> mat-alpha/Manual7",
+        "alpha/no-name.m() (function in alpha/) -> mat-/alpha/no-name.m",
+        "Manual3() (function in alpha/) -> mat-/alpha/Manual3",
+        "Manual4() (function in alpha/) -> mat-/alpha/Manual4",
+        "Manual6() (function in alpha/) -> mat-/alpha/Manual6",
+        "Manual7() (function in alpha/) -> mat-/alpha/Manual7",
     ]
 
 
@@ -509,8 +509,8 @@ Title
    .. mat:part:: Lid
 .. mat:function:: c/g.m
 .. mat:function:: c/private/g.m
-.. mat:folder:: x/+multi
-.. mat:folder:: y/+multi
+.. mat:folder:: /x/+multi
+.. mat:folder:: /y/+multi
 .. mat:function:: thing.m
 .. mat:gadget:: thing.toy
 
@@ -522,64 +522,64 @@ Title
 # and the title of the link.
 ROLES = [
     # The text table of the spec: shown as written.
-    (":mat:func:`scale`", "scale() -> #mat-tools/scale.m | scale"),
-    (":mat:func:`tools/scale.m`", "tools/scale.m() -> #mat-tools/scale.m | scale"),
+    (":mat:func:`scale`", "scale() -> #mat-/tools/scale.m | scale"),
+    (":mat:func:`/tools/scale.m`", "tools/scale.m() -> #mat-/tools/scale.m | scale"),
     (
-        ":mat:folder:`tools/`",
-        "tools/ -> #mat-tools/ | tools/: Tools. (deprecated) (Linux)",
+        ":mat:folder:`/tools/`",
+        "tools/ -> #mat-/tools/ | tools/: Tools. (deprecated) (Linux)",
     ),
     (
         ":mat:folder:`tools`",
-        "tools -> #mat-tools/ | tools/: Tools. (deprecated) (Linux)",
+        "tools -> #mat-/tools/ | tools/: Tools. (deprecated) (Linux)",
     ),
-    (":mat:folder:`alpha`", "alpha -> #mat-alpha/ | alpha/"),
+    (":mat:folder:`alpha`", "alpha -> #mat-/alpha/ | alpha/"),
     (
         ":mat:meth:`geom.Circle.area`",
-        "geom.Circle.area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+        "geom.Circle.area() -> #mat-/+geom/Circle.m.area | geom.Circle.area",
     ),
-    (":mat:func:`./alpha/f.m`", "./alpha/f.m() -> #mat-alpha/f.m | f"),
+    (":mat:func:`./alpha/f.m`", "./alpha/f.m() -> #mat-/alpha/f.m | f"),
     # ~ shows the last part.
-    (":mat:func:`~tools/scale.m`", "scale.m() -> #mat-tools/scale.m | scale"),
+    (":mat:func:`~/tools/scale.m`", "scale.m() -> #mat-/tools/scale.m | scale"),
     (
-        ":mat:meth:`~+geom/Circle.m.area`",
-        "area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+        ":mat:meth:`~/+geom/Circle.m.area`",
+        "area() -> #mat-/+geom/Circle.m.area | geom.Circle.area",
     ),
     (
-        ":mat:folder:`~tools/`",
-        "tools -> #mat-tools/ | tools/: Tools. (deprecated) (Linux)",
+        ":mat:folder:`~/tools/`",
+        "tools -> #mat-/tools/ | tools/: Tools. (deprecated) (Linux)",
     ),
     (
         ":mat:meth:`~geom.Circle.area`",
-        "area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+        "area() -> #mat-/+geom/Circle.m.area | geom.Circle.area",
     ),
-    (":mat:part:`~gizmo.toy/Lid`", "Lid -> #mat-gizmo.toy/Lid | gizmo/Lid"),
+    (":mat:part:`~/gizmo.toy/Lid`", "Lid -> #mat-/gizmo.toy/Lid | gizmo/Lid"),
     (":mat:func:`~./`", ".() -> -"),
     (":mat:folder:`~../`", ".. -> -"),
-    (":mat:folder:`~.`", ". -> -"),
+    (":mat:folder:`~/`", ". -> -"),
     (":mat:folder:`~..`", ".. -> -"),
     # CHF-12: () follow the target; obj and :any: add none.
-    (":mat:func:`geom.Circle`", "geom.Circle -> #mat-+geom/Circle.m | geom.Circle"),
-    (":mat:class:`scale`", "scale() -> #mat-tools/scale.m | scale"),
-    (":mat:obj:`scale`", "scale -> #mat-tools/scale.m | scale"),
-    (":any:`scale`", "scale -> #mat-tools/scale.m | scale"),
-    (":mat:const:`scale`", "scale() -> #mat-tools/scale.m | scale"),
-    (":mat:enum:`geom.Circle`", "geom.Circle -> #mat-+geom/Circle.m | geom.Circle"),
-    (":mat:func:`Text <scale>`", "Text -> #mat-tools/scale.m | scale"),
-    (":mat:func:`scale()`", "scale() -> #mat-tools/scale.m | scale"),
+    (":mat:func:`geom.Circle`", "geom.Circle -> #mat-/+geom/Circle.m | geom.Circle"),
+    (":mat:class:`scale`", "scale() -> #mat-/tools/scale.m | scale"),
+    (":mat:obj:`scale`", "scale -> #mat-/tools/scale.m | scale"),
+    (":any:`scale`", "scale -> #mat-/tools/scale.m | scale"),
+    (":mat:const:`scale`", "scale() -> #mat-/tools/scale.m | scale"),
+    (":mat:enum:`geom.Circle`", "geom.Circle -> #mat-/+geom/Circle.m | geom.Circle"),
+    (":mat:func:`Text <scale>`", "Text -> #mat-/tools/scale.m | scale"),
+    (":mat:func:`scale()`", "scale() -> #mat-/tools/scale.m | scale"),
     # Quoted references keep their white space (finding 5 of #380).
-    (':mat:func:`"two  sp/g2.m"`', "two  sp/g2.m() -> #mat-two~20~20sp/g2.m | g2"),
-    (':mat:func:`" lead/f.m"`', " lead/f.m() -> #mat-~20lead/f.m | f"),
-    (':mat:func:`~"two  sp/g2.m"`', "g2.m() -> #mat-two~20~20sp/g2.m | g2"),
-    (':mat:func:`x <"two  sp/g2.m">`', "x -> #mat-two~20~20sp/g2.m | g2"),
-    (":mat:func:`two sp/g2.m`", "two sp/g2.m() -> #mat-two~20sp/g2.m | g2"),
-    (":mat:func:`lead/f.m`", "lead/f.m() -> #mat-lead/f.m | f"),
+    (':mat:func:`/"two  sp/g2.m"`', "two  sp/g2.m() -> #mat-/two~20~20sp/g2.m | g2"),
+    (':mat:func:`/" lead/f.m"`', " lead/f.m() -> #mat-/~20lead/f.m | f"),
+    (':mat:func:`~/"two  sp/g2.m"`', "g2.m() -> #mat-/two~20~20sp/g2.m | g2"),
+    (':mat:func:`x </"two  sp/g2.m">`', "x -> #mat-/two~20~20sp/g2.m | g2"),
+    (":mat:func:`/two sp/g2.m`", "two sp/g2.m() -> #mat-/two~20sp/g2.m | g2"),
+    (":mat:func:`/lead/f.m`", "lead/f.m() -> #mat-/lead/f.m | f"),
     (
-        ':mat:func:`"two\u00a0sp/g2.m"`',
-        "two\u00a0sp/g2.m() -> #mat-two\u00a0sp/g2.m | g2",
+        ':mat:func:`/"two\u00a0sp/g2.m"`',
+        "two\u00a0sp/g2.m() -> #mat-/two\u00a0sp/g2.m | g2",
     ),
     (':mat:func:`"unclosed`', '"unclosed() -> -'),
     # Without a quote, white space is one space, as in Sphinx.
-    (":mat:func:`two  sp/g2.m`", "two  sp/g2.m() -> #mat-two~20sp/g2.m | g2"),
+    (":mat:func:`/two  sp/g2.m`", "two  sp/g2.m() -> #mat-/two~20sp/g2.m | g2"),
     # CHF-71: a leading dot is an error.
     (":mat:func:`.area`", ".area() -> -"),
     (":any:`.area`", ".area -> -"),
@@ -590,61 +590,61 @@ ROLES = [
     (":mat:namespace:`multi`", "multi -> -"),
     (":any:`f`", "f -> -"),
     # A role picks its own type among several.
-    (":mat:func:`thing`", "thing() -> #mat-thing.m | thing"),
-    (":mat:gadget:`thing`", "thing -> #mat-thing.toy | thing"),
+    (":mat:func:`thing`", "thing() -> #mat-/thing.m | thing"),
+    (":mat:gadget:`thing`", "thing -> #mat-/thing.toy | thing"),
     # Nothing: text, silent without -n.
     (":mat:func:`nothing`", "nothing() -> -"),
     # ! makes no link.
     (":mat:func:`!scale`", "scale() -> -"),
-    (":mat:func:`!~tools/scale.m`", "scale.m() -> -"),
+    (":mat:func:`/!~tools/scale.m`", "scale.m() -> -"),
     (":mat:class:`!scale`", "scale -> -"),
     (":mat:func:`!x <scale>`", "x <scale> -> -"),
-    (":mat:func:`bad-name.m`", "bad-name.m() -> #mat-bad-name.m | bad-name.m"),
-    (":mat:gadget:`gizmo`", "gizmo -> #mat-gizmo.toy | gizmo"),
-    (":mat:part:`gizmo/Lid`", "gizmo/Lid -> #mat-gizmo.toy/Lid | gizmo/Lid"),
+    (":mat:func:`/bad-name.m`", "bad-name.m() -> #mat-/bad-name.m | bad-name.m"),
+    (":mat:gadget:`gizmo`", "gizmo -> #mat-/gizmo.toy | gizmo"),
+    (":mat:part:`/gizmo/Lid`", "gizmo/Lid -> #mat-/gizmo.toy/Lid | gizmo/Lid"),
 ]
 
 # Roles after a directive that sets where the text stands.
 WHERE = [
-    (".. mat:currentfolder:: alpha", ":mat:func:`f`", "f() -> #mat-alpha/f.m | f"),
+    (".. mat:currentfolder:: alpha", ":mat:func:`f`", "f() -> #mat-/alpha/f.m | f"),
     (
         ".. mat:currentfolder:: alpha",
         ":mat:func:`./f.m`",
-        "./f.m() -> #mat-alpha/f.m | f",
+        "./f.m() -> #mat-/alpha/f.m | f",
     ),
     (
         ".. mat:currentfolder:: alpha",
         ":mat:func:`../beta/f.m`",
-        "../beta/f.m() -> #mat-beta/f.m | f",
+        "../beta/f.m() -> #mat-/beta/f.m | f",
     ),
     (
         ".. mat:currentfolder:: alpha",
         ":mat:func:`~../beta/f.m`",
-        "f.m() -> #mat-beta/f.m | f",
+        "f.m() -> #mat-/beta/f.m | f",
     ),
     (
         ".. mat:currentfolder:: alpha",
-        ":mat:func:`sub/deep.m`",
-        "sub/deep.m() -> #mat-alpha/sub/deep.m | deep",
+        ":mat:func:`/sub/deep.m`",
+        "sub/deep.m() -> #mat-/alpha/sub/deep.m | deep",
     ),
     # CHF-20: :any: gets the current folder too.
-    (".. mat:currentfolder:: alpha", ":any:`f`", "f -> #mat-alpha/f.m | f"),
+    (".. mat:currentfolder:: alpha", ":any:`f`", "f -> #mat-/alpha/f.m | f"),
     (".. mat:currentfolder:: c", ":mat:func:`g`", "g() -> -"),
     (
         ".. mat:namespace:: geom",
         ":mat:class:`Circle`",
-        "Circle -> #mat-+geom/Circle.m | geom.Circle",
+        "Circle -> #mat-/+geom/Circle.m | geom.Circle",
     ),
     (
         ".. mat:namespace:: geom\n   :no-index:",
         ":any:`Circle`",
-        "Circle -> #mat-+geom/Circle.m | geom.Circle",
+        "Circle -> #mat-/+geom/Circle.m | geom.Circle",
     ),
     (".. mat:currentfolder:: None", ":mat:class:`Circle`", "Circle -> -"),
     (
         ".. mat:folder:: alpha\n   :no-index:",
         ":mat:func:`f`",
-        "f() -> #mat-alpha/f.m | f",
+        "f() -> #mat-/alpha/f.m | f",
     ),
 ]
 
@@ -661,7 +661,7 @@ CONTENT = """\
 
    * :mat:class:`Circle`
 
-.. mat:currentfolder:: alpha/sub
+.. mat:currentfolder:: /alpha/sub
 
 * :mat:folder:`..`
 
@@ -685,17 +685,17 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
     app = build(make_app, tmp_path / "docs", page)
     warnings = [line for line in warnings_of(app) if "index.rst" in line]
     assert items(app) == [
-        "area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
-        "r -> #mat-+geom/Circle.m.r | geom.Circle.r",
-        "geom.Circle.area() -> #mat-+geom/Circle.m.area | geom.Circle.area",
+        "area() -> #mat-/+geom/Circle.m.area | geom.Circle.area",
+        "r -> #mat-/+geom/Circle.m.r | geom.Circle.r",
+        "geom.Circle.area() -> #mat-/+geom/Circle.m.area | geom.Circle.area",
         # A method's content stands in its class; a function's in its folder.
-        "r -> #mat-+geom/Circle.m.r | geom.Circle.r",
-        "./f.m() -> #mat-alpha/f.m | f",
+        "r -> #mat-/+geom/Circle.m.r | geom.Circle.r",
+        "./f.m() -> #mat-/alpha/f.m | f",
         *(shown for _, shown in ROLES),
         *(shown for _, _, shown in WHERE),
-        "Circle -> #mat-+geom/Circle.m | geom.Circle",
+        "Circle -> #mat-/+geom/Circle.m | geom.Circle",
         "Circle -> -",
-        ".. -> #mat-alpha/ | alpha/",
+        ".. -> #mat-/alpha/ | alpha/",
         # A class without a file: its members follow ".".
         "run() -> #mat-Manual.run | Manual.run",
         "run -> #mat-Manual.run | Manual.run",
@@ -734,19 +734,19 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
 # Each directive, then what the text after it stands in, as the probe shows
 # it: "<folder> <namespace>".
 FOLDERS = [
-    (".. mat:folder:: .", ["mat-./ folder ./"], "./ None"),
-    (".. mat:folder:: tools", ["mat-tools/ folder tools/"], "tools/ None"),
+    (".. mat:folder:: /", ["mat-/ folder ./"], "./ None"),
+    (".. mat:folder:: tools", ["mat-/tools/ folder tools/"], "tools/ None"),
     # The only folder of a namespace is shown as the namespace.
-    (".. mat:folder:: +geom", ["mat-+geom/ namespace geom"], "+geom/ None"),
+    (".. mat:folder:: /+geom", ["mat-/+geom/ namespace geom"], "+geom/ None"),
     (".. mat:folder:: geom\n   :no-index:", ["- namespace geom"], "+geom/ None"),
     (".. mat:namespace:: geom", ["mat-+geom namespace geom"], "None geom"),
     # CHF-36: several folders describe nothing and change nothing.
     (".. mat:folder:: multi", ["- multi"], "None geom"),
     (".. mat:folder:: @Box", ["- @Box"], "None geom"),
-    (".. mat:folder:: nowhere", ["mat-nowhere/ folder nowhere/"], "nowhere/ None"),
+    (".. mat:folder:: nowhere", ["mat-/nowhere/ folder nowhere/"], "nowhere/ None"),
     (
         '.. mat:folder:: "two  sp"',
-        ["mat-two~20~20sp/ folder two  sp/"],
+        ["mat-/two~20~20sp/ folder two  sp/"],
         "two  sp/ None",
     ),
     ('.. mat:folder:: "bad', ['- "bad'], "two  sp/ None"),
@@ -763,11 +763,11 @@ FOLDERS = [
     ),
     ('.. mat:currentfolder:: "bad', [], "None multi"),
     (".. mat:currentfolder:: ./", [], "./ None"),
-    (".. mat:folder:: a/./b", ["- a/./b"], "./ None"),
+    (".. mat:folder:: /a/./b", ["- a/./b"], "./ None"),
     # A text that names an object of another kind and no folder is no folder.
-    (".. mat:folder:: tools/scale.m", ["- tools/scale.m"], "./ None"),
+    (".. mat:folder:: /tools/scale.m", ["- tools/scale.m"], "./ None"),
     (".. mat:currentfolder:: scale", [], "./ None"),
-    (".. mat:folder:: x/+multi", ["mat-x/+multi/ folder x/+multi/"], "x/+multi/ None"),
+    (".. mat:folder:: /x/+multi", ["mat-/x/+multi/ folder x/+multi/"], "x/+multi/ None"),
 ]
 
 
@@ -790,14 +790,14 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
     assert shown == [where for _, _, where in FOLDERS]
     # CHF-37: a namespace and its only folder have entries of their own.
     assert entries(app) == [
-        "./ (folder) -> mat-./",
-        "tools/ (folder) -> mat-tools/",
-        "+geom/ (folder) -> mat-+geom/",
+        "./ (folder) -> mat-/",
+        "tools/ (folder) -> mat-/tools/",
+        "+geom/ (folder) -> mat-/+geom/",
         "geom (namespace) -> mat-+geom",
-        "nowhere/ (folder) -> mat-nowhere/",
-        "two  sp/ (folder) -> mat-two~20~20sp/",
+        "nowhere/ (folder) -> mat-/nowhere/",
+        "two  sp/ (folder) -> mat-/two~20~20sp/",
         "multi (namespace) -> mat-+multi",
-        "x/+multi/ (folder) -> mat-x/+multi/",
+        "x/+multi/ (folder) -> mat-/x/+multi/",
     ]
     no_folder = (
         "is no folder of the project and cannot be the path of one; write a path "
@@ -842,9 +842,9 @@ def test_a_signature_without_namespace_names_and_with_flags(make_app, tmp_path):
     )
     app = build(make_app, tmp_path / "docs", page, conf)
     assert signatures(app) == [
-        "mat-+geom/Circle.m abstract sealed class Circle",
-        "mat-+geom/Circle.m.area area()",
-        "mat-tools/Thing class Thing",
+        "mat-/+geom/Circle.m abstract sealed class Circle",
+        "mat-/+geom/Circle.m.area area()",
+        "mat-/tools/Thing class Thing",
     ]
 
 
@@ -865,10 +865,10 @@ def test_a_role_in_help_text_stands_in_the_folder_of_its_file(make_app, tmp_path
         "reference: a leading dot is not supported; write the MATLAB name, or a "
         "path from the current folder that starts with ./ [mat.not_found]"
     ]
-    assert signatures(app)[2:] == ["mat-alpha/inhelp inhelp()"]
+    assert signatures(app)[2:] == ["mat-/alpha/inhelp inhelp()"]
     assert items(app) == [
-        "f() -> #mat-alpha/f.m | f",
-        "f -> #mat-alpha/f.m | f",
+        "f() -> #mat-/alpha/f.m | f",
+        "f -> #mat-/alpha/f.m | f",
         ".f() -> -",
         "f() -> -",
     ]
@@ -1061,10 +1061,10 @@ def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
         "   :param a: A.\n   :type a: double\n   :rtype: double\n\n"
         ".. mat:function:: tools/scale.m\n\n   :rtype: thing.m\n\n"
         + bullets(
-            ":mat:func:`excluded/hidden.m`",
-            ':mat:func:`"excluded/hidden.m"`',
-            ":mat:func:`excluded/nothere.m`",
-            ":mat:meth:`excluded/hidden.m.x`",
+            ":mat:func:`/excluded/hidden.m`",
+            ':mat:func:`/"excluded/hidden.m"`',
+            ":mat:func:`/excluded/nothere.m`",
+            ":mat:meth:`/excluded/hidden.m.x`",
             ":mat:func:`../hidden.m`",
             ":mat:func:`nothing`",
         )
@@ -1093,7 +1093,7 @@ def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
         for field in resolved(app, "index").findall(nodes.field)
         for node in field.findall(nodes.reference)
     ]
-    assert links == ["thing.m -> mat-thing.m"]
+    assert links == ["thing.m -> mat-/thing.m"]
 
 
 def test_excluded_target_leaves_other_nodes_to_sphinx(make_app, tmp_path):
@@ -1132,18 +1132,18 @@ Title
    :synopsis: Tools.
    :platform: Linux
    :deprecated:
-.. mat:folder:: +geom
-.. mat:folder:: x/+multi
+.. mat:folder:: /+geom
+.. mat:folder:: /x/+multi
 .. mat:folder:: Tools2
 .. mat:namespace:: multi
 .. mat:function:: tools/scale.m
 
-* :mat:sidecar:`docs/intro.md`
-* :mat:sidecar:`Read <docs/intro.md>`
-* :mat:sidecar:`"docs/intro.md"`
-* :mat:sidecar:`docs/nothing.md`
-* :mat:obj:`docs/intro.md`
-* :mat:sidecar:`docs/man\u0303ana.md`
+* :mat:sidecar:`/docs/intro.md`
+* :mat:sidecar:`Read </docs/intro.md>`
+* :mat:sidecar:`/"docs/intro.md"`
+* :mat:sidecar:`/docs/nothing.md`
+* :mat:obj:`/docs/intro.md`
+* :mat:sidecar:`/docs/man\u0303ana.md`
 """
 
 OTHER_PAGE = """\
@@ -1152,7 +1152,7 @@ Other
 
 .. mat:folder:: alpha
 
-* :mat:sidecar:`docs/intro.md`
+* :mat:sidecar:`/docs/intro.md`
 """
 
 
@@ -1201,13 +1201,13 @@ def test_the_folder_index_and_the_inventory(make_app, tmp_path):
     app = build(make_app, tmp_path / "docs", pages)
     mat = app.env.domains["mat"]
     assert list(mat.get_objects()) == [
-        ("+geom/", "geom", "folder", "index", "mat-+geom/", 0),
+        ("+geom/", "geom", "folder", "index", "mat-/+geom/", 0),
         ("+multi", "multi", "namespace", "index", "mat-+multi", 0),
-        ("Tools2/", "Tools2/", "folder", "index", "mat-Tools2/", 0),
-        ("alpha/", "alpha/", "folder", "other", "mat-alpha/", 0),
-        ("tools/", "tools/", "folder", "index", "mat-tools/", 0),
-        ("tools/scale.m", "scale", "function", "index", "mat-tools/scale.m", 1),
-        ("x/+multi/", "x/+multi/", "folder", "index", "mat-x/+multi/", 0),
+        ("Tools2/", "Tools2/", "folder", "index", "mat-/Tools2/", 0),
+        ("alpha/", "alpha/", "folder", "other", "mat-/alpha/", 0),
+        ("tools/", "tools/", "folder", "index", "mat-/tools/", 0),
+        ("tools/scale.m", "scale", "function", "index", "mat-/tools/scale.m", 1),
+        ("x/+multi/", "x/+multi/", "folder", "index", "mat-/x/+multi/", 0),
     ]
     index = mat.indices[0](mat)
     content, collapse = index.generate()
@@ -1287,7 +1287,7 @@ def test_a_build_reads_again_only_the_pages_whose_files_changed(make_app, tmp_pa
     third.build()
     third.cleanup()
     assert sorted(read) == ["folders", "looks", "space"]
-    assert signatures(third, "looks") == ["mat-newfile.m newfile()"]
+    assert signatures(third, "looks") == ["mat-/newfile.m newfile()"]
     # Nothing changed: nothing is read, and the warnings come again, once.
     fourth = make_app("html", srcdir=source)
     read = read_pages(fourth)

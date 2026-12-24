@@ -1,15 +1,15 @@
 <document source="<src>/index.rst">
-    <index entries="('single',\ 'src/\ (folder)',\ 'mat-src/',\ '',\ None)">
+    <index entries="('single',\ '/src/\ (folder)',\ 'mat-/src/',\ '',\ None)">
     <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-        <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/">
+        <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/src/">
             <desc_annotation xml:space="preserve">
                 folder
             <desc_name classes="sig-name descname" xml:space="preserve">
-                src/
+                /src/
         <desc_content>
-    <index entries="('single',\ 'first()\ (function\ in\ src/)',\ 'mat-src/first.m',\ '',\ None)">
+    <index entries="('single',\ 'first()\ (function\ in\ /src/)',\ 'mat-/src/first.m',\ '',\ None)">
     <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-        <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-src/first.m">
+        <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/src/first.m">
             <desc_name classes="sig-name descname" xml:space="preserve">
                 first
             <desc_parameterlist xml:space="preserve">

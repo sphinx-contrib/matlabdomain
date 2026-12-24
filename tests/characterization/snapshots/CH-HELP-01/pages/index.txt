@@ -2,9 +2,9 @@
     <section ids="help-before-and-after-the-declaration" names="help\ before\ and\ after\ the\ declaration">
         <title>
             Help before and after the declaration
-        <index entries="('single',\ 'lead_wins()\ (function\ in\ ./)',\ 'mat-lead_wins.m',\ '',\ None)">
+        <index entries="('single',\ 'lead_wins()\ (function\ in\ /)',\ 'mat-/lead_wins.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lead_wins.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/lead_wins.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     lead_wins
                 <desc_parameterlist xml:space="preserve">
@@ -15,9 +15,9 @@
                     LEAD_WINS Help before the function line.
                 <paragraph>
                     This block is the help.
-        <index entries="('single',\ 'lead_blank()\ (function\ in\ ./)',\ 'mat-lead_blank.m',\ '',\ None)">
+        <index entries="('single',\ 'lead_blank()\ (function\ in\ /)',\ 'mat-/lead_blank.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lead_blank.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/lead_blank.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     lead_blank
                 <desc_parameterlist xml:space="preserve">
@@ -26,9 +26,9 @@
             <desc_content>
                 <paragraph>
                     LEAD_BLANK Help before a blank line and the function line.
-        <index entries="('single',\ 'licensed()\ (function\ in\ ./)',\ 'mat-licensed.m',\ '',\ None)">
+        <index entries="('single',\ 'licensed()\ (function\ in\ /)',\ 'mat-/licensed.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-licensed.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/licensed.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     licensed
                 <desc_parameterlist xml:space="preserve">

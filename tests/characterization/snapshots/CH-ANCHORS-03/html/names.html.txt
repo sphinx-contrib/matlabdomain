@@ -2,30 +2,30 @@
   <section id="names-with-special-characters">
 <h1>Names with special characters<a class="headerlink" href="#names-with-special-characters" title="Link to this heading">¶</a></h1>
 <dl class="mat function">
-<dt class="sig sig-object mat" id="mat-my~20folder/spaced.m">
-<span class="sig-name descname"><span class="pre">spaced</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mat-my~20folder/spaced.m" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object mat" id="mat-/my~20folder/spaced.m">
+<span class="sig-name descname"><span class="pre">spaced</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mat-/my~20folder/spaced.m" title="Link to this definition">¶</a></dt>
 <dd><p>SPACED A function in a folder with a space.</p>
 </dd></dl>
 <dl class="mat function">
-<dt class="sig sig-object mat" id="mat-données/fonction.m">
-<span class="sig-name descname"><span class="pre">fonction</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mat-données/fonction.m" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object mat" id="mat-/données/fonction.m">
+<span class="sig-name descname"><span class="pre">fonction</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mat-/données/fonction.m" title="Link to this definition">¶</a></dt>
 <dd><p>FONCTION A function in a folder with a non-ASCII name.</p>
 </dd></dl>
 <dl class="mat class">
-<dt class="sig sig-object mat" id="mat-&#64;Box/Box.m">
-<span class="property"><span class="pre">class</span> </span><span class="sig-name descname"><span class="pre">Box</span></span><a class="headerlink" href="#mat-@Box/Box.m" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object mat" id="mat-/&#64;Box/Box.m">
+<span class="property"><span class="pre">class</span> </span><span class="sig-name descname"><span class="pre">Box</span></span><a class="headerlink" href="#mat-/@Box/Box.m" title="Link to this definition">¶</a></dt>
 <dd><p>BOX A box in a class folder.</p>
 <div class="members docutils container">
 <dl>
 <dt>Constructor Summary</dt><dd><dl class="mat method">
-<dt class="sig sig-object mat" id="mat-&#64;Box/Box.m.Box">
-<span class="sig-name descname"><span class="pre">Box</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mat-@Box/Box.m.Box" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object mat" id="mat-/&#64;Box/Box.m.Box">
+<span class="sig-name descname"><span class="pre">Box</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mat-/@Box/Box.m.Box" title="Link to this definition">¶</a></dt>
 <dd><p>BOX Make a box.</p>
 </dd></dl>
 </dd>
 <dt>Method Summary</dt><dd><dl class="mat method">
-<dt class="sig sig-object mat" id="mat-&#64;Box/Box.m.open">
-<span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mat-@Box/Box.m.open" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object mat" id="mat-/&#64;Box/Box.m.open">
+<span class="sig-name descname"><span class="pre">open</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#mat-/@Box/Box.m.open" title="Link to this definition">¶</a></dt>
 <dd><p>OPEN Open the box.</p>
 </dd></dl>
 </dd>
@@ -33,10 +33,10 @@
 </div>
 </dd></dl>
 <ul class="simple">
-<li><p><a class="reference internal" href="#mat-my~20folder/spaced.m" title="spaced"><code class="xref mat mat-func docutils literal notranslate"><span class="pre">spaced()</span></code></a>, <a class="reference internal" href="#mat-données/fonction.m" title="fonction"><code class="xref mat mat-func docutils literal notranslate"><span class="pre">fonction()</span></code></a>, <a class="reference internal" href="#mat-&#64;Box/Box.m" title="Box"><code class="xref mat mat-class docutils literal notranslate"><span class="pre">Box</span></code></a>,
-<a class="reference internal" href="#mat-&#64;Box/Box.m.open" title="Box.open"><code class="xref mat mat-meth docutils literal notranslate"><span class="pre">Box.open()</span></code></a></p></li>
-<li><p><a class="reference internal" href="#mat-my~20folder/spaced.m" title="spaced"><code class="xref mat mat-func docutils literal notranslate"><span class="pre">my</span> <span class="pre">folder/spaced.m()</span></code></a>, <a class="reference internal" href="#mat-données/fonction.m" title="fonction"><code class="xref mat mat-func docutils literal notranslate"><span class="pre">données/fonction.m()</span></code></a>,
-<a class="reference internal" href="#mat-&#64;Box/Box.m" title="Box"><code class="xref mat mat-class docutils literal notranslate"><span class="pre">&#64;Box/Box.m</span></code></a></p></li>
+<li><p><a class="reference internal" href="#mat-/my~20folder/spaced.m" title="spaced"><code class="xref mat mat-func docutils literal notranslate"><span class="pre">spaced()</span></code></a>, <a class="reference internal" href="#mat-/données/fonction.m" title="fonction"><code class="xref mat mat-func docutils literal notranslate"><span class="pre">fonction()</span></code></a>, <a class="reference internal" href="#mat-/&#64;Box/Box.m" title="Box"><code class="xref mat mat-class docutils literal notranslate"><span class="pre">Box</span></code></a>,
+<a class="reference internal" href="#mat-/&#64;Box/Box.m.open" title="Box.open"><code class="xref mat mat-meth docutils literal notranslate"><span class="pre">Box.open()</span></code></a></p></li>
+<li><p><a class="reference internal" href="#mat-/my~20folder/spaced.m" title="spaced"><code class="xref mat mat-func docutils literal notranslate"><span class="pre">spaced()</span></code></a>, <a class="reference internal" href="#mat-/données/fonction.m" title="fonction"><code class="xref mat mat-func docutils literal notranslate"><span class="pre">fonction()</span></code></a>,
+<a class="reference internal" href="#mat-/&#64;Box/Box.m" title="Box"><code class="xref mat mat-class docutils literal notranslate"><span class="pre">Box</span></code></a></p></li>
 </ul>
 </section>
           </div>

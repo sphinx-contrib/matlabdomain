@@ -133,7 +133,7 @@ def project(make_app: Any, source: Path, extra: str = "") -> Any:
     """Build a project that describes ``local.m``; return the application."""
     files = {
         "conf.py": CONF.format(extra=extra),
-        "index.rst": "Page\n====\n\n.. mat:autofunction:: local.m\n",
+        "index.rst": "Page\n====\n\n.. mat:autofunction:: /local.m\n",
         "src/local.m": "function local\n% LOCAL A function.\nend\n",
     }
     for path, text in files.items():
@@ -782,13 +782,13 @@ PAGE = """\
 Page
 ====
 
-.. mat:autofunction:: local.m
+.. mat:autofunction:: /local.m
 
-* :mat:func:`scale`, :mat:func:`local`, :mat:func:`lib:util/scale.m`
-* :external:mat:func:`scale`, :external+lib:mat:func:`util/scale.m`
+* :mat:func:`scale`, :mat:func:`local`, :mat:func:`lib:/util/scale.m`
+* :external:mat:func:`scale`, :external+lib:mat:func:`/util/scale.m`
 * :external:mat:func:`local`
 * :external:mat:func:`helper`
-* :mat:func:`lib:"two  sp/g2.m"`, :mat:func:`lib:"two  sp/g2.m"()`
+* :mat:func:`lib:/"two  sp/g2.m"`, :mat:func:`lib:/"two  sp/g2.m"()`
 * :mat:class:`handle`, :mat:func:`nowhere`
 
 .. mat:function:: typed(x)

@@ -1,10 +1,10 @@
 Context
 =======
 
-.. mat:currentfolder:: util
+.. mat:currentfolder:: /util/
 
 * in util: :mat:func:`scale`, private :mat:func:`check`,
-  by path below :mat:func:`scale.m`
+  by path below :mat:func:`./scale.m`
 
 .. mat:currentfolder:: None
 
@@ -14,10 +14,10 @@ Context
 
 * namespace name as current folder: :mat:class:`Circle`, :mat:func:`io.read`
 
-.. mat:currentfolder:: +geom/
+.. mat:currentfolder:: /+geom/
 
 * namespace folder as current folder: :mat:class:`Circle`, :mat:func:`io.read`,
-  by path below :mat:class:`Circle.m`
+  by path below :mat:class:`./Circle.m`
 
 .. mat:namespace:: geom
    :noindex:
@@ -29,7 +29,7 @@ Context
 * leading dot: :mat:meth:`.area`, :mat:func:`.read`, :mat:class:`.Circle`,
   :mat:attr:`.Radius`
 
-.. mat:autoclass:: +geom/Circle.m
+.. mat:autoclass:: /+geom/Circle.m
    :noindex:
 
    In the class: :mat:meth:`area`, :mat:attr:`Radius`, :mat:event:`Changed`.

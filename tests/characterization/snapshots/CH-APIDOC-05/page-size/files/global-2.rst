@@ -13,17 +13,17 @@ Functions
 nm\_spaced
 ~~~~~~~~~~
 
-.. mat:autofunction:: my folder/nm_spaced.m
+.. mat:autofunction:: /my folder/nm_spaced.m
 
 OldStyle
 ~~~~~~~~
 
-.. mat:autofunction:: @OldStyle/OldStyle.m
+.. mat:autofunction:: /@OldStyle/OldStyle.m
 
 OldStyle.display
 ~~~~~~~~~~~~~~~~
 
-.. mat:autofunction:: @OldStyle/display.m
+.. mat:autofunction:: /@OldStyle/display.m
 
 Classes
 -------
@@ -31,7 +31,7 @@ Classes
 ApCls
 ~~~~~
 
-.. mat:autoclass:: @ApCls/ApCls.m
+.. mat:autoclass:: /@ApCls/ApCls.m
    :members:
    :undoc-members:
    :show-inheritance:

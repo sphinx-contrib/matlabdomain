@@ -55,15 +55,15 @@ _CORPUS_PAGES = {
         ".. mat:autoclass:: ClassFolder\n" + _MEMBERS + "\n"
         ".. mat:autoclass:: ClassFolderUsingBuiltins\n" + _MEMBERS + "\n"
         ".. mat:autoclass:: NestedClassFolder\n" + _MEMBERS + "\n"
-        ".. mat:autofunction:: @NestedClassFolder/private/private_function.m\n"
+        ".. mat:autofunction:: /@NestedClassFolder/private/private_function.m\n"
         "\n"
-        ".. mat:autofunction:: @NestedClassFolder/folder1/func.m\n"
+        ".. mat:autofunction:: /@NestedClassFolder/folder1/func.m\n"
         "\n"
-        ".. mat:autofunction:: @ClassFolderWithoutClassDefinition/no_class.m\n"
+        ".. mat:autofunction:: /@ClassFolderWithoutClassDefinition/no_class.m\n"
     ),
-    "package.rst": ("Package\n=======\n\n.. mat:autofolder:: +package/\n" + _MEMBERS),
+    "package.rst": ("Package\n=======\n\n.. mat:autofolder:: /+package/\n" + _MEMBERS),
     "submodule.rst": (
-        "Submodule\n=========\n\n.. mat:autofolder:: submodule/\n" + _MEMBERS
+        "Submodule\n=========\n\n.. mat:autofolder:: /submodule/\n" + _MEMBERS
     ),
 }
 
@@ -244,7 +244,7 @@ def test_ch_fault_03_empty_file(tmp_path, snapshot):
         ".. mat:autoscript:: ft_zero\n\n"
         ".. mat:autofunction:: ft_blank\n\n"
         "Links: :mat:scpt:`ft_zero`, :mat:func:`ft_blank`,\n"
-        ":mat:scpt:`ft_blank.m`.\n"
+        ":mat:scpt:`/ft_blank.m`.\n"
     )
     snapshot(_fault_build(tmp_path, files, body))
 
@@ -328,9 +328,9 @@ def test_ch_fault_05_nul_bytes(tmp_path, snapshot):
 
 _LOCKED_BODY = (
     ".. mat:autofunction:: ft_locked\n\n"
-    ".. mat:autofolder:: locked/\n   :members:\n\n"
-    "Links: :mat:func:`ft_locked`, :mat:folder:`locked/`,\n"
-    ":mat:func:`locked/ft_inner.m`.\n"
+    ".. mat:autofolder:: /locked/\n   :members:\n\n"
+    "Links: :mat:func:`ft_locked`, :mat:folder:`/locked/`,\n"
+    ":mat:func:`/locked/ft_inner.m`.\n"
 )
 
 
@@ -387,9 +387,9 @@ def _link(root: Path) -> None:
 
 _LINK_BODY = (
     ".. mat:autofolder:: ./\n   :members:\n\n"
-    ".. mat:autofolder:: sub/\n   :members:\n\n"
-    "Links: :mat:func:`ft_alias`, :mat:func:`sub/ft_sub.m`,\n"
-    ":mat:func:`out/ft_far.m`, :mat:folder:`sub/up/`.\n"
+    ".. mat:autofolder:: /sub/\n   :members:\n\n"
+    "Links: :mat:func:`ft_alias`, :mat:func:`/sub/ft_sub.m`,\n"
+    ":mat:func:`/out/ft_far.m`, :mat:folder:`/sub/up/`.\n"
 )
 
 
@@ -453,7 +453,7 @@ def test_ch_fault_08_unicode_forms(tmp_path, snapshot):
     """
     body = (
         f".. mat:autofolder:: ./\n   :members: {_NFC}, ft_ok\n\n"
-        f"Links: :mat:func:`{_NFC}`, :mat:func:`{_NFD}`.\n"
+        f"Links: :mat:func:`/{_NFC}`, :mat:func:`/{_NFD}`.\n"
     )
     snapshot(_fault_build(tmp_path, {}, body, setup=_two_forms))
 

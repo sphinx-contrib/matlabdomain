@@ -86,11 +86,11 @@ def lines(text, auto_link="basic", context=None, **options):
     return list(rendered.lines[:-1])
 
 
-SCALE = ":mat:func:`scale() <tools/scale.m>`"
-RUN = ":mat:scpt:`run <tools/run.m>`"
-AREA = ":mat:meth:`area() <geom/Circle.m.area>`"
-R = ":mat:attr:`r <geom/Circle.m.r>`"
-V = ":mat:func:`v() <tools/v.m>`"
+SCALE = ":mat:func:`scale() </tools/scale.m>`"
+RUN = ":mat:scpt:`run </tools/run.m>`"
+AREA = ":mat:meth:`area() </geom/Circle.m.area>`"
+R = ":mat:attr:`r </geom/Circle.m.r>`"
+V = ":mat:func:`v() </tools/v.m>`"
 
 # --- Steps 1 and 2 ----------------------------------------------------------
 
@@ -187,7 +187,7 @@ def test_without_auto_link_nothing_is_looked_up():
         ("See also Circle.nothing", ["See also ``Circle.nothing``"]),
         (
             'See also "two  sp/sp.m"',
-            ['See also :mat:func:`"two  sp/sp.m"() <"two  sp/sp.m">`'],
+            ['See also :mat:func:`"two  sp/sp.m"() </"two  sp/sp.m">`'],
         ),
         (
             "F.\n\nExample::\n\n  See also scale\n\nSee also run",
@@ -255,7 +255,7 @@ def test_see_also(text, expected):
 
 def test_see_also_without_function_parentheses():
     assert lines("See also scale()", parentheses=False) == [
-        "See also :mat:func:`scale <tools/scale.m>`"
+        "See also :mat:func:`scale </tools/scale.m>`"
     ]
 
 
@@ -388,7 +388,7 @@ def test_member_lists(text, context, expected):
             "Circle.area and Circle.r",
             [
                 f"{AREA.replace('`area', '`Circle.area')} and "
-                ":mat:attr:`Circle.r <geom/Circle.m.r>`"
+                ":mat:attr:`Circle.r </geom/Circle.m.r>`"
             ],
         ),
         ("Circle Properties: and Circle methods:", None),
@@ -413,10 +413,10 @@ def test_member_lists(text, context, expected):
             "odd and sl",
             [
                 ":mat:func:`odd() <we\\`ird/odd.m>` and "
-                ":mat:func:`sl() <back\\\\slash/sl.m>`"
+                ":mat:func:`sl() </back\\\\slash/sl.m>`"
             ],
         ),
-        ("sp here", [':mat:func:`sp() <"two  sp/sp.m">` here']),
+        ("sp here", [':mat:func:`sp() </"two  sp/sp.m">` here']),
         (
             "F.\n\n.. code-block:: matlab\n\n   y = scale(2);\n\nscale",
             ["F.", "", ".. code-block:: matlab", "", "   y = scale(2);", "", SCALE],
@@ -568,7 +568,7 @@ def test_names_anywhere(text, expected):
 
 def test_names_anywhere_without_function_parentheses():
     assert lines("Use scale() here.", "all", parentheses=False) == [
-        "Use :mat:func:`scale <tools/scale.m>`\\ () here."
+        "Use :mat:func:`scale </tools/scale.m>`\\ () here."
     ]
 
 

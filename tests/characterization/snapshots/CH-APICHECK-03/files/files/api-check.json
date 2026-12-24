@@ -113,7 +113,7 @@
   },
   "findings": [
     {
-      "reference": "@Shape/Shape.m",
+      "reference": "/@Shape/Shape.m",
       "name": "Shape",
       "kind": "class",
       "rule": "example",
@@ -122,7 +122,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "@Shape/Shape.m.Shape",
+      "reference": "/@Shape/Shape.m.Shape",
       "name": "Shape.Shape",
       "kind": "method",
       "rule": "method-description",
@@ -131,7 +131,7 @@
       "message": "has no description: its help is empty or starts with a blank line"
     },
     {
-      "reference": "@Shape/area.m",
+      "reference": "/@Shape/area.m",
       "name": "Shape.area",
       "kind": "method",
       "rule": "method-example",
@@ -140,7 +140,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "@Shape/area.m",
+      "reference": "/@Shape/area.m",
       "name": "Shape.area",
       "kind": "method",
       "rule": "outputs",
@@ -149,7 +149,7 @@
       "message": "has no outputs section in its help (such as \"Outputs:\"), and these outputs have no arguments-block comment: a"
     },
     {
-      "reference": "varargs.m",
+      "reference": "/varargs.m",
       "name": "varargs",
       "kind": "function",
       "rule": "example",
@@ -158,7 +158,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "varargs.m",
+      "reference": "/varargs.m",
       "name": "varargs",
       "kind": "function",
       "rule": "inputs",
@@ -167,7 +167,7 @@
       "message": "has no inputs section in its help (such as \"Inputs:\"), and these inputs have no arguments-block comment: varargin"
     },
     {
-      "reference": "varargs.m",
+      "reference": "/varargs.m",
       "name": "varargs",
       "kind": "function",
       "rule": "outputs",

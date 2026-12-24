@@ -14,7 +14,7 @@
                         <list_item>
                             <paragraph>
                                 <reference ids="id2" refid="thing-m">
-                                    thing.m
+                                    /thing.m
                 <list_item>
                     <paragraph>
                         <reference ids="id3" refid="apps">
@@ -23,16 +23,16 @@
                         <list_item>
                             <paragraph>
                                 <reference ids="id4" refid="thing-mlapp">
-                                    thing.mlapp
+                                    /thing.mlapp
         <section ids="functions" names="functions">
             <title>
                 Functions
-            <section ids="thing-m" names="thing.m">
+            <section ids="thing-m" names="/thing.m">
                 <title>
-                    thing.m
-                <index entries="('single',\ 'thing()\ (function\ in\ ./)',\ 'mat-thing.m',\ '',\ None)">
+                    /thing.m
+                <index entries="('single',\ 'thing()\ (function\ in\ /)',\ 'mat-/thing.m',\ '',\ None)">
                 <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-thing.m">
+                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/thing.m">
                         <desc_name classes="sig-name descname" xml:space="preserve">
                             thing
                         <desc_parameterlist xml:space="preserve">
@@ -44,12 +44,12 @@
         <section ids="apps" names="apps">
             <title>
                 Apps
-            <section ids="thing-mlapp" names="thing.mlapp">
+            <section ids="thing-mlapp" names="/thing.mlapp">
                 <title>
-                    thing.mlapp
-                <index entries="('single',\ 'thing\ (application\ in\ ./)',\ 'mat-thing.mlapp',\ '',\ None)">
+                    /thing.mlapp
+                <index entries="('single',\ 'thing\ (application\ in\ /)',\ 'mat-/thing.mlapp',\ '',\ None)">
                 <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-thing.mlapp">
+                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/thing.mlapp">
                         <desc_name classes="sig-name descname" xml:space="preserve">
                             thing
                     <desc_content>

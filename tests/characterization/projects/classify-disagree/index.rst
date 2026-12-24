@@ -5,4 +5,4 @@ Disagreement
    :members:
    :undoc-members:
 
-.. mat:autofunction:: +cdpkg/cd_dotted.m
+.. mat:autofunction:: /+cdpkg/cd_dotted.m

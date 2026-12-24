@@ -220,7 +220,7 @@ def test_the_title_and_the_section(
 
 
 def test_a_new_section_is_a_target_and_a_contents_entry(make_app, tmp_path):
-    page = build(make_app, tmp_path, page_of(".. mat:autosidecar:: a/plain.rst\n"))
+    page = build(make_app, tmp_path, page_of(".. mat:autosidecar:: /a/plain.rst\n"))
     section = page.tree.ids["plain-rst"]
     assert section["names"] == ["plain.rst"]
     assert "plain.rst" in page.app.env.tocs["index"].astext()
@@ -229,7 +229,7 @@ def test_a_new_section_is_a_target_and_a_contents_entry(make_app, tmp_path):
 def test_a_markdown_sidecar_doc_is_below_the_section_of_the_directive(
     make_app, tmp_path
 ):
-    rst = "Page\n====\n\nBelow\n-----\n\n.. mat:autosidecar:: a/guide.md\n"
+    rst = "Page\n====\n\nBelow\n-----\n\n.. mat:autosidecar:: /a/guide.md\n"
     page = build(make_app, tmp_path, rst)
     guide = page.tree.ids["guide"]
     assert guide.parent is page.tree.ids["below"]
@@ -314,14 +314,14 @@ def test_the_argument_is_put_in_nfc(make_app, tmp_path):
     page = build(
         make_app,
         tmp_path,
-        page_of(".. mat:autosidecar:: a/ne\u0301e.rst\n"),
+        page_of(".. mat:autosidecar:: /a/ne\u0301e.rst\n"),
         files=files,
     )
     assert [each[0] for each in page.described()] == ["a/n\u00e9e.rst"]
 
 
 def test_a_lookup_is_noted_also_when_nothing_is_found(make_app, tmp_path):
-    page = build(make_app, tmp_path, page_of(".. mat:autosidecar:: a/none.rst\n"))
+    page = build(make_app, tmp_path, page_of(".. mat:autosidecar:: /a/none.rst\n"))
     assert "index" in page.records.lookups
     assert page.records.rendered.get("index", {}) == {}
 
@@ -329,7 +329,7 @@ def test_a_lookup_is_noted_also_when_nothing_is_found(make_app, tmp_path):
 def test_a_folder_of_another_sphinx_project_is_named(make_app, tmp_path):
     files = {"other/conf.py": "", "other/x.rst": "X\n=\n"}
     page = build(
-        make_app, tmp_path, page_of(".. mat:autosidecar:: other/x.rst\n"), files=files
+        make_app, tmp_path, page_of(".. mat:autosidecar:: /other/x.rst\n"), files=files
     )
     assert page.lines() == [
         "index.rst:4: WARNING: [sphinxcontrib-matlabdomain] other/x.rst is not a "
@@ -342,7 +342,7 @@ def test_a_folder_of_another_sphinx_project_is_named(make_app, tmp_path):
 
 
 def test_rendering_notes_the_file_with_its_stamp_and_describes_it(make_app, tmp_path):
-    page = build(make_app, tmp_path, page_of(".. mat:autosidecar:: a/titled.rst\n"))
+    page = build(make_app, tmp_path, page_of(".. mat:autosidecar:: /a/titled.rst\n"))
     reference = page.sidecar("a/titled.rst")
     index = domain.of(page.app.env).index
     assert page.records.rendered["index"][reference].stamp == index.stamp(reference)
@@ -355,9 +355,9 @@ def test_rendering_notes_the_file_with_its_stamp_and_describes_it(make_app, tmp_
 def test_a_sidecar_doc_named_in_another_is_described_where_it_is_named(
     make_app, tmp_path
 ):
-    files = {"a/outer.rst": "Outer\n=====\n\n.. mat:autosidecar:: a/titled.rst\n"}
+    files = {"a/outer.rst": "Outer\n=====\n\n.. mat:autosidecar:: /a/titled.rst\n"}
     page = build(
-        make_app, tmp_path, page_of(".. mat:autosidecar:: a/outer.rst\n"), files=files
+        make_app, tmp_path, page_of(".. mat:autosidecar:: /a/outer.rst\n"), files=files
     )
     inner = next(
         each
@@ -370,7 +370,7 @@ def test_a_sidecar_doc_named_in_another_is_described_where_it_is_named(
 
 def test_a_second_rendering_on_a_page_renders_it_again(make_app, tmp_path):
     rst = page_of(
-        ".. mat:autosidecar:: a/titled.rst\n\n.. mat:autosidecar:: a/titled.rst\n"
+        ".. mat:autosidecar:: /a/titled.rst\n\n.. mat:autosidecar:: /a/titled.rst\n"
     )
     page = build(make_app, tmp_path, rst)
     assert page.titles() == ["Page", "Title", "Part", "Title", "Part"]
@@ -388,9 +388,9 @@ def test_a_second_rendering_on_a_page_renders_it_again(make_app, tmp_path):
 
 
 def test_a_sidecar_doc_that_renders_itself_is_rendered_once(make_app, tmp_path):
-    files = {"a/self.rst": "Self\n====\n\n.. mat:autosidecar:: a/self.rst\n"}
+    files = {"a/self.rst": "Self\n====\n\n.. mat:autosidecar:: /a/self.rst\n"}
     page = build(
-        make_app, tmp_path, page_of(".. mat:autosidecar:: a/self.rst\n"), files=files
+        make_app, tmp_path, page_of(".. mat:autosidecar:: /a/self.rst\n"), files=files
     )
     assert page.titles() == ["Page", "Self"]
     assert [each[0] for each in page.described()] == ["a/self.rst"]
@@ -420,7 +420,7 @@ def test_missing_targets_are_noted_with_their_file_and_line(make_app, tmp_path):
         "a/links.md": "# Links\n\n![none](none.png)\n\n[off](off.md)\n",
     }
     rst = page_of(
-        ".. mat:autosidecar:: a/links.rst\n\n.. mat:autosidecar:: a/links.md\n"
+        ".. mat:autosidecar:: /a/links.rst\n\n.. mat:autosidecar:: /a/links.md\n"
     )
     page = build(make_app, tmp_path, rst, files=files)
     folder = Path(page.app.srcdir) / "src" / "a"
@@ -454,7 +454,7 @@ def test_a_file_that_cannot_be_read_is_a_warning_and_the_page_is_read_again(
         return real(path)
 
     monkeypatch.setattr(Path, "read_bytes", read_bytes)
-    page = build(make_app, tmp_path, page_of(".. mat:autosidecar:: a/titled.rst\n"))
+    page = build(make_app, tmp_path, page_of(".. mat:autosidecar:: /a/titled.rst\n"))
     assert page.lines() == [
         "src/a/titled.rst:1: WARNING: [sphinxcontrib-matlabdomain] a/titled.rst "
         "cannot be read (Permission denied). [mat.parse_error]"
@@ -501,7 +501,7 @@ def test_a_sidecar_doc_is_utf_8(make_app, tmp_path, data, text, warned):
     page = build(
         make_app,
         tmp_path,
-        page_of(".. mat:autosidecar:: a/bad.rst\n"),
+        page_of(".. mat:autosidecar:: /a/bad.rst\n"),
         files={"a/bad.rst": data},
     )
     assert page.titles()[1] == text
@@ -526,8 +526,8 @@ def test_links_of_a_markdown_sidecar_doc(make_app, tmp_path):
         "a/data.csv": "1,2\n",
     }
     rst = page_of(
-        ".. mat:autosidecar:: a/titled.rst\n\n.. mat:autosidecar:: a/links.md\n\n"
-        ".. mat:autofunction:: a/f.m\n"
+        ".. mat:autosidecar:: /a/titled.rst\n\n.. mat:autosidecar:: /a/links.md\n\n"
+        ".. mat:autofunction:: /a/f.m\n"
     )
     extra = "myst_heading_anchors = 2\nmyst_enable_extensions = ['attrs_inline']"
     page = build(make_app, tmp_path, rst, files=files, extra=extra)
@@ -547,7 +547,7 @@ def test_links_of_a_markdown_sidecar_doc(make_app, tmp_path):
     assert shown == [
         ("reference", "the title", "title", ["l1"], ["c1"], "T1"),
         ("reference", "Title", "title", [], [], None),
-        ("reference", "f", "mat-a/f.m", ["l3"], ["c3"], "T3"),
+        ("reference", "f", "mat-/a/f.m", ["l3"], ["c3"], "T3"),
         ("download_reference", "data", "", ["l4"], ["c4"], "T4"),
         ("download_reference", "data.csv", "", [], [], None),
         ("reference", "web", "https://example.org", ["l6"], ["c6"], "T6"),
@@ -563,7 +563,7 @@ def test_links_of_a_markdown_sidecar_doc(make_app, tmp_path):
 def test_a_warning_of_myst_names_the_sidecar_doc_and_its_line(make_app, tmp_path):
     files = {"a/roles.md": "# Roles\n\nText.\n\n{nosuch}`x`\n"}
     page = build(
-        make_app, tmp_path, page_of(".. mat:autosidecar:: a/roles.md\n"), files=files
+        make_app, tmp_path, page_of(".. mat:autosidecar:: /a/roles.md\n"), files=files
     )
     assert page.lines() == [
         'src/a/roles.md:5: WARNING: Unknown interpreted text role "nosuch". '
@@ -572,7 +572,7 @@ def test_a_warning_of_myst_names_the_sidecar_doc_and_its_line(make_app, tmp_path
 
 
 def test_the_word_count_and_the_slugs_are_not_the_page_s(make_app, tmp_path):
-    rst = page_of(".. mat:autosidecar:: a/guide.md\n")
+    rst = page_of(".. mat:autosidecar:: /a/guide.md\n")
     page = build(
         make_app,
         tmp_path,
@@ -586,7 +586,7 @@ def test_the_word_count_and_the_slugs_are_not_the_page_s(make_app, tmp_path):
 
 
 def test_a_slug_of_the_page_wins_over_one_of_a_sidecar_doc(make_app, tmp_path):
-    markdown = "# Page\n\n## Usage\n\n```{mat:autosidecar} a/guide.md\n```\n"
+    markdown = "# Page\n\n## Usage\n\n```{mat:autosidecar} /a/guide.md\n```\n"
     page = build(
         make_app,
         tmp_path,
@@ -603,7 +603,7 @@ def test_a_role_with_a_fragment_finds_the_heading_of_a_markdown_sidecar_doc(
     make_app, tmp_path
 ):
     files = {"a/to.md": "# To\n\nSee [the use](guide.md#usage).\n"}
-    rst = page_of(".. mat:autosidecar:: a/guide.md\n\n.. mat:autosidecar:: a/to.md\n")
+    rst = page_of(".. mat:autosidecar:: /a/guide.md\n\n.. mat:autosidecar:: /a/to.md\n")
     page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
     link = page.tree.ids["to"].next_node(nodes.reference)
     assert link["refid"] == "usage"
@@ -644,8 +644,8 @@ def test_a_fragment_finds_the_heading_of_its_own_sidecar_doc(make_app, tmp_path)
         "a/to.md": "# To\n\n[go a](guide.md#usage), [go b](../b/guide.md#usage)\n",
     }
     rst = page_of(
-        ".. mat:autosidecar:: a/guide.md\n\n.. mat:autosidecar:: b/guide.md\n\n"
-        ".. mat:autosidecar:: a/to.md\n\n.. mat:autosidecar:: a/guide.md\n"
+        ".. mat:autosidecar:: /a/guide.md\n\n.. mat:autosidecar:: /b/guide.md\n\n"
+        ".. mat:autosidecar:: /a/to.md\n\n.. mat:autosidecar:: /a/guide.md\n"
     )
     page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
     go_a, go_b = page.tree.ids["to"].findall(nodes.reference)
@@ -663,7 +663,7 @@ def test_a_fragment_alone_in_a_file_with_a_hash_in_its_name_is_myst_s(
 ):
     # No link target names the file, so the link is left as MyST makes it.
     files = {"b/c#d.md": "# Hash\n\n[here](#usage)\n"}
-    rst = page_of(".. mat:autosidecar:: a/guide.md\n\n.. mat:autosidecar:: b/c#d.md\n")
+    rst = page_of(".. mat:autosidecar:: /a/guide.md\n\n.. mat:autosidecar:: /b/c#d.md\n")
     page = build(make_app, tmp_path, rst, files=files, extra="myst_heading_anchors = 2")
     here = page.tree.ids["hash"].next_node(nodes.reference)
     assert here["refuri"] == "#usage"
@@ -792,7 +792,7 @@ def test_rest_sidecar_docs_need_no_myst(make_app, tmp_path):
         conf.replace('[".md", ".rst"]', '[".rst"]'), encoding="utf-8"
     )
     (tmp_path / "index.rst").write_text(
-        page_of(".. mat:autosidecar:: a/n.rst\n"), encoding="utf-8"
+        page_of(".. mat:autosidecar:: /a/n.rst\n"), encoding="utf-8"
     )
     app = make_app("html", srcdir=tmp_path)
     app.build()
@@ -859,8 +859,8 @@ def test_a_root_whose_real_path_is_in_the_source_folder_is_excluded(make_app, tm
 
 
 def test_a_changed_sidecar_doc_reads_its_page_again(make_app, tmp_path):
-    rst = ".. toctree::\n\n   other\n\n.. mat:autosidecar:: a/titled.rst\n"
-    files = {"../other.rst": "Other\n=====\n\n:mat:sidecar:`a/titled.rst`\n"}
+    rst = ".. toctree::\n\n   other\n\n.. mat:autosidecar:: /a/titled.rst\n"
+    files = {"../other.rst": "Other\n=====\n\n:mat:sidecar:`/a/titled.rst`\n"}
     page = build(make_app, tmp_path, page_of(rst), files=files, extra="nitpicky = True")
     assert page.lines() == []
     titled = tmp_path / "src" / "a" / "titled.rst"

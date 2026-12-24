@@ -1,4 +1,4 @@
 Notes
 =====
 
-.. mat:autosidecar:: old/notes.rst
+.. mat:autosidecar:: /old/notes.rst

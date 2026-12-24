@@ -220,7 +220,7 @@ No project root
    :members:
 
 Roles: :mat:func:`manual`, :mat:class:`Manual`, :mat:func:`greet`,
-:mat:func:`tools/greet.m`, :mat:folder:`tools/`.
+:mat:func:`/tools/greet.m`, :mat:folder:`/tools/`.
 """
 
 
@@ -260,14 +260,14 @@ Patterns
 .. mat:autofolder:: ./
    :members:
 
-.. mat:autofolder:: scratch/
+.. mat:autofolder:: /scratch/
    :members:
 
-.. mat:autofolder:: tests/
+.. mat:autofolder:: /tests/
    :members:
 
-Roles: :mat:func:`greet`, :mat:func:`scratch/idea.m`,
-:mat:func:`scratch/draft.m`, :mat:func:`tests/testGreet.m`.
+Roles: :mat:func:`greet`, :mat:func:`/scratch/idea.m`,
+:mat:func:`/scratch/draft.m`, :mat:func:`/tests/testGreet.m`.
 """
 
 
