@@ -65,3 +65,7 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-24: branch `1.0-pr-28-refusals-and-hints`, from PR 27. Only this file is changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 05 (PR 27), which is not built and waits for the maintainer. Every hint here prints a path with a leading `/`, and what is refused follows from how PR 27 tells a path from a MATLAB name. The branch of PR 27 also lacks the code of PR 25 and PR 26, which the hints for a file MATLAB reads by name and for a not-callable file need. The tickets of the merged PRs are `done` on `1.0-rc` already, and reach this branch when it is merged in. PR 27 had no review, so there is no lesson to add.
