@@ -13,7 +13,8 @@ name contains one of them), on its checkout test_slow/repos/<name>:
   (the checkout as the root, the folder as the output): exit code, wall
   time and the CLI summary; CLI warnings by subtype
   (OUT/<name>/cli_stderr.txt);
-- reruns into the first folder with -f (expect 0 created or updated);
+- reruns into the first folder with -f (expect exit code 0, no traceback and
+  0 pages created or updated);
 - builds that output with sphinx-build -E (no -W), once per variant:
   ``conf`` (the defaults), ``all`` (``-D matlab_auto_link=all``) and ``api``
   (``-b matlab-api-check`` with the default rules; its reports are kept as
@@ -269,17 +270,22 @@ def environment():
 
 def problems(project, row):
     """Return the problems in the results ``row`` of ``project``: failed generations, a
-    rerun that changed pages, unexpected exit codes, tracebacks, duplicate objects and
-    -j differences.
+    rerun that failed or changed pages, unexpected exit codes, tracebacks and duplicate
+    objects, and -j differences.
     """
     out = [
         f"apidoc: exit {t['rc']}, traceback {t['traceback']}, summary {t['summary']}"
         for t in row["trials"]
         if t["rc"] or t["traceback"] or t["summary"] is None
     ]
-    rerun = row["rerun"]["summary"]
-    if rerun is None or list(rerun[1:3]) != ["0", "0"]:
-        out.append(f"the -f rerun created or updated pages: {rerun}")
+    rerun = row["rerun"]
+    if rerun["rc"] or rerun["traceback"] or rerun["summary"] is None:
+        out.append(
+            f"the -f rerun: exit {rerun['rc']}, traceback {rerun['traceback']}, "
+            f"summary {rerun['summary']}"
+        )
+    elif list(rerun["summary"][1:3]) != ["0", "0"]:
+        out.append(f"the -f rerun created or updated pages: {rerun['summary']}")
     for variant in VARIANTS:
         b = row.get(variant)
         if b and (
@@ -326,7 +332,11 @@ def run_project(project, lock, args, out):
             )
     docs = out / project.name / "trial0"
     proc, wall, summary = apidoc(docs, "-f")
-    row["rerun"] = {"rc": proc.returncode, "summary": summary}
+    row["rerun"] = {
+        "rc": proc.returncode,
+        "summary": summary,
+        "traceback": "Traceback" in proc.stderr,
+    }
     for variant in args.variant or DEFAULT_VARIANTS:
         base = out / project.name / variant
         serial, files, warnings = build(docs, base, root, variant)
