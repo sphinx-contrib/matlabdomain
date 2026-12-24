@@ -251,13 +251,13 @@ def test_equal_object_types_of_two_file_types_are_one():
 def test_read_settings_give_the_values_of_the_own_settings():
     assert SETTINGS.value("matlab_toy_colour") == "blue"
     with pytest.raises(KeyError):
-        SETTINGS.value("matlab_src_encoding")
+        SETTINGS.value("matlab_src_fallback_encoding")
 
 
 def test_the_defaults_of_the_data():
     assert ReadSettings(None, DEFAULT_VERSION).own == ()
     assert COLOUR.check is None
-    assert Classified() == Classified(None, True, False, False, ())
+    assert Classified() == Classified(None, True, False, False, False, ())
     assert FileName("f") == FileName("f", True, "", False, ())
     assert ParsedFile(Object()).warnings == ()
     assert project_file(Path()).siblings == ()

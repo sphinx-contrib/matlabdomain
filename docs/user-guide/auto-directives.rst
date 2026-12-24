@@ -82,6 +82,64 @@ directive's own type. A name that finds nothing, or several files, warns
 ``mat.not_found`` or ``mat.ambiguous`` and documents nothing. See
 :doc:`../reference/warnings`.
 
+.. _function-class-or-script:
+
+Function, class or script
+-------------------------
+
+A ``.m`` file is what MATLAB makes of it. Its first line of code decides, that
+is, the first line that is not empty and not a comment (a line that starts
+with ``...`` is one):
+
+=========================================  ==================================
+The file                                   Is
+=========================================  ==================================
+starts with ``function``                   a function
+starts with ``classdef``                   a class
+starts with any other code                 a script
+starts with local functions, and has code  a script. Its help text is the
+after them                                 comment block at its top; without
+                                           one it has none
+has comments and no code, beside a MEX     a function: the documentation of
+file or a P-file of the same name          that file
+has comments and no code, otherwise        a script
+is empty                                   a script, with a
+                                           ``mat.empty_code_file`` warning
+=========================================  ==================================
+
+A file with a syntax error is what its first line of code says, and is
+documented as far as it could be read, with a ``mat.invalid_matlab`` warning.
+A function file with leftover code outside its functions, such as ``x = 1;``
+after the last ``end`` of ``area.m``, is refused by MATLAB when one of them has
+the name of the file. It is a function too, and the warning gives the line of
+the code.
+A P-file or a MEX file without a ``.m`` file is not documented.
+
+A file that starts with ``function`` or ``classdef`` and declares neither, such
+as ``function = 1;``, is none of the three, and MATLAB refuses it. It gets one
+``mat.invalid_matlab`` warning and is in no listing. ``mat:autofunction`` or
+``mat:autoclass`` documents it as an object without content: the name and the
+anchor, no arguments, no members and no help text.
+
+.. _files-matlab-reads-by-name:
+
+Files MATLAB reads by name
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+MATLAB and Simulink look for some files by their name, letter case included:
+
+* in a plain folder, ``startup.m``, ``finish.m``, ``pathdef.m``,
+  ``matlabrc.m``, ``slblocks.m``, ``sl_customization.m`` and
+  ``rtwmakecfg.m``;
+* in a plain folder and in a namespace folder, ``Contents.m``.
+
+There, such a file has no MATLAB name: a directive or a role finds it only by
+its path, as in ``.. mat:autoscript:: tools/startup.m``. No listing shows it
+unless ``:members:`` names the file, and no warning is given about its
+name, its encoding or its code.
+Anywhere else a file of that name is an ordinary file: ``+pkg/startup.m`` is
+the function ``pkg.startup``, and ``@Shape/finish.m`` is a method.
+
 The signature
 -------------
 
@@ -294,14 +352,15 @@ What is listed:
   ``private/``, a plain subfolder, a class folder in a folder listing and an
   inner namespace are not listed; give each its own directive. A private
   folder is listed when the directive names it.
-* ``:members:`` alone lists the files that their file type lists:
-  ``Contents.m``, ``pathdef.m``, ``matlabrc.m``, ``slblocks.m`` and
-  ``sl_customization.m`` are not. The help of ``Contents.m`` is not shown as
-  the folder's. A file that cannot be classified is never listed.
-* ``:members: a, b`` lists the files named, also those not listed above. A
+* ``:members:`` alone lists the files that their file type lists: the
+  :ref:`files MATLAB reads by name <files-matlab-reads-by-name>` are not. The
+  help of ``Contents.m`` is not shown as the folder's. A file that cannot be
+  classified, or is no function, class or script, is never listed.
+* ``:members: a, b`` lists the files named. A
   name is the file's name, ``area.m``, or its name without the extension,
   ``area``, which names every file of that name in the folder, one for
-  each file type that has one. Only files directly in the folder are
+  each file type that has one. A file that MATLAB reads by name is named with
+  its extension: ``:members: Contents.m``. Only files directly in the folder are
   named: ``sub/f`` is no name. A name no file has warns ``mat.not_found``:
 
   .. code-block:: text

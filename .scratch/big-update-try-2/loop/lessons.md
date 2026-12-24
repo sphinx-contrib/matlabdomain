@@ -184,3 +184,14 @@ PR 19's threads came after PR 20 started; PR 20 did not take them in.
 PR 23 had no finding when PR 24 started; this comes from a CI job of its own.
 
 - A test that replaces a function of the standard library replaces it for the module under test only: coverage and pytest call the same function at any time, in an order that changes with the random seed.
+
+## From PR 24 (#412), user pass of the first round
+
+PR 25 was opened while the contract pass of this round was still to come; its lessons come later.
+
+- A new release of the grammar is compared with the old one on each token it reads differently, in each place a line can hold it (`%{` alone on its line, and after code), and each new warning is checked against a run of that file in MATLAB.
+
+## From PR 24 (#412), contract pass of the first round
+
+- A PR that makes a file warn that did not before has an entry in `CHANGES.rst` for it, which says that a build with `-W` fails now.
+- A rule on the white space beside a mark is tried in MATLAB with each control character and with a Unicode blank, not only with spaces and tabs: a form feed ends a line there.

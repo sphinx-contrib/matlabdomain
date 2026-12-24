@@ -20,7 +20,8 @@ sphinxcontrib-matlabdomain -- Sphinx domain for auto-documenting MATLAB
 
    This is a pre-release of 1.0, and the rest of this file still describes
    0.x. Its settings, auto directives and module directives do not work
-   here: ``matlab_src_dir`` is removed, ``mat:automodule`` is replaced by
+   here: ``matlab_src_dir`` is removed, ``matlab_src_encoding`` is replaced
+   by ``matlab_src_fallback_encoding``, ``mat:automodule`` is replaced by
    ``mat:autofolder`` and ``mat:autonamespace``, the auto directives take a
    MATLAB name or a path in place of a dotted module path, and
    ``mat:module``, ``mat:currentmodule`` and ``:mat:mod:`` are replaced by
@@ -160,9 +161,9 @@ Additional Configuration
    ``package.subpkg.func()``. Forced to ``False`` if  ``matlab_short_links`` is
    ``True``. *Added in Version 0.11.0*.
 
-``matlab_src_encoding``
-   The encoding of the MATLAB files. By default, the files will be read as utf-8
-   and parsing errors will be replaced using ? chars. *Added in Version 0.9.0*.
+``matlab_src_fallback_encoding``
+   The encoding of the MATLAB files that are not valid UTF-8. In 1.0 it
+   replaces ``matlab_src_encoding``.
 
 If you want the closest to MATLAB documentation style, use ``matlab_short_links
 = True`` and ``matlab_auto_link = "basic"`` or ``matlab_auto_link = "all"`` in

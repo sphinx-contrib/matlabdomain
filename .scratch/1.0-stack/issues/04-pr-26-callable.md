@@ -46,6 +46,9 @@ Status: ready-for-agent
 - a class or an app directly in a `private/` folder shadows nothing; MATLAB stops at it with an error;
 - an app whose class has another name than its file gets no warning, since an app's code is not read; MATLAB refuses to run it;
 - from R2026a a function or script in a subfolder of a class folder is not callable, wherever the subfolder is; MATLAB still runs some, such as `@C/+q/x/f.m`;
+- a file that is not valid UTF-8 is read as ISO-8859-1 on Linux and macOS, always. MATLAB on Linux guesses from the bytes, and reads some very short files as windows-1252: a file with `0x93` and `0x94` alone shows curly quotes there, and control characters on a page (`tests/matlab_runs/linux-R2026b.md`, section 1). The rule it guesses by is not known, and it reads whole sentences as ISO-8859-1. What to do: save the file as UTF-8, or set `matlab_src_fallback_encoding = "windows-1252"`. From PR 25;
+- a function or class below a line that starts with `...` has its help text; `help` finds none in such a file (`tests/matlab_runs/matlab-checks-17.md`, section 7). From PR 25;
+- a file MATLAB reads by name gives no warning, not even for its encoding or invalid code. From PR 25;
 - **no search path:** a name that several files share gets a chooser page or `mat.ambiguous`. This entry goes with PR 29.
 
 **Characterization snapshots that change:** CH-APIDOC-01 and 02 (the files leave the pages), CH-NAMES-08, CH-FAULT-01. Likely: CH-NAMES-06, CH-APICHECK-02 and 03. The others with a `mat.not_callable` are read too: CH-ANCHORS-08, CH-CLASS-06, CH-FAULT-08, CH-NAMES-04 and 10, CH-REFS-07.

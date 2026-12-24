@@ -50,7 +50,7 @@ class FileType(ABC):
 - `object_types`: every **object type** its files and the **members** in them can have. It may use the core's (`model.FUNCTION`, `model.CLASS`, `model.SCRIPT`) or declare its own.
 - `member_separator`: what follows the file's name before a member, in a **path reference** and in a **MATLAB name**: `.` for `.m`. What comes after it is one member key.
 - `settings`: its own config values.
-- `classify`: the cheap stage. It reads as much of the file as it must and does not parse. For a file that is not of its type after all, it returns no object type, with a warning that says why: `index` then gives the file no MATLAB name.
+- `classify`: the cheap stage. It is called for every new and changed file before any page is read, so it does no more than the classification needs. For a file that is not of its type after all, it returns no object type, with a warning that says why: `index` then gives the file no MATLAB name. For a file of its type that is not valid it returns no object type and `invalid`, with a warning, and the file keeps the name. A file type may give no warning for a file that it never warns about.
 - `name`: the file's names. It reads no file. The shared rules are functions of `naming`.
 - `parse`: the full stage. It returns one object whose object type is `classified.object_type`, with its members.
 
@@ -87,7 +87,7 @@ A change of the value makes Sphinx read every page again, because it changes wha
 ```python
 @dataclass(frozen=True)
 class ReadSettings:
-    encoding: str | None
+    fallback_encoding: str | None
     version: MatlabVersion
     own: tuple[tuple[str, object], ...] = ()
 
@@ -96,7 +96,7 @@ class ReadSettings:
 
 What a file type may know of the config:
 
-- `encoding`: the encoding of project files. It is `None` when none is configured, which `file_text.decode` reads differently from a configured `utf-8`.
+- `fallback_encoding`: the encoding of project files that are not valid UTF-8, for `file_text.decode`. It is `None` when none is configured.
 - `version`: the **MATLAB version**.
 - `own`: the values of its own `settings`, by name. `value` returns one, and raises `KeyError` for a name the file type did not declare.
 
@@ -120,15 +120,17 @@ class Classified:
     listed: bool = True
     folder_help: bool = False
     help_only: bool = False
+    invalid: bool = False
     warnings: tuple[ProjectWarning, ...] = ()
 ```
 
 The **classification** of a file and what else the cheap stage finds.
 
-- `object_type`: `None` when the file is not of this file type after all.
+- `object_type`: `None` when the file is not of this file type after all, or when it is `invalid`.
 - `listed`: folder listings and **API pages** show the file.
 - `folder_help`: the file holds the help text of its folder, as `Contents.m` does.
 - `help_only`: the file is a **help-only file**.
+- `invalid`: the file is of this file type, but what it holds is not valid and gives no object type. It keeps the MATLAB name of its place, so a directive still finds it by name and documents it without content; a file with `object_type` `None` that is not `invalid` has no MATLAB name.
 
 ```python
 @dataclass(frozen=True)

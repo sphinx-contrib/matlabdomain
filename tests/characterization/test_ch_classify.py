@@ -85,14 +85,14 @@ def test_ch_classify_03_mex_help_file(tmp_path, snapshot):
 @scenario(
     "CH-CLASSIFY-04",
     fixture="classify-disagree",
-    intent="first line of code and parse disagree (function = 1;, "
-    "classdef = 3;, a classdef missing an end): mat.invalid_matlab at the "
-    "file, each documented as its first line of code says (a function, a "
-    "class); a dotted function name warns at its line and is a function",
+    intent="files that declare nothing (function = 1;, classdef = 3;): "
+    "mat.invalid_matlab at their line of code, in no listing; a classdef "
+    "missing an end is a class with a syntax error; a dotted function name "
+    "warns at its line and is a function",
     defects=("CHF-22", "CHF-24"),
 )
 def test_ch_classify_04_parse_disagrees(tmp_path, snapshot):
-    """Files whose keyword line does not parse as that kind.
+    """Files whose first line of code starts with a keyword and is broken.
 
     Also a dotted ``function cdpkg.cd_dotted()`` in a namespace.
     """
@@ -179,8 +179,8 @@ def test_ch_classify_06_line_ends(tmp_path, snapshot):
     source = copy_project("classify-lineends", tmp_path, files=LINE_END_FILES)
     files = _snapshot_build(source, tmp_path)
     files["warnings.txt"] = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         files["warnings.txt"],
     )
     snapshot(files)

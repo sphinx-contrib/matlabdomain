@@ -101,6 +101,7 @@ PROJECT: dict[str, bytes] = {
     "gadgets/locked.toy": GADGET_TEXT,
     "gadgets/none.toy": b"no gadget\n",
     "tools/2bad.m": FUNCTION_TEXT % b"bad",
+    "tools/invalid.m": b"function = 1;\n",
     "tools/notes.md": b"# Notes\n",
     "tools/private/p.m": FUNCTION_TEXT % b"p",
 }
@@ -276,7 +277,8 @@ FILES = [
             "object_type": "script",
             "folder_help": True,
             "help_only": True,
-            "matlab_name": "pkg.Contents",
+            "not_callable_reason": "MATLAB reads a file of this name in this folder "
+            "by its name",
             "visible_from": ref("b/"),
         },
     ),
@@ -329,7 +331,9 @@ FILES = [
             "visible_from": GADGETS_FOLDER,
         },
     ),
-    # Failed or unreadable: named by the layout alone, no mat.not_callable.
+    # Invalid, failed or unreadable: named by the layout alone, no
+    # mat.not_callable.
+    ("tools/invalid.m", {"matlab_name": "invalid", "visible_from": ref("tools/")}),
     ("gadgets/bad.toy", {"matlab_name": "bad", "visible_from": GADGETS_FOLDER}),
     (
         "gadgets/locked.toy",
@@ -499,7 +503,8 @@ CONTENTS = [
     # FT1-R10: both files of one stem.
     ("b/+pkg/", ["b/+pkg/Contents.m", "b/+pkg/thing.m", "b/+pkg/thing.toy"],
      ["b/+pkg/+sub/"], []),
-    ("tools/", ["tools/2bad.m"], ["tools/private/"], ["tools/notes.md"]),
+    ("tools/", ["tools/2bad.m", "tools/invalid.m"],
+     ["tools/private/"], ["tools/notes.md"]),
     ("gadgets/", [f"gadgets/{n}.toy" for n in ("bad", "broken", "g", "locked", "none")],
      [], []),
     ("nosuch/", [], [], []),
@@ -577,6 +582,12 @@ def test_the_warnings_in_their_order(project):
             "toy",
             "gadgets/none.toy is no gadget",
             project.root / "gadgets/none.toy",
+            1,
+        ),
+        (
+            "invalid_matlab",
+            project.index.files[ref("tools/invalid.m")].warnings[0].message,
+            project.root / "tools/invalid.m",
             1,
         ),
         (
@@ -716,7 +727,7 @@ KEPT: list[tuple[str, Callable[[Path], None] | None, dict, list[str]]] = [
     ("a new mtime", _retouch, {}, ["gadgets/g.toy"]),
     ("a new sibling", _sibling, {}, ["gadgets/g.toy"]),
     ("its own setting", None, {"own": ((COLOUR.name, "blue"),)}, GADGETS),
-    ("the encoding", None, {"encoding": "latin-1"}, GADGETS),
+    ("the encoding", None, {"fallback_encoding": "latin-1"}, GADGETS),
     ("the version", None, {"version": MatlabVersion(2025, "b")}, GADGETS),
     ("a setting of no file type", None, {"own": (("matlab_other", 1),)}, []),
 ]  # fmt: skip

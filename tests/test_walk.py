@@ -173,7 +173,7 @@ def test_project_settings_compare_by_value_and_can_be_pickled(tmp_path):
     )
     assert pickle.loads(pickle.dumps(settings)) == settings
     assert settings == replace(settings)
-    assert settings != replace(settings, encoding="latin-1")
+    assert settings != replace(settings, fallback_encoding="latin-1")
     assert ProjectSettings(None).version == DEFAULT_VERSION
 
 
@@ -192,7 +192,9 @@ def test_project_settings_compare_by_value_and_can_be_pickled(tmp_path):
 )
 def test_read_settings_take_the_declared_values(own, file_type, expected):
     version = MatlabVersion(2025, "b")
-    settings = ProjectSettings(None, encoding="cp1252", version=version, own=own)
+    settings = ProjectSettings(
+        None, fallback_encoding="cp1252", version=version, own=own
+    )
     assert settings.read_settings(file_type) == ReadSettings(
         "cp1252", version, expected
     )

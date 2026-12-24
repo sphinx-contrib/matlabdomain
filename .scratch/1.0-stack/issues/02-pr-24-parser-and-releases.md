@@ -6,7 +6,7 @@ Blocked by: 01 (PR 23): its baseline is from before the parser changes.
 
 In the stack it follows PR 23, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-24-parser-and-releases`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -85,3 +85,4 @@ For every PR of the stack:
 - 2026-12-23: the parser's module does change, for the agent review: tree-sitter-matlab reads a `%{` after code as the start of a block comment, and 1.3.5 also reports it as not closed. MATLAB reads a comment to the end of the line (`tests/matlab_runs/matlab-checks-11.md`), so the parser keeps such a `%{` from the grammar.
 - 2026-12-24: a member with anything before it on its line has no help text, as in MATLAB (`tests/matlab_runs/matlab-checks-15.md`). The gauntlet on Linux: 0 problems, and 14 of 15 projects are identical to the baseline. In fieldtrip, 19 properties of `ft_plot_mesh_interactive.m` lose the comment above their line (`tri; pos; time;`), which `help` in R2026b and R2024b gives to the first property alone. The Windows run shows the same difference, and the Windows baseline now holds it.
 - 2026-12-24: the text of a comment goes on to the LF, as in MATLAB (`tests/matlab_runs/matlab-checks-16.md`), so a form feed or a vertical tab no longer splits a block or cuts a comment short. The gauntlet on Linux: 0 problems, and all 15 projects are identical to the run before this change.
+- 2026-12-24: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/412.

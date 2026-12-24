@@ -193,7 +193,7 @@ _ROOT = "matlab_src_code_project_root"
 _INCLUDE = "matlab_src_include_patterns"
 _EXCLUDE = "matlab_src_exclude_patterns"
 _SUFFIXES = "matlab_src_sidecar_suffixes"
-_ENCODING = "matlab_src_encoding"
+_ENCODING = "matlab_src_fallback_encoding"
 _VERSION = "matlab_version"
 _AUTO_LINK = "matlab_auto_link"
 _EXTERNAL_NAMES = "matlab_external_names"
@@ -222,6 +222,10 @@ REMOVED: Mapping[str, Removed] = MappingProxyType(
             "show MATLAB names (without '+')"
         ),
         "matlab_short_links": Removed("signatures show MATLAB names by default"),
+        "matlab_src_encoding": Removed(
+            f"use {_ENCODING}, which is used only for files that are not valid UTF-8",
+            _ENCODING,
+        ),
     }
 )
 """The names 1.0 removed (ADR 0004); none is registered with Sphinx."""
@@ -935,7 +939,7 @@ def project_settings(
         exclude=exclude,
         sidecar_suffixes=tuple(s for s in SIDECAR_SUFFIXES if s in suffixes),
         source_folder=folder,
-        encoding=config[_ENCODING],
+        fallback_encoding=config[_ENCODING],
         version=MatlabVersion.parse(config[_VERSION]),
         own=tuple(
             (setting.name, _frozen(config[setting.name]))

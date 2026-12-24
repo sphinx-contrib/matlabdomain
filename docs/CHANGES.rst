@@ -45,9 +45,30 @@ through the inventories of intersphinx
   else: ``0`` and ``"yes"`` are errors.
 * ``matlab_show_property_default_value`` and ``matlab_show_property_specs``
   are ``True`` by default.
-* With ``matlab_src_encoding = None`` (the default), a file that is not valid
-  UTF-8 is read as MATLAB reads it: as ISO-8859-1, or on Windows in the
-  system's ANSI code page, with a ``mat.encoding`` warning.
+* ``matlab_src_encoding`` is removed. Set
+  :confval:`matlab_src_fallback_encoding`, the encoding of the files that are
+  not valid UTF-8: a UTF-8 file is always read as UTF-8, so a project may
+  hold files of both kinds. With ``None`` (the default) the others are read
+  as ISO-8859-1, which MATLAB mostly uses, or on Windows in the system's ANSI
+  code page, with a ``mat.encoding`` warning.
+* A ``.m`` file is a function, a class or a script as MATLAB takes it
+  (:ref:`function-class-or-script`). A file whose local functions come first,
+  with code after them, is a script, no longer a function. Its help text is the
+  comment block at its top; without one it has none, no longer the help of the
+  first local function. When one of the functions has the name of the file,
+  MATLAB refuses it, and it stays a function with a ``mat.invalid_matlab``
+  warning. A line that starts with ``...`` above the
+  declaration counts as a comment, so the file is a function or a class, no
+  longer a script. A file with comments alone beside a P-file is a function, as
+  it is beside a MEX file. A file that starts with ``function`` or ``classdef``
+  and declares neither (``function = 1;``) is in no listing, with a
+  ``mat.invalid_matlab`` warning in every build, also when no page names the
+  file; a build with ``-W`` fails for it.
+* The files MATLAB reads by name are found by their path alone, are listed only
+  when ``:members:`` names the file (``:members: Contents.m``), and give no
+  warning about their name, encoding or code. They are told by their exact
+  name and their place: ``startup.m`` is one in a plain folder and an ordinary
+  function in a namespace (:ref:`files-matlab-reads-by-name`).
 * ``matlab_version`` is the MATLAB release the code is for, from R2024a to
   R2026b, the default. Another release stops the build with an error that
   names the oldest or the newest supported one.
