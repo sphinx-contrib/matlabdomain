@@ -153,20 +153,20 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
 
 The result is `None` when no step applies, and when the name of a folder is empty, `.` or `..`.
 
-| Text (`.m` and `.mlapp` with `.`)                                                                                                             | Result                                             |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `/target/+package/ClassBar.m.myMethod`                                                                                                        | file `/target/+package/ClassBar.m`, key `myMethod` |
-| `/Cls.m.Inner.prop`                                                                                                                           | file `/Cls.m`, key `Inner.prop`                    |
-| `/apps/My App.mlapp`                                                                                                                          | a file                                             |
-| `/a.m/b/F.m.x`                                                                                                                                | folders `a.m`, `b`; file `F.m`; key `x`            |
-| `/a.m.x/b/F.m`                                                                                                                                | folders `a.m.x`, `b`; file `F.m`                   |
-| `/a.m old/F.m`, `/v.m(2)/F.m`                                                                                                                 | one folder; file `F.m`                             |
-| `/Odd.m.m`, `/App.mlapp.m`                                                                                                                    | files `Odd.m` and `App.mlapp`, key `m`             |
-| `/x/Cls.m/`, `/target/+package/`                                                                                                              | a folder                                           |
-| `/+a/+b`                                                                                                                                      | a namespace                                        |
-| `target/F.m`, `./a/f.m`, `/target/x.mat`, `package.ClassBar`, `/target/+package`, `/Cls.m.`, `/.m`, `/F.M`, `/F.m(x)`, `/a//f.m`, `/a/../f.m` | `None`                                             |
-| `/lib.slx/Group/Gain`, when `.slx` has `/`                                                                                                    | file `/lib.slx`, key `Group/Gain`                  |
-| `/lib.slx/x/`, when `.slx` has `/`                                                                                                            | folders `lib.slx`, `x`                             |
+| Text (`.m` and `.mlapp` with `.`)                                                                                                              | Result                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `/target/+package/ClassBar.m.myMethod`                                                                                                         | file `/target/+package/ClassBar.m`, key `myMethod` |
+| `/Cls.m.Inner.prop`                                                                                                                            | file `/Cls.m`, key `Inner.prop`                    |
+| `/apps/My App.mlapp`                                                                                                                           | a file                                             |
+| `/a.m/b/F.m.x`                                                                                                                                 | folders `a.m`, `b`; file `F.m`; key `x`            |
+| `/a.m.x/b/F.m`                                                                                                                                 | folders `a.m.x`, `b`; file `F.m`                   |
+| `/a.m old/F.m`, `/v.m(2)/F.m`                                                                                                                  | one folder; file `F.m`                             |
+| `/Odd.m.m`, `/App.mlapp.m`                                                                                                                     | files `Odd.m` and `App.mlapp`, key `m`             |
+| `/x/Cls.m/`, `/target/+package/`                                                                                                               | a folder                                           |
+| `/+a/+b`                                                                                                                                       | a namespace                                        |
+| `/target/F.m`, `./a/f.m`, `/target/x.mat`, `package.ClassBar`, `/target/+package`, `/Cls.m.`, `/.m`, `/F.M`, `/F.m(x)`, `/a//f.m`, `/a/../f.m` | `None`                                             |
+| `/lib.slx/Group/Gain`, when `.slx` has `/`                                                                                                     | file `/lib.slx`, key `Group/Gain`                  |
+| `/lib.slx/x/`, when `.slx` has `/`                                                                                                             | folders `lib.slx`, `x`                             |
 
 The accepted costs of the shortest start: a file named `Odd.m.m` has the text of the member `m` of `Odd.m`, and a file `App.mlapp.m` that of the member `m` of `App.mlapp`. MATLAB can call neither file, and neither can be named on a page.
 
@@ -336,7 +336,7 @@ A folder **gives names** when it is:
 - a namespace folder with a valid run and no class folder above it;
 - a class folder whose name is an identifier and no keyword, with a valid run or none, and no class folder above it.
 
-Only the file's own folder, its run and the class folders above it count. A plain folder ends a run, so `+a/x/f.m` is `f`.
+Only the file's own folder, its run and the class folders above it count. A plain folder ends a run, so `/+a/x/f.m` is `f`.
 
 A file has a name only when `valid_stem` is true for it. The table gives what else it takes:
 
@@ -351,10 +351,10 @@ A file has a name only when `valid_stem` is true for it. The table gives what el
 
 Examples at R2026a:
 
-- With a name: `+pkg/+sub/demo.m` is `pkg.sub.demo`; `+pkg/@Class/Class.m` is `pkg.Class` and `+pkg/@Class/helper.m` is `pkg.Class.helper`; `@Class/end.m` is `Class.end`; `+pkg/+for/demo.m` is `pkg.for.demo`; `+pkg/while.m` (a script) is `pkg.while`; `+pkg/end.m` (a function) is `pkg.end`; `+pkg/private/pf.m` is `pf`; `@C/private/cp.m` is `cp`; `private/mcode/tut.m` is `tut`.
-- Without a name: `+for/f.m`, `+1bad/f.m`, `@Bad/Other.m` (a class), `@Outer/@Inner/Inner.m`, `@C/+p/f.m`, `@C/sub/f.m`, `private/PrivCls.m` (a class), `private/private/z.m`, `end.m`, `bad-name.m`, `+pkg/if.m` (a function), `+pkg/end.m` (a class), `@Class/for.m`, `@C/sub/private/y.m`.
+- With a name: `/+pkg/+sub/demo.m` is `pkg.sub.demo`; `/+pkg/@Class/Class.m` is `pkg.Class` and `/+pkg/@Class/helper.m` is `pkg.Class.helper`; `/@Class/end.m` is `Class.end`; `/+pkg/+for/demo.m` is `pkg.for.demo`; `/+pkg/while.m` (a script) is `pkg.while`; `/+pkg/end.m` (a function) is `pkg.end`; `/+pkg/private/pf.m` is `pf`; `/@C/private/cp.m` is `cp`; `/private/mcode/tut.m` is `tut`.
+- Without a name: `/+for/f.m`, `/+1bad/f.m`, `/@Bad/Other.m` (a class), `/@Outer/@Inner/Inner.m`, `/@C/+p/f.m`, `/@C/sub/f.m`, `/private/PrivCls.m` (a class), `/private/private/z.m`, `end.m`, `bad-name.m`, `/+pkg/if.m` (a function), `/+pkg/end.m` (a class), `/@Class/for.m`, `/@C/sub/private/y.m`.
 
-Before R2026a `@C/sub/f.m` is `f` and `@C/sub/private/y.m` is `y`.
+Before R2026a `/@C/sub/f.m` is `f` and `/@C/sub/private/y.m` is `y`.
 
 ### Anchors
 
@@ -388,13 +388,13 @@ def sidecar_anchor(reference: PathReference) -> str: ...
 - A name that is an identifier at one version is one at every later version.
 - `MatlabVersion.parse(str(v)) == v`, and no parsed version is older than `OLDEST_VERSION` or newer than `NEWEST_VERSION`.
 - A page writes every text of a reference as it is, with one exception, which reST makes and not this package. In a role, docutils takes a backslash as an escape and a backquote as the role's end, so each is written with a backslash before it (`a\\b.m` for the file `a\b.m`); a directive's argument takes both as they are, while Sphinx's `strip_signature_backslash` is off, as it is by default.
-- `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows; two of them, the files of the class folder `@Outer/@Inner/`, were set aside there, and here they have no name) on which files have a name and on the name, with two exceptions. A method file of a class folder gets its class's name in front, as the table above says: `@Class/helper.m` is `Class.helper` where MATLAB calls it `helper`. And `+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
+- `matlab_name` agrees with the layouts that were checked against MATLAB R2026a (`tests/naming_oracle_edge_cases.json` on `big-update`: 45 rows; two of them, the files of the class folder `/@Outer/@Inner/`, were set aside there, and here they have no name) on which files have a name and on the name, with two exceptions. A method file of a class folder gets its class's name in front, as the table above says: `/@Class/helper.m` is `Class.helper` where MATLAB calls it `helper`. And `/+pkg/@Old2/Old2.m`, a function named like its class folder in a namespace, is `pkg.Old2.Old2` here and has no name in MATLAB.
 - `matlab_name` agrees with the layouts checked in MATLAB R2026b Update 3 (2026-12-14):
-  - with `+nm1/+for/scooby.m`, `nm1.for.scooby()` runs, so a keyword is allowed after the first name of a run;
-  - with `+for/scooby.m`, `for.scooby()` is a syntax error ("Illegal use of reserved keyword") though `feval("for.scooby")` runs, so a run that starts with a keyword gives no callable name;
-  - `+nm1/+end/@obj/obj.m` gives the class `nm1.end.obj`;
-  - a class `@while/while.m` fails to load;
-  - with `+for/x` on the path, `fx()` in `+for/x/fx.m` runs.
+  - with `/+nm1/+for/scooby.m`, `nm1.for.scooby()` runs, so a keyword is allowed after the first name of a run;
+  - with `/+for/scooby.m`, `for.scooby()` is a syntax error ("Illegal use of reserved keyword") though `feval("for.scooby")` runs, so a run that starts with a keyword gives no callable name;
+  - `/+nm1/+end/@obj/obj.m` gives the class `nm1.end.obj`;
+  - a class `/@while/while.m` fails to load;
+  - with `+for/x` on the path, `fx()` in `/+for/x/fx.m` runs.
 - The keyword rules of `valid_stem`, and who can call a file of a private folder, are recorded runs of R2024b and R2026b (`tests/matlab_runs/matlab-checks-19.md`). Private folders below a subfolder of a class folder are `matlab-checks-18.md` there, and the names of apps and of classes in a private folder `matlab-checks-9.md`.
 
 ## Errors and warnings
@@ -416,9 +416,9 @@ The caller of `parse` puts the setting's name and a space in front: `matlab_vers
 
 `not_callable_reason` gives one reason for each file that has no name. A class whose own folder is a private folder gets `MATLAB allows no class in a private folder`, whatever else is wrong. Any other file below a private folder for which `valid_stem` is false gets rule 5: the file types warn about such a file for its own name alone. Every other file gets the first rule below that applies. Rules 1 to 3 are tried on each folder in turn; then rules 4 to 6 on the file. Rules 1 to 3 look only at the folders after the last plain folder that has no class folder above it, or at every folder when there is no such plain folder. Such a plain folder gives names, and no run reaches above it, so the folders above it play no part in the file's name (see Names). For example:
 
-- `+for/x/f.m` has the name `f`, so it gets no reason;
-- `+for/x/bad-name.m` gets rule 5, not rule 2;
-- `x/+for/f.m` gets rule 2.
+- `/+for/x/f.m` has the name `f`, so it gets no reason;
+- `/+for/x/bad-name.m` gets rule 5, not rule 2;
+- `/x/+for/f.m` gets rule 2.
 
 | #   | Applies to                                                                                                                             | Reason                                                                                                                                                                        |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -435,22 +435,22 @@ Rule 6 is reached only by a file of a private folder that is itself in a private
 
 ## Scenarios
 
-| Scenario                    | What it shows of this module                                                                                                            | Status                                                                                                                                                                                |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CH-NAMES-01                 | Files at the root: the MATLAB name is the stem and the path reference is the file's name.                                               | As pinned.                                                                                                                                                                            |
-| CH-NAMES-02, CH-NSPACE-07   | Namespace folders, also nested and with class folders in them: `nmpkg.sub.sub_fn`, `a.b.Cls`.                                           | As pinned.                                                                                                                                                                            |
-| CH-NAMES-04, CH-CLASS-06    | Class folders: the class has the folder's name, and another file is the class's name, `.` and its stem.                                 | As pinned.                                                                                                                                                                            |
-| CH-NAMES-05                 | Private folders, also in a class folder: the name is the stem, the file is private, and it is seen from the folder above.               | As pinned.                                                                                                                                                                            |
-| CH-NAMES-06                 | Namespace, class, plain, private and keyword-named folders and a folder with a space, on one page.                                      | As pinned.                                                                                                                                                                            |
-| CH-NAMES-07                 | The forms of a path in roles: files, folders, members, from the root and from the current folder; a backslash is no separator.          | As pinned.                                                                                                                                                                            |
-| CH-NAMES-08                 | The reasons of `bad-name.m`, `+for/nm_kw.m`, `@Bad/Other.m` and `@NmBox/sub/nm_legacy.m`.                                               | As pinned.                                                                                                                                                                            |
-| CH-NAMES-08, CH-FAULT-01    | An `@` folder without a `classdef`: `@OldStyle/display.m` is `OldStyle.display` and the function `@OldStyle/OldStyle.m` is `OldStyle`.  | Stays (CHF-11, wontfix): the name comes from the layout alone, and old-style classes are not supported.                                                                               |
-| CH-NAMES-10                 | `name_length_max` 63 against 2048 for a file and a namespace folder, and a file in a subfolder of a class folder, at R2024a and R2026a. | As pinned.                                                                                                                                                                            |
-| CH-CONFIG-06                | The messages for a `matlab_version` of another form and for one older than R2024a.                                                      | As pinned.                                                                                                                                                                            |
-| CH-FAULT-01                 | `@NestedClassFolder/folder1/func.m` is not callable since R2026a.                                                                       | As pinned.                                                                                                                                                                            |
-| CH-FAULT-08                 | A reference written in NFD is the one written in NFC.                                                                                   | As pinned.                                                                                                                                                                            |
-| CH-NSPACE-08, CH-ANCHORS-01 | A namespace reference (`/+shapes`, `/+package/+subpkg`) and its anchor; the anchors of files, folders and members.                      | As pinned.                                                                                                                                                                            |
-| CH-ANCHORS-07               | `~20` for a space; a character that is not ASCII is kept in the anchor.                                                                 | Stays (CHF-21, wontfix).                                                                                                                                                              |
-| CH-ANCHORS-08               | The file `/Odd.m.m` and the method `m` of `/Odd.m` have one text and one anchor.                                                        | As pinned (CHF-19): an accepted cost of the shortest start. The file is never found by its text and only its `mat.not_callable` (stem `Odd.m`) shows. MATLAB cannot call such a file. |
+| Scenario                    | What it shows of this module                                                                                                             | Status                                                                                                                                                                                |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-NAMES-01                 | Files at the root: the MATLAB name is the stem and the path reference is the file's name.                                                | As pinned.                                                                                                                                                                            |
+| CH-NAMES-02, CH-NSPACE-07   | Namespace folders, also nested and with class folders in them: `nmpkg.sub.sub_fn`, `a.b.Cls`.                                            | As pinned.                                                                                                                                                                            |
+| CH-NAMES-04, CH-CLASS-06    | Class folders: the class has the folder's name, and another file is the class's name, `.` and its stem.                                  | As pinned.                                                                                                                                                                            |
+| CH-NAMES-05                 | Private folders, also in a class folder: the name is the stem, the file is private, and it is seen from the folder above.                | As pinned.                                                                                                                                                                            |
+| CH-NAMES-06                 | Namespace, class, plain, private and keyword-named folders and a folder with a space, on one page.                                       | As pinned.                                                                                                                                                                            |
+| CH-NAMES-07                 | The forms of a path in roles: files, folders, members, from the root and from the current folder; a backslash is no separator.           | As pinned.                                                                                                                                                                            |
+| CH-NAMES-08                 | The reasons of `bad-name.m`, `/+for/nm_kw.m`, `/@Bad/Other.m` and `/@NmBox/sub/nm_legacy.m`.                                             | As pinned.                                                                                                                                                                            |
+| CH-NAMES-08, CH-FAULT-01    | An `@` folder without a `classdef`: `/@OldStyle/display.m` is `OldStyle.display` and the function `/@OldStyle/OldStyle.m` is `OldStyle`. | Stays (CHF-11, wontfix): the name comes from the layout alone, and old-style classes are not supported.                                                                               |
+| CH-NAMES-10                 | `name_length_max` 63 against 2048 for a file and a namespace folder, and a file in a subfolder of a class folder, at R2024a and R2026a.  | As pinned.                                                                                                                                                                            |
+| CH-CONFIG-06                | The messages for a `matlab_version` of another form and for one older than R2024a.                                                       | As pinned.                                                                                                                                                                            |
+| CH-FAULT-01                 | `/@NestedClassFolder/folder1/func.m` is not callable since R2026a.                                                                       | As pinned.                                                                                                                                                                            |
+| CH-FAULT-08                 | A reference written in NFD is the one written in NFC.                                                                                    | As pinned.                                                                                                                                                                            |
+| CH-NSPACE-08, CH-ANCHORS-01 | A namespace reference (`/+shapes`, `/+package/+subpkg`) and its anchor; the anchors of files, folders and members.                       | As pinned.                                                                                                                                                                            |
+| CH-ANCHORS-07               | `~20` for a space; a character that is not ASCII is kept in the anchor.                                                                  | Stays (CHF-21, wontfix).                                                                                                                                                              |
+| CH-ANCHORS-08               | The file `/Odd.m.m` and the method `m` of `/Odd.m` have one text and one anchor.                                                         | As pinned (CHF-19): an accepted cost of the shortest start. The file is never found by its text and only its `mat.not_callable` (stem `Odd.m`) shows. MATLAB cannot call such a file. |
 
 No scenario covers `split_path` on its own, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, the keyword rules but for a keyword folder, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.

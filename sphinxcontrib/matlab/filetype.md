@@ -221,7 +221,7 @@ Each calls the method of the same name and returns its result. It returns `Faile
 
 `name_file` and `parse_file` are called only with a `Classified` that has an object type.
 
-Take the file `+tools/Pump.toy`, whose file type's `parse` raises `ValueError("bad byte")`. `parse_file` returns:
+Take the file `/+tools/Pump.toy`, whose file type's `parse` raises `ValueError("bad byte")`. `parse_file` returns:
 
 ```python
 Failed(

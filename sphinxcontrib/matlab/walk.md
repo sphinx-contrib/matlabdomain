@@ -83,13 +83,8 @@ A pattern matches a whole reference by the rules of Sphinx's `exclude_patterns`:
 
 The walk translates the patterns itself, because it may not import Sphinx.
 
-- `normalize_pattern`: one pattern as the walk matches it. A pattern that starts with `"` is a **quoted reference** (`naming.read_quoted`): the name between the quotes, white space kept, with nothing after the closing quote; `*`, `?` and `[...]` keep their meaning in it. Then: relative to the project root, in Unicode NFC, with `/` separators, empty and `.` segments dropped and each `..` resolved against the segment before it. A `/` at the end is kept. It raises `PatternError` for a value that cannot be a pattern (see Errors and warnings). The caller puts the setting's name in front.
-- `split_patterns`: the patterns of a text that lists them, as `-D` gives a list and as `scmd quickstart` reads a reply. For example, `a.m, "x,y.m" ,utils/` gives `a.m`, `"x,y.m"` and `utils/`. The rules:
-  - The text is split at each comma and line break outside double quotes.
-  - A quoted pattern is read as `naming.read_quoted` reads it, `""` included, so a comma or a line break between its quotes splits nothing.
-  - A quote opens only where a part starts, after the white space before it. A `"` elsewhere is a literal character, as `normalize_pattern` reads it, so `a"b,c"d` gives `a"b` and `c"d`.
-  - Each part loses the white space around it, outside its quotes, and empty parts are dropped.
-  - A part whose quote does not close is kept as it is, and `normalize_pattern` refuses it.
+- `normalize_pattern`: one pattern as the walk matches it. It is relative to the project root, in Unicode NFC, with `/` separators, without a `/` at its start, so `/utils/` and `utils/` are one pattern, white space kept, empty and `.` segments dropped and each `..` resolved against the segment before it. A `/` at the end is kept. It raises `PatternError` for a value that cannot be a pattern (see Errors and warnings). The caller puts the setting's name in front.
+- `split_patterns`: the patterns of a text that lists them, as `-D` gives a list and as `scmd quickstart` reads a reply. It is split at each comma and line break; each part loses the white space around it, and empty parts are dropped. A name that holds a comma is written with `?` in its place, as nothing escapes a comma: `a.m, x?y.m ,utils/` gives `a.m`, `x?y.m` and `utils/`.
 - `Selection`: the include and exclude patterns of a project, each normalized with `normalize_pattern`, which raises `PatternError` for a value that cannot be a pattern. It matches the text of a path reference, with case, on every system.
 - `includes`: a file with this reference is selected: `walks` is true for every folder above it, an include pattern matches the reference and no exclude pattern does. It does not look at the disk, so it also tells why a file that exists is not in the project (CHF-05).
 - `matches`: an include pattern matches this text and no exclude pattern does. It does not ask about the folders above, so it serves a text that is no file's reference: a member's or a **sidecar doc**'s. The API check's ignore patterns use it.
@@ -161,7 +156,7 @@ x.m/g.m
 `walk` returns:
 
 - `folders`: `./`, then `+pkg/`.
-- `files`: `a.m` with the sibling `a.mexa64`, `b.m`, then `+pkg/f.m`. The root's own files come before those of its subfolders.
+- `files`: `a.m` with the sibling `a.mexa64`, `b.m`, then `/+pkg/f.m`. The root's own files come before those of its subfolders.
 - `sidecars`: `notes.md`. `README.md` is not one, because `DEFAULT_EXCLUDE` excludes it.
 - `warnings`: one `mat.folder_name`: `x.m/: a folder must not be named like a .m file; its contents are not documented.`
 
@@ -208,14 +203,9 @@ A Sphinx output folder is a folder other than the root that holds any of these:
 
 Such folders hold copies of project files.
 
-#### White space at the start or end of a name
+#### White space in a name
 
-A folder, a project file or a sidecar doc that is taken, and whose name has white space at its start or end, gets one `mat.name_spacing` warning. The name is documented, but a page must write its reference in double quotes, since Sphinx strips such white space from a directive.
-
-- A folder is taken when it is entered and is no Sphinx output folder, an unreadable one included. So its warning is the first of its own warnings, not in its parent's entry order.
-- White space is as `naming` says: every character for which `str.isspace` is true, U+00A0 and U+3000 among them.
-- A run of white space inside a name, or one white-space character other than a space, gets no warning; a role makes it one space, and `naming.quote` writes such a reference in quotes too.
-- A file whose name has white space after its extension, such as `f.m `, has no extension of a file type: like any other file of no file type it is not taken, and it gets no warning.
+A folder, a project file or a sidecar doc is taken whatever white space its name holds, at its start, inside or at its end, and gets no warning: a page writes its path as it is, `/ leading space/test.m`. A file whose name has white space after its extension, such as `f.m `, has no extension of a file type; like any other file of no file type it is not taken.
 
 #### A name that ends in `.` or a space on Windows
 
@@ -223,7 +213,7 @@ On Windows, a file or folder whose name ends in `.` or a space is not supported,
 
 The walk tells such a name from the name `os.walk` gives, and prunes such a folder before `os.walk` goes into it. `os.walk` has already asked for the entry's type by then (`is_dir()`, which may read the trimmed path). That tells nothing about the content and is harmless, since the name is dropped whatever type was read. No file of such a name is opened.
 
-On Linux and macOS such a name is walked as any other, and a final space gets `mat.name_spacing`.
+On Linux and macOS such a name is walked as any other.
 
 ## Invariants
 
@@ -243,31 +233,29 @@ On Linux and macOS such a name is walked as any other, and a final space gets `m
 
 `normalize_pattern` raises `PatternError`. `config` puts `<setting>: ` in front and raises `ConfigError`.
 
-| Condition                                                  | Message                                                    |
-| ---------------------------------------------------------- | ---------------------------------------------------------- |
-| not a `str`, empty, or no glob pattern (`[z-a].m`)         | `<repr> is not a glob pattern.`                            |
-| holds a backslash                                          | `<repr> must use '/' as the separator.`                    |
-| starts with `/` or a drive                                 | `<repr> must be relative to matlab_src_code_project_root.` |
-| a `..` that goes above the root, or follows a wildcard     | `<repr> leaves matlab_src_code_project_root.`              |
-| nothing is left after normalizing                          | `<repr> names nothing below matlab_src_code_project_root.` |
-| starts with `"` and is no quoted reference that ends there | `<repr> must end with its closing double quote.`           |
+| Condition                                              | Message                                                    |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| not a `str`, empty, or no glob pattern (`[z-a].m`)     | `<repr> is not a glob pattern.`                            |
+| holds a backslash                                      | `<repr> must use '/' as the separator.`                    |
+| starts with `//` or a drive                            | `<repr> must be relative to matlab_src_code_project_root.` |
+| a `..` that goes above the root, or follows a wildcard | `<repr> leaves matlab_src_code_project_root.`              |
+| nothing is left after normalizing                      | `<repr> names nothing below matlab_src_code_project_root.` |
 
 `walk` raises nothing for what it finds on disk. It returns these warnings, as `model.ProjectWarning`:
 
-| Condition                                         | Subtype            | Message                                                                                                                                        | Path            |
-| ------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| a folder cannot be listed                         | `mat.parse_error`  | `<folder> cannot be read (<strerror>); its contents are not documented.`                                                                       | the folder      |
-| entries of a folder give a permission error       | `mat.parse_error`  | `<folder>: <n> of its entries cannot be accessed (<strerror of the first>); these are not documented.`                                         | the folder      |
-| a name is not valid UTF-8                         | `mat.parse_error`  | `<folder>: the name <bytes of the name, as repr> is not valid UTF-8; it is not documented.`                                                    | the folder      |
-| a name holds a control character                  | `mat.parse_error`  | `<folder>: the name <name, as ascii> holds a control character, which a page cannot write; it is not documented.`                              | the folder      |
-| on Windows, a name ends in `.` or a space         | `mat.parse_error`  | `<folder>: the name <name, as ascii> ends in a dot or a space, which Windows cannot open by an ordinary path; it is not documented.`           | the folder      |
-| a name has white space at its start or end        | `mat.name_spacing` | `<reference>: the name <name, as ascii> has white space at its start or end; write the reference in double quotes: <naming.quote(reference)>.` | the entry       |
-| two names of a folder differ only by Unicode form | `mat.parse_error`  | `<reference>: the names <first> and <second> in its folder differ only by Unicode form; <second> is not documented.`                           | the first entry |
-| a link to its own folder or a folder above it     | `mat.link_cycle`   | `<folder> links to <real path>, a folder that contains it; the link is not followed.`                                                          | the link        |
-| a link that leaves the root                       | `mat.outside_root` | `<reference> links to <real path>, outside matlab_src_code_project_root; it is not documented.`                                                | the link        |
-| a folder named like a file                        | `mat.folder_name`  | `<folder>: a folder must not be named like a <extension> file; its contents are not documented.`                                               | the folder      |
+| Condition                                         | Subtype            | Message                                                                                                                              | Path            |
+| ------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| a folder cannot be listed                         | `mat.parse_error`  | `<folder> cannot be read (<strerror>); its contents are not documented.`                                                             | the folder      |
+| entries of a folder give a permission error       | `mat.parse_error`  | `<folder>: <n> of its entries cannot be accessed (<strerror of the first>); these are not documented.`                               | the folder      |
+| a name is not valid UTF-8                         | `mat.parse_error`  | `<folder>: the name <bytes of the name, as repr> is not valid UTF-8; it is not documented.`                                          | the folder      |
+| a name holds a control character                  | `mat.parse_error`  | `<folder>: the name <name, as ascii> holds a control character, which a page cannot write; it is not documented.`                    | the folder      |
+| on Windows, a name ends in `.` or a space         | `mat.parse_error`  | `<folder>: the name <name, as ascii> ends in a dot or a space, which Windows cannot open by an ordinary path; it is not documented.` | the folder      |
+| two names of a folder differ only by Unicode form | `mat.parse_error`  | `<reference>: the names <first> and <second> in its folder differ only by Unicode form; <second> is not documented.`                 | the first entry |
+| a link to its own folder or a folder above it     | `mat.link_cycle`   | `<folder> links to <real path>, a folder that contains it; the link is not followed.`                                                | the link        |
+| a link that leaves the root                       | `mat.outside_root` | `<reference> links to <real path>, outside matlab_src_code_project_root; it is not documented.`                                      | the link        |
+| a folder named like a file                        | `mat.folder_name`  | `<folder>: a folder must not be named like a <extension> file; its contents are not documented.`                                     | the folder      |
 
-- `<folder>` and `<reference>` are path references; the root is `./`. The two names of the Unicode row are written as Python's `ascii` does (`'cafe\u0301.m'`).
+- `<folder>` and `<reference>` are path references; the root is `/`. The two names of the Unicode row are written as Python's `ascii` does (`'cafe\u0301.m'`).
 - A real path is printed with `/` on every system.
 - Every warning has a path, so with CHF-22 (ready) every one has a location. The issue names `mat.folder_name`; `model.md` reads it as every warning, and so does this spec.
 - `mat.folder_name` is an error, not a warning. A `ProjectWarning` has no level, so `reporting` must know it by its subtype. With CHF-07 and CHF-22 (ready) it has the folder as its location and `suppress_warnings` does not hide it.
@@ -283,7 +271,7 @@ On Linux and macOS such a name is walked as any other, and a final space gets `m
 | CH-FAULT-09                | A name that is not valid UTF-8: one `mat.parse_error` on its folder; the entry is left out.                                                                                         | Changes with CHF-22 (ready): the warning has the folder as its location; its text is as pinned.            |
 | CH-NAMES-09                | `x.m/`, `y.rst/` and `notes.MD/`: one `mat.folder_name` each, and nothing below them is in the project.                                                                             | Changes with CHF-07 and CHF-22 (ready): the error has the folder as its location.                          |
 | CH-NAMES-12                | The same folders with `suppress_warnings = ["mat.folder_name"]`.                                                                                                                    | Changes with CHF-07 (ready): the errors still show. The walk returns them either way; `reporting` decides. |
-| CH-CONFIG-09               | Include `*.m` and `scratch/**`, exclude `scratch/draft.m`: the root files and `scratch/idea.m` are taken, `tests/` is not walked.                                                   | As pinned. CHF-05 (ready) changes a role's warning in `domain`, which asks `Selection.includes`.           |
+| CH-CONFIG-09               | Include `*.m` and `scratch/**`, exclude `/scratch/draft.m`: the root files and `/scratch/idea.m` are taken, `tests/` is not walked.                                                 | As pinned. CHF-05 (ready) changes a role's warning in `domain`, which asks `Selection.includes`.           |
 | CH-CLASSIFY-03             | A `.mexa64` file beside a `.m` file is among its siblings.                                                                                                                          | As pinned.                                                                                                 |
 | CH-SIDECAR-01, 06          | A file with a configured suffix beside code is a sidecar doc and no project file; with no suffix configured there are none.                                                         | As pinned.                                                                                                 |
 | CH-INCR-05                 | A folder below the root with a `conf.py`: its `.rst` files are no sidecar docs, and the folder has `sphinx_project`.                                                                | As pinned for the walk. E2E-F6 and CHF-33 (ready) change what `index` and `sidecars` do with it.           |
@@ -296,13 +284,13 @@ No scenario covers these; unit tests on small trees do:
 
 For finding 5 of the agent review of #380 they also cover:
 
-- ` leading space/test.m` beside `leading space/test.m`, and `two  spaces/` beside `two spaces/`: all four taken, with one `mat.name_spacing` for the first;
-- a folder whose name starts with U+00A0 and one whose name ends with U+3000, each with one `mat.name_spacing`;
+- `/ leading space/test.m` beside `/leading space/test.m`, and `/two  spaces/` beside `/two spaces/`: all four taken, without a warning;
+- a folder whose name starts with U+00A0 and one whose name ends with U+3000, each taken without a warning;
 - a name with a tab and one with a line break, each left out with its warning, on Linux and macOS only, because Windows refuses U+0001 to U+001F in a name;
 - one with U+2028, left out with its warning, on every system;
-- a folder named with U+2000, whose reference holds U+2002 after NFC and is written in quotes;
+- a folder named with U+2000, whose reference holds U+2002 after NFC;
 - on Windows only, a folder `lib.` beside `lib/` and a file `f.m.` made with extended paths, each left out with its warning and neither read, while `lib/` is walked (finding 5 of the agent review of #380, fourth round);
-- the quoted patterns `" leading space/*.m"` and `"two  spaces/**"` in the table of `normalize_pattern`;
-- a table of `split_patterns` with the example of `split_patterns`, a quoted pattern holding a line break, `""` in quotes, and a quote that does not close.
+- the patterns ` leading space/*.m` and `/two  spaces/**` in the table of `normalize_pattern`;
+- a table of `split_patterns` with its example, line breaks, empty parts, and quotes, which are characters like any other.
 
 The made-up file type of the test suite, with two extensions, shows that the walk takes its files without a change here.
