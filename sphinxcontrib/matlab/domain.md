@@ -346,7 +346,7 @@ NO_PATH: str
 - `mat.duplicate` and the parse-stage warnings are given once in a build, at `env-updated`, in the main process; a serial and a `-j` build give the same ones.
 - No directive and no role gives `mat.duplicate`; a directive writes an anchor exactly when `note_described` returns `True`, so no page has one id twice.
 - Every anchor is `naming.anchor(reference)`; a sidecar doc's is `naming.sidecar_anchor(reference)`.
-- A role never parses a file: it resolves against the described objects, when its page is written. Of the index it uses only what `links_moved` compares, so its page is written again when that changes. A directive that asks the index notes a lookup, so its page is read again when what it finds can change.
+- A role never parses a file: it resolves against the described objects, when its page is written. What its link to an object depends on in the index is what `links_moved` compares, so its page is written again when that changes. A directive that asks the index notes a lookup, so its page is read again when what it finds can change.
 - A role and a directive at one place of a page get the same current folder, namespace and current class, and `:any:` gets what a role gets.
 - A text that is the path reference of a described object links to it from every place.
 - The shown text of a role without an explicit text is the shown name of the object for a path, and what was written for a MATLAB name, less the parts `~` drops, plus `()`.

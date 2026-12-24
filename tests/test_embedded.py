@@ -38,6 +38,7 @@ PROJECT: dict[str, str | bytes] = {
     "tools/guide.md": "# Guide\n",
     "self.rst": "Self.\n\n.. probe-file:: self.rst\n",
     "tools/g.m": "function g\nend\n",
+    "@K/K.m": "classdef K\nend\n",
     "tools/links.txt": (
         "-> guide.md\n"
         "-> guide.md#part Read the guide\n"
@@ -47,6 +48,7 @@ PROJECT: dict[str, str | bytes] = {
         "-> data.csv The data\n"
         "-> ../tools/\n"
         "-> .. The project\n"
+        "-> ../@K/ The class\n"
         "-> gone.txt\n"
         "-> https://example.org/x.png\n"
         "-> #here\n"
@@ -418,13 +420,14 @@ def test_links_of_a_caller_s_parse(make_app, tmp_path):
         "download /code/tools/data.csv explicit 'The data'",
         "obj /tools/ implicit '/tools/'",
         "obj / explicit 'The project'",
+        "obj /@K/K.m explicit 'The class'",
     ]
     assert paragraphs(app)[-5:] == [
         "-> https://example.org/x.png",
         "-> #here",
         "-> /docs/a.txt",
         "plain text",
-        "missing link gone.txt links.txt:9",
+        "missing link gone.txt links.txt:10",
     ]
     assert ("code", "tools", "gone.txt") in {
         Path(path).parts[-3:] for path in app.env.dependencies["index"]

@@ -74,6 +74,9 @@ LIB = (
     # has the name. A second type of one name is left out.
     ("Manual", "mat:class", "mat/name/Manual.html", "-"),
     ("Manual", "mat:function", "mat/name/Manual.html", "-"),
+    # Also when a private file has the name, which no chooser page lists.
+    ("inner", "mat:function", "mat/name/inner.html", "-"),
+    ("/private/inner.m", "mat:function", "mat/ref/private/inner.m.html", "inner"),
 )
 
 #: A 0.x project: items named by MATLAB name.
@@ -264,6 +267,9 @@ def built(make_app, tmp_path):
         ),
         pytest.param(
             "class", "Manual", "mat/name/Manual.html", "Manual", id="without-a-file"
+        ),
+        pytest.param(
+            "func", "inner()", "mat/name/inner.html", "inner()", id="beside-a-private"
         ),
         # A row of a type this project does not have: :mat:obj: only.
         pytest.param(

@@ -796,8 +796,8 @@ _NO_FOLDER = (
     "path such as /tools/, or the MATLAB name of a namespace"
 )
 _NO_MEMBER = (
-    "{name!r} is no member of {owner}, in whose content it stands; write a member "
-    "of that file, or move the directive out of the content"
+    "{name!r} is no member of {owner}, in whose content it stands; write one of its "
+    "members, or move the directive out of the content"
 )
 _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
@@ -1094,12 +1094,7 @@ class ObjectDirective(_Description):
         if reference != (parse_reference(text, syntax) or name_reference(text)):
             # No page could write it.
             self._refuse(key)
-        name = (
-            None
-            if owner.matlab_name is None
-            else member_name(owner.matlab_name, key, owner.separator)
-        )
-        return _Object(reference, name, owner, key)
+        return self._member_of(owner, reference, key)
 
     def _member_by_path(self, signature: _Signature, owner: _Owner) -> _Object:
         found = self._looked_up(signature)
@@ -1110,7 +1105,16 @@ class ObjectDirective(_Description):
             message = _NO_MEMBER.format(name=signature.name, owner=owner.reference)
             _warn_at("directive", message, self._location())
             raise ValueError(message)
-        return replace(found, owner=owner, key=key)
+        return self._member_of(owner, found.reference, key)
+
+    @staticmethod
+    def _member_of(owner: _Owner, reference: PathReference, key: str) -> _Object:
+        name = (
+            None
+            if owner.matlab_name is None
+            else member_name(owner.matlab_name, key, owner.separator)
+        )
+        return _Object(reference, name, owner, key)
 
     def _looked_up(self, signature: _Signature) -> _Object:
         project = self._project()

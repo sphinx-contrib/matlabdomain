@@ -118,7 +118,9 @@ hyperlink (```notes <notes.rst>`_``, or ``notes_`` with a target
   it is written in, as when the file is read on its own;
 * a code file (``[](scale.m)``): its description, with its MATLAB name when
   the link has no text;
-* a folder of the project (``[tools](../tools/)``): its description;
+* a folder of the project (``[tools](../tools/)``): its description, or that of
+  the class for a class folder. A link to a file or a folder that no page
+  describes warns ``ref.obj`` and becomes text;
 * any other file that exists: a download;
 * anything else: the link stays as the page's parser leaves it. A missing
   Markdown target warns ``myst.xref_missing``; a missing reST target stays

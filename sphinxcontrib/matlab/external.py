@@ -167,8 +167,11 @@ def _table(
             entries.append(Entry(reference, matlab_name, types.get(type_name)))
             items[reference] = item
     # Of the items at the address of a name, a chooser item stands beside the
-    # objects of that name; any other is an object without a file.
-    names = {entry.matlab_name for entry in entries}
+    # objects of that name; any other is an object without a file. A private
+    # file is on no chooser page.
+    names = {
+        entry.matlab_name for entry in entries if not placement(entry.reference).private
+    }
     choosers = {key: item for key, item in at_name.items() if key[0] in names}
     for (item_name, type_name), item in at_name.items():
         reference = name_reference(item_name)

@@ -355,8 +355,10 @@ def link_node(
         (record for record in index.folders.values() if record.path == file), None
     )
     if folder is not None:
+        # A class folder is described through its class.
+        target_reference = folder.class_file or folder.reference
         shown = text if text is not None else str(folder.reference)
-        node = _reference(env, "obj", folder.reference, shown, nodes.literal)
+        node = _reference(env, "obj", target_reference, shown, nodes.literal)
         node["refexplicit"] = text is not None
         return node
     relative = _from_srcdir(env, file)

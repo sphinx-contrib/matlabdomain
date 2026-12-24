@@ -401,6 +401,12 @@ SIGNATURES = [
             "- /tools/Thing.m.area",
         ],
     ),
+    # The member has the name that its class has on the page.
+    (
+        ".. mat:class:: Fancy\n   :reference: /+geom/Circle.m\n   :no-index:\n\n"
+        "   .. mat:method:: /+geom/Circle.m.other",
+        ["- class Fancy", "mat-/+geom/Circle.m.other other()"],
+    ),
     # In a namespace, an object without a file has the namespace's name.
     (
         ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:function:: other\n\n"
@@ -438,8 +444,8 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         f"SRC/index.rst:129: {prefix} 'two words' {no_path}",
         *(
             f"SRC/index.rst:{line}: {prefix} '{path}' is no member of "
-            "/+geom/Circle.m, in whose content it stands; write a member of that "
-            "file, or move the directive out of the content [mat.directive]"
+            "/+geom/Circle.m, in whose content it stands; write one of its "
+            "members, or move the directive out of the content [mat.directive]"
             for line, path in ((137, "/tools/scale.m"), (139, "/tools/Thing.m.area"))
         ),
         f"SRC/index.rst:11: {prefix} {duplicate} /+geom/Circle.m.area, other instance "
@@ -497,6 +503,7 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "Manual4() (function) -> mat-Manual4",
         "Manual6() (function) -> mat-Manual6",
         "Manual7() (function) -> mat-Manual7",
+        "other() (Fancy method) -> mat-/+geom/Circle.m.other",
         "geom.other() (function) -> mat-geom.other",
     ]
 

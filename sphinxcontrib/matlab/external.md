@@ -67,14 +67,14 @@ It runs after intersphinx, so a name that an inventory has is linked even if it 
 
 A 1.0 project writes one item for each described object that is no **sidecar doc**, and one for each **MATLAB name** that several objects have:
 
-| Item                                                            | Name                                | Type            | Priority | Address                              | Shown name         |
-| --------------------------------------------------------------- | ----------------------------------- | --------------- | -------- | ------------------------------------ | ------------------ |
-| a file's object                                                 | its path reference, `/util/scale.m` | `mat:function`  | 1        | `mat/ref/util/scale.m.html`          | `scale`            |
-| a **member**                                                    | `/+geom/Circle.m.area`              | `mat:method`    | 1        | `mat/ref/%2Bgeom/Circle.m.area.html` | `geom.Circle.area` |
-| a **folder object**                                             | `/util/`                            | `mat:folder`    | 0        | `mat/ref/util/index.html`            | `-`                |
-| a **namespace object**                                          | `/+geom`                            | `mat:namespace` | 0        | `mat/ref/%2Bgeom.html`               | `geom`             |
-| an **object without a file**                                    | its MATLAB name, `Manual`           | `mat:class`     | 1        | `mat/name/Manual.html`               | `-`                |
-| a name of several objects, once for each object type among them | `helper`                            | `mat:function`  | -1       | `mat/name/helper.html`               | `-`                |
+| Item                                                            | Name                                | Type            | Priority | Address                                                                          | Shown name         |
+| --------------------------------------------------------------- | ----------------------------------- | --------------- | -------- | -------------------------------------------------------------------------------- | ------------------ |
+| a file's object                                                 | its path reference, `/util/scale.m` | `mat:function`  | 1        | `mat/ref/util/scale.m.html`                                                      | `scale`            |
+| a **member**                                                    | `/+geom/Circle.m.area`              | `mat:method`    | 1        | `mat/ref/%2Bgeom/Circle.m.area.html`                                             | `geom.Circle.area` |
+| a **folder object**                                             | `/util/`                            | `mat:folder`    | 0        | `mat/ref/util/index.html`                                                        | `-`                |
+| a **namespace object**                                          | `/+geom`                            | `mat:namespace` | 0        | `mat/ref/%2Bgeom.html`                                                           | `geom`             |
+| an **object without a file**                                    | its MATLAB name, `Manual`           | `mat:class`     | 1        | `mat/name/Manual.html`; the page and the anchor when another object has the name | `-`                |
+| a name of several objects, once for each object type among them | `helper`                            | `mat:function`  | -1       | `mat/name/helper.html`                                                           | `-`                |
 
 - The type is `mat:` and the name of the **object type**. `-` stands for a shown name that equals the name: the shown name of an object without a MATLAB name is its path reference. The only folder of a namespace has the namespace's name as its shown name (`/+geom/` shows `geom`); any other folder shows its path.
 - With `matlab_stable_urls = False` in that project the address is the page and the anchor, `api/util.html#mat-/util/scale.m`, and there is no item of the last row.
@@ -85,7 +85,7 @@ A 1.0 project writes one item for each described object that is no **sidecar doc
 
 Each inventory gets one `resolution.NameTable`, with the reference syntax of this project's file types. Only items whose type starts with `mat:` are read, in the order of the type names and then of the item names:
 
-- An item at a name address is a **chooser item** when another row of the table has its name as MATLAB name, and an **object without a file** otherwise, with a row of its own. At a name address means `output_names.is_name_address` of its address as the other project's `objects.inv` holds it. Intersphinx joins that address to the target URI of `intersphinx_mapping` with `posixpath.join`; the module takes the URI and the `/` after it off again, so a target URI such as `https://example.org/mat/name/lib/` or `.../mat/ref/lib/` changes nothing. A chooser item is no object and has no row; it is kept by its name and type for [the chooser rule](#the-lookup).
+- An item at a name address is a **chooser item** when a row of an object that is not private has its name as MATLAB name, and an **object without a file** otherwise, with a row of its own. At a name address means `output_names.is_name_address` of its address as the other project's `objects.inv` holds it. Intersphinx joins that address to the target URI of `intersphinx_mapping` with `posixpath.join`; the module takes the URI and the `/` after it off again, so a target URI such as `https://example.org/mat/name/lib/` or `.../mat/ref/lib/` changes nothing. A chooser item is no object and has no row; it is kept by its name and type for [the chooser rule](#the-lookup).
 - Every other item is one row, with these fields:
 
 | Field of the row   | Value                                                                                                                                                                                                                                                                                        |

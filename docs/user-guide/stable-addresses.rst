@@ -50,11 +50,12 @@ The other links of the site point to these addresses:
 
 - The "¶" link of an object leads to the address of its MATLAB name when
   the name is the object's alone, and to its own address otherwise.
-- The ``mat`` items of ``objects.inv`` lead to the objects' own addresses, or
-  for an object without a file to the address of its MATLAB name,
-  so another project that links with intersphinx follows an object to its
-  new page, also with an old copy of the inventory. A name of several
-  objects gets an item for its chooser page, which a search leaves out.
+- The ``mat`` items of ``objects.inv`` lead to the objects' own addresses,
+  or for an object without a file to the address of its MATLAB name when no
+  other object has the name, so another project that links with intersphinx
+  follows an object to its new page, also with an old copy of the inventory.
+  A name of several objects gets an item for its chooser page, which a
+  search leaves out.
 - A link to a name of several files leads to the chooser page, with
   :confval:`matlab_link_shadowed_files_to_chooser_pages`.
 
