@@ -110,7 +110,7 @@ Two facts hold for every entry:
 
 **E25. `mat.not_callable`: its reasons and what such a file gets** (ticket 17, no row; LR 5.4, Q40)
 
-- What: a private class or app gets the warning with a reason of its own; a file below `private/` whose own name is bad is warned about too (Q40); shadows nothing; no apidoc entry, no listing unless named, no API check; one quickstart line "Not callable (N)".
+- What: a private class or app gets the warning with a reason of its own; every other file below `private/` that is not callable is warned about too, and one that the folder above can call is not (Q40, and decided on 2026-12-24); shadows nothing; no apidoc entry, no listing unless named, no API check; one quickstart line "Not callable (N)".
 - Changes: P/naming.py+md (reason 6), filetypes/m/file_type.py+md and filetypes/mlapp.py+md ("no warning below a private folder"), folder_documenters.py+md, apidoc/pages.py+md, api_check/builder.py+md (likely), quickstart/report.py+md; tests of each; `D/reference/warnings.rst`.
 - Snapshots: yes: CH-APIDOC-01/02 (not-callable files leave the pages), CH-NAMES-08, CH-FAULT-01, CH-APICHECK-02/03 (likely). Size: M.
 - After or with E24. PR: "the PR that changes `mat.not_callable`".

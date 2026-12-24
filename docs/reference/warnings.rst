@@ -181,20 +181,18 @@ are the reasons in a ``mat.not_callable`` warning; an app is a class here:
   function or a script in an ordinary subfolder can before R2026a.
 * It is a class directly in a ``private`` folder: MATLAB allows none there.
 * It is in a ``+`` or ``@`` folder that is in a ``private`` folder, such as
-  ``private/+geom/area.m`` or ``private/@Shape/area.m``. MATLAB does not find
-  such a folder.
+  ``private/+geom/area.m`` or ``private/@Shape/area.m``, or in a ``private``
+  folder that is in one, as in ``private/private/area.m``. MATLAB finds none of
+  these folders.
 
 An ordinary folder outside every class folder starts afresh: the folders above
 it do not matter, so ``+for/examples/area.m`` and
 ``private/examples/+geom/area.m`` can be called.
 
-A function or a script directly in a ``private`` folder is called by the code
-of the folder above. Anywhere below a ``private`` folder, a function or a script
-gets the warning only when its own name is wrong, or when it is in a ``+`` or
-``@`` folder there, as above. When something else is the reason, as in
-``+for/private/area.m``, there is no warning, and the file is left out in the
-same way. A file that
-MATLAB reads by its name, such as ``Contents.m``, gets none
+The files of a ``private`` folder follow the folder above it: nothing can call
+``+for/private/area.m``. Otherwise the code of the folder above calls a function
+or a script there, so it gets no warning for being private. A file that MATLAB
+reads by its name, such as ``Contents.m``, gets none either
 (:ref:`files-matlab-reads-by-name`).
 
 A file with this warning stays in the project, and a page documents it by its

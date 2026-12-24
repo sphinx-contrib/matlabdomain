@@ -27,7 +27,7 @@ Status: ready-for-agent
 
 **What a not-callable file gets:**
 
-- One `mat.not_callable` in every Sphinx build, with the reason. A file below `private/` whose own name breaks rule 1 or 2 is warned about too. A private function or script with a valid name never is; a file of rule 7 always is.
+- One `mat.not_callable` in every Sphinx build, with the reason, below `private/` too. A function or script that the code of the folder above can call gets none for being private. (Changed on 2026-12-24, see the comments.)
 - It stays in the index and is documented by its path reference, with an auto directive or by hand. It shadows no other file.
 - apidoc writes no entry or page for it, with `matlab_apidoc_private` either. A folder listing leaves it out unless the page names it. The API check does not check it. The quickstart report counts it on one line, "Not callable (N)".
 - `matlab_src_exclude_patterns` silences it. No setting keeps the file and hides its warning.
@@ -103,3 +103,4 @@ For every PR of the stack:
   PR 26 result.
 - 2026-12-24, decided by the maintainer: the variable `callable` of the template `object.rst.jinja` and of a listed file is removed. Every listed file is callable, so it was always true, and after 1.0.0 no template variable can go.
 - 2026-12-24, noted at the maintainer's request: a script directly in a class folder keeps its name `C.x`, though MATLAB runs none ([matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md), section 2b). The 15 projects of the gauntlet have 12 such files. Nine of them hold comments alone: seven `Contents.m`, and `@chebfun/eigs.m` and `@chebfun/expm.m`, each the help of a method. Were such scripts not callable, that help would be on no API page.
+- 2026-12-24, decided by the maintainer: every file that is not callable gets the warning, below a private folder too. Before, `+for/private/y.m`, `private/x/+for/f.m` and, from R2026a, `@C/sub/private/z.m` had none. Q40 says that a private file is never warned about for being private, and that stays; this ticket had shortened it to "never". So the `.m` file type has no exception left. `private/private/z.m` and `private/+q/private/f.m` get the warning too, with a reason that names the folder in place of "MATLAB cannot form a name for it"; section 3b of [matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md) has two more runs for it. With the exception gone, a wrong folder is the reason before a wrong name of the file's own below a private folder too, as everywhere else: `+for/private/a-b.m` names `for`.

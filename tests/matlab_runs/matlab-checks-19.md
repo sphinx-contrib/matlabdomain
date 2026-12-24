@@ -89,6 +89,8 @@ Added later on 2026-12-24, in the same two releases. The folders `private/+zqu/x
 ```
   a private function, for private/+zqu/+zqv/zqa.m: MATLAB:undefinedVarOrClass
   the same, for private/+zqu/@ZqN/: MATLAB:undefinedVarOrClass
+  the same, for private/+zqu/private/zqi.m: MATLAB:UndefinedFunction
+  the parent folder, for private/private/zqj.m: MATLAB:UndefinedFunction
   private/+zqu/x/ on the path, zqb.m: zqb ran
   private/@ZqR/x/ on the path, zqc.m: R2024b: zqc ran; R2026b: MATLAB:UndefinedFunction
   private/y/ on the path, zqe.m: zqe ran
@@ -96,7 +98,7 @@ Added later on 2026-12-24, in the same two releases. The folders `private/+zqu/x
   the same, y/@ZqT/: ZqT
 ```
 
-What section 3 shows for a class folder and a namespace folder directly in a private folder holds for one inside such a folder too. An ordinary folder starts afresh: its files, and the namespace folders and class folders in it, are found once it is on the path, wherever it is. Only a subfolder of a class folder is closed from R2026a, as everywhere ([checks 18](matlab-checks-18.md)).
+What section 3 shows for a class folder and a namespace folder directly in a private folder holds for one inside such a folder too, and for a private folder there. The code of the parent folder does not find `private/private/` either. An ordinary folder starts afresh: its files, and the namespace folders and class folders in it, are found once it is on the path, wherever it is. Only a subfolder of a class folder is closed from R2026a, as everywhere ([checks 18](matlab-checks-18.md)).
 
 ## 4. a class without classdef, a converter, and how a method is called
 
