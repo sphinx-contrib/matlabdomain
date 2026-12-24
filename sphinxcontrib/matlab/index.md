@@ -123,7 +123,7 @@ class SidecarRecord:
 A file is a **method file**, and its `method_of` is its folder's `class_file`, when all of these hold:
 
 - it is directly in that folder, and is not the class file;
-- its `FileName.class_member` is true: `@Box/for.m` and `@Box/bad-name.m`, which no code can call, stay functions of their own, while `+for/@Box/open.m` is a method file of a class that is not callable either;
+- its `FileName.class_member` is true: `@Box/bad-name.m`, which no code can call, stays a function of its own, while `+for/@Box/open.m` is a method file of a class that is not callable either;
 - its object type has the object class `model.FunctionObject` or one derived from it.
 
 A file in a private folder of a class folder is never one (decision 24). `objects` puts method files into their class.

@@ -70,10 +70,10 @@ A file's name, its place and its classification decide, never whether its code i
 
 1. The stem matches `^[A-Za-z][A-Za-z0-9_]{0,N-1}$`, where `N` is `namelengthmax` at `matlab_version`: 63 before R2025a, 2048 from R2025a (Q1, Q3).
 2. **Keywords** (Q22). A stem that is a keyword is callable only:
-   - as a **script in a namespace** (`+a/for.m` is `a.for`);
-   - as a **function named `end`**, in a namespace (`+a/end.m` is `a.end`) or as a **method file** in a class folder (`@C/end.m`).
+   - as a **script or a function directly in a namespace folder** (`+a/for.m` is `a.for`);
+   - as a **script, a function or a method file directly in a class folder** (`@C/end.m`, `@C/for.m`).
 
-   Not callable: every keyword-named file at the top level (only `feval` reaches it), every keyword-named class, and every function with another keyword name, method files included (`@C/for.m` does not parse). The keyword rule depends on the classification, which the `.m` file type knows.
+   Not callable: every keyword-named file at the top level (only `feval` reaches it) and in a private folder, and every keyword-named class. MATLAB takes a keyword after a dot as a name ([MATLAB checks 19](../../tests/matlab_runs/matlab-checks-19.md), sections 2 and 2b). A file that declares the keyword (`function if`) does not parse; it is callable here all the same, and its syntax error is reported as that of any other file. The keyword rule depends on the classification, which the `.m` file type knows. Decided on 2026-12-24 in [PR 26](https://github.com/sphinx-contrib/matlabdomain/pull/414#issuecomment-8046436133); before, only `end` was accepted for a function.
 
 ### 5.2 The folders above it
 

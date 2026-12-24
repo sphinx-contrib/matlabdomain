@@ -59,6 +59,16 @@ A file named like a keyword
    function in ``end.m`` there. ``feval('while')`` runs the script in MATLAB,
    but code cannot call it by its name: MATLAB reads ``while`` as the keyword.
 
+   In a ``+`` or ``@`` folder a dot comes before the name, so ``+geom/if.m`` is
+   ``geom.if``. That holds here also for a file that declares ``function if``,
+   which MATLAB cannot read. The code of a file never decides whether it is
+   callable; ``mat.invalid_matlab`` reports the error in it.
+
+A script in a class folder
+   ``@Shape/setup.m`` that holds a script has the name ``Shape.setup`` here.
+   MATLAB lists it among the methods of the class but refuses to run it. The
+   extension names it by its place, as it does the other files of that folder.
+
 Files in a subfolder of a class folder
    With :confval:`matlab_version` R2026a or later, no function or script in a
    subfolder of a class folder is callable, wherever the subfolder is. MATLAB

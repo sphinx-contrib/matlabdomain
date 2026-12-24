@@ -168,10 +168,10 @@ are the reasons in a ``mat.not_callable`` warning; an app is a class here:
 * The name of the file is no identifier: an ASCII letter, then ASCII letters,
   digits and ``_``, as in ``bad-name.m`` or ``1bad.m``. Or it is longer than
   MATLAB accepts at :confval:`matlab_version`.
-* The name of the file is a keyword, as in ``for.m``. Two such files can be
-  called: a script in a namespace folder (``+geom/for.m`` is ``geom.for``), and
-  a function named ``end`` in a namespace folder or a class folder
-  (``@Shape/end.m``).
+* The name of the file is a keyword, as in ``for.m``. This is no reason for a
+  function or a script directly in a ``+`` or ``@`` folder, because a dot comes
+  before its name: ``+geom/for.m`` is ``geom.for``, and ``@Shape/end.m`` is
+  ``Shape.end``. For a class it always is.
 * The name of a ``+`` or ``@`` folder above it is no identifier or is too long,
   or it is a keyword and names a class folder or the first namespace, as in
   ``+for/area.m``. ``+geom/+for/area.m`` can be called.

@@ -559,15 +559,17 @@ NAME = [
     ("not-an-identifier", "bad-name.m", FUNCTION, None, False, True),
     ("keyword-namespace", "+for/nm_kw.m", FUNCTION, None, False, True),
     ("class-named-unlike-its-folder", "@Bad/Other.m", CLASS, None, False, True),
-    # Keywords (tests/matlab_runs/matlab-checks-19.md, sections 1 and 2).
+    # Keywords (tests/matlab_runs/matlab-checks-19.md, sections 1 to 2b).
     ("keyword-script", "+pkg/for.m", SCRIPT, "pkg.for", False, False),
-    ("keyword-function", "+pkg/for.m", FUNCTION, None, False, True),
+    ("keyword-function", "+pkg/for.m", FUNCTION, "pkg.for", False, False),
     ("keyword-class", "+pkg/end.m", CLASS, None, False, True),
     ("end-function", "+pkg/end.m", FUNCTION, "pkg.end", False, False),
     ("keyword-later-in-a-run", "+pkg/+for/f.m", FUNCTION, "pkg.for.f", False, False),
     ("keyword-class-folder", "@for/f.m", FUNCTION, None, True, True),
     ("end-method", "@Cls/end.m", FUNCTION, "Cls.end", True, False),
-    ("keyword-method", "@Cls/for.m", FUNCTION, None, False, True),
+    ("keyword-method", "@Cls/for.m", FUNCTION, "Cls.for", True, False),
+    ("keyword-method-script", "@Cls/for.m", SCRIPT, "Cls.for", False, False),
+    ("name-of-a-method", "@Cls/a-b.m", FUNCTION, None, False, True),
     ("top-level-script", "while.m", SCRIPT, None, False, True),
     ("top-level-end", "end.m", FUNCTION, None, False, True),
     # Places.
@@ -701,6 +703,15 @@ PARSE_WARNINGS = [
         m("x = (1;"),
         (),
         SCRIPT,
+        [(syntax_error(1), 1)],
+    ),
+    # MATLAB cannot parse the name; the file is pkg.if all the same.
+    (
+        "declares-a-keyword",
+        "+pkg/if.m",
+        m("function r = if(x)", "r = x;", "end"),
+        (),
+        FUNCTION,
         [(syntax_error(1), 1)],
     ),
     # The error node wraps the whole file: its place is not known.

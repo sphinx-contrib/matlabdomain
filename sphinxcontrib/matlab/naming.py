@@ -912,11 +912,6 @@ class Definition(Enum):
     SCRIPT = "script"
 
 
-# The one keyword that MATLAB accepts as the name of a function: it is how a
-# class overloads ``end`` in an index.
-_FUNCTION_KEYWORD = "end"
-
-
 def valid_stem(
     placement: Placement,
     stem: str,
@@ -926,9 +921,10 @@ def valid_stem(
 ) -> bool:
     """Whether MATLAB can call a file's own name, whatever the folders above it.
 
-    The stem is an identifier. A keyword is accepted only for a script in a
-    namespace folder, and ``end`` only for such a script and for a function in
-    a namespace folder or a class folder.
+    The stem is an identifier. A keyword is accepted only for a function or a
+    script directly in a namespace folder or a class folder, where a dot comes
+    before the name. Whether the code declares that name, which MATLAB cannot
+    parse, plays no part.
 
     Parameters
     ----------
@@ -950,13 +946,10 @@ def valid_stem(
         return False
     if not is_keyword(stem, version):
         return True
-    kind = None if placement.last is None else placement.last.kind
-    if kind is FolderKind.NAMESPACE and defines is Definition.SCRIPT:
-        return True
     return (
-        stem == _FUNCTION_KEYWORD
-        and defines is Definition.FUNCTION
-        and kind in (FolderKind.NAMESPACE, FolderKind.CLASS)
+        defines in (Definition.FUNCTION, Definition.SCRIPT)
+        and placement.last is not None
+        and placement.last.kind in _PREFIXES
     )
 
 

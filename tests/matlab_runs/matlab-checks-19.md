@@ -22,7 +22,7 @@ Sections 1 and 3 repeat, with one script, runs made by hand in R2026b on 2026-12
   methods(ZqS): ZqS, while
 ```
 
-A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class. The one here cannot be called: `for(obj)` is read as the keyword, and `feval` fails too, since the file declares `function r = for(obj)`, which does not parse. A file that declares another name is called with a dot (section 2b).
+A method file named `end` overloads `end` in an index. A method file with another keyword name is among the methods of its class. The one here cannot be called: `for(obj)` is read as the keyword, and `feval` fails too, since the file declares `function r = for(obj)`, which does not parse. A function file that declares another name is called with a dot (section 2b).
 
 ## 2. files named like a keyword in a namespace
 
@@ -46,13 +46,15 @@ Added later on 2026-12-24, in the same two releases, with the same result in bot
   zqo.end(): end ran
   zqo.case(), a class: MATLAB:m_class_filename
   p.switch(), @ZqP/switch.m: switch ran
+  p.while, @ZqP/while.m, a script: MATLAB:scriptNotAFunction
+  p.zqplain, @ZqP/zqplain.m, a script: MATLAB:scriptNotAFunction
   switch(p), @ZqP/switch.m: MATLAB:m_illegal_reserved_keyword_usage
-  methods(ZqP): ZqP, switch
+  methods(ZqP): ZqP, switch, while, zqplain
   if(), at the top level: MATLAB:m_illegal_reserved_keyword_usage
   try(), private/try.m: MATLAB:m_illegal_reserved_keyword_usage
 ```
 
-MATLAB names a function by its file, and allows a keyword after a dot. So a function in `+zqo/switch.m` or `@ZqP/switch.m` can be called with a dot when its declaration parses. At the top level and in a private folder no dot comes before the name, so it cannot.
+MATLAB names a function by its file, and allows a keyword after a dot. So a function in `+zqo/switch.m` or `@ZqP/switch.m` can be called with a dot when its declaration parses. At the top level and in a private folder no dot comes before the name, so it cannot. MATLAB lists a script in a class folder among the methods and refuses to run it, whatever its name.
 
 ## 3. who sees the files of a private folder
 

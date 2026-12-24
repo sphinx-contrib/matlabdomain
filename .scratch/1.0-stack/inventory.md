@@ -104,7 +104,7 @@ Two facts hold for every entry:
 
 **E24. Callable, by name, place and classification** (P2; LR 5.1, 5.2)
 
-- What HEAD lacks: `matlab_name` and `not_callable_reason` take only `is_class`, so every keyword stem in a namespace has no name; the rules let a script in a namespace and a function named `end` have one, and refuse method files with another keyword name.
+- What HEAD lacks: `matlab_name` and `not_callable_reason` take only `is_class`, so every keyword stem in a namespace has no name; the rules let a script and a function directly in a `+` or `@` folder have one (as decided on 2026-12-24).
 - Changes: P/naming.py+md, filetypes/m/file_type.py+md, filetypes/mlapp.py+md, filetype.py+md (contract); `T/test_naming.py`, `test_m_file_type.py`, `test_mlapp_file_type.py`; `D/reference/warnings.rst`.
 - Snapshots: few (likely CH-NAMES-06/08). Size: M. After: nothing in code. Together with E25 and E26.
 

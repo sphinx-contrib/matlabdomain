@@ -87,7 +87,7 @@ PROJECT: dict[str, bytes] = {
     "Odd.m.m": FUNCTION_TEXT % b"odd",
     "x.m/": b"",
     "@Box/Box.m": CLASS_TEXT % b"Box",
-    "@Box/for.m": FUNCTION_TEXT % b"f",
+    "@Box/a-b.m": FUNCTION_TEXT % b"f",
     "@Box/open.m": FUNCTION_TEXT % b"open",
     "@Box/private/helper.m": FUNCTION_TEXT % b"helper",
     "@OldStyle/display.m": FUNCTION_TEXT % b"display",
@@ -242,11 +242,11 @@ FILES = [
     ("@Box/Box.m", {"object_type": "class", "listed": True, "matlab_name": "Box"}),
     (
         # A file whose own name no code can call is no member of its class.
-        "@Box/for.m",
+        "@Box/a-b.m",
         {
             "object_type": "function",
             "listed": True,
-            "not_callable_reason": "its name 'for' is a MATLAB keyword",
+            "not_callable_reason": "its name 'a-b' is not a valid MATLAB identifier",
         },
     ),
     (
@@ -474,7 +474,7 @@ def test_the_records_are_in_walk_order_and_keyed_by_reference(project):
         "b/", "b/+pkg/", "b/+pkg/+sub/", "gadgets/", "tools/", "tools/private/",
     ]  # fmt: skip
     assert texts(index.files)[:5] == [
-        "Odd.m", "Odd.m.m", "@Box/Box.m", "@Box/for.m", "@Box/open.m",
+        "Odd.m", "Odd.m.m", "@Box/Box.m", "@Box/a-b.m", "@Box/open.m",
     ]  # fmt: skip
     for records in (index.files, index.folders, index.sidecars):
         assert all(key == record.reference for key, record in records.items())
@@ -610,8 +610,8 @@ def test_the_warnings_in_their_order(project):
         ),
         (
             "not_callable",
-            project.index.files[ref("@Box/for.m")].name_warnings[0].message,
-            project.root / "@Box/for.m",
+            project.index.files[ref("@Box/a-b.m")].name_warnings[0].message,
+            project.root / "@Box/a-b.m",
             None,
         ),
         (
