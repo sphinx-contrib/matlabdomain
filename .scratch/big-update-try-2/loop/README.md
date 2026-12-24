@@ -12,19 +12,19 @@
 
 Run them as `uv run --no-project python -I loop.py COMMAND`, from this folder. Below, `loop` stands for that.
 
-| Command                               | Who runs it  | What it does                                                                                |
-| ------------------------------------- | ------------ | ------------------------------------------------------------------------------------------- |
-| `loop status`                         | anyone       | One line for each open PR of the series: label, round, checks, open threads, who is next.   |
-| `loop author`                         | the author   | The same as JSON. With `--claim`: one step to do, kept from other sessions.                 |
-| `loop request <pr>`                   | the author   | Asks for the next round. Refuses while the checks are not green or a thread has no answer.  |
-| `loop post <pr> <folder>`             | both         | Posts `answers.json`, or `review.json` and `replies.json`. `--dry-run` posts nothing.       |
-| `loop close <pr> <summary.md>`        | the author   | Ends the review of a clean PR: posts the table, takes the PR out of draft.                  |
-| `loop needs-maintainer <pr> <msg.md>` | the author   | Asks the maintainer, with one comment.                                                      |
-| `loop tidy`                           | the author   | Removes the worktree and the local branch of each merged PR. `--dry-run` only fetches.      |
-| `loop reviewer`                       | the reviewer | Runs one round on the lowest PR that waits: the agent, the checks of its output, the posts. |
-| `loop settle <pr>`                    | the reviewer | Sets the label after a round that was posted by hand.                                       |
-| `loop check-agent`                    | the reviewer | Tries the agent's command of the settings on a request that writes one file.                |
-| `loop labels`                         | once         | Creates the five labels on GitHub.                                                          |
+| Command                               | Who runs it  | What it does                                                                               |
+| ------------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+| `loop status`                         | anyone       | One line for each open PR of the series: label, round, checks, open threads, who is next.  |
+| `loop author`                         | the author   | The same as JSON. With `--claim`: one step to do, kept from other sessions.                |
+| `loop request <pr>`                   | the author   | Asks for the next round. Refuses while the checks are not green or a thread has no answer. |
+| `loop post <pr> <folder>`             | both         | Posts `answers.json`, or `review.json` and `replies.json`. `--dry-run` posts nothing.      |
+| `loop close <pr> <summary.md>`        | the author   | Ends the review of a clean PR: posts the table, takes the PR out of draft.                 |
+| `loop needs-maintainer <pr> <msg.md>` | the author   | Asks the maintainer, with one comment.                                                     |
+| `loop tidy`                           | the author   | Removes the worktree and the local branch of each merged PR. `--dry-run` only fetches.     |
+| `loop reviewer`                       | the reviewer | Tidies what ended rounds left, then runs one round on the lowest PR that waits.            |
+| `loop settle <pr>`                    | the reviewer | Sets the label after a round that was posted by hand.                                      |
+| `loop check-agent`                    | the reviewer | Tries the agent's command of the settings on a request that writes one file.               |
+| `loop labels`                         | once         | Creates the five labels on GitHub.                                                         |
 
 `<pr>` is the number on GitHub (381), not the number in the series (1).
 
@@ -34,7 +34,7 @@ Run them as `uv run --no-project python -I loop.py COMMAND`, from this folder. B
 - Post while the signed-in user has a pending review on that PR. GitHub allows one, so a review that the maintainer has started in the browser stops the loop on that PR until it is submitted or discarded.
 - Post a review whose summary, findings or round checks are not in the form of the prompt. The round counts as failed. A round that fails twice goes to the maintainer.
 - Merge anything, or push anything.
-- Remove anything on GitHub, or anything that would be lost: see "After a merge".
+- Remove anything on GitHub, or anything that would be lost: see "What a round leaves" and "After a merge".
 
 A finding on a line that the diff does not show moves to the nearest line that it shows, and says so. GitHub refuses a whole review for one such line.
 
@@ -63,15 +63,15 @@ git -C ../matlabdomain-loop checkout --detach FETCH_HEAD
 
 The settings are a JSON file outside the repository: `~/.config/matlabdomain-loop.json`, or the file that `--config` or `MATLABDOMAIN_LOOP_CONFIG` names. Copy [config.example.json](config.example.json). The author's system needs no settings; `private` is worth having on both.
 
-| Setting                 | What it is                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `work_dir`              | Where the runs, their logs and `state.json` go. Keep it short on Windows.                                      |
-| `repo_dir`              | The reviewer's clone, from which the worktree of a round is cut.                                               |
-| `agent`                 | The command of the reviewing agent. `{prompt}` is one line that names the request file; `{output}` the folder. |
-| `agent_timeout_minutes` | After this, the agent and what it started are stopped, and the round has failed.                               |
-| `matlab_projects`       | Folders or git URLs for the user pass. A PR gets one of them by its number.                                    |
-| `private`               | Strings that must never be posted: names, folders, the name of a private project.                              |
-| `env_file`              | A file of `NAME=VALUE` lines that sign `gh` and `git` in. The agent is started without them.                   |
+| Setting                 | What it is                                                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `work_dir`              | Where the runs, their logs and `state.json` go. Keep it short on Windows.                                                                                                   |
+| `repo_dir`              | The reviewer's clone, from which the two worktrees of a round are cut.                                                                                                      |
+| `agent`                 | The command of the reviewing agent. `{prompt}` is one line that names the request file; `{output}` the folder, `{src}` and `{base}` the checkouts of the head and the base. |
+| `agent_timeout_minutes` | After this, the agent and what it started are stopped, and the round has failed.                                                                                            |
+| `matlab_projects`       | Folders or git URLs for the user pass. A PR gets one of them by its number.                                                                                                 |
+| `private`               | Strings that must never be posted: names, folders, the name of a private project.                                                                                           |
+| `env_file`              | A file of `NAME=VALUE` lines that sign `gh` and `git` in. The agent is started without them.                                                                                |
 
 ## The reviewer's system
 
@@ -85,6 +85,7 @@ Set it up once:
 1. Write the settings from [config.example.json](config.example.json): `~/.config/matlabdomain-loop.json`.
    - `agent` is GitHub Copilot CLI without questions. Put the model's ID after `--model`. The model and effort that do the review are asked for in the first sentence of `-p`: `Use a Sol xHigh subagent for all of the work.`
    - The `--deny-tool` rules keep the agent from `gh`, from pushing and from committing.
+   - The agent starts in the checkout of the head. Where its command limits the folders the agent may use, add the output folder and the checkout of the base: `--add-dir {output} --add-dir {base}`.
 2. `loop check-agent` shows that the command runs unattended and can write to the output folder.
 3. `loop status` shows that `gh` reaches GitHub with the variables of `env_file`.
 4. Let the system run this every ten minutes. On Windows, as a file `poll.cmd` that Task Scheduler starts:
@@ -100,9 +101,25 @@ Set it up once:
    schtasks /Create /TN "matlabdomain review loop" /SC MINUTE /MO 10 /TR C:\rl\poll.cmd
    ```
 
-A run that finds a round in progress ends at once. Each round keeps its folder in `work_dir`: the request, `pr.json` and `threads.json`, the agent's log and session, and what it wrote. Failures are in `reviewer.log`.
+A run that finds a round in progress ends at once. Failures are in `reviewer.log`.
 
 To stop the loop: `schtasks /Change /TN "matlabdomain review loop" /DISABLE`. A PR that holds `review:running` is taken up again when the loop is back.
+
+## What a round leaves
+
+A round works in a folder of its own in `work_dir`, `pr<number>-r<round>-<time>`:
+
+- `src` and `base`: the PR's head and its base commit, each a detached worktree of `repo_dir`. The agent starts in `src`, and the request names both.
+- `user`, `contract` or `follow-up`: the output folder of each pass. It holds the request, `pr.json` and `threads.json`, the agent's log and session, what it wrote, and every file it made. [review-prompt.md](../review-prompt.md) tells the agent to write nowhere else, and to make no branch, worktree or clone.
+
+When the round ends, failed or not, the loop deletes `src` and `base` and takes them out of the repository with `git worktree remove --force`. It first removes each link and junction in them without following it, so nothing outside them goes. A file that a process still holds keeps a folder: the loop tries again after 1, 2, 4, 8 and 16 seconds, then writes the reason to `reviewer.log` and goes on. The round does not fail for it.
+
+`loop reviewer` tidies at the start of each run, inside its lock, also when no PR waits. No round runs then, so each worktree in `work_dir` is left over, from a killed round or a removal that failed. It removes:
+
+- Each worktree of `repo_dir` whose folder is in `work_dir`, unless it is locked. A branch checked out in one goes too, unless it has a commit that is not in `1.0-rc`, or it is the branch of a PR that was closed without a merge.
+- The folder of each round of a PR that has merged.
+
+The folders of a PR that is open, or that was closed without a merge, stay: such a PR is set aside, and can be reopened. So do the folders of `loop check-agent`, and every other file in `work_dir`. What it cannot remove, it names in `reviewer.log`, and tries again at the next run.
 
 ## The author's system
 
@@ -142,7 +159,7 @@ What it runs: `git worktree remove` without `--force`, which refuses a worktree 
 What `tidy` leaves, to remove by hand when the last PR of the series has merged:
 
 - On the author's system: the schedule, the loop's checkout, and `state.json` in `work_dir`.
-- On the reviewer's system: the scheduled task, the loop's checkout, the settings file, and `work_dir` with the folder of every round.
+- On the reviewer's system: the scheduled task, the loop's checkout, the settings file, and `work_dir` with the round folders of the PRs that were set aside.
 - On GitHub: the five `review:` labels.
 
 ## Running a round by hand
