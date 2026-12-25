@@ -84,7 +84,7 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-25 at the commit `e4efe871`, the package code of PR 29 after its review. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-25 at the commit `93cecef9`, the package code of PR 30. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
 Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
@@ -93,10 +93,22 @@ What it holds, for all 15 projects:
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 with `conf` (`mp-3.html` and `mp-5.html`), and 2 to 9 with `all`, among them `global-<number>.html`.
 
+Against the baseline before it, a run at `e4efe871` after PR 29, it holds the
+changes of PR 30:
+
+- Every project has more bytes of HTML: a signature shows the outputs, about
+  19,800 signatures in the 15 projects.
+- Psychtoolbox-3: three first help lines hold a value in brackets, such as
+  `[CLUTMapLength=[256, 2048]]`, which is one argument now.
+- chebfun has 3 and mtex 4 `mat.property_and_method`, in `conf`, `all` and `api`,
+  and as many more HTML files. The method files of these names were on no page,
+  and are described with their classes now. The API check counts them as methods,
+  no longer as functions, with 1 finding fewer in chebfun and 2 in mtex, since the
+  object of a method needs no description.
+
 `summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
-`e4efe871`, the package code of PR 29 after its review, as for Linux. Each
-warning type has the same count as in `linux.json`, but for the `-j` builds of
-matpower. It holds:
+`e4efe871`, the package code of PR 29 after its review, so without the changes
+of PR 30 above. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run

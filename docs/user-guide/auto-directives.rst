@@ -163,9 +163,10 @@ arguments, that line is the signature and is not shown as help:
    % AREA The area of a regular polygon.
 
 shows ``a = area(r, n)``. A signature with arguments is shown as it is
-written: without ``-> a`` this one would show no output. The name may follow names that end in a dot,
-such as its namespace: ``geom.area(r, n)``. As in Sphinx's autodoc, only
-the last name must be the function's; the names before it are not checked.
+written: without ``-> a`` this one would show no output. The name may follow
+names that end in a dot, such as its namespace: ``geom.area(r, n)``. As in
+Sphinx's autodoc, only the last name must be the function's; the names before
+it are not checked.
 A first line that is the name alone is left out too,
 and the signature is then the code's. A line with more text after the
 parentheses, or with ``->`` but no parentheses, stays help text. A signature

@@ -35,24 +35,24 @@ These anchors and addresses freeze at 1.0.0.
 
 **Acceptance criteria:**
 
-- [ ] A function with no output, one in brackets, one without, several, and `varargout` are each shown as their `function` line writes them, in an auto directive and in a hand-written one with `->`. Methods and static methods too.
-- [ ] The example of D3 is shown as three arguments, each as written, and `f(x[, y])` still marks an optional argument.
-- [ ] With a property and a method file of one name, a class page describes both, each role finds the object named above, both `mat/ref/` addresses work, and the build gives one `mat.property_and_method`, whose text says what to do.
-- [ ] The same class through `:inherited-members:`, in a class listing with `:members: area`, in the API check and in an incremental build after `area.m` is added or removed gives what a full build gives.
-- [ ] A handler of the two autodoc events gets `method` for a static method. `docs/user-guide/auto-directives.rst` says so.
-- [ ] `docs/reference/warnings.rst` has `mat.property_and_method`; the user guide says how a signature is shown and written.
-- [ ] `matlab-checks-12.md` moves to `tests/matlab_runs/`, and the tests name it and `matlab-checks-4.md`, section 3.
-- [ ] No spec still says that a signature shows the inputs only, and CHF-10 is `done`, with a pointer to arguments-blocks 01 for the rest.
+- [x] A function with no output, one in brackets, one without, several, and `varargout` are each shown as their `function` line writes them, in an auto directive and in a hand-written one with `->`. Methods and static methods too.
+- [x] The example of D3 is shown as three arguments, each as written, and `f(x[, y])` still marks an optional argument.
+- [x] With a property and a method file of one name, a class page describes both, each role finds the object named above, both `mat/ref/` addresses work, and the build gives one `mat.property_and_method`, whose text says what to do.
+- [x] The same class through `:inherited-members:`, in a class listing with `:members: area`, in the API check and in an incremental build after `area.m` is added or removed gives what a full build gives.
+- [x] A handler of the two autodoc events gets `method` for a static method. `docs/user-guide/auto-directives.rst` says so.
+- [x] `docs/reference/warnings.rst` has `mat.property_and_method`; the user guide says how a signature is shown and written.
+- [x] `matlab-checks-12.md` moves to `tests/matlab_runs/`, and the tests name it and `matlab-checks-4.md`, section 3.
+- [x] No spec still says that a signature shows the inputs only, and CHF-10 is `done`, with a pointer to arguments-blocks 01 for the rest.
 
 For every PR of the stack:
 
-- [ ] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
-- [ ] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
-- [ ] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
-- [ ] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
-- [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
-- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
-- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [x] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
+- [x] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
+- [x] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
+- [x] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
+- [x] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+- [x] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [x] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
 
 ## Comments
@@ -69,3 +69,4 @@ For every PR of the stack:
   - A constructor shows its output, `obj = C(r)`. `matlab_class_signature` shows arguments only.
   - The index now parses the class file of a class folder that has method files, since only its code says which properties it has. The result is kept between builds.
   - A private property gives no warning: outside the class MATLAB finds the method alone. A protected one keeps the name in MATLAB, and warns (checks 24, section 1).
+- 2026-12-25: the gauntlet at `93cecef9` on Linux: 0 problems in 15 projects, and every difference is explained in the PR. On Windows it is not run; `test_slow/gauntlet/README.md` and the PR say what it should show. Building an API is 1 to 6% slower, and its peak memory up to 19% higher (fieldtrip, 303 to 360 MB): the pages hold the outputs. The index stage takes no more than before.
