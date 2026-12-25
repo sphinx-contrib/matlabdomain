@@ -99,17 +99,20 @@ longer 6. `test/test_convert_event.m` has a tab after the name of a command, whi
 1.3.5 read as a syntax error. The numbers and bytes of the pages are the same.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
-`e4efe871`, the package code of PR 29 after its review, with tree-sitter-matlab
-1.3.5. Each warning type has the same count as in `linux.json`, but for the `-j`
-builds of matpower and the 6 `mat.invalid_matlab` of fieldtrip. It holds:
+`54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424), as
+for Linux. Each warning type has the same count as in `linux.json`, but for the
+`-j` builds of matpower. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
   for every `-j` build, including matpower because Windows builds it serially;
 - the Windows-specific HTML file counts and sizes.
 
-Against the baseline before it, a run at `0503548c` after PR 28, it holds the
-changes of PR 29:
+Against the baseline before it, a run at `e4efe871` with tree-sitter-matlab
+1.3.5, one thing changes, as on Linux: fieldtrip has 5 `mat.invalid_matlab` in
+each build, no longer 6. The numbers and bytes of the pages are the same.
+
+The changes of PR 29 are in it too, against a run at `0503548c` after PR 28:
 
 - `mat.ambiguous` is gone, since the search path chooses among files of one
   name. With `all` it was 3168 in matpower, 344 in fieldtrip, 22 in
