@@ -146,10 +146,11 @@ is the function ``pkg.startup``, and ``/@Shape/finish.m`` is a method.
 The signature
 -------------
 
-The signature of a function shows the names of its inputs, as the
-``function`` line declares them: ``area(r, n)``. A function without inputs
-shows ``()``. Outputs and what an ``arguments`` block declares are not
-shown.
+The signature of a function shows its outputs and the names of its inputs, as
+the ``function`` line writes them: ``[total, count] = area(r, n)``,
+``[a] = area(r)``, ``varargout = area(varargin)``. A function without inputs
+shows ``()``, and one without outputs starts with its name. What an
+``arguments`` block declares is not shown.
 
 When the first line of the help text is the function's name with its
 arguments, that line is the signature and is not shown as help:
@@ -161,7 +162,8 @@ arguments, that line is the signature and is not shown as help:
    %
    % AREA The area of a regular polygon.
 
-shows ``area(r, n) -> a``. The name may follow names that end in a dot,
+shows ``a = area(r, n)``. A signature with arguments is shown as it is
+written: without ``-> a`` this one would show no output. The name may follow names that end in a dot,
 such as its namespace: ``geom.area(r, n)``. As in Sphinx's autodoc, only
 the last name must be the function's; the names before it are not checked.
 A first line that is the name alone is left out too,
@@ -286,13 +288,15 @@ that the reference target is not found.
 
 A member's description shows what its block says:
 
-* a method: its inputs, without a first ``obj`` or ``self`` (a static
-  method and the constructor keep it), and ``abstract`` and ``sealed`` when
+* a method: its outputs and its inputs, without a first ``obj`` or ``self`` (a
+  static method and the constructor keep it), and ``abstract`` and ``sealed`` when
   its ``methods`` block says so: a method declared without a body in a
   ``methods (Abstract)`` block is documented as abstract. A method in its
   own file of a class folder has the attributes the ``classdef`` file
   declares for it, and the help text and lines of its file. Its signature
-  may come from the first line of its help, as for a function.
+  may come from the first line of its help, as for a function. A property and
+  a method file of one name are both described
+  (:ref:`property-and-method-file`).
 * a property: ``abstract``, ``constant``, ``dependent`` and ``read-only``,
   then its size, class and validators (:confval:`matlab_show_property_specs`)
   and its default (:confval:`matlab_show_property_default_value`):
@@ -442,8 +446,9 @@ own entry in the file.
 
 * ``autodoc-process-signature`` gets the written type (``function``), the
   path reference, the parsed object, the options, the arguments as
-  ``(a, b)`` or ``None``, and the result or ``None``. Returning a pair
-  replaces both.
+  ``(a, b)`` or ``None``, and the outputs as ``[c, d]`` or ``None``. Returning
+  a pair replaces both. A static method has the type ``method``, as in
+  Sphinx's autodoc, though ``mat:staticmethod`` is written.
 * ``autodoc-process-docstring`` gets the same first four and the list of
   help lines, which a callback changes in place.
 * ``autodoc-skip-member`` gets the class's written type (``class``), the

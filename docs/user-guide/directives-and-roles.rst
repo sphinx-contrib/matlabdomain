@@ -119,9 +119,24 @@ it adds.
 
          The radius.
 
-The signature is a name, then optionally the arguments in ``(...)``, where
-arguments in ``[...]`` are optional, then optionally ``->`` and what it
-returns. A member in the content of its class may be written with its key
+The signature is a name, then optionally the arguments in ``(...)``, then
+optionally ``->`` and the outputs:
+
+=========================================  =========================================
+Written                                    Shown
+=========================================  =========================================
+``f(x) -> r``                              ``r = f(x)``
+``f(x) -> [r]``                            ``[r] = f(x)``
+``f(x) -> total, count``                   ``[total, count] = f(x)``
+``f(x[, y])``                              ``f(x[, y])``: ``y`` is optional
+``f(sep=",", x={1,2}, y='a[1]')``          the same: three arguments
+=========================================  =========================================
+
+A comma separates two arguments, and ``[...]`` marks what it holds as optional.
+In a MATLAB text and in the ``()``, ``{}`` or ``[]`` of a value they are part
+of the argument, which is shown as written.
+
+A member in the content of its class may be written with its key
 alone (``area``), with the class's name in front (``geom.Circle.area``) or by
 its path (``/+geom/Circle.m.area``).
 
@@ -401,10 +416,45 @@ The object type of a role or directive does not choose between a member and a
 function of the namespace: ``:mat:meth:`Circle.fit``` links the function, and so would
 ``.. mat:method:: Circle.fit`` describe it. Write the path of the member, or
 ``fit`` in the content of the class. Only ``:mat:namespace:`` is different,
-because a namespace has no path to write instead.
+because a namespace has no path to write instead, and ``:mat:attr:`` for a
+property beside a method file of its name
+(:ref:`property-and-method-file`).
 
 The names mean the same after ``.. mat:namespace:: Circle``, where ``fit`` and
 ``area`` alone work too.
+
+.. _property-and-method-file:
+
+A property and a method file of one name
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A class ``/@Tank/Tank.m`` can have the property ``level`` beside the method file
+``/@Tank/level.m``. MATLAB has both: ``t.level`` is the property and
+``level(t)`` calls the method. Both are described, each with its own
+description and address:
+
+=====================================  ==============================================
+Written                                Finds
+=====================================  ==============================================
+``:mat:attr:`Tank.level```             the property
+``:mat:meth:`Tank.level```             the method
+``:mat:obj:`Tank.level```              the method, as ``help Tank.level`` does
+``/@Tank/Tank.m.level``                the property, in every role
+``/@Tank/level.m``                     the method, in every role
+=====================================  ==============================================
+
+A directive chooses in the same way: ``.. mat:attribute:: Tank.level`` describes
+the property, and ``.. mat:method:: Tank.level`` the method. When ``/+Tank/`` has
+a function ``level``, all of these names find that function
+(:ref:`class-and-namespace`), and the two paths find the members. So the paths
+always work.
+
+The build warns ``mat.property_and_method``, because ``Tank.level`` alone is easy
+to misread. Rename one of the two, or keep both and add
+``"mat.property_and_method"`` to ``suppress_warnings``.
+
+A class that inherits both, ``Sub``, shows the inherited property as
+``Sub.level``. The method is described with ``Tank``.
 
 .. _almost-right:
 
@@ -492,7 +542,9 @@ In another project a lookup differs from one in this project in five ways:
   the path reference from the other project's root. A text with a leading
   dot, such as ``./f.m`` or ``.area``, is not looked up there.
 * The path of a method file (``/@Circle/area.m``) finds nothing there: write
-  the member (``/@Circle/Circle.m.area``) or the MATLAB name.
+  the member (``/@Circle/Circle.m.area``) or the MATLAB name. Beside a property
+  of its name the path finds the method, the name finds it in every role, and
+  the property is found by its path alone.
 * A name finds the file that the search path of the other project chooses. A
   file that this one shadows, a file off that search path and a private file
   are found by path reference only.

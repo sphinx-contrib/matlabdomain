@@ -30,6 +30,14 @@
                                 <index entries="('single',\ 'ClassInheritDifferentModules()\ (ClassInheritDifferentModules\ method)',\ 'mat-/submodule/ClassInheritDifferentModules.m.ClassInheritDifferentModules',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/ClassInheritDifferentModules.m.ClassInheritDifferentModules">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassInheritDifferentModules
                                         <desc_parameterlist xml:space="preserve">
@@ -57,7 +65,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             compareFirstThreeElementsToExpected
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 tc
                                     <desc_content>
                                         <paragraph>
@@ -65,10 +73,18 @@
         <index entries="('single',\ 'f_comment_after_docstring()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_comment_after_docstring.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_comment_after_docstring.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [output]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_comment_after_docstring
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         input
             <desc_content>
                 <paragraph>
@@ -76,6 +92,14 @@
         <index entries="('single',\ 'f_docstring_no_newline()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_docstring_no_newline.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_docstring_no_newline.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_docstring_no_newline
                 <desc_parameterlist xml:space="preserve">
@@ -85,10 +109,18 @@
         <index entries="('single',\ 'f_ellipsis_after_equals()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_after_equals.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_after_equals.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    output
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_after_equals
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         arg
             <desc_content>
                 <paragraph>
@@ -99,7 +131,7 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_empty_output
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         arg
             <desc_content>
                 <paragraph>
@@ -107,10 +139,18 @@
         <index entries="('single',\ 'f_ellipsis_in_comment()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_in_comment.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_in_comment.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_in_comment
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -118,10 +158,18 @@
         <index entries="('single',\ 'f_ellipsis_in_input()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_in_input.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_in_input.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [output, with, ellipsis]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_in_input
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         arg
             <desc_content>
                 <paragraph>
@@ -129,10 +177,18 @@
         <index entries="('single',\ 'f_ellipsis_in_output()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_in_output.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_in_output.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [output, with, ellipsis]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_in_output
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         arg
             <desc_content>
                 <paragraph>
@@ -140,10 +196,18 @@
         <index entries="('single',\ 'f_ellipsis_in_output_multiple()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_in_output_multiple.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_in_output_multiple.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [output, with, ellipsis]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_in_output_multiple
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         arg
             <desc_content>
                 <paragraph>
@@ -154,7 +218,7 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_empty_output
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         arg
             <desc_content>
                 <paragraph>
@@ -162,6 +226,14 @@
         <index entries="('single',\ 'f_no_docstring()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_docstring.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_docstring.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_docstring
                 <desc_parameterlist xml:space="preserve">
@@ -169,6 +241,14 @@
         <index entries="('single',\ 'f_no_input()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_input.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_input.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_input
                 <desc_parameterlist xml:space="preserve">
@@ -178,6 +258,14 @@
         <index entries="('single',\ 'f_no_input_parentheses()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_input_parentheses.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_input_parentheses.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_input_parentheses
                 <desc_parameterlist xml:space="preserve">
@@ -190,7 +278,7 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_output
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         arg
             <desc_content>
                 <paragraph>
@@ -198,14 +286,22 @@
         <index entries="('single',\ 'f_no_spaces()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_spaces.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_spaces.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [a, b, c]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_spaces
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         y
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         z
             <desc_content>
                 <paragraph>
@@ -213,10 +309,18 @@
         <index entries="('single',\ 'f_with_cell_separator()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_with_cell_separator.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_with_cell_separator.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    output
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_cell_separator
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         input
             <desc_content>
                 <paragraph>
@@ -232,10 +336,18 @@
         <index entries="('single',\ 'f_with_tabs()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_with_tabs.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_with_tabs.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_tabs
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>

@@ -47,10 +47,18 @@
                                 <index entries="('single',\ 'Circle()\ (shapes.Circle\ method)',\ 'mat-/+shapes/Circle.m.Circle',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes/Circle.m.Circle">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Circle
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 radius
                                     <desc_content>
                                         <paragraph>
@@ -78,6 +86,14 @@
                                 <index entries="('single',\ 'area()\ (shapes.Circle\ method)',\ 'mat-/+shapes/Circle.m.area',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes/Circle.m.area">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            a
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             area
                                         <desc_parameterlist xml:space="preserve">
@@ -145,12 +161,20 @@
         <index entries="('single',\ 'scale()\ (function\ in\ /tools/)',\ 'mat-/tools/scale.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tools/scale.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     scale
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         k
             <desc_content>
                 <paragraph>

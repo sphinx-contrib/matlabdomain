@@ -238,6 +238,17 @@ through the inventories of intersphinx
   set, and is now an error. Remove the option to turn it off.
 * ``autodoc-process-signature`` and ``autodoc-process-docstring`` get the
   path reference of the object as its name, and the package's parsed object.
+  A static method has the type ``method``, as in 0.x.
+* A signature shows the outputs before the name, as the ``function`` line writes
+  them: ``[total, count] = f(x, y)``. ``f(x) -> r``, in a directive or in the first
+  line of a help text, is shown as ``r = f(x)``. A comma or a bracket inside a
+  MATLAB text or inside the brackets of a value does not split an argument:
+  ``f(delimiter=",", x={1,2})`` has two. See :doc:`user-guide/auto-directives`.
+* A property and a method file of one name, ``/@Tank/Tank.m`` with ``level`` and
+  ``/@Tank/level.m``, are both documented. ``:mat:attr:`Tank.level``` links the
+  property and every other role the method; the warning
+  ``mat.property_and_method`` gives the path of each. See
+  :ref:`property-and-method-file`.
 * An ``html`` or ``dirhtml`` build writes ``mat/``, ``404.html`` and
   ``_static/mat_urls.js`` into the output folder, and the ``mat`` items of
   ``objects.inv`` and the "¶" links of objects lead to ``mat/``. A file of

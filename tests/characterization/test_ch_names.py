@@ -352,3 +352,17 @@ def test_ch_names_12_file_like_folders_suppressed(tmp_path, snapshot):
         conf={"suppress_warnings": ["mat.folder_name"]},
     )
     snapshot({"warnings.txt": result.warnings(), "exit.txt": f"{result.exit}\n"})
+
+
+@scenario(
+    "CH-NAMES-13",
+    fixture="names-both",
+    intent="a class folder with a property and a method file of one name, alone, "
+    "beside a namespace function of that name, and with the method declared too: "
+    "both are described, each role finds its own, and the warnings",
+)
+def test_ch_names_13_property_and_method_file(tmp_path, snapshot):
+    """What MATLAB does with them: ``tests/matlab_runs/matlab-checks-24.md``."""
+    source = copy_project("names-both", tmp_path)
+    result = build(source, tmp_path, nitpicky=True, pages=("index",))
+    snapshot(_snapshot_files(result))

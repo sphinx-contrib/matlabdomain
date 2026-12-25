@@ -24,10 +24,18 @@
                                 <index entries="('single',\ 'Third()\ (pkg.Third\ method)',\ 'mat-/src/+pkg/@Third/Third.m.Third',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/src/+pkg/@Third/Third.m.Third">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            self
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Third
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 c
                                     <desc_content>
                                         <paragraph>
@@ -53,10 +61,18 @@
                                 <index entries="('single',\ 'method_in_folder()\ (pkg.Third\ method)',\ 'mat-/src/+pkg/@Third/Third.m.method_in_folder',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/src/+pkg/@Third/Third.m.method_in_folder">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            [varargout]
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             method_in_folder
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 varargin
                                     <desc_content>
                                         <paragraph>
@@ -67,7 +83,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             method_inside_classdef
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 d
                                     <desc_content>
                                         <paragraph>

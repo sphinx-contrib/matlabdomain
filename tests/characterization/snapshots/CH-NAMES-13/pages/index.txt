@@ -1,0 +1,250 @@
+<document source="<src>/index.rst">
+    <section ids="one-name-for-a-property-and-a-method" names="one\ name\ for\ a\ property\ and\ a\ method">
+        <title>
+            One name for a property and a method
+        <index entries="('single',\ 'Tank\ (class\ in\ /@Tank/)',\ 'mat-/@Tank/Tank.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Tank" _toc_parts="('Tank',)" classes="sig sig-object mat" ids="mat-/@Tank/Tank.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Tank
+            <desc_content>
+                <paragraph>
+                    TANK A tank with a property and a method of one name.
+                <definition_list>
+                    <definition_list_item>
+                        <term>
+                            Tank Properties:
+                        <definition>
+                            <paragraph>
+                                level - the level now
+                    <definition_list_item>
+                        <term>
+                            Tank Methods:
+                        <definition>
+                            <paragraph>
+                                level - the level after some time
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Constructor Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'Tank()\ (Tank\ method)',\ 'mat-/@Tank/Tank.m.Tank',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Tank/Tank.m.Tank">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            Tank
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
+                                                level
+                                    <desc_content>
+                                        <paragraph>
+                                            TANK Make a tank.
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level\ (Tank\ attribute)',\ 'mat-/@Tank/Tank.m.level',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Tank/Tank.m.level">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The level now, in metres.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Tank\ method)',\ 'mat-/@Tank/level.m',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Tank/level.m">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            [value, time]
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
+                                                time
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The level after some time.
+        <index entries="('single',\ 'Bin\ (class\ in\ /@Bin/)',\ 'mat-/@Bin/Bin.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Bin" _toc_parts="('Bin',)" classes="sig sig-object mat" ids="mat-/@Bin/Bin.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Bin
+            <desc_content>
+                <paragraph>
+                    BIN A bin beside a namespace of its name.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level\ (Bin\ attribute)',\ 'mat-/@Bin/Bin.m.level',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Bin/Bin.m.level">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The level of the bin.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Bin\ method)',\ 'mat-/@Bin/level.m',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Bin/level.m">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            value
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The method of the bin.
+        <index entries="('single',\ 'Bin.level()\ (function\ in\ /+Bin/)',\ 'mat-/+Bin/level.m',\ '',\ None)">
+        <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+Bin/level.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    Bin.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    level
+                <desc_parameterlist xml:space="preserve">
+            <desc_content>
+                <paragraph>
+                    LEVEL The function of the namespace.
+        <index entries="('single',\ 'Cask\ (class\ in\ /@Cask/)',\ 'mat-/@Cask/Cask.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Cask" _toc_parts="('Cask',)" classes="sig sig-object mat" ids="mat-/@Cask/Cask.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Cask
+            <desc_content>
+                <paragraph>
+                    CASK MATLAB refuses it: it declares the method too.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level\ (Cask\ attribute)',\ 'mat-/@Cask/Cask.m.level',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Cask/Cask.m.level">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The level of the cask.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Cask\ method)',\ 'mat-/@Cask/level.m',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Cask/level.m">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            value
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The method of the cask.
+        <bullet_list bullet="*">
+            <list_item>
+                <paragraph>
+                    The property:
+                    <reference internal="1" refid="mat-/@Tank/Tank.m.level" reftitle="Tank.level">
+                        <literal classes="xref mat mat-attr">
+                            Tank.level
+                    ,
+                    <reference internal="1" refid="mat-/@Tank/Tank.m.level" reftitle="Tank.level">
+                        <literal classes="xref mat mat-attr">
+                            Tank.level
+            <list_item>
+                <paragraph>
+                    The method:
+                    <reference internal="1" refid="mat-/@Tank/level.m" reftitle="Tank.level">
+                        <literal classes="xref mat mat-meth">
+                            Tank.level()
+                    ,
+                    <reference internal="1" refid="mat-/@Tank/level.m" reftitle="Tank.level">
+                        <literal classes="xref mat mat-meth">
+                            Tank.level()
+            <list_item>
+                <paragraph>
+                    Any type:
+                    <reference internal="1" refid="mat-/@Tank/level.m" reftitle="Tank.level">
+                        <literal classes="xref mat mat-obj">
+                            Tank.level
+                    ,
+                    <reference internal="1" refid="mat-/@Tank/level.m" reftitle="Tank.level">
+                        <literal classes="xref any mat mat-meth">
+                            Tank.level
+            <list_item>
+                <paragraph>
+                    Beside a function of the namespace:
+                    <reference internal="1" refid="mat-/+Bin/level.m" reftitle="Bin.level">
+                        <literal classes="xref mat mat-attr">
+                            Bin.level()
+                    ,
+                    <reference internal="1" refid="mat-/+Bin/level.m" reftitle="Bin.level">
+                        <literal classes="xref mat mat-meth">
+                            Bin.level()
+                    ,
+                    <reference internal="1" refid="mat-/@Bin/Bin.m.level" reftitle="Bin.level">
+                        <literal classes="xref mat mat-attr">
+                            Bin.level
+                    ,
+                    <reference internal="1" refid="mat-/@Bin/level.m" reftitle="Bin.level">
+                        <literal classes="xref mat mat-meth">
+                            Bin.level()

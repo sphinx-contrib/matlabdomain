@@ -176,6 +176,19 @@ A converter to a class of a namespace
    ``methods`` lists it. A name with a dot could not be told from a member of
    something else.
 
+A constant property and a method file of one name
+   With the constant ``level`` in ``/@Tank/Tank.m`` and the method file
+   ``/@Tank/level.m``, ``Tank.level`` is the constant in MATLAB code and the method
+   for ``help``. On a page it is the method, and the constant for
+   ``:mat:attr:`` (:ref:`property-and-method-file`). A page is read as help, and
+   one rule holds for every property.
+
+An inherited property and method of one name
+   A class that inherits both, or the property from one class and the method
+   from another, has both in MATLAB. Here it shows the first that it inherits,
+   and the property when one class has both, because both would have the
+   one path ``/Sub.m.level``. The other is described with its own class.
+
 A method in a P-file or a MEX file
    A method that has only a ``.p`` file or a MEX file in the class folder is not
    listed with the class. MATLAB's ``methods`` lists it. Such a file holds
@@ -207,7 +220,7 @@ Syntax from ``arguments`` blocks
    For a function with an ``arguments`` block and no help text, ``help`` in
    R2026b prints lines with its syntax, made from the block. A page does not:
    the lines are no text of the file. The signature of the description shows
-   the inputs.
+   the outputs and the inputs of the ``function`` line.
 
 The help of a folder
    ``help tools`` shows the text of ``/tools/Contents.m``. The description of the

@@ -22,10 +22,18 @@
                                 <index entries="('single',\ 'ClassFolder()\ (ClassFolder\ method)',\ 'mat-/@ClassFolder/ClassFolder.m.ClassFolder',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@ClassFolder/ClassFolder.m.ClassFolder">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            self
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassFolder
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 p
                                     <desc_content>
                         <definition_list_item>
@@ -51,10 +59,18 @@
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@ClassFolder/ClassFolder.m.a_static_func">
                                         <desc_annotation xml:space="preserve">
                                             static
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            retv
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             a_static_func
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 args
                                     <desc_content>
                                         <paragraph>
@@ -64,10 +80,18 @@
                                 <index entries="('single',\ 'classMethod()\ (ClassFolder\ method)',\ 'mat-/@ClassFolder/ClassFolder.m.classMethod',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@ClassFolder/ClassFolder.m.classMethod">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            [varargout]
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             classMethod
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 varargin
                                     <desc_content>
                                         <paragraph>
@@ -102,9 +126,9 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             method_inside_classdef
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 a
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 b
                                     <desc_content>
                                         <paragraph>
@@ -155,19 +179,35 @@
                                 <index entries="('single',\ 'ClassFolder()\ (NestedClassFolder\ method)',\ 'mat-/@NestedClassFolder/NestedClassFolder.m.ClassFolder',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@NestedClassFolder/NestedClassFolder.m.ClassFolder">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            self
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassFolder
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 p
                                     <desc_content>
                                 <index entries="('single',\ 'method_calling_private()\ (NestedClassFolder\ method)',\ 'mat-/@NestedClassFolder/NestedClassFolder.m.method_calling_private',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@NestedClassFolder/NestedClassFolder.m.method_calling_private">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            y
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             method_calling_private
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 x
                                     <desc_content>
                                         <paragraph>
@@ -175,10 +215,18 @@
                                 <index entries="('single',\ 'public_function()\ (NestedClassFolder\ method)',\ 'mat-/@NestedClassFolder/NestedClassFolder.m.public_function',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@NestedClassFolder/NestedClassFolder.m.public_function">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            y
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             public_function
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 x
                                     <desc_content>
                                         <paragraph>
@@ -186,10 +234,18 @@
         <index entries="('single',\ 'private_function()\ (function\ in\ /@NestedClassFolder/private/)',\ 'mat-/@NestedClassFolder/private/private_function.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@NestedClassFolder/private/private_function.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     private_function
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -197,12 +253,20 @@
         <index entries="('single',\ '/@NestedClassFolder/folder1/func.m()\ (function\ in\ /@NestedClassFolder/folder1/)',\ 'mat-/@NestedClassFolder/folder1/func.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@NestedClassFolder/folder1/func.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     /@NestedClassFolder/folder1/
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     func.m
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>

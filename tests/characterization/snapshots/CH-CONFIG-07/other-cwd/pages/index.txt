@@ -43,7 +43,7 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     greet
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         name
             <desc_content>
                 <paragraph>

@@ -70,7 +70,8 @@ itself is left out or not documented.
        a function file has code outside its functions, one of which has the
        name of the file; a class declares one member name twice, or an event
        or an enumeration member has the name of a method file in its class
-       folder; or the file holds NUL bytes, and may be a binary file. The file
+       folder, or a property has it and a ``methods`` block declares the method
+       too; or the file holds NUL bytes, and may be a binary file. The file
        stays in the project, and what could be read is documented. A few valid
        files get this warning too (:doc:`known-issues`).
 
@@ -80,6 +81,13 @@ itself is left out or not documented.
        no listing and no API page has it, and ``mat:autofunction`` or
        ``mat:autoclass`` documents it without content
        (:ref:`function-class-or-script`).
+   * - ``mat.property_and_method``
+     - A class has a property and a method file of one name, such as
+       ``level`` in ``/@Tank/Tank.m`` and ``/@Tank/level.m``. MATLAB allows it,
+       and both are described. ``Tank.level`` is the property in a role for
+       attributes and the method in every other; a path says which one is
+       meant (:ref:`property-and-method-file`). Rename one of the two, or add
+       ``"mat.property_and_method"`` to ``suppress_warnings`` to keep both.
    * - ``mat.not_callable``
      - MATLAB cannot call a file by its name at :confval:`matlab_version`.
        The warning gives the reason, one of those under
