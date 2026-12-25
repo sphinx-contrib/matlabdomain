@@ -68,7 +68,6 @@ For every PR of the stack:
 
 ## Comments
 
-- 2026-12-25: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/419.
 - 2026-12-24, decided by the maintainer: the rule for a path in the content of a class is changed. PR 27 accepts there a path that names a member of that same class, and PR 28 keeps it: a page may write the path reference the build prints. Any other path stays refused with `mat.directive`, now with the path to write outside the content. The rules in [lookup-rules.md](../../1.0-open-issues/lookup-rules.md) (section 6, rule 13) are changed the same way.
 - 2026-12-24: `.. mat:method:: /@C/C.m.extra` in the content of `/@C/C.m`, where the file has no `extra`, is accepted and described: this ticket and the code agree, and a row of `tests/test_domain.py` holds it.
 - 2026-12-24, built. How points that the ticket leaves open were read, for the maintainer to check:

@@ -44,3 +44,7 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-25: branch `1.0-pr-32-incremental-builds`, from PR 31. PRs 30 and 31 are not built and wait for the maintainer. This ticket needs neither: ticket 06 (PR 28), the one that gates it, is merged. Its code came in by merging `1.0-rc` into this branch, since the branch of PR 31 was cut before it. The lessons of the review of PR 29 are added to `lessons.md`; PRs 30 and 31 had no review.
