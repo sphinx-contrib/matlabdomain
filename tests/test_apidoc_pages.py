@@ -186,7 +186,7 @@ def test_namespace_grouping_of_the_fixture():
     ]
     assert messages(model) == [
         "nm_shared is defined by several files in Global: /alpha/nm_shared.m, "
-        "/beta/nm_shared.m; they are listed by path."
+        "/beta/nm_shared.m; they are titled by path."
     ]
 
 
@@ -441,7 +441,7 @@ def test_two_files_with_one_stem_are_both_listed(tmp_path):
     model = pages_of(tmp_path, types)
     assert listing(page(model, "global")) == [("Gadgets", ["w", "/w.toyz"])]
     assert messages(model) == [
-        "w is defined by several files in Global: /w.toy, /w.toyz; they are listed "
+        "w is defined by several files in Global: /w.toy, /w.toyz; they are titled "
         "by path."
     ]
     folder = pages_of(tmp_path, types, group="folder")
@@ -781,15 +781,22 @@ NESTED = {
     "+top/+gap/+in/g.m": function("g"),
     "+docs/guide.md": b"# Guide\n",
     "+docs/+one/h.m": function("h"),
+    # The order is that of the whole names, also where a level is left out.
+    "+s/f.m": function("f"),
+    "+s/+d/f.m": function("f"),
+    "+s/+b/f.m": function("f"),
+    "+s/+c/+e/f.m": function("f"),
+    "+s/+a/+z/f.m": function("f"),
     # The global namespace and the root folder are nobody's parent.
     "main.m": function("main"),
 }
 TREES = {
     "namespace": {
-        "index": ["global", "a.b.c.d.e.f.g", "docs", "n.p", "top"],
+        "index": ["global", "a.b.c.d.e.f.g", "docs", "n.p", "s", "top"],
         "docs": ["docs.one"],
         "n.p": ["n.p.x", "n.p.y"],
         "n.p.y": ["n.p.y.w", "n.p.y.z"],
+        "s": ["s.a.z", "s.b", "s.c.e", "s.d"],
         "top": ["top.gap.in"],
     },
     "folder": {
@@ -798,11 +805,18 @@ TREES = {
             "+a/+b/+c/+d/+e/+f/+g/index",
             "+docs/index",
             "+n/+p/index",
+            "+s/index",
             "+top/index",
         ],
         "+docs/index": ["+docs/+one/index", "+docs/guide-md"],
         "+n/+p/index": ["+n/+p/+x/index", "+n/+p/+y/index"],
         "+n/+p/+y/index": ["+n/+p/+y/+w/index", "+n/+p/+y/+z/index"],
+        "+s/index": [
+            "+s/+a/+z/index",
+            "+s/+b/index",
+            "+s/+c/+e/index",
+            "+s/+d/index",
+        ],
         "+top/index": ["+top/+gap/+in/index"],
     },
 }
@@ -1185,7 +1199,7 @@ def test_the_warnings_are_project_warnings(tmp_path):
     assert pages_of(tmp_path).warnings == (
         ProjectWarning(
             "apidoc",
-            "x is defined by several files in Global: /a/x.m, /b/x.m; they are listed "
+            "x is defined by several files in Global: /a/x.m, /b/x.m; they are titled "
             "by path.",
         ),
     )
@@ -1221,7 +1235,7 @@ def test_a_section_titled_by_path_keeps_its_target(make_app, tmp_path):
     model = build_pages(index_of(source, types), types, ApidocOptions())
     assert messages(model) == [
         "thing is defined by several files in Global: /thing.m, /thing.mlapp; they "
-        "are listed by path."
+        "are titled by path."
     ]
     docs = tmp_path / "docs"
     make(

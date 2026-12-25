@@ -113,7 +113,11 @@ writes the clashing character as ``~`` and two hex digits, and warns.
 A directive names its file by the MATLAB name where the search path finds the
 file by it: ``.. mat:autofunction:: geom.scale``. It has the path of a file that
 another one shadows, of one in a folder off the path, and of one in a
-``private`` folder: ``.. mat:autofunction:: /old/scale.m``.
+``private`` folder: ``.. mat:autofunction:: /old/scale.m``. With
+:confval:`matlab_warn_shadowed` on, the name of a file that shadows another one
+gives a ``mat.shadowed`` warning on its API page too. Do not set a current
+folder in ``rst_prolog``: it holds on the API pages, where a name could then
+find another file.
 
 .. _how-the-api-pages-are-nested:
 
@@ -142,14 +146,16 @@ after its description and before its own files. For the namespaces ``geom``,
   none, and that page moves up: with ``io.csv`` alone, the root page lists it.
 * A group with more than :confval:`matlab_apidoc_page_size` items gets an
   overview page and ranged pages. The overview page, ``geom.rst`` or
-  ``+geom/index.rst``, has the description, the README, the pages below it and,
-  under "Pages", the list of the ranged pages. These have the items and are
-  numbered from 1: ``geom-1.rst``, titled "namespace geom (1-100)",
-  ``geom-2.rst`` and so on. The page above lists only the overview page.
+  ``+geom/index.rst``, has the description, the pages below it and, under
+  "Pages", the list of the ranged pages. That of a folder also has its README.
+  The ranged pages have the items and are numbered from 1: ``geom-1.rst``,
+  titled "namespace geom (1-100)", ``geom-2.rst`` and so on. The page above
+  lists only the overview page.
 * The root page also links to the MATLAB Folder Index, which lists every
-  folder and namespace that a page describes. A build with
-  ``html_domain_indices = False`` does not write that index; take the link out
-  with a root template of your own (:ref:`apidoc-templates`).
+  folder and namespace that a page describes. The ``singlehtml`` builder and a
+  build with ``html_domain_indices = False`` do not write that index, and the
+  link leads nowhere; take it out with a root template of your own
+  (:ref:`apidoc-templates`).
 
 :confval:`matlab_apidoc_maxdepth` says how many levels of pages each toctree
 shows. The toctrees have ``:titlesonly:``, so they show pages and not the

@@ -151,7 +151,7 @@ def namespace_page_names(
 The names of the pages of namespace grouping, all at the top of the output folder.
 
 - `None` is the **global namespace**. Its page is `global`, which no namespace can be called.
-- A **namespace** `a.b` is that name escaped as one segment: `a.b`. A name that a toctree would read as something else gets one more character escaped: the namespace `self`, which is there the page that has the toctree, is `~73elf`, and a name that ends in `.rst` or `.md`, in any letter case, which a toctree drops, gets its last `.` escaped, `x.md` as `x~2Emd`.
+- A **namespace** `a.b` is that name escaped as one segment: `a.b`. A name that a toctree would read as something else gets one more character escaped: the namespace `self`, which is there the page that has the toctree, is `~73elf`, and a name that ends in `.rst` or `.md`, in any letter case, which a toctree drops, gets its last `.` escaped, `x.md` as `x~2Emd`. Another suffix that a project adds to `source_suffix`, such as `.txt`, is not known here: the page of a namespace `a.txt` is then in no toctree, and the build warns.
 
 Then three steps run, in this order:
 

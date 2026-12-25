@@ -231,8 +231,8 @@ too.
    :default: ``False``
 
    Give a ``mat.shadowed`` warning for each use of a name that several files
-   share where it is searched: in a role, a directive, help text or after ``<``
-   in a ``classdef`` line. It names the file that MATLAB finds and those that it
+   share where it is searched: in a role, a directive, also one of an API page,
+   help text or after ``<`` in a ``classdef`` line. It names the file that MATLAB finds and those that it
    shadows. The code of a file with an entry in
    :confval:`matlab_src_search_path_changes` gets none, and a name that nothing
    uses gets none. See :ref:`which-file-a-name-finds`.

@@ -542,7 +542,7 @@ def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> Non
                 ProjectWarning(
                     "apidoc",
                     f"{title} is defined by several files in {where}: "
-                    f"{references}; they are listed by path.",
+                    f"{references}; they are titled by path.",
                 )
             )
         retitle = {title for title, same in by_title.items() if len(same) > 1}

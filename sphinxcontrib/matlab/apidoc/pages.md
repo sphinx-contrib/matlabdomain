@@ -212,7 +212,7 @@ A variable may be added; none is renamed or removed.
 
 - `build_pages` reads no file, gives nothing to a logger and keep nothing between calls. The same index, file types and options give an equal result.
 - The module names no object type, no file type and no extension. Every word it shows for an object type is a field of `ObjectType`; its own words are `Global` and `API reference`.
-- Every `directive` is `mat:auto` and the name of the file's object type, and every `ref` finds its file from the page that has it.
+- Every `directive` is `mat:auto` and the name of the file's object type, and every `ref` finds its file from the page that has it, whatever its sidecar docs and help texts hold. Only a current folder or namespace that `rst_prolog` or a user's template sets can change that.
 - No two pages have one name, in any letter case, also when `tocfile` is a group's name, `-` and a number (`global-1`, `root-1`). Every name comes from `output_names`, which gets all references of a call at once and escapes a group's name that the root page or a ranged page would share.
 - Every page but the root page is an entry of exactly one other page: of `pages`, `children` or `parts`, or as the `docname` of an item.
 - Every listed file is on exactly one namespace or folder page, and with `separate` has exactly one page of its own. Every sidecar doc is on exactly one page, as an item or as a README.
@@ -239,7 +239,7 @@ Warnings, returned in `PageModel.warnings` in the order of this table. All have 
 | each `Collision` of `api_page_names`, in the order of `collisions`: with two or more names                                   | `mat.apidoc` | `the output names of <names> in <folder> are equal or differ only by case; conflicting characters are escaped as ~XX.`                                        |
 | ... with one name, which equals the folder's own page                                                                        | `mat.apidoc` | `the output name of <name> in <folder> is equal to that of the folder's own page or differs only by case; conflicting characters are escaped as ~XX.`         |
 | namespace grouping: namespaces whose names differ only by case, which `namespace_page_names` escapes; by the lower-case name | `mat.apidoc` | `the output names of <names> in the output folder are equal or differ only by case; conflicting characters are escaped as ~XX.`, with the MATLAB names sorted |
-| namespace grouping: listed files of one group with one title; by group, then by title                                        | `mat.apidoc` | `<title> is defined by several files in <where>: <references>; they are listed by path.`                                                                      |
+| namespace grouping: listed files of one group with one title; by group, then by title                                        | `mat.apidoc` | `<title> is defined by several files in <where>: <references>; they are titled by path.`                                                                      |
 
 - A file without a classification is left out without a warning of this module: the index stage has reported it (`mat.parse_error`, `... it is left out of folder listings and API pages.`), and the command reports `index.warnings()` as they are.
 - `<names>` are `Collision.names`, joined with `, `, and `<name>` is the one name. `<folder>` is `Collision.folder` with `/` at its end, or `the output folder` at the top (`Collision.folder` is `""`).

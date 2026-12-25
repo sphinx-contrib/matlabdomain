@@ -1,3 +1,3 @@
 <cwd>/src/broken.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] /src/broken.mlapp is not a zip container; it is left out of folder listings and API pages. [mat.parse_error]
-WARNING: [scmd apidoc] helper is defined by several files in Global: /src/a/helper.m, /src/b/helper.m; they are listed by path. [mat.apidoc]
-WARNING: [scmd apidoc] thing is defined by several files in Global: /src/thing.m, /src/thing.mlapp; they are listed by path. [mat.apidoc]
+WARNING: [scmd apidoc] helper is defined by several files in Global: /src/a/helper.m, /src/b/helper.m; they are titled by path. [mat.apidoc]
+WARNING: [scmd apidoc] thing is defined by several files in Global: /src/thing.m, /src/thing.mlapp; they are titled by path. [mat.apidoc]
