@@ -95,6 +95,43 @@ spill(work, 'thirteen/@Zq13/Zq13.m', ['classdef Zq13#n' strrep(prop, 'properties
 spill(work, 'thirteen/@Zq13/area.m', method);
 asked(work, 'thirteen', 'Zq13');
 
+heading('15. the superclass has the method in its class file, the class the property');
+block = ['methods#n' method 'end#n'];
+spill(work, 'fifteen/Zq15.m', ['classdef Zq15#n' block 'end#n']);
+spill(work, 'fifteen/Zq15s.m', ['classdef Zq15s < Zq15#n' prop 'end#n']);
+asked(work, 'fifteen', 'Zq15s');
+
+heading('16. the superclass has the property, the class the method in its class file');
+spill(work, 'sixteen/Zq16.m', ['classdef Zq16#n' prop 'end#n']);
+spill(work, 'sixteen/Zq16s.m', ['classdef Zq16s < Zq16#n' block 'end#n']);
+asked(work, 'sixteen', 'Zq16s');
+
+heading('17. one superclass has the property, another the method in its class file');
+spill(work, 'seventeen/Zq17p.m', ['classdef Zq17p#n' prop 'end#n']);
+spill(work, 'seventeen/Zq17m.m', ['classdef Zq17m#n' block 'end#n']);
+spill(work, 'seventeen/Zq17s.m', 'classdef Zq17s < Zq17p & Zq17m#nend#n');
+asked(work, 'seventeen', 'Zq17s');
+
+heading('18. a superclass with a private property and a method file');
+spill(work, 'eighteen/@Zq18/Zq18.m', ['classdef Zq18#n' strrep(prop, 'properties', 'properties (Access = private)') 'end#n']);
+spill(work, 'eighteen/@Zq18/area.m', method);
+spill(work, 'eighteen/Zq18s.m', 'classdef Zq18s < Zq18#nend#n');
+asked(work, 'eighteen', 'Zq18s');
+
+heading('19. the superclass has the method file, the class a private property');
+spill(work, 'nineteen/@Zq19/Zq19.m', 'classdef Zq19#nend#n');
+spill(work, 'nineteen/@Zq19/area.m', method);
+spill(work, 'nineteen/Zq19s.m', ['classdef Zq19s < Zq19#n' strrep(prop, 'properties', 'properties (Access = private)') 'end#n']);
+asked(work, 'nineteen', 'Zq19s');
+
+heading('20. a class with a method file and a superclass with both: the superclass''s by name');
+over = 'function r = area(o)#nr = area@Zq20(o);#nend#n';
+spill(work, 'twenty/@Zq20/Zq20.m', ['classdef Zq20#n' prop 'end#n']);
+spill(work, 'twenty/@Zq20/area.m', method);
+spill(work, 'twenty/@Zq20s/Zq20s.m', 'classdef Zq20s < Zq20#nend#n');
+spill(work, 'twenty/@Zq20s/area.m', over);
+asked(work, 'twenty', 'Zq20s');
+
 heading('13. the function lines that help shows');
 lines = { ...
     'zqs0', 'function zqs0(x)', ''; ...

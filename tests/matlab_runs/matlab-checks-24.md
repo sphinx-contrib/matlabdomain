@@ -1,6 +1,6 @@
 # MATLAB checks 24 (R2024b and R2026b): a property and a method file of one name
 
-Sections 1 to 6 were run on 2026-12-25 on Linux (`glnxa64`) with [property_and_method.m](property_and_method.m), which writes the files:
+Sections 1 to 6 and 8 were run on 2026-12-25 on Linux (`glnxa64`) with [property_and_method.m](property_and_method.m), which writes the files:
 
 - R2026b: 26.2.0.3491903, Update 4.
 - R2024b: 24.2.0.3361896, Update 10.
@@ -150,7 +150,19 @@ help('Zq12s.area')         -> AREA help of its own method file.
 help('Zq12s/area')         -> AREA help of its own method file.
 ```
 
-Result: the class has both in each case, whichever class each comes from.
+The method may also stand in a `methods` block. The superclass has it there, and the class the property (script section 15):
+
+```
+Zq15s().area               -> property
+area(Zq15s())              -> method file
+isprop(Zq15s(), 'area')    -> true
+ismethod(Zq15s(), 'area')  -> true
+help('Zq15s.area')         -> AREA help of the method file.
+```
+
+It prints the same when the superclass has the property and the class the `methods` block (script section 16), and when one superclass has the property and another the `methods` block (script section 17).
+
+Result: the class has both in each case, whichever class each comes from, and wherever the method is written. MATLAB refuses only one `classdef` file that declares both (section 3).
 
 ## 6. the function line that help shows
 
@@ -196,3 +208,28 @@ Run on Linux, in R2026b Update 4 and R2024b Update 10. It repeats section 4 (b) 
 > 'area' is also the name of a property, which may be confusing. Use obj.PropertyName syntax to reference the property, or rename the property to improve readability.
 
 Result: neither wins. The class has both; the way it is written chooses: a dot gives the property, a call gives the method, and `help` gives the method. A property and a method of one name in the same `classdef` file are an error (checks 1, section 4 (a)).
+
+## 8. private properties and the superclass's method
+
+The superclass has a private property and the method file (script section 18), and then the superclass has the method file and the class a private property (script section 19):
+
+```
+Zq18s().area               -> method file
+area(Zq18s())              -> method file
+isprop(Zq18s(), 'area')    -> false
+help('Zq18s.area')         -> AREA help of the method file.
+
+Zq19s().area               -> method file
+area(Zq19s())              -> method file
+isprop(Zq19s(), 'area')    -> true
+help('Zq19s.area')         -> AREA help of the method file.
+```
+
+`Zq20` has the property and the method file, and its subclass `Zq20s` a method file `area` that calls `area@Zq20(o)` (script section 20):
+
+```
+Zq20s().area               -> property
+area(Zq20s())              -> method file
+```
+
+Result: a private property is not inherited, and it leaves its name to an inherited method outside the class. `area@Zq20(o)` calls the method of the superclass: `name@Class` is how MATLAB writes it.
