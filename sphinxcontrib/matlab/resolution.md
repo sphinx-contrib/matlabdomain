@@ -184,7 +184,7 @@ def in_full(name: str, namespace: str) -> bool: ...
 - `find_file` finds the file of a **superclass**, which is a full MATLAB name: steps 4 to 7 only. It gives a file of any type, and no member and no namespace object.
 - `folder_order` is the sort key of the files of one name in one folder: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m`.
 - `shadowed` gives the other files of the found file's MATLAB name in the folders that are searched, in their order. It is empty for a `Found` that is not `by_name`.
-- `off_path` gives the files that have a name which `resolve` does not find, or the members of such files, where no searched folder brings them. It is empty for a path, and has no file of a private folder and no `by_hand` row. `fold` is as for `resolve`.
+- `off_path` gives the files that have a name which `resolve` does not find, or the members of such files, where no searched folder brings them. It is empty for a path, and has no file of a private folder and no `by_hand` row. `fold` is as for `resolve`: it is empty too when two files that differ in case end the lookup, and leaves out off-path files that would do the same with their folder first on the path.
 - `row_for` is "the row for" a path, and `in_full` the comparison of step 2, both below.
 
 ### The lookup order

@@ -86,7 +86,8 @@ leading ``/``, as in MATLAB: ``tools/scale.m``. These are never linked:
 When several files share a name, it links the one that MATLAB would run from the
 file: :ref:`which-file-a-name-finds`. When no file has the exact name, it is
 tried once more without regard to letter case, as ``help`` does: ``See also
-SCALE`` links ``scale.m``. ``geom.Circle/area`` is read as ``geom.Circle.area``.
+SCALE`` links ``scale.m``. Two files of one folder that differ only in case
+leave such a name as text. ``geom.Circle/area`` is read as ``geom.Circle.area``.
 
 A name that only an off-path file has stays text and warns ``mat.off_path``. The
 warning gives the entry for :confval:`matlab_src_search_path_changes` that

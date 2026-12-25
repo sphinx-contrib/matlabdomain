@@ -12,6 +12,7 @@ pure: no Sphinx, no file access, no state.
 
 import unicodedata
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass, replace
 from functools import cached_property
 from itertools import takewhile
@@ -887,7 +888,9 @@ def off_path(
     -------
     tuple of Found
         The files of the name, or their members, sorted by reference text. No
-        file of a private folder is among them.
+        file of a private folder is among them, and none that the name would
+        not choose with its folder first on the path: one of two that differ
+        in letter case. Empty when two such files end the lookup already.
     """
     text = _lookup_text(text)
     if not text or is_path(text):
@@ -903,6 +906,19 @@ def off_path(
             and table.place(entry, context) is None
         ]
 
+    def ambiguous(here: Context) -> bool:
+        try:
+            with suppress(_Lacks):
+                _Search(table, here, members, fold).name(text)
+        except _Ambiguous:
+            return True
+        return False
+
+    def first(folder: PathReference) -> Context:
+        return replace(context, top=(folder, *context.top))
+
+    if ambiguous(context):
+        return ()
     search = _Search(table, context, members, fold)
     for name, _ in _names(text, context):
         found = [Found(entry) for entry in beside(name)]
@@ -917,7 +933,8 @@ def off_path(
                 if key is not None:
                     found.append(Found(entry, key))
         if found:
-            return tuple(sorted(found, key=lambda each: str(each.reference)))
+            chosen = [each for each in found if not ambiguous(first(each.entry.folder))]
+            return tuple(sorted(chosen, key=lambda each: str(each.reference)))
     return ()
 
 

@@ -703,6 +703,43 @@ def test_the_off_path_files_of_a_name(text, context, found):
     assert [str(each.reference) for each in files] == found
 
 
+@pytest.mark.parametrize(
+    ("text", "fold", "found"),
+    [
+        ("FAR", True, ["/off/far.m"]),
+        ("k.OWN", True, ["/off/K.m.own"]),
+        # Two files on the path that differ in case: not only the third has it.
+        ("c.LOW", True, []),
+        ("c.LOW", False, []),
+        ("C.LOW", False, ["/off/+C/LOW.m"]),
+        # Two off the path, in one folder and in two.
+        ("PAIR", True, []),
+        ("pair.OWN", True, []),
+        ("APART", True, ["/off/apart.m", "/old/Apart.m"]),
+    ],
+)
+def test_the_off_path_files_of_a_name_without_regard_to_case(text, fold, found):
+    table = files(
+        "/a/k.m",
+        "/a/+C/Low.m",
+        "/a/+C/low.m",
+        "/off/+C/LOW.m",
+        "/off/far.m",
+        "/off/K.m",
+        "/off/Pair.m",
+        "/off/pair.m",
+        "/off/apart.m",
+        "/old/Apart.m",
+        path=["/a/"],
+    )
+
+    def known(file):
+        return {"own"} if file.stem in {"K", "Pair"} else set()
+
+    result = off_path(table, text, NONE, known, fold=fold)
+    assert [str(each.reference) for each in result] == found
+
+
 def test_only_a_searched_folder_makes_a_file_shadow_another():
     table = files("/a/f.m", "/b/f.m", "/off/f.m", path=["/a/", "/b/"])
     for text, context, others in [

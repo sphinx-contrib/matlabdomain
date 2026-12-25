@@ -512,6 +512,11 @@ DEMO = {
     "old/K.m": "classdef K\nmethods\nfunction run(k)\n% RUN Run.\nend\nend\nend\n",
     "K2.m": NEAR.replace("Near", "K2"),
     "old/K2.m": "classdef K2\nmethods\nfunction run(k)\n% RUN Run.\nend\nend\nend\n",
+    # Two names that differ in case, in files that every file system keeps
+    # apart, and a third off the path.
+    "+two/@Low/Low.m": "classdef Low\nend\n",
+    "+two/low.m": function("low"),
+    "old/+two/LOW.m": function("LOW"),
 }
 
 
@@ -525,6 +530,7 @@ DEMO = {
         ("k.RUN", "/old/K.m.run", "bottom"),
         # The class on the path has no such member: its folder must come after.
         ("K2.run", "/old/K2.m.run", "top"),
+        ("two.LOW", "/old/+two/LOW.m", "bottom"),
     ],
 )
 def test_each_form_of_a_see_also_entry_off_the_path(built, entry, found, end):
@@ -532,13 +538,20 @@ def test_each_form_of_a_see_also_entry_off_the_path(built, entry, found, end):
     page = (
         ".. mat:autofunction:: use\n.. mat:autofunction:: /old/demo.m\n"
         ".. mat:autoclass:: /old/K.m\n   :members:\n\n"
-        ".. mat:autoclass:: /old/K2.m\n   :members:\n"
+        ".. mat:autoclass:: /old/K2.m\n   :members:\n\n"
+        ".. mat:autofunction:: /old/+two/LOW.m\n"
     )
     warning = OFF_PATH_WARNING.format(name=entry, file="/use.m", found=found, end=end)
     assert built(code, page, off=("/old/",)).warnings == [warning]
     changes = {"/use.m": {end: ["/old/"]}}
     result = built(code, page, off=("/old/",), matlab_src_search_path_changes=changes)
     assert (result.see_also(), result.warnings) == ({entry: found}, [])
+
+
+def test_an_ambiguous_see_also_entry_gets_no_advice_that_leaves_it_text(built):
+    code = {**DEMO, "use.m": function("use", "See also two.lOW.")}
+    result = built(code, ".. mat:autofunction:: use\n", off=("/old/",))
+    assert (result.see_also(), result.warnings) == ({}, [])
 
 
 def test_one_line_of_help_shown_by_several_classes_warns_once(built):
