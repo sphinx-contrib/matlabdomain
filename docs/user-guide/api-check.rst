@@ -31,10 +31,8 @@ either order, and neither reads the other's pages a second time. After the
 check, the next HTML build writes every page once.
 
 A page that is not read again does not log its warnings again either. When
-an HTML build with ``-W`` guards the pages in CI and the check runs first
-without ``-W``, a warning of a page that the check read reaches neither: give
-the check ``-W`` too, build the HTML into another build folder, so that it
-has its own doctrees, or give the HTML build ``-E``.
+an HTML build with ``-W`` guards the pages in CI, :ref:`what-is-read-again`
+says how to run the two so that no warning is missed.
 
 A value of the check that is wrong, such as a rule that does not exist, stops
 the check before it reads anything, with exit status 2, as for any wrong
