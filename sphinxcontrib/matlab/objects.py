@@ -307,17 +307,18 @@ class ObjectStore:
         members, classes = self._walked(class_reference, stop)
         # The path of a member does not depend on where the caller stops.
         whole = self._walked(class_reference, ())[0] if stop else members
-        own = {member.key for member in self._members(class_reference)}
+        owners = {
+            (member.key, isinstance(member, Method)): owner for member, owner in whole
+        }
         properties = {member.key for member, _ in whole if isinstance(member, Property)}
-        methods = {member.key for member, _ in whole if isinstance(member, Method)}
+        own = {member.key for member in self._members(class_reference)}
         separator = self._index.files[class_reference].member_separator
 
         def placed(member: Object, owner: PathReference) -> Inherited:
-            key = member.key
-            second = key in own or (
-                isinstance(member, Method) and key in properties & methods
-            )
-            by = self._index.files[owner].matlab_name if second else None
+            key, method = member.key, isinstance(member, Method)
+            by = None
+            if key in own or (method and key in properties):
+                by = self._index.files[owners[key, method]].matlab_name
             reference = class_reference.with_member(key, separator, by)
             return Inherited(member, owner, reference)
 

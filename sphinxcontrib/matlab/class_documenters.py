@@ -335,7 +335,8 @@ class ClassDocumenter(MatDocumenter):
             return candidates
         stop = self.options["inherited-members"]
         inheritance = objects.inherited(reference, stop)
-        for superclass in inheritance.classes:
+        # The path of a member depends on the superclasses beyond ``stop`` too.
+        for superclass in objects.inherited(reference).classes:
             domain.load(self.env, superclass)
         for inherited in inheritance.members:
             member, owner = inherited.member, inherited.owner

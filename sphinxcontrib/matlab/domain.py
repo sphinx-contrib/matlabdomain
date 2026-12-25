@@ -63,6 +63,7 @@ from sphinxcontrib.matlab.naming import (
     anchor,
     bringing_folder,
     is_member_key,
+    is_method_file_key,
     is_path,
     member_name,
     name_reference,
@@ -985,6 +986,9 @@ _IN_CONTENT = (
     "; to describe a member that the file does not declare, write {key} in the "
     "content of its class"
 )
+_BY_PATH = (
+    "; for a member that the class inherits, write the path {file}{separator}{key}"
+)
 _BY_REFERENCE = (
     "; to describe it as an object without a file, give the directive "
     ":reference: {name}"
@@ -1058,7 +1062,11 @@ def _no_member(text: str, found: Found) -> str:
     message = _UNDECLARED.format(name=text, file=file, key=key)
     object_type = found.entry.object_type
     if object_type is not None and object_type.has_members:
-        message += _IN_CONTENT.format(key=key)
+        if is_method_file_key(key):
+            message += _IN_CONTENT.format(key=key)
+        else:
+            separator = found.entry.member_separator
+            message += _BY_PATH.format(file=file, separator=separator, key=key)
     return message
 
 
@@ -2410,19 +2418,42 @@ class _MatlabDomain(Domain):
     def _look_up(self, text: str, here: Context) -> Found | NotFound:
         return resolve(self._tables()[1], text, here, self._members_of)
 
-    def _description(self, found: Found) -> Described | None:
+    def _description(self, found: Found, *, exact: bool = False) -> Described | None:
         """Return the description of what a role found, or `None`.
+
+        When no page describes the inherited one of a property and a method of
+        one name, the name finds the other, as a role does that knows only the
+        described members. Not with ``exact``: a path means its own member.
 
         For a namespace whose namespace object no page describes it is that of
         its folder, when the pages describe one of its folders and no other.
         """
-        described = self._chosen.get(found.reference)
+        reference = found.reference
+        described = self._chosen.get(reference)
+        if described is None and reference.declared_by is not None and not exact:
+            return self._chosen.get(replace(reference, declared_by=None))
         if described is None and found.entry.object_type == NAMESPACE:
             name = found.entry.matlab_name or ""
             folders = [row for row in self._described().named(name) if row.is_folder]
             if len(folders) == 1:
                 return self._chosen[folders[0].reference]
         return described
+
+    def _described_twin(self, text: str) -> str:
+        """Return the path that a link of help text means, which has a name as text.
+
+        It is ``text``, but for an inherited member that no page describes and
+        that has the name of another member: then it is that one's path, as
+        `_description` gives it for a name.
+        """
+        reference = parse_reference(text, self._tables()[1].syntax)
+        if (
+            reference is None
+            or reference.declared_by is None
+            or reference in self._chosen
+        ):
+            return text
+        return str(replace(reference, declared_by=None))
 
     def name_objects(self) -> dict[str, Described]:
         """Return the described object that each MATLAB name finds."""
@@ -2502,6 +2533,8 @@ class _MatlabDomain(Domain):
 
         With ``links_only`` a name that stays text gives `None` and no warning.
         """
+        if lookup.in_help and not is_path(contnode.astext()):
+            lookup = replace(lookup, text=self._described_twin(lookup.text))
         result = self._look_up(lookup.text, lookup.context)
         found = result
         if isinstance(found, NotFound):
@@ -2509,7 +2542,8 @@ class _MatlabDomain(Domain):
         if found is None:
             return None
         lacking = isinstance(result, NotFound) and result.other is None
-        described = None if lacking else self._description(found)
+        exact = is_path(lookup.text)
+        described = None if lacking else self._description(found, exact=exact)
         if described is None and links_only:
             return None
         if message := shadowed_message(

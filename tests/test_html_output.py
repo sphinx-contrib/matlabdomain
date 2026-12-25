@@ -594,6 +594,43 @@ def test_a_link_by_the_path_of_a_method_file_follows_the_file(tmp_path):
     assert link not in text(out, "links.html")
 
 
+@pytest.mark.parametrize(
+    ("matlab_file", "old", "new"),
+    [("A.m", "size", "other"), ("Mid.m", "< A", ""), ("A.m", None, "size")],
+)
+def test_a_class_beyond_the_stop_class_moves_an_inherited_method(
+    tmp_path, matlab_file, old, new
+):
+    """``Sub`` inherits a property and a method; the page shows the method alone."""
+    code = {
+        "A.m": "classdef A\nproperties\nsize % SIZE The property.\nend\nend\n",
+        "B.m": "classdef B\nmethods\nfunction size(b)\n% SIZE The method.\nend\n"
+        "end\nend\n",
+        "Mid.m": "classdef Mid < A\nend\n",
+        "Sub.m": "classdef Sub < Mid & B\nend\n",
+    }
+    after = code[matlab_file].replace(old or "size", new)
+    before = code.pop(matlab_file)
+    if old is not None:
+        code[matlab_file] = before
+    pages = {
+        "index": "Title\n=====\n\n.. mat:autoclass:: Sub\n   :members:\n"
+        "   :inherited-members: Mid\n",
+    }
+    conf = "matlab_inherited_members = True\n"
+    source = project(tmp_path, pages, code=code, conf=conf)
+    out, clean = tmp_path / "out", tmp_path / "clean"
+    run(source, out)
+    plain, second = "mat/ref/Sub.m.size.html", "mat/ref/Sub.m.size@B.html"
+    assert (second if old else plain) in marked(out)
+    (source / "code" / matlab_file).write_text(after, encoding="utf-8")
+    run(source, out)
+    run(source, clean)
+    assert marked(out) == marked(clean)
+    assert (plain if old else second) in marked(out)
+    assert text(out, "index.html") == text(clean, "index.html")
+
+
 @pytest.mark.parametrize("matlab_file", ["@K/size.m", "@K/K.m"])
 def test_a_method_file_gets_or_loses_a_property_of_its_name(tmp_path, matlab_file):
     """The page ``role`` only links; the last build is as the first."""

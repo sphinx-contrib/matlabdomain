@@ -1124,6 +1124,14 @@ PLACES = [
             "the content of its class [mat.not_found]"
         ],
     ),
+    (
+        ".. mat:method:: Cls.run@Base(a)\n",
+        ["- Cls.run@Base(a)"],
+        [
+            "'Cls.run@Base' finds nothing: /Cls.m has no member run@Base; for a member "
+            "that the class inherits, write the path /Cls.m.run@Base [mat.not_found]"
+        ],
+    ),
     # In the namespace of a class, or one below it, a name means what it means in
     # MATLAB code there: tests/matlab_runs/matlab-checks-20.md, section 1.
     (

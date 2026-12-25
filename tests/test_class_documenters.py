@@ -985,6 +985,26 @@ ROLES = "\n".join(f"* :mat:{role}:`C.area`" for role in ("attr", "meth", "obj"))
             [],
             id="own-property",
         ),
+        # No page describes the inherited one: its name finds the other, as a
+        # role does, but its path does not.
+        *(
+            pytest.param(
+                {
+                    "D.m": "classdef D < C\n% D help\n%\n% See also area, D.area\n"
+                    "properties\n    area = 2 % OWN help\nend\nend\n",
+                    **more,
+                },
+                f".. mat:autoclass:: D\n   :members: area\n\n"
+                f"{ROLES.replace('C.', 'D.')}\n* :mat:meth:`/D.m.area@C`\n",
+                {"mat-/D.m": "class D", "mat-/D.m.area": "area = 2"},
+                ["mat-/D.m.area"] * 5,
+                id=f"own-property-alone{name}",
+            )
+            for name, more in (
+                ("", {}),
+                ("-beside-a-namespace", {"+D/f.m": "function f\nend\n"}),
+            )
+        ),
         pytest.param(
             {
                 "D.m": "classdef D < C\nmethods\n    function area(obj)\n"

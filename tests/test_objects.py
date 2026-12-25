@@ -1209,6 +1209,8 @@ LEVELS = {
     "@Secret/level.m": LEVEL_FILE,
     "Happens.m": classdef("Happens", LEVEL_EVENT),
     "Middle.m": classdef("Middle < Both"),
+    "Early.m": classdef("Early < Prop & Meth"),
+    "Late.m": classdef("Late < Meth", LEVEL_METHOD),
 }
 
 
@@ -1237,6 +1239,7 @@ LEVELS = {
         ("Happens & Both", "", (), ["/Sub.m.level"]),
         # The path does not depend on where the caller stops.
         ("Prop & geom.Shape", "", ["Prop"], ["/Sub.m.level@geom.Shape"]),
+        ("Early & Late", "", ["Early"], ["/Sub.m.level@Meth"]),
     ],
 )
 def test_a_class_inherits_a_property_and_a_method_of_one_name(
