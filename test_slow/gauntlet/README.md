@@ -91,7 +91,12 @@ Clone the projects into `test_slow/repos/` of the checkout that runs the gauntle
 What it holds, for all 15 projects:
 
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
-- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 with `conf` (`mp-3.html` and `mp-5.html`), and 2 to 9 with `all`, among them `global-<number>.html`.
+- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 to 8 with `conf`, often only `mp-3.html` and `mp-5.html`, and 2 to 9 with `all`, among them `global-<number>.html`.
+
+Against the baseline before it, a run at `e4efe871` with tree-sitter-matlab
+1.3.5, one thing changes: fieldtrip has 5 `mat.invalid_matlab` in each build, no
+longer 6. `test/test_convert_event.m` has a tab after the name of a command, which
+1.3.5 read as a syntax error. The numbers and bytes of the pages are the same.
 
 Against the baseline before it, a run at `e4efe871` after PR 29, it holds the
 changes of PR 30:
@@ -107,16 +112,20 @@ changes of PR 30:
   object of a method needs no description.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
-`e4efe871`, the package code of PR 29 after its review, so without the changes
-of PR 30 above. It holds:
+`54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424), as
+for Linux. Each warning type has the same count as in `linux.json`, but for the
+`-j` builds of matpower. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
   for every `-j` build, including matpower because Windows builds it serially;
 - the Windows-specific HTML file counts and sizes.
 
-Against the baseline before it, a run at `0503548c` after PR 28, it holds the
-changes of PR 29:
+Against the baseline before it, a run at `e4efe871` with tree-sitter-matlab
+1.3.5, one thing changes, as on Linux: fieldtrip has 5 `mat.invalid_matlab` in
+each build, no longer 6. The numbers and bytes of the pages are the same.
+
+The changes of PR 29 are in it too, against a run at `0503548c` after PR 28:
 
 - `mat.ambiguous` is gone, since the search path chooses among files of one
   name. With `all` it was 3168 in matpower, 344 in fieldtrip, 22 in

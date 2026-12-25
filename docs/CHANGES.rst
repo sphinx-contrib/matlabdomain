@@ -22,7 +22,10 @@ through the inventories of intersphinx
   ``sphinxcontrib.mat_tree_sitter_parser`` and ``sphinxcontrib.mat_types``.
   ``sphinxcontrib.matlab`` is now a package; the extension keeps its name.
 * MATLAB code is read with tree-sitter. Its two distributions are pinned
-  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.5.
+  exactly: ``tree-sitter`` 0.27.0 and ``tree-sitter-matlab`` 1.3.6.
+* A tab after the name of a command, ``x(end')``, a statement after the
+  ``end`` of a function on the same line, and a Ctrl-Z, which ends the code of
+  a file, are read as in MATLAB and give no warning.
 * A block comment that is not closed, a ``%{`` line without its ``%}``, warns
   ``mat.invalid_matlab``, as MATLAB refuses the file; a build with ``-W``
   fails for it. A ``%{`` after code is a comment to the end of its line, as

@@ -1,0 +1,51 @@
+diff --git a/grammar.js b/grammar.js
+index 774abb9..2716977 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -16,9 +16,9 @@ const PREC = {
+   or: 10,
+   and: 11,
+   not: 12,
+-  compare: 13,
+-  bitwise_or: 14,
+-  bitwise_and: 15,
++  bitwise_or: 13,
++  bitwise_and: 14,
++  compare: 15,
+   xor: 16,
+   shift: 17,
+   plus: 18,
+@@ -294,9 +294,9 @@ module.exports = grammar({
+       prec.left(
+         PREC.compare,
+         seq(
+-          choice($._expression, $.end_keyword),
++          choice($._binary_expression, $.range, $.metaclass_operator, $.handle_operator, $.end_keyword),
+           choice('<', '<=', '==', '~=', '>=', '>'),
+-          $._expression,
++          choice($._binary_expression, $.range, $.metaclass_operator, $.handle_operator),
+         ),
+       ),
+
+@@ -435,9 +435,19 @@ module.exports = grammar({
+       prec.left(
+         PREC.compare + 1,
+         seq(
+-          $._index_expression,
++          choice(
++            $._index_binary_expression,
++            alias($._index_range, $.range),
++            $.metaclass_operator,
++            $.handle_operator,
++          ),
+           choice('<', '<=', '==', '~=', '>=', '>'),
+-          $._index_expression,
++          choice(
++            $._index_binary_expression,
++            alias($._index_range, $.range),
++            $.metaclass_operator,
++            $.handle_operator,
++          ),
+         ),
+       ),
+     _index_not_operator: ($) => prec(PREC.not + 1, seq('~', alias($._index_expression, $._expression))),
