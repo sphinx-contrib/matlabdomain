@@ -373,19 +373,53 @@ def _through_link(path: Path, top: Path) -> bool:
     absolute path and is not looked at: it may be a link. A part that cannot
     be looked at, such as a missing one, is no link.
     """
-    given = path.absolute()
-    for current in (given, *given.parents):
-        if current.name == "..":
-            above = Path(os.path.abspath(current.parent))
-            if above == top or top in above.parents:
-                return True
-        elif top in Path(os.path.abspath(current)).parents:
-            try:
-                if is_link(os.lstat(current)):
-                    return True
-            except OSError:
-                pass
-    return False
+    return _LinkFinder(top).leads_through(path)
+
+
+def _is_link_at(path: Path) -> bool:
+    """Return whether ``path`` is a link; one that cannot be looked at is none."""
+    try:
+        return is_link(os.lstat(path))
+    except OSError:
+        return False
+
+
+class _LinkFinder:
+    """The rule of `_through_link` for many paths, each folder looked at once.
+
+    It lives for one call: what it found of a folder does not see a later
+    change of that folder.
+    """
+
+    def __init__(self, top: Path) -> None:
+        self._top = top
+        # For each folder as it is given: whether it is reached through a link,
+        # and whether it is ``top`` or below it.
+        self._folders: dict[Path, tuple[bool, bool]] = {}
+
+    def leads_through(self, path: Path) -> bool:
+        """Return whether ``path`` may be reached through a link below the top."""
+        given = path.absolute()
+        return self._part(given, *self._folder(given.parent))
+
+    def _part(self, path: Path, through: bool, inside: bool) -> bool:
+        """Answer for a path from the answers for the folder it is in."""
+        return through or (inside and (path.name == ".." or _is_link_at(path)))
+
+    def _folder(self, folder: Path) -> tuple[bool, bool]:
+        """Answer for a folder, from the nearest one above it that is known."""
+        new = []
+        for current in (folder, *folder.parents):
+            if current in self._folders:
+                break
+            new.append(current)
+        for current in reversed(new):
+            # Nothing is above the root of the file system.
+            above = self._folders.get(current.parent, (False, False))
+            place = Path(os.path.abspath(current))
+            inside = place == self._top or self._top in place.parents
+            self._folders[current] = (self._part(current, *above), inside)
+        return self._folders[folder]
 
 
 def _identity(path: Path) -> tuple[int, int] | str:
@@ -394,12 +428,14 @@ def _identity(path: Path) -> tuple[int, int] | str:
     On a file system without file numbers, and for a path that does not
     exist, it is the path after ``os.path.normcase``.
     """
-    name = os.path.normcase(os.path.abspath(path))
     try:
         status = path.stat()
     except OSError:
-        return name
-    return (status.st_dev, status.st_ino) if status.st_ino else name
+        pass
+    else:
+        if status.st_ino:
+            return (status.st_dev, status.st_ino)
+    return os.path.normcase(os.path.abspath(path))
 
 
 def remove_owned(
@@ -444,21 +480,22 @@ def remove_owned(
     ------
     OSError
         When a file cannot be read or removed for another reason than that it
-        is missing. A probe of `folds_case` that cannot be removed, as one that
-        another process holds open on Windows, is no error: it stays and is
-        not in the result.
+        is missing. A file of ``keep`` is not read. A probe of `folds_case`
+        that cannot be removed, as one that another process holds open on
+        Windows, is no error: it stays and is not in the result.
     """
     top = Path(os.path.abspath(root))
-    kept = {_identity(path) for path in keep if not _through_link(path, top)}
+    links = _LinkFinder(top)
+    kept = {_identity(path) for path in keep if not links.leads_through(path)}
     removed = []
     for path in paths:
-        if _through_link(path, top):
+        if links.leads_through(path) or _identity(path) in kept:
             continue
         try:
             data = path.read_bytes()
         except FileNotFoundError:
             continue
-        if not _carries(data, marker) or _identity(path) in kept:
+        if not _carries(data, marker):
             continue
         if dry_run:
             removed.append(path)

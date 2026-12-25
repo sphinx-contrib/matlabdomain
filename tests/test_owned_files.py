@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 from contextlib import suppress
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -634,6 +635,34 @@ def test_a_file_that_cannot_be_read_or_removed_passes_its_error_on(
             remove_owned([tmp_path / "a" / "f.html"], ANYWHERE, root=tmp_path)
     finally:
         (tmp_path / denied).chmod(0o700)
+
+
+@NEEDS_DENY
+def test_a_kept_file_is_not_read(tmp_path):
+    make(tmp_path, {"a/f.html": b"mine"})
+    path = tmp_path / "a" / "f.html"
+    path.chmod(0)
+    assert remove_owned([path], ANYWHERE, keep=[path], root=tmp_path) == ()
+    assert path.exists()
+
+
+def test_a_folder_is_looked_at_once_for_all_its_files(tmp_path, monkeypatch):
+    """A site has thousands of files in a folder; a build looks at each twice."""
+    names = [f"a/b/{number}.html" for number in range(9)]
+    make(tmp_path, dict.fromkeys(names, b"mine"))
+    paths = [tmp_path / name for name in names]
+    looked: list[Path] = []
+
+    def lstat(path):
+        looked.append(Path(path))
+        return os.stat(path, follow_symlinks=False)
+
+    # The module's own `os`, so that nothing else that runs is counted.
+    monkeypatch.setattr(owned_files, "os", SimpleNamespace(path=os.path, lstat=lstat))
+    kept = {"keep": paths, "root": tmp_path, "dry_run": True}
+    assert remove_owned(paths, ANYWHERE, **kept) == ()
+    folders = [path for path in looked if path not in paths]
+    assert sorted(folders) == [tmp_path / "a", tmp_path / "a" / "b"]
 
 
 # --- remove_empty_folders ---------------------------------------------------
