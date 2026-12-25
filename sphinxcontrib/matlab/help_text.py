@@ -107,11 +107,21 @@ class Used:
         The line of the file.
     found : Found or None
         What it finds; `None` for nothing.
+    see_also : bool
+        Whether it is an entry of "See also", which `readings` reads.
     """
 
     name: str
     line: int | None
     found: Found | None
+    see_also: bool = False
+
+    @property
+    def readings(self) -> tuple[tuple[str, bool], ...]:
+        """The MATLAB names it was looked up as, and whether without letter case."""
+        return tuple(
+            each for each in _tries(self.name, self.see_also) if not is_path(each[0])
+        )
 
 
 @dataclass(frozen=True)
@@ -516,6 +526,22 @@ def _readings(text: str) -> tuple[str, ...]:
     return readings
 
 
+def _tries(text: str, see_also: bool) -> tuple[tuple[str, bool], ...]:
+    """Return how a name of a help text is looked up, in order.
+
+    Each is a text, and whether letter case is left out of account. An entry of
+    "See also" may be a path without its start, a method after its class and
+    ``/``, and a name in another letter case.
+    """
+    if not see_also:
+        return ((text, False),)
+    readings = _readings(text)
+    return (
+        *((written, False) for written in readings),
+        *((written, True) for written in readings if not is_path(written)),
+    )
+
+
 @dataclass(frozen=True)
 class _Target:
     """An object a name found."""
@@ -539,7 +565,7 @@ class _Linker:
         self.context = context
         self.markup = markup
         self.looked_up = False
-        self.used: dict[str, tuple[int, Found | None]] = {}
+        self.used: dict[str, tuple[int, Found | None, bool]] = {}
         self._resolved: dict[tuple[str, bool], tuple[Found | None, bool]] = {}
 
     # What a name links to.
@@ -558,21 +584,11 @@ class _Linker:
         return result.other, False
 
     def _resolve(self, text: str, *, see_also: bool) -> tuple[Found | None, bool]:
-        """Return what a name of the help text finds, and whether to link it.
-
-        An entry of "See also" may be a path without its start, a method after
-        its class and ``/``, and a name in another letter case.
-        """
+        """Return what a name of the help text finds, and whether to link it."""
         key = (text, see_also)
         if key not in self._resolved:
-            readings = _readings(text) if see_also else (text,)
-            tries = [(written, False) for written in readings]
-            if see_also:
-                tries += [
-                    (written, True) for written in readings if not is_path(written)
-                ]
             found: tuple[Found | None, bool] = None, False
-            for written, fold in tries:
+            for written, fold in _tries(text, see_also):
                 found = self._look_up(written, fold=fold)
                 if found[0] is not None:
                     break
@@ -591,8 +607,9 @@ class _Linker:
                 target = self._member(found.reference)
         own = target is not None and target.reference == self.context.reference
         if (found is None or found.by_name) and not own:
-            first = self.used.get(text, (index, found))[0]
-            self.used[text] = (min(first, index), found)
+            # "See also" is read first, so its entry stays.
+            first, *_ = kept = self.used.get(text, (index, found, see_also))
+            self.used[text] = (min(first, index), *kept[1:])
         return target
 
     def _member(self, reference: PathReference) -> _Target | None:
@@ -852,7 +869,10 @@ def render(
         out,
         tuple(line_of),
         linker.looked_up,
-        tuple(Used(name, line_of[index], found) for name, (index, found) in used),
+        tuple(
+            Used(name, line_of[index], found, see_also)
+            for name, (index, found, see_also) in used
+        ),
     )
 
 

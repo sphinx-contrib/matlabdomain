@@ -203,13 +203,13 @@ So a stale file or folder of an earlier build, such as the chooser page that an 
 
 ### The pages to write again
 
-`outdated` (`env-get-outdated`, after `domain`'s) remembers `records.described_objects()` and a copy of `env.all_docs`, and, in a build with stable addresses, the address of the "¶" link of every addressed object, worked out from the records before reading. It returns an empty list.
+`outdated` (`env-get-outdated`, after `domain`'s) remembers `records.described_objects()` and a copy of `env.all_docs`, and, in a build with stable addresses, the address of the "¶" link of every addressed object, worked out from the records before reading. When `domain.links_moved` says that the index moved the links, it remembers no address, because those of the last build cannot be worked out from the new index. It returns an empty list.
 
 `updated` (`env-get-updated`, in the main process, after reading) returns, sorted:
 
 - `records.pages_to_write(output, env.found_docs, before, changed, domain.links_moved(env))`. `output` is `page_records.Output(builder.name, folder)` with `folder` the absolute output folder after `os.path.normcase`, with `/`. `before` is what `outdated` remembered. `changed` is true when `env.all_docs` differs from the copy: a page was read or removed.
 - the root document, for the chooser pages, as said above.
-- in a build with stable addresses, the page of each addressed object whose "¶" link leads to another address than before reading. Such a page may only describe objects, so no rule of `page_records` writes it again; but its "¶" link changes when its MATLAB name finds another object than before, as when a file that shadows it is added or removed, or when the escaping of a name changes.
+- in a build with stable addresses, the page of each addressed object whose "¶" link leads to another address than before reading, and of every one where no address is remembered. Such a page may only describe objects, so no rule of `page_records` writes it again; but its "¶" link changes when its MATLAB name finds another object than before, as when a file that shadows it is added or removed, or when the escaping of a name changes.
 
 It runs with every builder, because `in_step` must know every output that wrote what the environment holds (CH-INCR-07). Which pages come back is `page_records`' rule: every page for an output that is not in step, and the pages that link to MATLAB objects when the described objects changed (CH-INCR-02, CH-INCR-03).
 

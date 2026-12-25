@@ -137,7 +137,7 @@ through the inventories of intersphinx
   ``private/`` folder beside the text, then the current folder, then the folders of
   :confval:`matlab_src_search_path` in their order. Help text stands in its file,
   and :confval:`matlab_src_search_path_changes` adds folders for the code of one
-  folder or file. The kind of a role or directive does not choose between two
+  folder or file. The object type of a role or directive does not choose between two
   files of one name. A file that another one shadows, or one off the search path,
   is named by its path. See :ref:`which-file-a-name-finds`.
 * A superclass and the names in help text are found the same way. A name that

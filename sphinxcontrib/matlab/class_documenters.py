@@ -15,7 +15,7 @@ state, and names no file type and no extension.
 
 from collections.abc import Callable, Mapping
 from dataclasses import replace
-from typing import Any
+from typing import Any, cast
 
 from docutils.parsers.rst import directives
 from sphinx import addnodes
@@ -251,8 +251,14 @@ class ClassDocumenter(MatDocumenter):
         shown = self.options.get("show-inheritance")
         if not shown and "inherited-members" not in self.options:
             return ()
-        superclasses = self.project.objects.superclasses(self._subject().reference)
-        links = [self._superclass(each) for each in superclasses]
+        reference = self._subject().reference
+        objects = self.project.objects
+        links = [self._superclass(each) for each in objects.superclasses(reference)]
+        if "inherited-members" in self.options:
+            stop = self.options["inherited-members"]
+            for above in objects.inherited(reference, stop).classes:
+                for superclass in objects.superclasses(above):
+                    self._warn_superclass(above, superclass)
         if not shown or not links:
             return ()
         return (f"{_('Bases:')} {', '.join(links)}", "")
@@ -263,9 +269,17 @@ class ClassDocumenter(MatDocumenter):
         A name that finds nothing may be a class of another project. One that
         finds a file that is no class is no link: MATLAB refuses it.
         """
-        subject = self._subject()
+        name = superclass.name
+        warned = self._warn_superclass(self._subject().reference, superclass)
+        if superclass.reference is not None:
+            return _class_link(self, name, superclass.reference)
+        project = superclass.found is not None or warned
+        project = project or self._found_otherwise(name)
+        return f":mat:class:`{'!' if project else ''}{name}`"
+
+    def _warn_superclass(self, file: PathReference, superclass: Superclass) -> bool:
+        """Warn for the name of a superclass in a class's file; whether it did."""
         name, found = superclass.name, superclass.found
-        file = subject.record.reference
         here = replace(self.project.index.text_context(file), namespace=None)
         if found is None:
             subtype = "off_path"
@@ -275,14 +289,11 @@ class ClassDocumenter(MatDocumenter):
         else:
             subtype = "shadowed"
             message = domain.shadowed_message(self.env, name, found, here, file)
-        if message is not None:
-            place = (self._origin().source, subject.object.line)
-            warn(domain.warning_at(subtype, message, *place))
-        if superclass.reference is not None:
-            return _class_link(self, name, superclass.reference)
-        project = found is not None or message is not None
-        project = project or self._found_otherwise(name)
-        return f":mat:class:`{'!' if project else ''}{name}`"
+        if message is None:
+            return False
+        made = cast(Object, domain.load(self.env, file).object)  # it has superclasses
+        domain.note_text_warning(self.env, subtype, message, file, made.line)
+        return True
 
     def _found_otherwise(self, name: str) -> bool:
         """Whether a role would find a name that is no superclass.

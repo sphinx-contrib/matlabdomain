@@ -50,6 +50,8 @@ LIB = (
         "geom.Circle.area",
     ),
     ("/util/", "mat:folder", "mat/ref/util/index.html", "-"),
+    # A namespace whose name finds a class there, which no page describes.
+    ("/+Twin", "mat:namespace", "mat/ref/%2BTwin.html", "-"),
     ("/+geom", "mat:namespace", "mat/ref/%2Bgeom.html", "geom"),
     # Two files of one name: the name is that of the one MATLAB runs.
     ("/toolbox/helper.m", "mat:function", "mat/ref/toolbox/helper.m.html", "-"),
@@ -247,6 +249,9 @@ def built(make_app, tmp_path):
             "namespace", "geom", "mat/ref/%2Bgeom.html", "geom", id="namespace"
         ),
         pytest.param(
+            "namespace", "Twin", "mat/ref/%2BTwin.html", "Twin", id="namespace-twin"
+        ),
+        pytest.param(
             "folder", "/util/", "mat/ref/util/index.html", "/util/", id="folder"
         ),
         pytest.param(
@@ -337,6 +342,7 @@ def test_a_role_finds_an_item_of_a_1_0_inventory(
         pytest.param("func", "lib:./util/scale.m", id="relative-after-a-prefix"),
         pytest.param("func", '"/util/scale.m"', id="quotes"),
         pytest.param("func", "nowhere", id="unknown"),
+        pytest.param("obj", "Twin", id="name-of-a-class-without-a-page"),
         pytest.param("meth", ".area", id="suffix-form"),
         pytest.param("meth", "lib:.area", id="suffix-form-after-a-prefix"),
         pytest.param("sidecar", "/util/scale.m", id="sidecar-role"),

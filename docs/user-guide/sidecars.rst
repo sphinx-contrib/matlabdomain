@@ -73,7 +73,8 @@ directive stands:
 The path starts with ``/`` for the project root, or with ``./`` or ``../`` for
 the :ref:`current folder <where-a-text-stands>`. It is read to its end, white
 space included. An argument that names no sidecar doc writes nothing and warns ``mat.sidecar``; when it lies in a folder with a ``conf.py``, the
-warning names that folder, and when a pattern leaves it out, the setting and
+warning names that folder, when no listed folder brings it, the folder to
+list, and when a pattern leaves it out, the setting and
 the pattern.
 
 The sidecar doc's headings become sections below the section the directive

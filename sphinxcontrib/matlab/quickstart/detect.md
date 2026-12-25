@@ -15,7 +15,7 @@ It only reads. It writes no file, runs no program, opens no network connection a
 
 Layer 16, in the package `quickstart`, whose `__init__.py` holds only its docstring. It is the lowest module of the package (the contract "quickstart: the command over its parts").
 
-- Imports: `filetype`, `index`, `model`, `naming`, `walk`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `unicodedata`, `urllib`).
+- Imports: `filetype`, `index`, `model`, `naming`, `resolution`, `walk`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `unicodedata`, `urllib`).
 - Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. It does not import `subprocess`; the contract "Only quickstart.write runs other programs" checks it.
 - Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`, the theme names and `LARGE_PROJECT_FILES`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
 - Calls at run time: nothing that is passed in. It calls no file type: it reads the records of a `ProjectIndex` and, for the survey, the files those records name.
@@ -159,7 +159,7 @@ class SearchPath:
 def search_path(
     settings: ProjectSettings, file_types: FileTypes, path: ProjectPath | None
 ) -> SearchPath: ...
-def inventory(index: ProjectIndex) -> Inventory: ...
+def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory: ...
 
 
 DEFAULT_THEME = "furo"
@@ -207,17 +207,17 @@ What it finds in them:
 
 `search_path(settings, file_types, path)` gives the folders for `matlab_src_search_path`, and where they come from.
 
-- With a project path, its folders in their order. `left_out` has those that the setting refuses or that bring nothing: a folder an exclude pattern matches, one that is not on disk or has another letter case there, one that a link puts outside the root, and a `+`, `@`, `private` or `resources` folder, which MATLAB refuses too. The report names them.
+- With a project path, its folders in their order. `left_out` has those that the setting refuses or that bring nothing: a folder an exclude pattern matches, one that is not on disk or has another letter case there, one that a link puts outside the root, a `+`, `@`, `private` or `resources` folder, which MATLAB refuses too, and one with a name that starts with `.` in its path. The report names them.
 - Without one, `walk.code_folders`: the folders that `genpath` gives for the project root. `source` is then `""`, and `conf.py` says that the order is a guess.
 
 #### `inventory`: the counts of the report
 
-`inventory(index)` counts the index for the report. Each file is counted once: by its classification, as one that cannot be read, or as left out.
+`inventory(index, file_types)` counts the index for the report. `file_types` are those the index was built with. Each file is counted once: by its classification, as one that cannot be read, or as left out.
 
 - `files`: all files of the index. `counts`: for each **object type** name, the files classified so, sorted by name, as a read-only mapping.
 - `unreadable`: the files whose record says `unreadable`. `left_out`: the other files without a classification, such as a file that is not what its extension says. Neither is in `counts` (CHF-45).
 - `namespaces`: the number of `index.namespaces`. `sidecars`: the number of `index.sidecars`.
-- `duplicates`: each **MATLAB name** that two or more files have, with the texts of their path references, sorted; the names are sorted. Only a file that has a classification, is `listed`, has a MATLAB name and has no `method_of` (is no method file) counts. So a file that cannot be read is no duplicate of another (CHF-46), though the index still names it.
+- `duplicates`: each **MATLAB name** that two or more files have, with the texts of their path references in the order of the search path, then of the off-path folders, and within one folder in the order of `resolution.folder_order`, so the first is the one the name finds; the names are sorted. Only a file that has a classification, is `listed`, has a MATLAB name and has no `method_of` (is no method file) counts. So a file that cannot be read is no duplicate of another (CHF-46), though the index still names it.
 - `not_callable`: the references, sorted, of the files with a **classification** that are `listed` and not **callable**. A file MATLAB reads by name is not `listed`.
 - `encoding`: the references of the files with a `mat.encoding` warning in `warnings`, sorted.
 

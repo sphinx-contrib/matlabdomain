@@ -24,7 +24,7 @@ Inventory:
   Duplicate MATLAB names (2; the name finds the first on the search path, the
     others are linked by path):
     helper: /src/a/helper.m, /src/b/helper.m
-    thing: /src/thing.m, /src/thing.mlapp
+    thing: /src/thing.mlapp, /src/thing.m
 Help headings:
   none
 Next steps:

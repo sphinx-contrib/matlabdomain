@@ -508,7 +508,7 @@ class _Search:
         in_folder = [entry for place, entry in placed if place == first]
         if len({entry.matlab_name for entry in in_folder}) > 1:
             return None
-        return min(in_folder, key=_kind)
+        return min(in_folder, key=folder_order)
 
     def file_of(self, name: str) -> Entry | None:
         """Return the file of a MATLAB name on the search path (2.4 to 2.7)."""
@@ -520,7 +520,7 @@ class _Search:
             and (place := self.table.place(entry, self.context)) is not None
         )
 
-    def with_key(self, entry: Entry, key: str) -> str | None:
+    def with_key(self, entry: Entry, key: str, *, by_name: bool = False) -> str | None:
         """Return a member key as the file has it, or `None`."""
         if not entry.member_separator or not is_member_key(key):
             return None
@@ -531,7 +531,7 @@ class _Search:
             same = [each for each in known if each.casefold() == key.casefold()]
             if len(same) == 1:
                 return same[0]
-        self.lacking = self.lacking or Found(entry, key)
+        self.lacking = self.lacking or Found(entry, key, by_name=by_name)
         return None
 
     # The steps.
@@ -602,7 +602,8 @@ class _Search:
             if entry is None or not entry.member_separator:
                 continue
             if name.startswith(entry.member_separator, end):
-                key = self.with_key(entry, name[end + len(entry.member_separator) :])
+                rest = name[end + len(entry.member_separator) :]
+                key = self.with_key(entry, rest, by_name=True)
                 return None if key is None else Found(entry, key, by_name=True)
         return None
 
@@ -674,11 +675,21 @@ class _Search:
         )
 
 
-def _kind(entry: Entry) -> tuple[bool, int, str]:
-    """Return the order of the files of one name in one folder.
+def folder_order(entry: Entry) -> tuple[bool, int, str]:
+    """Return the order of the files of one name in one folder, as a sort key.
 
     ``f.mlapp``, ``f.m``, ``@f/f.mlapp``, ``@f/f.m``
     (``tests/matlab_runs/matlab-checks-9.md``).
+
+    Parameters
+    ----------
+    entry : Entry
+        The row of a file.
+
+    Returns
+    -------
+    tuple
+        Whether it is in a class folder, its precedence, and its path.
     """
     reference = entry.reference
     in_class_folder = reference.folders[-1:] != () and reference.folders[-1][0] == "@"
@@ -824,12 +835,17 @@ def shadowed(table: NameTable, found: Found, context: Context) -> tuple[Entry, .
         and other != entry
         and (place := table.place(other, context)) is not None
     ]
-    placed.sort(key=lambda each: (each[0], _kind(each[1])))
+    placed.sort(key=lambda each: (each[0], folder_order(each[1])))
     return tuple(other for _, other in placed)
 
 
 def off_path(
-    table: NameTable, text: str, context: Context, members: Members | None = None
+    table: NameTable,
+    text: str,
+    context: Context,
+    members: Members | None = None,
+    *,
+    fold: bool = False,
 ) -> tuple[Found, ...]:
     """Return the files that have a name but lie where it is not searched.
 
@@ -842,6 +858,8 @@ def off_path(
     context : Context
         Where it stands.
     members : callable, optional
+        As for `resolve`.
+    fold : bool, optional
         As for `resolve`.
 
     Returns
@@ -857,14 +875,14 @@ def off_path(
     def beside(name: str) -> list[Entry]:
         return [
             entry
-            for entry in table.named(name)
+            for entry in (table.folded(name) if fold else table.named(name))
             if entry.reference.file is not None
             and not entry.by_hand
             and not entry.private
             and table.place(entry, context) is None
         ]
 
-    search = _Search(table, context, members, fold=False)
+    search = _Search(table, context, members, fold)
     for name, _ in _names(text, context):
         found = [Found(entry) for entry in beside(name)]
         for end in range(len(name) - 1, 0, -1):

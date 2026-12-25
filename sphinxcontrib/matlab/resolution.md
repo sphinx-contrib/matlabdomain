@@ -12,7 +12,7 @@ Layer 5.
 
 - Imports: `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `functools`, `itertools`, `unicodedata`).
 - Imports no Sphinx and no docutils, and names no file type and no extension.
-- Called by: `index` (makes the table of the project in `names`), `objects` (`find_file`, for the superclasses), `page_records` (makes the table of the objects the pages describe), `domain` (roles, and the argument of every directive), `documenters`, `class_documenters` and `help_text` ("See also" and auto-link), and `external` (makes one table for each inventory).
+- Called by: `index` (makes the table of the project in `names`), `objects` (`find_file`, for the superclasses), `page_records` (makes the table of the objects the pages describe), `domain` (roles, and the argument of every directive), `documenters`, `class_documenters` and `help_text` ("See also" and auto-link), `external` (makes one table for each inventory), and `quickstart.detect` (`folder_order`).
 - Calls at run time: `naming.is_path`, `naming.parse_reference`, `naming.resolve_relative`, `naming.placement`, `naming.bringing_folder` and `naming.is_member_key`.
 
 ## Public interface
@@ -166,9 +166,15 @@ def resolve(
     fold: bool = False,
 ) -> Found | NotFound: ...
 def find_file(table: NameTable, name: str, context: Context) -> Found | None: ...
+def folder_order(entry: Entry) -> tuple[bool, int, str]: ...
 def shadowed(table: NameTable, found: Found, context: Context) -> tuple[Entry, ...]: ...
 def off_path(
-    table: NameTable, text: str, context: Context, members: Members | None = None
+    table: NameTable,
+    text: str,
+    context: Context,
+    members: Members | None = None,
+    *,
+    fold: bool = False,
 ) -> tuple[Found, ...]: ...
 def row_for(table: NameTable, path: str) -> Found | None: ...
 def in_full(name: str, namespace: str) -> bool: ...
@@ -176,8 +182,9 @@ def in_full(name: str, namespace: str) -> bool: ...
 
 - `resolve` follows the lookup order below. Without `members`, or where it gives `None`, a file with a member separator is taken to have every member. With `fold` a MATLAB name is looked up without regard to letter case, through the same steps. Two names that differ in case in the folder that comes first choose nothing.
 - `find_file` finds the file of a **superclass**, which is a full MATLAB name: steps 4 to 7 only. It gives a file of any type, and no member and no namespace object.
+- `folder_order` is the sort key of the files of one name in one folder: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m`.
 - `shadowed` gives the other files of the found file's MATLAB name in the folders that are searched, in their order. It is empty for a `Found` that is not `by_name`.
-- `off_path` gives the files that have a name which `resolve` does not find, or the members of such files, where no searched folder brings them. It is empty for a path, and has no file of a private folder and no `by_hand` row.
+- `off_path` gives the files that have a name which `resolve` does not find, or the members of such files, where no searched folder brings them. It is empty for a path, and has no file of a private folder and no `by_hand` row. `fold` is as for `resolve`.
 - `row_for` is "the row for" a path, and `in_full` the comparison of step 2, both below.
 
 ### The lookup order

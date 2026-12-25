@@ -47,7 +47,6 @@ from sphinxcontrib.matlab.model import (
     Method,
     Object,
     ObjectType,
-    ProjectWarning,
     ScriptObject,
     access,
 )
@@ -846,13 +845,12 @@ class MatDocumenter(Documenter):
 
     def _warn_used(self, used: Iterable[Used], context: HelpContext) -> None:
         """Warn for the names that shadow a file, and for those off the path."""
-        record = self._subject().record
-        file, here = record.reference, context.lookup
+        file, here = self._subject().record.reference, context.lookup
         for each in used:
             if each.found is None:
                 subtype = "off_path"
                 message = domain.off_path_message(
-                    self.env, each.name, here, file, context.members
+                    self.env, each.name, here, file, context.members, each.readings
                 )
             else:
                 subtype = "shadowed"
@@ -860,7 +858,7 @@ class MatDocumenter(Documenter):
                     self.env, each.name, each.found, here, file
                 )
             if message is not None:
-                warn(ProjectWarning(subtype, message, record.path, each.line))
+                domain.note_text_warning(self.env, subtype, message, file, each.line)
 
     def _context(self) -> HelpContext:
         subject = self._subject()

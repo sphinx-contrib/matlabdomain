@@ -65,7 +65,8 @@ A name finds what the code of the file would find
 (:ref:`which-file-a-name-finds`). A "See also" line may also name a file by a path without a
 leading ``/``, as in MATLAB: ``tools/scale.m``. These are never linked:
 
-* the object's own name, in its own help text;
+* the object's own name, in its own help text; that of a file that another one
+  shadows is a link to the other one, which MATLAB runs;
 * a folder or a namespace;
 * a name in inline markup, such as ````scale````, ``*the scale*`` or
   ``|scale|``, or in a literal block after ``::``, also one whose lines

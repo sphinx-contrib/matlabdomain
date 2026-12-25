@@ -276,7 +276,7 @@ class does not have warns ``mat.not_found``:
 An inherited member is described under the class that inherits it
 (``geom.Circle.area`` for a method of ``Shape``), with a line "Inherited
 from" that links to the class it comes from; its help text keeps the file
-and lines of that class. A class inherits what the first base, depth-first,
+and lines of that class. A class inherits what the first superclass, depth-first,
 declares; the constructor, enumeration members and private members are not
 inherited. ``:inherited-members:`` in ``autodoc_default_options`` while
 :confval:`matlab_inherited_members` is off warns once for the build. The

@@ -19,7 +19,7 @@ from sphinxcontrib.matlab.page_records import PageRecords
 
 # The data version these fields belong to. When a field changes, raise the
 # data version and write the new fields and version here.
-STORED_AT = 42
+STORED_AT = 43
 
 STORED_FIELDS = {
     "index.FileRecord": (

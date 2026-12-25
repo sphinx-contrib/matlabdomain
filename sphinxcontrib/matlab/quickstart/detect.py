@@ -40,6 +40,7 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     bringing_folder,
 )
+from sphinxcontrib.matlab.resolution import folder_order
 from sphinxcontrib.matlab.walk import (
     Disk,
     ProjectSettings,
@@ -658,7 +659,8 @@ class Inventory:
     namespaces, sidecars : int
         The namespaces and the sidecar docs.
     duplicates : tuple of (str, tuple of str)
-        Each MATLAB name of two or more files, with their path references.
+        Each MATLAB name of two or more files, with their path references in
+        the order of the search path, then of the off-path folders.
     not_callable : tuple of str
         The files with a classification that are not callable. A file MATLAB
         reads by name is not among them.
@@ -903,6 +905,7 @@ def search_path(
             and found.other_case is None
             and bringing_folder(folder) == folder
             and folder.folders[-1:] != ("resources",)
+            and not any(name.startswith(".") for name in folder.folders)
             and not selection.excludes(folder)
             and is_within(found.path, settings.root)
         ):
@@ -917,13 +920,15 @@ def _references(records: Iterable[FileRecord]) -> tuple[str, ...]:
     return tuple(sorted(str(record.reference) for record in records))
 
 
-def inventory(index: ProjectIndex) -> Inventory:
+def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory:
     """Return the counts and lists of an index for the report.
 
     Parameters
     ----------
     index : ProjectIndex
         The built index.
+    file_types : FileTypes
+        The file types it was built with.
 
     Returns
     -------
@@ -933,7 +938,15 @@ def inventory(index: ProjectIndex) -> Inventory:
     """
     counts: Counter[str] = Counter()
     unreadable = left_out = 0
-    named: dict[str, list[str]] = {}
+    named: dict[str, list[PathReference]] = {}
+    listed = (*index.settings.search_path, *index.settings.off_path_folders)
+    place = {folder: number for number, folder in enumerate(listed)}
+
+    rows = {entry.reference: entry for entry in index.names(file_types)}
+
+    def in_path_order(file: PathReference) -> tuple[Any, ...]:
+        return place.get(bringing_folder(file), len(place)), *folder_order(rows[file])
+
     for record in index.files.values():
         if record.object_type is not None:
             counts[record.object_type] += 1
@@ -947,7 +960,7 @@ def inventory(index: ProjectIndex) -> Inventory:
             and record.matlab_name is not None
             and record.method_of is None
         ):
-            named.setdefault(record.matlab_name, []).append(str(record.reference))
+            named.setdefault(record.matlab_name, []).append(record.reference)
     records = index.files.values()
     return Inventory(
         len(index.files),
@@ -957,7 +970,7 @@ def inventory(index: ProjectIndex) -> Inventory:
         len(index.namespaces),
         len(index.sidecars),
         tuple(
-            (name, tuple(sorted(files)))
+            (name, tuple(map(str, sorted(files, key=in_path_order))))
             for name, files in sorted(named.items())
             if len(files) > 1
         ),

@@ -67,6 +67,6 @@ message. Sphinx 8.2 and later print it inside the report they print for
 every error that stops a build, their own configuration errors included:
 ``Configuration error!``, the sections Versions, Last Messages, Loaded
 Extensions and Traceback, and a request to report the error to Sphinx. The
-message is the last line of the Traceback section, after
-``sphinx.errors.ConfigError:``. It is not a crash of the extension: correct
+message ends the Traceback section, after ``sphinx.errors.ConfigError:``, and
+can have several lines. It is not a crash of the extension: correct
 the setting and build again.

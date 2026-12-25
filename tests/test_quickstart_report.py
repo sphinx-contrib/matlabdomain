@@ -91,7 +91,7 @@ def report_lines(
     """Return the lines of a report whose index has the inventory ``found``."""
     calls: list[ProjectIndex] = []
 
-    def inventory(index: ProjectIndex) -> Inventory:
+    def inventory(index: ProjectIndex, types: FileTypes) -> Inventory:
         calls.append(index)
         return found
 

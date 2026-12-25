@@ -474,7 +474,7 @@ def test_an_incremental_build_writes_what_a_clean_build_writes(tmp_path):
     out = tmp_path / "out"
     _, warnings = run(source, out)
     (warned,) = warnings.splitlines()
-    assert "'scale' is /d/scale.m, by the order of the search path, which no " in warned
+    assert "'scale' is /d/scale.m here, which no " in warned
     stable = [path for path in STABLE if path != "mat/name/scale.html"]
     assert marked(out) == stable
     stamps = {path: (out / path).stat().st_mtime_ns for path in stable}
@@ -509,6 +509,46 @@ def test_an_incremental_build_writes_what_a_clean_build_writes(tmp_path):
     for page in ("api.html", "more.html", "solo.html"):
         assert headerlinks(out, page) == headerlinks(clean, page)
     assert headerlinks(out, "solo.html") == ["#solo", "mat/ref/tools/scale.m.html"]
+
+
+@pytest.mark.parametrize("changed", ["Cls.m", "Base.m"])
+def test_a_class_gets_a_member_with_the_name_of_a_namespace(tmp_path, changed):
+    """``Cls.sub`` is then the static method, also an inherited one, and back.
+
+    The page ``names`` only describes the namespace, and ``role`` only links.
+    """
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   names\n   role\n",
+        "names": "Names\n=====\n\n.. mat:autonamespace:: Cls.sub\n",
+        "role": "Role\n====\n\n* :mat:obj:`Cls.sub`\n* :mat:obj:`/+Cls/+sub/`\n",
+    }
+    code = {
+        "Cls.m": "classdef Cls < Base\nend\n",
+        "Base.m": "classdef Base\nend\n",
+        "+Cls/+sub/x.m": "function x\nend\n",
+    }
+    settings = "matlab_inherited_members = True\nnitpicky = True\n"
+    source = project(tmp_path, pages, settings, code)
+    out = tmp_path / "out"
+    run(source, out)
+    method = "\nmethods (Static)\nfunction sub()\nend\nend\nend\n"
+    steps = {
+        code[changed].replace("\nend\n", method): (
+            "mat/ref/%2BCls/%2Bsub.html",
+            "write :mat:namespace:`Cls.sub` ",
+        ),
+        code[changed]: ("mat/name/Cls.sub.html", "write Cls.sub "),
+    }
+    for number, (written, (address, hint)) in enumerate(steps.items()):
+        (source / "code" / changed).write_text(written, encoding="utf-8")
+        _, warnings = run(source, out)
+        clean = tmp_path / f"clean{number}"
+        _, expected = run(source, clean)
+        assert hint in warnings
+        assert hint in expected
+        for page in ("names.html", "role.html"):
+            assert text(out, page) == text(clean, page)
+        assert headerlinks(out, "names.html") == ["#names", address]
 
 
 def test_a_page_that_links_is_written_again_when_its_target_moves(tmp_path):

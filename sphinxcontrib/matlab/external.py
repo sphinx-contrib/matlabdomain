@@ -290,10 +290,18 @@ def _resolved(
     candidates: list[_Candidate] = []
     for searched in inventories:
         result = resolve(searched.table, text, context)
-        if isinstance(result, Found):
-            candidates.append(_Candidate(searched, result))
-        elif result.other is not None:
-            others.append(_Candidate(searched, result.other))
+        found = result if isinstance(result, Found) else result.other
+        if found is None:
+            continue
+        candidate = _Candidate(searched, found)
+        if (
+            found.entry.object_type == NAMESPACE
+            and candidate.item.shown == _SAME
+            and NAMESPACE not in (accepts or ())
+        ):
+            # The name finds something else there: a class that no page describes.
+            continue
+        (others if found is not result else candidates).append(candidate)
     unique: dict[str, _Candidate] = {}
     # The type a role names does not choose, but between projects.
     for candidate in candidates or others:

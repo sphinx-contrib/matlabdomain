@@ -96,7 +96,7 @@ from sphinxcontrib.matlab.walk import (
     is_within,
 )
 
-DATA_VERSION: int = 42
+DATA_VERSION: int = 43
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -758,23 +758,54 @@ def look_up(env: BuildEnvironment, text: str, here: Context) -> Found | NotFound
 # --- Names that files share, and off-path files -----------------------------
 
 _SHADOWED = (
-    "{name!r} is {chosen}, by the order of the search path, which shadows {others}; "
-    "write the path reference to name another one"
+    "{name!r} is {chosen} here, which shadows {others}; write the path reference to "
+    "name another one"
 )
 _OFF_PATH = (
     "{name!r} finds nothing from {file}, but {found}, which is not on the search "
     "path, has the name; if the code of {key} puts its folder on the path, add "
-    "'{folder}' to 'bottom' of the entry '{key}' in {setting}"
+    "'{folder}' to '{end}' of the entry '{key}' in {setting}"
 )
 _UNDESCRIBED = (
-    "{name!r} is {chosen}, by the order of the search path, which no page "
-    "describes, and stays text; a page describes {others}, which it shadows: "
-    "describe {chosen}, or write the path reference of the other"
+    "{name!r} is {chosen} here, which no page describes, and stays text; a page "
+    "describes {others}, which it shadows: describe {chosen}, or write the path "
+    "reference of the other"
 )
 
 
 def _texts(references: Iterable[PathReference]) -> str:
     return ", ".join(str(reference) for reference in references)
+
+
+def note_text_warning(
+    env: BuildEnvironment,
+    subtype: str,
+    message: str,
+    file: PathReference,
+    line: int | None,
+) -> None:
+    """Note a warning about the text of a project file.
+
+    `updated` reports it once, however many pages and descriptions show the
+    text, as it does the parse-stage warnings of the file.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    subtype : str
+        The part after ``mat.``.
+    message : str
+        The whole text.
+    file : PathReference
+        A file of the index.
+    line : int or None
+        A line of it.
+    """
+    project = of(env)
+    record = project.index.files[file]
+    warning = ProjectWarning(subtype, message, record.path, line)
+    project.records.note_rendered(env.docname, file, record.stamp, [warning])
 
 
 def shadowed_message(
@@ -823,6 +854,7 @@ def off_path_message(
     here: Context,
     file: PathReference,
     members: Members | None = None,
+    readings: Iterable[tuple[str, bool]] | None = None,
 ) -> str | None:
     """Return the message of a ``mat.off_path`` warning for a name, or `None`.
 
@@ -838,6 +870,9 @@ def off_path_message(
         The file in whose text it stands.
     members : callable, optional
         As for `resolution.resolve`.
+    readings : iterable of (str, bool), optional
+        The names the text was looked up as, each with whether letter case was
+        left out of account. The text alone without it.
 
     Returns
     -------
@@ -846,15 +881,23 @@ def off_path_message(
     """
     project = of(env)
     table = project.index.names(project.file_types)
-    found = off_path(table, text, here, members)
+    found: tuple[Found, ...] = ()
+    for name, fold in ((text, False),) if readings is None else readings:
+        if found := off_path(table, name, here, members, fold=fold):
+            break
     if not found:
         return None
+    # A member of a class that another file of its name shadows: only a folder
+    # before that file helps.
+    owners = table.named(found[0].entry.matlab_name or "")
+    first = any(table.place(each, here) is not None for each in owners)
     return _OFF_PATH.format(
         name=text,
         file=file,
         found=_texts(each.reference for each in found),
         key=project.index.changes_key(file) or file,
         folder=found[0].entry.folder,
+        end="top" if first else "bottom",
         setting=CHANGES_SETTING,
     )
 
@@ -2227,9 +2270,15 @@ class _MatlabDomain(Domain):
                     self._members.setdefault(file, set()).add(member)
         return self._made
 
-    def _members_of(self, file: PathReference) -> set[str]:
-        """Return the keys of the described members of a file."""
-        return self._members.get(file, set())
+    def _members_of(self, file: PathReference) -> Set[str]:
+        """Return the member keys of a file that a role knows.
+
+        They are those of the described members. Of a class beside a namespace
+        of its name every member counts: ``Cls.sub`` is the static method
+        before the namespace ``+Cls/+sub/``, described or not, and an address
+        must not change with a description. `index_stage` read those.
+        """
+        return self._members.get(file, set()) | self.data["members"].get(file, set())
 
     def _look_up(self, text: str, here: Context) -> Found | NotFound:
         return resolve(self._tables()[1], text, here, self._members_of)
@@ -2295,7 +2344,8 @@ class _MatlabDomain(Domain):
         project = self._tables()[1]
         if lookup.in_help and is_path(text):
             text = contnode.astext().removesuffix("()")
-            again = resolve(project, text, lookup.context, fold=True)
+            written = text.replace("/", ".")
+            again = resolve(project, written, lookup.context, fold=True)
             if not isinstance(again, Found) or again.entry != found.entry:
                 return None
             found = again
@@ -2318,20 +2368,27 @@ class _MatlabDomain(Domain):
         lookup: Lookup,
         node: pending_xref,
         contnode: Element,
+        *,
+        links_only: bool = False,
     ) -> tuple[Element, str] | None:
-        """Return the node a lookup becomes, with the role of what it found."""
+        """Return the node a lookup becomes, with the role of what it found.
+
+        With ``links_only`` a name that stays text gives `None` and no warning.
+        """
         result = self._look_up(lookup.text, lookup.context)
         found = result
         if isinstance(found, NotFound):
             found = found.other or found.lacking
         if found is None:
             return None
+        lacking = isinstance(result, NotFound) and result.other is None
+        described = None if lacking else self._description(found)
+        if described is None and links_only:
+            return None
         if message := shadowed_message(
             self.env, lookup.text, found, lookup.context, lookup.file
         ):
             warn(warning_at("shadowed", message, node.source, node.line))
-        lacking = isinstance(result, NotFound) and result.other is None
-        described = None if lacking else self._description(found)
         if described is not None:
             made = self._link(builder, fromdocname, described, node, contnode, lookup)
         elif message := self._undescribed(found, lookup, contnode):
@@ -2403,11 +2460,22 @@ class _MatlabDomain(Domain):
         lookup = lookup_of(env, node)
         if _leading_dot(lookup.text):
             return []
-        resolved = self._resolved(builder, fromdocname, lookup, node, contnode)
+        # A name that stays text may be one of another domain or project: when
+        # it is none, `undescribed_any` says why it is text.
+        resolved = self._resolved(
+            builder, fromdocname, lookup, node, contnode, links_only=True
+        )
         if resolved is None:
             return []
         made, role = resolved
         return [(f"{_NAME}:{role}", cast(nodes.reference, made))]
+
+    def undescribed_any(self, builder: Builder, node: pending_xref) -> bool:
+        """Warn for an ``:any:`` whose file no page describes; whether it did."""
+        lookup = lookup_of(self.env, node)
+        contnode = cast(Element, node[0])
+        page = str(node["refdoc"])
+        return self._resolved(builder, page, lookup, node, contnode) is not None
 
     def _sidecar(
         self,
@@ -2452,8 +2520,24 @@ class _MatlabDomain(Domain):
             return self._sidecar_hint(text, here)
         near = near_miss(self._described(), text, here)
         if near is not None and near.instead:
-            return near.message
+            instead = tuple(self._finds(each, here) for each in near.instead)
+            return replace(near, instead=instead).message
         return _left_out(of(self.env), text, here)
+
+    def _finds(self, name: str, here: Context) -> str:
+        """Return the name of a described object, as a role that finds it.
+
+        A class that no page describes, or a member of one, may have the name
+        of a described namespace.
+        """
+        found = self._look_up(name, here)
+        if (
+            isinstance(found, Found)
+            and found.reference.file is not None
+            and name in self.data["index"].namespaces
+        ):
+            return f":mat:namespace:`{name}`"
+        return name
 
     def _sidecar_hint(self, text: str, here: Context) -> str | None:
         """Return the hint for the path of a sidecar doc without its start."""
@@ -2472,8 +2556,9 @@ class _MatlabDomain(Domain):
     def get_objects(self) -> Iterator[tuple[str, str, str, str, str, int]]:
         """Give one entry for each described object that is no sidecar doc.
 
-        Its shown name is its MATLAB name only when that name finds it, so no
-        two have one shown name.
+        Its shown name is its MATLAB name only when that name finds it, else
+        its reference. The reference of an object without a file is its name,
+        so one that has the name of a namespace is shown like it.
         """
         index = self.data["index"]
         names = self.name_objects()
@@ -2541,7 +2626,7 @@ def domain_class(file_types: FileTypes) -> type[Domain]:
         "directives": directives_of,
         "roles": roles,
         "indices": [_FolderIndex],
-        "initial_data": {"index": None, "records": PageRecords()},
+        "initial_data": {"index": None, "members": {}, "records": PageRecords()},
         "data_version": DATA_VERSION,
         "file_types": file_types,
         "mat_types": {object_type.name: object_type for object_type in types},
@@ -2552,7 +2637,7 @@ def domain_class(file_types: FileTypes) -> type[Domain]:
 # --- The callbacks ----------------------------------------------------------
 
 
-def _links(index: ProjectIndex) -> tuple[object, object, object]:
+def _links(index: ProjectIndex) -> tuple[object, ...]:
     """Return what a role's link depends on in the index itself.
 
     The methods of the method files, the namespaces of one folder, and the files
@@ -2592,6 +2677,16 @@ def index_stage(app: Sphinx) -> None:
     )
     moved = previous is not None and _links(previous) != _links(current)
     domain.stage = _Stage(project, found, moved)
+    # Of a class beside a namespace of its name, a role finds every member.
+    members = {
+        record.reference: _member_keys(env, record.reference, project.objects.get)
+        or frozenset()
+        for record in current.files.values()
+        if record.matlab_name in current.namespaces
+    }
+    if previous is not None and members != domain.data["members"]:
+        domain.stage = replace(domain.stage, links_moved=True)
+    domain.data["members"] = members
 
 
 def outdated(
@@ -2632,9 +2727,12 @@ def missing_hint(
     bool or None
         `True` for a ``mat`` node that gets ``mat.not_found``: its text is a
         near miss of an object that a page describes, or the path of a file
-        that the patterns leave out and that exists below the project root.
-        Otherwise `None`.
+        that exists below the project root, and that the patterns leave out or
+        no listed folder brings. `True` for an ``:any:`` that gets
+        ``mat.undescribed``. Otherwise `None`.
     """
+    if node.get("reftype") == "any":
+        return _domain(app.env).undescribed_any(app.builder, node) or None
     if node.get("refdomain") != _NAME:
         return None
     message = _domain(app.env).hint(node)

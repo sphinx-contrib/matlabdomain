@@ -47,7 +47,8 @@ itself is left out or not documented.
        that Sphinx itself warns about gets Sphinx's warning instead.
        Also a folder of :confval:`matlab_src_search_path` or
        :confval:`matlab_src_off_path_folders`, or a folder or file of
-       :confval:`matlab_src_search_path_changes`, that does not exist.
+       :confval:`matlab_src_search_path_changes`, that does not exist, and a
+       folder whose name, or that of a folder above it, starts with ``.``.
    * - ``mat.encoding``
      - A ``.m`` file is not valid UTF-8 and is read as ISO-8859-1, which
        MATLAB mostly uses, or on Windows in the system's ANSI code page; or
@@ -117,9 +118,9 @@ itself is left out or not documented.
        the warning gives to :confval:`matlab_src_search_path_changes`.
    * - ``mat.shadowed``
      - Only with ``matlab_warn_shadowed = True``
-       (:confval:`matlab_warn_shadowed`). A name is used that several files on
-       the search path share. The warning names the file that MATLAB finds and
-       those that it shadows. Write a path reference to name another one.
+       (:confval:`matlab_warn_shadowed`). The file that a name finds shadows
+       another one. The warning names both. Write a path reference to name the
+       other one.
    * - ``mat.ambiguous``
      - A name matches objects in the docs of several other projects, and none in
        this one. The role stays text. The warning lists them as
@@ -131,7 +132,9 @@ itself is left out or not documented.
        ``/``, ``./`` or ``../`` (for ``docs/notes.md`` the warning says to
        write ``/docs/notes.md``), the file does not exist,
        has no suffix of :confval:`matlab_src_sidecar_suffixes`, or lies in
-       a folder with a ``conf.py``, which the warning names. It writes
+       a folder with a ``conf.py``, which the warning names, or in a folder
+       that neither :confval:`matlab_src_search_path` nor
+       :confval:`matlab_src_off_path_folders` lists. It writes
        nothing. Also a rendered sidecar doc without a heading: its file name
        is its title; and, with no location, a project root on another drive
        than the Sphinx source folder. See :doc:`../user-guide/sidecars`.

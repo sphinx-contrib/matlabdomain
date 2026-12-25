@@ -64,6 +64,10 @@ class Used:
     name: str
     line: int | None
     found: Found | None
+    see_also: bool = False
+
+    @property
+    def readings(self) -> tuple[tuple[str, bool], ...]: ...
 
 
 @dataclass(frozen=True)
@@ -84,7 +88,7 @@ def link_role(role: str, text: str, target: str) -> str: ...
 
 `names` is the name table of the project (`ProjectIndex.names`). `lines` are the reST lines; `line_of[i]` is the line of the file that `lines[i]` came from, or `None` when `help.line` is `None`. `looked_up` says whether a name was looked up; the documenter then calls `page_records.note_lookup`.
 
-`used` holds the names for which the documenter may warn about the **search path**: each name that found a file by it (`Found.by_name`), or that found nothing, where `found` is `None`. Each name stands there once, with the first line that has it, in the order of the text. The object's own name is none of them. The documenter gives `mat.shadowed` and `mat.off_path` for them, with the words of `domain`.
+`used` holds the names for which the documenter may warn about the **search path**: each name that found a file by it (`Found.by_name`), or that found nothing, where `found` is `None`. Each name stands there once, with the first line that has it, in the order of the text. The object's own name is none of them. `see_also` says that the name is an entry of "See also"; `readings` are then the MATLAB names it was looked up as (`K.run` for `K/run`), each with whether letter case was left out of account. For another name it is the name alone. The documenter gives `mat.shadowed` and `mat.off_path` for them, with the words of `domain`.
 
 `render` takes five steps, in this order. The first two clean the text and fix the line numbers; the last three link names, and only when `auto_link` asks for it.
 

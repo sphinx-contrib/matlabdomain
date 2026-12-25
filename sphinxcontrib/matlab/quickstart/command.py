@@ -702,7 +702,7 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
     settings = _settings(run, path, answers.flag("sidecars"))
     index = build_index(settings, run.file_types)
     reporting.warn_all(index.warnings())
-    inventory = detect.inventory(index)
+    inventory = detect.inventory(index, run.file_types)
     theme = detect.suggested_theme(inventory.files)
     answers.ask("theme", "HTML theme", theme)
     survey = detect.survey(index)

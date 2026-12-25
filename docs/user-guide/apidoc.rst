@@ -118,7 +118,8 @@ clashing character as ``~`` and two hex digits, and warns.
 ``separate`` gives every file a page of its own as well, and the namespace and
 folder pages then list those pages in toctrees. Each folder page also lists
 the sidecar docs of its folder, one page for each. Files below a ``private``
-folder are left out unless :confval:`matlab_apidoc_private` is on. A
+folder are left out unless :confval:`matlab_apidoc_private` is on, but for
+those of a plain folder below it that :confval:`matlab_src_search_path` lists. A
 :ref:`file MATLAB cannot call <files-matlab-cannot-call>` is on no page; document
 it by its path on a page of your own.
 

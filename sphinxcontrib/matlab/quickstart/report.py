@@ -192,7 +192,7 @@ def _theme(report: Report, files: int) -> list[str]:
 
 
 def _inventory(report: Report, file_types: FileTypes) -> list[str]:
-    found = inventory(report.index)
+    found = inventory(report.index, file_types)
     unreadable = f", {found.unreadable} unreadable" if found.unreadable else ""
     left_out = f", {found.left_out} left out" if found.left_out else ""
     lines = ["Inventory:"]

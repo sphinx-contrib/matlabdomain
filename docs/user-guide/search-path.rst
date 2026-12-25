@@ -42,6 +42,7 @@ entries stop the build with an error that names them:
 * a ``+``, ``@``, ``private`` or ``resources`` folder, which MATLAB refuses on its
   path. List the folder above it. A plain folder below one, such as
   ``/private/more/``, may be listed.
+* an entry without a leading ``/``;
 * a folder outside the project root, also when a link leads there;
 * a folder in another letter case than on disk;
 * a folder that is twice in a list, or in both lists.
@@ -103,11 +104,14 @@ files. The build does not run code, so name what changes in
 
 .. code-block:: python
 
+   matlab_src_off_path_folders = ["/examples/", "/examples/helpers/"]
    matlab_src_search_path_changes = {
        "/examples/": {"top": ["/examples/helpers/"]},
    }
 
-It holds where the text stands in a file that ``/examples/`` brings: its help
+Each folder of an entry must be in one of the two lists.
+
+An entry holds where the text stands in a file that ``/examples/`` brings: its help
 text, its ``classdef`` line and the content of its description. The other text of a
 page has the listed path. Without the entry, a name that only
 ``/examples/helpers/`` has stays text, and its ``mat.off_path`` warning gives

@@ -86,7 +86,8 @@ The report has four parts:
 
 - `Project:` the MATLAB releases named in CI files, `matlab.toml` or a
   README; uv; how sphinxcontrib-matlabdomain is installed; the submodules
-  it leaves out; the MATLAB project path and the folders not on it.
+  it leaves out; the search path and where it was read, or that it is a
+  guess; the folders of the project file that it left out.
 - `Inventory:` the files by object type, the namespaces, files left out or
   unreadable, duplicate MATLAB names, files that are not callable, files
   that are not UTF-8, and advice on the theme of a large project.
@@ -98,7 +99,8 @@ At the end it offers to save the answers, by default to
 `scmd-quickstart.toml` in the project root. Edit that file with the
 decisions of step 0. Its keys: `project`, `author`, `matlab_version`,
 `group`, `theme`, `exclude`, `markdown`, `sidecars`, `make`, `guide`,
-`api_pages`, `napoleon_custom_sections`. The docs folder is no key: give
+`api_pages`, `napoleon_custom_sections`, and, both optional, `search_path`
+and `off_path_folders`. The docs folder is no key: give
 `-o` again.
 
 Also check what the command cannot know:
@@ -237,6 +239,7 @@ warning comes.
 | `mat.parse_error`, `mat.invalid_matlab`                                                                   | a file that cannot be read or is no MATLAB code: fix it, or exclude it                                                                                                             |
 | `mat.undescribed`                                                                                         | the file that MATLAB finds by the name is on no page: document it (`make apidoc`), or write the path of the other file                                                             |
 | `mat.off_path`                                                                                            | the code adds a folder to the path itself: add the entry that the warning gives to `matlab_src_search_path_changes`                                                                |
+| `mat.shadowed`                                                                                            | only with `matlab_warn_shadowed = True`: the name is that of several files; write the path of the other one if it is meant                                                         |
 | `mat.config` about a folder                                                                               | correct the folder in `matlab_src_search_path` or `matlab_src_off_path_folders`                                                                                                    |
 | `mat.not_found`                                                                                           | write what the warning says; where it names nothing to write, the object is in no listed folder, excluded or misspelled                                                            |
 | `toc.not_included`                                                                                        | add the page to a toctree                                                                                                                                                          |
@@ -278,7 +281,7 @@ the project's choice. Raise a rule to `"error"` once the help passes it.
 
 - [ ] the decisions of step 0 recorded, with who made them
 - [ ] `matlab_src_search_path` checked against the list that MATLAB prints
-- [ ] the report read: namespaces, shared names, MATLAB path, submodules, help headings, copyright blocks
+- [ ] the report read: namespaces, shared names, search path, submodules, help headings, copyright blocks
 - [ ] in a uv project, `.python-version` committed and `uv sync --locked --group docs` works in a fresh clone; elsewhere, the printed install lines work in a fresh environment
 - [ ] sphinxcontrib-matlabdomain pinned to a release or a commit
 - [ ] `scmd quickstart` run with the answers file; `conf.py` reviewed

@@ -61,7 +61,9 @@ These values say which files are the project and how they are read.
    more of these keys:
 
    ``"current_folder"``
-      The folder that is MATLAB's current folder when the code runs.
+      The folder that is MATLAB's current folder when the code runs. Without it
+      the code of a file off the search path has the folder of that file, and the
+      code of a file on it has none.
    ``"top"``
       A list of folders that come before the search path. One that is on the
       path moves there.
@@ -229,7 +231,7 @@ too.
    :default: ``False``
 
    Give a ``mat.shadowed`` warning for each use of a name that several files
-   on the search path share: in a role, a directive, help text or after ``<``
+   share where it is searched: in a role, a directive, help text or after ``<``
    in a ``classdef`` line. It names the file that MATLAB finds and those that it
    shadows. The code of a file with an entry in
    :confval:`matlab_src_search_path_changes` gets none, and a name that nothing
@@ -346,7 +348,9 @@ relative to the folder of ``conf.py``.
 
    List the files below a ``private`` folder, but for those
    :ref:`MATLAB cannot call <files-matlab-cannot-call>`, such as a class.
-   Sidecar docs in a ``private`` folder are listed either way.
+   Sidecar docs in a ``private`` folder are listed either way, and so are the
+   files of a plain folder below it that :confval:`matlab_src_search_path`
+   lists.
 
 The API check
 -------------

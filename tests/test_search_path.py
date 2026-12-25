@@ -347,8 +347,8 @@ SHARED = {
     "b/other.m": function("other", "See :mat:func:`f`."),
 }
 SHADOWED = (
-    "'f' is /a/f.m, by the order of the search path, which shadows /b/f.m; write the "
-    "path reference to name another one [mat.shadowed]"
+    "'f' is /a/f.m here, which shadows /b/f.m; write the path reference to name "
+    "another one [mat.shadowed]"
 )
 
 
@@ -388,9 +388,9 @@ def test_each_use_of_a_name_that_shadows_a_file_warns_when_asked(built):
 
 
 UNDESCRIBED = (
-    "'f' is /a/f.m, by the order of the search path, which no page describes, and "
-    "stays text; a page describes /b/f.m, which it shadows: describe /a/f.m, or write "
-    "the path reference of the other [mat.undescribed]"
+    "'f' is /a/f.m here, which no page describes, and stays text; a page describes "
+    "/b/f.m, which it shadows: describe /a/f.m, or write the path reference of the "
+    "other [mat.undescribed]"
 )
 
 
@@ -416,6 +416,41 @@ def test_a_shadowed_file_with_a_page_is_no_link_for_the_name(built, page, warned
     )
 
 
+NEAR = "classdef Near\nmethods\nfunction fit(n)\n% FIT Fit.\nend\nend\nend\n"
+
+
+@pytest.mark.parametrize("name", ["Near", "Near.fit"])
+@pytest.mark.parametrize("asked", [False, True])
+def test_a_member_of_a_shadowed_class_with_a_page(built, name, asked):
+    code = {
+        "a/Near.m": NEAR,
+        "b/Near.m": NEAR,
+        "use.m": function("use", "See also Near.fit, Near/fit."),
+    }
+    page = (
+        ".. mat:autoclass:: /b/Near.m\n   :members:\n\n.. mat:autofunction:: use\n\n"
+        f".. mat:currentfolder:: None\n\n* :mat:obj:`{name}`\n"
+    )
+    result = built(code, page, path=("/", "/a/", "/b/"), matlab_warn_shadowed=asked)
+    given = [name, "Near.fit", "Near/fit"]
+    messages = [UNDESCRIBED, *([SHADOWED] if asked else [])]
+    assert sorted(result.warnings) == sorted(
+        message.replace("'f'", repr(each)).replace("/f.m", "/Near.m")
+        for each in given
+        for message in messages
+    )
+    assert result.links() == [(name, "-")]
+
+
+def test_any_leaves_a_name_that_it_does_not_link_to_other_domains(built):
+    page = (
+        ".. mat:autofunction:: /b/f.m\n\n.. py:function:: f()\n\n"
+        "* :any:`f`\n* :any:`user`\n"
+    )
+    result = built(SHARED, page, path=("/a/", "/b/"))
+    assert (result.links()[0], result.warnings) == (("f", "f"), [])
+
+
 def test_a_private_file_without_a_page_gives_no_warning(built):
     code = {"f.m": function("f"), "private/f.m": function("f"), "g.m": function("g")}
     page = ".. mat:autofunction:: /f.m\n\n.. mat:currentfolder:: /\n\n* :mat:func:`f`\n"
@@ -432,7 +467,7 @@ OFF_PATH = {
 OFF_PATH_WARNING = (
     "'{name}' finds nothing from {file}, but {found}, which is not on the search path, "
     "has the name; if the code of {file} puts its folder on the path, add '/old/' to "
-    "'bottom' of the entry '{file}' in matlab_src_search_path_changes [mat.off_path]"
+    "'{end}' of the entry '{file}' in matlab_src_search_path_changes [mat.off_path]"
 )
 
 
@@ -444,7 +479,7 @@ def test_a_name_in_a_file_that_only_an_off_path_file_has(built):
     )
     first = built(OFF_PATH, page, off=("/old/",))
     warnings = {
-        OFF_PATH_WARNING.format(name=name, file=file, found=found)
+        OFF_PATH_WARNING.format(name=name, file=file, found=found, end="bottom")
         for name, file, found in (
             ("Base", "/Shape.m", "/old/Base.m"),
             ("helper", "/Shape.m", "/old/helper.m"),
@@ -472,6 +507,84 @@ def test_a_name_in_a_file_that_only_an_off_path_file_has(built):
     ]
 
 
+DEMO = {
+    "old/demo.m": function("demo"),
+    "old/K.m": "classdef K\nmethods\nfunction run(k)\n% RUN Run.\nend\nend\nend\n",
+    "K2.m": NEAR.replace("Near", "K2"),
+    "old/K2.m": "classdef K2\nmethods\nfunction run(k)\n% RUN Run.\nend\nend\nend\n",
+}
+
+
+@pytest.mark.parametrize(
+    ("entry", "found", "end"),
+    [
+        ("demo", "/old/demo.m", "bottom"),
+        ("DEMO", "/old/demo.m", "bottom"),
+        ("K.run", "/old/K.m.run", "bottom"),
+        ("K/run", "/old/K.m.run", "bottom"),
+        ("k.RUN", "/old/K.m.run", "bottom"),
+        # The class on the path has no such member: its folder must come after.
+        ("K2.run", "/old/K2.m.run", "top"),
+    ],
+)
+def test_each_form_of_a_see_also_entry_off_the_path(built, entry, found, end):
+    code = {**DEMO, "use.m": function("use", f"See also {entry}.")}
+    page = (
+        ".. mat:autofunction:: use\n.. mat:autofunction:: /old/demo.m\n"
+        ".. mat:autoclass:: /old/K.m\n   :members:\n\n"
+        ".. mat:autoclass:: /old/K2.m\n   :members:\n"
+    )
+    warning = OFF_PATH_WARNING.format(name=entry, file="/use.m", found=found, end=end)
+    assert built(code, page, off=("/old/",)).warnings == [warning]
+    changes = {"/use.m": {end: ["/old/"]}}
+    result = built(code, page, off=("/old/",), matlab_src_search_path_changes=changes)
+    assert (result.see_also(), result.warnings) == ({entry: found}, [])
+
+
+def test_one_line_of_help_shown_by_several_classes_warns_once(built):
+    """And a superclass off the path is named by the class that writes it."""
+    code = {
+        **DEMO,
+        "Base.m": NEAR.replace("Near", "Base < K").replace("Fit.", "See also demo."),
+        "One.m": "classdef One < Base\nend\n",
+        "Two.m": "classdef Two < Base\nend\n",
+    }
+    page = "".join(
+        f".. mat:autoclass:: {name}\n   :members:\n   :inherited-members:\n\n"
+        for name in ("One", "Two")
+    )
+    settings = {"matlab_inherited_members": True}
+    result = built(code, page, off=("/old/",), **settings)
+    assert result.warnings == [
+        OFF_PATH_WARNING.format(name=name, file="/Base.m", found=found, end="bottom")
+        for name, found in (("K", "/old/K.m"), ("demo", "/old/demo.m"))
+    ]
+
+
+@pytest.mark.parametrize("help_text", ["", "% SUB A static method.\n"])
+def test_a_static_method_beside_a_nested_namespace_with_or_without_help(
+    built, help_text
+):
+    """``tests/matlab_runs/matlab-checks-20.md``: MATLAB runs the method."""
+    code = {
+        "Cls.m": "classdef Cls\nmethods (Static)\nfunction sub()\n"
+        f"{help_text}end\nend\nend\n",
+        "+Cls/+sub/x.m": function("x"),
+    }
+    page = (
+        ".. mat:autoclass:: Cls\n   :members:\n\n.. mat:autonamespace:: Cls.sub\n\n"
+        ".. mat:currentfolder:: None\n\n* :mat:obj:`Cls.sub`\n"
+        "* :mat:namespace:`Cls.sub`\n"
+    )
+    result = built(code, page)
+    method = "/Cls.m.sub" if help_text else "-"
+    assert [target for _, target in result.links()] == [method, "/+Cls/+sub"]
+    shown = {
+        name: shown for name, shown, *_ in result.app.env.domains["mat"].get_objects()
+    }
+    assert shown["/+Cls/+sub"] == "/+Cls/+sub"
+
+
 @pytest.mark.parametrize("inherited", [True, False])
 def test_an_inherited_member_of_an_off_path_class(built, inherited):
     code = {
@@ -482,7 +595,9 @@ def test_an_inherited_member_of_an_off_path_class(built, inherited):
     settings = {"matlab_inherited_members": inherited}
     result = built(code, ".. mat:autofunction:: use\n", off=("/old/",), **settings)
     found = "/old/Base.m.area"
-    warning = OFF_PATH_WARNING.format(name="Base.area", file="/use.m", found=found)
+    warning = OFF_PATH_WARNING.format(
+        name="Base.area", file="/use.m", found=found, end="bottom"
+    )
     assert result.warnings == ([warning] if inherited else [])
 
 

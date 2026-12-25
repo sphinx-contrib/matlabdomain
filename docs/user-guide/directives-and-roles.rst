@@ -287,7 +287,7 @@ A path names one object. A MATLAB name finds the object that MATLAB would find
 and links to the description of the one it finds, wherever on the pages that
 is. A file that no page describes is not linked.
 
-The kind of the role does not choose between objects. ``:mat:func:`thing```
+The object type of the role does not choose between objects. ``:mat:func:`thing```
 links to a class when ``thing`` is a class, as Sphinx's Python domain does.
 Only ``:mat:namespace:`` looks for a namespace first
 (:ref:`class-and-namespace`).
@@ -337,7 +337,7 @@ path references to name them.
 When no page describes the file that a name finds, and one describes a file that
 it shadows, the name stays text and warns ``mat.undescribed``: a link would show
 the wrong file. Set :confval:`matlab_warn_shadowed` to get a ``mat.shadowed``
-warning for each use of a name that several files on the search path share.
+warning for each use of a name that shadows another file.
 
 The text of a role
 ~~~~~~~~~~~~~~~~~~
@@ -397,8 +397,8 @@ that nested namespace              ``:mat:namespace:`Circle.util```
 a function in it                   ``Circle.util.f``
 =================================  ==========================================
 
-The kind of a role or directive does not choose between a member and a function
-of the namespace: ``:mat:meth:`Circle.fit``` links the function, and so would
+The object type of a role or directive does not choose between a member and a
+function of the namespace: ``:mat:meth:`Circle.fit``` links the function, and so would
 ``.. mat:method:: Circle.fit`` describe it. Write the path of the member, or
 ``fit`` in the content of the class. Only ``:mat:namespace:`` is different,
 because a namespace has no path to write instead.

@@ -35,6 +35,7 @@ from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
     NEWEST_VERSION,
     OLDEST_VERSION,
+    ROOT,
     MatlabVersion,
     PathReference,
 )
@@ -1030,12 +1031,12 @@ PATH_FILES = {
         pytest.param(
             (
                 *("src", "src/+pkg", "src/resources", "private", "gone", "up.m"),
-                *("SRC/x", "nm/node_modules"),
+                *("SRC/x", "nm/node_modules", ".hidden"),
             ),
             ["/src/"],
             (
                 *("src/+pkg", "src/resources", "private", "gone", "up.m"),
-                *("SRC/x", "nm/node_modules"),
+                *("SRC/x", "nm/node_modules", ".hidden"),
             ),
             id="what-the-list-cannot-hold",
         ),
@@ -1120,11 +1121,10 @@ def test_the_inventory_of_a_project(tmp_path):
         "notes.toy": "no gadget\n",
         "guide.md": "# Guide\n",
     }
-    index = build(
-        whole_project(write(tmp_path, files), sidecar_suffixes=(".md",)),
-        FileTypes([MFileType(), MlappFileType(), Toy()]),
-    )
-    found = inventory(index)
+    types = FileTypes([MFileType(), MlappFileType(), Toy()])
+    settings = whole_project(write(tmp_path, files), sidecar_suffixes=(".md",))
+    index = build(settings, types)
+    found = inventory(index, types)
     assert found.files == 19
     # The method files are functions; Contents.m and the files of scripts
     # are scripts; the app that is no zip and the toy file without a gadget
@@ -1142,7 +1142,7 @@ def test_the_inventory_of_a_project(tmp_path):
     assert found.duplicates == (
         ("gadget", ("/gadget.toy", "/one/gadget.toy")),
         ("h", ("/one/h.m", "/two/h.m")),
-        ("thing", ("/thing.m", "/thing.mlapp")),
+        ("thing", ("/thing.mlapp", "/thing.m")),
     )
     assert found.not_callable == ("/bad-name.m", "/private/bad-name2.m")
     assert found.encoding == ("/latin.m",)
@@ -1158,7 +1158,7 @@ def test_a_file_that_cannot_be_read_is_no_duplicate(tmp_path):
     for name in ("thing.m", "Locked.mlapp"):
         (tmp_path / name).chmod(0)
     try:
-        found = inventory(build(whole_project(tmp_path), file_types()))
+        found = inventory(build(whole_project(tmp_path), file_types()), file_types())
     finally:
         for name in ("thing.m", "Locked.mlapp"):
             (tmp_path / name).chmod(0o644)
@@ -1221,6 +1221,7 @@ def record(text: str, **fields) -> FileRecord:
         pytest.param(
             [
                 record("a/x.m"),
+                record("@C/C.m", object_type="class", member_separator="."),
                 record("@C/x.m", method_of=PathReference(("@C",), "C.m")),
             ],
             0,
@@ -1238,7 +1239,7 @@ def test_what_counts_as_a_duplicate(records, unreadable, left_out, duplicates):
         {},
         {},
     )
-    found = inventory(index)
+    found = inventory(index, file_types())
     assert (found.unreadable, found.left_out, found.duplicates) == (
         unreadable,
         left_out,
@@ -1267,8 +1268,20 @@ def test_the_lists_of_files_to_look_at(tmp_path):
     index = ProjectIndex(
         ProjectSettings(None), {each.reference: each for each in records}, {}, {}, {}
     )
-    found = inventory(index)
+    found = inventory(index, file_types())
     assert (found.not_callable, found.encoding) == (("/a.m", "/z.m"), ("/c.m", "/e.m"))
+
+
+def test_the_files_of_one_name_are_in_the_order_of_the_search_path(tmp_path):
+    code = {f"{folder}/f.m": function("f") for folder in "abc"}
+    code["c/@f/f.m"] = "classdef f\nend\n"
+    settings = ProjectSettings(
+        write(tmp_path, code),
+        search_path=(ROOT.with_folder("c"), ROOT.with_folder("a")),
+        off_path_folders=(ROOT.with_folder("b"),),
+    )
+    found = inventory(build(settings, file_types()), file_types())
+    assert found.duplicates == (("f", ("/c/f.m", "/c/@f/f.m", "/a/f.m", "/b/f.m")),)
 
 
 # --- The theme ---------------------------------------------------------------
@@ -1294,7 +1307,7 @@ def test_the_same_folder_and_index_give_equal_results(tmp_path):
     first, second = facts(tmp_path), facts(tmp_path)
     assert first == second
     assert survey(index) == survey(index)
-    assert inventory(index) == inventory(index)
+    assert inventory(index, file_types()) == inventory(index, file_types())
     settings = ProjectSettings(tmp_path)
     assert search_path(settings, file_types(), first.project_path) == search_path(
         settings, file_types(), second.project_path

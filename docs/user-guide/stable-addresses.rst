@@ -51,7 +51,7 @@ The other links of the site point to these addresses:
   that name finds the object, and to its own address otherwise.
 - The ``mat`` items of ``objects.inv`` lead to the objects' own addresses,
   or for an object without a file to the address of its MATLAB name, unless the
-  name finds a file. So another project that links with intersphinx follows an
+  name finds a file or a namespace. So another project that links with intersphinx follows an
   object to its new page, also with an old copy of the inventory. An item has
   the object's MATLAB name only when the name finds that object, so the name
   leads another project to the file that MATLAB runs.

@@ -634,7 +634,13 @@ def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
     """The ``SPHINXOPTS`` form of the API check guide, through this make.bat."""
     docs = comma_project(tmp_path)
     context = replace(
-        CONTEXT, root="../src", submodules=False, markdown=False, sidecars=False
+        CONTEXT,
+        root="../src",
+        search_path=("/", "/utils/"),
+        off_path_folders=(),
+        submodules=False,
+        markdown=False,
+        sidecars=False,
     )
     put(docs, render(context))
     set_options = guide_commands("make.bat, from cmd.exe")[0]

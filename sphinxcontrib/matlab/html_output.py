@@ -829,7 +829,9 @@ class _Build:
         self.docs = dict(env.all_docs)
         self.headerlinks = {}
         self.answers = {}
-        if domain.writes_stable_addresses(app.builder):
+        # Where the index has moved the links, the addresses of the last build are
+        # not known, and each page that describes an object is written again.
+        if domain.writes_stable_addresses(app.builder) and not domain.links_moved(env):
             found = _addresses(app.builder, env, self.folds_case(app.builder))
             self.headerlinks = _headerlinks(app.builder, found)
         self.wrote_page = False
