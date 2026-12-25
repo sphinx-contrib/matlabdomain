@@ -130,7 +130,7 @@ From `big-update`, brought to 1.0's names and settings: the Sphinx primer, the g
 
 ### PR 38, kinds of object and namespaces in "See also"
 
-Added on 2026-12-24, from PR 28. A hand-written directive of one kind no longer describes an object of another kind without a warning (E80), and "See also" links a namespace (E81). It waits for the maintainer's answers in its ticket.
+Added on 2026-12-24, from PR 28. A hand-written directive refuses an object of another kind (E80), and "See also" links a namespace (E81).
 
 ## After the stack
 

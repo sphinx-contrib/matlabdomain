@@ -68,7 +68,8 @@ The first step that has a match decides, and it has one object:
   - `Cls` is the class. The namespace object is found by step 8, so last.
   - `Cls.f` is the function or class `f` of the namespace when the class has a member `f` too: a static method, a constant, an enumeration member or an ordinary method.
   - `Cls.sub` is the static method, the constant or the enumeration member `sub` when `+Cls/+sub/` is a namespace too. What is in that namespace is still found: `Cls.sub.x`.
-  - A member that a function or class of the namespace hides is written by its path reference, or as `f` inside the class's description.
+  - The type of a role or directive does not choose between a member and the namespace's function or class: `` :mat:meth:`Cls.f` `` links the function. The member is written by its path reference (`/Cls.m.f`), or as `f` inside the class's description.
+  - `` :mat:namespace:`Cls` `` finds the namespace object, although `Cls` is the class: nothing else can link it.
 - **Listings.** A shadowed file and an off-path file are documented and listed by apidoc like any other, and an off-path file gets no `mat.not_callable` for being off the path. The items of `:members:` are not looked up, so in a namespace whose folders both have `f.m`, `f` lists both. The `mat.ambiguous` that such a listing gives today goes.
 - **A superclass** is looked up only when a page uses `:show-inheritance:` or `:inherited-members:`. It is a full MATLAB name and is looked up through steps 4 to 7 of the class's file. A chosen file that is no class gives no superclass, and the "Bases:" line shows the name as text. A name that finds nothing, such as `handle`, gives no warning, unless an off-path file has it.
 - **Help text:** a name that no step finds is tried once more without regard to case, through the same steps; two such files in one folder give no link. `Class/method` in "See also" is read as `Class.method`.
@@ -131,7 +132,9 @@ The lookup:
   - `Cls.f` finds the function of the namespace, and `Cls.K` its class, against a static method and against a constant.
   - `Cls.f` finds the function of the namespace against an enumeration member and against an ordinary method.
   - `Cls.sub` finds the static method, the constant and the enumeration member against a nested namespace, and `Cls.sub.x` the function in that namespace.
-- [ ] The section "A class and a namespace of one name" of the user guide says how each part is written now, and the entry "A role does not choose between a class and a namespace of one name" leaves the page of deviations.
+  - `` :mat:meth:`Cls.f` `` and `` :mat:attr:`Cls.f` `` link the function of the namespace, and `/Cls.m.f` the member.
+  - `` :mat:namespace:`Cls` `` links the namespace object, and `` :mat:namespace:`Cls.sub` `` the nested one.
+- [ ] The section "A class and a namespace of one name" of the user guide says how each part is written now, with the path for a member that the namespace hides, and the entry "A role does not choose between a class and a namespace of one name" leaves the page of deviations.
 - [ ] With `/private/x/` on the search path, `ax`, `q.f` and `K` anywhere on a page find `/private/x/ax.m`, `/private/x/+q/f.m` and `/private/x/@K/K.m`, and a function in `/private/` itself is still found only from `/` and `/private/`.
 - [ ] Without `matlab_apidoc_private`, the API pages have those three files. They do not have a file directly in `/private/`, nor one of a folder below it that is not on the search path. With the setting they have all of them.
 - [ ] No name of the project gives `mat.ambiguous`, and `docs/reference/warnings.rst` describes the four warnings of the table.
@@ -169,6 +172,6 @@ For every PR of the stack:
 - 2026-12-24: PR 26 adds the entry "An ordinary folder below a private folder is private too" to the page of deviations. It changes with this PR.
 - 2026-12-24, decided by the maintainer: `scmd apidoc` lists the files of a folder such as `/private/x/` that is on the search path without `matlab_apidoc_private`. The decision covers only a folder that is on the search path. Files directly in a private folder, and those of a folder below one that is not on the search path, still need the setting.
 - 2026-12-24, decided by the maintainer: with a class and a namespace of one name, `:mat:obj:` finds what MATLAB runs. PR 28 found the cases and left them for this PR ([its ticket](06-pr-28-refusals-and-hints.md)). The rule about `pkg.f` covered a static method only; it now covers constants, enumeration members and ordinary methods, and says that a static method, a constant or an enumeration member wins over a nested namespace.
-- 2026-12-24, **a question for the maintainer**, to be answered before this PR is built. "The type does not choose" (Q62) was decided for files that share a name. Does it also hold between a class and a namespace of one name? PR 28 tells users to write `` :mat:meth:`Cls.f` `` for the member that `Cls.f` hides, and `` :mat:namespace:`Cls` `` for the namespace.
-  - For the namespace object, proposed: no. `` :mat:namespace:`Cls` `` goes on finding it. A namespace object has no path to write instead (`/+Cls` is refused), so nothing else could link it.
-  - For a member, proposed: yes, as Q51 says. `` :mat:meth:`Cls.f` `` then links the function, and the member is written `/Cls.m.f`. The user guide's section changes with it.
+- 2026-12-24, decided by the maintainer: whether "The type does not choose" (Q62) also holds between a class and a namespace of one name.
+  - For the namespace object it does not: `` :mat:namespace:`Cls` `` goes on finding it. A namespace object has no path to write instead (`/+Cls` is refused), so nothing else could link it.
+  - For a member it does, as Q51 says: `` :mat:meth:`Cls.f` `` links the function or class of the namespace, which MATLAB runs, and the member is written `/Cls.m.f`. PR 28 tells users to write the typed role, so the user guide's section changes with this PR.

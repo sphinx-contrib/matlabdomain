@@ -2,11 +2,11 @@
 
 **What to build:** A hand-written directive of one kind no longer describes an object of another kind without a word. A namespace named in a "See also" line is a link.
 
-Blocked by: 07 (PR 29): it changes which object a name finds, which both parts rest on. The question below has to be answered first.
+Blocked by: 07 (PR 29): it changes which object a name finds, which both parts rest on.
 
 In the stack it follows PR 37, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
-Status: needs-triage
+Status: ready-for-agent
 
 **Branch:** `1.0-pr-38-kinds-and-namespaces`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -50,13 +50,10 @@ function r = f()
 
 An auto directive does compare: `.. mat:autoattribute:: Cls.f` warns `mat.directive`, "cannot document /+Cls/f.m, whose object type is function, not attribute".
 
-**Questions for the maintainer:**
+**The rule** (decided by the maintainer on 2026-12-24):
 
-1. **What does the directive do with an object of another kind?**
-   - (a) It refuses, as the auto directive does: `mat.directive`, no description, and a hint when the class has a member of that kind: "write /Cls.m.f". Proposed: it is one rule for both sorts of directive, and a wrong page cannot come out of it.
-   - (b) It describes the object as today and warns.
-   - (c) It looks for an object of its own kind first, so `mat:attribute:: Cls.f` describes the constant. MATLAB does not choose by kind, and PR 29 decides against it for roles and auto directives (Q62).
-2. **Which kinds count as the same?** Proposed: `mat:method` and `mat:staticmethod` for each other, `mat:script` and `mat:data` for each other, and any directive for a file whose kind is not known.
+1. **It refuses.** A hand-written directive that finds an object of another kind warns `mat.directive` and describes nothing, as the auto directive does. When the class has a member of the directive's kind, the message says what to write: `/Cls.m.f`. So one rule holds for both sorts of directive. It does not look for an object of its own kind instead: MATLAB does not choose by kind, and PR 29 decides the same for roles and auto directives (Q62).
+2. **These count as the same kind:** `mat:method` and `mat:staticmethod`; `mat:script` and `mat:data`. Any directive is accepted for a file whose kind is not known.
 
 ## A namespace in "See also" (E81)
 
@@ -77,9 +74,10 @@ The rule: when no step finds a file or a member, the namespace object of that na
 
 **Acceptance criteria:**
 
-- [ ] Both questions are answered, and the answers are in "Comments".
-- [ ] Each of the nine hand-written directives has a test row with an object of another kind, by name, by path and in the content of a class, that shows what question 1 decides. No page, anchor or entry of `objects.inv` gives an object a kind it does not have without a warning.
-- [ ] `mat:attribute:: Cls.f`, with a constant and a function of the namespace, has a test that names `matlab-checks-20.md`. The message leads to `/Cls.m.f`.
+- [x] Both questions are answered, and the answers are in "Comments".
+- [ ] Each of the nine hand-written directives has a test row with an object of another kind, by name, by path and in the content of a class, that gives one `mat.directive` and no description, anchor or entry in `objects.inv`. The content of a refused class behaves as after any other refusal.
+- [ ] `mat:attribute:: Cls.f`, with a constant and a function of the namespace, has a test that names `matlab-checks-20.md`. The message says to write `/Cls.m.f`, and that describes the constant. Without such a member the message names only the object found and its kind.
+- [ ] `mat:method` describes a static method and `mat:staticmethod` an ordinary one, and `mat:script` and `mat:data` each other's files, without a warning.
 - [ ] An object without a file (`mat:function:: Manual`), a member that the file does not declare in the content of its class, and a file whose kind is not known are described as before.
 - [ ] "See also" links `Cls.sub`, `geom` and `geom.sub`, by the namespace or by its folder, whichever a page describes. The test of `Cls.sub` names `matlab-checks-20.md`.
 - [ ] "See also Cls.sub" links the member when the class has a static method, a constant or an enumeration member `sub`.
@@ -100,3 +98,4 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-24: found in PR 28 ([its ticket](06-pr-28-refusals-and-hints.md)), when a class and a namespace of one name were compared with MATLAB. The maintainer decided that PR 28 fixes neither, and that both share one small PR. The number is the next free one: nothing in the stack waits for it, so it can be built any time after PR 29.
+- 2026-12-24, decided by the maintainer, both as proposed. Question 1, what a hand-written directive does with an object of another kind: it refuses with `mat.directive`, describes nothing, and says what to write when the class has a member of that kind. Describing it with a warning, and looking for the directive's own kind first, were the other two. Question 2, which kinds count as the same: a method and a static method, a script and data, and any for a file whose kind is not known.

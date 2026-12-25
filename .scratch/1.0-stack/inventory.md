@@ -363,7 +363,7 @@ Two facts hold for every entry:
 
 **E80. A hand-written directive checks the kind of object it finds** (no row; PR 28, 2026-12-24)
 
-- What: `mat:attribute:: Cls.f` describes the function `/+Cls/f.m` as an attribute, without a warning. So do all nine hand-written directives with an object of any other kind. What they do instead is a question in [ticket 16](issues/16-pr-38-kinds-and-namespaces.md).
+- What: `mat:attribute:: Cls.f` describes the function `/+Cls/f.m` as an attribute, without a warning. So do all nine hand-written directives with an object of any other kind. They refuse it instead, as [ticket 16](issues/16-pr-38-kinds-and-namespaces.md) says.
 - Changes: P/domain.py+md, the user guide's "Describing an object", the release notes, `T/test_domain.py`. Size: S. After: E32 (which file a name finds).
 
 **E81. "See also" links a namespace** (no row; PR 28, 2026-12-24)
