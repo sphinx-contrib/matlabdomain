@@ -36,7 +36,7 @@ The hint for a path that the exclude patterns leave out comes with PR 27. Two mo
 - A hand-written member that its file does not have, outside the class's content: `.. mat:method:: /@C/C.m.extra` and `.. mat:method:: C.extra`, with the hint to write `extra` inside the class's content. There it is allowed, and is a described object with its path reference (`/@C/C.m.extra`), found by that path and by `C.extra`. This is how a page documents what no `.m` file declares, such as a method in a MEX file or a member inherited from `handle`.
 - Inside a class's content, a path that names no member of that class, such as `/tools/f.m`, with the hint to write it outside the class. A path that names one is accepted: `.. mat:method:: /@C/C.m.run` in the content of `/@C/C.m`, also when the file does not have the member. Changed on 2026-12-24, see the comments; before, every name that starts with `/` was refused there.
 - **Folder arguments.** `mat:currentfolder` takes a folder written as a path (`/tools/`, `./sub/`, `../`, `/`) or the bare word `None`, which resets it. Anything else is not found, with a hint: `tools` gives `/tools/`, `.` gives `./`. `mat:autofolder:: geom` is refused with the hint `/+geom/`, and `mat:autosidecar:: docs/notes.md` with `/docs/notes.md`.
-- **`mat:currentfolder` of a folder the project does not have (C5)** gives `mat.not_found` and changes nothing. A folder that is left out, or that has no file of a known file type, is one the project does not have.
+- **`mat:currentfolder` of a folder the project does not have (C5)** gives `mat.not_found` and changes nothing. A folder that is left out, or that has neither a file of a known file type nor a sidecar doc, is one the project does not have.
 
 **What is read again (E3).** Whether a hand-written member is refused depends on its file now, so a page that describes a member by hand is read again when that file changes. A page that describes only the file itself is not: it shows nothing of the file's content.
 
@@ -77,14 +77,14 @@ For every PR of the stack:
   - A folder argument takes a path only, so `/+a/+b` gives `/+a/+b/` there, and `a.b` in a role or a directive that takes a name.
   - Roles warn under `-n` only, as Sphinx's do, and get a hint only toward a described object. So CH-REFS-04 and 05 and CH-NSPACE-02 did not change.
   - `mat:autosidecar` keeps its subtype `mat.sidecar`.
-  - A folder with sidecar docs alone is one the project does not have, by the rule for C5.
   - In the content of a class that was refused, members describe nothing and give no warning of their own.
   - A page that describes a member by hand reads the class file, so it also reports the parse-stage warnings of that file.
   - `:reference:` written by a person is not checked against the file, as before.
 - 2026-12-24, after the reviews of the code and the docs. For the maintainer to check:
   - A file and a namespace of one MATLAB name (`/geom.m` and `/+geom/`): a name that the file does not have as a member is an object without a file in the namespace, when that is the current namespace or the file's object type has no members. For a class and a namespace of one name, without `mat:namespace`, `Cls.mex` stays refused as a member the class does not have.
+  - With a current namespace below that of a class (`/Cls.m` and `mat:namespace:: Cls.sub`), a name is no longer read as a member `sub.<name>` of the class. The lookup did so before for every directive, so `Cls` did not find `/Cls.m` there.
   - In the content of a class, the message says what to write only when that finds something: a member of the class, or what to write outside the content.
   - A class folder without a class file has a message of its own and nothing to write.
-  - Open: whether a folder with sidecar docs alone counts as a folder of the project. With `matlab_apidoc_group = "folder"`, `scmd apidoc` writes `mat:autofolder` for such a folder, which now warns `mat.not_found`.
+- 2026-12-24, decided by the maintainer: a folder with sidecar docs alone counts as a folder of the project. So `mat:autofolder:: /docs/`, which `scmd apidoc` writes with `matlab_apidoc_group = "folder"`, gives no warning, and `mat:currentfolder:: /docs/` is accepted. The rule for C5 above is changed. As for files, a sidecar doc also counts for the folders above its own, and one that the patterns leave out does not count.
 
 - 2026-12-24: branch `1.0-pr-28-refusals-and-hints`, from PR 27. Only this file is changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 05 (PR 27), which is not built and waits for the maintainer. Every hint here prints a path with a leading `/`, and what is refused follows from how PR 27 tells a path from a MATLAB name. The branch of PR 27 also lacks the code of PR 25 and PR 26, which the hints for a file MATLAB reads by name and for a not-callable file need. The tickets of the merged PRs are `done` on `1.0-rc` already, and reach this branch when it is merged in. PR 27 had no review, so there is no lesson to add.

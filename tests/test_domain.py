@@ -608,11 +608,19 @@ def test_a_page_with_a_member_by_hand_shows_its_file(make_app, tmp_path):
         "index": f"Title\n=====\n\n{block}",
         "inside": f"Title\n=====\n\n{block}\n   .. mat:method:: extra\n",
         "outside": "Title\n=====\n\n.. mat:method:: geom.Circle.nothing\n",
+        # The hint of a refused member of another class.
+        "another": (
+            "Title\n=====\n\n.. mat:class:: Manual\n   :reference: Manual\n\n"
+            "   .. mat:method:: /+geom/Circle.m.area\n   .. mat:method:: g.m\n"
+        ),
     }
     app = build(make_app, tmp_path / "docs", pages)
     rendered = domain.of(app.env).records.rendered
     shown = {page: [str(file) for file in files] for page, files in rendered.items()}
-    assert shown == {"inside": ["/+geom/Circle.m"], "outside": ["/+geom/Circle.m"]}
+    assert sorted(shown) == ["another", "inside", "outside"]
+    assert all(files == ["/+geom/Circle.m"] for files in shown.values())
+    # The class of "another" looks nothing up, and its refused member does.
+    assert "another" in domain.of(app.env).records.lookups
 
 
 # --- Roles ------------------------------------------------------------------
@@ -988,6 +996,10 @@ TWINS = {
     "@C/C.m": "classdef C\nmethods\nfunction a(obj)\nend\nend\nend\n",
     "@C/b.m": FUNCTION.format(name="b"),
     "kit.toy": "gadget\nA kit.\n- part.m\n",
+    "tools/A.m": "classdef A\nend\n",
+    "tools/f.m": FUNCTION.format(name="f"),
+    "tools/bad-name.m": FUNCTION.format(name="bad"),
+    "+Cls/+sub/k.m": FUNCTION.format(name="k"),
 }
 _WRITE_IT = "; to describe a member that the file does not declare, write"
 _IN_C = "is no member of /@C/C.m, in whose content it stands; write one of its members"
@@ -1006,6 +1018,36 @@ PLACES = [
         ".. mat:function:: Cls.mex2\n",
         ["- namespace Cls", "mat-Cls.mex Cls.mex()", "mat-Cls.mex2 Cls.mex2()"],
         [],
+    ),
+    (
+        ".. mat:namespace:: Cls.sub\n   :no-index:\n\n.. mat:function:: mex\n"
+        ".. mat:function:: Cls.sub.mex2\n.. mat:function:: Cls.mex3\n",
+        [
+            "- namespace Cls.sub",
+            "mat-Cls.sub.mex Cls.sub.mex()",
+            "mat-Cls.sub.mex2 Cls.sub.mex2()",
+            "- Cls.mex3",
+        ],
+        [
+            f"'Cls.mex3' finds nothing: /Cls.m has no member mex3{_WRITE_IT} mex3 in "
+            "the content of its class [mat.not_found]"
+        ],
+    ),
+    # A near miss is one there too, and a text that is no name is none.
+    (
+        ".. mat:function:: geom.m\n\n.. mat:namespace:: geom\n   :no-index:\n\n"
+        ".. mat:function:: f.m\n.. mat:function:: tools\n"
+        ".. mat:function:: bad-name\n.. mat:function:: .tool\n",
+        ["- geom.m", "- namespace geom", "- f.m", "- tools", "- bad-name", "- .tool"],
+        [
+            f"'geom.m' finds nothing: {_NO_NAME}; write /geom.m [mat.not_found]",
+            f"'f.m' finds nothing: {_NO_NAME}; write /tools/f.m [mat.not_found]",
+            f"'tools' finds nothing: {_FOLDER}; write /tools/ [mat.not_found]",
+            f"'bad-name' finds nothing: {_NOT_BY_NAME}; write /tools/bad-name.m "
+            "[mat.not_found]",
+            "'.tool' names no object of the project and cannot be the path of one; "
+            "write a MATLAB name or a path such as /tools/f.m [mat.directive]",
+        ],
     ),
     # Without the current namespace, the name is that of a member of the class.
     (
@@ -1049,6 +1091,24 @@ PLACES = [
             "[mat.directive]",
             f"'/Cls.m.no' {_IN_C} [mat.directive]",
             f"'/@C/' {_IN_C}, or write /@C/C.m outside the content [mat.directive]",
+        ],
+    ),
+    # What to write outside the content does not start at the class's folder.
+    (
+        ".. mat:class:: A\n\n   .. mat:method:: f.m",
+        ["mat-/tools/A.m class A", "- f.m"],
+        [
+            "'f.m' is no member of /tools/A.m, in whose content it stands; write one "
+            "of its members, or write /tools/f.m outside the content [mat.directive]"
+        ],
+    ),
+    # A class without a file.
+    (
+        ".. mat:class:: Manual\n\n   .. mat:method:: run.m\n   .. mat:method:: run",
+        ["mat-Manual class Manual", "- run.m", "mat-Manual.run run()"],
+        [
+            "'run.m' is no member of Manual, in whose content it stands; write one of "
+            "its members [mat.directive]"
         ],
     ),
     # A key that the file has may look like the name of a file.
@@ -1183,8 +1243,8 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
     path = "a folder is written as a path that ends in /"
     in_class = "a class folder is documented through its class; write /@Box/Box.m"
     missing = (
-        "the project has no folder of this path with a file of the project in or below "
-        "it"
+        "the project has no folder of this path with a file or a sidecar doc in or "
+        "below it"
     )
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     assert [

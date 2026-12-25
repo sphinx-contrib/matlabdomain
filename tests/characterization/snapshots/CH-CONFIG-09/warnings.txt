@@ -1,3 +1,3 @@
-<src>/index.rst:10: WARNING: [sphinxcontrib-matlabdomain] '/tests/' finds nothing: the project has no folder of this path with a file of the project in or below it [mat.not_found]
+<src>/index.rst:10: WARNING: [sphinxcontrib-matlabdomain] '/tests/' finds nothing: the project has no folder of this path with a file or a sidecar doc in or below it [mat.not_found]
 <src>/index.rst:13: WARNING: [sphinxcontrib-matlabdomain] '/scratch/draft.m' names /scratch/draft.m, which matlab_src_include_patterns and matlab_src_exclude_patterns leave out of the project [mat.not_found]
 <src>/index.rst:13: WARNING: [sphinxcontrib-matlabdomain] '/tests/testGreet.m' names /tests/testGreet.m, which matlab_src_include_patterns and matlab_src_exclude_patterns leave out of the project [mat.not_found]

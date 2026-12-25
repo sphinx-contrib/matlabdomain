@@ -256,6 +256,9 @@ LOOKUPS = [
     ("run", Context(current_class=WRITTEN), "-", "written.run"),
     # Step 1.2: names in the namespace, before the current folder.
     ("App", IN_PKG, "/+pkg/App.m", "/+pkg/App.m"),
+    # The current namespace is not split: C.m has no member below.area.
+    ("area", Context(namespace="C.below"), "-", "-"),
+    ("C.area", Context(namespace="C.below"), "/C.m [area]", "/C.m.area"),
     (
         "App",
         Context(current_folder=ROOT, namespace="pkg"),
@@ -501,6 +504,14 @@ def test_a_folder_argument_is_told_the_path_of_the_folder(text, context, instead
 def test_a_folder_argument_that_takes_no_class_folder_is_told_the_class():
     near = near_folder(PROJECT, "@EdgeBox", NONE, class_folders=False)
     assert (near.reason, near.instead) == (IS_CLASS, EDGEBOX)
+    # Of several folders, each with a class counts.
+    rows = [
+        *PROJECT,
+        *(Entry(ref(f"/{name}/@Two/"), None, FOLDER) for name in "abc"),
+        *(Entry(ref(f"/{name}/@Two/Two.m"), "Two", CLASS) for name in "bc"),
+    ]
+    near = near_folder(NameTable(rows, SYNTAX), "@Two", NONE, class_folders=False)
+    assert near.instead == ("/b/@Two/Two.m", "/c/@Two/Two.m")
 
 
 def test_an_ambiguous_result_has_the_name_the_candidates_share():

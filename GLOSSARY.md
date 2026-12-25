@@ -179,7 +179,7 @@ The order in which **lookup** tries a text: a path from the root or a **relative
 _Avoid_: precedence (MATLAB's choice)
 
 **Folder object**:
-A documented folder: one that has files of the **project**, in it or below it. A **class folder** is not one; it is documented through its class.
+A documented folder: one that has files of the **project** or **sidecar docs**, in it or below it. A **class folder** is not one; it is documented through its class.
 
 **Folder listing**:
 What a folder's **auto directive** lists with `:members:`: the **callable** files of one folder. A file that is not callable, or that MATLAB reads by name, is listed only when the page names it.

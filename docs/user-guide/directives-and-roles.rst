@@ -229,8 +229,9 @@ Folders and namespaces
 
 A folder that the project does not have warns ``mat.not_found``, and the
 directive does nothing: the current folder stays what it was. The project has a
-folder when a file of the project is in it or below it. A folder that the
-patterns leave out, or that holds images or sidecar docs alone, is none. A text
+folder when a file of the project or a :doc:`sidecar doc <sidecars>` is in
+it or below it. A folder that the patterns leave out, or that holds only
+images, is none. A text
 that is no path of a folder warns the same way: for ``tools`` and ``geom`` the
 warning says to write ``/tools/`` and ``/+geom/`` (:ref:`almost-right`).
 

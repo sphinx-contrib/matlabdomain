@@ -685,12 +685,18 @@ def test_the_name_table(project):
 
 
 @pytest.mark.parametrize("unreadable", [False, True])
-def test_a_folder_without_a_file_of_a_file_type_has_no_row(tmp_path, unreadable):
+def test_a_folder_without_a_file_or_a_sidecar_doc_has_no_row(tmp_path, unreadable):
     """Unless it is the root, or cannot be read: then nobody knows."""
-    files = {"docs/notes.md": b"# Notes\n", "a/b/f.m": FUNCTION_TEXT % b"f"}
+    files = {
+        "a/b/f.m": FUNCTION_TEXT % b"f",
+        "docs/image.png": b"",
+        "guide/deep/notes.md": b"# Notes\n",
+        "out/notes.md": b"# Left out\n",
+    }
     make(tmp_path, files)
     file_types = FileTypes([MFileType()])
-    index = build(ProjectSettings(tmp_path), file_types)
+    settings = ProjectSettings(tmp_path, exclude=("out/*",), sidecar_suffixes=(".md",))
+    index = build(settings, file_types)
     docs = ref("/docs/")
     record = replace(index.folders[docs], unreadable=unreadable)
     index = replace(index, folders={**index.folders, docs: record})
@@ -699,6 +705,8 @@ def test_a_folder_without_a_file_of_a_file_type_has_no_row(tmp_path, unreadable)
         "/a/",
         "/a/b/",
         *["/docs/"] * unreadable,
+        "/guide/",
+        "/guide/deep/",
         "/a/b/f.m",
     ]
 

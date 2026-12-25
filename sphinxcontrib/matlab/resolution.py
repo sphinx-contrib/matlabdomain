@@ -385,18 +385,18 @@ def _class_member(
 
 
 def _by_name(
-    table: NameTable, name: str, keep: _Keep, accepts: _Accepts
+    table: NameTable, name: str, keep: _Keep, accepts: _Accepts, namespace: str = ""
 ) -> list[Found]:
     """Return the rows of a step with a MATLAB name, or that it splits into.
 
     The name is split only when no row of the step has it, whatever `accepts`
-    allows.
+    allows, and never inside the current namespace that it starts with.
     """
     rows = [entry for entry in table.named(name) if keep(entry)]
     if rows or not _members_accepted(accepts):
         return _rows(rows, accepts)
     found: list[Found] = []
-    for end in range(len(name) - 1, 0, -1):
+    for end in range(len(name) - 1, max(len(namespace), 1) - 1, -1):
         for entry in filter(keep, table.named(name[:end])):
             separator = entry.member_separator
             key = name[end + len(separator) :]
@@ -447,7 +447,8 @@ def _steps(
         yield _class_member(table, text, context.current_class, accepts), None
     if context.namespace is not None:
         name = f"{context.namespace}.{text}"
-        yield _by_name(table, name, _public_object, accepts), name
+        found = _by_name(table, name, _public_object, accepts, context.namespace)
+        yield found, name
     if folder is not None:
         yield _by_name(table, text, _seen_from(folder), accepts), text
     yield (
@@ -820,10 +821,10 @@ def near_folder(
             for row in table.by_text(each)
             if row.is_folder
         ]
-    if not class_folders and found:
-        of_class = _class_of(table, found[0].reference)
-        if of_class is not None:
-            return NearMiss(text, *of_class)
+    of_class = [_class_of(table, row.reference) for row in found]
+    if not class_folders and any(of_class):
+        classes = tuple(path for each in of_class if each for path in each[1])
+        return NearMiss(text, _CLASS_FOLDER if classes else _NO_CLASS_FILE, classes)
     return NearMiss(
         text, _FOLDER, tuple(dict.fromkeys(str(row.reference) for row in found))
     )

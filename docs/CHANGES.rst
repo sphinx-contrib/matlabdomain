@@ -157,7 +157,8 @@ through the inventories of intersphinx
   other name that finds nothing, such as ``Manual`` or ``my-tool``, is
   described as before.
 * ``mat:folder``, ``mat:currentfolder`` and ``mat:autofolder`` take the path of
-  a folder that has files of the project, in it or below it. Any other argument
+  a folder that has files or sidecar docs of the project, in it or below it. Any
+  other argument
   warns ``mat.not_found`` and changes nothing, but for the ``None`` of
   ``mat:currentfolder``. A build with ``-W`` fails for this warning, where a
   mistyped ``mat:currentfolder`` gave none.

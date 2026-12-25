@@ -622,6 +622,13 @@ NO_PATH = (
             "nothing: a MATLAB name holds no / and no file extension, and a path "
             "starts with /, ./ or ../; write /greet.m [mat.not_found]",
         ),
+        # The name of a namespace folder is right, and the directive is not.
+        (
+            ".. mat:autofunction:: pack",
+            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction "
+            "cannot document /+pack/, whose object type is folder, not function "
+            "[mat.directive]",
+        ),
         (
             ".. mat:autofunction:: greet\n   :noindex: false",
             "<src>/index.rst:4: ERROR: [sphinxcontrib-matlabdomain] An option to "
@@ -645,6 +652,9 @@ NO_PATH = (
 def test_a_name_that_is_not_one_object_of_the_directives_types_is_a_warning(
     make_app, tmp_path, page, message
 ):
+    for folder in ("+pack", "pack"):
+        (tmp_path / "code" / folder).mkdir(parents=True)
+        (tmp_path / "code" / folder / "inside.m").write_text("function inside\nend\n")
     app = build(make_app, tmp_path, page + "\n")
     lines = [line for line in warnings_of(app, tmp_path) if "index.rst" in line]
     assert lines == [message]

@@ -437,7 +437,7 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
 
 PATH = "a folder is written as a path that ends in /"
 NO_FOLDER = (
-    "the project has no folder of this path with a file of the project in or below it"
+    "the project has no folder of this path with a file or a sidecar doc in or below it"
 )
 
 

@@ -189,7 +189,7 @@ The mappings are in walk order. `namespaces` is keyed by MATLAB name and sorted 
   - A file's entry has its reference, its MATLAB name, its `ObjectType` (`None` without a classification) and its member separator. Whether it is private follows from the reference.
   - The entry of a method file (with `method_of`) has no MATLAB name. It is found as a member through its class, by the path of the class's file or by its own path (`methods`).
   - A file with `class_member` in a class folder without a `class_file` keeps its MATLAB name, a function's. Old-style classes are not supported (CHF-11, wontfix).
-  - A folder's entry has the type `model.FOLDER` and, as its MATLAB name, `FolderRecord.namespace`. A folder with no project file in it or below it has no entry, since the project does not have it: a folder of images, or of sidecar docs alone. The project root always has one, and so has a folder that is `unreadable`.
+  - A folder's entry has the type `model.FOLDER` and, as its MATLAB name, `FolderRecord.namespace`. A folder with no project file and no sidecar doc in it or below it has no entry, since the project does not have it: a folder of images, say. The project root always has one, and so has a folder that is `unreadable`.
   - Namespaces and sidecar docs have no entry; they are found in `namespaces` and `sidecars`.
   - The table holds `ObjectType` values, so it is not stored. It is kept on the instance for the `FileTypes` it was made with, and left out of the pickle and of comparison.
 - `methods`: for each method file whose stem can be a member key, the reference of its method: `/@Box/open.m` gives `/@Box/Box.m.open`. `names` gives it to the name table, and `domain` to the table of the described objects.

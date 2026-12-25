@@ -163,7 +163,7 @@ Every other text is a **MATLAB name**. The steps:
 
 1. **Where the text stands.** Each part runs only when the context has what it needs.
    1. The row that is the member of `current_class` with the text as its key, made with the separator of the class's file type, or `.` for a class without a file. A table whose members are no rows has none.
-   2. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders.
+   2. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders. It is not split inside `<namespace>`: with a class `Cls` and a namespace `Cls.sub`, `run` is no member `sub.run` of the class.
    3. The MATLAB name `text`, among the files, and members of files, that the current folder sees: those with `naming.visible_from(reference) == current_folder`, which includes the files of its private folder, and, when the current folder is itself a **private folder**, the files directly in it (CHF-20, ready). A folder, a namespace object and an object without a file are not seen: from the root, `p` is the file `/private/p.m` and not the namespace object `p`.
 2. **A MATLAB name.** The name `text` among the rows that are not private and are no folders; when there is none, among the folders that are not private.
 
@@ -260,7 +260,7 @@ A **near miss** is a text that finds nothing and is almost the text of a row. A 
 - For a role, a namespace's name is the hint only when it finds that namespace or its folder. Where it finds another object, or several folders, the hint is the path of the folder.
 - A dotted name whose last part is such a stem (`pkg.bad-name`) is no near miss.
 
-`near_folder` is for a folder argument, which is always a path. It always gives a `NearMiss`: with the folder that the text names without its `/`, from the current folder, else from the root; with the folders of the namespace of that name (`geom` gives `/+geom/`); else with every folder whose path ends in the text. `.` and `..` give `./` and `../`, and `..` at the root nothing. With `class_folders` false, a class folder gives its class, and nothing when the table has no class of it.
+`near_folder` is for a folder argument, which is always a path. It always gives a `NearMiss`: with the folder that the text names without its `/`, from the current folder, else from the root; with the folders of the namespace of that name (`geom` gives `/+geom/`); else with every folder whose path ends in the text. `.` and `..` give `./` and `../`, and `..` at the root nothing. With `class_folders` false, class folders give the class of each that has one, and nothing when the table has no class of any.
 
 ## Invariants
 

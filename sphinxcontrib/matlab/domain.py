@@ -654,8 +654,8 @@ _NO_FILE = (
     "the path of a file of the project, or a MATLAB name for an object without a file"
 )
 _NO_FOLDER = (
-    "{name!r} finds nothing: the project has no folder of this path with a file of "
-    "the project in or below it"
+    "{name!r} finds nothing: the project has no folder of this path with a file or "
+    "a sidecar doc in or below it"
 )
 _NO_ROOT = (
     "{name!r} finds nothing: matlab_src_code_project_root is not set, so the "
@@ -1293,7 +1293,7 @@ class ObjectDirective(_Description):
             # A file's name with its extension, and no key that the file has.
             or (
                 (written is not None and written.file is not None)
-                and project.objects.member(reference) is None
+                and not self._has_member(reference)
             )
         ):
             self._refuse_member(text, owner)
@@ -1318,15 +1318,27 @@ class ObjectDirective(_Description):
             return None
         return reference
 
+    def _has_member(self, reference: PathReference) -> bool:
+        """Whether the file of a member has it; no file has one of a name."""
+        file = reference.parent
+        if file is None or file not in self._project().index.files:
+            return False
+        load(self.env, file)
+        return self._project().objects.member(reference) is not None
+
     def _refuse_member(self, text: str, owner: _Owner) -> NoReturn:
-        """Warn that a text names no member of the owner, and say what to write."""
+        """Warn that a text names no member of the owner, and say what to write.
+
+        The files that decide it are noted for the page.
+        """
         project = self._project()
+        project.records.note_lookup(self.env.docname)
         table, here = project.index.names(project.file_types), self._here()
         message = _NO_MEMBER.format(name=text, owner=owner.reference)
         found = resolve(table, text, here)
         instead: tuple[str, ...] = ()
         if isinstance(found, Found) and (
-            found.member is None or project.objects.member(found.reference) is not None
+            found.member is None or self._has_member(found.reference)
         ):
             instead = (str(found.reference),)
         elif near := near_miss(table, text, here):
@@ -1335,7 +1347,10 @@ class ObjectDirective(_Description):
         if own:
             message += f", such as {own[0]}"
         elif instead:
-            message += f", or write {' or '.join(instead)} outside the content"
+            # There the current folder is another.
+            folder = here.current_folder or ROOT
+            paths = [resolve_relative(each, folder) or each for each in instead]
+            message += f", or write {' or '.join(paths)} outside the content"
         self._refuse(text, message, "directive")
 
     @staticmethod
@@ -1366,7 +1381,10 @@ class ObjectDirective(_Description):
             if result.member is None:
                 return _Object(result.reference, entry.matlab_name)
             if message := undeclared(self.env, text, here, result):
-                if is_path(text) or not self._in_namespace(entry, here):
+                if self._in_namespace(text, entry, here):
+                    # A near miss is one there too.
+                    message = refusal(self.env, text, here)
+                if message:
                     self._refuse(text, message)
                 return self._without_file(text, here)
             if entry.matlab_name is None:
@@ -1379,17 +1397,24 @@ class ObjectDirective(_Description):
             self._refuse(text, message)
         return self._without_file(text, here)
 
-    def _in_namespace(self, entry: Entry, here: Context) -> bool:
-        """Whether a name that finds no member of a file is one in a namespace.
+    def _in_namespace(self, text: str, entry: Entry, here: Context) -> bool:
+        """Whether a text that finds no member of a file is a name in a namespace.
 
         A file and a namespace may share a MATLAB name: ``/geom.m`` and
-        ``/+geom/``. The name is then one in the namespace when that is the
-        current one, or when an object of the file's type has no members.
+        ``/+geom/``. The text is then a name in the namespace when an object of
+        the file's type has no members, and when the current namespace gave
+        the text that start or the text starts with it.
         """
         name, object_type = entry.matlab_name, entry.object_type
-        return name in self._project().index.namespaces and (
-            name == here.namespace
-            or (object_type is not None and not object_type.has_members)
+        current = here.namespace
+        return (
+            not is_path(text)
+            and name in self._project().index.namespaces
+            and (
+                not text.startswith(f"{name}{entry.member_separator}")
+                or (current is not None and text.startswith(f"{current}."))
+                or (object_type is not None and not object_type.has_members)
+            )
         )
 
     def _without_file(self, text: str, here: Context) -> _Object:
@@ -1398,7 +1423,7 @@ class ObjectDirective(_Description):
         if here.namespace is not None and not text.startswith(f"{here.namespace}."):
             name = f"{here.namespace}.{text}"
         reference = name_reference(name)
-        if reference is None:
+        if reference is None or name_reference(text) is None:
             self._refuse(text)
         return _Object(reference, reference.name)
 

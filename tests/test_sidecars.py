@@ -350,6 +350,26 @@ def test_a_relative_argument_is_read_from_the_current_folder(
     assert links == [f"mat-sidecar-{found}"]
 
 
+def test_a_folder_of_sidecar_docs_alone_is_a_folder_of_the_project(make_app, tmp_path):
+    """A folder of images is none, and the current folder stays."""
+    page = build(
+        make_app,
+        tmp_path,
+        page_of(
+            ".. mat:currentfolder:: /docs/\n\n.. mat:currentfolder:: /images/\n\n"
+            ".. mat:autosidecar:: ./notes.md\n"
+        ),
+        files={"docs/notes.md": "# Notes\n", "images/a.png": ""},
+    )
+    assert page.lines() == [
+        "index.rst:6: WARNING: [sphinxcontrib-matlabdomain] '/images/' finds nothing: "
+        "the project has no folder of this path with a file or a sidecar doc in or "
+        "below it [mat.not_found]"
+    ]
+    records = domain.of(page.app.env).records
+    assert "/docs/notes.md" in {str(each) for each in records.rendered["index"]}
+
+
 def test_a_path_without_its_start_is_told_the_path(make_app, tmp_path):
     """From the current folder, else from the root; in a role, under ``-n``."""
     page = build(

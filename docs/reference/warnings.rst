@@ -142,9 +142,9 @@ itself is left out or not documented.
          written almost right, or a member its file does not have. Describe
          such a member in the content of its class;
        * a folder argument that is no path of a folder, or the path of a folder
-         without a file of the project in or below it; for ``mat:folder`` and
-         ``mat:autofolder`` also a class folder, which is documented through its
-         class. The current folder stays;
+         without a file of the project or a sidecar doc in or below it; for
+         ``mat:folder`` and ``mat:autofolder`` also a class folder, which is
+         documented through its class. The current folder stays;
        * ``mat:namespace`` and ``mat:autonamespace`` with a name that is no
          namespace of the project;
        * an auto directive that names nothing, or a member its file does not
