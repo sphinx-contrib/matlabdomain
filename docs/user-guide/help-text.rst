@@ -91,7 +91,8 @@ leave such a name as text. ``geom.Circle/area`` is read as ``geom.Circle.area``.
 
 A name that only an off-path file has stays text and warns ``mat.off_path``. The
 warning gives the entry for :confval:`matlab_src_search_path_changes` that
-makes it a link.
+makes it a link. When no entry can, there is no warning: a class of the same name
+in the current folder, for example, always comes first.
 
 Paths and warnings
 ------------------

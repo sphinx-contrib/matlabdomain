@@ -699,8 +699,8 @@ def test_the_off_path_files_of_a_name(text, context, found):
     def known(file):
         return {"x"} if file.stem == "only" else set()
 
-    files = off_path(PROJECT, text, context, known)
-    assert [str(each.reference) for each in files] == found
+    result = off_path(PROJECT, text, context, known)
+    assert [str(each.reference) for each in (result.found if result else ())] == found
 
 
 @pytest.mark.parametrize(
@@ -737,7 +737,50 @@ def test_the_off_path_files_of_a_name_without_regard_to_case(text, fold, found):
         return {"own"} if file.stem in {"K", "Pair"} else set()
 
     result = off_path(table, text, NONE, known, fold=fold)
-    assert [str(each.reference) for each in result] == found
+    assert [str(each.reference) for each in (result.found if result else ())] == found
+
+
+@pytest.mark.parametrize(
+    ("text", "context", "found", "end"),
+    [
+        ("Far", NONE, ["/off/Far.m"], "bottom"),
+        # A class of the name on the path lacks the member: only a folder before
+        # it helps, and none is before the current folder.
+        ("K.run", NONE, ["/off/K.m.run"], "top"),
+        ("K.run", Context(current_folder=ref("/a/")), [], None),
+        ("K.run", Context(top=(ref("/old/"),)), ["/off/K.m.run"], "start of top"),
+        # An empty reading, or one that no place helps, leaves the next ones.
+        ("PAIR", Context(namespace="n"), ["/alt/PaiR.m"], "bottom"),
+        ("two.LOW", NONE, ["/alt/two.m.low"], "bottom"),
+        # A name in the namespace finds the class there, which lacks the member.
+        ("n.L.run", NONE, ["/off/+n/L.m.run"], "top"),
+    ],
+)
+def test_where_the_folder_of_an_off_path_file_must_be_added(text, context, found, end):
+    table = files(
+        "/a/K.m",
+        "/a/+n/L.m",
+        "/old/K.m",
+        "/off/K.m",
+        "/off/Far.m",
+        "/off/+n/L.m",
+        "/off/+n/Pair.m",
+        "/off/+n/pair.m",
+        "/off/+two/Low.m",
+        "/off/+two/low.m",
+        "/alt/PaiR.m",
+        "/alt/two.m",
+        path=["/a/"],
+    )
+
+    def known(file):
+        members = {"/off/K.m": "run", "/off/+n/L.m": "run", "/alt/two.m": "low"}
+        return {members.get(str(file), "")}
+
+    fold = text.isupper() or text == "two.LOW"
+    result = off_path(table, text, context, known, fold=fold)
+    given = result and ([str(each.reference) for each in result.found], result.end)
+    assert given == ((found, end) if end else None)
 
 
 def test_only_a_searched_folder_makes_a_file_shadow_another():

@@ -114,7 +114,7 @@ Take `/+geom/Circle.m`, a class with a constructor `obj = Circle(r)`, a property
 - A name that finds nothing in the project (`handle`, `matlab.mixin.Copyable`) is `` :mat:class:`<name as written>` ``, which may link to a class of another project.
 - Every other name is `` :mat:class:`!<name as written>` ``, which is no link: a name that finds a file that is no class, which MATLAB refuses as a superclass; one that only an **off-path file** has; and one that a role in the class would take for something else, such as a class of the same **namespace** or a member.
 
-With `show-inheritance` or `inherited-members`, `lead()` also warns for each name, at the file and the line of the class: `mat.off_path` for a name that finds nothing while an off-path file has it, and `mat.shadowed` for one that the search path chose among several files. With `inherited-members` it warns in the same way for the names in the `classdef` lines of the classes further up, each at its own file and line. `domain.note_text_warning` takes them, so a class that several others inherit from is named once in a build.
+With `show-inheritance` or `inherited-members`, `lead()` also warns for each name, at the file and the line of the class: `mat.off_path` for a name that finds nothing while an off-path file has it (a full name: a file of the private folder does not count), and `mat.shadowed` for one that the search path chose among several files. With `inherited-members` it warns in the same way for the names in the `classdef` lines of the classes further up, each at its own file and line. `domain.note_text_warning` takes them, so a class that several others inherit from is named once in a build.
 
 **Help text.** By Sphinx's `autoclass_content`:
 

@@ -764,8 +764,13 @@ _SHADOWED = (
 _OFF_PATH = (
     "{name!r} finds nothing from {file}, but {found}, which is not on the search "
     "path, has the name; if the code of {key} puts its folder on the path, add "
-    "'{folder}' to '{end}' of the entry '{key}' in {setting}"
+    "'{folder}' to {end} of the entry '{key}' in {setting}"
 )
+_ENDS = {
+    "bottom": "'bottom'",
+    "top": "'top'",
+    "start of top": "the start of 'top'",
+}
 _UNDESCRIBED = (
     "{name!r} is {chosen} here, which no page describes, and stays text; a page "
     "describes {others}, which it shadows: describe {chosen}, or write the path "
@@ -882,25 +887,18 @@ def off_path_message(
     """
     project = of(env)
     table = project.index.names(project.file_types)
-    found: tuple[Found, ...] = ()
-    fold = False
-    for name, fold in ((text, False),) if readings is None else readings:
-        if found := off_path(table, name, here, members, fold=fold):
-            break
-    if not found:
+    tries = ((text, False),) if readings is None else readings
+    results = (off_path(table, name, here, members, fold=fold) for name, fold in tries)
+    result = next(filter(None, results), None)
+    if result is None:
         return None
-    # A member of a class that another file of its name shadows: only a folder
-    # before that file helps.
-    owner = found[0].entry.matlab_name or ""
-    owners = table.folded(owner) if fold else table.named(owner)
-    first = any(table.place(each, here) is not None for each in owners)
     return _OFF_PATH.format(
         name=text,
         file=file,
-        found=_texts(each.reference for each in found),
+        found=_texts(each.reference for each in result.found),
         key=project.index.changes_key(file) or file,
-        folder=found[0].entry.folder,
-        end="top" if first else "bottom",
+        folder=result.found[0].entry.folder,
+        end=_ENDS[result.end],
         setting=CHANGES_SETTING,
     )
 

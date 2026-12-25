@@ -861,6 +861,58 @@ def shadowed(table: NameTable, found: Found, context: Context) -> tuple[Entry, .
     return tuple(other for _, other in placed)
 
 
+@dataclass(frozen=True)
+class OffPath:
+    """What finds the files that have a name but lie where it is not searched.
+
+    Attributes
+    ----------
+    found : tuple of Found
+        The files, or their members, sorted by reference text.
+    end : str
+        Where the folder of the first one must be added, so that the name finds
+        it: ``bottom``, ``top``, or ``start of top`` when a folder that ``top``
+        has already would come before it.
+    """
+
+    found: tuple[Found, ...]
+    end: str
+
+
+def _beside(
+    table: NameTable, text: str, context: Context, members: Members | None, fold: bool
+) -> Iterator[list[Found]]:
+    """Yield the files with a name that no searched folder brings.
+
+    One list for each reading of the text, in the order of the lookup: the
+    files of the whole name, then the members of the files of each start of it.
+    """
+    search = _Search(table, context, members, fold)
+
+    def files(name: str) -> list[Entry]:
+        return [
+            entry
+            for entry in (table.folded(name) if fold else table.named(name))
+            if entry.reference.file is not None
+            and not entry.by_hand
+            and not entry.private
+            and table.place(entry, context) is None
+        ]
+
+    for name, _ in _names(text, context):
+        yield [Found(entry) for entry in files(name)]
+        for end in range(len(name) - 1, 0, -1):
+            found = []
+            for entry in files(name[:end]):
+                separator = entry.member_separator
+                if not separator or not name.startswith(separator, end):
+                    continue
+                key = search.with_key(entry, name[end + len(separator) :])
+                if key is not None:
+                    found.append(Found(entry, key))
+            yield found
+
+
 def off_path(
     table: NameTable,
     text: str,
@@ -868,8 +920,11 @@ def off_path(
     members: Members | None = None,
     *,
     fold: bool = False,
-) -> tuple[Found, ...]:
-    """Return the files that have a name but lie where it is not searched.
+) -> OffPath | None:
+    """Return the files that a name finds once their folder is on the path.
+
+    Each is tried: the text is looked up with the folder of the file at the end
+    of ``bottom``, then at the end and at the start of ``top``.
 
     Parameters
     ----------
@@ -886,56 +941,40 @@ def off_path(
 
     Returns
     -------
-    tuple of Found
-        The files of the name, or their members, sorted by reference text. No
-        file of a private folder is among them, and none that the name would
-        not choose with its folder first on the path: one of two that differ
-        in letter case. Empty when two such files end the lookup already.
+    OffPath or None
+        The files of the first reading of the text that has one. `None` for a
+        path, when no place makes the name find such a file, and when two files
+        that differ in letter case end the lookup already.
     """
     text = _lookup_text(text)
     if not text or is_path(text):
-        return ()
+        return None
+    try:
+        with suppress(_Lacks):
+            _Search(table, context, members, fold).name(text)
+    except _Ambiguous:
+        return None
 
-    def beside(name: str) -> list[Entry]:
-        return [
-            entry
-            for entry in (table.folded(name) if fold else table.named(name))
-            if entry.reference.file is not None
-            and not entry.by_hand
-            and not entry.private
-            and table.place(entry, context) is None
-        ]
+    def end_for(wanted: Found) -> str | None:
+        folder = (wanted.entry.folder,)
+        top, bottom = context.top, context.bottom
+        for end, here in (
+            ("bottom", replace(context, bottom=(*bottom, *folder))),
+            ("top", replace(context, top=(*top, *folder))),
+            ("start of top", replace(context, top=(*folder, *top))),
+        ):
+            result = resolve(table, text, here, members, fold=fold)
+            found = result.other if isinstance(result, NotFound) else result
+            if found is not None and found.reference == wanted.reference:
+                return end
+        return None
 
-    def ambiguous(here: Context) -> bool:
-        try:
-            with suppress(_Lacks):
-                _Search(table, here, members, fold).name(text)
-        except _Ambiguous:
-            return True
-        return False
-
-    def first(folder: PathReference) -> Context:
-        return replace(context, top=(folder, *context.top))
-
-    if ambiguous(context):
-        return ()
-    search = _Search(table, context, members, fold)
-    for name, _ in _names(text, context):
-        found = [Found(entry) for entry in beside(name)]
-        for end in range(len(name) - 1, 0, -1):
-            if found:
-                break
-            for entry in beside(name[:end]):
-                separator = entry.member_separator
-                if not separator or not name.startswith(separator, end):
-                    continue
-                key = search.with_key(entry, name[end + len(separator) :])
-                if key is not None:
-                    found.append(Found(entry, key))
-        if found:
-            chosen = [each for each in found if not ambiguous(first(each.entry.folder))]
-            return tuple(sorted(chosen, key=lambda each: str(each.reference)))
-    return ()
+    for group in _beside(table, text, context, members, fold):
+        group.sort(key=lambda each: str(each.reference))
+        placed = [(each, end) for each in group if (end := end_for(each))]
+        if placed:
+            return OffPath(tuple(each for each, _ in placed), placed[0][1])
+    return None
 
 
 # --- The near misses --------------------------------------------------------
@@ -1099,7 +1138,8 @@ def _not_by_name(table: NameTable, text: str, context: Context) -> tuple[str, ..
     one only with its class: a page names its method. Then the off-path files
     with this MATLAB name, and their members.
     """
-    found = {str(each.reference) for each in off_path(table, text, context)}
+    groups = _beside(table, _lookup_text(text), context, None, False)
+    found = {str(each.reference) for each in next(filter(None, groups), ())}
     for entry in table.ending(text):
         reference = entry.reference
         if reference.stem != text:

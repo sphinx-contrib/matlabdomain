@@ -280,7 +280,10 @@ class ClassDocumenter(MatDocumenter):
     def _warn_superclass(self, file: PathReference, superclass: Superclass) -> bool:
         """Warn for the name of a superclass in a class's file; whether it did."""
         name, found = superclass.name, superclass.found
-        here = replace(self.project.index.text_context(file), namespace=None)
+        # A full name: neither the namespace nor the private folder counts.
+        here = replace(
+            self.project.index.text_context(file), namespace=None, own_folder=None
+        )
         if found is None:
             subtype = "off_path"
             message = domain.off_path_message(

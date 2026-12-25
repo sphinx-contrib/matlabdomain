@@ -175,7 +175,15 @@ def off_path(
     members: Members | None = None,
     *,
     fold: bool = False,
-) -> tuple[Found, ...]: ...
+) -> OffPath | None: ...
+
+
+@dataclass(frozen=True)
+class OffPath:
+    found: tuple[Found, ...]
+    end: str
+
+
 def row_for(table: NameTable, path: str) -> Found | None: ...
 def in_full(name: str, namespace: str) -> bool: ...
 ```
@@ -184,7 +192,10 @@ def in_full(name: str, namespace: str) -> bool: ...
 - `find_file` finds the file of a **superclass**, which is a full MATLAB name: steps 4 to 7 only. It gives a file of any type, and no member and no namespace object.
 - `folder_order` is the sort key of the files of one name in one folder: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m`.
 - `shadowed` gives the other files of the found file's MATLAB name in the folders that are searched, in their order. It is empty for a `Found` that is not `by_name`.
-- `off_path` gives the files that have a name which `resolve` does not find, or the members of such files, where no searched folder brings them. It is empty for a path, and has no file of a private folder and no `by_hand` row. `fold` is as for `resolve`: it is empty too when two files that differ in case end the lookup, and leaves out off-path files that would do the same with their folder first on the path.
+- `off_path` gives, for a name that `resolve` does not find, the files that have it, or the members of such files, where no searched folder brings them. No file of a private folder and no `by_hand` row is among them.
+  - Each file is tried: `OffPath.found` has only those that the name finds with their folder added to the path, sorted by the text of their reference. `OffPath.end` is where to add the folder of the first one, the first of these that works: `bottom` and `top`, each after the folders it has, and `start of top`.
+  - The readings of the text are taken in the order of the lookup: the name in the current namespace before the name alone, and the whole name before a member. One without a file that works leaves the next ones.
+  - It is `None` when no reading has such a file: the current folder, for one, comes before `top`. It is `None` too for a path, and when two files that differ in case end the lookup. `fold` is as for `resolve`.
 - `row_for` is "the row for" a path, and `in_full` the comparison of step 2, both below.
 
 ### The lookup order

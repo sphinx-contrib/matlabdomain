@@ -555,6 +555,86 @@ def test_an_ambiguous_see_also_entry_gets_no_advice_that_leaves_it_text(built):
     assert (result.see_also(), result.warnings) == ({}, [])
 
 
+@pytest.mark.parametrize(
+    ("files", "entry", "change", "found", "end"),
+    [
+        pytest.param(
+            {"K2.m": DEMO["K2.m"], "old/k2.m": DEMO["old/K2.m"].replace("K2", "k2")},
+            "k2.RUN",
+            {"current_folder": "/"},
+            None,
+            None,
+            id="current-folder-comes-first",
+        ),
+        pytest.param(
+            {
+                "K2.m": DEMO["K2.m"],
+                "old/K2.m": DEMO["K2.m"],
+                "alt/K2.m": DEMO["old/K2.m"],
+            },
+            "K2.run",
+            {"top": ["/old/"]},
+            "/alt/K2.m.run",
+            "the start of 'top'",
+            id="before-the-folder-of-the-entry",
+        ),
+        pytest.param(
+            {
+                "old/+n/@Foo/Foo.m": "classdef Foo\nend\n",
+                "old/+n/foo.m": function("foo"),
+                "alt/FOo.m": function("FOo"),
+            },
+            "FOO",
+            None,
+            "/alt/FOo.m",
+            "'bottom'",
+            id="after-an-ambiguous-pair-of-the-namespace",
+        ),
+    ],
+)
+def test_the_advice_for_an_off_path_file_works(built, files, entry, change, found, end):
+    """Or there is none, when no entry makes the name a link."""
+    code = {**files, "+n/use.m": function("use", f"See also {entry}.")}
+    file = "/+n/use.m"
+    page = f".. mat:autofunction:: {file}\n" + "".join(
+        f".. mat:auto{'class' if 'classdef' in text else 'function'}:: /{name}\n"
+        + ("   :members:\n\n" if "classdef" in text else "\n")
+        for name, text in files.items()
+    )
+
+    def build(entry_of_file):
+        changes = {file: entry_of_file} if entry_of_file else {}
+        off = sorted({f"/{name.partition('/')[0]}/" for name in files if "/" in name})
+        return built(code, page, off=off, matlab_src_search_path_changes=changes)
+
+    first = build(change)
+    assert first.see_also() == {}
+    if found is None:
+        assert first.warnings == []
+        return
+    (warning,) = first.warnings
+    assert f"but {found}, which" in warning
+    assert f"add '/alt/' to {end} of the entry '{file}'" in warning
+    key = "bottom" if "bottom" in end else "top"
+    advised = {**(change or {}), key: ["/alt/", *(change or {}).get(key, [])]}
+    second = build(advised)
+    assert (second.see_also(), second.warnings) == ({entry: found}, [])
+
+
+def test_a_private_folder_does_not_hide_an_off_path_superclass(built):
+    code = {
+        "Shape.m": "classdef Shape < Base\nend\n",
+        "private/Base.m": function("Base"),
+        "old/Base.m": "classdef Base\nend\n",
+    }
+    page = ".. mat:autoclass:: Shape\n   :show-inheritance:\n"
+    assert built(code, page, off=("/old/",)).warnings == [
+        OFF_PATH_WARNING.format(
+            name="Base", file="/Shape.m", found="/old/Base.m", end="bottom"
+        )
+    ]
+
+
 def test_one_line_of_help_shown_by_several_classes_warns_once(built):
     """And a superclass off the path is named by the class that writes it."""
     code = {
