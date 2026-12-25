@@ -102,16 +102,17 @@ itself is left out or not documented.
      - A link that leads outside :confval:`matlab_src_code_project_root`.
        It is left out.
    * - ``mat.ambiguous``
-     - A role, a hand-written signature, a folder argument, the argument of
+     - A role, a hand-written signature, the argument of
        an auto directive or a name in help text names several objects. The warning lists them and says what to write instead,
        usually a path reference. The role stays text; the directive
-       describes an object without a file, and ``mat:folder`` describes
-       nothing, and so does the auto directive. Also files of one name in
+       describes an object without a file, and the auto directive describes
+       nothing. Also files of one name in
        two folders of a namespace listing: each is listed. See
        :doc:`../user-guide/directives-and-roles`.
    * - ``mat.sidecar``
      - ``mat:autosidecar`` names no sidecar doc: its argument does not start with
-       ``/``, ``./`` or ``../``, the file does not exist,
+       ``/``, ``./`` or ``../`` (for ``docs/notes.md`` the warning says to
+       write ``/docs/notes.md``), the file does not exist,
        has no suffix of :confval:`matlab_src_sidecar_suffixes`, or lies in
        a folder with a ``conf.py``, which the warning names. It writes
        nothing. Also a rendered sidecar doc without a heading: its file name
@@ -119,11 +120,9 @@ itself is left out or not documented.
        than the Sphinx source folder. See :doc:`../user-guide/sidecars`.
    * - ``mat.directive``
      - A directive cannot do what it was given: a signature that cannot be
-       read or cannot be the path of an object, such as ``/a//b``; a folder
-       argument that is no folder, such as the path of a file or a folder's path
-       without its last ``/``; an item with a ``/`` in the ``:members:`` or
-       ``:exclude-members:`` of a listing; ``mat:folder``
-       or ``mat:autofolder`` of a class folder. The directive describes
+       read, such as ``f(]``; in the content of a class, a path that names no
+       member of that class; an item with a ``/`` in the ``:members:`` or
+       ``:exclude-members:`` of a listing. The directive describes
        nothing. Also arguments given to ``mat:autofolder`` or
        ``mat:autonamespace``: the folder or namespace is documented without
        them; a help text or
@@ -134,14 +133,28 @@ itself is left out or not documented.
        ``ERROR:``, an auto directive with an option it does not have or a
        value the option refuses. See :doc:`../user-guide/auto-directives`.
    * - ``mat.not_found``
-     - ``mat:namespace`` is given a name that is no namespace of the
-       project, and so is ``mat:autonamespace``; an auto directive names
-       nothing of the project, a member its file does not have, or, in a
-       listing's ``:members:``, a file the folder does not have (without
-       :confval:`matlab_src_code_project_root` the warning says the project
-       has no files); a role's text starts with a dot, such as ``.area``; or,
-       under ``-n``, a role names a file that the include and exclude
-       patterns leave out.
+     - A text names nothing of the project. The directive describes nothing,
+       and the role stays text. For a name written almost right, such as
+       ``tools/scale.m`` or ``/tools``, the warning says what to write
+       (:ref:`almost-right`). It is given for:
+
+       * a hand-written directive with a path that names nothing, a name
+         written almost right, or a member its file does not have. Describe
+         such a member in the content of its class;
+       * a folder argument that is no folder of the project, such as a class
+         folder, or a folder without a file of the project in or below it. The
+         current folder stays;
+       * ``mat:namespace`` and ``mat:autonamespace`` with a name that is no
+         namespace of the project;
+       * an auto directive that names nothing, or a member its file does not
+         have, or, in a listing's ``:members:``, a file the folder does not
+         have;
+       * a role whose text starts with a dot, such as ``.area``;
+       * under ``-n``, a role with a name written almost right.
+
+       A file that the include and exclude patterns leave out, and a project
+       without :confval:`matlab_src_code_project_root`, are named as the
+       reason.
    * - ``mat.duplicate``
      - An object is described twice, on one page or on two. Only the first
        description on a page gets an anchor, and links go to one of them.

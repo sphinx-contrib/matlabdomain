@@ -51,9 +51,9 @@ The argument names one file, as a role's text does: a MATLAB name, such as
 ``geom.area``, or a path, which starts with ``/``, ``./`` or ``../``, such as
 ``/+geom/area.m`` (:ref:`writing-a-path`). A signature may follow the name:
 ``.. mat:autofunction:: area(r)`` shows ``r`` in place of what the code
-declares, and ``-> a`` after it shows a result. A name that finds nothing
-and cannot be a path, such as ``/a//b`` or ``area(r`` with its ``(``
-unclosed, warns ``mat.directive``, as for a directive written by hand.
+declares, and ``-> a`` after it shows a result. An argument that cannot be
+read, such as ``area(r`` with its ``(`` unclosed, warns ``mat.directive``, as
+for a directive written by hand.
 
 On a Markdown page, write an auto directive in an ``eval-rst`` block: it writes
 reST, which MyST would read as Markdown.
@@ -80,7 +80,9 @@ file of another type warns ``mat.directive`` and documents nothing:
 
 A file that cannot be read is documented without help text, as the
 directive's own type. A name that finds nothing, or several files, warns
-``mat.not_found`` or ``mat.ambiguous`` and documents nothing. See
+``mat.not_found`` or ``mat.ambiguous`` and documents nothing. For a name
+written almost right, such as ``tools/scale.m``, the warning says what to write
+(:ref:`almost-right`). See
 :doc:`../reference/warnings`.
 
 .. _function-class-or-script:
@@ -331,14 +333,12 @@ class with its members as by ``mat:autoclass``, a script as by
       :undoc-members:
 
 The argument of ``mat:autofolder`` is read as that of ``mat:folder``: the
-path of a folder, which ends in ``/``, with ``/`` for the project root, or the
-MATLAB name of a namespace that has one folder. The argument of
-``mat:autonamespace`` is the MATLAB name of a namespace, ``a.b`` for ``/+a/+b/``. A folder that is not there
-warns ``mat.not_found``, a name of several folders ``mat.ambiguous``, a
-text that cannot be a folder, such as ``tools`` or the path of a file,
-``mat.directive`` as for ``mat:folder``. Then nothing is described or
-listed. A class folder warns ``mat.directive`` as for ``mat:folder``:
-document its class instead; nothing is listed. A folder's name may
+path of a folder, which ends in ``/``, with ``/`` for the project root. The
+argument of ``mat:autonamespace`` is the MATLAB name of a namespace, ``a.b`` for
+``/+a/+b/``. An argument of ``mat:autofolder`` that is no folder of the project
+warns ``mat.not_found``, as for ``mat:folder``, and nothing is described or
+listed: ``tools`` is told to be ``/tools/``, ``geom`` to be ``/+geom/``, and a
+class folder to be its class. A folder's name may
 have parentheses, as ``/v(2)/``; after a folder or a namespace, arguments in
 parentheses warn ``mat.directive``. The directive takes ``:synopsis:``,
 ``:platform:`` and ``:deprecated:`` as ``mat:folder`` does, and its content follows the

@@ -246,7 +246,8 @@ def test_a_markdown_sidecar_doc_is_below_the_section_of_the_directive(
 
 SUFFIXES = " (see matlab_src_sidecar_suffixes)."
 NO_FILE = ": no file below matlab_src_code_project_root has this path reference."
-NO_PATH = ": write its path, which starts with /, ./ or ../."
+NO_PATH = ": write its path; a path starts with /, ./ or ../."
+HINT = ": write {}; a path starts with /, ./ or ../."
 
 
 @pytest.mark.parametrize(
@@ -263,7 +264,9 @@ NO_PATH = ": write its path, which starts with /, ./ or ../."
         pytest.param("/a/", SUFFIXES, "", id="folder"),
         # A literal path: no member of a file is read in it.
         pytest.param("/Cls.m.md", "/Cls.m.md", "", id="named-like-a-member"),
-        pytest.param("a/titled.rst", NO_PATH, "", id="no-leading-slash"),
+        pytest.param(
+            "a/titled.rst", HINT.format("/a/titled.rst"), "", id="no-leading-slash"
+        ),
         pytest.param('"/a/titled.rst"', NO_PATH, "", id="quotes"),
         pytest.param("f", NO_PATH, "", id="matlab-name"),
         pytest.param("/a/f.m", SUFFIXES, "", id="code-file"),
@@ -345,6 +348,31 @@ def test_a_relative_argument_is_read_from_the_current_folder(
     assert [each[0] for each in page.described()] == [found]
     links = [each.get("refid") for each in page.tree.findall(nodes.reference)]
     assert links == [f"mat-sidecar-{found}"]
+
+
+def test_a_path_without_its_start_is_told_the_path(make_app, tmp_path):
+    """From the current folder, else from the root; in a role, under ``-n``."""
+    page = build(
+        make_app,
+        tmp_path,
+        page_of(
+            ".. mat:currentfolder:: /a/\n\n.. mat:autosidecar:: guide.md\n\n"
+            ".. mat:autosidecar:: top.md\n\n.. mat:autosidecar:: ./guide.md\n\n"
+            ":mat:sidecar:`guide.md`\n:mat:sidecar:`top.md`\n"
+        ),
+        files={"a/guide.md": "# Guide\n", "top.md": "# Top\n"},
+        extra="nitpicky = True",
+    )
+    argument = "is not a sidecar doc: write {}; a path starts with /, ./ or ../."
+    prefix = "WARNING: [sphinxcontrib-matlabdomain]"
+    assert page.lines() == [
+        f"index.rst:6: {prefix} guide.md {argument.format('./guide.md')} [mat.sidecar]",
+        f"index.rst:8: {prefix} top.md {argument.format('/top.md')} [mat.sidecar]",
+        f"index.rst:12: {prefix} 'guide.md' finds nothing: a path starts with /, ./ or "
+        "../; write ./guide.md [mat.not_found]",
+        "index.rst:12: WARNING: mat:sidecar reference target not found: top.md "
+        "[ref.sidecar]",
+    ]
 
 
 def test_the_argument_is_put_in_nfc(make_app, tmp_path):

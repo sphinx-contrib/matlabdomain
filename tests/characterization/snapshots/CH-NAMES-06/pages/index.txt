@@ -117,11 +117,9 @@
             <desc_content>
                 <paragraph>
                     Callable before R2026a only.
-        <index entries="('single',\ '/+nmpkg/\ (folder)',\ 'mat-/+nmpkg/',\ '',\ None)">
+        <index entries="">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/">
-                <desc_annotation xml:space="preserve">
-                    namespace
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     nmpkg
             <desc_content>
@@ -156,9 +154,8 @@
                 <literal classes="xref mat mat-func">
                     .nm_func()
                 ,
-                <reference internal="1" refid="mat-/+nmpkg/" reftitle="nmpkg">
-                    <literal classes="xref mat mat-folder">
-                        nmpkg
+                <literal classes="xref mat mat-folder">
+                    nmpkg
                 ,
                 <reference internal="1" refid="mat-/alpha/nm_shared.m" reftitle="nm_shared">
                     <literal classes="xref mat mat-func">

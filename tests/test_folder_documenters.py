@@ -435,49 +435,42 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
 
 # --- The argument and its warnings ------------------------------------------
 
+PATH = "a folder is written as a path that ends in /"
+NO_FOLDER = (
+    "the project has no folder of this path with a file of the project in or below it"
+)
+
 
 @pytest.mark.parametrize(
     ("rst", "shown", "warnings"),
     [
         pytest.param(".. mat:autofolder:: ./\n", ["folder folder /"], [], id="root"),
         pytest.param(".. mat:autofolder:: /\n", ["folder folder /"], [], id="dot"),
-        pytest.param(
-            ".. mat:autofolder:: solo\n",
-            ["folder namespace solo"],
-            [],
-            id="namespace-of-one-folder",
-        ),
-        pytest.param(
-            ".. mat:autofolder:: pkg\n",
-            [],
-            [
-                "4: WARNING: [sphinxcontrib-matlabdomain] 'pkg' matches several "
-                "objects: /+pkg/, /lib/+pkg/; use a path reference for one folder, or "
-                "mat:namespace, mat:autonamespace or :mat:namespace: for the whole "
-                "namespace [mat.ambiguous]"
-            ],
-            id="several-folders",
-        ),
         *(
             pytest.param(
-                f"{before}.. mat:autofolder:: {text}\n",
+                f".. mat:autofolder:: {text}\n",
                 [],
                 [
-                    f"{line}: WARNING: [sphinxcontrib-matlabdomain] don't know which "
-                    f"object to document for {text!r} (use a path reference from the "
-                    "project root, such as /tools/, or the MATLAB name of a namespace "
-                    "of one folder) [mat.not_found]"
+                    f"4: WARNING: [sphinxcontrib-matlabdomain] {text!r} finds nothing: "
+                    f"{reason} [mat.not_found]"
                 ],
                 id=f"no-folder-{case}",
             )
-            for case, before, line, text in (
-                ("missing", "", 4, "/nothere/"),
-                # mat:autofolder does not read from the current folder.
+            for case, text, reason in (
+                ("missing", "/nothere/", NO_FOLDER),
+                ("namespace-of-one-folder", "solo", f"{PATH}; write /+solo/"),
+                ("several-folders", "pkg", f"{PATH}; write /+pkg/ or /lib/+pkg/"),
+                ("double-slash", "/a//b", PATH),
+                ("no-leading-slash", "tools", f"{PATH}; write /tools/"),
+                ("no-slash-at-the-end", "/tools", f"{PATH}; write /tools/"),
+                ("quotes", '"/tools/"', PATH),
+                ("unclosed-parenthesis", "/tools/(x", PATH),
+                ("a-file", "/tools/greet.m", PATH),
                 (
-                    "below-the-current-folder",
-                    ".. mat:currentfolder:: /tools/\n\n",
-                    6,
-                    "/sub/",
+                    "class-folder",
+                    "/tools/@Cls/",
+                    "a class folder is documented through its class; write "
+                    "/tools/@Cls/Cls.m",
                 ),
             )
         ),
@@ -496,37 +489,6 @@ def test_a_documenter_that_is_not_given_is_not_listed(make_app, tmp_path):
                 '"yes" supplied [mat.directive]'
             ],
             id="a-value-on-a-flag",
-        ),
-        *(
-            pytest.param(
-                f".. mat:autofolder:: {text}\n",
-                [],
-                [
-                    f"4: WARNING: [sphinxcontrib-matlabdomain] {text!r} is no "
-                    "folder of the project and cannot be the path of one; write a "
-                    "path such as /tools/, or the MATLAB name of a namespace "
-                    "[mat.directive]"
-                ],
-                id=f"no-folder-as-for-mat-folder-{case}",
-            )
-            for case, text in (
-                ("double-slash", "/a//b"),
-                # A path starts with /, ./ or ../: this is no MATLAB name either.
-                ("no-leading-slash", "tools"),
-                ("no-slash-at-the-end", "/tools"),
-                ("quotes", '"/tools/"'),
-                ("unclosed-parenthesis", "/tools/(x"),
-                ("a-file", "/tools/greet.m"),
-            )
-        ),
-        pytest.param(
-            ".. mat:autofolder:: /tools/@Cls/\n   :members:\n",
-            ["folder /tools/@Cls/"],
-            [
-                "4: WARNING: [sphinxcontrib-matlabdomain] /tools/@Cls/ is a class "
-                "folder; document its class instead [mat.directive]"
-            ],
-            id="class-folder",
         ),
         pytest.param(
             ".. mat:autonamespace:: nothere\n",
@@ -694,9 +656,9 @@ def test_a_default_that_a_listed_files_documenter_refuses_is_an_error(
 def test_without_a_project_root_the_warning_says_so(make_app, tmp_path):
     page = build(make_app, tmp_path, ".. mat:autofolder:: /tools/\n", root="")
     assert page.lines() == [
-        "4: WARNING: [sphinxcontrib-matlabdomain] don't know which object to "
-        "document for '/tools/': matlab_src_code_project_root is not set, so the "
-        "project has no files [mat.not_found]"
+        "4: WARNING: [sphinxcontrib-matlabdomain] '/tools/' finds nothing: "
+        "matlab_src_code_project_root is not set, so the project has no files "
+        "[mat.not_found]"
     ]
 
 

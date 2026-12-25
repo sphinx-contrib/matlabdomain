@@ -32,6 +32,7 @@ FUNCTION = "function {name}\nend\n"
 
 PROJECT = {
     "tools/scale.m": "function y = scale(x)\n% SCALE Scale it.\ny = x;\nend\n",
+    "tools/bad-class.m": "classdef Thing\nmethods\nfunction run(obj)\nend\nend\nend\n",
     "+geom/Circle.m": (
         "classdef Circle\n% CIRCLE A circle.\nproperties\nr = 1\nend\n"
         "methods\nfunction a = area(obj)\na = obj.r;\nend\nend\nend\n"
@@ -47,6 +48,8 @@ PROJECT = {
     "x/+multi/a.m": FUNCTION.format(name="a"),
     "y/+multi/b.m": FUNCTION.format(name="b"),
     "@Box/Box.m": "classdef Box\nend\n",
+    "@Box/open.m": FUNCTION.format(name="open"),
+    "broken.toy": "not a gadget\n",
     "two  sp/g2.m": FUNCTION.format(name="g2"),
     "two sp/g2.m": FUNCTION.format(name="g2"),
     "two\u00a0sp/g2.m": FUNCTION.format(name="g2"),
@@ -246,6 +249,16 @@ def test_of_is_valid_from_the_index_stage_on(make_app, tmp_path):
 
 # --- Signatures -------------------------------------------------------------
 
+_NO_NAME = (
+    "a MATLAB name holds no / and no file extension, and a path starts with /, ./ or "
+    "../"
+)
+NO_FILE = (
+    "finds nothing: it is a path, and the project has no such file; write the path "
+    "of a file of the project, or a MATLAB name for an object without a file "
+    "[mat.not_found]"
+)
+
 # Each block of a page, with the signatures it shows: "<anchor> <text>", or
 # "- <text>" for a signature that describes nothing.
 SIGNATURES = [
@@ -329,11 +342,11 @@ SIGNATURES = [
     ),
     # An owner without a MATLAB name; a member key that is none.
     (
-        ".. mat:class:: /tools/Thing.m\n\n   .. mat:method:: run\n"
+        ".. mat:class:: /tools/bad-class.m\n\n   .. mat:method:: run\n"
         "   .. mat:method:: bad/",
         [
-            "mat-/tools/Thing.m class /tools/Thing.m",
-            "mat-/tools/Thing.m.run run()",
+            "mat-/tools/bad-class.m class /tools/bad-class.m",
+            "mat-/tools/bad-class.m.run run()",
             "- bad/",
         ],
     ),
@@ -346,14 +359,14 @@ SIGNATURES = [
     ('.. mat:function:: "Quoted"', ['mat-~22Quoted~22 "Quoted"()']),
     # From a current folder, ./ and ../ are read from it.
     (
-        ".. mat:currentfolder:: /alpha/\n.. mat:function:: ./x.m\n"
-        ".. mat:function:: ../x.m\n.. mat:function:: ../../x\n"
+        ".. mat:currentfolder:: /alpha/\n.. mat:function:: ./sub/deep.m\n"
+        ".. mat:function:: ../d/g.m\n.. mat:function:: ../../x\n"
         ".. mat:function:: ./no-name.m",
         [
-            "mat-/alpha/x.m /alpha/x.m()",
-            "mat-/x.m /x.m()",
+            "mat-/alpha/sub/deep.m deep()",
+            "mat-/d/g.m g()",
             "- ../../x",
-            "mat-/alpha/no-name.m /alpha/no-name.m()",
+            "- ./no-name.m",
         ],
     ),
     # A :reference: with text after it, and one in quotation marks.
@@ -385,20 +398,21 @@ SIGNATURES = [
     ),
     # A member key with white space inside: no page could write its reference.
     (
-        ".. mat:class:: /tools/Thing.m\n   :no-index:\n\n   .. mat:method:: two words",
-        ["- class /tools/Thing.m", "- two words"],
+        ".. mat:class:: /tools/bad-class.m\n   :no-index:\n\n"
+        "   .. mat:method:: two words",
+        ["- class /tools/bad-class.m", "- two words"],
     ),
     # In a class's content a path names a member of that class, and no other object.
     (
         ".. mat:class:: /+geom/Circle.m\n   :no-index:\n\n"
         "   .. mat:method:: /+geom/Circle.m.area(p)\n      :no-index:\n\n"
         "   .. mat:method:: /tools/scale.m\n\n"
-        "   .. mat:method:: /tools/Thing.m.area\n",
+        "   .. mat:method:: /tools/bad-class.m.run\n",
         [
             "- class geom.Circle",
             "- area(p)",
             "- /tools/scale.m",
-            "- /tools/Thing.m.area",
+            "- /tools/bad-class.m.run",
         ],
     ),
     # The member has the name that its class has on the page.
@@ -412,6 +426,47 @@ SIGNATURES = [
         ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:function:: other\n\n"
         ".. mat:currentfolder:: None",
         ["- namespace geom", "mat-geom.other geom.other()"],
+    ),
+    # A name that no MATLAB name could be, of no file: a command-line tool.
+    (".. mat:function:: my-tool", ["mat-my-tool my-tool()"]),
+    # A name with a / or an extension of a file that is not there.
+    (".. mat:function:: nowhere/x.m", ["- nowhere/x.m"]),
+    # A member that its file does not have, by its path and by its MATLAB name.
+    # MATLAB does have members that no .m file declares, such as a method in a
+    # MEX file (tests/matlab_runs/matlab-checks-3.md, sixth run): a page
+    # describes one in the content of its class.
+    (".. mat:method:: /+geom/Circle.m.extra", ["- /+geom/Circle.m.extra"]),
+    (".. mat:method:: geom.Circle.extra", ["- geom.Circle.extra"]),
+    (
+        ".. mat:class:: geom.Circle\n   :no-index:\n\n   .. mat:method:: extra",
+        ["- class geom.Circle", "mat-/+geom/Circle.m.extra extra()"],
+    ),
+    # A file that is no class has no members, and a method file names its method.
+    (".. mat:function:: scale.m", ["- scale.m"]),
+    (".. mat:method:: /tools/scale.m.extra", ["- /tools/scale.m.extra"]),
+    (".. mat:method:: /@Box/open.m", ["mat-/@Box/Box.m.open Box.open()"]),
+    # A file whose object type is not known is described by what the page says.
+    (".. mat:function:: /broken.toy", ["mat-/broken.toy /broken.toy()"]),
+    # The patterns leave the file out.
+    (".. mat:function:: /excluded/hidden.m", ["- /excluded/hidden.m"]),
+    # In the content of a refused class a member names nothing, and only the
+    # class has a warning; an object an auto directive finds is described.
+    (
+        ".. mat:class:: /nowhere.m\n\n   .. mat:method:: run\n"
+        "   .. mat:function:: inner\n      :reference: /+geom/+sub/inner.m\n"
+        "      :no-index:\n",
+        ["- /nowhere.m", "- run", "- inner()"],
+    ),
+    # A member of a class without a MATLAB name has none either.
+    (
+        ".. mat:method:: /tools/bad-class.m.run\n   :no-index:",
+        ["- /tools/bad-class.m.run()"],
+    ),
+    (".. mat:function:: .leading", ["- .leading"]),
+    (
+        ".. mat:class:: geom.Circle\n   :no-index:\n\n"
+        "   .. mat:method:: ../../../above.m",
+        ["- class geom.Circle", "- ../../../above.m"],
     ),
 ]
 
@@ -427,27 +482,54 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
     duplicate = "duplicate object description of"
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     assert [line for line in warnings_of(app) if "index.rst" in line] == [
-        f"SRC/index.rst:19: {prefix} '/tools/written' {no_path}",
-        f"SRC/index.rst:21: {prefix} '/a//b' {no_path}",
+        f"SRC/index.rst:19: {prefix} '/tools/written' {NO_FILE}",
+        f"SRC/index.rst:21: {prefix} '/a//b' {NO_FILE}",
         f"SRC/index.rst:33: {prefix} 'f' matches several objects: / lead/f.m, "
         "/alpha/f.m, /beta/f.m, /lead/f.m; use a path reference [mat.ambiguous]",
         f"SRC/index.rst:56: {prefix} '/a//b' {no_path}",
         f"SRC/index.rst:70: {prefix} '/c/g.m(]' {no_path}",
         f"SRC/index.rst:72: {prefix} '(x)' {no_path}",
         f"SRC/index.rst:87: {prefix} 'bad/' {no_path}",
-        f"SRC/index.rst:99: {prefix} '../../x' {no_path}",
+        f"SRC/index.rst:99: {prefix} '../../x' {NO_FILE}",
+        f"SRC/index.rst:100: {prefix} './no-name.m' {NO_FILE}",
         f"SRC/index.rst:102: {prefix} '/alpha.m (x)' {no_path}",
         f"SRC/index.rst:105: {prefix} '\"/quoted.m\"' {no_path}",
         f"SRC/index.rst:112: {prefix} 'Manual5(x' {no_path}",
         f"SRC/index.rst:118: {prefix} 'Manual8(s = \")' {no_path}",
-        f"SRC/index.rst:120: {prefix} '/tools (old)/' {no_path}",
+        f"SRC/index.rst:120: {prefix} '/tools (old)/' {NO_FILE}",
         f"SRC/index.rst:129: {prefix} 'two words' {no_path}",
         *(
             f"SRC/index.rst:{line}: {prefix} '{path}' is no member of "
             "/+geom/Circle.m, in whose content it stands; write one of its "
-            "members, or move the directive out of the content [mat.directive]"
-            for line, path in ((137, "/tools/scale.m"), (139, "/tools/Thing.m.area"))
+            f"members, or write {path} outside the content [mat.directive]"
+            for line, path in (
+                (137, "/tools/scale.m"),
+                (139, "/tools/bad-class.m.run"),
+            )
         ),
+        f"SRC/index.rst:157: {prefix} 'nowhere/x.m' finds nothing: {_NO_NAME} "
+        "[mat.not_found]",
+        *(
+            f"SRC/index.rst:{line}: {prefix} '{name}' finds nothing: "
+            "/+geom/Circle.m has no member extra; to describe a member that the file "
+            "does not declare, write extra in the content of its class [mat.not_found]"
+            for line, name in (
+                (159, "/+geom/Circle.m.extra"),
+                (161, "geom.Circle.extra"),
+            )
+        ),
+        f"SRC/index.rst:168: {prefix} 'scale.m' finds nothing: {_NO_NAME}; write "
+        "/tools/scale.m [mat.not_found]",
+        f"SRC/index.rst:170: {prefix} '/tools/scale.m.extra' finds nothing: "
+        "/tools/scale.m has no member extra [mat.not_found]",
+        f"SRC/index.rst:176: {prefix} '/excluded/hidden.m' names /excluded/hidden.m, "
+        "which matlab_src_include_patterns and matlab_src_exclude_patterns leave out "
+        "of the project [mat.not_found]",
+        f"SRC/index.rst:178: {prefix} '/nowhere.m' {NO_FILE}",
+        f"SRC/index.rst:189: {prefix} '.leading' {no_path}",
+        f"SRC/index.rst:194: {prefix} '../../../above.m' is no member of "
+        "/+geom/Circle.m, in whose content it stands; write one of its members, or "
+        "write it outside the content [mat.directive]",
         f"SRC/index.rst:11: {prefix} {duplicate} /+geom/Circle.m.area, other instance "
         "in SRC/index.rst:8, use :no-index: for one of them [mat.duplicate]",
         f"SRC/index.rst:39: {prefix} {duplicate} /gizmo.toy/Lid, other instance in "
@@ -492,20 +574,37 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         '"unclosed() (function) -> mat-~22unclosed',
         "g() (function in /c/) -> mat-/c/g.m",
         "g() (function in /c/private/) -> mat-/c/private/g.m",
-        "/tools/Thing.m (class in /tools/) -> mat-/tools/Thing.m",
-        "run() (/tools/Thing.m method) -> mat-/tools/Thing.m.run",
+        "/tools/bad-class.m (class in /tools/) -> mat-/tools/bad-class.m",
+        "run() (/tools/bad-class.m method) -> mat-/tools/bad-class.m.run",
         "Lid (part) -> mat-Lid",
         '"Quoted"() (function) -> mat-~22Quoted~22',
-        "/alpha/x.m() (function in /alpha/) -> mat-/alpha/x.m",
-        "/x.m() (function in /) -> mat-/x.m",
-        "/alpha/no-name.m() (function in /alpha/) -> mat-/alpha/no-name.m",
+        "deep() (function in /alpha/sub/) -> mat-/alpha/sub/deep.m",
+        "g() (function in /d/) -> mat-/d/g.m",
         "Manual3() (function) -> mat-Manual3",
         "Manual4() (function) -> mat-Manual4",
         "Manual6() (function) -> mat-Manual6",
         "Manual7() (function) -> mat-Manual7",
         "other() (Fancy method) -> mat-/+geom/Circle.m.other",
         "geom.other() (function) -> mat-geom.other",
+        "my-tool() (function) -> mat-my-tool",
+        "extra() (geom.Circle method) -> mat-/+geom/Circle.m.extra",
+        "open() (Box method) -> mat-/@Box/Box.m.open",
+        "/broken.toy() (function in /) -> mat-/broken.toy",
     ]
+
+
+def test_a_page_with_a_member_by_hand_shows_its_file(make_app, tmp_path):
+    """E3: read again when the file changes; a page with the file alone is not."""
+    block = ".. mat:class:: geom.Circle\n   :no-index:\n"
+    pages = {
+        "index": f"Title\n=====\n\n{block}",
+        "inside": f"Title\n=====\n\n{block}\n   .. mat:method:: extra\n",
+        "outside": "Title\n=====\n\n.. mat:method:: geom.Circle.nothing\n",
+    }
+    app = build(make_app, tmp_path / "docs", pages)
+    rendered = domain.of(app.env).records.rendered
+    shown = {page: [str(file) for file in files] for page, files in rendered.items()}
+    assert shown == {"inside": ["/+geom/Circle.m"], "outside": ["/+geom/Circle.m"]}
 
 
 # --- Roles ------------------------------------------------------------------
@@ -642,6 +741,15 @@ ROLES = [
     (":mat:func:`/bad-name.m`", "/bad-name.m() -> #mat-/bad-name.m | /bad-name.m"),
     (":mat:gadget:`gizmo`", "gizmo -> #mat-/gizmo.toy | gizmo"),
     (":mat:part:`gizmo/Lid`", "gizmo/Lid -> #mat-/gizmo.toy/Lid | gizmo/Lid"),
+    # A member that its file does not have, described in the class's content.
+    (
+        ":mat:meth:`/+geom/Circle.m.grow`",
+        "geom.Circle.grow() -> #mat-/+geom/Circle.m.grow | geom.Circle.grow",
+    ),
+    (
+        ":mat:meth:`geom.Circle.grow`",
+        "geom.Circle.grow() -> #mat-/+geom/Circle.m.grow | geom.Circle.grow",
+    ),
 ]
 
 # Roles after a directive that sets where the text stands.
@@ -767,10 +875,100 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         "several objects: / lead/f.m, /alpha/f.m, /beta/f.m, /lead/f.m; use a path "
         "reference [mat.ambiguous]",
         # E2E-F1: without chooser pages, a private file's name warns too.
-        "SRC/index.rst:125: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
+        "SRC/index.rst:127: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
         "several objects: /c/g.m, /c/private/g.m; use a path reference "
         "[mat.ambiguous]",
     ]
+
+
+# --- Near misses ------------------------------------------------------------
+
+NEAR_FILES = {
+    "tools/f.m": FUNCTION.format(name="f"),
+    "tools/caf\u00e9.m": FUNCTION.format(name="cafe"),
+    "other/caf\u00e9.m": FUNCTION.format(name="cafe"),
+    "tools/private/hid.m": FUNCTION.format(name="hid"),
+    "@C/C.m": "classdef C\nmethods\nfunction a(obj)\nend\nend\nend\n",
+    "@C/b.m": FUNCTION.format(name="b"),
+    "+a/+b/g.m": FUNCTION.format(name="g"),
+    "startup.m": "disp(1)\n",
+    "tools/Contents.m": "% TOOLS The tools.\n",
+}
+NEAR_DESCRIBED = "Title\n=====\n\n" + "\n".join(
+    [
+        *(
+            f".. mat:function:: /{name}"
+            for name in NEAR_FILES
+            if not name.startswith("@C")
+        ),
+        ".. mat:folder:: /tools/",
+        ".. mat:namespace:: a.b",
+        ".. mat:currentfolder:: None",
+        ".. mat:class:: /@C/C.m\n\n   .. mat:method:: a\n   .. mat:method:: b\n",
+    ]
+)
+_NOT_BY_NAME = "MATLAB does not find such a file by its name from here"
+_FOLDER = "a folder is written as a path that ends in /"
+# The current folder, what is written, why it finds nothing, what to write.
+NEAR = [
+    ("/", "tools/f.m", _NO_NAME, ["/tools/f.m"]),
+    ("/tools/", "f.m", _NO_NAME, ["./f.m"]),
+    ("/", "f.m", _NO_NAME, ["/tools/f.m"]),
+    ("/", "tools/f", _NO_NAME, ["/tools/f.m"]),
+    ("/", "tools", _FOLDER, ["/tools/"]),
+    ("/", "/tools", _FOLDER, ["/tools/"]),
+    ("/", "./tools", _FOLDER, ["/tools/"]),
+    ("/", "/@C/", "a class folder is documented through its class", ["/@C/C.m"]),
+    ("/", "/@C", "a class folder is documented through its class", ["/@C/C.m"]),
+    ("/", "/+a/+b", "a namespace is written by its MATLAB name", ["a.b"]),
+    ("/", "/tools/f.m/", "only the path of a folder ends in /", ["/tools/f.m"]),
+    (
+        "/",
+        "caf\u00e9",
+        _NOT_BY_NAME,
+        ["/other/caf\u00e9.m", "/tools/caf\u00e9.m"],
+    ),
+    ("/", "hid", _NOT_BY_NAME, ["/tools/private/hid.m"]),
+    ("/", "startup", _NOT_BY_NAME, ["/startup.m"]),
+    ("/", "Contents", _NOT_BY_NAME, ["/tools/Contents.m"]),
+]
+
+
+def test_a_near_miss_is_told_what_to_write(make_app, tmp_path):
+    """Written by hand, in an auto directive and in a role; the hint finds it."""
+    directive_of = {"/tools/": "folder", "a.b": "namespace"}
+    written = pasted = "Title\n=====\n\n"
+    for folder, text, _, hints in NEAR:
+        written += (
+            f".. mat:currentfolder:: {folder}\n.. mat:function:: {text}\n"
+            f".. mat:autofunction:: {text}\n\n* :mat:obj:`{text}`\n\n"
+        )
+        for hint in hints:
+            made = directive_of.get(hint, "function")
+            pasted += (
+                f".. mat:currentfolder:: {folder}\n\n* :mat:obj:`{hint}`\n\n"
+                f".. mat:{made}:: {hint}\n   :no-index:\n\n"
+            )
+    source = tmp_path / "docs"
+    pages = {"index": written, "described": NEAR_DESCRIBED, "pasted": pasted}
+    write(source, pages, files=NEAR_FILES)
+    app = make_app("html", srcdir=source, confoverrides={"nitpicky": True})
+    app.build()
+    shown = [line for line in warnings_of(app) if "index.rst" in line]
+    # Line 4 of the page is the first current folder; a row has six lines.
+    assert sorted(shown, key=lambda line: int(line.split(":")[1])) == [
+        f"SRC/index.rst:{4 + 6 * row + line}: WARNING: [sphinxcontrib-matlabdomain] "
+        f"{text!r} finds nothing: {reason}; write {' or '.join(hints)} [mat.not_found]"
+        for row, (_, text, reason, hints) in enumerate(NEAR)
+        for line in (1, 2, 4)
+    ]
+    # A refused description leaves no anchor, no address and no entry.
+    assert all(line.startswith("- ") for line in signatures(app))
+    assert entries(app) == []
+    assert [
+        each for each in warnings_of(app) if re.search(r"pasted\.rst:\d", each)
+    ] == []
+    assert [each for each in items(app, "pasted") if each.endswith("-> -")] == []
 
 
 # --- Folders and namespaces -------------------------------------------------
@@ -782,13 +980,15 @@ FOLDERS = [
     (".. mat:folder:: /tools/", ["mat-/tools/ folder /tools/"], "/tools/ None"),
     # The only folder of a namespace is shown as the namespace.
     (".. mat:folder:: /+geom/", ["mat-/+geom/ namespace geom"], "/+geom/ None"),
-    (".. mat:folder:: geom\n   :no-index:", ["- namespace geom"], "/+geom/ None"),
+    # A folder argument is a path, also for a folder of a namespace.
+    (".. mat:folder:: geom\n   :no-index:", ["- geom"], "/+geom/ None"),
     (".. mat:namespace:: geom", ["mat-/+geom namespace geom"], "None geom"),
-    # CHF-36: several folders describe nothing and change nothing.
+    # What names no folder of the project describes and changes nothing.
     (".. mat:folder:: multi", ["- multi"], "None geom"),
     (".. mat:folder:: @Box", ["- @Box"], "None geom"),
-    (".. mat:folder:: /nowhere/", ["mat-/nowhere/ folder /nowhere/"], "/nowhere/ None"),
-    (".. mat:folder:: nowhere", ["- nowhere"], "/nowhere/ None"),
+    (".. mat:folder:: /@Box/", ["- /@Box/"], "None geom"),
+    (".. mat:folder:: /nowhere/", ["- /nowhere/"], "None geom"),
+    (".. mat:folder:: nowhere", ["- nowhere"], "None geom"),
     (
         ".. mat:folder:: /two  sp/",
         ["mat-/two~20~20sp/ folder /two  sp/"],
@@ -799,8 +999,18 @@ FOLDERS = [
     (".. mat:folder:: ../x", ["- ../x"], "/two  sp/ None"),
     (".. mat:namespace:: nope", ["- nope"], "None None"),
     (".. mat:currentfolder:: /alpha/", [], "/alpha/ None"),
-    (".. mat:currentfolder:: /multi/", [], "/multi/ None"),
-    (".. mat:currentfolder:: multi", [], "/multi/ None"),
+    # C5: a folder the project does not have, one left out included.
+    (".. mat:currentfolder:: /multi/", [], "/alpha/ None"),
+    (".. mat:currentfolder:: /excluded/", [], "/alpha/ None"),
+    (".. mat:currentfolder:: multi", [], "/alpha/ None"),
+    # The folder without its /, from the current folder and from the root.
+    (".. mat:currentfolder:: sub", [], "/alpha/ None"),
+    (".. mat:currentfolder:: ./sub", [], "/alpha/ None"),
+    (".. mat:currentfolder:: tools", [], "/alpha/ None"),
+    (".. mat:currentfolder:: alpha/sub", [], "/alpha/ None"),
+    (".. mat:currentfolder:: .", [], "/alpha/ None"),
+    (".. mat:currentfolder:: /@Box", [], "/alpha/ None"),
+    (".. mat:currentfolder:: /@Box/", [], "/@Box/ None"),
     (".. mat:currentfolder:: None", [], "None None"),
     (
         ".. mat:namespace:: multi\n   :synopsis: Two.",
@@ -844,36 +1054,47 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
         "/tools/ (folder) -> mat-/tools/",
         "/+geom/ (folder) -> mat-/+geom/",
         "geom (namespace) -> mat-/+geom",
-        "/nowhere/ (folder) -> mat-/nowhere/",
         "/two  sp/ (folder) -> mat-/two~20~20sp/",
         "multi (namespace) -> mat-/+multi",
         "/x/+multi/ (folder) -> mat-/x/+multi/",
     ]
-    no_folder = (
-        "is no folder of the project and cannot be the path of one; write a path "
-        "such as /tools/, or the MATLAB name of a namespace "
-        "[mat.directive]"
-    )
-    several = (
-        "'multi' matches several objects: /x/+multi/, /y/+multi/; use a path "
-        "reference for one folder, or mat:namespace, mat:autonamespace or "
-        ":mat:namespace: for the whole namespace [mat.ambiguous]"
+    path = "a folder is written as a path that ends in /"
+    in_class = "a class folder is documented through its class; write /@Box/Box.m"
+    missing = (
+        "the project has no folder of this path with a file of the project in or below "
+        "it"
     )
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
-    assert [line for line in warnings_of(app) if "index.rst" in line] == [
-        f"SRC/index.rst:25: {prefix} {several}",
-        f"SRC/index.rst:29: {prefix} '@Box' {no_folder}",
-        f"SRC/index.rst:37: {prefix} 'nowhere' {no_folder}",
-        f"SRC/index.rst:45: {prefix} '/two  sp' {no_folder}",
-        f"SRC/index.rst:49: {prefix} '\"/tools/\"' {no_folder}",
-        f"SRC/index.rst:53: {prefix} '../x' {no_folder}",
-        f"SRC/index.rst:57: {prefix} 'nope' is not a namespace of the project; "
-        "write the MATLAB name of a namespace (a.b for /+a/+b/) [mat.not_found]",
-        f"SRC/index.rst:69: {prefix} {several}",
-        f"SRC/index.rst:82: {prefix} '\"bad' {no_folder}",
-        f"SRC/index.rst:90: {prefix} '/a/./b' {no_folder}",
-        f"SRC/index.rst:94: {prefix} '/tools/scale.m' {no_folder}",
-        f"SRC/index.rst:98: {prefix} 'scale' {no_folder}",
+    assert [
+        line.replace(f": {prefix}", "").removesuffix(" [mat.not_found]")
+        for line in warnings_of(app)
+        if "index.rst" in line and "'nope' is not a namespace" not in line
+    ] == [
+        f"SRC/index.rst:{line} {written!r} finds nothing: {reason}"
+        for line, written, reason in (
+            (16, "geom", f"{path}; write /+geom/"),
+            (25, "multi", f"{path}; write /x/+multi/ or /y/+multi/"),
+            (29, "@Box", in_class),
+            (33, "/@Box/", in_class),
+            (37, "/nowhere/", missing),
+            (41, "nowhere", path),
+            (49, "/two  sp", f"{path}; write /two  sp/"),
+            (53, '"/tools/"', path),
+            (57, "../x", f"{path}; write /x/"),
+            (69, "/multi/", missing),
+            (73, "/excluded/", missing),
+            (77, "multi", f"{path}; write /x/+multi/ or /y/+multi/"),
+            (81, "sub", f"{path}; write /alpha/sub/"),
+            (85, "./sub", f"{path}; write /alpha/sub/"),
+            (89, "tools", f"{path}; write /tools/"),
+            (93, "alpha/sub", f"{path}; write /alpha/sub/"),
+            (97, ".", f"{path}; write ./"),
+            (101, "/@Box", f"{path}; write /@Box/"),
+            (118, '"bad', path),
+            (126, "/a/./b", path),
+            (130, "/tools/scale.m", path),
+            (134, "scale", path),
+        )
     ]
 
 
@@ -888,13 +1109,13 @@ def test_a_signature_without_namespace_names_and_with_flags(make_app, tmp_path):
     )
     page = (
         "Title\n=====\n\n.. mat:class:: geom.Circle\n   :sealed:\n   :abstract:\n\n"
-        ".. mat:method:: geom.Circle.area\n.. mat:class:: /tools/Thing.m\n"
+        ".. mat:method:: geom.Circle.area\n.. mat:class:: /tools/bad-class.m\n"
     )
     app = build(make_app, tmp_path / "docs", page, conf)
     assert signatures(app) == [
         "mat-/+geom/Circle.m abstract sealed class Circle",
         "mat-/+geom/Circle.m.area area()",
-        "mat-/tools/Thing.m class Thing.m",
+        "mat-/tools/bad-class.m class bad-class.m",
     ]
 
 
@@ -963,10 +1184,8 @@ def test_an_included_file_is_named_where_docutils_gives_a_relative_path(
     (described,) = domain.of(app.env).records.described_objects()
     assert (described.path, described.line) == (source / "part.txt", 1)
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
-    assert warnings_of(app)[1:] == [
-        f"SRC/part.txt:3: {prefix} '/a//b' names no object of the project and cannot "
-        "be the path of one; write a MATLAB name or a path such as /tools/f.m "
-        "[mat.directive]",
+    assert [line for line in warnings_of(app) if "SRC/code" not in line] == [
+        f"SRC/part.txt:3: {prefix} '/a//b' {NO_FILE}",
         f"SRC/index.rst:6: {prefix} duplicate object description of /tools/scale.m, "
         "other instance in SRC/part.txt:1, use :no-index: for one of them "
         "[mat.duplicate]",
@@ -1176,12 +1395,12 @@ def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
     assert links == ["thing -> mat-/thing.m"]
 
 
-def test_excluded_target_leaves_other_nodes_to_sphinx(make_app, tmp_path):
+def test_missing_hint_leaves_other_nodes_to_sphinx(make_app, tmp_path):
     app = build(make_app, tmp_path / "docs", "Title\n=====\n")
     node = addnodes.pending_xref(
         "", refdomain="py", reftype="func", reftarget="/excluded/hidden.m"
     )
-    assert domain.excluded_target(app, None, node) is None
+    assert domain.missing_hint(app, None, node) is None
     node["refdomain"] = "mat"
     stage = app.env.domains["mat"].stage
     settings = stage.project.settings
@@ -1193,7 +1412,7 @@ def test_excluded_target_leaves_other_nodes_to_sphinx(make_app, tmp_path):
         stage.project.records,
     )
     app.env.domains["mat"].stage = replace(stage, project=project)
-    assert domain.excluded_target(app, None, node) is None
+    assert domain.missing_hint(app, None, node) is None
 
 
 # --- Sidecar docs, the folder index and the inventory --------------------------
@@ -1214,7 +1433,6 @@ Title
    :deprecated:
 .. mat:folder:: /+geom/
 .. mat:folder:: /x/+multi/
-.. mat:folder:: /Tools2/
 .. mat:namespace:: multi
 .. mat:function:: /tools/scale.m
 
@@ -1283,7 +1501,6 @@ def test_the_folder_index_and_the_inventory(make_app, tmp_path):
     assert list(mat.get_objects()) == [
         ("/+geom/", "geom", "folder", "index", "mat-/+geom/", 0),
         ("/+multi", "multi", "namespace", "index", "mat-/+multi", 0),
-        ("/Tools2/", "/Tools2/", "folder", "index", "mat-/Tools2/", 0),
         ("/alpha/", "/alpha/", "folder", "other", "mat-/alpha/", 0),
         ("/tools/", "/tools/", "folder", "index", "mat-/tools/", 0),
         ("/tools/scale.m", "scale", "function", "index", "mat-/tools/scale.m", 1),
@@ -1310,7 +1527,6 @@ def test_the_folder_index_and_the_inventory(make_app, tmp_path):
             "t",
             [
                 ("/tools/", "index", "Linux", "Deprecated", "Tools."),
-                ("/Tools2/", "index", "", "", ""),
             ],
         ),
         ("x", [("/x/+multi/", "index", "", "", "")]),
@@ -1391,7 +1607,11 @@ def test_the_index_is_kept_and_a_build_that_writes_nothing_saves_nothing(
     CountingToy.classified.clear()
     first = build(make_app, source, page, conf)
     first.cleanup()
-    assert sorted(CountingToy.classified) == ["/gizmo.toy", "/thing.toy"]
+    assert sorted(CountingToy.classified) == [
+        "/broken.toy",
+        "/gizmo.toy",
+        "/thing.toy",
+    ]
     pickle = source / "_build" / "doctrees" / "environment.pickle"
     saved = pickle.stat().st_mtime_ns
     # A file that no page renders changes: classified again, no page read or

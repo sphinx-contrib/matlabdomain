@@ -22,7 +22,6 @@ from docutils.nodes import Node
 from docutils.parsers.rst import directives
 from docutils.statemachine import StringList
 from sphinx.config import Config
-from sphinx.environment import BuildEnvironment
 from sphinx.ext.autodoc import (
     ALL,
     Documenter,
@@ -55,13 +54,12 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     ReferenceSyntax,
     is_member_key,
+    is_path,
     member_name,
 )
-from sphinxcontrib.matlab.objects import Loaded
 from sphinxcontrib.matlab.reporting import warn, warn_all
 from sphinxcontrib.matlab.resolution import (
     Ambiguous,
-    Context,
     Found,
     NameTable,
     NotFound,
@@ -208,35 +206,6 @@ def _record(project: Project, reference: PathReference) -> FileRecord:
     return project.index.files[reference]
 
 
-def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
-    """Return the object of a file, and note each file it was made from.
-
-    Parameters
-    ----------
-    env : BuildEnvironment
-        The environment, while a page is read.
-    reference : PathReference
-        A file of the index.
-
-    Returns
-    -------
-    Loaded
-        What `objects.ObjectStore.get` gives. Each of its files is noted with
-        `page_records.PageRecords.note_rendered`, with the warnings of that
-        file; the warnings are not reported here.
-    """
-    project = domain.of(env)
-    loaded = project.objects.get(reference)
-    for file in loaded.files:
-        stamp = project.index.stamp(file)
-        if stamp is None:  # pragma: no cover - every file of Loaded is indexed
-            continue
-        path = _record(project, file).path
-        warnings = [warning for warning in loaded.warnings if warning.path == path]
-        project.records.note_rendered(env.docname, file, stamp, warnings)
-    return loaded
-
-
 _NOT_FOUND = "don't know which object to document for {argument!r} ({advice})"
 _ADVICE = 'use a path reference, a MATLAB name, or a "mat:currentfolder" directive'
 _NOT_FOUND_NO_ROOT = (
@@ -249,8 +218,10 @@ def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
     warn(domain.warning_at(subtype, message, *directive.get_source_info()))
 
 
-def not_found(directive: SphinxDirective, name: str, advice: str = _ADVICE) -> None:
+def not_found(directive: SphinxDirective, name: str) -> None:
     """Warn ``mat.not_found`` at an auto directive whose argument names nothing.
+
+    The warning has the hint of `domain.hint` when there is one.
 
     Parameters
     ----------
@@ -258,25 +229,15 @@ def not_found(directive: SphinxDirective, name: str, advice: str = _ADVICE) -> N
         The auto directive a person wrote.
     name : str
         Its argument without a signature.
-    advice : str
-        What to write instead, in the parentheses of the text.
     """
-    root = domain.of(directive.env).settings.root
-    text = _NOT_FOUND if root is not None else _NOT_FOUND_NO_ROOT
-    _warn_at(directive, "not_found", text.format(argument=name, advice=advice))
-
-
-def _no_path(name: str, context: Context, syntax: ReferenceSyntax) -> bool:
-    """Whether a name that finds nothing can name no object either.
-
-    As for a directive written by hand: a name that is no name and signature
-    (an unclosed ``(``), and a text such as ``/a//b.m`` or ``tools/f.m``.
-    """
-    split = domain.split_signature(name, syntax)
-    if split is None:
-        return True
-    text = unicodedata.normalize("NFC", split[0])
-    return domain.written_reference(text, context, syntax) is None
+    env = directive.env
+    text = unicodedata.normalize("NFC", name)
+    message = domain.hint(env, text, domain.context(env))
+    if message is None:
+        root = domain.of(env).settings.root
+        message = _NOT_FOUND if root is not None else _NOT_FOUND_NO_ROOT
+        message = message.format(argument=name, advice=_ADVICE)
+    _warn_at(directive, "not_found", message)
 
 
 def _cannot_document(
@@ -297,7 +258,7 @@ def _member_subject(
     env = directive.env
     project = domain.of(env)
     file = found.entry.reference
-    load(env, file)
+    domain.load(env, file)
     reference = found.reference
     member = project.objects.member(reference)
     if member is None:
@@ -324,7 +285,7 @@ def _unclassified(
         if written.member:
             not_found(directive, name)
             return None
-        load(env, entry.reference)
+        domain.load(env, entry.reference)
         record = _record(project, entry.reference)
         return Subject(entry.reference, written.empty(), record)
     if other.member is not None:
@@ -349,7 +310,7 @@ def _in_current_class(
     if entry is None or not entry.member_separator:
         return None
     found = Found(entry, name)
-    load(directive.env, current_class)
+    domain.load(directive.env, current_class)
     member = domain.of(directive.env).objects.member(found.reference)
     return None if member is None else (found, member)
 
@@ -388,9 +349,12 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
         return None
     if isinstance(result, NotFound):
         other = result.other
-        if isinstance(other, Found):
+        if isinstance(other, Found) and not (
+            # A class folder: its class is the hint.
+            other.entry.is_folder and is_path(name) and domain.hint(env, name, context)
+        ):
             return _unclassified(directive, name, auto, other)
-        if _no_path(name, context, project.file_types.syntax()):
+        if domain.split_signature(name, project.file_types.syntax()) is None:
             _warn_at(directive, "directive", domain.NO_PATH.format(name=name))
         else:
             not_found(directive, name)
@@ -398,7 +362,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
     if result.member is not None:
         return _member_subject(directive, name, auto, result)
     reference = result.entry.reference
-    loaded = load(env, reference)
+    loaded = domain.load(env, reference)
     found = loaded.object or (auto.writes or auto.accepts[0]).empty()
     return Subject(reference, found, _record(project, reference))
 
@@ -932,14 +896,14 @@ class MatDocumenter(Documenter):
         def member(member_reference: PathReference) -> Object | None:
             # help_text asks only for members of the current class, a file.
             class_file = cast(PathReference, member_reference.parent)
-            load(self.env, class_file)
+            domain.load(self.env, class_file)
             found = project.objects.member(member_reference)
             if found is not None or not self.config.matlab_inherited_members:
                 return found
             # A member the class inherits is described under it, as a role finds.
             inheritance = project.objects.inherited(class_file)
             for base in inheritance.classes:
-                load(self.env, base)
+                domain.load(self.env, base)
             key = member_reference.member
             return next(
                 (each.member for each in inheritance.members if each.member.key == key),

@@ -609,12 +609,19 @@ NO_PATH = (
             "cannot document /box.toy/Spare, whose object type is spare, not part "
             "[mat.directive]",
         ),
-        # A name that finds nothing and cannot be a path is the directive's fault.
-        (".. mat:autofunction:: /a//b", NO_PATH.format(name="/a//b")),
+        (".. mat:autofunction:: /a//b", NOT_FOUND.format(name="/a//b")),
+        # A name and signature that cannot be read is the directive's fault.
         (".. mat:autofunction:: greet(x", NO_PATH.format(name="greet(x")),
         (".. mat:autofunction:: /a.m (x", NO_PATH.format(name="/a.m (x")),
         # A quotation mark is no part of the notation.
-        ('.. mat:autofunction:: "/a.m"', NO_PATH.format(name='"/a.m"')),
+        ('.. mat:autofunction:: "/a.m"', NOT_FOUND.format(name='"/a.m"')),
+        # f.m reads as the member m of f too: the path is the hint.
+        (
+            ".. mat:autofunction:: greet.m",
+            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'greet.m' finds "
+            "nothing: a MATLAB name holds no / and no file extension, and a path "
+            "starts with /, ./ or ../; write /greet.m [mat.not_found]",
+        ),
         (
             ".. mat:autofunction:: greet\n   :noindex: false",
             "<src>/index.rst:4: ERROR: [sphinxcontrib-matlabdomain] An option to "

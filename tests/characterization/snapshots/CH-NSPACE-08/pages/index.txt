@@ -78,17 +78,18 @@
             <literal classes="xref mat mat-func">
                 func()
             ,
-            <reference internal="1" refid="mat-/+package/+subpkg/func.m" reftitle="package.subpkg.func">
+            <reference internal="1" refid="mat-/+package/func.m" reftitle="package.func">
                 <literal classes="xref mat mat-func">
-                    package.subpkg.func()
+                    package.func()
             .
         <paragraph>
             After currentfolder nosuch/:
             <literal classes="xref mat mat-func">
                 func()
             ,
-            <literal classes="xref mat mat-func">
-                ./func.m()
+            <reference internal="1" refid="mat-/+package/func.m" reftitle="package.func">
+                <literal classes="xref mat mat-func">
+                    package.func()
             .
         <paragraph>
             After currentfolder None:
