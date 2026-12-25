@@ -1,0 +1,111 @@
+diff --git a/grammar.js b/grammar.js
+index 774abb9..df30244 100644
+--- a/grammar.js
++++ b/grammar.js
+@@ -30,6 +30,9 @@ const PREC = {
+   member: 24,
+ };
+
++// `1.+2` is `1.` and `+` for MATLAB. The point of a number must win over these tokens.
++const LOW = Object.fromEntries(['.', '.+', '.-'].map((x) => [x, token(prec(-1, x))]));
++
+ module.exports = grammar({
+   name: 'matlab',
+
+@@ -82,6 +85,9 @@ module.exports = grammar({
+         ),
+       ),
+
++    // Before `field_expression`, so that the lexer prefers it to the `.` of a field.
++    _point: ($) => token.immediate(/\./),
++
+     _block: ($) =>
+       repeat1(
+         choice(
+@@ -170,9 +176,9 @@ module.exports = grammar({
+     binary_operator: ($) => {
+       const table = [
+         [prec.left, '+', PREC.plus],
+-        [prec.left, '.+', PREC.plus],
++        [prec.left, LOW['.+'], PREC.plus],
+         [prec.left, '-', PREC.plus],
+-        [prec.left, '.-', PREC.plus],
++        [prec.left, LOW['.-'], PREC.plus],
+         [prec.left, '*', PREC.times],
+         [prec.left, '.*', PREC.times],
+         [prec.left, '/', PREC.times],
+@@ -253,7 +259,7 @@ module.exports = grammar({
+           field('object', choice($.identifier, $.function_call)),
+           repeat1(
+             seq(
+-              '.',
++              LOW['.'],
+               field(
+                 'field',
+                 choice(
+@@ -285,10 +291,10 @@ module.exports = grammar({
+       $.field_expression,
+     ))),
+
+-    metaclass_operator: ($) => prec.left(seq('?', seq($.identifier, repeat(seq('.', $.identifier))))),
++    metaclass_operator: ($) => prec.left(seq('?', seq($.identifier, repeat(seq(LOW['.'], $.identifier))))),
+
+     handle_operator: ($) =>
+-      seq('@', seq($.identifier, repeat(seq('.', $.identifier)))),
++      seq('@', seq($.identifier, repeat(seq(LOW['.'], $.identifier)))),
+
+     comparison_operator: ($) =>
+       prec.left(
+@@ -576,9 +582,9 @@ module.exports = grammar({
+     _index_binary_operator: ($) => {
+       const table = [
+         [prec.left, '+', PREC.plus],
+-        [prec.left, '.+', PREC.plus],
++        [prec.left, LOW['.+'], PREC.plus],
+         [prec.left, '-', PREC.plus],
+-        [prec.left, '.-', PREC.plus],
++        [prec.left, LOW['.-'], PREC.plus],
+         [prec.left, '*', PREC.times],
+         [prec.left, '.*', PREC.times],
+         [prec.left, '/', PREC.times],
+@@ -819,7 +825,7 @@ module.exports = grammar({
+         $.identifier,
+         '.?',
+         $.identifier,
+-        repeat(seq('.', $.identifier)),
++        repeat(seq(LOW['.'], $.identifier)),
+         optional($.dimensions),
+         optional($.validation_functions),
+         optional($.default_value),
+@@ -900,8 +906,8 @@ module.exports = grammar({
+         -1,
+         seq(
+           $.identifier,
+-          repeat(seq('.', $.identifier)),
+-          optional(seq('.', '*')),
++          repeat(seq(LOW['.'], $.identifier)),
++          optional(seq(LOW['.'], '*')),
+         ),
+       ),
+     property: ($) =>
+@@ -950,7 +956,7 @@ module.exports = grammar({
+         ),
+         optional($.function_arguments),
+       ),
+-    _dotted_name: ($) => seq($.identifier, repeat1(seq('.', $.identifier))),
++    _dotted_name: ($) => seq($.identifier, repeat1(seq(LOW['.'], $.identifier))),
+     methods: ($) =>
+       seq(
+         'methods',
+@@ -1022,7 +1028,10 @@ module.exports = grammar({
+       ),
+
+     number: ($) => choice(
+-      /(\d+|\d+\.\d*|\.\d+)([eEdD][+-]?\d+)?[ij]?/,
++      // A point at the end is a token of its own, so that `1./x` gives it to the operator.
++      seq(/\d+/, optional($._point)),
++      /\d+\.?([eEdD][+-]?\d+[ij]?|[ij])/,
++      /\d*\.\d+([eEdD][+-]?\d+)?[ij]?/,
+       /0[xX][\dA-Fa-f]+([suSU](8|16|32|64))?/,
+       /0[bB][01]+([suSU](8|16|32|64))?/
+     ),

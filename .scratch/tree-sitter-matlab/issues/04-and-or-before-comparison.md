@@ -32,9 +32,16 @@ The tree has no error, so matlabdomain gives no warning.
 
 `PREC` at the top of `grammar.js`: `bitwise_or` is 14 and `bitwise_and` 15, above `compare` (13). In MATLAB both are below the comparisons, and those below `:`. `range` has its own rules, `range` and `_index_range`, and the operators exist twice: `binary_operator` and `_index_binary_operator`. Both need the change. The names are the ones of 1.3.6 (`057bdcc`).
 
+Changing the three numbers in `PREC` alone has no effect: a comparison takes every `_expression` as an operand, and `_binary_expression` is preferred to it before an `&`. [04-trial.patch](04-trial.patch) also gives the comparisons the operands of `_binary_expression`, a `range`, a `metaclass_operator` and a `handle_operator`. With it, `a < 1 & b == 0` is right, also in an argument and in a matrix, all 200 corpus tests pass and `node-types.json` stays the same. `parser.c` grows by 3 %. It is not finished:
+
+- A range beside a comparison, such as `1:n < k`, is an error with it. In 1.3.6 it is right. This is the most important test for a fix.
+- `1:n & b` is still wrong. The operands of a range must not include `&` and `|`.
+
+Without the `metaclass_operator`, 39 files of MATLAB gave a new error, for `?name == x`. No corpus test shows either of these errors, so a fix needs tests for them.
+
 ## How often
 
-The [folder check](https://github.com/jasonnicholson/tree-sitter-matlab/blob/matlab-folder-check/tools/matlab-folder-check/README.md) found it in 1,221 of the 64,415 `.m` files of MATLAB R2026b Update 4, at 2,852 places. It is the most frequent of all.
+The [folder check](https://github.com/jasonnicholson/tree-sitter-matlab/blob/matlab-folder-check/tools/matlab-folder-check/README.md) found it in 1,221 of the 64,415 `.m` files of MATLAB R2026b Update 4, at 2,852 places, in 2,255 of the 172,626 on Windows, and in 1,196 of the 22,799 `.m` files of the 15 open source projects in `test_slow/repos`. It is the most frequent of all.
 
 ## What to do
 

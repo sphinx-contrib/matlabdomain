@@ -14,7 +14,7 @@ catch
 end
 ```
 
-MATLAB runs `second` as a statement: the name of the exception must be on the line of `catch`. The parser gives `(catch_clause (identifier))` and no block. The tree has no error, so matlabdomain gives no warning.
+MATLAB runs `second` as a statement: the name of the exception must be on the line of `catch`. The parser gives `(catch_clause (identifier))` and no block. The same happens when lines with comments stand between `catch` and the name. The tree has no error, so matlabdomain gives no warning.
 
 ## Where it is
 
@@ -22,7 +22,7 @@ The token `CATCH_IDENTIFIER` in `scan_command` in `src/scanner.c`, and the rule 
 
 ## How often
 
-The [folder check](https://github.com/jasonnicholson/tree-sitter-matlab/blob/matlab-folder-check/tools/matlab-folder-check/README.md) found it in 3 of the 64,415 `.m` files of MATLAB R2026b Update 4, at 3 places.
+The [folder check](https://github.com/jasonnicholson/tree-sitter-matlab/blob/matlab-folder-check/tools/matlab-folder-check/README.md) found it in 3 of the 64,415 `.m` files of MATLAB R2026b Update 4, at 3 places, in 6 of the 172,626 on Windows, and in 96 of the 22,799 `.m` files of the 15 open source projects in `test_slow/repos`. 85 of these are in Psychtoolbox-3, where `catch` is often followed by a comment and `sca;`.
 
 ## What to do
 

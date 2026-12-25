@@ -27,6 +27,15 @@ What MATLAB takes as a command, and what not:
 | `c {2}`, `c {2};`                                        | a command     |
 | `c {2} = 5;`, `c {2} == 5;`, `c {2}.a = 5;`, `s .a = 5;` | not a command |
 
+With a `...` after the `=`, the command also takes the next line:
+
+```matlab
+c {2} = ...
+    d;
+```
+
+The parser reads a command `c` with the arguments `{2}`, `=` and `d`, and a `line_continuation` between them. MATLAB reads the assignment of `d` to `c{2}`. A fix has to look for the `=` in the same way here, and needs a corpus test for this form too.
+
 The tree has no error, so matlabdomain gives no warning.
 
 ## Where it is
@@ -35,7 +44,7 @@ The tree has no error, so matlabdomain gives no warning.
 
 ## How often
 
-The [folder check](https://github.com/jasonnicholson/tree-sitter-matlab/blob/matlab-folder-check/tools/matlab-folder-check/README.md) found it in 5 of the 64,415 `.m` files of MATLAB R2026b Update 4, at 12 places.
+The [folder check](https://github.com/jasonnicholson/tree-sitter-matlab/blob/matlab-folder-check/tools/matlab-folder-check/README.md) found it in 5 of the 64,415 `.m` files of MATLAB R2026b Update 4 on Linux, at 12 places, and in 13 of the 172,626 on Windows, at 57 places. Three of the files on Windows also have the form with `...`.
 
 ## What to do
 
