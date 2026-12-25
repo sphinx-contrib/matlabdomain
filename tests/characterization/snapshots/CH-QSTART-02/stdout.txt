@@ -16,11 +16,10 @@ Project:
   uv project: no
   matlabdomain is installed as: <install>
   Git submodules, left out: ext/lib
-  MATLAB project path (matlab.toml): 1 folder
-  Not on it, commented out in conf.py: data, src/startup_hook.m
+  Search path: 2 folders, from matlab.toml
   Sidecar docs on: 1 Markdown file next to the code
 Inventory:
-  16 files indexed: 13 functions, 1 class, 2 scripts; 1 namespace
+  15 files indexed: 13 functions, 1 class, 1 script; 1 namespace
   1 sidecar doc
 Help headings:
   In napoleon_custom_sections: Description (12), Outputs (12), Inputs (10),
@@ -47,4 +46,4 @@ Next steps:
        make apidoc-check
   7. The help-text audit; every rule is a warning at first:
        make matlab-api-check
-Dry run: 6 files in docs, 3 API pages; 16 files indexed, 0 warnings, <time> s.
+Dry run: 6 files in docs, 3 API pages; 15 files indexed, 0 warnings, <time> s.

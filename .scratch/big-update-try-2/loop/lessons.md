@@ -221,3 +221,11 @@ PR 25 (#413) had no review when PR 26 was opened.
 
 - A test that starts Python in a process of its own hands on no `COV_CORE*` or `COVERAGE*` variable, when the process runs outside the checkout: with the old pytest-cov of the oldest Sphinx its data lacks the branch setting, and the job fails after every test has passed.
 - The suite on the oldest Sphinx is run with coverage before the push. With `--no-cov` it cannot show the point above.
+
+## From PR 28 (#419), first round
+
+- A check that refuses a name for not existing is tried with each thing that a setting or a file adds under that name: a member inherited from a class of the project, a method file, a member behind `:reference:`.
+- A PR that refuses what the version before accepted prints the way out in the warning itself; a test follows it. The case is tried with a real project that uses it (a function that returns a struct with functions).
+- Refusing a description also refuses what is nested in it: a table has the nested directive with each option that names an object by hand.
+- A row of a table in the guide that covers several directives and roles is tried with each of them, not with one.
+- A hint is found by the lookup it leads to, never by the form of the text or by a row's own path: a test pastes each hint (a folder that looks like a namespace and is none, a member and a method file with a final `/`).

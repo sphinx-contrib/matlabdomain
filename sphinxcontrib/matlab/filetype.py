@@ -226,6 +226,9 @@ class FileType(ABC):
         Every object type its files and their members can have.
     member_separator : str
         What follows the file's name before a member key.
+    precedence : int
+        Which of two files of one MATLAB name in one folder MATLAB runs: the one
+        of the file type with the higher number.
     settings : tuple of Setting
         Its own config values.
     """
@@ -233,6 +236,7 @@ class FileType(ABC):
     extensions: tuple[str, ...]
     object_types: tuple[ObjectType, ...]
     member_separator: str
+    precedence: int = 0
     settings: tuple[Setting, ...] = ()
 
     @abstractmethod

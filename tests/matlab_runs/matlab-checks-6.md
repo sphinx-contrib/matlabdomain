@@ -1,6 +1,6 @@
-# MATLAB checks 6: the search path in the lookup rules (ticket 16)
+# MATLAB checks 6: the search path in the lookup rules
 
-Run on 2026-12-23 for [ticket 16](../issues/16-search-path-into-the-lookup-rules.md), with the `matlab` MCP server (R2026b Update 4) on Linux. Small files in a scratch folder; each function returns the path of its own file. The path and the current folder were restored after each run. Output is trimmed to the text.
+Run on 2026-12-23 for ticket 16 of the open issues of 1.0, in R2026b Update 4 on Linux. Small files in a scratch folder; each function returns the path of its own file. The path and the current folder were restored after each run. Output is trimmed to the text.
 
 ## 1. A class, namespace or private folder as the current folder
 
@@ -67,7 +67,7 @@ zqpk.f()          -> path/+zqpk/f.m
 which zqpk.f -all -> path/+zqpk/f.m only
 ```
 
-Result: the namespace function wins over the current folder too, not only over the path order ([MATLAB checks 2](../../../tests/matlab_runs/matlab-checks-2.md), check 2).
+Result: the namespace function wins over the current folder too, not only over the path order ([MATLAB checks 2](matlab-checks-2.md), check 2).
 
 ## 6. A file that is not callable, first on the path
 

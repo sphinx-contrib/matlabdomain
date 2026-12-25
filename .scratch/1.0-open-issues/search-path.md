@@ -43,7 +43,7 @@ For a name in a file's help text or in the content of its description, after mem
 5. `bottom`
 
 - **A superclass** skips the current class, the current namespace and step 1: MATLAB refuses a private superclass and never tries the class's namespace.
-- **An off-path file** has its own folder as `current_folder`, unless its entry sets `current_folder`. For a file in a `+`, `@` or `private` folder that is the plain folder above, from which MATLAB runs a test there ([MATLAB checks 6](sources/matlab-checks-6.md), check 1). An entry with only `top` or `bottom` keeps that default. This is what MATLAB's `run` does.
+- **An off-path file** has its own folder as `current_folder`, unless its entry sets `current_folder`. For a file in a `+`, `@` or `private` folder that is the plain folder above, from which MATLAB runs a test there ([MATLAB checks 6](../../tests/matlab_runs/matlab-checks-6.md), check 1). An entry with only `top` or `bottom` keeps that default. This is what MATLAB's `run` does.
 - **A file on the search path** has no current folder unless its entry gives one. MATLAB gives a file's own folder no precedence.
 - **On a page**, `mat:currentfolder` is the current folder and comes before the search path. It does not take the folder's entry in `matlab_src_search_path_changes`. The content of a file's description uses that file's lookup.
 - **A relative path** (`./f.m`) in a file's text is read from the file's own folder, also when the file has no current folder for names.

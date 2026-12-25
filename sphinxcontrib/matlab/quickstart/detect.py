@@ -29,14 +29,24 @@ from typing import Any
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
+from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.index import FileRecord, ProjectIndex
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
     NEWEST_VERSION,
     OLDEST_VERSION,
-    FolderKind,
+    ROOT,
     MatlabVersion,
-    placement,
+    PathReference,
+    bringing_folder,
+)
+from sphinxcontrib.matlab.resolution import folder_order
+from sphinxcontrib.matlab.walk import (
+    Disk,
+    ProjectSettings,
+    Selection,
+    code_folders,
+    is_within,
 )
 
 DISTRIBUTION = "sphinxcontrib-matlabdomain"
@@ -86,15 +96,13 @@ class ProjectPath:
     ----------
     source : str
         ``"matlab.toml"`` or ``"resources/project"``.
-    folders : frozenset of str
-        The folders on the path, from the root with ``/``; ``""`` is the root.
-    hooks : tuple of str
-        The start-up and shut-down files, from the root with ``/``.
+    folders : tuple of str
+        The folders on the path, from the root with ``/``, each once, in the
+        order MATLAB gives them; ``""`` is the root.
     """
 
     source: str
-    folders: frozenset[str]
-    hooks: tuple[str, ...]
+    folders: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -386,14 +394,10 @@ def _table(data: Mapping[str, Any], key: str) -> Mapping[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _toml_path(path: Path) -> tuple[list[str], list[str]] | None:
-    """Return the folders and hooks of a ``matlab.toml``; `None` unread."""
+def _toml_path(path: Path) -> list[str]:
+    """Return the path folders of a ``matlab.toml``; none for an unread one."""
     data = _read_toml(path)
-    if data is None:
-        return None
-    project = _table(data, "project")
-    hooks = _texts(project.get("startup-files")) + _texts(project.get("shutdown-files"))
-    return _texts(_table(data, "folders").get("path")), hooks
+    return _texts(_table(data or {}, "folders").get("path"))
 
 
 def _xml_files(folder: Path) -> Iterator[Path]:
@@ -405,15 +409,13 @@ def _xml_files(folder: Path) -> Iterator[Path]:
                 yield Path(top, name)
 
 
-def _prj_path(folder: Path) -> tuple[list[str], list[str]]:
-    """Return the folders and hooks of a ``.prj`` project's files.
+def _prj_path(folder: Path) -> list[str]:
+    """Return the path folders of a ``.prj`` project's files.
 
     Each of its three layouts writes one ``<Info ...>`` tag for each path
-    folder (``Type="Relative"``, ``Ref``) and each start-up or shut-down file
-    (``Type="StartUp"`` or ``"Shutdown"``, ``File``).
+    folder (``Type="Relative"``, ``Ref``).
     """
     folders: list[str] = []
-    hooks: list[str] = []
     for path in _xml_files(folder):
         text = _read_text(path)
         for tag in _INFO.findall(text or ""):
@@ -421,38 +423,40 @@ def _prj_path(folder: Path) -> tuple[list[str], list[str]]:
                 name: _ENTITY.sub(lambda entity: _ENTITIES[entity[0]], value)
                 for name, value in _ATTRIBUTE.findall(tag)
             }
-            kind = attributes.get("Type")
-            if kind == "Relative" and "Ref" in attributes:
+            if attributes.get("Type") == "Relative" and "Ref" in attributes:
                 folders.append(attributes["Ref"])
-            elif kind in ("StartUp", "Shutdown") and "File" in attributes:
-                hooks.append(attributes["File"])
-    return folders, hooks
+    return folders
+
+
+def _by_folder(path: str) -> list[str]:
+    """Return the sort key of a folder: a folder, then its subfolders."""
+    return path.split("/") if path else []
 
 
 def _project_path(root: Path) -> ProjectPath | None:
     """Return the MATLAB project path of `root`, or `None`."""
     if os.path.isfile(root / _MATLAB_TOML):
         source = _MATLAB_TOML
-        found = _toml_path(root / _MATLAB_TOML)
+        written = _toml_path(root / _MATLAB_TOML)
     elif os.path.isdir(root / _PRJ_FOLDER):
         source = _PRJ_FOLDER
-        found = _prj_path(root / _PRJ_FOLDER)
+        written = _prj_path(root / _PRJ_FOLDER)
     else:
         return None
-    if found is None:
-        return None
-    written_folders, written_hooks = found
-    folders = frozenset(
+    folders = [
         _as_indexed(root, folder)
-        for folder in map(_relative, written_folders)
+        for folder in map(_relative, written)
         if folder is not None
-    )
+    ]
     if not folders:
         return None
-    hooks = tuple(
-        _as_indexed(root, hook) for hook in map(_relative, written_hooks) if hook
-    )
-    return ProjectPath(source, folders, hooks)
+    if source == _MATLAB_TOML:
+        # MATLAB puts the root first, though the file does not list it.
+        folders.insert(0, "")
+    else:
+        # R2025b and later sort the folders of a .prj project so.
+        folders.sort(key=_by_folder)
+    return ProjectPath(source, tuple(dict.fromkeys(folders)))
 
 
 def _distribution() -> metadata.Distribution | None:
@@ -655,7 +659,8 @@ class Inventory:
     namespaces, sidecars : int
         The namespaces and the sidecar docs.
     duplicates : tuple of (str, tuple of str)
-        Each MATLAB name of two or more files, with their path references.
+        Each MATLAB name of two or more files, with their path references in
+        the order of the search path, then of the off-path folders.
     not_callable : tuple of str
         The files with a classification that are not callable. A file MATLAB
         reads by name is not among them.
@@ -843,57 +848,71 @@ def section_literal(section: Section) -> str:
     )
 
 
-def _holds(candidate: str, folders: Iterable[str]) -> bool:
-    """Whether a folder is a path folder or holds one."""
-    return any(
-        folder == candidate or folder.startswith(f"{candidate}/") for folder in folders
-    )
+@dataclass(frozen=True)
+class SearchPath:
+    """The search path that ``conf.py`` gets.
+
+    Attributes
+    ----------
+    folders : tuple of PathReference
+        The folders, in order.
+    source : str
+        `ProjectPath.source`; ``""`` when the order is a guess.
+    left_out : tuple of str
+        The folders of the project path that are not in `folders`, from the
+        root with ``/``.
+    """
+
+    folders: tuple[PathReference, ...]
+    source: str
+    left_out: tuple[str, ...] = ()
 
 
-def path_suggestions(index: ProjectIndex, path: ProjectPath | None) -> tuple[str, ...]:
-    """Return what ``conf.py`` may exclude because it is not on the MATLAB path.
+def search_path(
+    settings: ProjectSettings, file_types: FileTypes, path: ProjectPath | None
+) -> SearchPath:
+    """Return the search path of a project: its project path, or a guess.
 
     Parameters
     ----------
-    index : ProjectIndex
-        The built index.
+    settings : ProjectSettings
+        The project root, the exclude patterns and the source folder.
+    file_types : FileTypes
+        The file types of the run.
     path : ProjectPath or None
-        The project path; `None` suggests nothing.
+        The project path. A folder of it is left out when it is excluded, when
+        it is not on disk and when MATLAB refuses it on its path.
 
     Returns
     -------
-    tuple of str
-        The folders and files to suggest, from the root with ``/``, sorted.
+    SearchPath
+        Without a project path, the folders ``genpath`` gives for the root
+        (`walk.code_folders`).
     """
-    if path is None:
-        return ()
-    suggested: set[str] = set()
-    for reference in index.files:
-        placed = placement(reference).folders
-        # MATLAB puts the folder above the first namespace, class or private
-        # folder on the path.
-        cut = next(
-            (
-                n
-                for n, folder in enumerate(placed)
-                if folder.kind is not FolderKind.PLAIN
-            ),
-            len(placed),
-        )
-        folders = [folder.text for folder in placed[:cut]]
-        if "/".join(folders) in path.folders:
-            continue
-        if not folders:
-            suggested.add(str(reference).split("/")[1])
-            continue
-        for end in range(1, len(folders) + 1):
-            candidate = "/".join(folders[:end])
-            if not _holds(candidate, path.folders):
-                suggested.add(candidate)
-                break
-    files = {str(reference).removeprefix("/") for reference in index.files}
-    suggested.update(hook for hook in path.hooks if hook in files)
-    return tuple(sorted(suggested))
+    if path is None or settings.root is None:
+        return SearchPath(code_folders(settings, file_types), "")
+    disk = Disk(settings.root)
+    selection = Selection(settings)
+    folders: list[PathReference] = []
+    left_out: list[str] = []
+    for text in path.folders:
+        folder = ROOT
+        for name in _by_folder(text):
+            folder = folder.with_folder(name)
+        found = disk.locate(folder)
+        if (
+            found.exists
+            and found.other_case is None
+            and bringing_folder(folder) == folder
+            and folder.folders[-1:] != ("resources",)
+            and not any(name.startswith(".") for name in folder.folders)
+            and not selection.excludes(folder)
+            and is_within(found.path, settings.root)
+        ):
+            folders.append(folder)
+        else:
+            left_out.append(text)
+    return SearchPath(tuple(folders), path.source, tuple(left_out))
 
 
 def _references(records: Iterable[FileRecord]) -> tuple[str, ...]:
@@ -901,13 +920,15 @@ def _references(records: Iterable[FileRecord]) -> tuple[str, ...]:
     return tuple(sorted(str(record.reference) for record in records))
 
 
-def inventory(index: ProjectIndex) -> Inventory:
+def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory:
     """Return the counts and lists of an index for the report.
 
     Parameters
     ----------
     index : ProjectIndex
         The built index.
+    file_types : FileTypes
+        The file types it was built with.
 
     Returns
     -------
@@ -917,7 +938,15 @@ def inventory(index: ProjectIndex) -> Inventory:
     """
     counts: Counter[str] = Counter()
     unreadable = left_out = 0
-    named: dict[str, list[str]] = {}
+    named: dict[str, list[PathReference]] = {}
+    listed = (*index.settings.search_path, *index.settings.off_path_folders)
+    place = {folder: number for number, folder in enumerate(listed)}
+
+    rows = {entry.reference: entry for entry in index.names(file_types)}
+
+    def in_path_order(file: PathReference) -> tuple[Any, ...]:
+        return place.get(bringing_folder(file), len(place)), *folder_order(rows[file])
+
     for record in index.files.values():
         if record.object_type is not None:
             counts[record.object_type] += 1
@@ -931,7 +960,7 @@ def inventory(index: ProjectIndex) -> Inventory:
             and record.matlab_name is not None
             and record.method_of is None
         ):
-            named.setdefault(record.matlab_name, []).append(str(record.reference))
+            named.setdefault(record.matlab_name, []).append(record.reference)
     records = index.files.values()
     return Inventory(
         len(index.files),
@@ -941,7 +970,7 @@ def inventory(index: ProjectIndex) -> Inventory:
         len(index.namespaces),
         len(index.sidecars),
         tuple(
-            (name, tuple(sorted(files)))
+            (name, tuple(map(str, sorted(files, key=in_path_order))))
             for name, files in sorted(named.items())
             if len(files) > 1
         ),

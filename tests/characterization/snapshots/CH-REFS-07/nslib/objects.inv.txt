@@ -2,7 +2,6 @@ mat:class /z/@C/C.m 1 mat/ref/z/%40C/C.m.html C
 mat:folder /x/+p/ 0 mat/ref/x/%2Bp/index.html -
 mat:folder /y/+p/ 0 mat/ref/y/%2Bp/index.html -
 mat:folder /z/@C/+p/ 0 mat/ref/z/%40C/%2Bp/index.html -
-mat:folder p -1 mat/name/p.html -
 std:doc index -1 index.html nslib
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

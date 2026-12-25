@@ -215,14 +215,26 @@ def _case(
 
 
 def _equal_scenario(
-    tmp_path: Path, edit: Edit, pages: Sequence[str], *, inventory: bool = False
+    tmp_path: Path,
+    edit: Edit,
+    pages: Sequence[str],
+    *,
+    inventory: bool = False,
+    before: Edit | None = None,
 ) -> dict[str, str]:
     """Build, edit, build again; return the snapshot files.
 
     The incremental build must equal a clean build of the edited project.
+    ``before`` changes the project before every build.
     """
-    first, again = _incremental(tmp_path, edit)
-    assert _differences(again, _clean(tmp_path, edit)) == []
+
+    def both(root: Path) -> None:
+        if before is not None:
+            before(root)
+        edit(root)
+
+    first, again = _incremental(tmp_path, edit, before=before)
+    assert _differences(again, _clean(tmp_path, both)) == []
     return {
         **_case("clean", first, pages, inventory=inventory),
         **_case("incremental", again, pages, inventory=inventory, read=True),
@@ -266,6 +278,13 @@ def test_ch_incr_02_add_file(tmp_path, snapshot):
     )
 
 
+def _list_util(root: Path) -> None:
+    conf = root / "docs" / "conf.py"
+    text = conf.read_text(encoding="utf-8")
+    assert '"/tools/"]' in text
+    conf.write_text(text.replace('"/tools/"]', '"/tools/", "/util/"]'), "utf-8")
+
+
 def _remove_and_move(root: Path) -> None:
     _remove(root, "code/lib/beta.m")
     _move(root, "code/tools/scale.m", "code/util/scale.m")
@@ -285,11 +304,16 @@ def test_ch_incr_03_remove_and_rename(tmp_path, snapshot):
 
     ``code/lib/beta.m`` is removed; ``code/tools/scale.m`` becomes
     ``code/util/scale.m`` (``tools`` renders it by name, ``links`` names it
-    by name and by its old path).
+    by name and by its old path). The search path lists both folders from the
+    start, so the edit changes no setting.
     """
     snapshot(
         _equal_scenario(
-            tmp_path, _remove_and_move, ["lib", "tools", "links"], inventory=True
+            tmp_path,
+            _remove_and_move,
+            ["lib", "tools", "links"],
+            inventory=True,
+            before=_list_util,
         )
     )
 

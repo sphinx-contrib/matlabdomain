@@ -55,11 +55,6 @@ _NOT_A_NAME = (
     "name without the folders, such as {file}"
 )
 _MISSING = "missing attribute mentioned in :members:: {kind} {name}, attribute {member}"
-_SEVERAL = (
-    "'{name}' matches several objects: {references}; each is documented; link to "
-    "one by its path reference"
-)
-
 _Documenters = Mapping[type[Object], type[MatDocumenter]]
 
 
@@ -173,7 +168,6 @@ class FolderDocumenter(MatDocumenter):
         for name in selected.missing:
             message = _MISSING.format(kind=self._kind, name=self._shown(), member=name)
             self.warn("not_found", message)
-        self._warn_several(selected.members)
         handed_on = {
             name: self.options[name] for name in MEMBER_OPTIONS if name in self.options
         }
@@ -236,9 +230,6 @@ class FolderDocumenter(MatDocumenter):
             candidates.append(Subject(file.reference, found, file))
         return candidates
 
-    def _warn_several(self, members: Iterable[Subject]) -> None:
-        """Warn for a name in several folders; a folder listing has one folder."""
-
 
 class NamespaceDocumenter(FolderDocumenter):
     """A namespace: ``mat:autonamespace``, with the files of all its folders."""
@@ -272,20 +263,6 @@ class NamespaceDocumenter(FolderDocumenter):
     def _header(self) -> str:
         """Return the line of the description directive."""
         return f".. mat:namespace:: {self._shown()}"
-
-    def _warn_several(self, members: Iterable[Subject]) -> None:
-        """Warn once for each name that callable files of several folders share."""
-        by_name: dict[str, list[PathReference]] = {}
-        for subject in members:
-            if subject.record.callable:
-                by_name.setdefault(_stem(subject.record), []).append(subject.reference)
-        for name, references in by_name.items():
-            folders = {reference.folder for reference in references}
-            if len(folders) == 1:
-                continue
-            texts = ", ".join(sorted(str(reference) for reference in references))
-            message = _SEVERAL.format(name=f"{self._shown()}.{name}", references=texts)
-            self.warn("ambiguous", message)
 
 
 # --- The directives ---------------------------------------------------------

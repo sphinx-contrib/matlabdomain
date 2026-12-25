@@ -19,7 +19,9 @@ from sphinx import addnodes
 
 CONF = """\
 extensions = ['sphinxcontrib.matlab', 'myst_parser', 'sphinx.ext.intersphinx']
+from project_folders import every_folder
 matlab_src_code_project_root = 'code'
+matlab_src_search_path = every_folder('code')
 matlab_src_exclude_patterns = ['/excluded/*']
 matlab_src_sidecar_suffixes = ['.md']
 exclude_patterns = ['code']
@@ -265,8 +267,7 @@ def test_the_rules_are_the_same_in_both_markups(
         'mat:func reference target not found: "/tools/scale.m" [ref.func]',
         "mat:obj reference target not found: /Cls.m.md [ref.obj]",
         "'../../excluded/hidden.m' names /excluded/hidden.m, which "
-        "matlab_src_include_patterns and matlab_src_exclude_patterns leave out of "
-        "the project [mat.not_found]",
+        "matlab_src_exclude_patterns leaves out of the project [mat.not_found]",
     ]
 
 

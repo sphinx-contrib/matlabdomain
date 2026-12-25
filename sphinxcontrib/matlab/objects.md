@@ -8,7 +8,7 @@ It also does what needs more than one file:
 
 - It puts the **method files** of a **class folder** into their class.
 - It finds a **member** by its **path reference**, in any object.
-- It finds the base classes of a class, and the members the class inherits from them.
+- It finds the **superclasses** of a class, and the members the class inherits from them.
 
 The module promises three things:
 
@@ -22,14 +22,14 @@ It hides when a file is parsed and how often. The modules above ask for an objec
 
 Layer 7.
 
-- Imports: `index`, `filetype`, `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`).
+- Imports: `index`, `resolution`, `filetype`, `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`).
 - Imports no Sphinx and no docutils.
 - Called by: `domain`, which makes one `ObjectStore` at `builder-inited` and holds it on the domain instance; `documenters`, `class_documenters` and `folder_documenters`, through `domain.of(env)`; `api_check.builder`.
-- Calls at run time: `parse` of each file type, only through `filetype.parse_file`. It finds a base class through `ProjectIndex.find_file`, which calls `resolution`; this module does not import `resolution`.
+- Calls at run time: `parse` of each file type, only through `filetype.parse_file`; `resolution.find_file` with `ProjectIndex.names` and `ProjectIndex.text_context`, for a superclass.
 
 ## Public interface
 
-A caller makes one `ObjectStore` from the index and the file types of a build. `get` gives the object of a file, with the warnings of its parse and the files it was made from. `member`, `bases` and `inherited` answer from the same objects, so a file they need is parsed once too. `get`, `bases` and `inherited` raise for a reference that is no file of the index, which is the caller's mistake; `member` returns `None` for it. A file that cannot be read or parsed raises nothing.
+A caller makes one `ObjectStore` from the index and the file types of a build. `get` gives the object of a file, with the warnings of its parse and the files it was made from. `member`, `superclasses` and `inherited` answer from the same objects, so a file they need is parsed once too. `get`, `superclasses` and `inherited` raise for a reference that is no file of the index, which is the caller's mistake; `member` returns `None` for it. A file that cannot be read or parsed raises nothing.
 
 ```python
 @dataclass(frozen=True)
@@ -41,9 +41,10 @@ class Loaded:
 
 
 @dataclass(frozen=True)
-class Base:
+class Superclass:
     name: str
     reference: PathReference | None = None
+    found: Found | None = None
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,9 @@ class ObjectStore:
     def __init__(self, index: ProjectIndex, file_types: FileTypes) -> None: ...
     def get(self, reference: PathReference) -> Loaded: ...
     def member(self, reference: PathReference) -> Object | None: ...
-    def bases(self, class_reference: PathReference) -> tuple[Base, ...]: ...
+    def superclasses(
+        self, class_reference: PathReference
+    ) -> tuple[Superclass, ...]: ...
     def inherited(
         self, class_reference: PathReference, stop: Collection[str] = ()
     ) -> Inheritance: ...
@@ -153,24 +156,24 @@ It works on any object class, a file type's own included, because it reads only 
 
 The caller gets the warnings and the files with `get(reference.parent)`, which reads nothing again.
 
-### `bases` and `inherited`
+### `superclasses` and `inherited`
 
 Both take the reference of a file record of the index, and raise the `KeyError` of `get` for any other.
 
-`bases` gives the base classes of a class: one `Base` for each name in `ClassObject.superclasses`, in that order.
+`superclasses` gives the superclasses of a class: one `Superclass` for each name in `ClassObject.superclasses`, in that order.
 
-- `reference` is the file that `index.find_file` finds for the name, from the folder of the class, among the object types whose object class is `model.ClassObject` or derived from it. This is the lookup order of ADR 0004.
-- `reference` is `None` when that lookup finds no class of the project (`handle`, a class of another project) or several.
-- A reference whose object is no `ClassObject` has no bases.
+- `found` is what `resolution.find_file` finds for the name in the context of the class's file (`ProjectIndex.text_context`). The name is a full MATLAB name, and this is the lookup order of ADR 0006: the current folder that the file's entry gives, `top`, the search path in its order, `bottom`. The class's namespace and its private folder are not searched (`tests/matlab_runs/matlab-checks-5.md`). It is `None` when no file has the name (`handle`, a class of another project).
+- `reference` is the reference of that file when its object type has the object class `model.ClassObject` or one derived from it, and else `None`: when the file that MATLAB would choose is no class, MATLAB refuses the class, and no later file of the name is taken.
+- A reference whose object is no `ClassObject` has no superclasses.
 
-`inherited` gives the members a class inherits from the project classes among its bases, each with the reference of the class that declares it (decision 25).
+`inherited` gives the members a class inherits from the project classes among its superclasses, each with the reference of the class that declares it (decision 25).
 
-- **Order.** The bases are walked depth-first, left to right as `superclasses` lists them: a base, then its bases, then the next base. The walk uses an explicit stack.
-- **Once.** Each class is walked once, the class itself included, so a diamond and a cycle of base classes end.
-- **The first owner wins.** The keys of the class's own members are taken first; none of them is inherited. A base gives its members whose key is not yet taken, in their order.
-- **Not inherited:** the constructor (the member whose key is the stem of the base's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`. Such a member does not take its key: a later base's member of that key is inherited.
-- **Not walked:** a base, and its bases through it, when `stop` holds the stem of its file or its MATLAB name (`FileRecord.matlab_name`), or when its reference is `None`. A `stop` that is one `str` is one name.
-- `Inheritance.classes`: the base classes that were walked, in order. The caller notes the files of each as rendered (`get(c).files`), so the page is read again when a base class changes.
+- **Order.** The superclasses are walked depth-first, left to right as the class lists them: one superclass, then its own, then the next. The walk uses an explicit stack.
+- **Once.** Each class is walked once, the class itself included, so a diamond and a cycle of superclasses end.
+- **The first owner wins.** The keys of the class's own members are taken first; none of them is inherited. A superclass gives its members whose key is not yet taken, in their order.
+- **Not inherited:** the constructor (the member whose key is the stem of the superclass's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`. Such a member does not take its key: a later superclass's member of that key is inherited.
+- **Not walked:** a superclass, and its own through it, when `stop` holds the stem of its file or its MATLAB name (`FileRecord.matlab_name`), or when its reference is `None`. A `stop` that is one `str` is one name.
+- `Inheritance.classes`: the superclasses that were walked, in order. The caller notes the files of each as rendered (`get(c).files`), so the page is read again when a superclass changes.
 
 For example, `Bottom < Left & Right`, where `Left` and `Right` both derive from `zoo.Top`, and `zoo.Top` from `handle`:
 
@@ -183,7 +186,7 @@ The class documenter calls `inherited` only with `:inherited-members:` and `matl
 ## Invariants
 
 - No module but `filetype` calls `parse` of a file type, and this module calls `filetype.parse_file` only. It never classifies or names a file.
-- A store parses a file at most once, however it is reached: directly, as a method file of its class, or through `member`, `bases` or `inherited`.
+- A store parses a file at most once, however it is reached: directly, as a method file of its class, or through `member`, `superclasses` or `inherited`.
 - The module reads no file itself, writes nothing and gives nothing to a logger. A file that cannot be read or parsed raises nothing; it gives a warning and the object without content.
 - `Loaded.object` is `None` exactly when the file has no classification. Otherwise it is an instance of the object class of the record's object type.
 - Every object a store returns keeps the invariants of `model`: no two members have one key, a member has no members, and a `Method` whose `Static` attribute is true has the object type `STATIC_METHOD`.
@@ -197,11 +200,11 @@ The class documenter calls `inherited` only with `:inherited-members:` and `matl
 
 The module raises for a caller's mistake:
 
-| Condition                                                                  | Type         | Message                                                                                               |
-| -------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| `get`, `bases` or `inherited` of a reference that is no file of the index  | `KeyError`   | the text of the reference                                                                             |
-| `get` of a file with a classification that no file type of the store takes | `ValueError` | `No file type of the store takes <reference>; a store needs the file types its index was built with.` |
-| `member` of a reference that has no member key                             | `ValueError` | `<reference> names no member.`                                                                        |
+| Condition                                                                        | Type         | Message                                                                                               |
+| -------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| `get`, `superclasses` or `inherited` of a reference that is no file of the index | `KeyError`   | the text of the reference                                                                             |
+| `get` of a file with a classification that no file type of the store takes       | `ValueError` | `No file type of the store takes <reference>; a store needs the file types its index was built with.` |
+| `member` of a reference that has no member key                                   | `ValueError` | `<reference> names no member.`                                                                        |
 
 A store that was given other file types than its index was built with also raises the `KeyError` of `FileRecord.classified`, for an object type that none of them declares. A `get` that raises keeps nothing: the next request for the reference raises again.
 
@@ -213,7 +216,7 @@ Warnings are data, a `model.ProjectWarning` in `Loaded.warnings`; the module rep
 
 A member without a line gives the message without ` at line <n>`, and a warning without a line. A key declared twice in one file is another case: MATLAB refuses it, and the parser documents the last declaration (`filetypes/m/parser.md`).
 
-Every other warning in `Loaded.warnings` is, unchanged, a file type's own parse-stage warning or the one `mat.parse_error` of a `Failed` (see `filetype.md` and the file types' specs). A base class that is not found gives no warning: most classes derive from classes outside the project.
+Every other warning in `Loaded.warnings` is, unchanged, a file type's own parse-stage warning or the one `mat.parse_error` of a `Failed` (see `filetype.md` and the file types' specs). A superclass that is not found gives no warning here: most classes derive from classes outside the project. `class_documenters` warns when an off-path file has its name, or when the search path chose among several files.
 
 The warnings go to the page records, and no object is stored (module-map notes, flag F12).
 
@@ -224,7 +227,7 @@ The warnings go to the page records, and no object is stored (module-map notes, 
 | CH-CLASS-06              | The method files of `@First`, `/src/@Second` and `/+pkg/@Third` are among the methods of their class, with the help text, signature and lines of their own files; the files of `private/` and `dlls/` are not.      | As pinned.                                                                                                                                                          |
 | CH-NAMES-04              | A method file that the class declares takes the attributes of its declaration; one it does not declare has none. Each is a member of its class file: `/@NmBox/NmBox.m.nm_open`, `/+nmpkg/@NmCls/NmCls.m.nm_helper`. | As pinned.                                                                                                                                                          |
 | CH-HELP-04               | A method made from a method file has the help text its file's parse gave.                                                                                                                                           | As pinned (CHF-31, `wontfix`): the block before `function` wins, as in any function file and as in MATLAB R2026b. The choice is the parser's; nothing changes here. |
-| CH-CLASS-01              | The bases of a class in order: `handle` has no reference, a class of the project has one.                                                                                                                           | As pinned.                                                                                                                                                          |
+| CH-CLASS-01              | The superclasses of a class in order: `handle` has no reference, a class of the project has one.                                                                                                                    | As pinned.                                                                                                                                                          |
 | CH-CLASS-07              | A diamond `Bottom < Left & Right`, both `< zoo.Top`: the inherited members, their owners depth-first with the first owner winning, and `Top` walked once.                                                           | As pinned.                                                                                                                                                          |
 | CH-FAULT-06              | A file that cannot be read is not parsed again: `Loaded.object` is `None`, with no second warning, and the directive documents it without content.                                                                  | As pinned.                                                                                                                                                          |
 | CH-INCR-01               | After an edit, the page that is read again gets its objects from a new store; the output equals a clean build.                                                                                                      | As pinned. No scenario pins that an object is kept between builds (module-map notes, flag F12).                                                                     |
@@ -236,5 +239,5 @@ The module arrives before any page (PR 2), so no scenario passes with it alone. 
 
 - a counting file type shows one parse per file and store;
 - small class folders show the method files, a key that a method file shares with a method, an abstract signature, a property, an event and an enumeration member of the `classdef` file, the last two with their warning, and a class or a method file whose parse fails;
-- a table of class hierarchies (a chain, a diamond, a cycle, a private member, a stopped base, a base that two files define) shows `bases` and `inherited`, and a chain deeper than Python's recursion limit shows the stack;
+- a table of class hierarchies (a chain, a diamond, a cycle, a private member, a stopped superclass) and of superclasses that several files define, on and off the search path and with an entry in its changes, shows `superclasses` and `inherited`, and a chain deeper than Python's recursion limit shows the stack;
 - the made-up file type of the test suite shows `member` on an object class of its own with the separator `/`.

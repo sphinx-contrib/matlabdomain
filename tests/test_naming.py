@@ -22,6 +22,7 @@ from sphinxcontrib.matlab.naming import (
     Placement,
     ReferenceSyntax,
     anchor,
+    bringing_folder,
     folder_namespace,
     is_identifier,
     is_keyword,
@@ -39,7 +40,6 @@ from sphinxcontrib.matlab.naming import (
     sidecar_anchor,
     split_path,
     valid_stem,
-    visible_from,
 )
 
 # The two shipped file types, and a separator of `/` like that of the made-up
@@ -718,9 +718,9 @@ def test_the_namespace_of_a_folder(text, version, expected):
         ("/a/private/", "/a/"),
         ("/a/+p/+q/", "/a/"),
         ("/a/+p/@C/", "/a/"),
-        ("/a/@C/sub/", "/a/"),
-        ("/a/@C/private/", "/a/@C/"),
-        ("/a/+p/private/", "/a/+p/"),
+        ("/a/@C/sub/", "/a/@C/sub/"),
+        ("/a/@C/private/", "/a/"),
+        ("/a/+p/private/", "/a/"),
         ("/private/mcode/", "/private/mcode/"),
         ("/private/", "/"),
         ("/+p/", "/"),
@@ -731,8 +731,8 @@ def test_the_namespace_of_a_folder(text, version, expected):
         ("/+a/+b", "/"),
     ],
 )
-def test_the_current_folder_that_sees_a_folder(text, expected):
-    assert str(visible_from(ref(text))) == expected
+def test_the_folder_that_brings_a_folder(text, expected):
+    assert str(bringing_folder(ref(text))) == expected
 
 
 # --- Names ------------------------------------------------------------------

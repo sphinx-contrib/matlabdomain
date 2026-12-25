@@ -17,7 +17,7 @@ Layer 2.
 
 - Imports: none; also the standard library (`os`, `stat`, `tempfile`, `unicodedata`, `uuid`, `collections.abc`, `contextlib`, `dataclasses`, `enum`, `pathlib`).
 - Imports no Sphinx and no docutils.
-- Called by: `apidoc.command` (the API pages), `html_output` (the stable address files, the marker of API pages, and `folds_case`), `quickstart.write` (the docs folder), `walk` (`is_link`), `domain` (`folds_case`).
+- Called by: `apidoc.command` (the API pages), `html_output` (the stable address files, the marker of API pages, and `folds_case`), `quickstart.write` (the docs folder), `walk` (`is_link`).
 - Calls at run time: nothing that is passed in.
 
 ## Public interface

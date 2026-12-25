@@ -71,7 +71,7 @@
                 <literal classes="xref mat mat-folder">
                     /x/+multi/
             ,
-            <reference internal="1" refid="mat-/+solo/" reftitle="solo">
+            <reference internal="1" refid="mat-/+solo" reftitle="solo">
                 <literal classes="xref mat mat-folder">
                     solo
             ,

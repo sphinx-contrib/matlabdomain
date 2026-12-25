@@ -376,7 +376,10 @@ class PageRecords:
         return _chosen(pages) if pages else None
 
     def names(
-        self, object_types: Iterable[ObjectType], syntax: ReferenceSyntax
+        self,
+        object_types: Iterable[ObjectType],
+        index: ProjectIndex,
+        syntax: ReferenceSyntax,
     ) -> NameTable:
         """Return the name table of the objects the pages describe.
 
@@ -385,28 +388,41 @@ class PageRecords:
         object_types : iterable of ObjectType
             Every object type of the build; a stored type name that none of
             them has gives an entry without an object type.
+        index : ProjectIndex
+            The index of the build, for its search path and its files.
         syntax : ReferenceSyntax
             The reference syntax of the project's file types.
 
         Returns
         -------
         NameTable
-            One `Entry` for each chosen description, in the order of
-            `described_objects`, each with an empty member separator.
+            One `Entry` for each chosen description but those of sidecar docs,
+            in the order of `described_objects`, each with an empty member
+            separator. One is ``by_hand`` when the index has no file for it.
         """
         by_name: dict[str, ObjectType] = {}
         for object_type in object_types:
             by_name.setdefault(object_type.name, object_type)
+
+        def by_hand(reference: PathReference) -> bool:
+            file = reference if reference.member is None else reference.parent
+            of_folder = reference.is_folder or reference.namespace
+            return not of_folder and file not in index.files
+
         return NameTable(
             (
                 Entry(
                     chosen.reference,
                     chosen.matlab_name,
                     by_name.get(chosen.object_type),
+                    by_hand=by_hand(chosen.reference),
                 )
                 for chosen in self.described_objects()
+                if chosen.object_type != SIDECAR.name
             ),
             syntax,
+            index.methods(),
+            index.settings.search_path,
         )
 
     # --- The rules ----------------------------------------------------------

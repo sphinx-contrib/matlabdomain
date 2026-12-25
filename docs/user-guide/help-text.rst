@@ -61,11 +61,12 @@ from ``geom.Shape``, ``area()`` and ``See also area`` in its help link to
 ``geom.Circle.area``, where ``:inherited-members:`` describes it.
 
 Every kind of object links, scripts and the objects of other file types too.
-A name is looked up as a role looks it up, from the folder of the file the
-help text is in. A "See also" line may also name a file by a path without a
+A name finds what the code of the file would find
+(:ref:`which-file-a-name-finds`). A "See also" line may also name a file by a path without a
 leading ``/``, as in MATLAB: ``tools/scale.m``. These are never linked:
 
-* the object's own name, in its own help text;
+* the object's own name, in its own help text; that of a file that another one
+  shadows is a link to the other one, which MATLAB runs;
 * a folder or a namespace;
 * a name in inline markup, such as ````scale````, ``*the scale*`` or
   ``|scale|``, or in a literal block after ``::``, also one whose lines
@@ -82,10 +83,17 @@ leading ``/``, as in MATLAB: ``tools/scale.m``. These are never linked:
   it, or one of ``` * / |`` or a no-break space right after it. A no-break
   space is the way to keep one name as text.
 
-A name of several objects stays text and warns ``mat.ambiguous`` once, at
-the first line it stands on. With
-:confval:`matlab_link_shadowed_files_to_chooser_pages`, it links to its
-chooser page instead.
+When several files share a name, it links the one that MATLAB would run from the
+file: :ref:`which-file-a-name-finds`. When no file has the exact name, it is
+tried once more without regard to letter case, as ``help`` does: ``See also
+SCALE`` links ``scale.m``. Two files of one folder that differ only in case
+leave such a name as text. ``geom.Circle/area`` is read as ``geom.Circle.area``.
+
+A name that only an off-path file has stays text and warns ``mat.off_path``. The
+warning gives the entry for :confval:`matlab_src_search_path_changes` with which
+the name finds that file. It is then a link when a page describes the file. When
+no entry can make the name find it, there is no warning: a class of the same name
+in the current folder, for example, always comes first.
 
 Paths and warnings
 ------------------

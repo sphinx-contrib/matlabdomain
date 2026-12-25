@@ -2,6 +2,7 @@
 
 import re
 import shutil
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -49,6 +50,24 @@ def test_the_configuration_page_documents_every_value_of_the_core():
             assert f"   :default: ``{default}``" in block, row.name
     for name in config.REMOVED:
         assert f"   * - ``{name}``" in page, name
+
+
+def test_the_export_of_the_docs_is_the_one_that_was_run():
+    # matlab-checks-21.md records what MATLAB printed for this code.
+    record = (ROOT / "tests/matlab_runs/matlab-checks-21.md").read_text("utf-8")
+    assert f"```matlab\n{config.EXPORT}```\n" in record
+    page = (ROOT / "docs/user-guide/search-path.rst").read_text("utf-8")
+    assert textwrap.indent(config.EXPORT, "   ") in page
+
+
+def test_the_docs_read_a_long_list_from_a_file(tmp_path):
+    page = (ROOT / "docs/user-guide/search-path.rst").read_text("utf-8")
+    code = textwrap.dedent(page.rpartition(".. code-block:: python\n")[2])
+    printed = '    "/",\n    "/a, b/",\n\n    "/caf\u00e9/",\n'
+    (tmp_path / "search_path.txt").write_text(printed, "utf-8")
+    values = {"__file__": str(tmp_path / "conf.py")}
+    exec(code, values)
+    assert values["matlab_src_search_path"] == ["/", "/a, b/", "/caf\u00e9/"]
 
 
 # The id of an issue file's feature, where it is not the feature's name.

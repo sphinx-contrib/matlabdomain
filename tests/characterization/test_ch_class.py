@@ -18,6 +18,8 @@ import shutil
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
+from project_folders import every_folder
+
 from characterization.charsnap import PROJECTS, Build, build, copy_project, scenario
 
 FEATURES = "class-features"
@@ -322,7 +324,8 @@ def _gadget_build(tmp_path: Path, case: str, hook: str | None = None) -> dict[st
         text = conf.read_text(encoding="utf-8")
         assert 'return name == "second"' in text
         conf.write_text(text.replace('return name == "second"', hook), "utf-8")
-    result = build(source, folder, conf={"root_doc": "gadget"}, pages=("gadget",))
+    paths = {"root_doc": "gadget", "matlab_src_search_path": every_folder(source)}
+    result = build(source, folder, conf=paths, pages=("gadget",))
     return _files(result, f"{case}/")
 
 

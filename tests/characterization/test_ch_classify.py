@@ -15,6 +15,7 @@ CONF = (
     'extensions = ["sphinxcontrib.matlab"]\n'
     'primary_domain = "mat"\n'
     'matlab_src_code_project_root = "."\n'
+    'matlab_src_search_path = ["/"]\n'
 )
 
 AUTOFOLDER = (

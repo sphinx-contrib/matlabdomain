@@ -36,7 +36,7 @@ By running MATLAB on a small example, never from memory. Where only MathWorks' d
 - Supporting a new MATLAB release is work of its own, not a change of one constant.
 - Part of ADR 0004 is replaced: the form of the path reference, the lookup order, and `matlab_src_include_patterns`. Its decision, that `matlab_src_dir` is removed, stands.
 
-The rules in full (what is in the index, what is callable, the lookup order, the near misses and their hints) belong in the specs of the modules that apply them, not here. Until those specs hold them, they are in `.scratch/1.0-open-issues/lookup-rules.md` and `search-path.md`.
+The rules in full (what is in the index, what is callable, the lookup order, the near misses and their hints) belong in the specs of the modules that apply them, not here.
 
 ## Considered Options
 

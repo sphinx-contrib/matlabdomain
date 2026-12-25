@@ -1,7 +1,7 @@
 """``quickstart.detect``: what the quickstart finds, by its spec ``detect.md``.
 
 The facts of a folder are read from small trees in ``tmp_path``; the survey,
-the suggestions and the inventory from indexes built from such trees, with
+the search path and the inventory from indexes built from such trees, with
 ``.m`` files, apps and gadget files of the made-up file type of the test
 suite, which needs no change here.
 """
@@ -16,6 +16,7 @@ from types import SimpleNamespace
 from urllib.error import URLError
 
 import pytest
+from project_folders import whole_project
 from test_mlapp_file_type import app
 from toy_file_type import Toy
 
@@ -34,6 +35,7 @@ from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
     NEWEST_VERSION,
     OLDEST_VERSION,
+    ROOT,
     MatlabVersion,
     PathReference,
 )
@@ -44,11 +46,12 @@ from sphinxcontrib.matlab.quickstart.detect import (
     Install,
     NamedRelease,
     ProjectPath,
+    SearchPath,
     Survey,
     facts,
     inventory,
     napoleon_headings,
-    path_suggestions,
+    search_path,
     section_literal,
     suggested_theme,
     survey,
@@ -77,7 +80,7 @@ def write(root: Path, files: Mapping[str, str | bytes]) -> Path:
 
 def index_of(root: Path, files: Mapping[str, str | bytes], **settings) -> ProjectIndex:
     """Write a tree and return its index, with the package's file types."""
-    return build(ProjectSettings(write(root, files), **settings), file_types())
+    return build(whole_project(write(root, files), **settings), file_types())
 
 
 # --- The releases ------------------------------------------------------------
@@ -372,12 +375,11 @@ def test_the_submodules(tmp_path, text, submodules):
         pytest.param(
             '[folders]\npath = ["./src/", "..\\\\other", "C:/abs", "/abs",'
             ' "tools\\\\x", "."]\n'
-            '[project]\nstartup-files = ["src/up.m", "."]\n'
-            'shutdown-files = ["../down.m", "src\\\\down.m"]\n',
+            '[project]\nstartup-files = ["src/up.m", "."]\n',
             ProjectPath(
                 "matlab.toml",
-                frozenset({"src", "tools/x", ""}),
-                ("src/up.m", "src/down.m"),
+                # The root first, though the file has it last.
+                ("", "src", "tools/x"),
             ),
             id="relative-only",
         ),
@@ -385,8 +387,8 @@ def test_the_submodules(tmp_path, text, submodules):
         pytest.param("[x", None, id="malformed"),
         pytest.param('folders = "src"\nproject = 1\n', None, id="not-tables"),
         pytest.param(
-            '[folders]\npath = ["src", 1]\n[project]\nstartup-files = "up.m"\n',
-            ProjectPath("matlab.toml", frozenset({"src"}), ()),
+            '[folders]\npath = ["z", 1, "a/b", "a", "z"]\n',
+            ProjectPath("matlab.toml", ("", "z", "a/b", "a")),
             id="not-texts",
         ),
         pytest.param('[folders]\npath = ["../x"]\n', None, id="only-outside"),
@@ -427,24 +429,23 @@ def test_the_project_path_of_a_prj_project(tmp_path, layout):
     (folder / "odd.xml").mkdir()
     write(folder, {"other.txt": '<Info Ref="txt" Type="Relative"/>'})
     path = facts(tmp_path).project_path
-    assert path is not None
-    assert (path.source, path.folders) == ("resources/project", {"src", "src/sub"})
-    assert sorted(path.hooks) == ["src/down.m", "src/up.m"]
+    assert path == ProjectPath("resources/project", ("src", "src/sub"))
 
 
-def test_the_files_of_a_prj_project_are_read_in_sorted_order(tmp_path):
-    hook = '<Info Ref="src" Type="Relative"/><Info File="{}" Type="StartUp"/>'
-    write(
-        tmp_path / "resources" / "project",
-        {
-            "b/1.xml": hook.format("third.m"),
-            "a/b.xml": hook.format("second.m"),
-            "a/a.xml": hook.format("first.m"),
-        },
-    )
+def test_the_folders_of_a_prj_project_are_sorted_folder_by_folder(tmp_path):
+    """As R2025b and later do: ``matlab-checks-22.md``, section 5."""
+    folders = ["zeta", "beta", "Alpha.d", "Alpha-x", "Alpha/sub", "Alpha", "", "_u"]
+    tags = {
+        f"{n}.xml": f'<Info Ref="{folder}" Type="Relative"/>'
+        for n, folder in enumerate([*folders, "AlphaZ", "Alpha b", "zeta"])
+    }
+    write(tmp_path / "resources" / "project", tags)
     path = facts(tmp_path).project_path
     assert path is not None
-    assert path.hooks == ("first.m", "second.m", "third.m")
+    assert path.folders == (
+        *("", "Alpha", "Alpha/sub", "Alpha b", "Alpha-x", "Alpha.d", "AlphaZ"),
+        *("_u", "beta", "zeta"),
+    )
 
 
 def test_the_tags_of_a_prj_project(tmp_path):
@@ -463,7 +464,7 @@ def test_the_tags_of_a_prj_project(tmp_path):
         },
     )
     assert facts(tmp_path).project_path == ProjectPath(
-        "resources/project", frozenset({"", "a & b"}), ("startup.m", "bye.m")
+        "resources/project", ("", "a & b")
     )
 
 
@@ -820,7 +821,7 @@ def test_the_survey_reads_only_classified_text_files_once(tmp_path, monkeypatch)
         "other.toy": "% Inputs:\n",
     }
     index = build(
-        ProjectSettings(write(tmp_path, files), sidecar_suffixes=(".md",)),
+        whole_project(write(tmp_path, files), sidecar_suffixes=(".md",)),
         FileTypes([MFileType(), MlappFileType(), Toy()]),
     )
     read = []
@@ -1000,127 +1001,86 @@ def test_section_literal(section, literal):
     assert eval(literal) == section
 
 
-# --- The path suggestions ----------------------------------------------------
+# --- The search path ----------------------------------------------------------
 
 PATH_FILES = {
     name: function(Path(name).stem)
     for name in (
         "src/f.m",
         "src/+pkg/g.m",
-        "src/@C/C.m",
+        "src/resources/r.m",
         "data/x/d.m",
-        "data/private/p.m",
-        "lib/a/old/o.m",
-        "lib/a/b/c/n.m",
-        "lib/a/b/+ns/@K/K.m",
+        "lib/a/o.m",
+        "lib/a b/o.m",
+        "nm/node_modules/o.m",
         "up.m",
-        "+top/t.m",
-        "@Top/Top.m",
         "private/q.m",
     )
 }
 
 
 @pytest.mark.parametrize(
-    ("folders", "hooks", "suggestions"),
+    ("folders", "found", "left_out"),
     [
         pytest.param(
-            {"src", "lib/a/b"},
-            ("up.m", "src/missing.m"),
-            ("+top", "@Top", "data", "lib/a/b/c", "lib/a/old", "private", "up.m"),
-            id="beside-and-below",
-        ),
-        pytest.param(
-            {"", "lib"},
+            ("", "src", "lib/a", "data"),
+            ["/", "/src/", "/lib/a/", "/data/"],
             (),
-            ("data", "lib/a", "src"),
-            id="the-root-on-the-path",
+            id="in-its-order",
         ),
         pytest.param(
-            {"lib/a/b/c/x"},
-            ("lib/a/b/c/n.m",),
             (
-                "+top",
-                "@Top",
-                "data",
-                "lib/a/b/c/n.m",
-                "lib/a/old",
-                "private",
-                "src",
-                "up.m",
+                *("src", "src/+pkg", "src/resources", "private", "gone", "up.m"),
+                *("SRC/x", "nm/node_modules", ".hidden"),
             ),
-            id="every-level-holds-one",
+            ["/src/"],
+            (
+                *("src/+pkg", "src/resources", "private", "gone", "up.m"),
+                *("SRC/x", "nm/node_modules", ".hidden"),
+            ),
+            id="what-the-list-cannot-hold",
+        ),
+        pytest.param(
+            None,
+            ["/", "/data/x/", "/lib/a/", "/lib/a b/", "/src/"],
+            (),
+            id="without-one-as-genpath",
         ),
     ],
 )
-def test_path_suggestions(tmp_path, folders, hooks, suggestions):
-    index = index_of(tmp_path, PATH_FILES)
-    path = ProjectPath("matlab.toml", frozenset(folders), hooks)
-    assert path_suggestions(index, path) == suggestions
+def test_search_path(tmp_path, folders, found, left_out):
+    settings = ProjectSettings(write(tmp_path, PATH_FILES))
+    path = None if folders is None else ProjectPath("matlab.toml", folders)
+    result = search_path(settings, file_types(), path)
+    assert [str(folder) for folder in result.folders] == found
+    assert result.left_out == left_out
+    assert result.source == ("" if path is None else "matlab.toml")
+    assert search_path(ProjectSettings(None), file_types(), path) == SearchPath((), "")
 
 
-# The folder src (or café in decomposed Unicode) with f.m and sub/g.m, and a
-# matlab.toml that names a folder and a start-up file. Its project path is
-# spelt as the index spells it: as the folder lists it, where the system
-# finds a name under another case (`folds`), and in NFC. So only code that
-# MATLAB does not find on the path is suggested: sub, and a hook. A name
-# that no system can list (a null) stays as written, and raises nothing.
+# The folder src (or café in decomposed Unicode) and a matlab.toml that names
+# it. Its project path is spelt as the index spells it: as the folder lists it,
+# where the system finds a name under another case (`folds`), and in NFC. So the
+# folder is on the search path when MATLAB finds it. A name that no system can
+# list (a null) stays as written, and raises nothing.
 NFD = "cafe\u0301"
 WRITTEN_PATHS = [
+    pytest.param("src", "SRC", True, "src", ["/src/"], id="case-on-a-folding-system"),
+    pytest.param("src", "SRC", False, "SRC", [], id="case-on-a-system-that-keeps-it"),
+    pytest.param(NFD, NFD, False, "caf\xe9", ["/caf\xe9/"], id="decomposed-unicode"),
+    pytest.param("src", "gone/x", True, "gone/x", [], id="not-there"),
     pytest.param(
-        "src",
-        ("SRC", "SRC/f.m"),
-        True,
-        ({"src"}, ("src/f.m",)),
-        ("src/f.m", "src/sub"),
-        id="case-on-a-folding-system",
-    ),
-    pytest.param(
-        "src",
-        ("SRC", "SRC/f.m"),
-        False,
-        ({"SRC"}, ("SRC/f.m",)),
-        ("src",),
-        id="case-on-a-system-that-keeps-it",
-    ),
-    pytest.param(
-        NFD,
-        (NFD, f"{NFD}/f.m"),
-        False,
-        ({"caf\xe9"}, ("caf\xe9/f.m",)),
-        ("caf\xe9/f.m", "caf\xe9/sub"),
-        id="decomposed-unicode",
-    ),
-    pytest.param(
-        "src",
-        ("gone/x", "gone.m"),
-        True,
-        ({"gone/x"}, ("gone.m",)),
-        ("src",),
-        id="not-there",
-    ),
-    pytest.param(
-        "src",
-        ("bad\\u0000/nested", "src/bad\\u0000/up.m"),
-        True,
-        ({"bad\0/nested"}, ("src/bad\0/up.m",)),
-        ("src",),
-        id="a-null-in-a-name",
+        "src", "bad\\u0000/nested", True, "bad\0/nested", [], id="a-null-in-a-name"
     ),
 ]
 
 
-@pytest.mark.parametrize(
-    ("actual", "written", "folds", "path", "suggestions"), WRITTEN_PATHS
-)
+@pytest.mark.parametrize(("actual", "written", "folds", "path", "found"), WRITTEN_PATHS)
 def test_a_project_path_is_spelt_as_the_index_spells_it(
-    tmp_path, monkeypatch, actual, written, folds, path, suggestions
+    tmp_path, monkeypatch, actual, written, folds, path, found
 ):
-    files = {f"{actual}/f.m": function("f"), f"{actual}/sub/g.m": function("g")}
-    index = index_of(tmp_path, files)
-    folder, hook = written
-    toml = f'[folders]\npath = ["{folder}"]\n[project]\nstartup-files = ["{hook}"]\n'
-    write(tmp_path, {"matlab.toml": toml})
+    toml = f'[folders]\npath = ["{written}"]\n'
+    write(tmp_path, {f"{actual}/f.m": function("f"), "matlab.toml": toml})
 
     def samefile(first, second):
         # The system's answer, the same on each system.
@@ -1129,14 +1089,10 @@ def test_a_project_path_is_spelt_as_the_index_spells_it(
         raise FileNotFoundError(first)
 
     monkeypatch.setattr(detect.os.path, "samefile", samefile)
-    found = facts(tmp_path).project_path
-    folders, hooks = path
-    assert found == ProjectPath("matlab.toml", frozenset(folders), hooks)
-    assert path_suggestions(index, found) == suggestions
-
-
-def test_no_project_path_suggests_nothing(tmp_path):
-    assert path_suggestions(index_of(tmp_path, PATH_FILES), None) == ()
+    project = facts(tmp_path).project_path
+    assert project == ProjectPath("matlab.toml", ("", path))
+    result = search_path(ProjectSettings(tmp_path), file_types(), project)
+    assert [str(folder) for folder in result.folders] == ["/", *found]
 
 
 # --- The inventory -----------------------------------------------------------
@@ -1165,11 +1121,10 @@ def test_the_inventory_of_a_project(tmp_path):
         "notes.toy": "no gadget\n",
         "guide.md": "# Guide\n",
     }
-    index = build(
-        ProjectSettings(write(tmp_path, files), sidecar_suffixes=(".md",)),
-        FileTypes([MFileType(), MlappFileType(), Toy()]),
-    )
-    found = inventory(index)
+    types = FileTypes([MFileType(), MlappFileType(), Toy()])
+    settings = whole_project(write(tmp_path, files), sidecar_suffixes=(".md",))
+    index = build(settings, types)
+    found = inventory(index, types)
     assert found.files == 19
     # The method files are functions; Contents.m and the files of scripts
     # are scripts; the app that is no zip and the toy file without a gadget
@@ -1187,7 +1142,7 @@ def test_the_inventory_of_a_project(tmp_path):
     assert found.duplicates == (
         ("gadget", ("/gadget.toy", "/one/gadget.toy")),
         ("h", ("/one/h.m", "/two/h.m")),
-        ("thing", ("/thing.m", "/thing.mlapp")),
+        ("thing", ("/thing.mlapp", "/thing.m")),
     )
     assert found.not_callable == ("/bad-name.m", "/private/bad-name2.m")
     assert found.encoding == ("/latin.m",)
@@ -1203,7 +1158,7 @@ def test_a_file_that_cannot_be_read_is_no_duplicate(tmp_path):
     for name in ("thing.m", "Locked.mlapp"):
         (tmp_path / name).chmod(0)
     try:
-        found = inventory(build(ProjectSettings(tmp_path), file_types()))
+        found = inventory(build(whole_project(tmp_path), file_types()), file_types())
     finally:
         for name in ("thing.m", "Locked.mlapp"):
             (tmp_path / name).chmod(0o644)
@@ -1266,6 +1221,7 @@ def record(text: str, **fields) -> FileRecord:
         pytest.param(
             [
                 record("a/x.m"),
+                record("@C/C.m", object_type="class", member_separator="."),
                 record("@C/x.m", method_of=PathReference(("@C",), "C.m")),
             ],
             0,
@@ -1283,7 +1239,7 @@ def test_what_counts_as_a_duplicate(records, unreadable, left_out, duplicates):
         {},
         {},
     )
-    found = inventory(index)
+    found = inventory(index, file_types())
     assert (found.unreadable, found.left_out, found.duplicates) == (
         unreadable,
         left_out,
@@ -1312,8 +1268,20 @@ def test_the_lists_of_files_to_look_at(tmp_path):
     index = ProjectIndex(
         ProjectSettings(None), {each.reference: each for each in records}, {}, {}, {}
     )
-    found = inventory(index)
+    found = inventory(index, file_types())
     assert (found.not_callable, found.encoding) == (("/a.m", "/z.m"), ("/c.m", "/e.m"))
+
+
+def test_the_files_of_one_name_are_in_the_order_of_the_search_path(tmp_path):
+    code = {f"{folder}/f.m": function("f") for folder in "abc"}
+    code["c/@f/f.m"] = "classdef f\nend\n"
+    settings = ProjectSettings(
+        write(tmp_path, code),
+        search_path=(ROOT.with_folder("c"), ROOT.with_folder("a")),
+        off_path_folders=(ROOT.with_folder("b"),),
+    )
+    found = inventory(build(settings, file_types()), file_types())
+    assert found.duplicates == (("f", ("/c/f.m", "/c/@f/f.m", "/a/f.m", "/b/f.m")),)
 
 
 # --- The theme ---------------------------------------------------------------
@@ -1335,13 +1303,14 @@ def test_suggested_theme(files, theme):
 def test_the_same_folder_and_index_give_equal_results(tmp_path):
     files = {**PATH_FILES, "matlab.toml": '[folders]\npath = ["src"]\n'}
     write(tmp_path, files)
-    index = build(ProjectSettings(tmp_path), file_types())
+    index = build(whole_project(tmp_path), file_types())
     first, second = facts(tmp_path), facts(tmp_path)
     assert first == second
     assert survey(index) == survey(index)
-    assert inventory(index) == inventory(index)
-    assert path_suggestions(index, first.project_path) == path_suggestions(
-        index, second.project_path
+    assert inventory(index, file_types()) == inventory(index, file_types())
+    settings = ProjectSettings(tmp_path)
+    assert search_path(settings, file_types(), first.project_path) == search_path(
+        settings, file_types(), second.project_path
     )
 
 

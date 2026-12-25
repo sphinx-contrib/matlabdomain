@@ -126,7 +126,7 @@ mat:folder /submodule/ 0 mat/ref/submodule/index.html -
 mat:function /+package/package_func.m 1 mat/ref/%2Bpackage/package_func.m.html package.package_func
 mat:function /@ClassFolderWithoutClassDefinition/no_class.m 1 mat/ref/%40ClassFolderWithoutClassDefinition/no_class.m.html ClassFolderWithoutClassDefinition.no_class
 mat:function /@NestedClassFolder/folder1/func.m 1 mat/ref/%40NestedClassFolder/folder1/func.m.html -
-mat:function /@NestedClassFolder/private/private_function.m 1 mat/ref/%40NestedClassFolder/private/private_function.m.html private_function
+mat:function /@NestedClassFolder/private/private_function.m 1 mat/ref/%40NestedClassFolder/private/private_function.m.html -
 mat:function /f_example.m 1 mat/ref/f_example.m.html f_example
 mat:function /f_inputargs_error.m 1 mat/ref/f_inputargs_error.m.html f_inputargs_error
 mat:function /f_no_input_no_output_no_parentheses.m 1 mat/ref/f_no_input_no_output_no_parentheses.m.html f_no_input_no_output_no_parentheses

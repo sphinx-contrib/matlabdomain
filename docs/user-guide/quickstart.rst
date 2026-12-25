@@ -54,6 +54,17 @@ changed, and delete those it created, such as the docs folder or a new
 ``.gitattributes``: ``git restore`` leaves a file that git does not track. A docs folder that has files but no ``conf.py`` is not used:
 the command asks for another one.
 
+The search path
+---------------
+
+``conf.py`` lists the folders of the project on MATLAB's search path
+(:doc:`search-path`). The command takes them from the project's ``matlab.toml``,
+in its order with the root first; else from a ``.prj`` project, sorted as MATLAB
+sorts them; else it writes the folders that ``genpath`` gives, in that order. The
+last is a guess: a comment in ``conf.py`` says so and has the MATLAB code that
+prints the real list. A folder that MATLAB does not find or that is excluded is
+left out, and the report names it.
+
 The questions
 -------------
 
@@ -120,6 +131,11 @@ default ``scmd-quickstart.toml`` in the project root; a dry run offers it with
 yes as the default. ``--answers FILE`` reads them back and asks only what the
 file leaves open. The docs folder is no answer: give ``-o`` again.
 
+The file may also have ``search_path`` and ``off_path_folders``, the lists of
+:confval:`matlab_src_search_path` and :confval:`matlab_src_off_path_folders`. The
+command asks for neither. ``search_path`` takes the place of the list that the
+command finds.
+
 .. code-block:: toml
 
    # Answers of scmd quickstart: --answers FILE reads them back.
@@ -127,8 +143,10 @@ file leaves open. The docs folder is no answer: give ``-o`` again.
    author = "Ada Lovelace"
    matlab_version = "R2025b"
    exclude = [
-       "tests/",
+       "build/",
    ]
+   search_path = ["/", "/tools/"]
+   off_path_folders = ["/tests/"]
 
 ``-q`` asks nothing: each answer comes from the answers file, else it is the
 default.

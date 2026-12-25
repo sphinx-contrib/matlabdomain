@@ -2,9 +2,8 @@ mat:attribute /EdgeCls.m.Width 1 mat/ref/EdgeCls.m.Width.html EdgeCls.Width
 mat:class /EdgeCls.m 1 mat/ref/EdgeCls.m.html EdgeCls
 mat:folder /lib/ 0 mat/ref/lib/index.html -
 mat:function /alpha/f.m 1 mat/ref/alpha/f.m.html f
-mat:function /beta/f.m 1 mat/ref/beta/f.m.html f
+mat:function /beta/f.m 1 mat/ref/beta/f.m.html -
 mat:function /lib/lib_fn.m 1 mat/ref/lib/lib_fn.m.html lib_fn
-mat:function f -1 mat/name/f.html -
 mat:method /EdgeCls.m.EdgeCls 1 mat/ref/EdgeCls.m.EdgeCls.html EdgeCls.EdgeCls
 mat:method /EdgeCls.m.grow 1 mat/ref/EdgeCls.m.grow.html EdgeCls.grow
 std:doc roles -1 roles.html Path references in roles

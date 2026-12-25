@@ -3,9 +3,9 @@ mat:class /+geom/Circle.m 1 mat/ref/%2Bgeom/Circle.m.html geom.Circle
 mat:folder /util/ 0 mat/ref/util/index.html -
 mat:function /+geom/+io/read.m 1 mat/ref/%2Bgeom/%2Bio/read.m.html geom.io.read
 mat:function /examples/helper.m 1 mat/ref/examples/helper.m.html helper
-mat:function /toolbox/helper.m 1 mat/ref/toolbox/helper.m.html helper
+mat:function /old/demo.m 1 mat/ref/old/demo.m.html -
+mat:function /toolbox/helper.m 1 mat/ref/toolbox/helper.m.html -
 mat:function /util/scale.m 1 mat/ref/util/scale.m.html scale
-mat:function helper -1 mat/name/helper.html -
 mat:method /+geom/Circle.m.area 1 mat/ref/%2Bgeom/Circle.m.area.html geom.Circle.area
 mat:namespace /+geom 0 mat/ref/%2Bgeom.html geom
 std:doc index -1 index.html lib

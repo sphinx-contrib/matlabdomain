@@ -8,7 +8,6 @@ match ``matlab_external_names`` and about types written in a field.
 """
 
 import re
-import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -21,8 +20,8 @@ from sphinx.environment import BuildEnvironment
 from sphinx.ext.intersphinx import InventoryAdapter
 from sphinx.transforms.post_transforms import SphinxPostTransform
 
-from sphinxcontrib.matlab import domain, output_names
-from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, ObjectType
+from sphinxcontrib.matlab import domain
+from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, SIDECAR, ObjectType
 from sphinxcontrib.matlab.naming import (
     ROOT,
     MatlabVersion,
@@ -36,13 +35,10 @@ from sphinxcontrib.matlab.naming import (
 )
 from sphinxcontrib.matlab.reporting import warn
 from sphinxcontrib.matlab.resolution import (
-    Ambiguous,
     Context,
     Entry,
     Found,
     NameTable,
-    NotFound,
-    advice,
     resolve,
     role_accepts,
 )
@@ -54,7 +50,7 @@ MissingReference = Callable[
 _DOMAIN = "mat"
 _TYPE_PREFIX = f"{_DOMAIN}:"
 _SAME = "-"  # the shown name of an item whose shown name is its name
-_HINT_FOLDERS = "use a path reference for one folder"
+_SEVERAL = "{!r} matches several objects: {}; write one of them"
 _ALL_DISABLED = frozenset({"*", f"{_DOMAIN}:*"})
 
 
@@ -87,7 +83,6 @@ class _Inventory:
     name: str
     table: NameTable
     items: Mapping[PathReference, _Item]
-    choosers: Mapping[tuple[str, str], _Item]  # by name and type name
 
 
 @dataclass(frozen=True)
@@ -124,19 +119,9 @@ def _reference(name: str, syntax: ReferenceSyntax) -> PathReference | None:
         return None
 
 
-def _location(uri: str, base: str) -> str:
-    """Return an item's address as the other project's ``objects.inv`` holds it.
-
-    Intersphinx joins each address to the target URI of ``intersphinx_mapping``
-    with `posixpath.join`; this takes that URI, and the ``/`` after it, off.
-    """
-    return uri.removeprefix(base).removeprefix("/")
-
-
 def _table(
     name: str,
     inventory: Mapping[str, Any],
-    base: str,
     project: _Project,
     disabled: frozenset[str],
 ) -> _Inventory:
@@ -148,37 +133,30 @@ def _table(
     types = {object_type.name: object_type for object_type in project.object_types}
     entries: list[Entry] = []
     items: dict[PathReference, _Item] = {}
-    at_name: dict[tuple[str, str], _Item] = {}
     type_keys = (k for k in inventory if k.startswith(_TYPE_PREFIX))
     for type_key in sorted(k for k in type_keys if k not in disabled):
         type_name = type_key.removeprefix(_TYPE_PREFIX)
         for item_name in sorted(inventory[type_key]):
             item = _item(inventory[type_key][item_name])
-            if output_names.is_name_address(_location(item.uri, base)):
-                at_name[item_name, type_name] = item
-                continue
             reference = _reference(item_name, project.syntax)
             if reference is None or reference in items:
                 continue
             if reference.is_folder:
                 matlab_name = folder_namespace(placement(reference), project.version)
+            elif reference.namespace:
+                matlab_name = ".".join(name[1:] for name in reference.folders)
             else:
                 matlab_name = reference.name if item.shown == _SAME else item.shown
-            entries.append(Entry(reference, matlab_name, types.get(type_name)))
+            entries.append(
+                Entry(
+                    reference,
+                    matlab_name,
+                    types.get(type_name),
+                    by_hand=reference.name is not None,
+                )
+            )
             items[reference] = item
-    # Of the items at the address of a name, a chooser item stands beside the
-    # objects of that name; any other is an object without a file. A private
-    # file is on no chooser page.
-    names = {
-        entry.matlab_name for entry in entries if not placement(entry.reference).private
-    }
-    choosers = {key: item for key, item in at_name.items() if key[0] in names}
-    for (item_name, type_name), item in at_name.items():
-        reference = name_reference(item_name)
-        if item_name not in names and reference and reference not in items:
-            entries.append(Entry(reference, item_name, types.get(type_name)))
-            items[reference] = item
-    return _Inventory(name, NameTable(entries, project.syntax), items, choosers)
+    return _Inventory(name, NameTable(entries, project.syntax), items)
 
 
 class _Tables:
@@ -205,9 +183,7 @@ class _Tables:
             inventory = held[name]
             kept = self._kept.get((name, disabled))
             if kept is None or kept[0] is not inventory:
-                _, (base, _) = env.config.intersphinx_mapping[name]
-                project = _this_project(env)
-                table = _table(name, inventory, base, project, disabled)
+                table = _table(name, inventory, _this_project(env), disabled)
                 kept = (inventory, table)
                 self._kept[name, disabled] = kept
             found.append(kept[1])
@@ -262,74 +238,6 @@ def _without_prefix(contnode: TextElement, prefix: str | None) -> TextElement:
     return _content(contnode, text.removeprefix(f"{prefix}:"))
 
 
-def _namespace_folder(
-    inventories: list[_Inventory], text: str, accepts: frozenset[ObjectType] | None
-) -> list[_Candidate]:
-    """Step 5: the one public folder of a namespace that has no namespace object.
-
-    The name is the text as `resolution.resolve` cleans it: without a
-    final ``()``, in NFC. Folders with one address count once, as in step 6.
-    """
-    if accepts is not None and NAMESPACE not in accepts:
-        return []
-    name = unicodedata.normalize("NFC", _name_in(text))
-    folders = [
-        _Candidate(inventory, Found(entry))
-        for inventory in inventories
-        for entry in inventory.table.named(name)
-        if entry.is_folder and not entry.private
-    ]
-    unique: dict[str, _Candidate] = {}
-    for folder in folders:
-        unique.setdefault(folder.item.uri, folder)
-    return list(unique.values()) if len(unique) == 1 else []
-
-
-def _several(
-    node: pending_xref,
-    contnode: TextElement,
-    text: str,
-    results: list[tuple[_Inventory, Ambiguous | Found]],
-    candidates: list[_Candidate],
-    accepts: frozenset[ObjectType] | None,
-    env: BuildEnvironment,
-) -> tuple[Element, str | None]:
-    """Return what several candidates give: a chooser link, or the text."""
-    if len({id(candidate.inventory) for candidate in candidates}) > 1:
-        labels = sorted(
-            f"{candidate.inventory.name}:{candidate.found.reference}"
-            for candidate in candidates
-        )
-        message = f"{_name_in(text)!r} matches several objects: {', '.join(labels)}"
-        return contnode, f"{message}; write one of them"
-    inventory, ambiguous = next(
-        (inventory, result)
-        for inventory, result in results
-        if isinstance(result, Ambiguous)
-    )
-    name = ambiguous.matlab_name
-    if env.config.matlab_link_shadowed_files_to_chooser_pages and name is not None:
-        accepted = None if accepts is None else {each.name for each in accepts}
-        for (item_name, type_name), item in inventory.choosers.items():
-            if item_name == name and (accepted is None or type_name in accepted):
-                return _link(node, contnode, item, None), None
-    return contnode, _advice(ambiguous)
-
-
-def _advice(ambiguous: Ambiguous) -> str:
-    """Return `resolution.advice`, with a hint that holds in another project.
-
-    For folders of a namespace that the other project does not describe, the
-    hint of `resolution.advice` offers what only this project could do.
-    """
-    message = advice(ambiguous)
-    candidates = ambiguous.candidates
-    folders = all(each.member is None and each.entry.is_folder for each in candidates)
-    if folders and not ambiguous.namespace_listed:
-        message = f"{message.rpartition('; ')[0]}; {_HINT_FOLDERS}"
-    return message
-
-
 def _disabled(env: BuildEnvironment) -> frozenset[str] | None:
     """Return the types of items that an implicit lookup leaves out.
 
@@ -368,28 +276,35 @@ def _resolved(
             prefix, text, names = before, after, [before]
         else:
             names = sorted(held)
-    if text.startswith("."):
-        # Another project has no current folder to read a path from.
+    if text.startswith(".") or role == SIDECAR.role:
+        # Another project has no current folder to read a path from, and no
+        # inventory has a sidecar doc.
         return None
     disabled = _disabled(env) if implicit and prefix is None else frozenset()
     if disabled is None:
         return None
     inventories = tables.of(env, names, disabled)
     accepts = role_accepts(role, _this_project(env).object_types)
-    context = Context(role=role, accepts=accepts)
-    results: list[tuple[_Inventory, Ambiguous | Found]] = []
+    context = Context(accepts=accepts)
+    others: list[_Candidate] = []
+    candidates: list[_Candidate] = []
     for searched in inventories:
         result = resolve(searched.table, text, context)
-        if not isinstance(result, NotFound):
-            results.append((searched, result))
-    candidates: list[_Candidate] = []
-    for searched, result in results:
-        found = (result,) if isinstance(result, Found) else result.candidates
-        candidates.extend(_Candidate(searched, each) for each in found)
-    if not candidates:
-        candidates = _namespace_folder(inventories, text, accepts)
+        found = result if isinstance(result, Found) else result.other
+        if found is None:
+            continue
+        candidate = _Candidate(searched, found)
+        if (
+            found.entry.object_type == NAMESPACE
+            and candidate.item.shown == _SAME
+            and NAMESPACE not in (accepts or ())
+        ):
+            # The name finds something else there: a class that no page describes.
+            continue
+        (others if found is not result else candidates).append(candidate)
     unique: dict[str, _Candidate] = {}
-    for candidate in candidates:
+    # The type a role names does not choose, but between projects.
+    for candidate in candidates or others:
         unique.setdefault(candidate.item.uri, candidate)
     if not node.get("refexplicit"):
         contnode = _without_prefix(contnode, prefix)
@@ -401,11 +316,14 @@ def _resolved(
         name = str(entry.reference) if item.shown == _SAME else item.shown
         shown = domain.role_text(env, node, text, name, entry.object_type)
         return _link(node, contnode, item, shown)
-    several = list(unique.values())
-    made, message = _several(node, contnode, text, results, several, accepts, env)
-    if message is not None and not lookup.quiet:
+    if not lookup.quiet:
+        labels = sorted(
+            f"{candidate.inventory.name}:{candidate.found.reference}"
+            for candidate in unique.values()
+        )
+        message = _SEVERAL.format(_name_in(text), ", ".join(labels))
         warn(domain.warning_at("ambiguous", message, node.source, node.line))
-    return made
+    return contnode
 
 
 def _quiet_names(env: BuildEnvironment) -> list[re.Pattern[str]]:
@@ -423,7 +341,8 @@ class Resolvers:
         project, the text after a ``mat.ambiguous`` warning, or `None`.
     keep_quiet : MissingReference
         ``missing-reference`` after intersphinx: the text without a warning
-        for a quiet reference or a name of ``matlab_external_names``.
+        for a quiet reference or a name of ``matlab_external_names``, and after
+        a ``mat.off_path`` warning for a role in help text.
     role_resolver : type of SphinxPostTransform
         Resolves the ``mat`` references of intersphinx's ``:external:`` roles.
     """
@@ -465,7 +384,11 @@ def resolvers() -> Resolvers:
         text = _name_in(lookup.text)
         if lookup.quiet or any(p.fullmatch(text) for p in _quiet_names(env)):
             return contnode
-        return None
+        warning = domain.off_path_warning(env, node)
+        if warning is None:
+            return None
+        warn(warning)
+        return contnode
 
     class RoleResolver(SphinxPostTransform):
         """Resolve the ``mat`` references of the ``:external:`` roles."""

@@ -1,13 +1,13 @@
 """``help_text``: help text to reST lines, without Sphinx.
 
 The name table is made by hand: ``.m`` files whose members are not rows, a
-script, a file without a classification and a name of two files. The members
-of the classes are a dictionary that stands in for ``ObjectStore.member``.
+script, a file without a classification, a name of two files, one of a private
+folder and files off the search path. The members of the classes are a
+dictionary that stands in for ``ObjectStore.member``.
 """
 
 import re
 import unicodedata
-from pathlib import Path
 from typing import Any, cast
 
 import pytest
@@ -55,25 +55,51 @@ ROWS = [
     Entry(ref("/a<b/lt.m"), "lt", FUNCTION),
     Entry(ref("/tools/v.m"), "v", FUNCTION),
 ]
-NAMES = NameTable(ROWS, SYNTAX)
+OTHERS = [
+    Entry(ref("/geom/area.m"), "area", FUNCTION),
+    Entry(ref("/tools/private/fit.m"), "fit", FUNCTION),
+    Entry(ref("/off/scale.m"), "scale", FUNCTION),
+    Entry(ref("/off/demo.m"), "demo", FUNCTION),
+    Entry(ref("/a/twin.m"), "twin", FUNCTION),
+    Entry(ref("/a/TWIN.m"), "TWIN", FUNCTION),
+    Entry(ref("/geom/Disk.m"), "Disk", CLASS, "."),
+    Entry(ref("/a/+Disk/Turn.m"), "Disk.Turn", FUNCTION),
+    Entry(ref("/a/+Disk/turn.m"), "Disk.turn", FUNCTION),
+]
+PATH = [ref(f"/{name}/") for name in ("tools", "geom", "a", "b")]
+PATH += [ref(folder) for folder in ("/we`ird/", "/back\\slash/", "/two  sp/", "/a<b/")]
+NAMES = NameTable([*ROWS, *OTHERS], SYNTAX, None, PATH)
 CIRCLE = ref("/geom/Circle.m")
 MEMBERS = {
     CIRCLE.with_member("area", "."): Method(object_type=METHOD, key="area"),
     CIRCLE.with_member("r", "."): AttributeMember(object_type=ATTRIBUTE, key="r"),
+    ref("/geom/Disk.m.turn"): Method(object_type=METHOD, key="turn"),
 }
 
 
 def function_context(reference: str = "/tools/other.m", **kwargs) -> HelpContext:
     reference_ = ref(reference)
-    lookup = Context(current_folder=reference_.folder)
+    lookup = Context(own_folder=reference_.folder)
     return HelpContext(
-        reference=reference_, lookup=lookup, member=MEMBERS.get, **kwargs
+        reference=reference_,
+        lookup=lookup,
+        member=MEMBERS.get,
+        members=member_keys,
+        **kwargs,
     )
 
 
+def member_keys(file):
+    """Stand in for `domain.members_of`."""
+    return {member.key for each, member in MEMBERS.items() if each.parent == file}
+
+
 def class_context(reference=CIRCLE, current_class=CIRCLE, member=MEMBERS.get):
-    lookup = Context(current_folder=CIRCLE.folder, current_class=current_class)
-    return HelpContext(reference=reference, lookup=lookup, member=member)
+    lookup = Context(own_folder=CIRCLE.folder, current_class=current_class)
+    members = None if member is None else member_keys
+    return HelpContext(
+        reference=reference, lookup=lookup, member=member, members=members
+    )
 
 
 def lines(text, auto_link="basic", context=None, **options):
@@ -132,8 +158,7 @@ def test_lines_and_indentation(text, first, tab_width, expected, line_of):
     )
     assert list(rendered.lines) == expected
     assert list(rendered.line_of) == line_of
-    assert rendered.looked_up == ()
-    assert rendered.warnings == ()
+    assert (rendered.looked_up, rendered.used) == (False, ())
 
 
 def test_without_auto_link_nothing_is_looked_up():
@@ -155,8 +180,7 @@ def test_without_auto_link_nothing_is_looked_up():
         "See also scale, h",
         "",
     )
-    assert rendered.looked_up == ()
-    assert rendered.warnings == ()
+    assert (rendered.looked_up, rendered.used) == (False, ())
     assert asked == []
 
 
@@ -185,6 +209,18 @@ def test_without_auto_link_nothing_is_looked_up():
         ("See also", ["See also"]),
         ("See also Circle.area", [f"See also {AREA.replace('`area', '`Circle.area')}"]),
         ("See also Circle.nothing", ["See also ``Circle.nothing``"]),
+        # A method as MATLAB's help writes it, and other letter case:
+        # tests/matlab_runs/matlab-checks-6.md, section 4.
+        ("See also Circle/area", [f"See also {AREA.replace('`area', '`Circle/area')}"]),
+        ("See also SCALE", [f"See also {SCALE.replace('`scale', '`SCALE')}"]),
+        ("See also CIRCLE.AREA", [f"See also {AREA.replace('`area', '`CIRCLE.AREA')}"]),
+        ("See also Twin", ["See also ``Twin``"]),
+        # Two functions of the namespace, and a method of the class of its name.
+        ("See also DISK.TURN", ["See also ``DISK.TURN``"]),
+        # The first folder of the path, the private folder beside, off the path.
+        ("See also h", ["See also :mat:func:`h() </a/h.m>`"]),
+        ("See also fit", ["See also :mat:func:`fit() </tools/private/fit.m>`"]),
+        ("See also demo", ["See also ``demo``"]),
         (
             "See also /two  sp/sp.m",
             ["See also :mat:func:`/two  sp/sp.m() </two  sp/sp.m>`"],
@@ -255,6 +291,14 @@ def test_without_auto_link_nothing_is_looked_up():
         "no-entries",
         "member-of-another-class",
         "unknown-member",
+        "class-and-method",
+        "case",
+        "case-of-a-member",
+        "case-of-two-files",
+        "case-of-two-files-and-a-member",
+        "two-folders",
+        "private",
+        "off-path",
         "path-with-white-space",
         "path-without-a-leading-slash",
         "path-of-a-member-and-of-nothing",
@@ -285,6 +329,12 @@ def test_see_also_in_a_class_links_its_members():
     ]
 
 
+def test_the_member_of_the_class_comes_first():
+    """Not the function /geom/area.m beside it, in "See also" and in the text."""
+    assert lines("See also area", context=class_context()) == [f"See also {AREA}"]
+    assert lines("See also area") == ["See also :mat:func:`area() </geom/area.m>`"]
+
+
 def test_an_object_s_own_name_is_not_linked():
     """CHF-15: in the help of tools/scale.m and of the method area."""
     assert lines("See also scale", context=function_context("/tools/scale.m")) == [
@@ -294,36 +344,27 @@ def test_an_object_s_own_name_is_not_linked():
     assert lines("Use area() here.", "all", context=method) == ["Use area() here."]
 
 
-def test_an_ambiguous_name_warns_once_at_its_first_line():
-    text = "F uses h.\n\nSee also h\n\nh and h again."
-    rendered = render(
-        Help(text, 7), Options("all"), NAMES, function_context(path=Path("/p/f.m"))
-    )
-    assert rendered.lines[2] == "See also ``h``"
-    assert rendered.lines[4] == "h and h again."
-    (warning,) = rendered.warnings
-    assert warning.subtype == "ambiguous"
-    assert warning.message == (
-        "'h' in the docstring of /tools/other.m matches several objects: /a/h.m, "
-        "/b/h.m; use a path reference"
-    )
-    assert (warning.path, warning.line) == (Path("/p/f.m"), 7)
+def test_what_the_names_find_is_given_once_each_with_the_first_line():
+    """For the warnings: what a folder of the path gave, and what finds nothing.
 
-
-def test_with_chooser_pages_an_ambiguous_name_links_to_its_name():
-    """CH-ANCHORS-04 and E2E-F1: the role reports it when there is no chooser page."""
-    rendered = render(
-        Help("See also h\n\nh here.", 1),
-        Options("all", link_ambiguous=True),
-        NAMES,
-        function_context(),
+    Neither the object's own name nor a private file is among them.
+    """
+    text = (
+        "Uses h, SCALE and demo.\n\n"
+        "See also h, SCALE, fit, demo, run, other\n\nh again."
     )
-    assert rendered.lines[:3] == (
-        "See also :mat:obj:`h <h>`",
-        "",
-        ":mat:obj:`h <h>` here.",
-    )
-    assert rendered.warnings == ()
+    context = function_context("/tools/run.m")
+    rendered = render(Help(text, 7), Options("all"), NAMES, context)
+    assert rendered.looked_up
+    assert [
+        (use.name, use.line, use.found and str(use.found.reference))
+        for use in rendered.used
+    ] == [
+        ("h", 7, "/a/h.m"),
+        ("demo", 7, None),
+        ("SCALE", 9, "/tools/scale.m"),
+        ("other", 9, None),
+    ]
 
 
 # --- Step 4: the member lists of a class ------------------------------------
@@ -609,19 +650,13 @@ def test_basic_does_not_link_names_anywhere():
     assert lines("Use scale here.") == ["Use scale here."]
 
 
-def test_each_text_is_looked_up_once_in_the_order_of_first_use():
-    rendered = render(
-        Help("scale nothing scale.x\nSee also run, scale\nrun", 1),
-        Options("all"),
-        NAMES,
-        function_context(),
-    )
-    assert rendered.looked_up == ("run", "scale", "scale.x")
-
-
 @pytest.mark.parametrize(
     "row",
-    [row for row in ROWS if row.object_type is not None and row.matlab_name != "h"],
+    [
+        row
+        for row in ROWS
+        if row.object_type is not None and row.reference != ref("/b/h.m")
+    ],
     ids=lambda row: str(row.reference),
 )
 def test_a_link_reads_back_as_its_text_and_target(row):

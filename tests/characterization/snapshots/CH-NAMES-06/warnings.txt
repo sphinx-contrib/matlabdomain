@@ -3,5 +3,4 @@
 <src>/index.rst:21: WARNING: [sphinxcontrib-matlabdomain] 'nmpkg' finds nothing: a folder is written as a path that ends in /; write /+nmpkg/ [mat.not_found]
 <src>/index.rst:28: WARNING: [sphinxcontrib-matlabdomain] '.nm_func' is no reference: a leading dot is not supported; write the MATLAB name, or a path from the current folder that starts with ./ [mat.not_found]
 <src>/index.rst:28: WARNING: mat:folder reference target not found: nmpkg [ref.folder]
-<src>/index.rst:51: WARNING: [sphinxcontrib-matlabdomain] 'nm_shared' matches several objects: /alpha/nm_shared.m, /beta/nm_shared.m; use a path reference [mat.ambiguous]
 <src>/index.rst:51: WARNING: [sphinxcontrib-matlabdomain] 'nm_priv' finds nothing: MATLAB does not find such a file by its name from here; write /private/nm_priv.m [mat.not_found]

@@ -12,6 +12,7 @@ from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 
 import pytest
+from project_folders import whole_project
 
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
@@ -448,7 +449,7 @@ def test_description_of_an_object_that_no_page_describes_is_none():
     assert PageRecords().described_objects() == ()
 
 
-def test_names_gives_one_entry_for_each_chosen_description():
+def test_names_gives_one_entry_for_each_chosen_description(tmp_path):
     records = noted(
         described("/f.m", "b"),
         described("/f.m", "a"),
@@ -456,9 +457,14 @@ def test_names_gives_one_entry_for_each_chosen_description():
         described("/Shape.m.area", "a", object_type=METHOD.name),
         described("/old.m", "a", object_type="gone"),
     )
-    syntax = FileTypes([MFileType()]).syntax()
-    table = records.names([FUNCTION, CLASS, METHOD], syntax)
+    (tmp_path / "Shape.m").write_text("classdef Shape\nend\n", encoding="utf-8")
+    file_types = FileTypes([MFileType()])
+    syntax = file_types.syntax()
+    index = build(whole_project(tmp_path), file_types)
+    table = records.names([FUNCTION, CLASS, METHOD], index, syntax)
     assert table.syntax == syntax
+    # The project has no other of these files.
+    assert [str(e.reference) for e in table if e.by_hand] == ["/f.m", "/old.m"]
     assert [
         (str(e.reference), e.matlab_name, e.object_type, e.member_separator)
         for e in table
@@ -479,16 +485,18 @@ class Project:
     def __init__(self, root: Path, files: dict[str, str]) -> None:
         self.root = root
         self.file_types = FileTypes([MFileType()])
-        self.settings = ProjectSettings(root, sidecar_suffixes=(".md",))
         for name, text in files.items():
             self.write(name, text)
-        self.index = build(self.settings, self.file_types)
+        self.index = build(self.settings(), self.file_types)
         self.before: ProjectIndex | None = None
 
     def write(self, name: str, text: str) -> None:
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
+
+    def settings(self) -> ProjectSettings:
+        return whole_project(self.root, sidecar_suffixes=(".md",))
 
     def stamp(self, text: str) -> Stamp:
         found = self.index.stamp(ref(text))
@@ -498,7 +506,7 @@ class Project:
     def rebuild(self) -> None:
         self.before, self.index = (
             self.index,
-            build(self.settings, self.file_types, self.index),
+            build(self.settings(), self.file_types, self.index),
         )
 
     def outdated(self, records: PageRecords) -> set[str]:

@@ -82,6 +82,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-24: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/414.
 - 2026-12-23: branch `1.0-pr-26-callable`, from PR 25. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 03 (PR 25), which is not built and waits for the maintainer. Rule 2 asks whether a file is a script or a function, and today a script whose local functions come first is classified as a function, so `+a/for.m` of that kind would be called not callable, though MATLAB calls it `a.for`. The page of deviations also describes what PR 25 brings: help-only files beside a P-file, the help of a script whose local functions come first, and `startup`, found by path reference only.
 - 2026-12-24: built. The rules hold as written; [matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md) records the runs of rules 2 and 5 in R2024b and R2026b, among them those of E1.
 - 2026-12-24: `matlab-checks-11.md` of the open issues moved as [matlab-checks-18.md](../../../tests/matlab_runs/matlab-checks-18.md), since PR 24 had taken 11 in `tests/matlab_runs/`. The links to it follow.

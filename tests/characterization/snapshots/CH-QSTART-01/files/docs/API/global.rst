@@ -78,11 +78,6 @@ legal
 Scripts
 -------
 
-load\_data
-~~~~~~~~~~
-
-.. mat:autoscript:: /data/load_data.m
-
 startup\_hook
 ~~~~~~~~~~~~~
 

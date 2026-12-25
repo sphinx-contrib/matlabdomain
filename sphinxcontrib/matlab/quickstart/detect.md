@@ -2,11 +2,12 @@
 
 ## Purpose
 
-`quickstart.detect` finds what `scmd quickstart` needs to know about a **project** before it asks anything or writes a file. It looks in three places:
+`quickstart.detect` finds what `scmd quickstart` needs to know about a **project** before it asks anything or writes a file. It looks in four places:
 
 - **From the folder,** `facts(root)` gives the MATLAB releases that the project's files name and the default MATLAB version that follows, whether it is a uv project, its git submodules and its MATLAB project path.
 - **From the running Python,** not from the folder, `facts` adds how this package is installed and whether MyST can be imported.
-- **From a built index,** `survey` finds the headings of the **help text** and the copyright blocks that run into help; `napoleon_headings` turns the headings into entries of `napoleon_custom_sections`; `path_suggestions` gives the code that is not on the MATLAB project path; `inventory` counts the files for the report; `suggested_theme` picks the HTML theme by the number of files.
+- **From a built index,** `survey` finds the headings of the **help text** and the copyright blocks that run into help; `napoleon_headings` turns the headings into entries of `napoleon_custom_sections`; `inventory` counts the files for the report; `suggested_theme` picks the HTML theme by the number of files.
+- **From the folder and the settings,** `search_path` gives the folders for `matlab_src_search_path`.
 
 It only reads. It writes no file, runs no program, opens no network connection and gives nothing to a logger; what it finds stays in the values it returns. A file that is missing, cannot be read or is malformed counts as not there: nothing on disk makes it raise. It hides which files tell each fact and how each is read.
 
@@ -14,7 +15,7 @@ It only reads. It writes no file, runs no program, opens no network connection a
 
 Layer 16, in the package `quickstart`, whose `__init__.py` holds only its docstring. It is the lowest module of the package (the contract "quickstart: the command over its parts").
 
-- Imports: `index`, `model`, `naming`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `unicodedata`, `urllib`).
+- Imports: `filetype`, `index`, `model`, `naming`, `resolution`, `walk`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `unicodedata`, `urllib`).
 - Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. It does not import `subprocess`; the contract "Only quickstart.write runs other programs" checks it.
 - Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`, the theme names and `LARGE_PROJECT_FILES`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
 - Calls at run time: nothing that is passed in. It calls no file type: it reads the records of a `ProjectIndex` and, for the survey, the files those records name.
@@ -44,8 +45,7 @@ class NamedRelease:
 @dataclass(frozen=True)
 class ProjectPath:
     source: str  # "matlab.toml" or "resources/project"
-    folders: frozenset[str]
-    hooks: tuple[str, ...]
+    folders: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -90,10 +90,10 @@ So `version` is always a `MatlabVersion` that `MatlabVersion.parse` accepts.
 
 **`project_path`** is the MATLAB project path, from the first source that is there:
 
-1. **`matlab.toml`** (a file, not a folder): the texts of `[folders] path` are the folders, and the texts of `[project] startup-files` and `shutdown-files` are the hooks.
-2. **The folder `resources/project`**, of a `.prj` project in any of its three layouts: every `.xml` file below it, found with `os.walk` in sorted order. Each `<Info ...>` tag with `Type="Relative"` gives its `Ref` as a folder; each with `Type="StartUp"` or `Type="Shutdown"` gives its `File` as a hook. The five named XML entities (`&amp;` and the others) in them are replaced.
+1. **`matlab.toml`** (a file, not a folder): the texts of `[folders] path` are the folders, in their order, with the root first. MATLAB puts the root of a project first on the path, whether the file names it or not (`tests/matlab_runs/matlab-checks-22.md`).
+2. **The folder `resources/project`**, of a `.prj` project in any of its three layouts: every `.xml` file below it, found with `os.walk` in sorted order. Each `<Info ...>` tag with `Type="Relative"` gives its `Ref` as a folder. The folders are sorted folder by folder, by code point (`Alpha`, `Alpha/sub`, `Alpha b`, `beta`), the order MATLAB gives them from R2025b on; the root is there only when a tag names it. The five named XML entities (`&amp;` and the others) in them are replaced.
 
-Each path is made relative with `/`: a `\` reads as `/`, `.` parts are dropped, and `""` is the root. A path with `..`, a drive or a leading separator leaves the root and is dropped, and so is a hook that names the root. Then each path is spelt as the index spells its references, so that it compares with them: each part as its folder lists it, where the system finds the part under another spelling (on a system that folds case, `SRC` names the folder `src`), and the whole in NFC. A part that is not there stays as written, and so does a part that no system takes, such as one with a null character: TOML can spell it. `project_path` is `None` when there is neither source, the source cannot be read, or it names no folder.
+Each path is made relative with `/`: a `\` reads as `/`, `.` parts are dropped, and `""` is the root. A path with `..`, a drive or a leading separator leaves the root and is dropped. Then each path is spelt as the index spells its references, so that it compares with them: each part as its folder lists it, where the system finds the part under another spelling (on a system that folds case, `SRC` names the folder `src`), and the whole in NFC. A part that is not there stays as written, and so does a part that no system takes, such as one with a null character: TOML can spell it. `project_path` is `None` when there is neither source, the source cannot be read, or it names no folder.
 
 **`install`** is how the running package is installed, from the metadata of the distribution `DISTRIBUTION` and its `direct_url.json` (PEP 610). Of two distributions of the name, the one with an `INSTALLER` file is taken.
 
@@ -147,10 +147,19 @@ class Inventory:
 def survey(index: ProjectIndex) -> Survey: ...
 def napoleon_headings(survey: Survey, threshold: int = SECTION_FILES) -> Headings: ...
 def section_literal(section: Section) -> str: ...
-def path_suggestions(
-    index: ProjectIndex, path: ProjectPath | None
-) -> tuple[str, ...]: ...
-def inventory(index: ProjectIndex) -> Inventory: ...
+
+
+@dataclass(frozen=True)
+class SearchPath:
+    folders: tuple[PathReference, ...]
+    source: str  # "matlab.toml", "resources/project", "the answers file" or ""
+    left_out: tuple[str, ...] = ()
+
+
+def search_path(
+    settings: ProjectSettings, file_types: FileTypes, path: ProjectPath | None
+) -> SearchPath: ...
+def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory: ...
 
 
 DEFAULT_THEME = "furo"
@@ -194,26 +203,21 @@ What it finds in them:
 
 `section_literal(section)` writes a section as Python source for `conf.py`: a text in double quotes (`json.dumps` without ASCII escapes), a pair as `("Input", "Inputs")`.
 
-#### `path_suggestions`: code that is not on the MATLAB path
+#### `search_path`: the folders of the search path
 
-`path_suggestions(index, path)` gives the patterns that `conf.py` shows commented out, for code that is not on the MATLAB project path. It gives `()` when `path` is `None`. The folders and hooks of `path` compare with the references of the index as text, since `facts` spells them as the index does. Otherwise, for each file of the index:
+`search_path(settings, file_types, path)` gives the folders for `matlab_src_search_path`, and where they come from.
 
-1. Take the **plain folders** above the first **namespace folder**, **class folder** or **private folder** of its `naming.placement`: MATLAB puts that folder on the path. When it is one of `path.folders`, nothing is suggested for the file.
-2. When that folder is the project root (no plain folder stands above the first namespace, class or private folder), the suggestion is the first folder of the file's reference, or the file itself at the root.
-3. Else the suggestion is the highest folder on the way to it that neither is a path folder nor holds one; nothing when each of them is or holds one.
-
-The hooks of `path` that are files of the index are suggested too. The result is sorted, each text once.
-
-For example, with `path.folders` = {`src`, `lib/a/b`}: `src/+pkg/g.m` gives nothing (its folder `src` is on the path), `data/x/d.m` gives `data`, `lib/a/old/o.m` gives `lib/a/old` (`lib` and `lib/a` hold a path folder), and `+top/t.m` gives `+top`.
+- With a project path, its folders in their order. `left_out` has those that the setting refuses or that bring nothing: a folder an exclude pattern matches, one that is not on disk or has another letter case there, one that a link puts outside the root, a `+`, `@`, `private` or `resources` folder, which MATLAB refuses too, and one with a name that starts with `.` in its path. The report names them.
+- Without one, `walk.code_folders`: the folders that `genpath` gives for the project root. `source` is then `""`, and `conf.py` says that the order is a guess.
 
 #### `inventory`: the counts of the report
 
-`inventory(index)` counts the index for the report. Each file is counted once: by its classification, as one that cannot be read, or as left out.
+`inventory(index, file_types)` counts the index for the report. `file_types` are those the index was built with. Each file is counted once: by its classification, as one that cannot be read, or as left out.
 
 - `files`: all files of the index. `counts`: for each **object type** name, the files classified so, sorted by name, as a read-only mapping.
 - `unreadable`: the files whose record says `unreadable`. `left_out`: the other files without a classification, such as a file that is not what its extension says. Neither is in `counts` (CHF-45).
 - `namespaces`: the number of `index.namespaces`. `sidecars`: the number of `index.sidecars`.
-- `duplicates`: each **MATLAB name** that two or more files have, with the texts of their path references, sorted; the names are sorted. Only a file that has a classification, is `listed`, has a MATLAB name and has no `method_of` (is no method file) counts. So a file that cannot be read is no duplicate of another (CHF-46), though the index still names it.
+- `duplicates`: each **MATLAB name** that two or more files have, with the texts of their path references in the order of the search path, then of the off-path folders, and within one folder in the order of `resolution.folder_order`, so the first is the one the name finds; the names are sorted. Only a file that has a classification, is `listed`, has a MATLAB name and has no `method_of` (is no method file) counts. So a file that cannot be read is no duplicate of another (CHF-46), though the index still names it.
 - `not_callable`: the references, sorted, of the files with a **classification** that are `listed` and not **callable**. A file MATLAB reads by name is not `listed`.
 - `encoding`: the references of the files with a `mat.encoding` warning in `warnings`, sorted.
 
@@ -250,10 +254,10 @@ The module gives no warning and prints nothing. The words the report shows for w
 
 The scenarios pass with `quickstart.command` (PR 19).
 
-| Scenario                                 | What it shows of this module                                                                                                                                                                                                                                                                                                                                                                                                                      | Status                                                                                                                                                                                              |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CH-QSTART-01, CH-QSTART-02, CH-QSTART-03 | `R2024b` named three times in two files and `R2023a` once; the default version `R2024b` without a note; no uv project; the submodule `ext/lib`; the project path of `matlab.toml` with one folder, and the suggestions `data` and `src/startup_hook.m`; 16 files in three object types, one namespace, one sidecar doc; the headings in their four lists, with `Outputs` and `Inputs` as `params_style` and `Input` as an alias; `src/legal.m:4`. | As pinned.                                                                                                                                                                                          |
-| CH-QSTART-04                             | No release named: `R2026b` with the note `the default; none is named`. No project path. Two duplicate names, `helper` and `thing`. A file that is no zip container.                                                                                                                                                                                                                                                                               | Changes with CHF-45 (ready): that file has no classification, so it is in `left_out` and not in `counts`. `thing` stays a duplicate: both files are named `thing` by their own file types (FT1-R8). |
-| CH-QSTART-06                             | Two files without read permission.                                                                                                                                                                                                                                                                                                                                                                                                                | Changes with CHF-45 (ready): both are `unreadable`, whatever their file type. Changes with CHF-46 (ready): `thing` is no duplicate, because one of the two files has no classification.             |
+| Scenario                                 | What it shows of this module                                                                                                                                                                                                                                                                                                                                                                                               | Status                                                                                                                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-QSTART-01, CH-QSTART-02, CH-QSTART-03 | `R2024b` named three times in two files and `R2023a` once; the default version `R2024b` without a note; no uv project; the submodule `ext/lib`; the project path of `matlab.toml` with one folder, before which the root is put; 15 files in three object types, one namespace, one sidecar doc; the headings in their four lists, with `Outputs` and `Inputs` as `params_style` and `Input` as an alias; `src/legal.m:4`. | As pinned.                                                                                                                                                                                          |
+| CH-QSTART-04                             | No release named: `R2026b` with the note `the default; none is named`. No project path. Two duplicate names, `helper` and `thing`. A file that is no zip container.                                                                                                                                                                                                                                                        | Changes with CHF-45 (ready): that file has no classification, so it is in `left_out` and not in `counts`. `thing` stays a duplicate: both files are named `thing` by their own file types (FT1-R8). |
+| CH-QSTART-06                             | Two files without read permission.                                                                                                                                                                                                                                                                                                                                                                                         | Changes with CHF-45 (ready): both are `unreadable`, whatever their file type. Changes with CHF-46 (ready): `thing` is no duplicate, because one of the two files has no classification.             |
 
 No scenario covers a `.prj` project, `uv.lock` and `[tool.uv]`, the forms of an install, a release older than `R2024a` or newer than `R2026b`, a tie between releases, a malformed `.gitmodules` or `matlab.toml`, the not-callable and encoding lists, a heading that reads as a sentence, a file that is not text, or the theme of a large project. Unit tests cover them on temporary folders and on indexes built from small trees, in `tests/test_quickstart_detect.py`; the made-up file type of the test suite shows that the survey and the inventory need no change for another file type.

@@ -1,4 +1,3 @@
-<src>/roles.rst:17: WARNING: [sphinxcontrib-matlabdomain] 'f' matches several objects: /alpha/f.m, /beta/f.m; use a path reference [mat.ambiguous]
 <src>/roles.rst:23: WARNING: [sphinxcontrib-matlabdomain] 'lib' finds nothing: a folder is written as a path that ends in /; write /lib/ [mat.not_found]
 <src>/roles.rst:23: WARNING: mat:folder reference target not found: / [ref.folder]
 <src>/roles.rst:36: WARNING: mat:func reference target not found: /alpha/f [ref.func]

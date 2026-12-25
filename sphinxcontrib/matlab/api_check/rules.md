@@ -17,7 +17,7 @@ It checks parsed **objects** by their object class, and **sidecar docs** by what
 
 Layer 15, in the package `api_check`, below `api_check.builder` (the contract "api_check: the builder over the rules", which arrives with the builder).
 
-- Imports: `help_text`, `model`, `naming`; also only the standard library (`re`, `json`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
+- Imports: `help_text`, `model`, `naming`, `walk` (the type `MissingFolder`); also only the standard library (`re`, `json`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
 - Imports no Sphinx and no docutils (the contract "The project model does not import Sphinx or docutils").
 - Called by: `api_check.builder` (everything below); `quickstart.command` (`RULES`, for the `conf.py` it writes).
 - Calls at run time what it does not import: `ignored`, a callable the builder passes in. It tells whether a `matlab_api_check_ignore_patterns` pattern matches the text of a **path reference**.
@@ -29,9 +29,9 @@ The builder uses the module in four steps. Each step returns data, and the modul
 1. **Config.** `config_messages(config)` says what is wrong with two values, beyond what the config table checks. `settings(config)` gives the rules in effect.
 2. **One file.** `before_parse(target, ignored)` gives the **outcome** of a file that is not checked, or `None`. After `None`, the builder parses the file and calls `check_file`.
 3. **One sidecar doc.** `check_sidecar(sidecar, settings, ignored)` gives its outcome.
-4. **The report.** `report(settings, object_types, outcomes, selection)` puts all outcomes together, in any order. The `Report` says whether the check `failed` and gives the text and JSON reports.
+4. **The report.** `report(settings, object_types, outcomes, selection)` puts all outcomes together, in any order. The builder adds the listed folders that do not exist. The `Report` says whether the check `failed` and gives the text and JSON reports.
 
-The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), or when a selected file or any folder could not be read. It does not depend on `-W`.
+The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), when a selected file or any folder could not be read, or when a folder of `matlab_src_search_path` or `matlab_src_off_path_folders` does not exist. It does not depend on `-W`.
 
 ### Rules, severities and sections
 
@@ -357,6 +357,7 @@ class Report:
     not_checked: tuple[tuple[str, str, int], ...]  # key, words, count
     selection: Selection | None = None
     selected: int = 0
+    missing_folders: tuple[MissingFolder, ...] = ()
 
     def text(self) -> str: ...
     def json(self) -> str: ...
@@ -367,6 +368,7 @@ def report(
     object_types: Sequence[ObjectType],
     outcomes: Iterable[Outcome],
     selection: Selection | None = None,
+    missing_folders: Sequence[MissingFolder] = (),
 ) -> Report: ...
 ```
 
@@ -378,7 +380,8 @@ def report(
 
 - a finding has the severity `error`;
 - an entry is unmatched and `ignore_unmatched` is false;
-- or something is counted as `UNREADABLE` (CHF-44).
+- something is counted as `UNREADABLE` (CHF-44);
+- or a listed folder does not exist. Its files would else leave the check without a word, for instance after a rename.
 
 The builder sets the exit status 1 exactly when it is true.
 
@@ -399,6 +402,7 @@ A column is there also with the count 0.
 `text()` is the content of `REPORT_TXT`:
 
 ```text
+<folder>: error: the folder does not exist [<setting>]
 <entry>: <error|ignored>: matches no indexed file or sidecar doc: <reason> [selection]
 <path>:<line>: <severity>: <reference> (<MATLAB name>): <message> [<rule>]
 
@@ -410,6 +414,7 @@ Findings: <n> errors, <n> warnings
   <rule> (<severity in effect>): <n> errors, <n> warnings
 ```
 
+- One line for each listed folder that does not exist, in the order of the settings.
 - One line for each unmatched entry, with `ignored` when `ignore_unmatched` is true.
 - One line for each finding, without `:<line>` when it has none.
 - Then an empty line when there was any line.
@@ -429,6 +434,7 @@ Findings: <n> errors, <n> warnings
 | `summary.not_checked`                | reason to count                                                                                                 | the five constants; `ObjectType.name` for an object type without rules                    |
 | `summary.findings`                   | rule to `{"error": n, "warning": n}`                                                                            | `RULES`                                                                                   |
 | `summary.errors`, `summary.warnings` | the totals                                                                                                      |                                                                                           |
+| `summary.missing_folders`            | only when there is one: a list of `{"folder", "setting"}`                                                       | `walk.MissingFolder`                                                                      |
 | `summary.selection`                  | only with a selection: `entries`, `selected`, `unmatched` (a list of `{"entry", "reason"}`), `ignore_unmatched` | `Selection`                                                                               |
 | `findings`                           | a list of `{"reference", "name", "kind", "rule", "severity", "line", "message"}`                                | `Finding`: `kind` is `group`, `name` the MATLAB name or `null`, `line` a number or `null` |
 

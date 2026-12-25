@@ -25,6 +25,29 @@ highlight_language = "matlab"
 # -- MATLAB domain -----------------------------------------------------------
 
 matlab_src_code_project_root = ".."
+# The folders of MATLAB's search path, in its order: of two files of one name, the
+# first is found. A folder brings its files and its +, @ and private folders, not
+# its other subfolders: a new folder must be added here.
+# This order is a guess, the one of genpath. To print the real list, open the
+# project in MATLAB, run its start-up code, then run this with the root filled in:
+#
+#     root = "<the project root>";
+#     here = cd(root); root = string(pwd); cd(here);
+#     folders = split(string(path), pathsep);
+#     inside = startsWith(folders + filesep, root + filesep, IgnoreCase=ispc);
+#     below = extractAfter(folders(inside), strlength(root));
+#     for folder = below(~contains(below, filesep + "."))' + filesep
+#         names = string({dir(root + folder).name});
+#         if any(endsWith(names, [".m" ".mlapp"]) | startsWith(names, ["+" "@"]) ...
+#                 | names == "private")
+#             fprintf('    "%s",\n', strrep(folder, filesep, "/"))
+#         end
+#     end
+matlab_src_search_path = [
+    "/",
+]
+# The folders to document that are not on the search path, such as "/examples/".
+matlab_src_off_path_folders = []
 matlab_src_exclude_patterns = [
     # The default list, which a project list replaces.
     "README.*",
@@ -34,6 +57,7 @@ matlab_src_exclude_patterns = [
     "CONTRIBUTING.*",
     "CODE_OF_CONDUCT.*",
     "SECURITY.*",
+    "**/node_modules",
     # Not documented.
     "build",
 ]

@@ -40,6 +40,7 @@ from sphinxcontrib.matlab.quickstart.detect import (
     Install,
 )
 from sphinxcontrib.matlab.quickstart.write import (
+    ANSWERS,
     API_DIR,
     BUILTIN_THEMES,
     DOCS_FILES,
@@ -76,7 +77,7 @@ PAGE_SIZE = cast("int", TABLE.row("matlab_apidoc_page_size").default)
 VERSION = Install("version", "sphinxcontrib-matlabdomain==1.0.0")
 EDITABLE = Install("editable", "/src/matlabdomain")
 
-# A project with submodules, Markdown, sidecar docs, suggestions and sections,
+# A project with submodules, Markdown, sidecar docs, a project path and sections,
 # without uv: the context of CH-QSTART-01.
 CONTEXT = Context(
     project="Quickstart test",
@@ -90,8 +91,10 @@ CONTEXT = Context(
     page_size=PAGE_SIZE,
     default_exclude=DEFAULT_EXCLUDE,
     exclude=(),
-    suggestions=("data", "src/startup_hook.m"),
+    search_path=("/", "/src/"),
+    off_path_folders=("/data/",),
     path_source="matlab.toml",
+    export=tuple(config.EXPORT.splitlines()),
     submodules=True,
     markdown=True,
     sidecars=True,
@@ -118,7 +121,8 @@ UV_CONTEXT = replace(
     matlab_version="R2025a",
     group="folder",
     exclude=("build",),
-    suggestions=(),
+    search_path=("/",),
+    off_path_folders=(),
     path_source="",
     submodules=False,
     markdown=False,
@@ -328,10 +332,12 @@ def test_a_git_that_cannot_be_started_reads_the_file_itself(tmp_path, monkeypatc
                 'myst_enable_extensions = ["colon_fence", "deflist", "dollarmath"]',
                 '    ("Input", "Inputs"),\n]',
                 "# The project's own help headings, used in 10 or more files.",
-                '    # "data",\n    # "src/startup_hook.m",',
-                "Not on the MATLAB project path (matlab.toml)",
+                'matlab_src_search_path = [\n    "/",\n    "/src/",\n]\n',
+                'matlab_src_off_path_folders = [\n    "/data/",\n]\n',
+                "\n# Read from matlab.toml; start-up code may add folders",
+                '    "**/node_modules",\n',
             ],
-            ["html_theme_options", "# Not documented."],
+            ["html_theme_options", "# Not documented.", "genpath"],
             id="markdown",
         ),
         pytest.param(
@@ -341,10 +347,26 @@ def test_a_git_that_cannot_be_started_reads_the_file_itself(tmp_path, monkeypatc
             id="no-markdown",
         ),
         pytest.param(
-            {"sections": (), "suggestions": (), "exclude": ("build", "tests")},
+            {"sections": (), "exclude": ("build", "tests")},
             ['    # Not documented.\n    "build",\n    "tests",\n'],
-            ["napoleon_custom_sections", "Uncomment"],
+            ["napoleon_custom_sections"],
             id="excluded",
+        ),
+        pytest.param(
+            {"path_source": "", "off_path_folders": ()},
+            [
+                "# This order is a guess, the one of genpath. To print the real list,",
+                "".join(f"#     {line}\n" for line in config.EXPORT.splitlines()),
+                "matlab_src_off_path_folders = []\n",
+            ],
+            ["# Read from"],
+            id="a-guess",
+        ),
+        pytest.param(
+            {"path_source": ANSWERS},
+            ["matlab_src_search_path = ["],
+            ["# Read from", "genpath", "folders below"],
+            id="from-the-answers",
         ),
         pytest.param(
             {"theme": LARGE_PROJECT_THEME},
@@ -536,6 +558,7 @@ def test_make_bat_checks_its_program():
                 "nothing to do",
                 "Generated API pages (not committed)",
                 "[uv]",
+                "add it to `matlab_src_search_path` in `docs/conf.py`",
             ],
             ["pip install", "submodules", "own headings"],
             id="uv",
@@ -565,7 +588,7 @@ def test_render_adds_no_path_of_this_machine():
 @pytest.mark.parametrize(
     "context",
     [
-        pytest.param(replace(CONTEXT, suggestions=()), id="markdown-submodules"),
+        pytest.param(CONTEXT, id="markdown-submodules"),
         # shibuya is no dependency of the tests: a theme of Sphinx stands in.
         pytest.param(replace(UV_CONTEXT, theme="alabaster"), id="uv-generate"),
     ],
@@ -573,6 +596,7 @@ def test_render_adds_no_path_of_this_machine():
 def test_a_rendered_folder_builds_without_a_warning(tmp_path, context):
     """CH-QSTART-05 as a unit: the API pages, then a nitpicky build."""
     project = {
+        "data/plot_it.m": "function plot_it()\n% Plot.\nend\n",
         "src/+pkg/tool.m": "function tool(x)\n% Do a thing.\n%\n% Args:\n"
         "%   x: The input.\nend\n",
         "src/helper.m": "function helper()\n% Help.\nend\n",
@@ -610,7 +634,13 @@ def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
     """The ``SPHINXOPTS`` form of the API check guide, through this make.bat."""
     docs = comma_project(tmp_path)
     context = replace(
-        CONTEXT, root="../src", submodules=False, markdown=False, sidecars=False
+        CONTEXT,
+        root="../src",
+        search_path=("/", "/utils/"),
+        off_path_folders=(),
+        submodules=False,
+        markdown=False,
+        sidecars=False,
     )
     put(docs, render(context))
     set_options = guide_commands("make.bat, from cmd.exe")[0]

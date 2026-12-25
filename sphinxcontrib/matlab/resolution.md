@@ -2,22 +2,22 @@
 
 ## Purpose
 
-Decides which **object** a text means. The text stands in a role, in the argument of a directive, in **help text** or in the base list of a class. The caller gives a table of names, the text and where the text stands, and gets back one object, several, or none. It is the lookup order of ADR 0004, written once, and it searches the project's files, the objects the pages describe and another project's inventory alike.
+Decides which **object** a text means. The text stands in a role, in the argument of a directive, in **help text** or after `<` in a `classdef` line. The caller gives a table of names, the text and where the text stands, and gets back one object or none. Where files share a name, MATLAB's **search path** chooses one. It is the lookup order of ADR 0006, written once, and it searches the project's files and another project's inventory alike.
 
-It hides the order of the steps, which names a **current folder** sees, how a name is split into a **MATLAB name** and a member key, how the **object types** a caller accepts narrow the candidates, the words of the advice for an **ambiguous name**, and what a text that finds nothing almost names. It is pure: no Sphinx, no file access, no state.
+It hides the order of the steps, which files a **current folder** has, which of two files of one name comes first, how a name is split into a **MATLAB name** and a member key, which files the chosen one **shadows**, which **off-path files** have a name, and what a text that finds nothing almost names. It is pure: no Sphinx, no file access, no state.
 
 ## Layer and imports
 
 Layer 5.
 
-- Imports: `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `unicodedata`).
+- Imports: `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `functools`, `itertools`, `unicodedata`).
 - Imports no Sphinx and no docutils, and names no file type and no extension.
-- Called by: `index` (makes the table of the project in `names`, calls `resolve` in `find_file`), `page_records` (makes the table of the objects the pages describe), `domain` (roles), `documenters` (the argument of an auto directive), `help_text` ("See also" and auto-link) and `external` (makes one table for each inventory).
-- Calls at run time: `naming.is_path`, `naming.parse_reference`, `naming.resolve_relative`, `naming.placement`, `naming.visible_from` and `naming.is_member_key`.
+- Called by: `index` (makes the table of the project in `names`), `objects` (`find_file`, for the superclasses), `page_records` (makes the table of the objects the pages describe), `domain` (roles, and the argument of every directive), `documenters`, `class_documenters` and `help_text` ("See also" and auto-link), `external` (makes one table for each inventory), and `quickstart.detect` (`folder_order`).
+- Calls at run time: `naming.is_path`, `naming.parse_reference`, `naming.resolve_relative`, `naming.placement`, `naming.bringing_folder` and `naming.is_member_key`.
 
 ## Public interface
 
-A caller makes a `NameTable` once and calls `resolve(table, text, context)` for each text. The `Context` says where the text stands and which object types it may find. `resolve` is strict: it returns `Found` for one object and `Ambiguous` for several, and both hold only what the context accepts. When nothing acceptable matches, it returns `NotFound`, whose `other` is what the same lookup finds with `accepts=None`, which takes every row, rows without an object type included; the caller decides what that is worth. `advice` words the `mat.ambiguous` warning for an `Ambiguous`. `near_miss` and `near_folder` say what a text that finds nothing almost names, and word that. No function reads a file, logs or raises for any text.
+A caller makes a `NameTable` once and calls `resolve(table, text, context, members)` for each text. The `Context` says where the text stands and which object types the caller takes. `resolve` returns `Found` for the object when the caller takes its type. Otherwise it returns `NotFound`, whose `other` is the object that the text means and the caller does not take, and whose `lacking` is the member that the text names of a file that does not have it. `find_file` finds the file of a superclass. `shadowed`, `off_path` and `off_path_class` give what the two warnings about the search path name. `near_miss` and `near_folder` say what a text that finds nothing almost names, and word that. No function reads a file, logs or raises for any text.
 
 ### The table
 
@@ -28,7 +28,11 @@ class Entry:
     matlab_name: str | None
     object_type: ObjectType | None
     member_separator: str = ""
+    precedence: int = 0
+    by_hand: bool = False
 
+    @property
+    def folder(self) -> PathReference: ...
     @property
     def private(self) -> bool: ...
     @property
@@ -38,10 +42,13 @@ class Entry:
 One row of a name table: something a lookup can find.
 
 - `reference`: the row's **path reference**.
-- `matlab_name`: its MATLAB name, or `None` for a row that is found by its reference only. A folder's row has the MATLAB name of the **namespace** it is a folder of, or `None`.
+- `matlab_name`: its MATLAB name, or `None` for a row that is found by its reference only. A folder's row has the MATLAB name of the **namespace** it is a folder of, or `None`; a name finds the **namespace object**, not the folder.
 - `object_type`: `None` when the type is not known: a file without a **classification**, or an object type of another project that this project does not have.
 - `member_separator`: the separator of the row's file type when the row's **members** are not rows themselves, so a lookup may go on into the row. Empty when the members are rows of their own, or when there are none.
-- `private`: `naming.placement(reference).private`. It is a property, not a field, so it cannot disagree with the reference.
+- `precedence`: `FileType.precedence` of the row's file type. Of two files of one MATLAB name in one folder, the higher one comes first.
+- `by_hand`: no file of the project is behind the row: an **object without a file**, or one that a page describes with the reference of a file that the project does not have. Its name is found after every other.
+- `folder`: `naming.bringing_folder(reference)`, the plain folder that brings the row, which the search path lists or not.
+- `private`: whether the row lies in the private folder of the folder that brings it. A plain folder below a private folder is an ordinary folder when a list names it, so `/private/x/f.m` is not private (`matlab-checks-19.md`, section 3b).
 - `is_folder`: the reference is the project root or a folder.
 
 ```python
@@ -51,6 +58,7 @@ class NameTable:
         entries: Iterable[Entry],
         syntax: ReferenceSyntax,
         methods: Mapping[PathReference, PathReference] | None = None,
+        search_path: Sequence[PathReference] | None = None,
     ) -> None: ...
     @property
     def syntax(self) -> ReferenceSyntax: ...
@@ -60,18 +68,24 @@ class NameTable:
     def meant(self, reference: PathReference) -> PathReference: ...
     def by_text(self, text: str) -> tuple[Entry, ...]: ...
     def named(self, matlab_name: str) -> tuple[Entry, ...]: ...
+    def folded(self, matlab_name: str) -> tuple[Entry, ...]: ...
+    def place(self, entry: Entry, context: Context) -> tuple[int, int] | None: ...
     def ending(self, name: str) -> tuple[Entry, ...]: ...
 ```
 
-The rows a lookup searches, in the order given, with the reference syntax of the project's file types. It is made once and never changed. `by_text` gives the rows whose reference has that text, and `named` the rows with that MATLAB name, both in table order. `ending` gives the rows of files with that name or stem and of folders with that name, worked out at the first call. `methods` has, for each **method file**, the reference of its method, a member of the class's file; `meant` gives that method for the path of a method file, and any other reference as it is. A table of another project's inventory has none.
+The rows a lookup searches, in the order given, with the reference syntax of the project's file types. It is made once and never changed. `by_text` gives the rows whose reference has that text, and `named` the rows with that MATLAB name, both in table order; `folded` gives those with that MATLAB name in any letter case. `ending` gives the rows of files with that name or stem and of folders with that name, worked out at the first call. `methods` has, for each **method file**, the reference of its method, a member of the class's file; `meant` gives that method for the path of a method file, and any other reference as it is. A table of another project's inventory has none.
+
+`search_path` has the folders of the search path in their order. `None` is for a table whose names are chosen already: there every file with a MATLAB name is found by it. `place` says where a name finds a row, and the smallest place comes first: the current folder, then `top`, the search path and `bottom`, each in its order. It is `None` for a row that none of these folders brings, and for one of a private folder.
 
 The same `resolve` works on three tables:
 
-| Table                          | Made by        | Rows                                                               | `member_separator` |
-| ------------------------------ | -------------- | ------------------------------------------------------------------ | ------------------ |
-| the project                    | `index`        | every file and every folder                                        | the file type's    |
-| the objects the pages describe | `page_records` | every described object, members and **namespace objects** included | empty              |
-| another project's inventory    | `external`     | every `mat` item of the inventory                                  | empty              |
+| Table                          | Made by        | Rows                                                           | `member_separator` | `search_path`       |
+| ------------------------------ | -------------- | -------------------------------------------------------------- | ------------------ | ------------------- |
+| the project                    | `index`        | every file, every folder and every **namespace object**        | the file type's    | that of the project |
+| the objects the pages describe | `page_records` | every described object, members and namespace objects included | empty              | `None`              |
+| another project's inventory    | `external`     | every `mat` item of the inventory                              | empty              | `None`              |
+
+`domain` adds the `by_hand` rows of the pages to the table of the project for the roles.
 
 ### What a lookup is given
 
@@ -90,17 +104,27 @@ def role_accepts(
 @dataclass(frozen=True, kw_only=True)
 class Context:
     current_folder: PathReference | None = None
+    own_folder: PathReference | None = None
+    top: tuple[PathReference, ...] = ()
+    bottom: tuple[PathReference, ...] = ()
     namespace: str | None = None
     current_class: PathReference | None = None
-    role: str | None = None
     accepts: frozenset[ObjectType] | None = None
+
+    @property
+    def folder(self) -> PathReference | None: ...
+    @property
+    def searched_folder(self) -> PathReference | None: ...
 ```
 
-- `current_folder`: the current folder, the project root included. `None` means there is none, which is not the root: a path that starts with `./` or `../` is read from the root, and the step that needs a current folder does not run.
-- `namespace`: the MATLAB name of the namespace that `mat:namespace` made current.
-- `current_class`: the file of the class whose content the text stands in, or the class itself when it is an **object without a file**.
-- `role`: the role that was written, or `None` for a directive and for help text. `resolve` copies it into an `Ambiguous`; only `advice` reads it.
-- `accepts`: the object types the lookup may return. `None` accepts every row.
+- `current_folder`: the current folder, the project root included. `None` means there is none, which is not the root: the step that needs one does not run. For the text of a file it is only what `index.text_context` gives: the current folder of its entry in the changes, or the folder of an off-path file.
+- `own_folder`: for the text of a file, the file's own folder. `None` on a page, where the current folder takes its place.
+- `top`, `bottom`: the folders that the code of the file puts before and after the search path.
+- `namespace`: the MATLAB name of the namespace of the file, or of the one that `mat:namespace` made current.
+- `current_class`: the file of the class whose content the text stands in, or the class itself when it is an object without a file.
+- `folder`: the folder that `./` and `../` are read from, and beside which the private folder is searched. `None` stands for the root.
+- `searched_folder`: the plain folder whose files the current folder has. For a `+` or `@` folder it is the plain folder above its run. It is `None` for a private folder, which has only the files in it.
+- `accepts`: the object types the caller takes. `None` takes every row. They do not choose between objects, with one exception: `model.NAMESPACE` alone finds the namespace object of a name first.
 
 There is no lookup by the end of a name: a role's text with a leading dot that does not start with `./` or `../` (`.area`, `.`, `..`) is an error that `domain` reports (CHF-71, ready). `domain` does not pass it here.
 
@@ -112,43 +136,73 @@ class Found:
     entry: Entry
     member: str | None = None
 
+    by_name: bool = False
+
     @property
     def reference(self) -> PathReference: ...
 
 
 @dataclass(frozen=True)
-class Ambiguous:
-    text: str
-    candidates: tuple[Found, ...]
-    matlab_name: str | None = None
-    role: str | None = None
-    namespace_listed: bool = False
-
-
-@dataclass(frozen=True)
 class NotFound:
-    other: Found | Ambiguous | None = None
+    other: Found | None = None
+    lacking: Found | None = None
+
+
+Members = Callable[[PathReference], Collection[str] | None]
 ```
 
-- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself. `reference` is then the member's reference, made with the row's separator.
-- `Ambiguous`: two or more objects, sorted by the text of their references.
-  - `text`: the text after cleaning (stripped, in NFC, one `()` removed; see below).
-  - `matlab_name`: the name the candidates share, which the **chooser page** has. `None` for objects found by a path.
-  - `namespace_listed`: every candidate is a folder, and the table has a namespace object of their name.
-- `NotFound`: nothing that `accepts` allows. `other` is what the same lookup finds with `accepts=None`. It is `None` when that finds nothing too, or when `accepts` was `None`.
+- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself. `reference` is then the member's reference, made with the row's separator. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder.
+- `NotFound.other`: the object that the text means, of a type that `accepts` does not have. `None` when there is no object, or when `accepts` is `None`.
+- `NotFound.lacking`: when there is no object, the member that the text names of a chosen file that does not have it.
+- `Members`: gives the member keys of a file, or `None` when nobody knows them.
 
 ```python
 def resolve(
-    table: NameTable, text: str, context: Context
-) -> Found | Ambiguous | NotFound: ...
-def advice(ambiguous: Ambiguous) -> str: ...
+    table: NameTable,
+    text: str,
+    context: Context,
+    members: Members | None = None,
+    *,
+    fold: bool = False,
+) -> Found | NotFound: ...
+def find_file(table: NameTable, name: str, context: Context) -> Found | None: ...
+def folder_order(entry: Entry) -> tuple[bool, int, str]: ...
+def shadowed(table: NameTable, found: Found, context: Context) -> tuple[Entry, ...]: ...
+def off_path(
+    table: NameTable,
+    text: str,
+    context: Context,
+    members: Members | None = None,
+    *,
+    fold: bool = False,
+) -> OffPath | None: ...
+def off_path_class(table: NameTable, name: str, context: Context) -> OffPath | None: ...
+
+
+@dataclass(frozen=True)
+class OffPath:
+    found: tuple[Found, ...]
+    end: str
+
+
+def row_for(table: NameTable, path: str) -> Found | None: ...
+def in_full(name: str, namespace: str) -> bool: ...
 ```
 
-`advice` gives the message of the `mat.ambiguous` warning (see "Errors and warnings"). `resolve` follows the lookup order below.
+- `resolve` follows the lookup order below. Without `members`, or where it gives `None`, a file with a member separator is taken to have every member. With `fold` a MATLAB name is looked up without regard to letter case, through the same steps. Two names that differ in case in the folder that comes first choose nothing, and the lookup ends there with `NotFound()`: no member, no later step and no other reading of the text is tried.
+- `find_file` finds the file of a **superclass**, which is a full MATLAB name: steps 4 to 7 only. It gives a file of any type, and no member and no namespace object.
+- `folder_order` is the sort key of the files of one name in one folder: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m`.
+- `shadowed` gives the other files of the found file's MATLAB name in the folders that are searched, in their order. It is empty for a `Found` that is not `by_name`.
+- `off_path` gives, for a name that `resolve` does not find, the files that have it, or the members of such files, where no searched folder brings them. No file of a private folder and no `by_hand` row is among them.
+  - Each file is tried: `OffPath.found` has only those that the name finds with their folder added to the path, sorted by the text of their reference. `OffPath.end` is where to add the folder of the first one, the first of these that works: `bottom` and `top`, each after the folders it has, and `start of top`.
+  - The readings of the text are taken in the order of the lookup: the name in the current namespace before the name alone, and the whole name before a member. One without a file that works leaves the next ones.
+  - It is `None` when no reading has such a file: the current folder, for one, comes before `top`. It is `None` too for a path, and when two files that differ in case end the lookup. `fold` is as for `resolve`.
+- `off_path_class` is `off_path` for a superclass that `find_file` does not find. Each off-path class of the full name is tried with `find_file`, so the namespace and the private folder play no part, and `end` is always `bottom`. A file that is no class is left out: MATLAB refuses it as a superclass.
+- `row_for` is "the row for" a path, and `in_full` the comparison of step 2, both below.
 
 ### The lookup order
 
-`resolve` cleans the text, then runs the steps in order. The first step that has a candidate decides: one candidate is `Found`, more are `Ambiguous`.
+`resolve` cleans the text, then runs the steps in order. The first step that has a match decides, and it has one object. The order is that of MATLAB (`tests/matlab_runs/`: `matlab-checks-5.md`, `-6`, `-9`, `-10`, `-20` and `-22`).
 
 The text is cleaned like this:
 
@@ -157,37 +211,57 @@ The text is cleaned like this:
 3. It is put in Unicode NFC.
 4. An empty text is `NotFound()`.
 
-A text that starts with `/`, `./` or `../` is a **path** (`naming.is_path`). It has one step: "the row for" `naming.resolve_relative(text, folder)`, where `folder` is the current folder, or the project root when there is none. No other step runs, so a path that names nothing is `NotFound`, whatever has its last name as a MATLAB name. For a text that starts with `/` the current folder plays no part.
+A text that starts with `/`, `./` or `../` is a **path** (`naming.is_path`). It has one step: "the row for" `naming.resolve_relative(text, folder)`, where `folder` is `Context.folder`, or the project root when there is none. No other step runs, so a path that names nothing is `NotFound`, whatever has its last name as a MATLAB name. A member that `members` says the file does not have is `NotFound.lacking`. For a text that starts with `/` the folder plays no part.
 
 Every other text is a **MATLAB name**. The steps:
 
-1. **Where the text stands.** Each part runs only when the context has what it needs.
-   1. The row that is the member of `current_class` with the text as its key, made with the separator of the class's file type, or `.` for a class without a file. A table whose members are no rows has none.
-   2. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders. When the text and the namespace have the same first part (`in_full`), the MATLAB name `text` comes before it, among the same rows: MATLAB code in the namespace `Cls` writes `Cls.f` and never `f`. So with a class `/Cls.m` beside `/+Cls/`, `Cls` is the class there and not its constructor `Cls.Cls`, nor a class `/+Cls/Cls.m`. When a file, or a member of one, has the MATLAB name `text`, `<namespace>.<text>` is not looked up at all, also when `accepts` rejects that row: `Cls.f` for a method role is `NotFound(other=/+Cls/f.m)` there as elsewhere. Otherwise it is: with a class `/+geom/geom.m` and the namespace `geom`, `geom` for a class role is that class.
-   3. The MATLAB name `text`, among the files, and members of files, that the current folder sees: those with `naming.visible_from(reference) == current_folder`, which includes the files of its private folder, and, when the current folder is itself a **private folder**, the files directly in it (CHF-20, ready). A folder, a namespace object and an object without a file are not seen: from the root, `p` is the file `/private/p.m` and not the namespace object `p`.
-2. **A MATLAB name.** The name `text` among the rows that are not private and are no folders; when there is none, among the folders that are not private.
+1. **The current class.** The member of `current_class` with the text as its key, made with the separator of the class's file type, or `.` for a class without a file. The class's own name is its constructor, but not for a caller whose `accepts` has `model.CLASS`: for it the name goes on to the class.
+2. **The current namespace.** The MATLAB name `<namespace>.<text>`, through steps 4 to 7. When the text and the namespace have the same first part (`in_full`), the MATLAB name `text` comes before it, through steps 4 to 8: MATLAB code in the namespace `Cls` writes `Cls.f` and never `f`. So with a class `/Cls.m` beside `/+Cls/`, `Cls` is the class there and not a class `/+Cls/Cls.m`. A whole name that a file or its member has is never read as `<namespace>.<text>`.
+3. **The private folder beside the text**: the `private/` of `Context.folder`, or that folder itself when it is a private folder.
+4. **The current folder** (`searched_folder`).
+5. **`top`**, in its order.
+6. **The search path**, in its order.
+7. **`bottom`**, in its order.
+8. **The namespace object** of that name, wherever its folders are. After it comes a `by_hand` row of that name.
+
+With `accepts` of `model.NAMESPACE` alone, as for `:mat:namespace:`, the namespace object comes before all of them: `Cls` is the class, and nothing else could write the namespace.
 
 A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds the folder.
 
-**A worked example.** A project has the files `/alpha/f.m`, `/beta/f.m`, `/alpha/private/g.m` and the class `/+geom/Circle.m`. On its table:
+**What a folder has.** Steps 4 to 7 search a folder for its own files and for those of its `+` and `@` folders, by MATLAB name. A row without a MATLAB name (not **callable**) and a private row are not among them.
 
-| Text                | Context                      | Result                                                                          | Why                                                              |
-| ------------------- | ---------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `f`                 | current folder `/alpha/`     | `Found`: `/alpha/f.m`                                                           | step 1.3: `/alpha/` sees its own files                           |
-| `f`                 | current folder `/`           | `Ambiguous`: `/alpha/f.m`, `/beta/f.m`                                          | the root sees neither file, so step 2 finds both                 |
-| `g`                 | current folder `/alpha/`     | `Found`: `/alpha/private/g.m`                                                   | step 1.3: a folder sees the files of its private folder          |
-| `g`                 | current folder `/`           | `NotFound()`                                                                    | step 2 leaves private rows out                                   |
-| `/beta/f.m`         | any                          | `Found`: `/beta/f.m`                                                            | a path from the root                                             |
-| `../beta/f.m`       | current folder `/alpha/`     | `Found`: `/beta/f.m`                                                            | a path from the current folder                                   |
-| `./f.m`             | none                         | `NotFound()`                                                                    | read from the root, which has no `f.m`                           |
-| `Circle`            | namespace `geom`             | `Found`: `/+geom/Circle.m`                                                      | step 1.2 looks up `geom.Circle`                                  |
-| `geom.Circle`       | namespace `geom`             | `Found`: `/+geom/Circle.m`                                                      | step 1.2: the text is written in full                            |
-| `geom.Circle.area`  | none                         | `Found`: `/+geom/Circle.m` with member `area`, reference `/+geom/Circle.m.area` | step 2: no row has the name, so it is split                      |
-| `geom.Circle`       | `accepts` of the role `func` | `NotFound(other=Found(/+geom/Circle.m))`                                        | the row is a class                                               |
-| `/alpha/f`          | none                         | `NotFound()`                                                                    | a path names a file with its extension                           |
-| `beta/f.m`, `alpha` | none                         | `NotFound()`                                                                    | neither starts as a path does, and no row has such a MATLAB name |
+**One file of several.** The first folder that has a file of the name gives it. In one folder the order is `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m`: a file before one of its class folder, then the higher `precedence`. The object types play no part.
 
-The advice for the ambiguous `f` is `'f' matches several objects: /alpha/f.m, /beta/f.m; use a path reference`.
+**A file, then its member.** A file that has the whole name comes before every member, whichever folder each lies in. When no file has it, the name is split at each separator, the longest start first. The first start that is the MATLAB name of a file chooses that file, and the rest is the key of its member. When the file does not have the member, the lookup of this name through steps 4 to 7 ends there, and the member is what `NotFound.lacking` has. No file further down the path is tried. With `fold`, a start may be the name of two files that differ in case: the lookup ends with `NotFound()` when one of them has the member, and goes on as for one file without the member when none has it.
+
+**A class and a namespace of one name**, `/Cls.m` beside `/+Cls/`, follow from these rules (`matlab-checks-20.md`, sections 1 and 2):
+
+| The text                            | Finds                                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Cls`                               | the class; the namespace object with `accepts` of `model.NAMESPACE` alone                                          |
+| `Cls.f`                             | the function or class `f` of the namespace, also when the class has a member `f`; the member is written `/Cls.m.f` |
+| `Cls.sub`, a member and a namespace | the member                                                                                                         |
+| `Cls.sub.x`                         | what is in the nested namespace                                                                                    |
+
+**A worked example.** The search path is `/`, `/tools/`, `/lib/`, and `/examples/` is off the path. The files are the class `/+geom/Circle.m` with the method `scale`, `/+geom/scale.m`, `/tools/scale.m`, `/lib/scale.m`, `/tools/private/fit.m`, `/examples/scale.m` and `/examples/demo.m`. On the project's table:
+
+| Text                | Where                         | Result                                         | Why                                                          |
+| ------------------- | ----------------------------- | ---------------------------------------------- | ------------------------------------------------------------ |
+| `scale`             | in the content of `Circle`    | `Found`: `/+geom/Circle.m` with member `scale` | step 1                                                       |
+| `scale`             | namespace `geom`              | `Found`: `/+geom/scale.m`                      | step 2 looks up `geom.scale`                                 |
+| `scale`             | current folder `/lib/`        | `Found`: `/lib/scale.m`                        | step 4                                                       |
+| `scale`             | help text of `/lib/scale.m`   | `Found`: `/tools/scale.m`                      | step 6: a file on the path has no current folder             |
+| `scale`             | help text of an off-path file | `Found`: `/examples/scale.m`                   | step 4: its own folder is the current folder                 |
+| `scale`             | anywhere else                 | `Found`: `/tools/scale.m`                      | step 6; `shadowed` gives `/lib/scale.m`                      |
+| `fit`               | current folder `/tools/`      | `Found`: `/tools/private/fit.m`                | step 3                                                       |
+| `fit`               | anywhere else                 | `NotFound()`                                   | no step looks into another private folder                    |
+| `demo`              | anywhere else                 | `NotFound()`                                   | `off_path` gives `/examples/demo.m`                          |
+| `geom`              | anywhere                      | `Found`: the namespace object `geom`           | step 8                                                       |
+| `geom.Circle.scale` | anywhere                      | `Found`: `/+geom/Circle.m` with member `scale` | step 6: no file has the name, so it is split                 |
+| `geom.Circle`       | `accepts` of the role `func`  | `NotFound(other=Found(/+geom/Circle.m))`       | the object is a class                                        |
+| `./f.m`             | no folder                     | `NotFound()`                                   | read from the root, which has no `f.m`                       |
+| `/lib/scale`        | anywhere                      | `NotFound()`                                   | a path names a file with its extension                       |
+| `lib/scale.m`       | anywhere                      | `NotFound()`                                   | it does not start as a path does, and no row has such a name |
 
 **"The row for" a path** is the first of these that exists:
 
@@ -197,29 +271,22 @@ The advice for the ambiguous `f` is `'f' matches several objects: /alpha/f.m, /b
 
 A path that parses as a namespace (`/+geom`) has no row: a **namespace object** is written by its MATLAB name only, and `/+geom/` is the folder. The text `/+geom` stays its identity: `objects.inv`, its anchor and its address have it.
 
-**"The MATLAB name"** in the steps 1.2, 1.3 and 2 is every row with that name. When no row of the step has it, the name is split.
+**`accepts`.** The object types do not choose between objects. The steps find one object, and `accepts` decides whether it is `Found` or `NotFound.other`:
 
-- The rows of the step are those its own filters leave (not private, seen from the current folder), before `accepts` narrows them. A name that a row of the step has is never split, also when `accepts` rejects that row. So with a class `/pkg.m` and a function `/+pkg/f.m`, `pkg.f` for a method role is `NotFound(other=/+pkg/f.m)`, not the member `f` of `/pkg.m`.
-- The split: take each row of the step with a `member_separator` whose MATLAB name, followed by that separator and at least one more character, starts the name. It gives `Found(row, member=<the rest>)` when the rest is a member key that `PathReference.with_member` takes. The candidates with the longest MATLAB name count.
-- Folders take part only in step 2, after everything else of that name, the members it splits into included. So a namespace object is found before its folders.
-
-**`accepts`.** In every step these rules decide which rows are candidates:
-
-- A row whose object type is known and not in `accepts` is no candidate. So two files of one name and two object types are not ambiguous for a caller that accepts one of them.
-- A row without an object type is a candidate only with `accepts=None`.
-- A candidate with a member key is one when `accepts` is `None` or holds an object type that is a member (`ObjectType.member`). The table does not know a member's object type, so the caller checks it when it has the parsed object. So `:mat:class:`/f.m.x`` does not find a member `x` of the function `f`, on the project's table as on the pages' table. `resolve` does not know which members a file has.
+- A row whose object type is not in `accepts` is `other`. So with `/v1/thing.m` a class and `/v2/thing.m` a function, `thing` for the role `func` is `NotFound(other=/v1/thing.m)`.
+- A row without an object type is `Found` only with `accepts=None`.
+- A member key is `Found` when `accepts` is `None` or holds an object type that is a member (`ObjectType.member`). The table does not know a member's object type, so the caller checks it when it has the parsed object.
 - A parsed reference whose row, or whose file's row with its separator, exists ends "the row for" even when `accepts` rejects it, and the third way (`by_text`) is not tried. This keeps the text `/Odd.m.m` off the file `/Odd.m.m` (CHF-19).
 
-**Strict and lenient.** `resolve` is strict: `Found` and `Ambiguous` hold only what `accepts` allows. When that is nothing, it runs the steps once more with `accepts=None` and returns `NotFound(other=...)`. The caller decides what `other` is worth:
+The caller decides what `other` is worth:
 
-| Caller                           | What it does with `other`                                                                                   |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `domain`, a role                 | links it, and writes the link text by the target's object type (CHF-12, ready); warns for an `Ambiguous`    |
-| `documenters`, an auto directive | does not document it as the directive's type; warns that the file is of another object type (FT1-R8, ready) |
-| `external`                       | ignores it: a wrong role to another project is not found                                                    |
-| `index.find_file`                | ignores it: a base class must be a class                                                                    |
+| Caller                           | What it does with `other`                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `domain`, a role                 | links it, and writes the link text by the target's object type (CHF-12)                              |
+| `documenters`, an auto directive | does not document it as the directive's type; warns that the file is of another object type (FT1-R8) |
+| `external`                       | links it                                                                                             |
 
-**A path without its extension** is not found: `/alpha/f` is no reference. CH-NAMES-07 and CH-FTYPE-03 pin "not found" for roles and auto directives. A name without its extension finds files in the `:members:` option of a folder listing, which is `folder_documenters`' rule.
+**A path without its extension** is not found: `/alpha/f` is no reference. CH-NAMES-07 pins "not found" for roles and auto directives. A name without its extension finds files in the `:members:` option of a folder listing, which is `folder_documenters`' rule.
 
 ### The near misses
 
@@ -244,15 +311,15 @@ A **near miss** is a text that finds nothing and is almost the text of a row. A 
 
 `near_miss` gives the first of these that applies, and `None` for any other text, which may name an **object without a file**. The text is cleaned as `resolve` cleans it. The table has `/tools/f.m`, `/bad-name.m`, `/@C/C.m`, `/+a/+b/g.m`, `/tools/private/p.m` and `/Contents.m`, with a row for each folder:
 
-| The text                                                                                          | Such as                                 | `instead`                                                                                                                                                                                                        | The reason                                                                                                                             |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| a path of a file with a final `/`                                                                 | `/tools/f.m/`                           | `/tools/f.m`                                                                                                                                                                                                     | only the path of a folder ends in `/`                                                                                                  |
-| a path of a class folder, with or without its `/`                                                 | `/@C/`, `/@C`                           | `/@C/C.m`                                                                                                                                                                                                        | a class folder is documented through its class; without a class file, `, and the project has no file of this one` and nothing to write |
-| a path of a namespace folder that finds nothing                                                   | `/+a/+b`                                | `a.b`                                                                                                                                                                                                            | a namespace is written by its MATLAB name                                                                                              |
-| a path of another folder without its `/`                                                          | `/tools`, `./tools`                     | `/tools/`                                                                                                                                                                                                        | a folder is written as a path that ends in `/`                                                                                         |
-| no path, and with a `/` or the extension of a file type                                           | `tools/f.m`, `f.m`, `tools/f`, `tools/` | the path from the current folder (`./f.m`), else from the root (`/tools/f.m`), else every path that ends in the text; for a class folder (`@C/`) or a namespace folder (`+a/+b`) as above; none for `nosuch/f.m` | a MATLAB name holds no `/` and no file extension, and a path starts with `/`, `./` or `../`                                            |
-| the stem of files that no MATLAB name finds from here: private, not **callable**, or read by name | `bad-name`, `p`, `Contents`             | the path of each                                                                                                                                                                                                 | MATLAB does not find such a file by its name from here                                                                                 |
-| the name of a folder of the current folder or of the root                                         | `tools`                                 | `/tools/`; for a class folder or a namespace folder as above                                                                                                                                                     | as above                                                                                                                               |
+| The text                                                                                                                           | Such as                                 | `instead`                                                                                                                                                                                                        | The reason                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| a path of a file with a final `/`                                                                                                  | `/tools/f.m/`                           | `/tools/f.m`                                                                                                                                                                                                     | only the path of a folder ends in `/`                                                                                                  |
+| a path of a class folder, with or without its `/`                                                                                  | `/@C/`, `/@C`                           | `/@C/C.m`                                                                                                                                                                                                        | a class folder is documented through its class; without a class file, `, and the project has no file of this one` and nothing to write |
+| a path of a namespace folder that finds nothing                                                                                    | `/+a/+b`                                | `a.b`                                                                                                                                                                                                            | a namespace is written by its MATLAB name                                                                                              |
+| a path of another folder without its `/`                                                                                           | `/tools`, `./tools`                     | `/tools/`                                                                                                                                                                                                        | a folder is written as a path that ends in `/`                                                                                         |
+| no path, and with a `/` or the extension of a file type                                                                            | `tools/f.m`, `f.m`, `tools/f`, `tools/` | the path from the current folder (`./f.m`), else from the root (`/tools/f.m`), else every path that ends in the text; for a class folder (`@C/`) or a namespace folder (`+a/+b`) as above; none for `nosuch/f.m` | a MATLAB name holds no `/` and no file extension, and a path starts with `/`, `./` or `../`                                            |
+| the MATLAB name or the stem of files that no name finds from here: private, off the search path, not **callable**, or read by name | `bad-name`, `p`, `Contents`             | the path of each                                                                                                                                                                                                 | MATLAB does not find such a file by its name from here                                                                                 |
+| the name of a folder of the current folder or of the root                                                                          | `tools`                                 | `/tools/`; for a class folder or a namespace folder as above                                                                                                                                                     | as above                                                                                                                               |
 
 - With `accepts` of folders only, as for `:mat:folder:`, the last row comes before the stems.
 - A file with a final `/` is one that the path without it finds, as `resolve` finds it: also a member, `/C.m.run/`, and the file of a method, `/@C/run.m/`.
@@ -260,66 +327,55 @@ A **near miss** is a text that finds nothing and is almost the text of a row. A 
 - A path that names nothing and is none of the first four rows gives `None`: what a caller does with it is its own rule.
 - A member after its file is kept: `tools/C.m.run` gives `/tools/C.m.run`.
 - A **method file** counts among the stems only when its class does: a page names its method.
-- For a role, a namespace's name is the hint only when it finds that namespace or its folder. Where it finds another object, or several folders, the hint is the path of the folder.
+- A namespace's name is the hint only when it finds that namespace. Where it finds another object, such as a class of the same name, the hint is the path of the folder.
 - A dotted name whose last part is such a stem (`pkg.bad-name`) is no near miss.
 
 `near_folder` is for a folder argument, which is always a path. It always gives a `NearMiss`: with the folder that the text names without its `/`, from the current folder, else from the root; with the folders of the namespace of that name (`geom` gives `/+geom/`); else with every folder whose path ends in the text. `.` and `..` give `./` and `../`, and `..` at the root nothing. With `class_folders` false, class folders give the class of each that has one, and nothing when the table has no class of any.
 
 ## Invariants
 
-- `resolve`, `advice`, `near_miss` and `near_folder` are pure: the same table, text and context give the same result, and neither reads a file, logs or raises for any text.
-- The text of the reference of a row with a path, but a namespace object's, finds that row, or the member it parses as, from every current folder and with every namespace, when `accepts` allows the row. A row without a path is found by its MATLAB name.
+- Every function is pure: the same table, text and context give the same result, and none reads a file, logs or raises for any text.
+- The text of the reference of a row with a path, but a namespace object's, finds that row, or the member it parses as, from every folder and with every namespace, when `accepts` allows the row. A row without a path is found by its MATLAB name.
 - A path never finds an object by its MATLAB name, and a text that is no path never finds one by its path.
-- A row that is `private` is found by its reference, by its MATLAB name from the folder that sees it, or as a member of the current class, and by nothing else.
+- A row that is `private` is found by its reference, by its MATLAB name from the folder that has the private folder or from that folder itself, or as a member of the current class, and by nothing else.
+- No name finds an off-path file, but from its own folder, or where an entry of the changes adds that folder.
 - A `Found` without a member key never holds a row whose known object type is outside `accepts`. One with a member key holds a row only when `accepts` is `None` or holds an object type that is a member. `NotFound.other` is `None` when `accepts` is `None`.
-- `Ambiguous.candidates` has at least two members, no two with one reference, sorted by reference text. All come from one step.
-- A step with a candidate ends the lookup: an ambiguous name in the current folder is not settled by a later step.
-- `current_folder=None` and `current_folder=ROOT` differ for a MATLAB name: only the second sees the private folder of the root (CH-NAMES-05).
-- Comparison is exact: letter case counts. The text is put in NFC; references and MATLAB names are NFC as their makers give them.
+- A step with a match ends the lookup, whatever the object types.
+- `current_folder=None` and `current_folder=ROOT` differ for a MATLAB name: only the second has the private folder of the root (CH-NAMES-05).
+- Comparison is exact: letter case counts, but with `fold`. The text is put in NFC; references and MATLAB names are NFC as their makers give them.
 - Nothing here is recursive; a member key is not looked into.
 
 ## Errors and warnings
 
 Both errors are faults of the caller, not of a project:
 
-| Condition                                                                                                                 | Type         | Message                                                    |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------- |
-| two rows of a `NameTable` have equal references                                                                           | `ValueError` | `Two rows of a name table have the reference <reference>.` |
-| `Context.current_folder` is no folder and not the root, or `current_class` is neither a file nor an object without a file | `ValueError` | names the field and the value                              |
+| Condition                                                                                                                                 | Type         | Message                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------- |
+| two rows of a `NameTable` have equal references                                                                                           | `ValueError` | `Two rows of a name table have the reference <reference>.` |
+| `Context.current_folder` or `own_folder` is no folder and not the root, or `current_class` is neither a file nor an object without a file | `ValueError` | names the field and the value                              |
 
-The module returns no warning. It words one, which the caller reports as `mat.ambiguous` with the page and line of the text:
-
-`'<text>' matches several objects: <references>; <hint>`
-
-`<text>` is quoted as Python's `repr` does; `<references>` are the candidates' references, joined by `, `. The hint must not name what the user already wrote or did (E2E-F7 and CHF-16, ready). It is the first row of this table that holds:
-
-| Candidates                                               | Hint                                                                                                                  |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| not all folders                                          | `use a path reference`                                                                                                |
-| all folders, and `role` is the role of `model.NAMESPACE` | `use a path reference for one folder, or document the namespace with mat:namespace or mat:autonamespace`              |
-| all folders, no role or another, and `namespace_listed`  | `use a path reference for one folder, or :mat:namespace: for the whole namespace`                                     |
-| all folders                                              | `use a path reference for one folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the whole namespace` |
-
-The role of `model.NAMESPACE` decides before `namespace_listed`, and `role=None` (a directive or help text) with `namespace_listed` gets the third hint: mat:namespace is already on a page. The texts for a near miss are `NearMiss.message`'s; every other text for a name that finds nothing is the caller's.
+The module returns no warning. `domain` words `mat.shadowed`, `mat.off_path` and `mat.undescribed` from what `shadowed`, `off_path` and `off_path_class` give. The texts for a near miss are `NearMiss.message`'s; every other text for a name that finds nothing is the caller's.
 
 ## Scenarios
 
-| Scenario                                 | What it shows of this module                                                                                                                                                                                                                                              | Status                                                                                                                                                                               |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CH-REFS-01                               | Every role by MATLAB name and by path reference; a role with no object type of its own (`const`, `enum`).                                                                                                                                                                 | Changes with CHF-12 (ready): a target of another object type is `NotFound.other`, which the domain links with the target's own link text.                                            |
-| CH-REFS-02                               | The steps of a MATLAB name: names from a plain folder with its private folder, nothing from a namespace folder but a path, names in a namespace, and members of the current class. A leading dot that is not `./` or `../` is an error with advice, which `domain` gives. | As pinned.                                                                                                                                                                           |
-| CH-REFS-03                               | Two files of one MATLAB name are `Ambiguous`; the advice.                                                                                                                                                                                                                 | As pinned.                                                                                                                                                                           |
-| CH-REFS-04                               | A namespace of two folders: the folders are ambiguous; a namespace object is found before them.                                                                                                                                                                           | Changes with E2E-F7 and CHF-16 (ready): the two new hints, for the role of `model.NAMESPACE` and for `namespace_listed`.                                                             |
-| CH-REFS-05                               | A name no row has is `NotFound()`.                                                                                                                                                                                                                                        | As pinned.                                                                                                                                                                           |
-| CH-REFS-06                               | The same order on an inventory; a wrong role is not found; `/util/` finds the folder and `util` nothing.                                                                                                                                                                  | As pinned.                                                                                                                                                                           |
-| CH-REFS-07                               | Folders of a namespace name in an inventory.                                                                                                                                                                                                                              | Changes with G4-u (ready): `/z/@C/+p/` has no MATLAB name, so two folders are listed.                                                                                                |
-| CH-NAMES-05                              | A file of `private/` is seen from its folder, also from the root as current folder; one of `/@EdgeBox/private/` is not seen from the root.                                                                                                                                | As pinned.                                                                                                                                                                           |
-| CH-NAMES-07                              | Paths in roles: files, folders, members, from the root and from a current folder, and a path without `.m`.                                                                                                                                                                | As pinned.                                                                                                                                                                           |
-| CH-NSPACE-02, CH-NSPACE-04, CH-NSPACE-08 | Names of a namespace in two folders, the name of a namespace given where a folder is wanted, and short names after `mat:namespace` and `mat:currentfolder`.                                                                                                               | As pinned.                                                                                                                                                                           |
-| CH-FTYPE-01, CH-FTYPE-04                 | A role and a directive of one object type given a file of another.                                                                                                                                                                                                        | Changes with CHF-12 and FT1-R8 (ready): the file is `NotFound.other`; the role links it, the directive warns.                                                                        |
-| CH-FTYPE-03                              | `thing.m` and `thing.mlapp`.                                                                                                                                                                                                                                              | Changes with FT1-R8 (ready): `mat:autofunction:: thing` finds the function and `mat:autoapplication:: thing` the app. `:mat:obj:` stays ambiguous and `/twin/thing` stays not found. |
-| CH-FTYPE-06                              | `pkg.App` and `App`, by name, by path and in a namespace.                                                                                                                                                                                                                 | As pinned.                                                                                                                                                                           |
-| CH-ANCHORS-06                            | A public and a private `g.m` seen from one folder; names in the help text of a private file.                                                                                                                                                                              | Changes with CHF-20 and E2E-F1 (ready): from `/c/private/` the name `g` is the private file; from `/c/` it is `Ambiguous`, which the caller always reports.                          |
-| CH-ANCHORS-08                            | The text `/Odd.m.m`.                                                                                                                                                                                                                                                      | Stays (CHF-19), an accepted cost: the text finds the method `m` of `/Odd.m` and never the file `/Odd.m.m`, which MATLAB cannot call. Its `mat.not_callable` is the only warning.     |
+| Scenario                                 | What it shows of this module                                                                                                                                                                                                                        | Status                                                                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-REFS-01                               | Every role by MATLAB name and by path reference; a role with no object type of its own (`const`, `enum`).                                                                                                                                           | A target of another object type is `NotFound.other`, which the domain links with the target's own link text (CHF-12).                                                            |
+| CH-REFS-02                               | The steps of a MATLAB name: names from a plain folder with its private folder, from a namespace folder and in a namespace, and members of the current class. A leading dot that is not `./` or `../` is an error with advice, which `domain` gives. | As pinned.                                                                                                                                                                       |
+| CH-REFS-03                               | Two files of one MATLAB name: the first on the search path is found.                                                                                                                                                                                | As pinned.                                                                                                                                                                       |
+| CH-REFS-04                               | A namespace of two folders: the name finds the namespace object, never one of the folders.                                                                                                                                                          | As pinned; `domain` links the described folder when there is only one.                                                                                                           |
+| CH-REFS-05                               | A name no row has is `NotFound()`.                                                                                                                                                                                                                  | As pinned.                                                                                                                                                                       |
+| CH-REFS-06                               | The same order on an inventory; the object type of the role does not choose; `/util/` finds the folder and `util` nothing.                                                                                                                          | As pinned.                                                                                                                                                                       |
+| CH-REFS-07                               | A namespace that no page describes, but its folders in an inventory: the name finds none of several folders. `/z/@C/+p/` has no MATLAB name (G4-u).                                                                                                 | As pinned.                                                                                                                                                                       |
+| CH-REFS-08                               | A shared name in an inventory finds the one file that has it as its shown name.                                                                                                                                                                     | As pinned.                                                                                                                                                                       |
+| CH-NAMES-05                              | A file of `private/` is seen from its folder, also from the root as current folder; one of `/@EdgeBox/private/` is not seen from the root.                                                                                                          | As pinned.                                                                                                                                                                       |
+| CH-NAMES-07                              | Paths in roles: files, folders, members, from the root and from a current folder, and a path without `.m`.                                                                                                                                          | As pinned.                                                                                                                                                                       |
+| CH-NSPACE-02, CH-NSPACE-04, CH-NSPACE-08 | A name that two folders of a namespace have, the name of a namespace given where a folder is wanted, and short names after `mat:namespace` and `mat:currentfolder`.                                                                                 | As pinned.                                                                                                                                                                       |
+| CH-FTYPE-01, CH-FTYPE-04                 | A role and a directive of one object type given a file of another.                                                                                                                                                                                  | The file is `NotFound.other`; the role links it, the directive warns (CHF-12, FT1-R8).                                                                                           |
+| CH-FTYPE-03                              | `thing.m` and `thing.mlapp` in one folder.                                                                                                                                                                                                          | `thing` is the app for every role and directive, by the precedence of the file types; `mat:autofunction:: thing` warns that it is an app. `/twin/thing` is not found.            |
+| CH-FTYPE-06                              | `pkg.App` and `App`, by name, by path and in a namespace.                                                                                                                                                                                           | As pinned.                                                                                                                                                                       |
+| CH-ANCHORS-05                            | Two files of one name: the role, `:any:` and "See also" find the first on the search path.                                                                                                                                                          | As pinned; with `matlab_warn_shadowed` (CH-ANCHORS-04) `shadowed` gives the other.                                                                                               |
+| CH-ANCHORS-06                            | A public and a private `g.m` seen from one folder; names in the help text of a private file.                                                                                                                                                        | From `/c/` and from `/c/private/` the name `g` is the private file, from elsewhere the public one (CHF-20).                                                                      |
+| CH-ANCHORS-08                            | The text `/Odd.m.m`.                                                                                                                                                                                                                                | Stays (CHF-19), an accepted cost: the text finds the method `m` of `/Odd.m` and never the file `/Odd.m.m`, which MATLAB cannot call. Its `mat.not_callable` is the only warning. |
 
-No scenario has a member separator other than `.`, a row without an object type next to a file of the same name, or a current folder together with a namespace. Unit tests cover them on small tables made in the test, with the made-up file type of the test suite, and run one list of texts against a project table and a page table of the same project. For names with white space the list holds `/ leading space/test.m`, `/two  spaces/test.m`, the same with U+00A0 for its space, `/leading space/test.m`, `/two spaces/test.m`, `/say "hi".m` and `/old (copy)/f.m`, each finding its own row.
+No scenario has a member separator other than `.`, a row without an object type next to a file of the same name, or an entry of the changes together with a namespace. Unit tests cover them on small tables made in the test, with the made-up file type of the test suite, and run one list of texts against a project table and an inventory table of the same project. `tests/test_search_path.py` builds a project for each row of the worked example, for the class and the namespace of one name, and for each warning. For names with white space the list holds `/ leading space/test.m`, `/two  spaces/test.m`, the same with U+00A0 for its space, `/leading space/test.m`, `/two spaces/test.m`, `/say "hi".m` and `/old (copy)/f.m`, each finding its own row.

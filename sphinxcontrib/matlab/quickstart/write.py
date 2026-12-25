@@ -47,6 +47,9 @@ DOCS_FILES = (
 )
 """The files of the docs folder, in the order they are written."""
 
+ANSWERS = "the answers file"
+"""The ``path_source`` of a search path that the answers file gives."""
+
 _GUIDE = "BUILDING_DOCS.md"
 _GITKEEP = "_static/.gitkeep"
 _MAKE_BAT = "make.bat"
@@ -76,10 +79,12 @@ class Context:
         The default of ``matlab_src_exclude_patterns``.
     exclude : tuple of str
         The patterns of what is not documented.
-    suggestions : tuple of str
-        The patterns that are not on the MATLAB project path, commented out.
+    search_path, off_path_folders : tuple of str
+        The folders of the two lists, as path references.
     path_source : str
-        Where the MATLAB project path was read.
+        Where the search path is from; ``""`` when its order is a guess.
+    export : tuple of str
+        The lines of the MATLAB code that prints the search path.
     submodules : bool
         The project has git submodules.
     markdown, sidecars : bool
@@ -111,8 +116,10 @@ class Context:
     page_size: int
     default_exclude: tuple[str, ...]
     exclude: tuple[str, ...]
-    suggestions: tuple[str, ...]
+    search_path: tuple[str, ...]
+    off_path_folders: tuple[str, ...]
     path_source: str
+    export: tuple[str, ...]
     submodules: bool
     markdown: bool
     sidecars: bool
@@ -133,6 +140,13 @@ def _py(value: object) -> str:
     if isinstance(value, bool):
         return repr(value)
     return json.dumps(value, ensure_ascii=False)
+
+
+def _folders(folders: Sequence[str]) -> str:
+    """Return a list of folders as Python source, one on each line."""
+    if not folders:
+        return "[]"
+    return "[\n" + "".join(f"    {_py(folder)},\n" for folder in folders) + "]"
 
 
 def _raw(text: str) -> str:
@@ -167,6 +181,7 @@ def _renderer() -> ReSTRenderer:
     renderer.env.trim_blocks = True
     renderer.env.lstrip_blocks = True
     renderer.env.filters["py"] = _py
+    renderer.env.filters["folders"] = _folders
     renderer.env.filters["raw"] = _raw
     renderer.env.filters["section"] = section_literal
     renderer.env.filters["one_line"] = _one_line
@@ -193,6 +208,7 @@ def render(context: Context) -> Mapping[str, str | bytes]:
     renderer = _renderer()
     values = {
         **{name: getattr(context, name) for name in Context.__dataclass_fields__},
+        "answers_file": ANSWERS,
         "api_dir": API_DIR,
         "section_files": SECTION_FILES,
         "theme_options": THEME_OPTIONS.get(context.theme, {}),

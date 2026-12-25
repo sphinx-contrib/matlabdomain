@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from project_folders import whole_project
 from toy_file_type import Toy
 
 from sphinxcontrib.matlab.apidoc.pages import (
@@ -27,6 +28,7 @@ from sphinxcontrib.matlab.apidoc.pages import (
     _collision_warnings,
     build_pages,
 )
+from sphinxcontrib.matlab.config import ProjectSettings
 from sphinxcontrib.matlab.file_type_list import file_types
 from sphinxcontrib.matlab.filetype import (
     Classified,
@@ -39,7 +41,6 @@ from sphinxcontrib.matlab.index import ProjectIndex, build
 from sphinxcontrib.matlab.model import ObjectType, ProjectWarning
 from sphinxcontrib.matlab.naming import ROOT
 from sphinxcontrib.matlab.output_names import Collision
-from sphinxcontrib.matlab.walk import ProjectSettings
 
 BASICS = Path(__file__).parent / "characterization/projects/roots/test_apidoc_basics"
 
@@ -84,7 +85,7 @@ def index_of(
     root: Path, types: FileTypes = M_ONLY, sidecars: tuple[str, ...] = (".md",)
 ) -> ProjectIndex:
     """Return the index of a tree; no file is excluded, a README neither."""
-    settings = ProjectSettings(root, exclude=(), sidecar_suffixes=sidecars)
+    settings = whole_project(root, exclude=(), sidecar_suffixes=sidecars)
     return build(settings, types)
 
 
@@ -152,7 +153,7 @@ class Notes(Toy):
 
 def basics(**options: object) -> PageModel:
     types = file_types()
-    index = build(ProjectSettings(BASICS, sidecar_suffixes=(".md",)), types)
+    index = build(whole_project(BASICS, sidecar_suffixes=(".md",)), types)
     return build_pages(index, types, ApidocOptions(**options))  # pyright: ignore[reportArgumentType] - the options of each test
 
 
@@ -265,6 +266,37 @@ def test_which_files_are_listed(tmp_path):
         "/g.toy",
         "/private/hidden.m",
     ]
+
+
+PRIVATE = ROOT.with_folder("private")
+
+
+def test_a_plain_folder_below_a_private_one_that_the_search_path_lists(tmp_path):
+    """``tests/matlab_runs/matlab-checks-19.md``, section 3b."""
+    listed = ("x/ax.m", "x/+q/f.m", "x/@K/K.m")
+    private = ("f.m", "x/private/f.m", "y/f.m")
+    for name in (*listed, *private):
+        text = CLASS % b"K" if name.endswith("K.m") else function("f")
+        make(tmp_path / "private", {name: text})
+    types = FileTypes([MFileType()])
+    settings = ProjectSettings(
+        tmp_path,
+        search_path=(ROOT, PRIVATE.with_folder("x")),
+        off_path_folders=(PRIVATE.with_folder("y"),),
+    )
+    index = build(settings, types)
+    for wanted, options in (
+        (listed, ApidocOptions()),
+        (listed + private, ApidocOptions(private=True)),
+    ):
+        pages = build_pages(index, types, options).pages
+        found = [
+            file.ref
+            for each in pages
+            if each.name != "index"
+            for file in files_of(each)
+        ]
+        assert sorted(found) == sorted(f"/private/{name}" for name in wanted)
 
 
 APP = BASICS / "Application.mlapp"
@@ -1053,7 +1085,8 @@ def test_a_section_titled_by_path_keeps_its_target(make_app, tmp_path):
         docs,
         {
             "conf.py": b'extensions = ["sphinxcontrib.matlab"]\n'
-            b'matlab_src_code_project_root = "../src"\n',
+            b'matlab_src_code_project_root = "../src"\n'
+            b'matlab_src_search_path = ["/"]\n',
             "index.rst": rendered(page(model, "global")).encode(),
         },
     )

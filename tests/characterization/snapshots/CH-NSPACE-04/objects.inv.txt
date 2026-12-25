@@ -1,4 +1,4 @@
-mat:folder /+solo/ 0 mat/ref/%2Bsolo/index.html solo
+mat:folder /+solo/ 0 mat/ref/%2Bsolo/index.html -
 mat:folder /tools/ 0 mat/ref/tools/index.html -
 mat:folder /x/+multi/ 0 mat/ref/x/%2Bmulti/index.html -
 mat:function /x/+multi/m1.m 1 mat/ref/x/%2Bmulti/m1.m.html multi.m1

@@ -34,7 +34,7 @@ Layer 8.
 - Imports: `index`, `resolution`, `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `pathlib`).
 - Imports no Sphinx and no docutils.
 - Called by: `domain`, which holds one `PageRecords` in `env.domaindata["mat"]` and calls `purge` (`clear_doc`), `merge` (`merge_domaindata`), `outdated` (`env-get-outdated`), `reconcile` and `parse_warnings` (`env-updated`), `names`, `described_objects` and `description` (roles, `get_objects`, the folder index), `note_described`, `note_lookup` and `note_link` (directives and roles); the documenters and `sidecars`, through `domain.of(env)` (`note_rendered`, `note_lookup`, `note_described`, and `sidecars` also `note_missing`); `html_output` (`pages_to_write`, `replace_output_pages`); `api_check.builder` (`rendered`, `missing_targets`).
-- Calls at run time: nothing it does not import. Of a `ProjectIndex` it reads `stamp()` and the `unreadable` flag of a file's record; of a `Changes`, `affects_lookups`.
+- Calls at run time: nothing it does not import. Of a `ProjectIndex` it reads `stamp()`, `files`, `methods()`, the search path of its settings and the `unreadable` flag of a file's record; of a `Changes`, `affects_lookups`.
 
 ## Public interface
 
@@ -138,9 +138,9 @@ def missing_targets(self) -> tuple[MissingTarget, ...]: ...
 ```
 
 - `note_described` adds a description to its page. It returns `True` when the page had no description of that object yet; the directive then writes the anchor and the index entry. With `False` the directive writes neither, so a page never has one id twice. The description is stored either way, so `reconcile` can report it.
-- `note_rendered`: the page shows something of the content of this project file or sidecar doc, or describes by hand a member that this file may have: whether that is refused depends on the file. A page that describes only the file by hand does not note it. `stamp` is `index.stamp(reference)` and `warnings` are the warnings of `objects.Loaded.warnings` whose `path` is this file. A second note for the same page and file replaces the stamp and adds the warnings it does not have yet.
+- `note_rendered`: the page shows something of the content of this project file or sidecar doc, or describes by hand a member that this file may have: whether that is refused depends on the file. A page that describes only the file by hand does not note it. `stamp` is `index.stamp(reference)` and `warnings` are the warnings of `objects.Loaded.warnings` whose `path` is this file, or one warning about a name in its text (`domain.note_text_warning`). A second note for the same page and file replaces the stamp and adds the warnings it does not have yet.
 - `note_lookup`: the page asked the project index for something while it was read. Called by a documenter for its argument and when its **help text** looked names up (`help_text.Rendered.looked_up`), by `mat:autosidecar` for its argument, and by a hand-written directive that looks its file, folder or namespace up in the index, found or not.
-- `note_link`: the page has a role of the `mat` domain or an `:any:` role. A role is resolved against the described objects when its page is written, not against the index when it is read, so it is no lookup.
+- `note_link`: the page has a role of the `mat` domain or an `:any:` role. A role is resolved when its page is written, not when it is read, so it is no lookup.
 - `note_missing`: a sidecar doc that the page rendered has a link or an image without a target.
 - `missing_targets()` gives the missing targets of all pages, each once however many pages rendered the sidecar doc. They are sorted by the text of the sidecar doc's reference, then by path and line, then by target and image. `api_check.builder` reads them, and with `rendered` it knows which pages rendered a sidecar doc.
 
@@ -169,7 +169,10 @@ def description(
     self, reference: PathReference, *, sidecar: bool = False
 ) -> Described | None: ...
 def names(
-    self, object_types: Iterable[ObjectType], syntax: ReferenceSyntax
+    self,
+    object_types: Iterable[ObjectType],
+    index: ProjectIndex,
+    syntax: ReferenceSyntax,
 ) -> NameTable: ...
 ```
 
@@ -182,7 +185,7 @@ For example, `f.m` described on `api/a` at line 3 and line 9 and on `guide` at l
 
 - `described_objects`: the chosen description of every object, sorted by the text of the reference.
 - `description`: the chosen description of the object with that reference text, or `None`; with `sidecar=True`, of the sidecar doc with it.
-- `names`: the name table of the objects the pages describe, for `resolution.resolve`: one `Entry` for each chosen description, in the order of `described_objects`, with an empty `member_separator`, since members are rows of their own. `object_types` are all object types of the build: those of the file types and the core's. A stored type name that none of them has gives `object_type=None`. `domain` passes both arguments, makes the table once after reading and does not store it.
+- `names`: the name table of the objects the pages describe, for `resolution.resolve`: one `Entry` for each chosen description but those of sidecar docs, in the order of `described_objects`, with an empty `member_separator`, since members are rows of their own. The table has the search path and the method files of `index`. An entry is `by_hand` when the index has no file for it: an object without a file, or one that a page describes with the `:reference:` of a file that the project does not have. A folder object and a namespace object never are. `object_types` are all object types of the build: those of the file types and the core's. A stored type name that none of them has gives `object_type=None`. `domain` passes the arguments, makes the table once after reading and does not store it.
 
 ### The rules
 
@@ -218,7 +221,7 @@ It works from the index of this build and its `changes` against the last one. A 
 | a file cannot be read                                                                            | those that rendered it, in every build (2)                                       | Only they show that it has no content.                                                                                                                                                                                     |
 | a `matlab_*` value, or the page's own source                                                     | Sphinx's rule                                                                    | Not this module's.                                                                                                                                                                                                         |
 
-Rule 3 reads every page with a lookup again, not only those whose names the change touches. A new file can change what any name finds, through a **private folder**, a class folder or a second file of one name. A folder listing and a namespace listing are covered by it, because their documenter looks its argument up.
+Rule 3 reads every page with a lookup again, not only those whose names the change touches. A new file can change what any name finds, through a **private folder**, a class folder or a second file of one name, which it shadows or which shadows it. A folder listing and a namespace listing are covered by it, because their documenter looks its argument up.
 
 #### `reconcile`: the duplicates
 

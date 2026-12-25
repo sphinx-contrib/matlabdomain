@@ -30,7 +30,7 @@ uv run python test_slow/gauntlet/gauntlet.py matpower --trials 1 --out test_slow
 
 For each project, `gauntlet.py`:
 
-1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`);
+1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`). It lists every folder with MATLAB code: those of `genpath` as the search path, in its order, and the plain folders inside a namespace, class or private folder, which `genpath` leaves out, as off-path folders;
 2. generates them again with `-f`, which must succeed, and create and update nothing;
 3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, documents the inherited members of every class.
 
@@ -84,22 +84,39 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-24 at the commit `2ea465c2`, the package code of PR 27. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-25 at the commit `e4efe871`, the package code of PR 29 after its review. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
-Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read. The entry of regularizeNd is from a run of that project alone in a folder that is no link, at the same commit.
+Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
 What it holds, for all 15 projects:
 
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
-- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
+- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 with `conf` (`mp-3.html` and `mp-5.html`), and 2 to 9 with `all`, among them `global-<number>.html`.
 
-`summaries/windows.json` is a run with `--jobs` of 2026-12-24 at the commit
-`4fb804fb`, the package code of PR 26. PR 27 changes the bytes of every page and three warnings of matpower, as `linux.json` shows, and this file does not hold that yet. It holds:
+`summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
+`e4efe871`, the package code of PR 29 after its review, as for Linux. Each
+warning type has the same count as in `linux.json`, but for the `-j` builds of
+matpower. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
   for every `-j` build, including matpower because Windows builds it serially;
 - the Windows-specific HTML file counts and sizes.
+
+Against the baseline before it, a run at `0503548c` after PR 28, it holds the
+changes of PR 29:
+
+- `mat.ambiguous` is gone, since the search path chooses among files of one
+  name. With `all` it was 3168 in matpower, 344 in fieldtrip, 22 in
+  vhlab-toolbox-matlab, 4 in WEC-Sim and 1 in chebfun, and with `conf` 615 in
+  matpower.
+- matnwb: 21 `mat.off_path` with `all`, for words in help text that are the
+  names of scripts off the search path.
+- widgets-toolbox: 2429 HTML files, 3 fewer.
+- The bytes of the HTML change in every project but matlab2tikz.
+
+The changes of PR 27 are in it too: the bytes of every page, and three more
+warnings in matpower.
 
 The parser changes of PR 24 are in this baseline too. In fieldtrip, `conf` and
 `all` each lose 584 HTML bytes from the previous parser run, and `api` gains 19
