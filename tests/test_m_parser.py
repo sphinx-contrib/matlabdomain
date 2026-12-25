@@ -1323,6 +1323,24 @@ BROKEN = [
         False,
         None,
     ),
+    # MATLAB: in a block, a mark after a % is text, which the grammar takes for a
+    # mark (tests/matlab_runs/matlab-checks-23.md, section 4).
+    *(
+        (
+            f"{name}-in-a-block",
+            SCRIPT,
+            m("%{", line, ")", "%}", "y"),
+            SCRIPT,
+            False,
+            None,
+        )
+        for name, line in (
+            ("closer-after-a-percent", "% %}"),
+            ("closer-after-percents", "%%}"),
+            ("opener-after-a-percent", "% %{"),
+            ("opener-after-percents", "%%{"),
+        )
+    ),
     # MATLAB: a form feed and a vertical tab end a line, and only spaces and tabs
     # may stand beside a mark (tests/matlab_runs/matlab-checks-12.md). The
     # grammar takes a no-break space for a blank on Windows, an em space on Linux.
@@ -1405,6 +1423,19 @@ BROKEN = [
         CLASS,
         False,
         None,
+    ),
+    # MATLAB runs each of these (tests/matlab_runs/matlab-checks-23.md, sections 1
+    # to 3).
+    *(
+        (name, SCRIPT, text, SCRIPT, False, None)
+        for name, text in (
+            ("tab-after-a-command", m("if false", "  edit\tf.m", "end")),
+            ("transposed-end", m("y = 1:2;", "x = y(end');")),
+            ("statement-after-a-functions-end", m("function f", "end x = 2;")),
+            ("ctrl-z", m("x = 2;", "\x1a")),
+            ("ctrl-z-then-text", m("x = 2;", "\x1ax = (", "x = 3;")),
+            ("ctrl-z-after-code", m("x = 2; \x1a x = (", "x = 3;")),
+        )
     ),
     # The error node spans the file from the classdef to its end.
     (

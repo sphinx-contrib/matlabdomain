@@ -105,8 +105,9 @@ _BLOCK_MARK = re.compile(r"^(?P<alone>[ \t]*%[{}][ \t]*)$|%[{}]", flags=re.MULTI
 """A ``%{`` or ``%}``; ``alone`` is set when it is on a line by itself.
 
 Only such a mark opens or closes a block comment in MATLAB, where only spaces
-and tabs are blanks. The grammar also takes a ``%{`` after code, and other
-white space around a mark, which differs between systems.
+and tabs are blanks. The grammar also takes a mark that follows another ``%``
+inside a block comment (``% %}``), and other white space around a mark, which
+differs between systems.
 """
 
 _MARK = re.compile(r"^[ \t]*%%? ?")

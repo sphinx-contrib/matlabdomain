@@ -1,7 +1,6 @@
 # 02: A tab after a command's name is a syntax error
 
-Status: ready-for-agent
-Known issue: yes
+Status: done
 
 A defect of the parser tree-sitter-matlab, 1.3.4 and 1.3.5, found by the gauntlet in `test/test_convert_event.m` of fieldtrip, one file of about 24,000. Number 01 of this folder is on PR 22's branch (the dotted method signature).
 
@@ -32,3 +31,7 @@ Posted on 2026-12-24 as [acristoffers/tree-sitter-matlab#184](https://github.com
 ## Source
 
 Decided "before" in the grilling of [ticket 08 of 1.0-open-issues](../../1.0-open-issues/issues/08-rows-h-i-and-j.md) on 2026-12-23 (triage row J10).
+
+## Comments
+
+2026-12-25: done. tree-sitter-matlab 1.3.6 (2026-12-25) has the fix, and the pin is raised to it. `edit<tab>f.m` gives no warning, and the entry in the known issues is gone.

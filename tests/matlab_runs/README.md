@@ -28,6 +28,7 @@ A recorded run holds:
 | [matlab-checks-18.md](matlab-checks-18.md) | private folders below a subfolder of a class folder, and which subfolders R2026a closes                                               | [priv_below_sub.m](priv_below_sub.m), [class_sub_edges.m](class_sub_edges.m) |
 | [matlab-checks-19.md](matlab-checks-19.md) | files named like a keyword, who sees a private file, a class without `classdef`, how a method is called                               | [callable_names.m](callable_names.m)                                         |
 | [matlab-checks-20.md](matlab-checks-20.md) | a class and a namespace of one name: what each call reaches, from where, and which one wins                                           | [class_namespace_twins.m](class_namespace_twins.m)                           |
+| [matlab-checks-23.md](matlab-checks-23.md) | a tab after a command's name, `x(end')`, code after the `end` of a function, a Ctrl-Z, and `% %}` in a block comment                  | [once_misread_code.m](once_misread_code.m)                                   |
 | [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows         | [windows_checks.m](windows_checks.m)                                         |
 | [windows-R2026b.md](windows-R2026b.md)     | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Windows                                         | [windows_checks.m](windows_checks.m)                                         |
 
@@ -38,18 +39,19 @@ run on it.
 
 ## Run a script again
 
-From this folder, with a new folder or a new file as the argument:
+From this folder, with a new folder or a new file as the argument, where a script takes one:
 
 ```bash
 matlab -batch "release_claims('<a new folder>')"
 matlab -batch "file_kinds('<a new folder>')"
 matlab -batch "callable_names('<a new folder>')"
 matlab -batch "class_namespace_twins('<a new folder>')"
+matlab -batch once_misread_code
 matlab -batch "priv_below_sub('<a new folder>'); class_sub_edges('<another new folder>')"
 matlab -batch "mlapp_naming_rules('<an app>.mlapp', '<a new folder>', '<out>.md')"
 matlab -batch "windows_checks('windows-R2026b.md')"
 ```
 
-The first five print; compare them with the sections of `matlab-checks-10.md`, `matlab-checks-17.md`, `matlab-checks-19.md`, `matlab-checks-20.md` and `matlab-checks-18.md`. `mlapp_naming_rules` writes a table to compare with section 4 of `matlab-checks-9.md`. `windows_checks` writes its own record, on any system. What differs in a new release is what that release changed.
+The first six print; compare them with the sections of `matlab-checks-10.md`, `matlab-checks-17.md`, `matlab-checks-19.md`, `matlab-checks-20.md`, `matlab-checks-23.md` and `matlab-checks-18.md`. `mlapp_naming_rules` writes a table to compare with section 4 of `matlab-checks-9.md`. `windows_checks` writes its own record, on any system. What differs in a new release is what that release changed.
 
 A record that replaces an older one is a new file or a new section with its date. Leave out user names and home folders.

@@ -2,11 +2,11 @@
 
 Status: ready-for-human
 
-Defects of the parser tree-sitter-matlab 1.3.5, found while building PR 25 ([#413](https://github.com/sphinx-contrib/matlabdomain/pull/413)). We have reported none upstream, and none of the 30 newest issues there names one in its title (2026-12-24).
+Defects of the parser tree-sitter-matlab 1.3.5, found while building PR 25 ([#413](https://github.com/sphinx-contrib/matlabdomain/pull/413)). Reported upstream on 2026-12-24 (links below).
 
 ## Valid code read as a syntax error
 
-MATLAB R2026b Update 4 and R2024b Update 10 run a script with each of these (run by hand on Linux on 2026-12-24, not recorded in `tests/matlab_runs/`):
+MATLAB R2026b Update 4 and R2024b Update 10 run a script with each of these (run by hand on Linux on 2026-12-24, and recorded on 2026-12-25 in [checks 23](../../../tests/matlab_runs/matlab-checks-23.md)):
 
 | Code                                                                                     | Read right when written as                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
@@ -23,7 +23,7 @@ What a user sees:
 
 ## Files that parse slowly
 
-The time grows with the square of the number of lines:
+With 1.3.5 the time grows with the square of the number of lines:
 
 | File                       | 4,000 lines | 8,000 lines | 16,000 lines |
 | -------------------------- | ----------- | ----------- | ------------ |
@@ -38,12 +38,19 @@ A search of the 23,589 `.m` files in the checkouts of the gauntlet found none of
 
 ## What to do, after 1.0.0
 
-- [ ] The maintainer posts the reports upstream, or gives their word for it, one for each defect. They are linked here.
-- [ ] When someone meets one of them in a real project: an entry in `docs/reference/known-issues.rst`, with the mark `Known issue: yes` below the `Status:` line of this file in the same commit, as for [02](02-tab-after-a-command-name.md).
-- [ ] No workaround in matlabdomain.
+- [x] The maintainer posts the reports upstream, or gives their word for it, one for each defect. They are linked here: [#185](https://github.com/acristoffers/tree-sitter-matlab/issues/185) (`x(end')`), [#186](https://github.com/acristoffers/tree-sitter-matlab/issues/186) (a statement after the `end` of a function), [#187](https://github.com/acristoffers/tree-sitter-matlab/issues/187) (a Ctrl-Z), [#188](https://github.com/acristoffers/tree-sitter-matlab/issues/188) (lines of only spaces), [#189](https://github.com/acristoffers/tree-sitter-matlab/issues/189) (lines of an unclosed `%{`).
+- [x] When someone meets one of them in a real project: an entry in `docs/reference/known-issues.rst`, with the mark `Known issue: yes` below the `Status:` line of this file in the same commit, as for [02](02-tab-after-a-command-name.md). Nobody has, and with 1.3.6 it is not needed.
+- [x] No workaround in matlabdomain.
+- [x] A release that reads the three forms right is pinned: 1.3.6, with [#183](https://github.com/acristoffers/tree-sitter-matlab/pull/183).
+- [x] It takes linear time for lines of an unclosed `%{`: 16,000 lines take less than 1 ms.
+- [ ] It takes linear time for lines of only spaces. It does not: 1.3.6 takes 0.7 s for 8,000 lines and 2.9 s for 16,000. [#188](https://github.com/acristoffers/tree-sitter-matlab/issues/188) is closed upstream as not planned, because such a file is unrealistic. Proposed: accept it. **For the maintainer to decide.**
 
 It is done when a release of tree-sitter-matlab that reads the three forms right, and takes linear time for the two kinds of file, is pinned.
 
 ## Source
 
 The maintainer asked for this ticket on 2026-12-24, after the agent review of PR 25.
+
+## Comments
+
+2026-12-25: tree-sitter-matlab 1.3.6 (2026-12-25) is pinned. The three forms give no syntax error, with rows in `tests/test_m_parser.py`, and the lines of an unclosed `%{` are fast. What is left is the decision on the lines of only spaces.

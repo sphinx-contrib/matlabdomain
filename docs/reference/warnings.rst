@@ -67,8 +67,7 @@ itself is left out or not documented.
        name of the file; a class declares one member name twice, or an event
        or an enumeration member has the name of a method file in its class
        folder; or the file holds NUL bytes, and may be a binary file. The file
-       stays in the project, and what could be read is documented. A few valid
-       files get this warning too (:doc:`known-issues`).
+       stays in the project, and what could be read is documented.
 
        It is also given for a file whose first line of code starts with
        ``function`` or ``classdef`` and declares neither, such as
