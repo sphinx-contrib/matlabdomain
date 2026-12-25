@@ -143,14 +143,32 @@ through the inventories of intersphinx
 * An object described twice on one page warns ``mat.duplicate``, as one
   described on two pages does; the second description gets no anchor and no
   index entry.
-* ``mat:folder`` of a name of several folders describes nothing.
-* Under ``-n``, a role to a file that :confval:`matlab_src_include_patterns`
-  and :confval:`matlab_src_exclude_patterns` leave out warns
-  ``mat.not_found`` and says so, in place of Sphinx's ``ref.func``: a
-  ``suppress_warnings`` entry for ``ref.func`` no longer hides it.
-* A path in a hand-written signature that finds nothing, such as
-  ``/tools/other.m``, describes an object without a MATLAB name, which shows
-  its path. A path that no file can have warns ``mat.directive``.
+* A name written almost right warns ``mat.not_found`` and says what to write:
+  ``/tools/scale.m`` for ``tools/scale.m``, ``/tools/`` for ``/tools``, the
+  class for a class folder, and the path of a file that MATLAB does not find by
+  its name. A role gets it under ``-n`` only, also for a file that
+  :confval:`matlab_src_include_patterns` and
+  :confval:`matlab_src_exclude_patterns` leave out, in place of Sphinx's
+  ``ref.func``: a ``suppress_warnings`` entry for ``ref.func`` no longer hides
+  it. See :ref:`almost-right`.
+* A hand-written directive describes nothing, and warns ``mat.not_found``, for
+  a path that names no file and for a member that its file does not have. A
+  member that no file declares is described in the content of its class. A
+  function has no members: the description of a field of the structure that it
+  returns, ``.. mat:function:: parser.parse``, now needs
+  ``:reference: parser.parse``. Any
+  other name that finds nothing, such as ``Manual`` or ``my-tool``, is
+  described as before.
+* A class ``/Circle.m`` and a namespace ``/+Circle/`` of one name can both be
+  documented. After ``.. mat:namespace:: Circle``, or a namespace below it, a
+  directive finds what MATLAB finds by ``Circle``, ``Circle.area`` and
+  ``Circle.fit``. See :ref:`class-and-namespace`.
+* ``mat:folder``, ``mat:currentfolder`` and ``mat:autofolder`` take the path of
+  a folder that has files or sidecar docs of the project, in it or below it. Any
+  other argument
+  warns ``mat.not_found`` and changes nothing, but for the ``None`` of
+  ``mat:currentfolder``. A build with ``-W`` fails for this warning, where a
+  mistyped ``mat:currentfolder`` gave none.
 * With :confval:`matlab_link_shadowed_files_to_chooser_pages`, a name of
   several objects that has no chooser page, such as a file beside a private
   file of its name, warns ``mat.ambiguous`` instead of staying text

@@ -147,7 +147,7 @@ Two facts hold for every entry:
 **E31. The settings, and what the index holds** (no row; ticket 15; SP 1, LR 2)
 
 - What: `matlab_src_search_path` (required with a project root), `matlab_src_off_path_folders`, `matlab_src_search_path_changes`, `matlab_warn_shadowed`; `matlab_src_include_patterns` goes; the config errors and `mat.config` warnings of SP 1.7 and 1.8; a listed folder brings its own files and its `+`, `@` and `private/`; Q65; a sidecar doc's folder must be listed (SP 1.10).
-- Changes: P/config.py+md (its rows, removed names, messages), walk.py+md (`ProjectSettings`, `Selection`, `literal_folders`), index.py+md, sidecars.py+md, domain.py+md (hint of `excluded_target`), extension.py+md (likely); `T/test_config.py`, `test_walk.py`, `test_index.py`, `test_sidecars.py`, `test_domain.py`; `D/reference/configuration.rst`, `D/user-guide/{building,apidoc,directives-and-roles,sidecars}.rst`, `README.rst`.
+- Changes: P/config.py+md (its rows, removed names, messages), walk.py+md (`ProjectSettings`, `Selection`, `literal_folders`), index.py+md, sidecars.py+md, domain.py+md (the hint for a file that is left out, `_left_out`), extension.py+md (likely); `T/test_config.py`, `test_walk.py`, `test_index.py`, `test_sidecars.py`, `test_domain.py`; `D/reference/configuration.rst`, `D/user-guide/{building,apidoc,directives-and-roles,sidecars}.rst`, `README.rst`.
 - Snapshots: CH-CONFIG-02/05/09, CH-APIDOC-07 name `include_patterns`; every build through E40. Size: L.
 - After: E20 (entries are written as path references). With E40, since a required setting breaks every project that does not have it.
 
@@ -221,7 +221,7 @@ Two facts hold for every entry:
 
 **E44. The hint for excluded files reads the text as the lookup does** (C3)
 
-- Changes: P/domain.py:1758 (`excluded_target`)+md, `T/test_domain.py`, `D/user-guide/directives-and-roles.rst`. Second hint: a path no list brings.
+- Changes: P/domain.py (`hint`, `missing_hint`)+md, `T/test_domain.py`, `D/user-guide/directives-and-roles.rst`. Second hint: a path no list brings.
 - Snapshots: CH-CONFIG-09. Size: S. PR: "in the paths PR". The second hint is after E31.
 
 **E45. `mat:currentfolder` of a folder the project does not have** (C5)
@@ -360,6 +360,16 @@ Two facts hold for every entry:
 **E78. A roadmap page** (L3): `D/developer-guide/roadmap.rst` (new; the old one has 67 lines), `D/index.rst`. Links the milestone, #409, #140, #265. S. After: nothing. A release step points links at it.
 
 **E79. "Making a release"** (L5): `DEVELOPMENT.rst`. S. After: E05 (it describes the release candidate).
+
+**E80. A hand-written directive checks the kind of object it finds** (no row; PR 28, 2026-12-24)
+
+- What: `mat:attribute:: Cls.f` describes the function `/+Cls/f.m` as an attribute, without a warning. So do all nine hand-written directives with an object of any other kind. They refuse it instead, as [ticket 16](issues/16-pr-38-kinds-and-namespaces.md) says.
+- Changes: P/domain.py+md, the user guide's "Describing an object", the release notes, `T/test_domain.py`. Size: S. After: E32 (which file a name finds).
+
+**E81. "See also" links a namespace** (no row; PR 28, 2026-12-24)
+
+- What: the lookup of help text accepts no folder and no namespace object, so "See also Cls.sub" stays text.
+- Changes: P/help_text.py+md, P/documenters.py+md, `T/test_help_text.py`, the page of deviations. Size: S. After: E32.
 
 **E69. Generated pages and advice write a MATLAB name first** (P8; ADR 0006 "A MATLAB name first")
 

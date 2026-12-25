@@ -55,6 +55,19 @@ def make(root: Path, files: dict[str, str]) -> None:
         path.write_text(text, encoding="utf-8", newline="")
 
 
+def unmeasured() -> dict[str, str]:
+    """Return the environment of a child process that measures nothing.
+
+    Its coverage data would lack the branch setting of this checkout and break
+    the combined report.
+    """
+    return {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith(("COV_CORE", "COVERAGE"))
+    }
+
+
 def project(tmp_path: Path, conf: str = CONF, files: dict[str, str] | None = None):
     """Write the project; return its Sphinx source folder ``docs``."""
     make(tmp_path, {**CODE, **(files or {}), "docs/conf.py": conf})
@@ -726,6 +739,27 @@ def test_a_link_below_the_output_folder_is_not_followed_out_of_it(
     assert (outside / "index.rst").read_text(encoding="utf-8") == kept
 
 
+def test_the_page_of_a_folder_of_sidecar_docs_alone_builds_with_w(tmp_path, capsys):
+    files = {
+        "code/guide/notes.rst": "Notes\n=====\n\nText.\n",
+        "docs/index.rst": "Home\n====\n\n.. toctree::\n\n   api/index\n",
+    }
+    conf = (
+        f"{CONF}extensions = ['sphinxcontrib.matlab']\n"
+        "matlab_apidoc_group = 'folder'\nmatlab_src_sidecar_suffixes = ['.rst']\n"
+    )
+    docs = project(tmp_path, conf, files)
+    assert run(capsys, "-c", "docs", "-q")[0] == EXIT_OK
+    page = (docs / "api" / "guide" / "index.rst").read_text(encoding="utf-8")
+    assert ".. mat:autofolder:: /guide/\n" in page
+    # In a process of its own: -W changes the logging of the process.
+    command_line = [sys.executable, "-m", "sphinx", "-W", "-q", docs, tmp_path / "html"]
+    built = subprocess.run(
+        command_line, env=unmeasured(), capture_output=True, text=True, check=False
+    )
+    assert (built.returncode, built.stderr) == (0, "")
+
+
 def test_the_output_folder_may_be_a_link(tmp_path, capsys):
     real = tmp_path / "real"
     real.mkdir()
@@ -861,17 +895,10 @@ def test_main_loads_no_page_code(tmp_path):
         "loaded = [n for n in pages if f'sphinxcontrib.matlab.{n}' in sys.modules]\n"
         "assert not loaded, loaded\n"
     )
-    # The child measures nothing: its coverage data would lack the branch
-    # setting of this checkout and break the combined report.
-    env = {
-        name: value
-        for name, value in os.environ.items()
-        if not name.startswith(("COV_CORE", "COVERAGE"))
-    }
     done = subprocess.run(
         [sys.executable, "-c", code],
         cwd=tmp_path,
-        env=env,
+        env=unmeasured(),
         capture_output=True,
         text=True,
         check=False,

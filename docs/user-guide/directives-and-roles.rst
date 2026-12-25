@@ -132,12 +132,49 @@ The name is looked up in the project, as a role's text is (below):
   ``/+geom/Circle.m``.
 * When it finds several, it warns ``mat.ambiguous`` and describes an object
   without a file.
-* When it finds nothing, it describes what the text names. A MATLAB name, such
-  as ``Manual`` or ``nmpkg.sub.written``, is an object without a file. A path,
-  such as ``/tools/other.m``, is an object without a MATLAB name, shown by its
-  path. A path that no file can have, such as ``/a//b`` or ``/tools/written``
-  without an extension, warns ``mat.directive``, and nothing is described. So
-  does a text that is neither, such as ``tools/scale.m``.
+* When a MATLAB name finds nothing, such as ``Manual`` or
+  ``nmpkg.sub.written``, it is an object without a file. This is how a page
+  documents what the project has no file for. A name that MATLAB could not call
+  will do too: ``.. mat:function:: my-tool`` describes a command-line tool. Only
+  a name with a ``/``, with the extension of a MATLAB file or with a dot at its
+  start will not. After
+  ``.. mat:namespace:: geom``, ``fastarea`` is ``geom.fastarea``.
+* A path that finds nothing, such as ``/tools/other.m``, is refused: the
+  directive warns ``mat.not_found`` and describes nothing. So is a name written
+  almost right, and the warning says what to write
+  (:ref:`almost-right`).
+* A member that its file does not have, such as ``geom.Circle.volume``, is
+  refused the same way. With :confval:`matlab_inherited_members`, a member that
+  the class inherits from a class of the project is one it has.
+* A function has no members, so ``parser.parse`` is refused too when
+  ``parser`` is a function of the project, also when that function returns a
+  structure with a field ``parse``. Give the name in ``:reference:`` to describe
+  it as an object without a file:
+
+  .. code-block:: rst
+
+     .. mat:function:: parser.parse(text)
+        :reference: parser.parse
+
+A member that no ``.m`` file declares, such as a method in a MEX file or one
+that the class inherits from ``handle``, is described in the content of its
+class, and only there. Here the class folder ``/@Box/`` holds ``Box.m`` and the
+MEX file ``volume.mexa64``:
+
+.. code-block:: rst
+
+   .. mat:class:: Box
+
+      .. mat:method:: volume
+
+         The volume, from the MEX file.
+
+Links find it as any member: ``Box.volume`` and ``/@Box/Box.m.volume``. In the
+content of a class, a path must name a member of that class. Another path warns
+``mat.directive``: write it outside the content. When the class itself is
+refused, the members in its content are not described either, also with
+``:reference:``: their text stays on the page, without an anchor or an entry in
+the inventory, and only the class gives a warning.
 
 The options of every object directive:
 
@@ -187,14 +224,10 @@ Folders and namespaces
 ----------------------
 
 ``mat:folder``
-   Describes a folder: a path such as ``/tools/``, ``/`` for the project root,
-   or the MATLAB name of a namespace that has one folder. The only folder of a
-   namespace is shown as ``namespace <name>``. A text that names no folder,
-   such as ``/tools/scale.m`` or ``tools``, warns ``mat.directive``. A name of
-   several folders warns ``mat.ambiguous`` and describes nothing. A class
-   folder, such as ``/@Box/``, warns ``mat.directive``: describe its class
-   instead. A ``mat:folder`` that warns this way describes nothing and does
-   not change the current folder.
+   Describes a folder, written as its path: ``/tools/``, ``./sub/``, or ``/``
+   for the project root. The only folder of a namespace is shown as
+   ``namespace <name>``. A class folder, such as ``/@Box/``, is refused:
+   describe its class instead.
 
 ``mat:namespace``
    Describes a namespace by its MATLAB name, such as ``geom`` for
@@ -202,7 +235,16 @@ Folders and namespaces
    that is no namespace of the project warns ``mat.not_found``.
 
 ``mat:currentfolder``
-   Describes nothing, and sets the current folder; ``None`` clears it.
+   Describes nothing, and sets the current folder, written as its path; a
+   class folder will do. ``None`` clears it.
+
+A folder that the project does not have warns ``mat.not_found``, and the
+directive does nothing: the current folder stays what it was. The project has a
+folder when a file of the project or a :doc:`sidecar doc <sidecars>` is in
+it or below it. A folder that the patterns leave out, or that holds only
+images, is none. A text
+that is no path of a folder warns the same way: for ``tools`` and ``geom`` the
+warning says to write ``/tools/`` and ``/+geom/`` (:ref:`almost-right`).
 
 Both describing directives take the options ``:synopsis:``, ``:platform:``,
 ``:deprecated:`` and ``:no-index:``. A link to the folder or namespace shows
@@ -247,7 +289,9 @@ A path names one object. A MATLAB name is looked up in this order:
    folder included;
 #. in the whole project: ``geom.Circle``, ``geom.Circle.area``, ``scale``.
 
-The first step that finds something decides. A role links to the
+The first step that finds something decides. After ``.. mat:namespace:: geom``
+or ``.. mat:namespace:: geom.util``, the name ``geom`` and one that starts with
+``geom.`` are read as the whole name first, as in MATLAB code. A role links to the
 description of what it finds, wherever in the project that is. A role
 looks among the described objects only: a file that no page describes is
 not linked.
@@ -297,11 +341,92 @@ lists them, in the builds that write stable addresses (``html`` and
 ``singlehtml`` and LaTeX, show the text without a warning. A name without a
 chooser page, such as the name of a private file, still warns.
 
-Under ``-n``, a role that finds nothing gives Sphinx's own warning, such as
-``[ref.func]``; a role to a file that
+.. _class-and-namespace:
+
+A class and a namespace of one name
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+MATLAB allows a class ``/Circle.m`` beside a namespace ``/+Circle/``, and so
+does the extension. ``scmd apidoc`` lists both, and each part has its own
+description and address. The kind of object says which one a page means:
+
+=================================  ==========================================
+Object                             Written
+=================================  ==========================================
+the class                          ``:mat:class:`Circle```
+the namespace                      ``:mat:namespace:`Circle```
+a function of the namespace        ``:mat:func:`Circle.fit```
+a class of the namespace           ``:mat:class:`Circle.Options```
+a member of the class              ``:mat:meth:`Circle.area```,
+                                   ``:mat:attr:`Circle.r```
+=================================  ==========================================
+
+``:mat:obj:`` takes the names that only one of the two has. For ``Circle``,
+and for a ``Circle.fit`` that both have, it warns ``mat.ambiguous``. A path
+always works: ``/Circle.m.fit`` is the member and ``/+Circle/fit.m`` the
+function.
+
+An auto directive and "See also" take what MATLAB runs: ``Circle`` is the class,
+and of a member and a function ``Circle.fit`` the function. So write the member
+as ``.. mat:automethod:: /Circle.m.fit``. Take care with a hand-written
+directive: ``.. mat:method:: Circle.fit`` finds the function too, and describes it
+as a method without a warning. Write the path, or ``fit`` in the content of the
+class. The names mean the same after
+``.. mat:namespace:: Circle``, where ``fit`` and ``area`` alone work too.
+
+.. _almost-right:
+
+A name written almost right
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When a text finds nothing but is close to an object, the warning is
+``mat.not_found`` and says what to write:
+
+.. code-block:: text
+
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'tools/scale.m' finds nothing: a MATLAB name holds no / and no file extension, and a path starts with /, ./ or ../; write /tools/scale.m [mat.not_found]
+
+.. list-table::
+   :header-rows: 1
+   :widths: 60 40
+
+   * - Written
+     - Write instead
+   * - a path without its start: ``tools/scale.m``, ``scale.m``
+     - ``/tools/scale.m``, or ``./scale.m`` when the current folder has it
+   * - a folder without its last ``/``: ``/tools``, ``./tools``, ``tools``
+     - ``/tools/``
+   * - a class folder: ``/@Circle/``
+     - its class: ``/@Circle/Circle.m``
+   * - a namespace folder without its last ``/``: ``/+a/+b``
+     - the namespace: ``a.b``. Where a folder is wanted, as in
+       ``.. mat:folder:: /+a/+b``, the folder: ``/+a/+b/``
+   * - a namespace folder where a namespace is wanted:
+       ``.. mat:namespace:: /+a/+b/``
+     - the namespace: ``a.b``
+   * - a file with a last ``/``: ``/tools/scale.m/``
+     - ``/tools/scale.m``
+   * - the name of a :ref:`file MATLAB cannot call <files-matlab-cannot-call>`:
+       ``bad-name``
+     - its path: ``/bad-name.m``
+   * - the name of a private file, from a folder that does not see it
+     - its path: ``/tools/private/check.m``
+   * - the name of a :ref:`file MATLAB reads by name
+       <files-matlab-reads-by-name>`: ``Contents``
+     - its path: ``/tools/Contents.m``
+   * - the name of a namespace where a folder is wanted:
+       ``.. mat:folder:: geom``
+     - its folder: ``/+geom/``
+
+A directive looks among the files of the project, warns in every build that
+reads its page, and describes nothing. A role looks among the described
+objects, and warns only under ``-n``. A path that
 :confval:`matlab_src_include_patterns` and
-:confval:`matlab_src_exclude_patterns` leave out gives ``mat.not_found``
-and says so. A role whose whole text matches a regular expression of
+:confval:`matlab_src_exclude_patterns` leave out gets a ``mat.not_found`` that
+says so. Any other name in a role that finds nothing gives Sphinx's own warning under
+``-n``, such as ``[ref.func]``.
+
+A role whose whole text matches a regular expression of
 :confval:`matlab_external_names`, such as ``:mat:class:`handle```, and a
 type in a field (``:type x: double``) give no warning. Without ``-n`` such
 a role stays text without a warning.
@@ -373,7 +498,8 @@ and the inventory does not say which: ``:mat:obj:`` finds it, and
 ``:mat:folder:`` and ``:mat:namespace:`` do not. ``:any:`` is left to intersphinx, which looks the
 text up as written: in a 1.0 inventory it finds a path reference, such as
 ``/util/scale.m``. Under ``-n`` a role that no inventory answers gives
-Sphinx's warning. An ``:external:`` role that finds nothing gives the
+Sphinx's warning, or ``mat.not_found`` when it is almost the name of an object
+of this project. An ``:external:`` role that finds nothing gives the
 warning of intersphinx, also without ``-n``.
 
 What is read again
@@ -381,16 +507,17 @@ What is read again
 
 A build reads a page again when the page looked a name up (a hand-written
 signature, a folder argument) and a file, folder or sidecar doc was added,
-removed or became another kind of object. A description written by hand
-shows nothing of its file, so an edit of the file alone does not read the
-page again. An auto directive shows a file's help text, and its page is
+removed or became another kind of object. A description of a file written by
+hand shows nothing of the file, so an edit of the file alone does not read the
+page again. A page that describes a member by hand is read again when the
+file of its class changes, since the class may have gained or lost the member. An auto directive shows a file's help text, and its page is
 read again when the file changes; a class page also when a method file of
 its class folder, or a base class whose members it lists, changes.
 
 The warnings of the MATLAB files, such as ``mat.parse_error``, and
 ``mat.duplicate`` are given in every build, also for a page that was not
 read again. The warnings of a directive or a role, such as
-``mat.directive`` and ``mat.ambiguous``, are given when its page is read
+``mat.not_found`` and ``mat.ambiguous``, are given when its page is read
 or written, as Sphinx gives its own: a second build that reads and writes
 no page gives none of them, also with ``-W``. A build with ``-E`` reads
 every page and gives them all.

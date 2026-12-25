@@ -350,7 +350,7 @@ def test_issue_271_excluded_files_are_left_out(make_app, tmp_path):
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst, conf)
     assert "A help" in text
     assert "T help" not in text
-    assert "don't know which object to document for '/tests/t.m'" in warnings
+    assert "matlab_src_exclude_patterns leave out of the project" in warnings
     assert warnings.count("WARNING") == 1
 
 
@@ -363,7 +363,7 @@ def test_issue_272_missing_folder_is_a_warning(make_app, tmp_path):
     )
     warnings, _, _ = build(make_app, tmp_path, files, rst)
     assert warnings.count("[mat.not_found]") == 2
-    assert "don't know which object to document for '/mech/nothere/'" in warnings
+    assert "'/mech/nothere/' finds nothing: the project has no folder" in warnings
 
 
 def test_issue_273_all_help_lines_are_rendered(make_app, tmp_path):

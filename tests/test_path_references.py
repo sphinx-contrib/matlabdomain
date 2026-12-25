@@ -224,9 +224,18 @@ NOT_CALLABLE = (
     "identifier); it is left out of folder listings and API pages, and a page can "
     "document it by its path reference. [mat.not_callable]"
 )
-NO_PATH = (
-    "names no object of the project and cannot be the path of one; write a MATLAB "
-    "name or a path such as /tools/f.m [mat.directive]"
+NO_NAME = (
+    "finds nothing: a MATLAB name holds no / and no file extension, and a path starts "
+    "with /, ./ or ../"
+)
+NO_FILE = (
+    "finds nothing: it is a path, and the project has no such file; write the path of "
+    "a file of the project, or a MATLAB name for an object without a file "
+    "[mat.not_found]"
+)
+FOLDER = (
+    "'tools' finds nothing: a folder is written as a path that ends in /; write "
+    "/tools/ [mat.not_found]"
 )
 
 
@@ -246,20 +255,15 @@ def test_the_rules_are_the_same_in_both_markups(
         "'/tools/sub/deep.m' in :members: of folder /tools/sub/ is no name of a "
         "file; write its file name without the folders, such as deep.m "
         "[mat.directive]",
-        f"'../../../top.m' {NO_PATH}",
-        "'tools' is no folder of the project and cannot be the path of one; write "
-        "a path such as /tools/, or the MATLAB name of a namespace [mat.directive]",
-        f"'\"/top.m\"' {NO_PATH}",
-        *(
-            f"mat:{role} reference target not found: {text} [ref.{role}]"
-            for role, text in (
-                ("func", "../../../top.m"),
-                ("folder", "tools"),
-                ("func", "tools/scale.m"),
-                ("func", '"/tools/scale.m"'),
-                ("obj", "/Cls.m.md"),
-            )
-        ),
+        f"'../../../top.m' {NO_FILE}",
+        FOLDER,
+        "don't know which object to document for '\"/top.m\"' (use a path reference, a "
+        'MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]',
+        "mat:func reference target not found: ../../../top.m [ref.func]",
+        "mat:folder reference target not found: tools [ref.folder]",
+        f"'tools/scale.m' {NO_NAME}; write /tools/scale.m [mat.not_found]",
+        'mat:func reference target not found: "/tools/scale.m" [ref.func]',
+        "mat:obj reference target not found: /Cls.m.md [ref.obj]",
         "'../../excluded/hidden.m' names /excluded/hidden.m, which "
         "matlab_src_include_patterns and matlab_src_exclude_patterns leave out of "
         "the project [mat.not_found]",

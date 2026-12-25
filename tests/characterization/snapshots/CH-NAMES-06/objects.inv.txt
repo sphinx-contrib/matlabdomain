@@ -1,5 +1,4 @@
 mat:class /+nmpkg/@NmCls/NmCls.m 1 mat/ref/%2Bnmpkg/%40NmCls/NmCls.m.html nmpkg.NmCls
-mat:folder /+nmpkg/ 0 mat/ref/%2Bnmpkg/index.html nmpkg
 mat:folder /alpha/ 0 mat/ref/alpha/index.html -
 mat:function /+for/nm_kw.m 1 mat/ref/%2Bfor/nm_kw.m.html -
 mat:function /+nmpkg/nm_func.m 1 mat/ref/%2Bnmpkg/nm_func.m.html nmpkg.nm_func

@@ -15,7 +15,7 @@ calls them.
 import os
 import re
 import unicodedata
-from collections.abc import Callable, Iterable, Iterator, Mapping, Set
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Set
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -47,6 +47,7 @@ from sphinxcontrib.matlab.model import (
     FOLDER,
     NAMESPACE,
     SIDECAR,
+    Object,
     ObjectType,
     ProjectWarning,
 )
@@ -66,17 +67,21 @@ from sphinxcontrib.matlab.naming import (
     resolve_relative,
     split_path,
 )
-from sphinxcontrib.matlab.objects import ObjectStore
+from sphinxcontrib.matlab.objects import Loaded, ObjectStore
 from sphinxcontrib.matlab.page_records import Described, PageRecords
 from sphinxcontrib.matlab.reporting import warn, warn_all
 from sphinxcontrib.matlab.resolution import (
     ANY_ROLE,
     Ambiguous,
     Context,
+    Entry,
     Found,
     NameTable,
     NotFound,
     advice,
+    in_full,
+    near_folder,
+    near_miss,
     resolve,
     role_accepts,
 )
@@ -587,35 +592,353 @@ def _retitled(contnode: Element, text: str) -> Element:
     return cast(Element, made)
 
 
-def written_reference(
-    text: str, here: Context, syntax: ReferenceSyntax
-) -> PathReference | None:
-    """Return the reference of an object that a page names and the project lacks.
+def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
+    """Return the object of a file, and note each file it was made from.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A file of the index.
+
+    Returns
+    -------
+    Loaded
+        What `objects.ObjectStore.get` gives. Each of its files is noted with
+        `page_records.PageRecords.note_rendered`, with the warnings of that
+        file; the warnings are not reported here.
+    """
+    project = of(env)
+    loaded = project.objects.get(reference)
+    for file in loaded.files:
+        stamp = project.index.stamp(file)
+        if stamp is None:  # pragma: no cover - every file of Loaded is indexed
+            continue
+        path = project.index.files[file].path
+        warnings = [warning for warning in loaded.warnings if warning.path == path]
+        project.records.note_rendered(env.docname, file, stamp, warnings)
+    return loaded
+
+
+def find_member(env: BuildEnvironment, reference: PathReference) -> Object | None:
+    """Return a member that a file has, or that its class inherits.
+
+    A member that the class inherits from a class of the project counts while
+    ``matlab_inherited_members`` is on. Each file that is read is noted as
+    `load` does, the base classes included.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A member reference.
+
+    Returns
+    -------
+    Object or None
+        The member, an inherited one as its own class declares it. `None` too
+        for a member of an object without a file.
+    """
+    project, file = of(env), reference.parent
+    if file is None or file not in project.index.files:
+        return None
+    load(env, file)
+    found = project.objects.member(reference)
+    if found is not None or not env.config.matlab_inherited_members:
+        return found
+    inheritance = project.objects.inherited(file)
+    for base in inheritance.classes:
+        load(env, base)
+    members = (each.member for each in inheritance.members)
+    return next((each for each in members if each.key == reference.member), None)
+
+
+def has_member(env: BuildEnvironment, reference: PathReference) -> bool:
+    """Whether `find_member` finds a member.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A member reference.
+
+    Returns
+    -------
+    bool
+        `False` too for a member of an object without a file.
+    """
+    return find_member(env, reference) is not None
+
+
+def look_up(
+    env: BuildEnvironment, text: str, here: Context
+) -> Found | Ambiguous | NotFound:
+    """Return what the argument of a directive finds in the project.
+
+    `resolution.resolve` does not know which members a file has. With a class
+    ``/Cls.m`` beside its namespace ``/+Cls/``, and that namespace current,
+    ``f`` could be a member of the class. When the class has no such member,
+    the text is looked up without the current namespace, where ``f`` is
+    ``/tools/f.m``. So is a name written in full, such as ``geom.f``, that
+    could be a member of a class ``/+geom/geom.m``. Nobody knows the members of
+    a file without an object: a short name is then taken for one, and a name
+    written in full is not.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    text : str
+        The text as written.
+    here : Context
+        Where the directive stands, and which object types it takes.
+
+    Returns
+    -------
+    Found or Ambiguous or NotFound
+        As `resolution.resolve` gives it on the names of the project.
+    """
+    project = of(env)
+    table = project.index.names(project.file_types)
+    result = resolve(table, text, here)
+    namespace = here.namespace
+    if namespace is None:
+        return result
+    found = result.other if isinstance(result, NotFound) else result
+
+    def lacks(one: Found) -> bool:
+        """Whether the namespace, put in front, made a member that is none."""
+        owner = f"{one.entry.matlab_name}."
+        whole = in_full(text, namespace)
+        # A short name counts for a file at or above the namespace alone.
+        made = (
+            not text.startswith(owner) if whole else f"{namespace}.".startswith(owner)
+        )
+        if one.member is None or not made:
+            return False
+        if load(env, one.entry.reference).object is None:
+            return whole
+        return not has_member(env, one.reference)
+
+    each = found.candidates if isinstance(found, Ambiguous) else (found,)
+    if all(one is not None and lacks(one) for one in each):
+        return resolve(table, text, replace(here, namespace=None))
+    return result
+
+
+# --- What finds nothing -----------------------------------------------------
+
+
+def sidecar_path(
+    text: str, current_folder: PathReference, paths: Collection[str]
+) -> str | None:
+    """Return the path of the sidecar doc that a text without its start names.
 
     Parameters
     ----------
     text : str
-        The name that a directive gives, which finds nothing.
-    here : Context
-        Where the directive stands.
-    syntax : ReferenceSyntax
-        The reference syntax of the project's file types.
+        The text as written.
+    current_folder : PathReference
+        The project root or a folder.
+    paths : collection of str
+        The paths of the sidecar docs, from the project root.
 
     Returns
     -------
-    PathReference or None
-        For a path, the file or member it names. For another text, an object
-        without a file: the text is its MATLAB name, with the current
-        namespace in front when there is one. `None` for a path of a folder or
-        above the project root, and for a text that is neither.
+    str or None
+        The path from the current folder, else the path from the root;
+        `None` when neither is one of ``paths`` or the text is a path.
     """
     if is_path(text):
-        path = resolve_relative(text, here.current_folder or ROOT)
-        reference = None if path is None else parse_reference(path, syntax)
-        return None if reference is None or reference.file is None else reference
-    if here.namespace is not None and not text.startswith(f"{here.namespace}."):
-        text = f"{here.namespace}.{text}"
-    return name_reference(text)
+        return None
+    if current_folder != ROOT and f"{current_folder}{text}" in paths:
+        return f"./{text}"
+    return f"/{text}" if f"/{text}" in paths else None
+
+
+_NO_FILE = (
+    "{name!r} finds nothing: it is a path, and the project has no such file; write "
+    "the path of a file of the project, or a MATLAB name for an object without a file"
+)
+_NO_FOLDER = (
+    "{name!r} finds nothing: the project has no folder of this path with a file or "
+    "a sidecar doc in or below it"
+)
+_NO_ROOT = (
+    "{name!r} finds nothing: matlab_src_code_project_root is not set, so the "
+    "project has no files"
+)
+_UNDECLARED = "{name!r} finds nothing: {file} has no member {key}"
+_IN_CONTENT = (
+    "; to describe a member that the file does not declare, write {key} in the "
+    "content of its class"
+)
+_BY_REFERENCE = (
+    "; to describe it as an object without a file, give the directive "
+    ":reference: {name}"
+)
+
+
+def _left_out(project: Project, text: str, here: Context) -> str | None:
+    """Return the message for a file on disk that the patterns leave out."""
+    root = project.settings.root
+    path = resolve_relative(text, here.current_folder or ROOT)
+    syntax = project.file_types.syntax()
+    reference = None if path is None else parse_reference(path, syntax)
+    if (
+        root is None
+        or reference is None
+        or reference.file is None
+        or reference.member is not None
+        or not project.index.excluded(reference)
+        or not root.joinpath(*reference.folders, reference.file).is_file()
+    ):
+        return None
+    return (
+        f"{text!r} names {reference}, which matlab_src_include_patterns and "
+        "matlab_src_exclude_patterns leave out of the project"
+    )
+
+
+def _lacks(env: BuildEnvironment, found: Found) -> bool:
+    """Whether a lookup made a member that its file does not have.
+
+    `False` for a file without an object, whose members nobody knows.
+    """
+    return (
+        found.member is not None
+        and load(env, found.entry.reference).object is not None
+        and not has_member(env, found.reference)
+    )
+
+
+def _no_member(text: str, found: Found) -> str:
+    """Return the message for a text that names a member its file does not have."""
+    file, key = found.entry.reference, found.member or ""
+    message = _UNDECLARED.format(name=text, file=file, key=key)
+    object_type = found.entry.object_type
+    if object_type is not None and object_type.has_members:
+        message += _IN_CONTENT.format(key=key)
+    return message
+
+
+def _near_message(env: BuildEnvironment, text: str, here: Context) -> str | None:
+    """Return the message of a near miss that has something to write, or `None`.
+
+    A member that its file does not have is nothing to write: a directive
+    refuses it. When there is nothing else, the message says so.
+    """
+    project = of(env)
+    near = near_miss(project.index.names(project.file_types), text, here)
+    if near is None or not near.instead:
+        return None
+    finds = {each: look_up(env, each, here) for each in near.instead}
+    lacking = {
+        each: found
+        for each, found in finds.items()
+        if isinstance(found, Found) and _lacks(env, found)
+    }
+    instead = tuple(each for each in near.instead if each not in lacking)
+    if instead:
+        return replace(near, instead=instead).message
+    return _no_member(text, lacking[near.instead[0]])
+
+
+def hint(env: BuildEnvironment, text: str, here: Context) -> str | None:
+    """Return what to write for a directive's name that finds nothing.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    text : str
+        The name, which `resolution.resolve` does not find.
+    here : Context
+        Where the directive stands.
+
+    Returns
+    -------
+    str or None
+        The message of a ``mat.not_found`` warning, for a near miss of an
+        object of the project and for the path of a file that the patterns
+        leave out; `None` for any other name. A near miss of a member that its
+        file does not have is told that.
+    """
+    return _near_message(env, text, here) or _left_out(of(env), text, here)
+
+
+def refusal(env: BuildEnvironment, text: str, here: Context) -> str | None:
+    """Return why a directive's name that finds nothing is refused.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    text : str
+        The name, which `resolution.resolve` does not find.
+    here : Context
+        Where the directive stands.
+
+    Returns
+    -------
+    str or None
+        The message of a ``mat.not_found`` warning, for a path and for a near
+        miss of `resolution.near_miss`. `None` for any other name, which is
+        that of an object without a file.
+    """
+    if message := hint(env, text, here):
+        return message
+    project = of(env)
+    near = near_miss(project.index.names(project.file_types), text, here)
+    if near is None and is_path(text):
+        unset = project.settings.root is None
+        return (_NO_ROOT if unset else _NO_FILE).format(name=text)
+    return None if near is None else near.message
+
+
+def undeclared(
+    env: BuildEnvironment, text: str, here: Context, found: Found
+) -> str | None:
+    """Return why a name of a member that its file does not have is refused.
+
+    The files that decide it are noted for the page first, so the page is read
+    again when one of them changes.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    text : str
+        The name.
+    here : Context
+        Where the directive stands.
+    found : Found
+        What `resolution.resolve` finds for the name: a member of a file.
+
+    Returns
+    -------
+    str or None
+        The message of a ``mat.not_found`` warning; `None` when the file has
+        the member, its class inherits it (`find_member`), or nobody knows,
+        since the file has no object.
+    """
+    if not _lacks(env, found):
+        return None
+    if message := _near_message(env, text, here):
+        # f.m, which could be the member m of f.
+        return message
+    message = _no_member(text, found)
+    entry = found.entry
+    has_members = entry.object_type is not None and entry.object_type.has_members
+    if not has_members and entry.matlab_name is not None and not is_path(text):
+        # Such as a field of the structure that a function returns.
+        key = found.member or ""
+        name = member_name(entry.matlab_name, key, entry.member_separator)
+        message += _BY_REFERENCE.format(name=name)
+    return message
 
 
 # --- The signature ----------------------------------------------------------
@@ -777,6 +1100,10 @@ class _Object:
     """The member key, for a member of `owner`."""
 
 
+_NO_OWNER = _Owner(ROOT, None, "")
+"""The owner in the content of a refused class: a member there names nothing."""
+
+
 def _separator(reference: PathReference, file_types: FileTypes) -> str:
     """Return the member separator of a file; ``.`` for a file of no file type."""
     file_type = file_types.for_file(reference.file or "")
@@ -787,17 +1114,13 @@ NO_PATH = (
     "{name!r} names no object of the project and cannot be the path of one; write "
     "a MATLAB name or a path such as /tools/f.m"
 )
-"""The warning of a name that finds nothing and cannot be the path of an object.
+"""The warning of a signature, a ``:reference:`` or a member key that is none.
 
 ``{name}`` is the name as written.
 """
-_NO_FOLDER = (
-    "{name!r} is no folder of the project and cannot be the path of one; write a "
-    "path such as /tools/, or the MATLAB name of a namespace"
-)
 _NO_MEMBER = (
     "{name!r} is no member of {owner}, in whose content it stands; write one of its "
-    "members, or move the directive out of the content"
+    "members"
 )
 _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
@@ -1060,18 +1383,48 @@ class ObjectDirective(_Description):
         given = self.options.get("reference")
         if given is not None:
             reference = self._given_reference(given.strip())
+            if owner == _NO_OWNER and self._of_refused(reference):
+                raise ValueError(signature.name)
             name = None if is_path(signature.name) else signature.name
-            if owner is None or reference.member is None:
+            if owner is None or owner == _NO_OWNER or reference.member is None:
                 return _Object(reference, reference.name or name)
             return _Object(reference, name, owner, reference.member)
+        if owner == _NO_OWNER:
+            # The refused class has the one warning.
+            raise ValueError(signature.name)
         if owner is not None:
             return self._member(signature, owner)
         return self._looked_up(signature)
 
-    def _refuse(self, name: str) -> NoReturn:
-        """Warn that a name finds nothing and names no object; describe nothing."""
-        _warn_at("directive", NO_PATH.format(name=name), self._location())
+    def _of_refused(self, reference: PathReference) -> bool:
+        """Whether a ``:reference:`` is that of a member of the refused class.
+
+        One is, when it was written by hand. An auto directive writes one for
+        what it found itself, also in the content of a refused class.
+        """
+        if reference.member is None and not self._type().member:
+            return False
+        by_hand = self.env.temp_data.get(_WRITTEN_AT) is None
+        return by_hand or not has_member(self.env, reference)
+
+    def _refuse(
+        self, name: str, message: str | None = None, subtype: str = "not_found"
+    ) -> NoReturn:
+        """Warn that a name names no object, and describe nothing."""
+        if message is None:
+            subtype, message = "directive", NO_PATH.format(name=name)
+        _warn_at(subtype, message, self._location())
         raise ValueError(name)
+
+    def _here(self) -> Context:
+        """Return where the name stands; it accepts what a file type declares."""
+        file_types = self._project().file_types
+        return _context(
+            self.env.ref_context,
+            self._location()[0],
+            file_types.syntax(),
+            accepts=frozenset(file_types.object_types()),
+        )
 
     def _given_reference(self, given: str) -> PathReference:
         syntax = self._project().file_types.syntax()
@@ -1081,31 +1434,93 @@ class ObjectDirective(_Description):
         return reference
 
     def _member(self, signature: _Signature, owner: _Owner) -> _Object:
-        key = signature.name
-        if is_path(key):
-            return self._member_by_path(signature, owner)
+        """Return a member of the class in whose content the directive stands."""
+        project = self._project()
+        syntax = project.file_types.syntax()
+        if owner.reference in project.index.files:
+            load(self.env, owner.reference)
+        text = key = signature.name
+        if is_path(text):
+            project.records.note_lookup(self.env.docname)
+            reference = self._member_at(text, owner)
+            if reference is None or reference.member is None:
+                self._refuse_member(text, owner)
+            return self._member_of(owner, reference, reference.member)
         if owner.matlab_name is not None:
-            key = key.removeprefix(f"{owner.matlab_name}{owner.separator}")
+            name = f"{owner.matlab_name}{owner.separator}"
+            namespace = self.env.ref_context.get(_NAMESPACE) or ""
+            starts = (name, name.removeprefix(f"{namespace}."))
+            start = next((each for each in starts if key.startswith(each)), "")
+            key = key.removeprefix(start)
         if not is_member_key(key):
-            self._refuse(key)
+            self._refuse_member(text, owner)
         reference = owner.reference.with_member(key, owner.separator)
-        syntax = self._project().file_types.syntax()
-        text = str(reference)
-        if reference != (parse_reference(text, syntax) or name_reference(text)):
+        shown = str(reference)
+        written = parse_reference(f"/{text}", syntax)
+        if (
             # No page could write it.
-            self._refuse(key)
+            reference != (parse_reference(shown, syntax) or name_reference(shown))
+            # A file's name with its extension, and no key that the file has.
+            or (
+                (written is not None and written.file is not None)
+                and not has_member(self.env, reference)
+            )
+        ):
+            self._refuse_member(text, owner)
         return self._member_of(owner, reference, key)
 
-    def _member_by_path(self, signature: _Signature, owner: _Owner) -> _Object:
-        found = self._looked_up(signature)
-        key = found.reference.member
-        if key is None or found.reference != owner.reference.with_member(
+    def _member_at(self, text: str, owner: _Owner) -> PathReference | None:
+        """Return the member of the owner that a path names, `None` for another.
+
+        The file of the owner need not have it.
+        """
+        project = self._project()
+        path = resolve_relative(text, self._here().current_folder or ROOT)
+        syntax = project.file_types.syntax()
+        reference = None if path is None else parse_reference(path, syntax)
+        if reference is None:
+            return None
+        reference = project.index.names(project.file_types).meant(reference)
+        key = reference.member
+        if key is None or reference != owner.reference.with_member(
             key, owner.separator
         ):
-            message = _NO_MEMBER.format(name=signature.name, owner=owner.reference)
-            _warn_at("directive", message, self._location())
-            raise ValueError(message)
-        return self._member_of(owner, found.reference, key)
+            return None
+        return reference
+
+    def _refuse_member(self, text: str, owner: _Owner) -> NoReturn:
+        """Warn that a text names no member of the owner, and say what to write.
+
+        The files that decide it are noted for the page.
+        """
+        project = self._project()
+        project.records.note_lookup(self.env.docname)
+        table, here = project.index.names(project.file_types), self._here()
+        message = _NO_MEMBER.format(name=text, owner=owner.reference)
+        found = look_up(self.env, text, here)
+        instead: tuple[str, ...] = ()
+        if isinstance(found, Found) and (
+            found.member is None or has_member(self.env, found.reference)
+        ):
+            instead = (str(found.reference),)
+        elif near := near_miss(table, text, here):
+            instead = near.instead
+        own = [each for each in instead if self._member_at(each, owner) is not None]
+        # Outside the content, a member that its file does not have is refused.
+        instead = tuple(
+            each
+            for each in instead
+            if not isinstance(finds := look_up(self.env, each, here), Found)
+            or not _lacks(self.env, finds)
+        )
+        if own:
+            message += f", such as {own[0]}"
+        elif instead:
+            # There the current folder is another.
+            folder = here.current_folder or ROOT
+            paths = [resolve_relative(each, folder) or each for each in instead]
+            message += f", or write {' or '.join(paths)} outside the content"
+        self._refuse(text, message, "directive")
 
     @staticmethod
     def _member_of(owner: _Owner, reference: PathReference, key: str) -> _Object:
@@ -1117,24 +1532,71 @@ class ObjectDirective(_Description):
         return _Object(reference, name, owner, key)
 
     def _looked_up(self, signature: _Signature) -> _Object:
+        """Return what the name finds, or the object without a file it names."""
         project = self._project()
-        source = self._location()[0]
-        syntax = project.file_types.syntax()
-        accepts = frozenset(project.file_types.object_types())
-        here = _context(self.env.ref_context, source, syntax, accepts=accepts)
+        text = signature.name
+        here = self._here()
         project.records.note_lookup(self.env.docname)
-        result = resolve(project.index.names(project.file_types), signature.name, here)
+        result = look_up(self.env, text, here)
+        if (
+            isinstance(result, NotFound)
+            and isinstance(result.other, Found)
+            and not result.other.entry.is_folder
+        ):
+            # A file whose object type is not known.
+            result = result.other
         if isinstance(result, Found):
             entry = result.entry
-            if result.member is None or entry.matlab_name is None:
+            if result.member is None:
                 return _Object(result.reference, entry.matlab_name)
+            if message := undeclared(self.env, text, here, result):
+                if self._in_namespace(text, entry, here):
+                    # A near miss is one there too.
+                    message = refusal(self.env, text, here)
+                if message:
+                    self._refuse(text, message)
+                return self._without_file(text, here)
+            if entry.matlab_name is None:
+                return _Object(result.reference, None)
             name = member_name(entry.matlab_name, result.member, entry.member_separator)
             return _Object(result.reference, name)
         if isinstance(result, Ambiguous):
             _warn_at("ambiguous", advice(result), self._location())
-        reference = written_reference(signature.name, here, syntax)
-        if reference is None:
-            self._refuse(signature.name)
+            # The name they share, with the namespace that the text may leave out.
+            text, here = result.matlab_name or text, replace(here, namespace=None)
+        elif message := refusal(self.env, text, here):
+            self._refuse(text, message)
+        return self._without_file(text, here)
+
+    def _in_namespace(self, text: str, entry: Entry, here: Context) -> bool:
+        """Whether a text that finds no member of a file is a name in a namespace.
+
+        A file and a namespace may share a MATLAB name: ``/geom.m`` and
+        ``/+geom/``. The text is then a name in the namespace when an object of
+        the file's type has no members, and when the text starts with the
+        current namespace.
+        """
+        name, object_type = entry.matlab_name, entry.object_type
+        current = here.namespace
+        return (
+            not is_path(text)
+            and name in self._project().index.namespaces
+            and (
+                (current is not None and text.startswith(f"{current}."))
+                or (object_type is not None and not object_type.has_members)
+            )
+        )
+
+    def _without_file(self, text: str, here: Context) -> _Object:
+        """Return the object without a file that a name stands for."""
+        name = text
+        if here.namespace is not None and not (
+            "." in text and in_full(text, here.namespace)
+        ):
+            name = f"{here.namespace}.{text}"
+        reference = name_reference(name)
+        if reference is None or name_reference(text) is None:
+            self._refuse(text)
         return _Object(reference, reference.name)
 
     def add_target_and_index(
@@ -1189,9 +1651,16 @@ class ObjectDirective(_Description):
         return text % values[: text.count("%s")] if text else ""
 
     def before_content(self) -> None:
-        """Let the content of an object with members stand in it as its class."""
+        """Let the content of an object with members stand in it as its class.
+
+        In the content of one that was refused, a member names nothing.
+        """
         super().before_content()
-        if not self.names or not self._type().has_members:
+        if not self._type().has_members:
+            return
+        if not self.names:
+            self.env.ref_context[_CLASS] = None
+            self.env.ref_context[_OWNER] = _NO_OWNER
             return
         reference = self.names[0][0]
         if reference.member is None:
@@ -1203,47 +1672,92 @@ class ObjectDirective(_Description):
 
 # --- Folders and namespaces -------------------------------------------------
 
+_NO_NAMESPACE = (
+    "{name!r} is not a namespace of the project; write the MATLAB name of a "
+    "namespace (a.b for /+a/+b/)"
+)
+_NAMESPACE_PATH = (
+    "{name!r} finds nothing: a namespace is written by its MATLAB name; write "
+    "{namespace}"
+)
+
+
+def no_namespace(env: BuildEnvironment, name: str) -> str:
+    """Return the message for a namespace argument that is no namespace.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    name : str
+        The argument, in NFC.
+
+    Returns
+    -------
+    str
+        For the path of a folder of a namespace, with or without its final
+        ``/``, the MATLAB name to write.
+    """
+    project = of(env)
+    if is_path(name):
+        here = context(env).current_folder or ROOT
+        path = resolve_relative(f"{name.rstrip('/')}/", here)
+        syntax = project.file_types.syntax()
+        folder = None if path is None else parse_reference(path, syntax)
+        record = None if folder is None else project.index.folders.get(folder)
+        if record is not None and record.namespace in project.index.namespaces:
+            return _NAMESPACE_PATH.format(name=name, namespace=record.namespace)
+    return _NO_NAMESPACE.format(name=name)
+
 
 def folder_argument(
-    env: BuildEnvironment, text: str, location: tuple[str | None, int | None]
+    env: BuildEnvironment,
+    text: str,
+    location: tuple[str | None, int | None],
+    *,
+    class_folders: bool = False,
 ) -> PathReference | None:
-    """Read a folder argument as ``mat:folder`` does, with its warnings.
+    """Read a folder argument, with its warning.
 
     Parameters
     ----------
     env : BuildEnvironment
         The environment, while a page is read.
     text : str
-        The argument as written: the path of a folder, or the MATLAB name of
-        a namespace with one folder.
+        The argument as written: the path of a folder.
     location : tuple
-        The source and line of the directive, for the warnings.
+        The source and line of the directive, for the warning.
+    class_folders : bool
+        Whether the folder may be a class folder, which has no description:
+        its class has one.
 
     Returns
     -------
     PathReference or None
-        The folder, which may be one the project does not have; `None`
-        after a warning, for a text that is no folder or names several.
+        A folder of the project; `None` after a ``mat.not_found`` warning.
     """
     project = of(env)
     project.records.note_lookup(env.docname)
     text = unicodedata.normalize("NFC", text.strip())
     syntax = project.file_types.syntax()
-    if is_path(text):
-        here = _context(env.ref_context, location[0], syntax)
-        path = resolve_relative(text, here.current_folder or ROOT)
-        reference = None if path is None else parse_reference(path, syntax)
-        if reference is not None and reference.is_folder:
-            return reference
+    table = project.index.names(project.file_types)
+    here = _context(env.ref_context, location[0], syntax, accepts=frozenset({FOLDER}))
+    path = resolve_relative(text, here.current_folder or ROOT)
+    folder = None if path is None else parse_reference(path, syntax)
+    listed = folder is not None and table.by_reference(folder) is not None
+    if folder is not None and folder.is_folder and listed:
+        last = placement(folder).last
+        if class_folders or last is None or last.kind is not FolderKind.CLASS:
+            return folder
+    if project.settings.root is None:
+        message = _NO_ROOT.format(name=text)
+    elif not listed and (
+        folder.is_folder if folder else is_path(text) and text.endswith("/")
+    ):
+        message = _NO_FOLDER.format(name=text)
     else:
-        table = project.index.names(project.file_types)
-        result = resolve(table, text, Context(accepts=frozenset({FOLDER})))
-        if isinstance(result, Found):
-            return result.reference
-        if isinstance(result, Ambiguous):
-            _warn_at("ambiguous", advice(result), location)
-            return None
-    _warn_at("directive", _NO_FOLDER.format(name=text), location)
+        message = near_folder(table, text, here, class_folders=class_folders).message
+    _warn_at("not_found", message, location)
     return None
 
 
@@ -1320,11 +1834,6 @@ class _FolderDirective(_FolderDescription):
         reference = folder_argument(self.env, sig, self._location())
         if reference is None:
             raise ValueError(sig)
-        last = placement(reference).last
-        if last is not None and last.kind is FolderKind.CLASS:
-            message = f"{reference} is a class folder; document its class instead"
-            _warn_at("directive", message, self._location())
-            raise ValueError(sig)
         self._current = (reference, None)
         record = of(self.env).index.folders.get(reference)
         namespace = None if record is None else record.namespace
@@ -1348,11 +1857,7 @@ class _NamespaceDirective(_FolderDescription):
         self._current = (None, None)
         record = project.index.namespaces.get(name)
         if record is None:
-            message = (
-                f"{name!r} is not a namespace of the project; write the MATLAB name "
-                "of a namespace (a.b for /+a/+b/)"
-            )
-            _warn_at("not_found", message, self._location())
+            _warn_at("not_found", no_namespace(self.env, name), self._location())
             raise ValueError(sig)
         self._current = (None, name)
         reference = namespace_reference(name) or record.reference
@@ -1373,7 +1878,9 @@ class _CurrentFolderDirective(SphinxDirective):
         if text == "None":
             _set_current(self.env, None, None)
             return []
-        folder = folder_argument(self.env, text, self.get_source_info())
+        folder = folder_argument(
+            self.env, text, self.get_source_info(), class_folders=True
+        )
         if folder is not None:
             _set_current(self.env, folder, None)
         return []
@@ -1740,6 +2247,32 @@ class _MatlabDomain(Domain):
         inline = nodes.inline(shown, shown, classes=list(contnode["classes"]))
         return make_refnode(builder, fromdocname, described.page, target_id, inline)
 
+    def hint(self, node: pending_xref) -> str | None:
+        """Return what to write for a role that finds nothing, or `None`."""
+        lookup = lookup_of(self.env, node)
+        text = unicodedata.normalize("NFC", lookup.text.strip().removesuffix("()"))
+        here = lookup.context
+        if node.get("reftype") == SIDECAR.role:
+            return self._sidecar_hint(text, here)
+        near = near_miss(self._described(), text, here)
+        if near is not None and near.instead:
+            return near.message
+        return _left_out(of(self.env), text, here)
+
+    def _sidecar_hint(self, text: str, here: Context) -> str | None:
+        """Return the hint for the path of a sidecar doc without its start."""
+        described = {
+            str(chosen.reference)
+            for chosen in self.records.described_objects()
+            if chosen.object_type == SIDECAR.name
+        }
+        instead = sidecar_path(text, here.current_folder or ROOT, described)
+        if instead is None:
+            return None
+        return (
+            f"{text!r} finds nothing: a path starts with /, ./ or ../; write {instead}"
+        )
+
     def get_objects(self) -> Iterator[tuple[str, str, str, str, str, int]]:
         """Give one entry for each described object that is no sidecar doc."""
         index = self.data["index"]
@@ -1864,12 +2397,12 @@ def updated(
     warn_all(domain.records.parse_warnings())
 
 
-def excluded_target(
+def missing_hint(
     app: Sphinx,
     domain: Domain | None,  # noqa: ARG001 - the event's; the node names its domain
     node: pending_xref,
 ) -> bool | None:
-    """``warn-missing-reference``: say that a file is left out.
+    """``warn-missing-reference``: say what a role that finds nothing means.
 
     A quiet node never gets here: `external`'s ``keep_quiet`` answers it at
     ``missing-reference``.
@@ -1877,31 +2410,15 @@ def excluded_target(
     Returns
     -------
     bool or None
-        `True` for a ``mat`` node whose text is the path of a file that
-        the patterns leave out and that exists below the project root, which
-        gets ``mat.not_found``. Otherwise `None`.
+        `True` for a ``mat`` node that gets ``mat.not_found``: its text is a
+        near miss of an object that a page describes, or the path of a file
+        that the patterns leave out and that exists below the project root.
+        Otherwise `None`.
     """
     if node.get("refdomain") != _NAME:
         return None
-    project = of(app.env)
-    root = project.settings.root
-    lookup = lookup_of(app.env, node)
-    text = unicodedata.normalize("NFC", lookup.text.strip().removesuffix("()"))
-    path = resolve_relative(text, lookup.context.current_folder or ROOT)
-    syntax = project.file_types.syntax()
-    reference = None if path is None else parse_reference(path, syntax)
-    if (
-        root is None
-        or reference is None
-        or reference.file is None
-        or reference.member is not None
-        or not project.index.excluded(reference)
-        or not root.joinpath(*reference.folders, reference.file).is_file()
-    ):
+    message = _domain(app.env).hint(node)
+    if message is None:
         return None
-    message = (
-        f"{text!r} names {reference}, which matlab_src_include_patterns and "
-        "matlab_src_exclude_patterns leave out of the project"
-    )
     warn(warning_at("not_found", message, node.source, node.line))
     return True

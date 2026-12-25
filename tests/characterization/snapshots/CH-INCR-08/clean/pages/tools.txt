@@ -1,0 +1,18 @@
+<document source="<src>/tools.rst">
+    <section ids="manual" names="manual">
+        <title>
+            Manual
+        <index entries="('single',\ 'Width\ (Shape\ attribute)',\ 'mat-/Shape.m.Width',\ '',\ None)">
+        <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Shape.m.Width">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    Shape.
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Width
+            <desc_content>
+        <index entries="">
+        <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    /Shape.m.grow
+            <desc_content>

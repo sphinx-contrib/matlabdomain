@@ -24,8 +24,6 @@ from sphinxcontrib.matlab.documenters import (
     MatDocumenter,
     Subject,
     directive_options,
-    load,
-    not_found,
     parse_result,
     run_inside,
     select_members,
@@ -34,7 +32,7 @@ from sphinxcontrib.matlab.documenters import (
 from sphinxcontrib.matlab.embedded import Origin
 from sphinxcontrib.matlab.index import FileRecord, NamespaceRecord
 from sphinxcontrib.matlab.model import Object
-from sphinxcontrib.matlab.naming import FolderKind, PathReference, is_path, placement
+from sphinxcontrib.matlab.naming import PathReference, is_path
 from sphinxcontrib.matlab.reporting import warn
 
 
@@ -119,11 +117,6 @@ class FolderDocumenter(MatDocumenter):
         """Return the folders whose files it lists."""
         return (self.reference,)
 
-    def _described(self) -> bool:
-        """Whether ``mat:folder`` describes it: a class folder it does not."""
-        last = placement(self.reference).last
-        return last is None or last.kind is not FolderKind.CLASS
-
     def _files(self) -> list[FileRecord]:
         """Return the files directly in its folders."""
         index = self.project.index
@@ -162,7 +155,7 @@ class FolderDocumenter(MatDocumenter):
             self.write("   :deprecated:")
         self.write("")
         self.add_content(more_content)
-        if options.get("members") and self._described():
+        if options.get("members"):
             self.document_members()
 
     def document_members(self, all_members: bool = False) -> None:  # noqa: ARG002 - Sphinx's
@@ -238,7 +231,7 @@ class FolderDocumenter(MatDocumenter):
                 not file.listed or _stem(file) not in asked
             ):
                 continue
-            loaded = load(self.env, file.reference)
+            loaded = domain.load(self.env, file.reference)
             found = loaded.object or object_type.empty()
             candidates.append(Subject(file.reference, found, file))
         return candidates
@@ -262,10 +255,6 @@ class NamespaceDocumenter(FolderDocumenter):
     def _folders(self) -> tuple[PathReference, ...]:
         """Return the folders of the namespace."""
         return self._record().folders
-
-    def _described(self) -> bool:
-        """Whether ``mat:namespace`` describes it: always."""
-        return True
 
     def _files(self) -> list[FileRecord]:
         """Return the files of its folders and of the classes of their class folders."""
@@ -301,15 +290,7 @@ class NamespaceDocumenter(FolderDocumenter):
 
 # --- The directives ---------------------------------------------------------
 
-_NOT_A_NAMESPACE = (
-    "{name!r} is not a namespace of the project; write the MATLAB name of a "
-    "namespace (a.b for /+a/+b/)"
-)
 _SIGNATURE = "signature arguments or return annotation given for {auto} {name}"
-_FOLDER_ADVICE = (
-    "use a path reference from the project root, such as /tools/, or the MATLAB "
-    "name of a namespace of one folder"
-)
 
 
 def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
@@ -380,12 +361,7 @@ class _AutoFolder(_Listing):
     def find(self, name: str) -> tuple[PathReference, str] | None:
         """Read the argument as ``mat:folder`` reads its own."""
         reference = domain.folder_argument(self.env, name, self.get_source_info())
-        if reference is None:
-            return None
-        if reference not in domain.of(self.env).index.folders:
-            not_found(self, name, _FOLDER_ADVICE)
-            return None
-        return reference, str(reference)
+        return None if reference is None else (reference, str(reference))
 
 
 class _AutoNamespace(_Listing):
@@ -398,7 +374,7 @@ class _AutoNamespace(_Listing):
         name = unicodedata.normalize("NFC", name)
         record = domain.of(self.env).index.namespaces.get(name)
         if record is None:
-            _warn_at(self, "not_found", _NOT_A_NAMESPACE.format(name=name))
+            _warn_at(self, "not_found", domain.no_namespace(self.env, name))
             return None
         return record.reference, name
 

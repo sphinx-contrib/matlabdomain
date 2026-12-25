@@ -1,4 +1,5 @@
-<src>/context.rst:11: WARNING: mat:func reference target not found: check [ref.func]
+<src>/context.rst:13: WARNING: [sphinxcontrib-matlabdomain] 'geom' finds nothing: a folder is written as a path that ends in /; write /+geom/ [mat.not_found]
+<src>/context.rst:11: WARNING: [sphinxcontrib-matlabdomain] 'check' finds nothing: MATLAB does not find such a file by its name from here; write /util/private/check.m [mat.not_found]
 <src>/context.rst:15: WARNING: mat:class reference target not found: Circle [ref.class]
 <src>/context.rst:15: WARNING: mat:func reference target not found: io.read [ref.func]
 <src>/context.rst:19: WARNING: mat:class reference target not found: Circle [ref.class]

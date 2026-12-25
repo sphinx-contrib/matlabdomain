@@ -40,6 +40,8 @@ from sphinxcontrib.matlab.resolution import (
     NameTable,
     NotFound,
     advice,
+    near_folder,
+    near_miss,
     resolve,
     role_accepts,
 )
@@ -86,6 +88,7 @@ FILES = [
     ("/private/helper.m", "helper", FUNCTION),
     ("/private/p.m", "p", FUNCTION),
     ("/+p/", "p", FOLDER),
+    ("/+p/p.m", "p.p", CLASS),
     ("/alpha/", None, FOLDER),
     ("/alpha/g.m", "g", FUNCTION),
     ("/alpha/sub/", None, FOLDER),
@@ -97,12 +100,22 @@ FILES = [
     ("/+Box/", "Box", FOLDER),
     ("/+Box/Lid.m", "Box.Lid", CLASS),
     ("/lib/", None, FOLDER),
+    # A + folder in a private folder is no folder of a namespace.
+    ("/lib/private/", None, FOLDER),
+    ("/lib/private/+pkg/", None, FOLDER),
     ("/lib/+pkg/", "pkg", FOLDER),
     ("/lib/+pkg/tool.m", "pkg.tool", FUNCTION),
     ("/@EdgeBox/", None, FOLDER),
     ("/@EdgeBox/EdgeBox.m", "EdgeBox", CLASS),
     ("/@EdgeBox/private/", None, FOLDER),
     ("/@EdgeBox/private/edge.m", "edge", FUNCTION),
+    # Class folders: one without a class, one of an app, one in a namespace.
+    ("/@Bare/", None, FOLDER),
+    ("/@Bare/Bare.m", None, FUNCTION),
+    ("/@Vi/", None, FOLDER),
+    ("/@Vi/Vi.toy", "Vi", GADGET),
+    ("/lib/+pkg/@Deep/", None, FOLDER),
+    ("/lib/+pkg/@Deep/Deep.m", "pkg.Deep", CLASS),
     # Names with white space and other characters, written as they are on disk.
     ("/ leading space/", None, FOLDER),
     ("/ leading space/test.m", "test", FUNCTION),
@@ -124,6 +137,8 @@ FILES = [
 DESCRIBED = [
     ("/C.m.area", "C.area", METHOD),
     ("/App.m.area", "App.area", ATTRIBUTE),
+    ("/Box.m.Box", "Box.Box", METHOD),
+    ("/Box.m.open", "Box.open", METHOD),
     ("/Odd.m.m", "/Odd.m", METHOD),
     ("/@EdgeBox/EdgeBox.m.open", "EdgeBox.open", METHOD),
     ("/gizmo.toy/Group/Gain", "gizmo/Group/Gain", PART),
@@ -247,6 +262,21 @@ LOOKUPS = [
     ("run", Context(current_class=WRITTEN), "-", "written.run"),
     # Step 1.2: names in the namespace, before the current folder.
     ("App", IN_PKG, "/+pkg/App.m", "/+pkg/App.m"),
+    # A name that starts with the first part of the current namespace is written in
+    # full: tests/matlab_runs/matlab-checks-20.md, section 1.
+    ("Box", Context(namespace="Box"), "/Box.m", "/Box.m"),
+    ("Box", Context(namespace="Box.sub"), "/Box.m", "/Box.m"),
+    ("Box.Lid", Context(namespace="Box"), "/+Box/Lid.m", "/+Box/Lid.m"),
+    ("Box.open", Context(namespace="Box"), "/Box.m [open]", "/Box.m.open"),
+    # A namespace of that name does not hide a class of its name in it.
+    (
+        "p",
+        Context(namespace="p", accepts=accepts("class")),
+        "/+p/p.m",
+        "/+p/p.m",
+    ),
+    ("Lid", Context(namespace="Box"), "/+Box/Lid.m", "/+Box/Lid.m"),
+    ("open", Context(namespace="Box"), "/Box.m [open]", "/Box.m.open"),
     (
         "App",
         Context(current_folder=ROOT, namespace="pkg"),
@@ -336,6 +366,178 @@ LOOKUPS = [
 def test_the_lookup_order_on_the_project_and_its_pages(text, context, project, pages):
     assert outcome(resolve(PROJECT, text, context)) == project
     assert outcome(resolve(PAGES, text, context)) == pages
+
+
+NO_NAME = (
+    "a MATLAB name holds no / and no file extension, and a path starts with /, ./ or "
+    "../"
+)
+IS_FOLDER = "a folder is written as a path that ends in /"
+IS_CLASS = "a class folder is documented through its class"
+IS_NAMESPACE = "a namespace is written by its MATLAB name"
+IS_FILE = "only the path of a folder ends in /"
+NOT_BY_NAME = "MATLAB does not find such a file by its name from here"
+NO_CLASS_FILE = f"{IS_CLASS}, and the project has no file of this one"
+EDGEBOX = ("/@EdgeBox/EdgeBox.m",)
+
+# text, context, the reason, what to write: from the project's rows and from
+# those of the pages, where they differ. No reason: no near miss.
+NEAR_MISSES = [
+    ("/f.m/", NONE, IS_FILE, ("/f.m",)),
+    ("/nope.m/", NONE, None, ()),
+    # A member, and the file of a method, which has no row among the objects.
+    ("/C.m.area/", NONE, IS_FILE, ("/C.m.area",)),
+    ("/@EdgeBox/open.m/", NONE, IS_FILE, ("/@EdgeBox/open.m",)),
+    ("/@EdgeBox/", NONE, IS_CLASS, EDGEBOX),
+    ("/@EdgeBox", NONE, IS_CLASS, EDGEBOX),
+    ("/alpha", NONE, IS_FOLDER, ("/alpha/",)),
+    ("./sub", IN_ALPHA, IS_FOLDER, ("/alpha/sub/",)),
+    ("/+pkg", NONE, IS_NAMESPACE, ("pkg",)),
+    ("/+pkg/", NONE, None, ()),
+    # The namespace of a folder that is no row.
+    ("/x/+pkg/", NONE, IS_NAMESPACE, ("pkg",)),
+    # A + folder of no namespace: its own path, and nothing when it is no row.
+    ("/lib/private/+pkg", NONE, IS_FOLDER, ("/lib/private/+pkg/",)),
+    ("/x/private/+pkg", NONE, None, ()),
+    ("/@EdgeBox/+pkg", NONE, None, ()),
+    ("/@EdgeBox/x/+pkg/", NONE, None, ()),
+    # A class folder without a class, where the pages have no such folder.
+    ("/@Bare/", NONE, NO_CLASS_FILE, ()),
+    ("/@Bare", NONE, NO_CLASS_FILE, ()),
+    ("@Bare", NONE, NO_CLASS_FILE, ()),
+    ("@Bare/", NONE, NO_NAME, ()),
+    # A class folder below another folder, and the class of one that is an app.
+    ("@Deep/", NONE, NO_NAME, ("/lib/+pkg/@Deep/Deep.m",)),
+    ("@Vi", NONE, IS_CLASS, ("/@Vi/Vi.toy",)),
+    ("/nope", NONE, None, ()),
+    ("../../x", NONE, None, ()),
+    # A / or an extension: from the current folder, from the root, anywhere.
+    ("g.m", IN_ALPHA, NO_NAME, ("./g.m",)),
+    ("sub/", IN_ALPHA, NO_NAME, ("./sub/",)),
+    ("f.m", IN_ALPHA, NO_NAME, ("/f.m",)),
+    ("f.m()", NONE, NO_NAME, ("/f.m",)),
+    ("alpha/g.m", NONE, NO_NAME, ("/alpha/g.m",)),
+    ("alpha/g", NONE, NO_NAME, ("/alpha/g.m",)),
+    ("g.m", NONE, NO_NAME, ("/alpha/g.m", "/alpha/private/g.m")),
+    ("+pkg/tool.m", NONE, NO_NAME, ("/lib/+pkg/tool.m",)),
+    ("EdgeBox.m.open", NONE, NO_NAME, ("/@EdgeBox/EdgeBox.m.open",)),
+    ("@EdgeBox/", NONE, NO_NAME, EDGEBOX),
+    ("C.m.area", NONE, NO_NAME, ("/C.m.area",)),
+    # The end of a folder's name is no folder.
+    ("kg/tool.m", NONE, NO_NAME, ()),
+    ("x/y.m", NONE, NO_NAME, ()),
+    # A stem: a private file, and one without a MATLAB name.
+    ("edge", AT_ROOT, NOT_BY_NAME, ("/@EdgeBox/private/edge.m",)),
+    ('say "hi"', NONE, NOT_BY_NAME, ('/say "hi".m',)),
+    ("open", NONE, None, ()),
+    ("alpha", NONE, IS_FOLDER, ("/alpha/",)),
+    ("sub", IN_ALPHA, IS_FOLDER, ("/alpha/sub/",)),
+    # A folder elsewhere is none.
+    ("sub", NONE, None, ()),
+    ("C.size", NONE, None, ()),
+    ("nothing", NONE, None, ()),
+    ("", NONE, None, ()),
+]
+
+
+@pytest.mark.parametrize(("text", "context", "reason", "instead"), NEAR_MISSES)
+@pytest.mark.parametrize("table", [PROJECT, PAGES], ids=["project", "pages"])
+def test_a_near_miss_names_the_rule_and_what_to_write(
+    table, text, context, reason, instead
+):
+    near = near_miss(table, text, context)
+    if reason is None:
+        assert near is None
+        return
+    assert near is not None
+    assert (near.reason, near.instead) == (reason, instead)
+    written = text.removesuffix("()")
+    end = f"; write {' or '.join(instead)}" if instead else ""
+    assert near.message == f"{written!r} finds nothing: {reason}{end}"
+    # What it says to write is found.
+    for each in instead:
+        assert not isinstance(resolve(table, each, context), NotFound)
+
+
+@pytest.mark.parametrize(
+    ("text", "context", "instead"),
+    [
+        # The name finds two folders, or another object: the folder's path.
+        ("/+pkg", Context(role="folder", accepts=frozenset({FOLDER})), ("/+pkg/",)),
+        ("/+Box", Context(role="obj"), ("/+Box/",)),
+        ("/+p", Context(role="obj"), ("p",)),
+        # A folder, and a private file of its name.
+        ("sub", IN_ALPHA, ("/util/private/sub.m",)),
+        (
+            "sub",
+            Context(
+                current_folder=IN_ALPHA.current_folder, accepts=frozenset({FOLDER})
+            ),
+            ("/alpha/sub/",),
+        ),
+    ],
+)
+def test_what_a_near_miss_says_to_write_depends_on_the_role(text, context, instead):
+    rows = [*PAGES, Entry(ref("/util/private/sub.m"), "sub", FUNCTION)]
+    near = near_miss(NameTable(rows, SYNTAX), text, context)
+    assert near is not None and near.instead == instead
+
+
+def test_a_near_miss_of_a_role_names_no_ambiguous_namespace():
+    """Two folders of a namespace are described, and the namespace is not."""
+    rows = (row for row in PAGES if row.object_type != NAMESPACE)
+    near = near_miss(NameTable(rows, SYNTAX), "/+pkg", Context(role="folder"))
+    assert near is not None and near.instead == ("/+pkg/",)
+
+
+def test_a_method_file_is_a_near_miss_only_with_its_class():
+    """Its row has no MATLAB name, but a page writes its method's."""
+    rows = [
+        Entry(ref("/@EdgeBox/open.m"), None, METHOD),
+        Entry(ref("/@EdgeBox/EdgeBox.m"), "EdgeBox", CLASS, "."),
+    ]
+    assert near_miss(NameTable(rows, SYNTAX, METHODS), "open", NONE) is None
+    rows[1] = replace(rows[1], matlab_name=None)
+    near = near_miss(NameTable(rows, SYNTAX, METHODS), "open", NONE)
+    assert near is not None and near.instead == ("/@EdgeBox/open.m",)
+
+
+@pytest.mark.parametrize(
+    ("text", "context", "instead"),
+    [
+        (".", IN_ALPHA, ("./",)),
+        ("..", IN_ALPHA, ("../",)),
+        ("..", NONE, ()),
+        ("alpha", NONE, ("/alpha/",)),
+        ("/alpha", IN_ALPHA, ("/alpha/",)),
+        # From the current folder, then from the root, then anywhere.
+        ("sub", IN_ALPHA, ("/alpha/sub/",)),
+        ("alpha", IN_ALPHA, ("/alpha/",)),
+        ("sub", NONE, ("/alpha/sub/",)),
+        ("pkg", NONE, ("/+pkg/", "/lib/+pkg/")),
+        ("lib/+pkg", IN_ALPHA, ("/lib/+pkg/",)),
+        ("@EdgeBox", NONE, ("/@EdgeBox/",)),
+        ("f", NONE, ()),
+        ("/f.m", NONE, ()),
+        ("../../x", NONE, ()),
+    ],
+)
+def test_a_folder_argument_is_told_the_path_of_the_folder(text, context, instead):
+    near = near_folder(PROJECT, text, context, class_folders=True)
+    assert (near.text, near.reason, near.instead) == (text, IS_FOLDER, instead)
+
+
+def test_a_folder_argument_that_takes_no_class_folder_is_told_the_class():
+    near = near_folder(PROJECT, "@EdgeBox", NONE, class_folders=False)
+    assert (near.reason, near.instead) == (IS_CLASS, EDGEBOX)
+    # Of several folders, each with a class counts.
+    rows = [
+        *PROJECT,
+        *(Entry(ref(f"/{name}/@Two/"), None, FOLDER) for name in "abc"),
+        *(Entry(ref(f"/{name}/@Two/Two.m"), "Two", CLASS) for name in "bc"),
+    ]
+    near = near_folder(NameTable(rows, SYNTAX), "@Two", NONE, class_folders=False)
+    assert near.instead == ("/b/@Two/Two.m", "/c/@Two/Two.m")
 
 
 def test_an_ambiguous_result_has_the_name_the_candidates_share():

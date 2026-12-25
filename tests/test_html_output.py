@@ -646,6 +646,8 @@ TWIN_CODE = {
     "a/helper.m": "function helper\nend\n",
     "b/helper.m": "function helper\nend\n",
     "c/Helper.m": "function Helper\nend\n",
+    # A file without a MATLAB name: what is in its content has none either.
+    "geom/Circle-2.m": "function Circle\nend\n",
 }
 TWIN_PAGE = """\
 Title
@@ -655,7 +657,7 @@ Title
 .. mat:function:: /a/helper.m
 .. mat:function:: /b/helper.m
 .. mat:function:: /c/Helper.m
-.. mat:class:: /geom/Circle.m
+.. mat:class:: /geom/Circle-2.m
 
    .. mat:attribute:: Area
    .. mat:method:: area
@@ -664,11 +666,11 @@ Title
 TWIN_FILES = [
     "mat/name/CaseDemo.html",
     "mat/name/Helper.html",
-    "mat/ref/geom/Circle.m.Area.html",
-    "mat/ref/geom/Circle.m.html",
+    "mat/ref/geom/Circle-2.m.Area.html",
+    "mat/ref/geom/Circle-2.m.html",
     "mat/name/casedemo.html",
     "mat/name/helper.html",
-    "mat/ref/geom/Circle.m.area.html",
+    "mat/ref/geom/Circle-2.m.area.html",
 ]
 
 
@@ -676,7 +678,8 @@ def twin_project(root: Path, *, fork: bool) -> Path:
     """Write the twins' project; ``fork`` adds ``fork/casedemo.m``."""
     page = TWIN_PAGE + ".. mat:function:: /fork/casedemo.m\n\n" * fork
     page += "* :mat:func:`helper`\n"
-    return project(root, {"index": page}, code=TWIN_CODE)
+    conf = "suppress_warnings = ['mat.not_callable']\n"
+    return project(root, {"index": page}, conf, code=TWIN_CODE)
 
 
 @pytest.mark.parametrize("folds", [False, True], ids=["case-kept-apart", "folds"])
@@ -720,8 +723,8 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
         "[sphinxcontrib-matlabdomain] case twins share one stable address, as the "
         "output folder takes names that differ only in case as one: "
         "mat/name/CaseDemo.html (CaseDemo, casedemo); mat/name/Helper.html "
-        "(Helper, helper); mat/ref/geom/Circle.m.Area.html "
-        "(/geom/Circle.m.Area, /geom/Circle.m.area)"
+        "(Helper, helper); mat/ref/geom/Circle-2.m.Area.html "
+        "(/geom/Circle-2.m.Area, /geom/Circle-2.m.area)"
     )
     # Only `helper`, a name of two objects, has a chooser item: the names of
     # one object that share a chooser page with it or with each other do not.
@@ -731,9 +734,9 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
         "/b/helper.m mat:function 1 mat/ref/b/helper.m.html helper",
         "/c/Helper.m mat:function 1 mat/ref/c/Helper.m.html Helper",
         "/fork/casedemo.m mat:function 1 mat/ref/fork/casedemo.m.html casedemo",
-        "/geom/Circle.m mat:class 1 mat/ref/geom/Circle.m.html -",
-        "/geom/Circle.m.Area mat:attribute 1 mat/ref/geom/Circle.m.Area.html -",
-        f"/geom/Circle.m.area mat:method 1 mat/ref/geom/Circle.m.{area}.html -",
+        "/geom/Circle-2.m mat:class 1 mat/ref/geom/Circle-2.m.html -",
+        "/geom/Circle-2.m.Area mat:attribute 1 mat/ref/geom/Circle-2.m.Area.html -",
+        f"/geom/Circle-2.m.area mat:method 1 mat/ref/geom/Circle-2.m.{area}.html -",
         "/src/CaseDemo.m mat:function 1 mat/ref/src/CaseDemo.m.html CaseDemo",
         f"helper mat:function -1 mat/name/{helper}.html -",
     ]
@@ -755,12 +758,14 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
         'literal notranslate"><span class="pre">casedemo</span></code>:'
     ) in chooser
     assert 'href="../../index.html#mat-/fork/casedemo.m"' in chooser
-    member = text(out, "mat/ref/geom/Circle.m.Area.html")
+    member = text(out, "mat/ref/geom/Circle-2.m.Area.html")
     assert "Several objects have the reference" in member
-    assert 'href="../../../index.html#mat-/geom/Circle.m.area"' in member
+    assert 'href="../../../index.html#mat-/geom/Circle-2.m.area"' in member
     assert links.count("mat/name/CaseDemo.html") == 2
-    assert "mat/ref/geom/Circle.m.Area.html" in links
-    assert '"/geom/Circle.m.area": "/geom/Circle.m.Area"' in text(out, "mat/refs.js")
+    assert "mat/ref/geom/Circle-2.m.Area.html" in links
+    assert '"/geom/Circle-2.m.area": "/geom/Circle-2.m.Area"' in text(
+        out, "mat/refs.js"
+    )
     assert 'href="mat/name/Helper.html"' in text(out, "index.html")
     assert logged == [(VERBOSE, message)]
     # A clean build, in parallel where it can be, writes the same.

@@ -139,7 +139,7 @@ The **object type** of the description directive an **auto directive** writes: i
 An **object** that a page of the documentation describes, by an **auto directive** or by a directive written by hand. Only a described object can be linked to.
 
 **Object without a file**:
-A **described object** whose name finds nothing in the **project**: a directive written by hand, such as `Manual` or `my-tool`. It has no **path reference** and is written by its **MATLAB name** only, which takes the **current namespace** in front when the page set one (`geom.fastarea`).
+A **described object** whose **MATLAB name** finds nothing in the **project** and is no **near miss**: a directive written by hand, such as `Manual` or `my-tool`. It has no **path reference** and is written by its **MATLAB name** only, which takes the **current namespace** in front when the page set one (`geom.fastarea`).
 
 **Shown name**:
 The name a page shows for a **described object**: its **MATLAB name**, or its **path reference** when it has none.
@@ -170,12 +170,16 @@ The class whose description a text stands in. A name there is tried first as one
 **Lookup**:
 Finding the **object** that a page's text names.
 
+**Near miss**:
+A text on a page whose **lookup** finds nothing and that is almost the text of an **object** of the **project**: `tools/f.m` for `/tools/f.m`, `/tools` for `/tools/`, `bad-name` for the file `/bad-name.m`, which is not **callable**. So is every text with a `/` or a file extension that is no path, such as `nosuch/f.m`, though nothing is close to it. A directive refuses it with `mat.not_found`, which says what to write; it does not describe an **object without a file**.
+_Avoid_: typo, close match
+
 **Lookup order**:
 The order in which **lookup** tries a text: a path from the root or a **relative path**; else, as a **MATLAB name**, a member of the **current class**, a name in the **current namespace**, a file of the private folder beside the text, a name the **current folder** has, the folders that a file's code adds at the top, the name on the **search path**, the folders it adds at the bottom, a **namespace object**. The first step with a match decides.
 _Avoid_: precedence (MATLAB's choice)
 
 **Folder object**:
-A documented folder: one that has files of the **project**, in it or below it. A **class folder** is not one; it is documented through its class.
+A documented folder: one that has files of the **project** or **sidecar docs**, in it or below it. A **class folder** is not one; it is documented through its class.
 
 **Folder listing**:
 What a folder's **auto directive** lists with `:members:`: the **callable** files of one folder. A file that is not callable, or that MATLAB reads by name, is listed only when the page names it.

@@ -684,6 +684,33 @@ def test_the_name_table(project):
     assert rows["/gadgets/none.toy"].matlab_name is None
 
 
+@pytest.mark.parametrize("unreadable", [False, True])
+def test_a_folder_without_a_file_or_a_sidecar_doc_has_no_row(tmp_path, unreadable):
+    """Unless it is the root, or cannot be read: then nobody knows."""
+    files = {
+        "a/b/f.m": FUNCTION_TEXT % b"f",
+        "docs/image.png": b"",
+        "guide/deep/notes.md": b"# Notes\n",
+        "out/notes.md": b"# Left out\n",
+    }
+    make(tmp_path, files)
+    file_types = FileTypes([MFileType()])
+    settings = ProjectSettings(tmp_path, exclude=("out/*",), sidecar_suffixes=(".md",))
+    index = build(settings, file_types)
+    docs = ref("/docs/")
+    record = replace(index.folders[docs], unreadable=unreadable)
+    index = replace(index, folders={**index.folders, docs: record})
+    assert [str(entry.reference) for entry in index.names(file_types)] == [
+        "/",
+        "/a/",
+        "/a/b/",
+        *["/docs/"] * unreadable,
+        "/guide/",
+        "/guide/deep/",
+        "/a/b/f.m",
+    ]
+
+
 def test_the_name_table_is_kept_for_its_file_types_and_not_stored(project):
     index = project.index
     table = index.names(project.file_types)

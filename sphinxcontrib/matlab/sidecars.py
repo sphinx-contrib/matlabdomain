@@ -32,6 +32,7 @@ from sphinxcontrib.matlab.domain import (
     Project,
     context,
     of,
+    sidecar_path,
     source_file,
     warning_at,
 )
@@ -98,7 +99,9 @@ class AutoSidecar(SphinxDirective):
         if reference is None:
             source, line = self.get_source_info()
             warn(
-                warning_at("sidecar", _not_found(argument, path, project), source, line)
+                warning_at(
+                    "sidecar", _not_found(argument, path, folder, project), source, line
+                )
             )
             return []
         rendered = render(
@@ -107,12 +110,18 @@ class AutoSidecar(SphinxDirective):
         return rendered or []
 
 
-def _not_found(argument: str, path: str | None, project: Project) -> str:
+def _not_found(
+    argument: str, path: str | None, current_folder: PathReference, project: Project
+) -> str:
     """Return the warning for an argument that is no sidecar doc."""
     if not is_path(argument):
+        text = unicodedata.normalize("NFC", argument)
+        paths = {str(reference) for reference in project.index.sidecars}
+        instead = sidecar_path(text, current_folder, paths)
+        path_of_it = "its path" if instead is None else instead
         return (
-            f"{argument} is not a sidecar doc: write its path, which starts with "
-            "/, ./ or ../."
+            f"{argument} is not a sidecar doc: write {path_of_it}; a path starts "
+            "with /, ./ or ../."
         )
     nothing = (
         f"{argument} is not a sidecar doc: no file below {_ROOT} has this "

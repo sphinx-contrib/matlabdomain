@@ -396,7 +396,9 @@ class ProjectIndex:
     def names(self, file_types: FileTypes) -> NameTable:
         """Return the name table for `resolution`.
 
-        One row for each folder, then one for each file, in walk order. The
+        One row for each folder of the project, then one for each file, in
+        walk order. A folder without a file or a sidecar doc in or below it
+        is none of the project, unless it is the root or cannot be read. The
         row of a method file has no MATLAB name: it is found by its reference,
         and as a member through its class. A file without a classification
         has no object type. The table is kept for these file types.
@@ -419,9 +421,16 @@ class ProjectIndex:
         kept: tuple[FileTypes, NameTable] | None = self.__dict__.get("_kept_names")
         if kept is not None and kept[0] is file_types:
             return kept[1]
+        held: set[PathReference] = {ROOT}
+        for reference in (*self.files, *self.sidecars):
+            folder: PathReference | None = reference.folder
+            while folder is not None and folder not in held:
+                held.add(folder)
+                folder = folder.parent
         folders = (
             Entry(record.reference, record.namespace, FOLDER)
             for record in self.folders.values()
+            if record.unreadable or record.reference in held
         )
         files = (
             Entry(

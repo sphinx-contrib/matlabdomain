@@ -216,3 +216,8 @@ PR 25 (#413) had no review when PR 26 was opened.
 
 - After a sweep that gives every path a new form, read each example whose point is that the text is _not_ such a path (rows with `None`, `NotFound()` or "finds nothing"): the sweep turns them into the opposite. Running the rows of the spec's tables against the code finds them at once.
 - A number that a spec repeats from the code (`DATA_VERSION`) is held by a test, or it stays behind when the code's rises.
+
+## From PR 28 (#419), before the first round
+
+- A test that starts Python in a process of its own hands on no `COV_CORE*` or `COVERAGE*` variable, when the process runs outside the checkout: with the old pytest-cov of the oldest Sphinx its data lacks the branch setting, and the job fails after every test has passed.
+- The suite on the oldest Sphinx is run with coverage before the push. With `--no-cov` it cannot show the point above.
