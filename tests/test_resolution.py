@@ -88,6 +88,7 @@ FILES = [
     ("/private/helper.m", "helper", FUNCTION),
     ("/private/p.m", "p", FUNCTION),
     ("/+p/", "p", FOLDER),
+    ("/+p/p.m", "p.p", CLASS),
     ("/alpha/", None, FOLDER),
     ("/alpha/g.m", "g", FUNCTION),
     ("/alpha/sub/", None, FOLDER),
@@ -264,6 +265,13 @@ LOOKUPS = [
     ("Box", Context(namespace="Box.sub"), "/Box.m", "/Box.m"),
     ("Box.Lid", Context(namespace="Box"), "/+Box/Lid.m", "/+Box/Lid.m"),
     ("Box.open", Context(namespace="Box"), "/Box.m [open]", "/Box.m.open"),
+    # A namespace of that name does not hide a class of its name in it.
+    (
+        "p",
+        Context(namespace="p", accepts=accepts("class")),
+        "/+p/p.m",
+        "/+p/p.m",
+    ),
     ("Lid", Context(namespace="Box"), "/+Box/Lid.m", "/+Box/Lid.m"),
     ("open", Context(namespace="Box"), "/Box.m [open]", "/Box.m.open"),
     (

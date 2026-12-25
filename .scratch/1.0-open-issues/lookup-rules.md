@@ -143,7 +143,7 @@ The first step that has a match decides, and it has one object: where several fi
 1. **A path** (text starting with `/`, `./` or `../`): the path reference it names, read from the root (`/`) or from the current folder (`./`, `../`). In a file's text, `./` and `../` are read from the file's own folder, also when the file has no current folder for names. Nothing else is tried.
 2. **A MATLAB name**, in this order, each step only where the text has what it needs:
    1. a member of the **current class**, with the text as its key;
-   2. the MATLAB name `<current namespace>.<text>`, looked up through steps 2.4 to 2.7; before it the text itself, through the same steps, when both start with the same part, since code in a namespace writes `pkg.f` in full (PR 28; matlab-checks-20, section 1);
+   2. the MATLAB name `<current namespace>.<text>`, looked up through steps 2.4 to 2.7; before it the text itself, through steps 2.4 to 2.8, when both start with the same part, since code in a namespace writes `pkg.f` in full (PR 28; matlab-checks-20, section 1);
    3. the files of the **private folder** beside the text: for a file's text the `private/` in the file's own folder, or that folder itself when the file is private; on a page the same, for the current folder (Q31);
    4. the **current folder**;
    5. the folders of `top`;

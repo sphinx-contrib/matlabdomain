@@ -1003,9 +1003,15 @@ TWINS = {
     "tools/bad-name.m": FUNCTION.format(name="bad"),
     "+Cls/+sub/k.m": FUNCTION.format(name="k"),
     # A namespace with a class of its own name, and one whose class is no class.
-    "Own.m": "classdef Own\nmethods\nfunction run(obj)\nend\nend\nend\n",
-    "+Own/Own.m": "classdef Own\nmethods\nfunction run(obj)\nend\nend\nend\n",
+    "Own.m": "classdef Own\nmethods\nfunction obj = Own()\nend\n"
+    "function run(obj)\nend\nend\nend\n",
+    "+Own/Own.m": "classdef Own\nmethods\nfunction run(obj)\nend\n"
+    "function j(obj)\nend\nend\nend\n",
     "+Own/j.m": FUNCTION.format(name="j"),
+    "+Lone/Lone.m": "classdef Lone\nmethods\nfunction run(obj)\nend\nend\nend\n",
+    "+Mute/Mute.m": "function = 1;\n",
+    "+Bare/i.m": FUNCTION.format(name="i"),
+    "+geom/+deep/k.m": FUNCTION.format(name="k"),
     "Bad.m": "function = 1;\n",
     "+Bad/j.m": FUNCTION.format(name="j"),
     # Two files of one class, beside its namespace.
@@ -1090,6 +1096,52 @@ PLACES = [
         ],
         [],
     ),
+    # The whole name of a file is no short name of a member, whatever the
+    # directive takes.
+    (
+        ".. mat:namespace:: Own\n   :no-index:\n\n.. mat:automethod:: Own.j\n"
+        ".. mat:automethod:: Own\n",
+        ["- namespace Own"],
+        [
+            f"mat:automethod cannot document {file}, whose object type is {kind}, "
+            "not method or static method [mat.directive]"
+            for file, kind in (("/+Own/j.m", "function"), ("/Own.m", "class"))
+        ],
+    ),
+    # Nor is one of an object without a file, when the namespace has a class of
+    # its own name; its members have the short name of the class in front.
+    (
+        ".. mat:namespace:: Lone\n   :no-index:\n\n.. mat:function:: Lone.mex\n"
+        ".. mat:class:: Lone\n.. mat:method:: Lone.run\n",
+        [
+            "- namespace Lone",
+            "mat-Lone.mex Lone.mex()",
+            "mat-/+Lone/Lone.m class Lone.Lone",
+            "mat-/+Lone/Lone.m.run Lone.Lone.run()",
+        ],
+        [],
+    ),
+    (
+        ".. mat:namespace:: Mute\n   :no-index:\n\n.. mat:function:: Mute.mex\n",
+        ["- namespace Mute", "mat-Mute.mex Mute.mex()"],
+        [],
+    ),
+    # The name of the namespace alone may be a short name in it.
+    (
+        ".. mat:namespace:: Bare\n   :no-index:\n\n.. mat:function:: Bare\n",
+        ["- namespace Bare", "mat-Bare.Bare Bare.Bare()"],
+        [],
+    ),
+    (
+        ".. mat:namespace:: geom.deep\n   :no-index:\n\n.. mat:function:: geom.mex\n"
+        ".. mat:function:: mex\n",
+        [
+            "- namespace geom.deep",
+            "mat-geom.mex geom.mex()",
+            "mat-geom.deep.mex geom.deep.mex()",
+        ],
+        [],
+    ),
     # The members of a file that cannot be parsed are not known.
     (
         ".. mat:namespace:: Bad\n   :no-index:\n\n.. mat:class:: Bad\n"
@@ -1142,12 +1194,18 @@ PLACES = [
     ),
     (
         ".. mat:namespace:: Two\n   :no-index:\n\n.. mat:function:: Two.h\n"
-        ".. mat:autoclass:: Two\n.. mat:function:: f\n",
-        ["- namespace Two", "mat-/+Two/h.m Two.h()", "mat-/tools/f.m f()"],
+        ".. mat:autoclass:: Two\n.. mat:function:: f\n.. mat:class:: Two\n",
+        [
+            "- namespace Two",
+            "mat-/+Two/h.m Two.h()",
+            "mat-/tools/f.m f()",
+            "mat-Two class Two",
+        ],
         [
             "'Two' matches several objects: /v1/Two.m, /v2/Two.m; use a path "
             "reference [mat.ambiguous]"
-        ],
+        ]
+        * 2,
     ),
     # A near miss is one there too, and a text that is no name is none.
     (

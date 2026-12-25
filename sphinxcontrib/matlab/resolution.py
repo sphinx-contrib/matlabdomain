@@ -467,10 +467,16 @@ def _steps(
     if context.current_class is not None:
         yield _class_member(table, text, context.current_class, accepts), None
     if context.namespace is not None:
-        if in_full(text, context.namespace):
+        whole = in_full(text, context.namespace)
+        if whole:
             yield _by_name(table, text, _public_object, accepts), text
-        name = f"{context.namespace}.{text}"
-        yield _by_name(table, name, _public_object, accepts), name
+        # The whole name of a file is no short name, whatever `accepts` allows.
+        if not whole or not any(
+            entry.reference.file is not None and _public_object(entry)
+            for entry in table.named(text)
+        ):
+            name = f"{context.namespace}.{text}"
+            yield _by_name(table, name, _public_object, accepts), name
     if folder is not None:
         yield _by_name(table, text, _seen_from(folder), accepts), text
     yield (

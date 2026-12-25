@@ -278,9 +278,9 @@ A path names one object. A MATLAB name is looked up in this order:
    folder included;
 #. in the whole project: ``geom.Circle``, ``geom.Circle.area``, ``scale``.
 
-The first step that finds something decides. After ``.. mat:namespace:: geom``,
-a name that starts with ``geom.`` is read as the whole name first, as in MATLAB
-code. A role links to the
+The first step that finds something decides. After ``.. mat:namespace:: geom``
+or ``.. mat:namespace:: geom.util``, the name ``geom`` and one that starts with
+``geom.`` are read as the whole name first, as in MATLAB code. A role links to the
 description of what it finds, wherever in the project that is. A role
 looks among the described objects only: a file that no page describes is
 not linked.

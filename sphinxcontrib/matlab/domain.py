@@ -651,8 +651,10 @@ def look_up(
     ``/Cls.m`` beside its namespace ``/+Cls/``, and that namespace current,
     ``f`` could be a member of the class. When the class has no such member,
     the text is looked up without the current namespace, where ``f`` is
-    ``/tools/f.m``. Nobody knows the members of a file without an object: a
-    short name is then taken for one, and a name written in full is not.
+    ``/tools/f.m``. So is a name written in full, such as ``geom.f``, that
+    could be a member of a class ``/+geom/geom.m``. Nobody knows the members of
+    a file without an object: a short name is then taken for one, and a name
+    written in full is not.
 
     Parameters
     ----------
@@ -677,13 +679,17 @@ def look_up(
     found = result.other if isinstance(result, NotFound) else result
 
     def lacks(one: Found) -> bool:
-        """Whether a file at or above the namespace lacks the member."""
-        if one.member is None or not f"{namespace}.".startswith(
-            f"{one.entry.matlab_name}."
-        ):
+        """Whether the namespace, put in front, made a member that is none."""
+        owner = f"{one.entry.matlab_name}."
+        whole = in_full(text, namespace)
+        # A short name counts for a file at or above the namespace alone.
+        made = (
+            not text.startswith(owner) if whole else f"{namespace}.".startswith(owner)
+        )
+        if one.member is None or not made:
             return False
         if load(env, one.entry.reference).object is None:
-            return in_full(text, namespace)
+            return whole
         return project.objects.member(one.reference) is None
 
     each = found.candidates if isinstance(found, Ambiguous) else (found,)
@@ -1458,6 +1464,8 @@ class ObjectDirective(_Description):
             return _Object(result.reference, name)
         if isinstance(result, Ambiguous):
             _warn_at("ambiguous", advice(result), self._location())
+            # The name they share, with the namespace that the text may leave out.
+            text, here = result.matlab_name or text, replace(here, namespace=None)
         elif message := refusal(self.env, text, here):
             self._refuse(text, message)
         return self._without_file(text, here)
@@ -1484,7 +1492,9 @@ class ObjectDirective(_Description):
     def _without_file(self, text: str, here: Context) -> _Object:
         """Return the object without a file that a name stands for."""
         name = text
-        if here.namespace is not None and not text.startswith(f"{here.namespace}."):
+        if here.namespace is not None and not (
+            "." in text and in_full(text, here.namespace)
+        ):
             name = f"{here.namespace}.{text}"
         reference = name_reference(name)
         if reference is None or name_reference(text) is None:

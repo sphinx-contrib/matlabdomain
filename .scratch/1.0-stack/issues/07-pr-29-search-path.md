@@ -52,7 +52,7 @@ The first step that has a match decides, and it has one object:
 1. **A path** names its object. In a file's text `./` and `../` are read from the file's own folder.
 2. **A MATLAB name:**
    1. a member of the current class;
-   2. `<current namespace>.<text>`, through steps 4 to 7; before it `<text>` itself, through the same steps, when both start with the same part (`Cls.f` after `mat:namespace:: Cls`; from PR 28);
+   2. `<current namespace>.<text>`, through steps 4 to 7; before it `<text>` itself, through steps 4 to 8, when both start with the same part (`Cls.f` after `mat:namespace:: Cls`; from PR 28). A whole name that a file or its member has is never read as `<current namespace>.<text>`;
    3. the private folder beside the text: `private/` in the file's own folder, or that folder itself when the file is private; on a page the same for the current folder;
    4. the current folder;
    5. the folders of `top`;
