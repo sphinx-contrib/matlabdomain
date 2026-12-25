@@ -46,23 +46,23 @@ The hint for a path that the exclude patterns leave out comes with PR 27. Two mo
 
 **Acceptance criteria:**
 
-- [ ] Each row of the table and each refusal has a test for the directive and, where a role can write it, for the role. Text pasted from the hint into the page finds the object.
-- [ ] A refused description leaves no anchor, no address and no entry in `objects.inv`.
-- [ ] `.. mat:function:: my-tool` and, in a namespace, `.. mat:function:: fastarea` still describe objects without a file.
-- [ ] A member that no file declares is described in the class's content, by its key, its MATLAB name or its path, and linked by its path and by its MATLAB name. There, the path of anything but a member of that class is refused with the hint to write it outside.
-- [ ] After a wrong `mat:currentfolder`, the names below it are looked up as if the line were not there.
-- [ ] After an edit of the class file that adds or removes a member, an incremental build gives the page and the warnings of a full build for a page that describes the member by hand.
-- [ ] `docs/user-guide/directives-and-roles.rst`, `docs/user-guide/auto-directives.rst` and `docs/reference/warnings.rst` say what is refused and what to write.
-- [ ] This PR's tests name the recorded runs behind the members no file declares (`tests/matlab_runs/matlab-checks-3.md`, sixth run).
+- [x] Each row of the table and each refusal has a test for the directive and, where a role can write it, for the role. Text pasted from the hint into the page finds the object.
+- [x] A refused description leaves no anchor, no address and no entry in `objects.inv`.
+- [x] `.. mat:function:: my-tool` and, in a namespace, `.. mat:function:: fastarea` still describe objects without a file.
+- [x] A member that no file declares is described in the class's content, by its key, its MATLAB name or its path, and linked by its path and by its MATLAB name. There, the path of anything but a member of that class is refused with the hint to write it outside.
+- [x] After a wrong `mat:currentfolder`, the names below it are looked up as if the line were not there.
+- [x] After an edit of the class file that adds or removes a member, an incremental build gives the page and the warnings of a full build for a page that describes the member by hand.
+- [x] `docs/user-guide/directives-and-roles.rst`, `docs/user-guide/auto-directives.rst` and `docs/reference/warnings.rst` say what is refused and what to write.
+- [x] This PR's tests name the recorded runs behind the members no file declares (`tests/matlab_runs/matlab-checks-3.md`, sixth run).
 
 For every PR of the stack:
 
-- [ ] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
-- [ ] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
-- [ ] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
-- [ ] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
+- [x] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
+- [x] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
+- [x] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
+- [x] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
 - [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
-- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [x] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
 
