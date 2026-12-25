@@ -22,7 +22,7 @@ What the user meets, with `matlab_version` R2024a to R2025b: a page whose curren
 
 ## Answer
 
-Decided with the maintainer on 2026-12-23, after runs in R2024a, R2025b, R2026a and R2026b ([MATLAB checks 11](../sources/matlab-checks-11.md)).
+Decided with the maintainer on 2026-12-23, after runs in R2024a, R2025b, R2026a and R2026b ([MATLAB checks 18](../../../tests/matlab_runs/matlab-checks-18.md)).
 
 1. **Yes, follow MATLAB.** A function or script in a private folder below a subfolder of a class folder has its MATLAB name before R2026a, and none from R2026a, as the files of the subfolder itself. The runs agree for `@C/sub/private/`, `@C/sub/deeper/private/`, `@C/private/sub/private/` and `+n/@D/sub/private/`. A class there is never callable. Without the name, a page whose current folder is `/@C/sub/` can link a public file of the same name, where MATLAB takes the private one (read from the lookup steps of `resolution.py`, not built).
 2. **From R2026a a function or script in any subfolder of a class folder stays not callable, as a deviation.** MATLAB still runs some: `@C/+q/x/f.m` runs in R2026a and R2026b, while `+n/@D/+q/x/f.m` and `@C/+q/@I/x/f.m` do not. Following it was rejected: it looks like a gap in MATLAB's own change, it would make a simple rule hard to state, and no project looked at has such a folder. The file is documented by its path reference.

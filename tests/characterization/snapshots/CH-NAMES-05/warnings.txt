@@ -1,4 +1,4 @@
-<src>/private.rst:14: WARNING: mat:func reference target not found: edge_priv [ref.func]
-<src>/private.rst:14: WARNING: mat:func reference target not found: box_helper [ref.func]
+<src>/private.rst:14: WARNING: [sphinxcontrib-matlabdomain] 'edge_priv' finds nothing: MATLAB does not find such a file by its name from here; write /private/edge_priv.m [mat.not_found]
+<src>/private.rst:14: WARNING: [sphinxcontrib-matlabdomain] 'box_helper' finds nothing: MATLAB does not find such a file by its name from here; write /@EdgeBox/private/box_helper.m [mat.not_found]
 <src>/private.rst:14: WARNING: mat:meth reference target not found: EdgeBox.box_helper [ref.meth]
-<src>/private.rst:23: WARNING: mat:func reference target not found: box_helper [ref.func]
+<src>/private.rst:23: WARNING: [sphinxcontrib-matlabdomain] 'box_helper' finds nothing: MATLAB does not find such a file by its name from here; write /@EdgeBox/private/box_helper.m [mat.not_found]

@@ -1,5 +1,5 @@
-mat:folder util/ 0 mat/ref/util/index.html -
-mat:function util/scale.m 1 mat/ref/util/scale.m.html scale
+mat:folder /util/ 0 mat/ref/util/index.html -
+mat:function /util/scale.m 1 mat/ref/util/scale.m.html scale
 std:doc api -1 api.html API
 std:doc index -1 index.html sidecar-basic
 std:doc roles -1 roles.html Roles

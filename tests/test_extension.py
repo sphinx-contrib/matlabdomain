@@ -77,13 +77,14 @@ def expected(source: Path, toy: bool) -> list[str]:
     """Return the warning lines of the index stage of `PROJECT`, sorted."""
     code = (source / "code").as_posix()
     lines = [
-        f"{code}/bad-name.m:1: WARNING: [sphinxcontrib-matlabdomain] bad-name.m is "
+        f"{code}/bad-name.m:1: WARNING: [sphinxcontrib-matlabdomain] /bad-name.m is "
         "not callable in MATLAB R2026b (its name 'bad-name' is not a valid MATLAB "
-        "identifier); it is documented by its path reference. [mat.not_callable]"
+        "identifier); it is left out of folder listings and API pages, and a page "
+        "can document it by its path reference. [mat.not_callable]"
     ]
     if toy:
         lines.append(
-            f"{code}/notes.toy:1: WARNING: [sphinxcontrib-matlabdomain] notes.toy is "
+            f"{code}/notes.toy:1: WARNING: [sphinxcontrib-matlabdomain] /notes.toy is "
             "no gadget [mat.toy]"
         )
     return sorted(lines)

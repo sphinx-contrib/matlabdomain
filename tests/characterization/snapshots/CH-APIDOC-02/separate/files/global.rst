@@ -13,12 +13,9 @@ Functions
 .. toctree::
    :maxdepth: 4
 
-   +for/nm_kw.m
-   @NmBox/sub/nm_legacy.m
    alpha/nm_shared.m
-   bad-name.m
-   @Bad/bad_fn.m
    beta/nm_shared.m
+   @Bad/bad_fn.m
    donn~C3~A9es/donnees_fn.m
    my~20folder/nm_spaced.m
    @OldStyle/OldStyle.m
@@ -30,7 +27,6 @@ Classes
 .. toctree::
    :maxdepth: 4
 
-   @Bad/Other.m
    @ApCls/ApCls.m
    @NmBox/NmBox.m
 

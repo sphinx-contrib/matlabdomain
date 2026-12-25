@@ -2,9 +2,9 @@
     <section ids="tools" names="tools">
         <title>
             Tools
-        <index entries="('single',\ 'scale()\ (function\ in\ tools/)',\ 'mat-tools/scale.m',\ '',\ None)">
+        <index entries="('single',\ 'scale()\ (function\ in\ /tools/)',\ 'mat-/tools/scale.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/scale.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tools/scale.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     scale
                 <desc_parameterlist xml:space="preserve">

@@ -131,6 +131,8 @@ Sorted by likelihood, then by severity. "Rule" is the section of `lookup-rules.m
 
 ## Evidence
 
+> The runs on help-only files, `startup.m`, `finish.m` and `Contents.m`, and on the help of a script whose local functions come first are also recorded in [checks 17](../../../tests/matlab_runs/matlab-checks-17.md), made again with a script.
+
 Errors are written `[identifier]`. `$M` is the MATLAB layout folder. HTML tags are stripped from `help` output.
 
 ### E1. MATLAB R2026b, the `matlab` MCP server

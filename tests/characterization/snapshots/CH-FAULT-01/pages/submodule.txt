@@ -2,17 +2,17 @@
     <section ids="submodule" names="submodule">
         <title>
             Submodule
-        <index entries="('single',\ 'submodule/\ (folder)',\ 'mat-submodule/',\ '',\ None)">
+        <index entries="('single',\ '/submodule/\ (folder)',\ 'mat-/submodule/',\ '',\ None)">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/">
                 <desc_annotation xml:space="preserve">
                     folder
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    submodule/
+                    /submodule/
             <desc_content>
-        <index entries="('single',\ 'ClassInheritDifferentModules\ (class\ in\ submodule/)',\ 'mat-submodule/ClassInheritDifferentModules.m',\ '',\ None)">
+        <index entries="('single',\ 'ClassInheritDifferentModules\ (class\ in\ /submodule/)',\ 'mat-/submodule/ClassInheritDifferentModules.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="ClassInheritDifferentModules" _toc_parts="('ClassInheritDifferentModules',)" classes="sig sig-object mat" ids="mat-submodule/ClassInheritDifferentModules.m">
+            <desc_signature _toc_name="ClassInheritDifferentModules" _toc_parts="('ClassInheritDifferentModules',)" classes="sig sig-object mat" ids="mat-/submodule/ClassInheritDifferentModules.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -27,16 +27,16 @@
                                 Constructor Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'ClassInheritDifferentModules()\ (ClassInheritDifferentModules\ method)',\ 'mat-submodule/ClassInheritDifferentModules.m.ClassInheritDifferentModules',\ '',\ None)">
+                                <index entries="('single',\ 'ClassInheritDifferentModules()\ (ClassInheritDifferentModules\ method)',\ 'mat-/submodule/ClassInheritDifferentModules.m.ClassInheritDifferentModules',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/ClassInheritDifferentModules.m.ClassInheritDifferentModules">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/ClassInheritDifferentModules.m.ClassInheritDifferentModules">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassInheritDifferentModules
                                         <desc_parameterlist xml:space="preserve">
                                     <desc_content>
-        <index entries="('single',\ 'TestFibonacci\ (class\ in\ submodule/)',\ 'mat-submodule/TestFibonacci.m',\ '',\ None)">
+        <index entries="('single',\ 'TestFibonacci\ (class\ in\ /submodule/)',\ 'mat-/submodule/TestFibonacci.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="TestFibonacci" _toc_parts="('TestFibonacci',)" classes="sig sig-object mat" ids="mat-submodule/TestFibonacci.m">
+            <desc_signature _toc_name="TestFibonacci" _toc_parts="('TestFibonacci',)" classes="sig sig-object mat" ids="mat-/submodule/TestFibonacci.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -51,9 +51,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'compareFirstThreeElementsToExpected()\ (TestFibonacci\ method)',\ 'mat-submodule/TestFibonacci.m.compareFirstThreeElementsToExpected',\ '',\ None)">
+                                <index entries="('single',\ 'compareFirstThreeElementsToExpected()\ (TestFibonacci\ method)',\ 'mat-/submodule/TestFibonacci.m.compareFirstThreeElementsToExpected',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/TestFibonacci.m.compareFirstThreeElementsToExpected">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/TestFibonacci.m.compareFirstThreeElementsToExpected">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             compareFirstThreeElementsToExpected
                                         <desc_parameterlist xml:space="preserve">
@@ -62,9 +62,9 @@
                                     <desc_content>
                                         <paragraph>
                                             Test case that compares first three elements
-        <index entries="('single',\ 'f_comment_after_docstring()\ (function\ in\ submodule/)',\ 'mat-submodule/f_comment_after_docstring.m',\ '',\ None)">
+        <index entries="('single',\ 'f_comment_after_docstring()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_comment_after_docstring.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_comment_after_docstring.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_comment_after_docstring.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_comment_after_docstring
                 <desc_parameterlist xml:space="preserve">
@@ -73,18 +73,18 @@
             <desc_content>
                 <paragraph>
                     Tests a function with comments after docstring
-        <index entries="('single',\ 'f_docstring_no_newline()\ (function\ in\ submodule/)',\ 'mat-submodule/f_docstring_no_newline.m',\ '',\ None)">
+        <index entries="('single',\ 'f_docstring_no_newline()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_docstring_no_newline.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_docstring_no_newline.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_docstring_no_newline.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_docstring_no_newline
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     Test a function without a newline after docstring
-        <index entries="('single',\ 'f_ellipsis_after_equals()\ (function\ in\ submodule/)',\ 'mat-submodule/f_ellipsis_after_equals.m',\ '',\ None)">
+        <index entries="('single',\ 'f_ellipsis_after_equals()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_after_equals.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_ellipsis_after_equals.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_after_equals.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_after_equals
                 <desc_parameterlist xml:space="preserve">
@@ -93,9 +93,9 @@
             <desc_content>
                 <paragraph>
                     Tests a function with ellipsis after equals
-        <index entries="('single',\ 'f_ellipsis_empty_output()\ (function\ in\ submodule/)',\ 'mat-submodule/f_ellipsis_empty_output.m',\ '',\ None)">
+        <index entries="('single',\ 'f_ellipsis_empty_output()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_empty_output.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_ellipsis_empty_output.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_empty_output.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_empty_output
                 <desc_parameterlist xml:space="preserve">
@@ -104,9 +104,9 @@
             <desc_content>
                 <paragraph>
                     Tests a function with ellipsis in the output
-        <index entries="('single',\ 'f_ellipsis_in_comment()\ (function\ in\ submodule/)',\ 'mat-submodule/f_ellipsis_in_comment.m',\ '',\ None)">
+        <index entries="('single',\ 'f_ellipsis_in_comment()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_in_comment.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_ellipsis_in_comment.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_in_comment.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_in_comment
                 <desc_parameterlist xml:space="preserve">
@@ -115,9 +115,9 @@
             <desc_content>
                 <paragraph>
                     Tests a function with ellipsis in the comment …
-        <index entries="('single',\ 'f_ellipsis_in_input()\ (function\ in\ submodule/)',\ 'mat-submodule/f_ellipsis_in_input.m',\ '',\ None)">
+        <index entries="('single',\ 'f_ellipsis_in_input()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_in_input.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_ellipsis_in_input.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_in_input.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_in_input
                 <desc_parameterlist xml:space="preserve">
@@ -126,9 +126,9 @@
             <desc_content>
                 <paragraph>
                     Tests a function with ellipsis in input
-        <index entries="('single',\ 'f_ellipsis_in_output()\ (function\ in\ submodule/)',\ 'mat-submodule/f_ellipsis_in_output.m',\ '',\ None)">
+        <index entries="('single',\ 'f_ellipsis_in_output()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_in_output.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_ellipsis_in_output.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_in_output.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_in_output
                 <desc_parameterlist xml:space="preserve">
@@ -137,9 +137,9 @@
             <desc_content>
                 <paragraph>
                     Tests a function with ellipsis in the output
-        <index entries="('single',\ 'f_ellipsis_in_output_multiple()\ (function\ in\ submodule/)',\ 'mat-submodule/f_ellipsis_in_output_multiple.m',\ '',\ None)">
+        <index entries="('single',\ 'f_ellipsis_in_output_multiple()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_ellipsis_in_output_multiple.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_ellipsis_in_output_multiple.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_ellipsis_in_output_multiple.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_ellipsis_in_output_multiple
                 <desc_parameterlist xml:space="preserve">
@@ -148,9 +148,9 @@
             <desc_content>
                 <paragraph>
                     Tests a function with multiple ellipsis in the output
-        <index entries="('single',\ 'f_empty_output()\ (function\ in\ submodule/)',\ 'mat-submodule/f_empty_output.m',\ '',\ None)">
+        <index entries="('single',\ 'f_empty_output()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_empty_output.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_empty_output.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_empty_output.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_empty_output
                 <desc_parameterlist xml:space="preserve">
@@ -159,34 +159,34 @@
             <desc_content>
                 <paragraph>
                     Tests a function with empty output
-        <index entries="('single',\ 'f_no_docstring()\ (function\ in\ submodule/)',\ 'mat-submodule/f_no_docstring.m',\ '',\ None)">
+        <index entries="('single',\ 'f_no_docstring()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_docstring.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_no_docstring.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_docstring.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_docstring
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
-        <index entries="('single',\ 'f_no_input()\ (function\ in\ submodule/)',\ 'mat-submodule/f_no_input.m',\ '',\ None)">
+        <index entries="('single',\ 'f_no_input()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_input.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_no_input.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_input.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_input
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     Tests a function with no input
-        <index entries="('single',\ 'f_no_input_parentheses()\ (function\ in\ submodule/)',\ 'mat-submodule/f_no_input_parentheses.m',\ '',\ None)">
+        <index entries="('single',\ 'f_no_input_parentheses()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_input_parentheses.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_no_input_parentheses.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_input_parentheses.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_input_parentheses
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     Tests a function without parentheses in input
-        <index entries="('single',\ 'f_no_output()\ (function\ in\ submodule/)',\ 'mat-submodule/f_no_output.m',\ '',\ None)">
+        <index entries="('single',\ 'f_no_output()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_output.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_no_output.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_output.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_output
                 <desc_parameterlist xml:space="preserve">
@@ -195,9 +195,9 @@
             <desc_content>
                 <paragraph>
                     A function with no outputs
-        <index entries="('single',\ 'f_no_spaces()\ (function\ in\ submodule/)',\ 'mat-submodule/f_no_spaces.m',\ '',\ None)">
+        <index entries="('single',\ 'f_no_spaces()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_no_spaces.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_no_spaces.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_no_spaces.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_spaces
                 <desc_parameterlist xml:space="preserve">
@@ -210,9 +210,9 @@
             <desc_content>
                 <paragraph>
                     Tests a function with no spaces in function signature
-        <index entries="('single',\ 'f_with_cell_separator()\ (function\ in\ submodule/)',\ 'mat-submodule/f_with_cell_separator.m',\ '',\ None)">
+        <index entries="('single',\ 'f_with_cell_separator()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_with_cell_separator.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_with_cell_separator.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_with_cell_separator.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_cell_separator
                 <desc_parameterlist xml:space="preserve">
@@ -229,9 +229,9 @@
                             <paragraph>
                                 x: Input value.
                                 Additional information.
-        <index entries="('single',\ 'f_with_tabs()\ (function\ in\ submodule/)',\ 'mat-submodule/f_with_tabs.m',\ '',\ None)">
+        <index entries="('single',\ 'f_with_tabs()\ (function\ in\ /submodule/)',\ 'mat-/submodule/f_with_tabs.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-submodule/f_with_tabs.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/submodule/f_with_tabs.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_tabs
                 <desc_parameterlist xml:space="preserve">

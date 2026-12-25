@@ -15,7 +15,7 @@ signature and its :doc:`help-text`, and writes the description that
 
    .. mat:autofunction:: geom.area
 
-   .. mat:autoscript:: examples/setup_path.m
+   .. mat:autoscript:: /examples/setup_path.m
 
 =============================  ==============================================
 Directive                      Documents
@@ -48,14 +48,15 @@ What to write
 -------------
 
 The argument names one file, as a role's text does: a MATLAB name, such as
-``geom.area``, a path from the current folder, or a path reference, such as
-``+geom/area.m``. A path with white space at the start or the end of a name,
-or with two spaces in a row, is written in double quotes:
-``.. mat:autofunction:: " lead/f.m"``. A signature may follow the name:
+``geom.area``, or a path, which starts with ``/``, ``./`` or ``../``, such as
+``/+geom/area.m`` (:ref:`writing-a-path`). A signature may follow the name:
 ``.. mat:autofunction:: area(r)`` shows ``r`` in place of what the code
-declares, and ``-> a`` after it shows a result. A name that finds nothing
-and cannot be a path, such as ``a//b`` or ``area(r`` with its ``(``
-unclosed, warns ``mat.directive``, as for a directive written by hand.
+declares, and ``-> a`` after it shows a result. An argument that cannot be
+read, such as ``area(r`` with its ``(`` unclosed, warns ``mat.directive``, as
+for a directive written by hand.
+
+On a Markdown page, write an auto directive in an ``eval-rst`` block: it writes
+reST, which MyST would read as Markdown.
 
 The content of the directive is written after the help text, as more text
 of the description:
@@ -75,12 +76,72 @@ file of another type warns ``mat.directive`` and documents nothing:
 
 .. code-block:: text
 
-   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction cannot document setup_path.m, whose object type is script, not function [mat.directive]
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction cannot document /examples/setup_path.m, whose object type is script, not function [mat.directive]
 
 A file that cannot be read is documented without help text, as the
 directive's own type. A name that finds nothing, or several files, warns
-``mat.not_found`` or ``mat.ambiguous`` and documents nothing. See
+``mat.not_found`` or ``mat.ambiguous`` and documents nothing. For a name
+written almost right, such as ``tools/scale.m``, the warning says what to write
+(:ref:`almost-right`). See
 :doc:`../reference/warnings`.
+
+.. _function-class-or-script:
+
+Function, class or script
+-------------------------
+
+A ``.m`` file is what MATLAB makes of it. Its first line of code decides, that
+is, the first line that is not empty and not a comment (a line that starts
+with ``...`` is one):
+
+=========================================  ==================================
+The file                                   Is
+=========================================  ==================================
+starts with ``function``                   a function
+starts with ``classdef``                   a class
+starts with any other code                 a script
+starts with local functions, and has code  a script. Its help text is the
+after them                                 comment block at its top; without
+                                           one it has none
+has comments and no code, beside a MEX     a function: the documentation of
+file or a P-file of the same name          that file
+has comments and no code, otherwise        a script
+is empty                                   a script, with a
+                                           ``mat.empty_code_file`` warning
+=========================================  ==================================
+
+A file with a syntax error is what its first line of code says, and is
+documented as far as it could be read, with a ``mat.invalid_matlab`` warning.
+A function file with leftover code outside its functions, such as ``x = 1;``
+after the last ``end`` of ``area.m``, is refused by MATLAB when one of them has
+the name of the file. It is a function too, and the warning gives the line of
+the code.
+A P-file or a MEX file without a ``.m`` file is not documented.
+
+A file that starts with ``function`` or ``classdef`` and declares neither, such
+as ``function = 1;``, is none of the three, and MATLAB refuses it. It gets one
+``mat.invalid_matlab`` warning and is in no listing. ``mat:autofunction`` or
+``mat:autoclass`` documents it as an object without content: the name and the
+anchor, no arguments, no members and no help text.
+
+.. _files-matlab-reads-by-name:
+
+Files MATLAB reads by name
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+MATLAB and Simulink look for some files by their name, letter case included:
+
+* in a plain folder, ``startup.m``, ``finish.m``, ``pathdef.m``,
+  ``matlabrc.m``, ``slblocks.m``, ``sl_customization.m`` and
+  ``rtwmakecfg.m``;
+* in a plain folder and in a namespace folder, ``Contents.m``.
+
+There, such a file has no MATLAB name: a directive or a role finds it only by
+its path, as in ``.. mat:autoscript:: /tools/startup.m``. No listing shows it
+unless ``:members:`` names the file, and no warning is given about its
+name, its encoding or its code.
+Anywhere else a file of that name is an ordinary file: ``/+pkg/startup.m``
+is the function ``pkg.startup``, and ``/@Shape/finish.m`` is a method.
 
 The signature
 -------------
@@ -210,7 +271,7 @@ class does not have warns ``mat.not_found``:
 
 .. code-block:: text
 
-   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object +geom/Circle.m [mat.not_found]
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object /+geom/Circle.m [mat.not_found]
 
 An inherited member is described under the class that inherits it
 (``geom.Circle.area`` for a method of ``Shape``), with a line "Inherited
@@ -245,7 +306,7 @@ A member's description shows what its block says:
 
 ``mat:automethod``, ``mat:autoattribute``, ``mat:autoenum`` and
 ``mat:autoevent`` document one member: ``.. mat:automethod:: Circle.area``,
-or ``.. mat:autoattribute:: +geom/Circle.m.Radius``. In the content of a
+or ``.. mat:autoattribute:: /+geom/Circle.m.Radius``. In the content of a
 class, the member's name alone is enough. A member that a class only
 inherits is documented on its own by its own class's name
 (``Shape.area``), not by the name of the class that inherits it. ``:annotation: text`` writes
@@ -264,26 +325,23 @@ class with its members as by ``mat:autoclass``, a script as by
 
 .. code-block:: rst
 
-   .. mat:autofolder:: tools/
+   .. mat:autofolder:: /tools/
       :members:
 
    .. mat:autonamespace:: geom
       :members:
       :undoc-members:
 
-The argument of ``mat:autofolder`` is read as that of ``mat:folder``: a path
-reference, with or without its last ``/``, ``.`` or ``./`` for the project
-root, or the MATLAB name of a namespace that has one folder. It is not read
-from the current folder. The argument of ``mat:autonamespace`` is the MATLAB
-name of a namespace, ``a.b`` for ``+a/+b/``. A folder that is not there
-warns ``mat.not_found``, a name of several folders ``mat.ambiguous``, a
-text that cannot be a folder, such as ``a//b`` or the path of a file,
-``mat.directive`` as for ``mat:folder``. Then nothing is described or
-listed. A class folder warns ``mat.directive`` as for ``mat:folder``:
-document its class instead; nothing is listed. A folder whose name has
-parentheses, such as ``v(2)``, is that folder; after any other name,
-arguments in parentheses warn ``mat.directive`` and are left out. The directive takes ``:synopsis:``, ``:platform:`` and
-``:deprecated:`` as ``mat:folder`` does, and its content follows the
+The argument of ``mat:autofolder`` is read as that of ``mat:folder``: the
+path of a folder, which ends in ``/``, with ``/`` for the project root. The
+argument of ``mat:autonamespace`` is the MATLAB name of a namespace, ``a.b`` for
+``/+a/+b/``. An argument of ``mat:autofolder`` that is no folder of the project
+warns ``mat.not_found``, as for ``mat:folder``, and nothing is described or
+listed. For ``tools`` the warning says to write ``/tools/``, for ``geom``
+``/+geom/``, and for a class folder the path of its class. A folder's name may
+have parentheses, as ``/v(2)/``; after a folder or a namespace, arguments in
+parentheses warn ``mat.directive``. The directive takes ``:synopsis:``,
+``:platform:`` and ``:deprecated:`` as ``mat:folder`` does, and its content follows the
 description, outside it.
 
 What is listed:
@@ -294,19 +352,24 @@ What is listed:
   ``private/``, a plain subfolder, a class folder in a folder listing and an
   inner namespace are not listed; give each its own directive. A private
   folder is listed when the directive names it.
-* ``:members:`` alone lists the files that their file type lists:
-  ``Contents.m``, ``pathdef.m``, ``matlabrc.m``, ``slblocks.m`` and
-  ``sl_customization.m`` are not. The help of ``Contents.m`` is not shown as
-  the folder's. A file that cannot be classified is never listed.
-* ``:members: a, b`` lists the files named, also those not listed above. A
+* ``:members:`` alone lists the files that their file type lists: the
+  :ref:`files MATLAB reads by name <files-matlab-reads-by-name>` are not. The
+  help of ``Contents.m`` is not shown as the folder's. A
+  :ref:`file MATLAB cannot call <files-matlab-cannot-call>`, such as
+  ``/bad-name.m``, is not listed either. A file that cannot be
+  classified, or is no function, class or script, is never listed.
+* ``:members: a, b`` lists the files named. A
   name is the file's name, ``area.m``, or its name without the extension,
   ``area``, which names every file of that name in the folder, one for
-  each file type that has one. Only files directly in the folder are
-  named: ``sub/f`` is no name. A name no file has warns ``mat.not_found``:
+  each file type that has one. A file that MATLAB reads by name is named with
+  its extension: ``:members: Contents.m``. A file MATLAB cannot call is
+  listed when it is named, either way. Only files directly in the folder are
+  named: an item with a ``/`` warns ``mat.directive``, with the name to write.
+  A name no file has warns ``mat.not_found``:
 
   .. code-block:: text
 
-     index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder tools/, attribute nosuch [mat.not_found]
+     index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder /tools/, attribute nosuch [mat.not_found]
 
 * A file without help text is listed with ``:undoc-members:``.
   ``:exclude-members:`` leaves files out by name. The access options do
@@ -340,15 +403,17 @@ startup arguments of an app: ``.. mat:autoapplication:: Viewer(radius)``.
 An app defines a class, and is named as MATLAB names a class:
 
 * in a plain folder or a namespace folder, by its file name:
-  ``apps/Viewer.mlapp`` is ``Viewer``, ``+tools/Viewer.mlapp`` is
+  ``/apps/Viewer.mlapp`` is ``Viewer``, ``/+tools/Viewer.mlapp`` is
   ``tools.Viewer``;
 * in a class folder, only when it has the folder's name:
-  ``@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder, or in
-  a subfolder of one, is no method of the class: it has no MATLAB name, warns
-  ``mat.not_callable`` and is documented by its path reference;
-* below a private folder, not at all: MATLAB cannot call a class there. It is
-  documented by its path reference, ``tools/private/Dialog.mlapp``, without
-  a warning.
+  ``/@Panel/Panel.mlapp`` is ``Panel``. Another app in a class folder, or in
+  a subfolder of one, is no method of the class and has no MATLAB name;
+* directly in a private folder, or in a ``+`` or ``@`` folder there, not at all:
+  MATLAB allows no class in a private folder and finds no such folder in one.
+
+An app without a MATLAB name warns ``mat.not_callable``, and a page documents
+it by its path reference, ``/tools/private/Dialog.mlapp``
+(:ref:`files-matlab-cannot-call`).
 
 An app and a function file of the same name in one folder are both listed
 and both documented. A directive or a role of one kind finds the file of
@@ -367,7 +432,7 @@ folder, and a listing shows it only with ``:undoc-members:``:
 
 .. code-block:: text
 
-   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] apps/Old.mlapp has no part metadata/appMetadata.xml; it has no help text. [mat.parse_error]
+   src/apps/Old.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] /apps/Old.mlapp has no part metadata/appMetadata.xml; it has no help text. [mat.parse_error]
 
 Other extensions
 ----------------

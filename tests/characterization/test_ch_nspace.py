@@ -113,7 +113,7 @@ _LISTING_UNDOC = """\
 Folder listings
 ===============
 
-.. mat:autofolder:: tools/
+.. mat:autofolder:: /tools/
    :members:
    :undoc-members:
 """
@@ -231,23 +231,23 @@ In package.subpkg: :mat:func:`func`, :mat:func:`package.func`.
 
 .. mat:autofunction:: func
 
-.. mat:currentfolder:: +package/
+.. mat:currentfolder:: /+package/
 
-After currentfolder +package/: :mat:func:`func`, :mat:func:`func.m`.
+After currentfolder +package/: :mat:func:`func`, :mat:func:`./func.m`.
 
 .. mat:currentfolder:: package.subpkg
 
-After currentfolder package.subpkg: :mat:func:`func`, :mat:func:`func.m`.
+After currentfolder package.subpkg: :mat:func:`func`, :mat:func:`./func.m`.
 
-.. mat:currentfolder:: nosuch/
+.. mat:currentfolder:: /nosuch/
 
-After currentfolder nosuch/: :mat:func:`func`, :mat:func:`func.m`.
+After currentfolder nosuch/: :mat:func:`func`, :mat:func:`./func.m`.
 
 .. mat:currentfolder:: None
 
-After currentfolder None: :mat:func:`func`, :mat:func:`func.m`,
+After currentfolder None: :mat:func:`func`, :mat:func:`./func.m`,
 :mat:namespace:`package.subpkg`,
-:mat:folder:`+package/`.
+:mat:folder:`/+package/`.
 
 .. mat:namespace:: nosuch
 

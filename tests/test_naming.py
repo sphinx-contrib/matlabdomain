@@ -13,8 +13,8 @@ from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
     NEWEST_VERSION,
     OLDEST_VERSION,
-    QUOTE,
     ROOT,
+    Definition,
     FolderKind,
     MatlabVersion,
     PathReference,
@@ -26,18 +26,20 @@ from sphinxcontrib.matlab.naming import (
     is_identifier,
     is_keyword,
     is_member_key,
+    is_path,
     matlab_name,
     member_name,
+    name_reference,
     namespace_name,
     namespace_reference,
     not_callable_reason,
     parse_reference,
     placement,
-    quote,
-    read_quoted,
     resolve_relative,
+    sidecar_anchor,
+    split_path,
+    valid_stem,
     visible_from,
-    written_reference,
 )
 
 # The two shipped file types, and a separator of `/` like that of the made-up
@@ -51,6 +53,8 @@ R2025B = MatlabVersion.parse("R2025b")
 R2026A = MatlabVersion.parse("R2026a")
 R2026B = MatlabVersion.parse("R2026b")
 VERSIONS = [R2024A, R2024B, R2025A, R2025B, R2026A, R2026B]
+
+FUNCTION, CLASS, SCRIPT = Definition
 
 
 def ref(text: str) -> PathReference:
@@ -71,7 +75,12 @@ def file_in(folder: str, name: str) -> PathReference:
     return reference.with_file(name)
 
 
-def name_of(path: str, version=DEFAULT_VERSION, *, is_class=False):
+def name_of(
+    path: str,
+    version=DEFAULT_VERSION,
+    *,
+    defines: Definition | None = FUNCTION,
+):
     """Return `matlab_name` and `not_callable_reason` of the file at ``path``."""
     folder, _, name = path.rpartition("/")
     reference = file_in(folder, name)
@@ -79,8 +88,8 @@ def name_of(path: str, version=DEFAULT_VERSION, *, is_class=False):
     stem = reference.stem
     assert stem is not None
     return (
-        matlab_name(where, stem, version, is_class=is_class),
-        not_callable_reason(where, stem, version, is_class=is_class),
+        matlab_name(where, stem, version, defines=defines),
+        not_callable_reason(where, stem, version, defines=defines),
     )
 
 
@@ -167,32 +176,49 @@ def test_a_syntax_gives_its_extensions_and_separators():
         SYNTAX.separator(".M")
 
 
+# One row for each form that has a path; the object without a file is below.
 @pytest.mark.parametrize(
-    ("reference", "text"),
+    ("reference", "text", "is_folder"),
     [
-        pytest.param(PathReference(), "./", id="root"),
-        pytest.param(PathReference(("a", "+b")), "a/+b/", id="folder"),
-        pytest.param(PathReference(("a",), "F.m"), "a/F.m", id="file"),
-        pytest.param(PathReference(("a",), "F.m", "area", "."), "a/F.m.area", id="m"),
-        pytest.param(PathReference(("+a", "+b"), namespace=True), "+a/+b", id="ns"),
+        pytest.param(PathReference(), "/", True, id="root"),
+        pytest.param(PathReference(("a", "+b")), "/a/+b/", True, id="folder"),
+        pytest.param(PathReference(("a",), "F.m"), "/a/F.m", False, id="file"),
+        pytest.param(
+            PathReference(("a",), "F.m", "area", "."), "/a/F.m.area", False, id="member"
+        ),
+        pytest.param(
+            PathReference(("+a", "+b"), namespace=True), "/+a/+b", False, id="namespace"
+        ),
     ],
 )
-def test_the_five_forms_of_a_reference(reference, text):
+def test_the_five_forms_of_a_reference_with_a_path(reference, text, is_folder):
     assert str(reference) == text
     assert parse_reference(text, SYNTAX) == reference
+    assert reference.is_folder is is_folder
+
+
+def test_an_object_without_a_file_is_its_matlab_name():
+    manual = name_reference("nmpkg.Manual")
+    assert manual is not None
+    assert str(manual) == "nmpkg.Manual"
+    assert manual == PathReference(name="nmpkg.Manual")
+    assert (manual.stem, manual.extension, manual.parent) == (None, None, None)
+    assert (manual.is_folder, manual.folder) == (False, manual)
+    # A member of it is named like any member, and has no file either.
+    assert manual.with_member("run", ".") == name_reference("nmpkg.Manual.run")
 
 
 @pytest.mark.parametrize(
     ("text", "folder", "parent"),
     [
-        ("./", "./", None),
-        ("a/", "a/", "./"),
-        ("a/+b/", "a/+b/", "a/"),
-        ("F.m", "./", "./"),
-        ("a/F.m", "a/", "a/"),
-        ("a/F.m.area", "a/", "a/F.m"),
-        ("lib.slx/Group/Gain", "./", "lib.slx"),
-        ("+a/+b", "+a/+b", None),
+        ("/", "/", None),
+        ("/a/", "/a/", "/"),
+        ("/a/+b/", "/a/+b/", "/a/"),
+        ("/F.m", "/", "/"),
+        ("/a/F.m", "/a/", "/a/"),
+        ("/a/F.m.area", "/a/", "/a/F.m"),
+        ("/lib.slx/Group/Gain", "/", "/lib.slx"),
+        ("/+a/+b", "/+a/+b", None),
     ],
 )
 def test_the_folder_and_the_parent_of_a_reference(text, folder, parent):
@@ -212,7 +238,7 @@ def test_the_folder_and_the_parent_of_a_reference(text, folder, parent):
         (ROOT.with_file("F.m").with_member("x.y", "."), "F", ".m"),
         (ROOT, None, None),
         (ROOT.with_folder("a.m"), None, None),
-        (ref("+a/+b"), None, None),
+        (ref("/+a/+b"), None, None),
     ],
 )
 def test_the_stem_and_the_extension_of_a_file(reference, stem, extension):
@@ -222,18 +248,18 @@ def test_the_stem_and_the_extension_of_a_file(reference, stem, extension):
 def test_the_with_methods_make_references_from_names():
     folder = ROOT.with_folder("a b").with_folder("+p")
     file = folder.with_file("F.m")
-    member = file.with_member("Inner prop", ".")
+    member = file.with_member("Inner.prop", ".")
     assert [str(folder), str(file), str(member)] == [
-        "a b/+p/",
-        "a b/+p/F.m",
-        "a b/+p/F.m.Inner prop",
+        "/a b/+p/",
+        "/a b/+p/F.m",
+        "/a b/+p/F.m.Inner.prop",
     ]
-    assert member == ref("a b/+p/F.m.Inner prop")
+    assert member == ref("/a b/+p/F.m.Inner.prop")
     assert ROOT.with_file("lib.slx").with_member("Group/Gain", "/") == ref(
-        "lib.slx/Group/Gain"
+        "/lib.slx/Group/Gain"
     )
     # A folder named like a file reads back as the folder.
-    assert ROOT.with_folder("lib.slx").with_folder("x") == ref("lib.slx/x/")
+    assert ROOT.with_folder("lib.slx").with_folder("x") == ref("/lib.slx/x/")
 
 
 def test_the_with_methods_make_nfc():
@@ -288,15 +314,15 @@ def test_with_member_takes_exactly_the_member_keys(key, expected):
 @pytest.mark.parametrize(
     ("make", "message"),
     [
-        (lambda: FILE.with_folder("x"), "with_folder: 'F.m' is not a folder"),
-        (lambda: FILE.with_file("x.m"), "with_file: 'F.m' is not a folder"),
+        (lambda: FILE.with_folder("x"), "with_folder: '/F.m' is not a folder"),
+        (lambda: FILE.with_file("x.m"), "with_file: '/F.m' is not a folder"),
         (
             lambda: FILE.with_member("x", ".").with_file("y"),
-            "with_file: 'F.m.x' is not a folder",
+            "with_file: '/F.m.x' is not a folder",
         ),
         (
-            lambda: ref("+a").with_folder("x"),
-            "with_folder: '+a' is not a folder",
+            lambda: ref("/+a").with_folder("x"),
+            "with_folder: '/+a' is not a folder",
         ),
         (lambda: ROOT.with_folder(""), "with_folder: '' is not a name"),
         (lambda: ROOT.with_folder("."), "with_folder: '.' is not a name"),
@@ -305,10 +331,10 @@ def test_with_member_takes_exactly_the_member_keys(key, expected):
         (lambda: ROOT.with_file(""), "with_file: '' is not a name"),
         (lambda: ROOT.with_file(".."), "with_file: '..' is not a name"),
         (lambda: ROOT.with_file("a/F.m"), "with_file: 'a/F.m' is not a name"),
-        (lambda: ROOT.with_member("x", "."), "with_member: './' is not a file"),
+        (lambda: ROOT.with_member("x", "."), "with_member: '/' is not a file"),
         (
             lambda: FILE.with_member("x", ".").with_member("y", "."),
-            "with_member: 'F.m.x' is not a file",
+            "with_member: '/F.m.x' is not a file",
         ),
         (lambda: FILE.with_member("x", ""), "with_member: the separator is empty"),
         (lambda: FILE.with_member("", "."), "with_member: '' is not a member key"),
@@ -334,55 +360,73 @@ def test_the_with_methods_refuse_what_is_no_reference(make, message):
 # Each row: the text, and the reference as (folders, file, member, separator)
 # or "folder", "namespace" or None.
 PARSE = [
-    ("target/+package/ClassBar.m", (("target", "+package"), "ClassBar.m", None, "")),
+    ("/target/+package/ClassBar.m", (("target", "+package"), "ClassBar.m", None, "")),
     (
-        "target/+package/ClassBar.m.myMethod",
+        "/target/+package/ClassBar.m.myMethod",
         (("target", "+package"), "ClassBar.m", "myMethod", "."),
     ),
-    ("Cls.m.Inner.prop", ((), "Cls.m", "Inner.prop", ".")),
-    ("apps/My App.mlapp", (("apps",), "My App.mlapp", None, "")),
-    ("apps/My App.mlapp.run", (("apps",), "My App.mlapp", "run", ".")),
-    ("F.mlapp.m", ((), "F.mlapp", "m", ".")),
-    ("a.m/b/F.m.x", (("a.m", "b"), "F.m", "x", ".")),
-    ("a.m.x/b/F.m", (("a.m.x", "b"), "F.m", None, "")),
-    ("Odd.m.m", ((), "Odd.m", "m", ".")),
-    ("F.m.x/y", None),
-    ("lib.slx/Group/Gain", ((), "lib.slx", "Group/Gain", "/")),
-    ("x/lib.slx/a.m", (("x",), "lib.slx", "a.m", "/")),
-    ("lib.slx", ((), "lib.slx", None, "")),
-    ("lib.slx.x", None),
-    ("lib.slx/a b", ((), "lib.slx", "a b", "/")),
-    ("x/Cls.m/", "folder"),
-    ("target/+package/", "folder"),
-    ("lib.slx/", "folder"),
-    ("lib.slx/x/", "folder"),
-    ("x/F.m.y/", "folder"),
-    ("my folder/", "folder"),
-    ("+a/+b", "namespace"),
-    ("+a", "namespace"),
-    ("target/x.mat", None),
+    ("/Cls.m.Inner.prop", ((), "Cls.m", "Inner.prop", ".")),
+    ("/apps/My App.mlapp", (("apps",), "My App.mlapp", None, "")),
+    ("/apps/My App.mlapp.run", (("apps",), "My App.mlapp", "run", ".")),
+    ("/two  sp/ lead.m", (("two  sp",), " lead.m", None, "")),
+    ("/a.m/b/F.m.x", (("a.m", "b"), "F.m", "x", ".")),
+    ("/a.m.x/b/F.m", (("a.m.x", "b"), "F.m", None, "")),
+    ("/a.m old/F.m", (("a.m old",), "F.m", None, "")),
+    ("/a.m old/F.m.x", (("a.m old",), "F.m", "x", ".")),
+    ("/v.m(2)/F.m", (("v.m(2)",), "F.m", None, "")),
+    ("/F.m copy.m", ((), "F.m copy.m", None, "")),
+    ("/f.m (old).m", ((), "f.m (old).m", None, "")),
+    # The accepted costs: the shortest start wins.
+    ("/Odd.m.m", ((), "Odd.m", "m", ".")),
+    ("/App.mlapp.m", ((), "App.mlapp", "m", ".")),
+    ("/Cls.m.md", ((), "Cls.m", "md", ".")),
+    ("/F.m.x/y", None),
+    ("/lib.slx/Group/Gain", ((), "lib.slx", "Group/Gain", "/")),
+    ("/x/lib.slx/a.m", (("x",), "lib.slx", "a.m", "/")),
+    ("/lib.slx", ((), "lib.slx", None, "")),
+    ("/lib.slx.x", None),
+    ("/lib.slx/a b", ((), "lib.slx", "a b", "/")),
+    ("/x/Cls.m/", "folder"),
+    ("/target/+package/", "folder"),
+    ("/lib.slx/", "folder"),
+    ("/lib.slx/x/", "folder"),
+    ("/x/F.m.y/", "folder"),
+    ("/v.m(2)/", "folder"),
+    ("/my folder/", "folder"),
+    ("/+a/+b", "namespace"),
+    ("/+a", "namespace"),
+    ("/target/x.mat", None),
     ("package.ClassBar", None),
-    ("target/+package", None),
-    ("Cls.m.", None),
-    (".m", None),
-    ("a/.m", None),
-    ("F.M", None),
-    ("a//f.m", None),
+    ("target/F.m", None),
+    ("target/", None),
+    ("+a", None),
+    ("/target/+package", None),
+    ("/Cls.m.", None),
+    ("/.m", None),
+    ("/a/.m", None),
+    ("/F.M", None),
+    ("/a//f.m", None),
+    ("//f.m", None),
     ("./a/f.m", None),
-    ("a/../f.m", None),
-    ("/f.m", None),
-    ("a//", None),
-    ("/", None),
+    ("../f.m", None),
+    ("/./f.m", None),
+    ("/a/../f.m", None),
+    ("/a//", None),
+    ("//", None),
+    ("./", None),
     ("../", None),
     ("", None),
-    ("+", None),
-    ("+a/+", None),
-    ("+a.b", None),
-    ("+a/b", None),
-    ("F.m. x", None),
-    ("F.m.x ", None),
-    ("F.m.a\nb", None),
-    ("lib.slx/a/b ", None),
+    ("/+", None),
+    ("/+a/+", None),
+    ("/+a.b", None),
+    ("/+a/b", None),
+    ("/F.m. x", None),
+    ("/F.m.x ", None),
+    ("/F.m.x y", None),
+    ("/F.m.x(y)", None),
+    ("/F.m(y)", None),
+    ("/F.m.a\nb", None),
+    ("/lib.slx/a/b ", None),
 ]
 
 
@@ -392,9 +436,9 @@ def test_a_text_is_parsed(text, expected):
     if expected is None:
         assert parsed is None
     elif expected == "folder":
-        assert parsed == PathReference(tuple(text.split("/")[:-1]))
+        assert parsed == PathReference(tuple(text.split("/")[1:-1]))
     elif expected == "namespace":
-        assert parsed == PathReference(tuple(text.split("/")), namespace=True)
+        assert parsed == PathReference(tuple(text.split("/")[1:]), namespace=True)
     else:
         assert parsed == PathReference(*expected)
 
@@ -402,12 +446,16 @@ def test_a_text_is_parsed(text, expected):
 @pytest.mark.parametrize(
     ("separators", "text", "file"),
     [
-        pytest.param(((".m", "x"), (".mx", ".")), "F.mx.y", "F.m", id="first-in-order"),
-        pytest.param(((".mx", "."), (".m", "x")), "F.mx.y", "F.mx", id="order-swapped"),
-        pytest.param(((".m", "."),), "a.m.b.m", "a.m", id="leftmost-place"),
-        pytest.param((), "F.m", None, id="no-extension-is-built-in"),
-        pytest.param(((".xyz", "/"),), "a/F.xyz/k", "F.xyz", id="made-up"),
-        pytest.param(((".xyz", "/"),), "a/F.m", None, id="m-unknown"),
+        pytest.param(
+            ((".m", "x"), (".mx", ".")), "/F.mx.y", "F.m", id="first-in-order"
+        ),
+        pytest.param(
+            ((".mx", "."), (".m", "x")), "/F.mx.y", "F.mx", id="order-swapped"
+        ),
+        pytest.param(((".m", "."),), "/a.m.b.m", "a.m", id="leftmost-place"),
+        pytest.param((), "/F.m", None, id="no-extension-is-built-in"),
+        pytest.param(((".xyz", "/"),), "/a/F.xyz/k", "F.xyz", id="made-up"),
+        pytest.param(((".xyz", "/"),), "/a/F.m", None, id="m-unknown"),
     ],
 )
 def test_the_syntax_decides_where_the_file_ends(separators, text, file):
@@ -415,10 +463,58 @@ def test_the_syntax_decides_where_the_file_ends(separators, text, file):
     assert (None if parsed is None else parsed.file) == file
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("/tools/f.m", ("/tools/f.m", "")),
+        ("/tools/f.m(x, y) -> z", ("/tools/f.m", "(x, y) -> z")),
+        ("./f.m (x)", ("./f.m", " (x)")),
+        ("../f.m -> y", ("../f.m", " -> y")),
+        ("/Cls.m.area(x)", ("/Cls.m.area", "(x)")),
+        ("/Cls.m.Inner.prop -> y", ("/Cls.m.Inner.prop", " -> y")),
+        # White space and "(" in a name before the file's extension.
+        ("/my folder/ f  g.m(x)", ("/my folder/ f  g.m", "(x)")),
+        ("/old (copy)/f.m(x)", ("/old (copy)/f.m", "(x)")),
+        ("/a.m old/f.m(x)", ("/a.m old/f.m", "(x)")),
+        ("/a.m/f.m", ("/a.m/f.m", "")),
+        ("/F.m.x/f.m", ("/F.m.x/f.m", "")),
+        ("/f.m(x, 'g.m')", ("/f.m", "(x, 'g.m')")),
+        # The accepted costs: the shortest start wins.
+        ("/Odd.m.m(x)", ("/Odd.m.m", "(x)")),
+        ("/v.m(2)/f.m", ("/v.m", "(2)/f.m")),
+        # A member separator that starts with "/".
+        ("/lib.slx/Group/Gain (x)", ("/lib.slx/Group/Gain", " (x)")),
+        ("/lib.slx/Gain", ("/lib.slx/Gain", "")),
+        # No file: a folder, a namespace, another extension.
+        ("/tools/", None),
+        ("/tools/(x)", None),
+        ("/+a/+b", None),
+        ("/tools/x.mat", None),
+        ("/.m", None),
+        ("/Cls.m.", None),
+        ("/lib.slx/x/", None),
+    ],
+)
+def test_a_signature_is_split_after_its_path(text, expected):
+    assert split_path(text, SYNTAX) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        *(("/", True), ("/f.m", True), ("./f.m", True), ("../f.m", True)),
+        *(("", False), (".", False), ("..", False), (".area", False)),
+        *(("a/f.m", False), ("geom.Circle", False), ("+a/+b", False)),
+    ],
+)
+def test_a_path_starts_with_one_of_three_texts(text, expected):
+    assert is_path(text) is expected
+
+
 def test_a_text_in_nfd_is_the_reference_in_nfc():
-    nfd = parse_reference("cafe\u0301/F.m.e\u0301", SYNTAX)
-    assert nfd == ref("caf\u00e9/F.m.\u00e9")
-    assert str(nfd) == "caf\u00e9/F.m.\u00e9"
+    nfd = parse_reference("/cafe\u0301/F.m.e\u0301", SYNTAX)
+    assert nfd == ref("/caf\u00e9/F.m.\u00e9")
+    assert str(nfd) == "/caf\u00e9/F.m.\u00e9"
 
 
 @pytest.mark.parametrize("text", [text for text, expected in PARSE if expected])
@@ -431,32 +527,37 @@ def test_a_parsed_reference_reads_back_from_its_text(text):
 def test_a_file_named_like_a_member_does_not_read_back():
     # CHF-19: the file Odd.m.m has the text of the member m of Odd.m.
     file = ROOT.with_file("Odd.m.m")
-    assert str(file) == str(ref("Odd.m.m"))
+    assert str(file) == str(ref("/Odd.m.m"))
     assert parse_reference(str(file), SYNTAX) != file
-    assert anchor(file) == anchor(ref("Odd.m.m"))
+    assert anchor(file) == anchor(ref("/Odd.m.m"))
 
 
 @pytest.mark.parametrize(
     ("text", "current", "expected"),
     [
-        ("f.m", "alpha/", "alpha/f.m"),
-        ("f.m", "./", "f.m"),
-        ("./alpha/f.m", "./", "alpha/f.m"),
-        ("././f.m", "alpha/", "alpha/f.m"),
-        ("../beta/f.m", "alpha/", "beta/f.m"),
-        ("../../f.m", "a/b/", "f.m"),
-        ("./../f.m", "a/b/", "a/f.m"),
-        ("../beta/f.m", "./", None),
-        ("../../f.m", "alpha/", None),
-        (".", "alpha/", "alpha/"),
-        ("./", "alpha/", "alpha/"),
-        ("..", "alpha/", "./"),
-        ("../", "alpha/", "./"),
-        ("..", "./", None),
-        ("", "alpha/", None),
-        ("+a/+b", "alpha/", "alpha/+a/+b"),
-        ("a/./f.m", "./", "a/./f.m"),
-        (".hidden/f.m", "alpha/", "alpha/.hidden/f.m"),
+        ("/f.m", "/alpha/", "/f.m"),
+        ("/", "/alpha/", "/"),
+        ("./alpha/f.m", "/", "/alpha/f.m"),
+        ("././f.m", "/alpha/", "/alpha/f.m"),
+        ("../beta/f.m", "/alpha/", "/beta/f.m"),
+        ("../../f.m", "/a/b/", "/f.m"),
+        ("./../f.m", "/a/b/", "/a/f.m"),
+        ("./", "/alpha/", "/alpha/"),
+        ("../", "/alpha/", "/"),
+        ("./+a/+b/", "/alpha/", "/alpha/+a/+b/"),
+        ("./a/./f.m", "/", "/a/./f.m"),
+        ("./.hidden/f.m", "/alpha/", "/alpha/.hidden/f.m"),
+        # Above the project root.
+        ("../beta/f.m", "/", None),
+        ("../../f.m", "/alpha/", None),
+        ("../", "/", None),
+        # No path: a MATLAB name, or nothing.
+        ("f.m", "/alpha/", None),
+        ("alpha/f.m", "/", None),
+        (".", "/alpha/", None),
+        ("..", "/alpha/", None),
+        ("", "/alpha/", None),
+        ("+a/+b", "/alpha/", None),
     ],
 )
 def test_a_relative_text_is_resolved(text, current, expected):
@@ -465,13 +566,13 @@ def test_a_relative_text_is_resolved(text, current, expected):
 
 @pytest.mark.parametrize(
     "current",
-    [ROOT.with_file("F.m"), ROOT.with_file("F.m").with_member("x", "."), ref("+a")],
+    [ROOT.with_file("F.m"), ROOT.with_file("F.m").with_member("x", "."), ref("/+a")],
     ids=str,
 )
 def test_only_a_folder_is_a_current_folder(current):
     message = f"resolve_relative: {str(current)!r} is not a folder"
     with pytest.raises(ValueError, match=re.escape(message)):
-        resolve_relative("f.m", current)
+        resolve_relative("./f.m", current)
 
 
 @pytest.mark.parametrize(
@@ -479,7 +580,6 @@ def test_only_a_folder_is_a_current_folder(current):
     [
         *(ref(text) for text, expected in PARSE if expected),
         ROOT.with_folder(".hidden").with_file("..x"),
-        ROOT.with_file("Manual"),
     ],
     ids=str,
 )
@@ -490,10 +590,10 @@ def test_a_reference_resolves_from_the_root_to_itself(reference):
 @pytest.mark.parametrize(
     ("name", "text"),
     [
-        ("a.b", "+a/+b"),
-        ("shapes", "+shapes"),
-        ("a.for.b", "+a/+for/+b"),
-        ("my pkg", "+my pkg"),
+        ("a.b", "/+a/+b"),
+        ("shapes", "/+shapes"),
+        ("a.for.b", "/+a/+for/+b"),
+        ("my pkg", "/+my pkg"),
         ("", None),
         ("a.", None),
         (".a", None),
@@ -514,96 +614,39 @@ def test_a_namespace_reference_and_its_name(name, text):
 
 def test_a_namespace_reference_is_nfc():
     reference = namespace_reference("cafe\u0301")
-    assert reference == ref("+caf\u00e9")
+    assert reference == ref("/+caf\u00e9")
 
 
-@pytest.mark.parametrize("text", ["./", "+a/+b/", "+a/F.m", "+a/F.m.x"])
+@pytest.mark.parametrize("text", ["/", "/+a/+b/", "/+a/F.m", "/+a/F.m.x"])
 def test_another_reference_has_no_namespace_name(text):
     assert namespace_name(ref(text)) is None
 
 
-@pytest.mark.parametrize(
-    ("text", "current", "expected"),
-    [
-        ("Manual", "./", file_in("", "Manual")),
-        ("nmpkg.sub.written", "./", file_in("", "nmpkg.sub.written")),
-        ("tools/written", "./", file_in("tools", "written")),
-        ("written", "alpha/", file_in("alpha", "written")),
-        ("./written", "alpha/", file_in("alpha", "written")),
-        ("../x", "alpha/", file_in("", "x")),
-        ("two  sp/w", "./", file_in("two  sp", "w")),
-        ("a//b", "./", None),
-        ("tools/", "./", None),
-        ("../x", "./", None),
-    ],
-)
-def test_the_reference_of_a_written_object(text, current, expected):
-    assert written_reference(text, ref(current)) == expected
-
-
-# --- Quoted references ------------------------------------------------------
+def test_an_object_without_a_file_has_no_namespace_name():
+    manual = name_reference("a.b")
+    assert manual is not None
+    assert namespace_name(manual) is None
 
 
 @pytest.mark.parametrize(
-    ("text", "quoted"),
+    ("text", "name"),
     [
-        ("util/scale.m", "util/scale.m"),
-        ("my folder/f.m", "my folder/f.m"),
-        ("./", "./"),
-        ("two  spaces/g2.m", '"two  spaces/g2.m"'),
-        (" lead/f.m", '" lead/f.m"'),
-        ("trail /f.m", '"trail /f.m"'),
-        ("two\u00a0spaces/f.m", '"two\u00a0spaces/f.m"'),
-        ("cjk\u3000name/f.m", '"cjk\u3000name/f.m"'),
-        ('say "hi".m', '"say ""hi"".m"'),
-        ("~tmp.m", '"~tmp.m"'),
-        (".hidden.m", '".hidden.m"'),
-        ("old (copy)/f.m", '"old (copy)/f.m"'),
-        ("a,b.m", '"a,b.m"'),
+        *(("Manual", "Manual"), ("nmpkg.sub.written", "nmpkg.sub.written")),
+        *(("cafe\u0301", "caf\u00e9"), ("my name", "my name")),
+        *(("", None), ("/f.m", None), ("./x", None), (".x", None), (" x", None)),
+        *(("x ", None), ("a\nb", None), ("tools/", None), ("tools/f", None)),
     ],
 )
-def test_a_text_is_quoted_when_a_page_would_read_another(text, quoted):
-    assert quote(text) == quoted
-    if quoted == text:
-        assert read_quoted(quoted) is None
-    else:
-        assert read_quoted(quoted) == (text, "")
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ('"two  sp/g2.m"(x) -> y', ("two  sp/g2.m", "(x) -> y")),
-        ('"two  sp/g2.m', None),
-        ('""', None),
-        ('"a\nb"', None),
-        ('"a\u2028b"', None),
-        ('"a""', None),
-        ("two  sp/g2.m", None),
-    ],
-)
-def test_a_quoted_reference_is_read(text, expected):
-    assert read_quoted(text) == expected
-
-
-def test_a_quoted_text_reads_back_as_itself():
-    alphabet = [*'a/ "!~.(),<>', "\t", "\u00a0", "\u3000"]
-    texts = [
-        "".join(chars)
-        for length in range(4)
-        for chars in itertools.product(alphabet, repeat=length)
-    ]
-    for text in texts:
-        quoted = quote(text)
-        assert quoted == text or read_quoted(quoted) == (text, ""), repr(text)
-    assert QUOTE == '"'
+def test_the_reference_of_an_object_without_a_file(text, name):
+    reference = name_reference(text)
+    assert (None if reference is None else str(reference)) == name
 
 
 # --- The folder layout ------------------------------------------------------
 
 
 def test_the_placement_of_a_reference():
-    where = placement(ref("x/+a/@C/private/Private/sub/F.m.x"))
+    where = placement(ref("/x/+a/@C/private/Private/sub/F.m.x"))
     assert where.folders == (
         PlacedFolder(FolderKind.PLAIN, "x"),
         PlacedFolder(FolderKind.NAMESPACE, "a"),
@@ -627,14 +670,18 @@ def test_the_placement_of_a_reference():
 @pytest.mark.parametrize(
     ("text", "last", "private"),
     [
-        ("F.m", None, False),
-        ("./", None, False),
-        ("a/Private/", PlacedFolder(FolderKind.PLAIN, "Private"), False),
-        ("private/", PlacedFolder(FolderKind.PRIVATE, "private"), True),
-        ("+a/+b", PlacedFolder(FolderKind.NAMESPACE, "b"), False),
+        ("/F.m", None, False),
+        ("/", None, False),
+        ("/a/Private/", PlacedFolder(FolderKind.PLAIN, "Private"), False),
+        ("/private/", PlacedFolder(FolderKind.PRIVATE, "private"), True),
+        ("/+a/+b", PlacedFolder(FolderKind.NAMESPACE, "b"), False),
+        ("/private/+a/", PlacedFolder(FolderKind.NAMESPACE, "a"), True),
+        ("/x/private/+a/@C/", PlacedFolder(FolderKind.CLASS, "C"), True),
+        ("/private/x/", PlacedFolder(FolderKind.PLAIN, "x"), True),
+        ("/private/x/+a/", PlacedFolder(FolderKind.NAMESPACE, "a"), True),
     ],
 )
-def test_the_last_folder_and_whether_one_is_private(text, last, private):
+def test_the_last_folder_and_the_private_folders(text, last, private):
     where = placement(ref(text))
     assert (where.last, where.private) == (last, private)
 
@@ -642,21 +689,23 @@ def test_the_last_folder_and_whether_one_is_private(text, last, private):
 @pytest.mark.parametrize(
     ("text", "version", "expected"),
     [
-        ("x/+a/+b/", R2026A, "a.b"),
-        ("+pkg/", R2026A, "pkg"),
-        ("+pkg/+for/", R2026A, "pkg.for"),
-        ("+a/x/+b/", R2026A, "b"),
-        ("+pkg/@C/", R2026A, None),
-        ("src/", R2026A, None),
-        ("./", R2026A, None),
-        ("private/", R2026A, None),
-        ("+for/", R2026A, None),
-        ("+for/+a/", R2026A, None),
-        ("+1bad/", R2026A, None),
-        ("@Cls/+pkg/", R2026A, None),
-        ("@Cls/sub/+pkg/", R2024A, None),
-        ("+" + "a" * 64 + "/", R2024B, None),
-        ("+" + "a" * 64 + "/", R2025A, "a" * 64),
+        ("/x/+a/+b/", R2026A, "a.b"),
+        ("/+pkg/", R2026A, "pkg"),
+        ("/+pkg/+for/", R2026A, "pkg.for"),
+        ("/+a/x/+b/", R2026A, "b"),
+        ("/+pkg/@C/", R2026A, None),
+        ("/src/", R2026A, None),
+        ("/", R2026A, None),
+        ("/private/", R2026A, None),
+        ("/private/+a/", R2026A, None),
+        ("/private/x/+a/", R2026A, "a"),
+        ("/+for/", R2026A, None),
+        ("/+for/+a/", R2026A, None),
+        ("/+1bad/", R2026A, None),
+        ("/@Cls/+pkg/", R2026A, None),
+        ("/@Cls/sub/+pkg/", R2024A, None),
+        ("/+" + "a" * 64 + "/", R2024B, None),
+        ("/+" + "a" * 64 + "/", R2025A, "a" * 64),
     ],
 )
 def test_the_namespace_of_a_folder(text, version, expected):
@@ -666,20 +715,20 @@ def test_the_namespace_of_a_folder(text, version, expected):
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("a/private/", "a/"),
-        ("a/+p/+q/", "a/"),
-        ("a/+p/@C/", "a/"),
-        ("a/@C/sub/", "a/"),
-        ("a/@C/private/", "a/@C/"),
-        ("a/+p/private/", "a/+p/"),
-        ("private/mcode/", "private/mcode/"),
-        ("private/", "./"),
-        ("+p/", "./"),
-        ("./", "./"),
-        ("a/b/", "a/b/"),
-        ("a/+p/F.m", "a/"),
-        ("a/+p/F.m.x", "a/"),
-        ("+a/+b", "./"),
+        ("/a/private/", "/a/"),
+        ("/a/+p/+q/", "/a/"),
+        ("/a/+p/@C/", "/a/"),
+        ("/a/@C/sub/", "/a/"),
+        ("/a/@C/private/", "/a/@C/"),
+        ("/a/+p/private/", "/a/+p/"),
+        ("/private/mcode/", "/private/mcode/"),
+        ("/private/", "/"),
+        ("/+p/", "/"),
+        ("/", "/"),
+        ("/a/b/", "/a/b/"),
+        ("/a/+p/F.m", "/a/"),
+        ("/a/+p/F.m.x", "/a/"),
+        ("/+a/+b", "/"),
     ],
 )
 def test_the_current_folder_that_sees_a_folder(text, expected):
@@ -740,71 +789,105 @@ def test_the_keywords_are_the_same_at_every_version(version):
     )
 
 
-# Each row: the file's path, whether it defines a class, and its MATLAB name at
-# R2026a.
+# Each row: the file's path, what it defines, and its MATLAB name at R2026a.
 NAMES = [
     # The examples of the spec.
-    ("+pkg/+sub/demo.m", False, "pkg.sub.demo"),
-    ("+pkg/@Class/Class.m", True, "pkg.Class"),
-    ("+pkg/@Class/helper.m", False, "pkg.Class.helper"),
-    ("@Class/end.m", False, "Class.end"),
-    ("+pkg/+for/demo.m", False, "pkg.for.demo"),
-    ("+pkg/private/pf.m", False, "pf"),
-    ("@C/private/cp.m", False, "cp"),
-    ("private/mcode/tut.m", False, "tut"),
-    ("+for/f.m", False, None),
-    ("+1bad/f.m", False, None),
-    ("@Bad/Other.m", True, None),
-    ("@Outer/@Inner/Inner.m", True, None),
-    ("@C/+p/f.m", False, None),
-    ("@C/sub/f.m", False, None),
-    ("private/PrivCls.m", True, None),
-    ("private/private/z.m", False, None),
-    ("end.m", False, None),
-    ("bad-name.m", False, None),
+    ("+pkg/+sub/demo.m", FUNCTION, "pkg.sub.demo"),
+    ("+pkg/@Class/Class.m", CLASS, "pkg.Class"),
+    ("+pkg/@Class/helper.m", FUNCTION, "pkg.Class.helper"),
+    ("@Class/end.m", FUNCTION, "Class.end"),
+    ("+pkg/+for/demo.m", FUNCTION, "pkg.for.demo"),
+    ("+pkg/private/pf.m", FUNCTION, "pf"),
+    ("@C/private/cp.m", FUNCTION, "cp"),
+    ("private/mcode/tut.m", FUNCTION, "tut"),
+    ("+for/f.m", FUNCTION, None),
+    ("+1bad/f.m", FUNCTION, None),
+    ("@Bad/Other.m", CLASS, None),
+    ("@Outer/@Inner/Inner.m", CLASS, None),
+    ("@C/+p/f.m", FUNCTION, None),
+    ("@C/sub/f.m", FUNCTION, None),
+    ("private/PrivCls.m", CLASS, None),
+    ("private/private/z.m", FUNCTION, None),
+    ("end.m", FUNCTION, None),
+    ("bad-name.m", FUNCTION, None),
     # The rows of the folder table.
-    ("+a/x/f.m", False, "f"),
-    ("my folder/demo.m", False, "demo"),
-    ("my folder/+pkg/demo.m", False, "pkg.demo"),
-    ("+for/x/f.m", False, "f"),
-    ("+for/x/bad-name.m", False, None),
-    ("x/+for/f.m", False, None),
-    ("class/C.m", True, "C"),
-    ("+pkg/C.m", True, "pkg.C"),
-    ("@C/C.m", False, "C"),
-    ("+p/@C/C.m", False, "p.C.C"),
-    ("@C/for.m", False, "C.for"),
-    ("@C/bad-name.m", False, None),
-    ("@for/for.m", True, None),
-    ("@1bad/m.m", False, None),
-    ("+for/@C/C.m", True, None),
-    ("+1bad/@C/m.m", False, None),
-    ("+my pkg/demo.m", False, None),
-    ("@My Class/My Class.m", True, None),
-    ("+pkg/_x.m", False, None),
-    ("+pkg/for.m", False, None),
-    ("+pkg/private/PC.m", True, None),
-    ("+1bad/private/x.m", False, None),
-    ("@C/sub/private/y.m", False, None),
-    ("@C/private/sub/f.m", False, None),
-    ("@C/private/private/f.m", False, None),
-    ("private/end.m", False, None),
+    ("+a/x/f.m", FUNCTION, "f"),
+    ("my folder/demo.m", FUNCTION, "demo"),
+    ("my folder/+pkg/demo.m", FUNCTION, "pkg.demo"),
+    ("+for/x/f.m", FUNCTION, "f"),
+    ("+for/x/bad-name.m", FUNCTION, None),
+    ("x/+for/f.m", FUNCTION, None),
+    ("class/C.m", CLASS, "C"),
+    ("+pkg/C.m", CLASS, "pkg.C"),
+    ("@C/C.m", FUNCTION, "C"),
+    ("+p/@C/C.m", FUNCTION, "p.C.C"),
+    ("@C/bad-name.m", FUNCTION, None),
+    ("@for/for.m", CLASS, None),
+    ("@1bad/m.m", FUNCTION, None),
+    ("+for/@C/C.m", CLASS, None),
+    ("+1bad/@C/m.m", FUNCTION, None),
+    ("+my pkg/demo.m", FUNCTION, None),
+    ("@My Class/My Class.m", CLASS, None),
+    ("+pkg/_x.m", FUNCTION, None),
+    ("+pkg/private/PC.m", CLASS, None),
+    ("+1bad/private/x.m", FUNCTION, None),
+    ("@C/sub/private/y.m", FUNCTION, None),
+    ("@C/private/sub/f.m", FUNCTION, None),
+    ("@C/private/private/f.m", FUNCTION, None),
+    # A + or @ folder in a private folder, also in another such folder there;
+    # an ordinary folder in between starts afresh
+    # (tests/matlab_runs/matlab-checks-19.md, sections 3 and 3b).
+    ("private/@X/X.m", CLASS, None),
+    ("private/@X/X.m", FUNCTION, None),
+    ("private/@X/run.m", FUNCTION, None),
+    ("private/+q/f.m", FUNCTION, None),
+    ("private/+q/for.m", SCRIPT, None),
+    ("private/+q/+r/f.m", FUNCTION, None),
+    ("private/+q/@X/X.m", CLASS, None),
+    ("private/+q/private/f.m", FUNCTION, None),
+    ("+n/@C/private/+q/f.m", FUNCTION, None),
+    ("private/x/+q/f.m", FUNCTION, "q.f"),
+    ("private/x/@X/X.m", CLASS, "X"),
+    ("private/+q/x/f.m", FUNCTION, "f"),
+    # Keywords as names: tests/matlab_runs/matlab-checks-19.md, sections 1 to 3,
+    # and matlab-checks-3.md.
+    ("+pkg/for.m", SCRIPT, "pkg.for"),
+    ("+pkg/+sub/end.m", SCRIPT, "pkg.sub.end"),
+    ("+pkg/end.m", FUNCTION, "pkg.end"),
+    ("+pkg/for.m", FUNCTION, "pkg.for"),
+    ("+pkg/end.m", CLASS, None),
+    ("+pkg/end.m", None, None),
+    ("+pkg/x/for.m", SCRIPT, None),
+    ("+pkg/private/for.m", FUNCTION, None),
+    ("+for/for.m", FUNCTION, None),
+    ("+pkg/@Class/end.m", FUNCTION, "pkg.Class.end"),
+    ("+pkg/@Class/if.m", FUNCTION, "pkg.Class.if"),
+    ("@C/for.m", FUNCTION, "C.for"),
+    ("@C/end.m", SCRIPT, "C.end"),
+    ("@C/for.m", CLASS, None),
+    ("@C/x/for.m", FUNCTION, None),
+    ("@C/private/for.m", FUNCTION, None),
+    ("@C/end.m", None, None),
+    ("for.m", SCRIPT, None),
+    ("for.m", CLASS, None),
+    ("private/for.m", SCRIPT, None),
+    ("private/end.m", FUNCTION, None),
     # Python's keywords are ordinary MATLAB identifiers.
-    ("+lambda/+import/def.m", False, "lambda.import.def"),
-    ("+None/@pass/pass.m", True, "None.pass"),
-    ("import/from/yield.m", False, "yield"),
+    ("+lambda/+import/def.m", FUNCTION, "lambda.import.def"),
+    ("+None/@pass/pass.m", CLASS, "None.pass"),
+    ("import/from/yield.m", FUNCTION, "yield"),
     # Checked in MATLAB R2026b Update 3; the same at R2026a.
-    ("+nm1/+for/scooby.m", False, "nm1.for.scooby"),
-    ("+for/scooby.m", False, None),
-    ("+nm1/+end/@obj/obj.m", True, "nm1.end.obj"),
-    ("@while/while.m", True, None),
-    ("+for/x/fx.m", False, "fx"),
+    ("+nm1/+for/scooby.m", FUNCTION, "nm1.for.scooby"),
+    ("+for/scooby.m", FUNCTION, None),
+    ("+nm1/+end/@obj/obj.m", CLASS, "nm1.end.obj"),
+    ("@while/while.m", CLASS, None),
+    ("+for/x/fx.m", FUNCTION, "fx"),
 ]
 
 
-@pytest.mark.parametrize(("path", "is_class", "expected"), NAMES)
-def test_the_matlab_name_of_a_file(path, is_class, expected):
-    name, reason = name_of(path, is_class=is_class)
+@pytest.mark.parametrize(("path", "defines", "expected"), NAMES)
+def test_the_matlab_name_of_a_file(path, defines, expected):
+    name, reason = name_of(path, defines=defines)
     assert name == expected
     assert (reason is None) is (expected is not None)
 
@@ -814,324 +897,454 @@ def test_the_matlab_name_of_a_file(path, is_class, expected):
 # file of a class folder by its stem; the documented name puts the class's
 # name in front.
 ORACLE = [
-    ("demo.m", False, "demo"),
-    ("scriptFile.m", False, "scriptFile"),
-    ("PathCls.m", True, "PathCls"),
-    ("bad-name.m", False, None),
-    ("1bad.m", False, None),
-    ("end.m", False, None),
-    ("+pkg/demo.m", False, "pkg.demo"),
-    ("+pkg/pkgScript.m", False, "pkg.pkgScript"),
-    ("+pkg/+sub/demo.m", False, "pkg.sub.demo"),
-    ("+pkg/PCls.m", True, "pkg.PCls"),
-    ("+pkg/+for/demo.m", False, "pkg.for.demo"),
-    ("+for/demo.m", False, None),
-    ("+1bad/demo.m", False, None),
-    ("+pkg/+1bad/demo.m", False, None),
-    ("+a/x/+b/f.m", False, "b.f"),
-    ("+pkg/en/Bg.m", True, "Bg"),
-    ("+pkg/en/+inner/g.m", False, "inner.g"),
-    ("@Class/Class.m", True, "Class"),
-    ("@Class/helper.m", False, "Class.helper"),
-    ("@Class/end.m", False, "Class.end"),
-    ("@Class/sub/helper2.m", False, None),
-    ("@Class/sub/subScript.m", False, None),
-    ("@Class/sub/K.m", True, None),
-    ("@Class/+pkg2/demo.m", False, None),
-    ("+pkg/@Class/Class.m", True, "pkg.Class"),
-    ("+pkg/@Class/helper.m", False, "pkg.Class.helper"),
-    ("+pkg/@Class/sub/h3.m", False, None),
-    ("@Old/Old.m", False, "Old"),
-    ("@Old/m1.m", False, "Old.m1"),
+    ("demo.m", FUNCTION, "demo"),
+    ("scriptFile.m", FUNCTION, "scriptFile"),
+    ("PathCls.m", CLASS, "PathCls"),
+    ("bad-name.m", FUNCTION, None),
+    ("1bad.m", FUNCTION, None),
+    ("end.m", FUNCTION, None),
+    ("+pkg/demo.m", FUNCTION, "pkg.demo"),
+    ("+pkg/pkgScript.m", FUNCTION, "pkg.pkgScript"),
+    ("+pkg/+sub/demo.m", FUNCTION, "pkg.sub.demo"),
+    ("+pkg/PCls.m", CLASS, "pkg.PCls"),
+    ("+pkg/+for/demo.m", FUNCTION, "pkg.for.demo"),
+    ("+for/demo.m", FUNCTION, None),
+    ("+1bad/demo.m", FUNCTION, None),
+    ("+pkg/+1bad/demo.m", FUNCTION, None),
+    ("+a/x/+b/f.m", FUNCTION, "b.f"),
+    ("+pkg/en/Bg.m", CLASS, "Bg"),
+    ("+pkg/en/+inner/g.m", FUNCTION, "inner.g"),
+    ("@Class/Class.m", CLASS, "Class"),
+    ("@Class/helper.m", FUNCTION, "Class.helper"),
+    ("@Class/end.m", FUNCTION, "Class.end"),
+    ("@Class/sub/helper2.m", FUNCTION, None),
+    ("@Class/sub/subScript.m", FUNCTION, None),
+    ("@Class/sub/K.m", CLASS, None),
+    ("@Class/+pkg2/demo.m", FUNCTION, None),
+    ("+pkg/@Class/Class.m", CLASS, "pkg.Class"),
+    ("+pkg/@Class/helper.m", FUNCTION, "pkg.Class.helper"),
+    ("+pkg/@Class/sub/h3.m", FUNCTION, None),
+    ("@Old/Old.m", FUNCTION, "Old"),
+    ("@Old/m1.m", FUNCTION, "Old.m1"),
     # The one row that differs: MATLAB does not call this function.
-    pytest.param("+pkg/@Old2/Old2.m", False, "pkg.Old2.Old2", id="differs-Old2"),
-    ("@Bad/Other.m", True, None),
-    ("@1bad/m.m", False, None),
-    ("private/pp.m", False, "pp"),
-    ("private/privScript.m", False, "privScript"),
-    ("private/PrivCls.m", True, None),
-    ("private/bad-name.m", False, None),
-    ("private/mcode/tut.m", False, "tut"),
-    ("private/private/z.m", False, None),
-    ("+pkg/private/pf.m", False, "pf"),
-    ("+1bad/private/x.m", False, None),
-    ("@Class/private/cp.m", False, "cp"),
-    ("+pkg/@Class/private/cp2.m", False, "cp2"),
-    ("@Class/sub/private/y.m", False, None),
+    pytest.param("+pkg/@Old2/Old2.m", FUNCTION, "pkg.Old2.Old2", id="differs-Old2"),
+    ("@Bad/Other.m", CLASS, None),
+    ("@1bad/m.m", FUNCTION, None),
+    ("private/pp.m", FUNCTION, "pp"),
+    ("private/privScript.m", FUNCTION, "privScript"),
+    ("private/PrivCls.m", CLASS, None),
+    ("private/bad-name.m", FUNCTION, None),
+    ("private/mcode/tut.m", FUNCTION, "tut"),
+    ("private/private/z.m", FUNCTION, None),
+    ("+pkg/private/pf.m", FUNCTION, "pf"),
+    ("+1bad/private/x.m", FUNCTION, None),
+    ("@Class/private/cp.m", FUNCTION, "cp"),
+    ("+pkg/@Class/private/cp2.m", FUNCTION, "cp2"),
+    ("@Class/sub/private/y.m", FUNCTION, None),
     # The two rows set aside on big-update.
-    ("@Outer/@Inner/Inner.m", True, None),
-    ("@Outer/@Inner/im.m", False, None),
+    ("@Outer/@Inner/Inner.m", CLASS, None),
+    ("@Outer/@Inner/im.m", FUNCTION, None),
 ]
 
 
-@pytest.mark.parametrize(("path", "is_class", "expected"), ORACLE)
-def test_the_name_agrees_with_matlab_r2026a(path, is_class, expected):
-    assert name_of(path, R2026A, is_class=is_class)[0] == expected
+@pytest.mark.parametrize(("path", "defines", "expected"), ORACLE)
+def test_the_name_agrees_with_matlab_r2026a(path, defines, expected):
+    assert name_of(path, R2026A, defines=defines)[0] == expected
 
 
 @pytest.mark.parametrize(
-    ("path", "is_class", "before", "from_r2026a"),
+    ("path", "defines", "before", "from_r2026a"),
     [
-        ("@C/sub/x.m", False, "x", None),
-        ("@C/sub/deeper/x.m", False, "x", None),
-        ("+pkg/@C/sub/x.m", False, "x", None),
-        ("@C/+p/x/f.m", False, "f", None),
-        ("@C/private/sub/f.m", False, "f", None),
-        ("@C/sub/K.m", True, None, None),
-        ("@C/sub/private/y.m", False, None, None),
-        ("@C/sub/+p/f.m", False, None, None),
-        ("@C/sub/@D/D.m", True, None, None),
-        ("@C/helper.m", False, "C.helper", "C.helper"),
+        ("@C/sub/x.m", FUNCTION, "x", None),
+        ("@C/sub/deeper/x.m", FUNCTION, "x", None),
+        ("+pkg/@C/sub/x.m", FUNCTION, "x", None),
+        ("@C/+p/x/f.m", FUNCTION, "f", None),
+        ("@C/private/sub/f.m", FUNCTION, "f", None),
+        ("@C/sub/K.m", CLASS, None, None),
+        # tests/matlab_runs/matlab-checks-18.md, section 1.
+        ("@C/sub/private/y.m", FUNCTION, "y", None),
+        ("@C/sub/private/y.m", SCRIPT, "y", None),
+        ("@C/sub/private/Y.m", CLASS, None, None),
+        ("@C/sub/deeper/private/y.m", FUNCTION, "y", None),
+        ("@C/private/sub/private/y.m", FUNCTION, "y", None),
+        ("+n/@D/sub/private/y.m", FUNCTION, "y", None),
+        ("@C/private/private/y.m", FUNCTION, None, None),
+        # tests/matlab_runs/matlab-checks-19.md, section 3b.
+        ("private/@C/sub/f.m", FUNCTION, "f", None),
+        ("@C/sub/+p/f.m", FUNCTION, None, None),
+        ("@C/sub/@D/D.m", CLASS, None, None),
+        ("@C/helper.m", FUNCTION, "C.helper", "C.helper"),
     ],
 )
-def test_files_in_subfolders_of_a_class_folder(path, is_class, before, from_r2026a):
-    names = [name_of(path, version, is_class=is_class)[0] for version in VERSIONS]
+def test_files_in_subfolders_of_a_class_folder(path, defines, before, from_r2026a):
+    names = [name_of(path, version, defines=defines)[0] for version in VERSIONS]
     assert names == [before] * 4 + [from_r2026a] * 2
 
 
 @pytest.mark.parametrize("length", [63, 64, 2048, 2049])
 @pytest.mark.parametrize(
-    ("path", "is_class", "expected"),
+    ("path", "defines", "expected"),
     [
-        ("+{a}/f.m", False, "{a}.f"),
-        ("+pkg/{a}.m", False, "pkg.{a}"),
-        ("@{a}/{a}.m", True, "{a}"),
-        ("@C/{a}.m", False, "C.{a}"),
-        ("private/{a}.m", False, "{a}"),
-        ("+{a}/private/f.m", False, "f"),
+        ("+{a}/f.m", FUNCTION, "{a}.f"),
+        ("+pkg/{a}.m", FUNCTION, "pkg.{a}"),
+        ("@{a}/{a}.m", CLASS, "{a}"),
+        ("@C/{a}.m", FUNCTION, "C.{a}"),
+        ("private/{a}.m", FUNCTION, "{a}"),
+        ("+{a}/private/f.m", FUNCTION, "f"),
     ],
 )
-def test_a_name_is_as_long_as_the_version_allows(length, path, is_class, expected):
+def test_a_name_is_as_long_as_the_version_allows(length, path, defines, expected):
     a = "a" * length
     for version, limit in [(R2024B, 63), (R2025A, 2048)]:
         want = expected.format(a=a) if length <= limit else None
-        assert name_of(path.format(a=a), version, is_class=is_class)[0] == want
+        assert name_of(path.format(a=a), version, defines=defines)[0] == want
 
 
-# Each row: the rule of the reasons table in the id, the file's path, whether
-# it defines a class, the version, and the reason.
+# Each row: the rule of the reasons table in the id, the file's path, what it
+# defines, the version, and the reason.
+NO_PRIVATE_CLASS = "MATLAB allows no class in a private folder"
+PRIVATE_IN_PRIVATE = "MATLAB finds no private folder in a private folder"
+KEYWORD_FOR = "folder name 'for' is a MATLAB keyword"
+
+
+def in_private(folder: str) -> str:
+    """Return the reason of a file in a ``+`` or ``@`` folder in a private folder."""
+    return f"{folder} is in a private folder, where MATLAB finds none"
+
+
 REASONS = [
     (
         "1-ns",
         "@C/+p/f.m",
-        False,
+        FUNCTION,
         R2026A,
         "namespace folder +p is inside a class folder",
     ),
-    ("1-class", "@O/@I/I.m", True, R2026A, "class folder @I is inside a class folder"),
+    ("1-class", "@O/@I/I.m", CLASS, R2026A, "class folder @I is inside a class folder"),
     (
         "1-deep",
         "+p/@C/+q/@D/D.m",
-        True,
+        CLASS,
         R2026A,
         "namespace folder +q is inside a class folder",
     ),
     (
         "1-sub",
         "@C/sub/+p/f.m",
-        False,
+        FUNCTION,
         R2024A,
         "namespace folder +p is inside a class folder",
     ),
-    ("2-keyword", "+for/f.m", False, R2026A, "folder name 'for' is a MATLAB keyword"),
+    (
+        "2-keyword",
+        "+for/f.m",
+        FUNCTION,
+        R2026A,
+        "folder name 'for' is a MATLAB keyword",
+    ),
     (
         "2-below-plain",
         "x/+for/f.m",
-        False,
+        FUNCTION,
         R2026A,
         "folder name 'for' is a MATLAB keyword",
     ),
     (
         "2-chars",
         "+1bad/f.m",
-        False,
+        FUNCTION,
         R2026A,
         "folder name '1bad' is not a valid MATLAB identifier",
     ),
     (
         "2-in-run",
         "+pkg/+1bad/f.m",
-        False,
+        FUNCTION,
         R2026A,
         "folder name '1bad' is not a valid MATLAB identifier",
     ),
     (
         "2-run-of-class",
         "+for/@C/C.m",
-        True,
+        CLASS,
         R2026A,
         "folder name 'for' is a MATLAB keyword",
     ),
     (
         "2-class-keyword",
         "@end/end.m",
-        True,
+        CLASS,
         R2026A,
         "folder name 'end' is a MATLAB keyword",
     ),
     (
         "2-class-in-run",
         "+pkg/@for/for.m",
-        True,
+        CLASS,
         R2026A,
         "folder name 'for' is a MATLAB keyword",
     ),
     (
         "2-length",
         "+x/+" + "b" * 64 + "/f.m",
-        False,
+        FUNCTION,
         R2024A,
         f"folder name {'b' * 64!r} is longer than 63 characters",
     ),
     (
         "2-class-length",
         "@" + "B" * 64 + "/f.m",
-        False,
+        FUNCTION,
         R2024B,
         f"folder name {'B' * 64!r} is longer than 63 characters",
     ),
     (
         "3-class",
         "@C/sub/D.m",
-        True,
+        CLASS,
         R2025B,
         "classes in subfolders of a class folder are not callable",
     ),
     (
         "3-file",
         "@C/sub/f.m",
-        False,
+        FUNCTION,
         R2026A,
         "files in subfolders of a class folder are not callable since R2026a",
     ),
     (
         "3-private-below",
         "@C/sub/private/y.m",
-        False,
+        FUNCTION,
         R2026B,
         "files in subfolders of a class folder are not callable since R2026a",
     ),
-    ("4", "@C/D.m", True, R2026A, "a class in @C must be named C"),
-    ("4-run", "+p/@C/c.m", True, R2026A, "a class in @C must be named C"),
+    ("4", "@C/D.m", CLASS, R2026A, "a class in @C must be named C"),
+    ("4-run", "+p/@C/c.m", CLASS, R2026A, "a class in @C must be named C"),
+    # Rule 4 before rule 5, below a private folder too.
+    ("4-name", "private/x/@C/a-b.m", CLASS, R2026A, "a class in @C must be named C"),
     (
         "5-chars",
         "bad-name.m",
-        False,
+        FUNCTION,
         R2026A,
         "its name 'bad-name' is not a valid MATLAB identifier",
     ),
-    ("5-keyword", "end.m", False, R2026A, "its name 'end' is a MATLAB keyword"),
+    ("5-keyword", "end.m", FUNCTION, R2026A, "its name 'end' is a MATLAB keyword"),
     # The folders above the last plain folder with no class folder above it
     # play no part: +for/x/f.m is f.
     (
         "5-below-plain",
         "+for/x/bad-name.m",
-        False,
+        FUNCTION,
         R2026A,
         "its name 'bad-name' is not a valid MATLAB identifier",
     ),
-    ("5-keyword-ns", "+pkg/for.m", True, R2026A, "its name 'for' is a MATLAB keyword"),
+    ("5-keyword-ns", "+pkg/for.m", CLASS, R2026A, "its name 'for' is a MATLAB keyword"),
     (
         "5-class-folder",
         "@C/a-b.m",
-        False,
+        FUNCTION,
         R2026A,
         "its name 'a-b' is not a valid MATLAB identifier",
     ),
     (
         "5-sub",
         "@C/sub/a-b.m",
-        False,
+        FUNCTION,
         R2025B,
         "its name 'a-b' is not a valid MATLAB identifier",
     ),
-    ("5-private", "private/end.m", False, R2026A, "its name 'end' is a MATLAB keyword"),
+    (
+        "5-private",
+        "private/end.m",
+        FUNCTION,
+        R2026A,
+        "its name 'end' is a MATLAB keyword",
+    ),
+    ("5-nothing", "@C/end.m", None, R2026A, "its name 'end' is a MATLAB keyword"),
+    ("5-plain", "+pkg/x/for.m", SCRIPT, R2026A, "its name 'for' is a MATLAB keyword"),
     (
         "5-length",
         "c" * 64 + ".m",
-        False,
+        FUNCTION,
         R2024A,
         f"its name {'c' * 64!r} is longer than 63 characters",
     ),
     (
         "5-chars-first",
         "a-" + "c" * 64 + ".m",
-        False,
+        FUNCTION,
         R2024A,
         f"its name {'a-' + 'c' * 64!r} is not a valid MATLAB identifier",
     ),
-    ("6-class", "private/PrivCls.m", True, R2026A, "MATLAB cannot form a name for it"),
+    # A class directly in a private folder, before every rule on folders and
+    # names (tests/matlab_runs/matlab-checks-9.md, section 3).
+    ("class", "private/PrivCls.m", CLASS, R2026A, NO_PRIVATE_CLASS),
+    ("class-name", "private/a-b.m", CLASS, R2026A, NO_PRIVATE_CLASS),
+    ("class-folder", "+for/private/PC.m", CLASS, R2026A, NO_PRIVATE_CLASS),
+    ("class-in-class-folder", "@C/private/PC.m", CLASS, R2026A, NO_PRIVATE_CLASS),
+    ("class-below-sub", "@C/sub/private/PC.m", CLASS, R2025B, NO_PRIVATE_CLASS),
+    # A + or @ folder in a private folder, before every other rule: a right
+    # name would not make the file callable.
+    ("folder-class", "private/@Y/Y.m", CLASS, R2026A, in_private("class folder @Y")),
     (
-        "6-in-private",
-        "private/private/z.m",
-        False,
+        "folder-method",
+        "private/@Y/m.m",
+        FUNCTION,
         R2026A,
-        "MATLAB cannot form a name for it",
+        in_private("class folder @Y"),
     ),
     (
-        "6-below-sub",
-        "@C/sub/private/y.m",
-        False,
-        R2025B,
-        "MATLAB cannot form a name for it",
-    ),
-    (
-        "6-below-sub-run",
-        "+pkg/@C/sub/private/y.m",
-        False,
+        "folder-ns",
+        "private/+q/f.m",
+        FUNCTION,
         R2024A,
-        "MATLAB cannot form a name for it",
-    ),  # Rule 3 skips the private folder of a class folder: @C/private/cp.m is
+        in_private("namespace folder +q"),
+    ),
+    (
+        "folder-name",
+        "private/+q/a-b.m",
+        SCRIPT,
+        R2026A,
+        in_private("namespace folder +q"),
+    ),
+    (
+        "folder-bad",
+        "private/+for/f.m",
+        SCRIPT,
+        R2026A,
+        in_private("namespace folder +for"),
+    ),
+    (
+        "folder-class-name",
+        "private/@Y/Z.m",
+        CLASS,
+        R2026A,
+        in_private("class folder @Y"),
+    ),
+    ("folder-run", "private/+q/@Y/Y.m", CLASS, R2026A, in_private("class folder @Y")),
+    (
+        "folder-deep",
+        "@C/private/+q/f.m",
+        FUNCTION,
+        R2026A,
+        in_private("namespace folder +q"),
+    ),
+    (
+        "folder-not-sub",
+        "private/@Y/sub/f.m",
+        FUNCTION,
+        R2026A,
+        "files in subfolders of a class folder are not callable since R2026a",
+    ),
+    (
+        "folder-private",
+        "private/+q/private/f.m",
+        FUNCTION,
+        R2026A,
+        in_private("namespace folder +q"),
+    ),
+    ("private", "private/private/z.m", FUNCTION, R2026A, PRIVATE_IN_PRIVATE),
+    ("private-name", "+q/private/private/a-b.m", SCRIPT, R2026A, PRIVATE_IN_PRIVATE),
+    (
+        "private-deep",
+        "private/@Y/private/private/f.m",
+        None,
+        R2026A,
+        PRIVATE_IN_PRIVATE,
+    ),
+    # A wrong folder is the reason before a wrong name of the file's own, below
+    # a private folder as elsewhere.
+    ("2-private", "+for/private/y.m", FUNCTION, R2026A, KEYWORD_FOR),
+    ("2-private-name", "+for/private/a-b.m", FUNCTION, R2026A, KEYWORD_FOR),
+    ("2-below-private", "private/x/+for/f.m", SCRIPT, R2026A, KEYWORD_FOR),
+    (
+        "3-private-name",
+        "@C/sub/private/a-b.m",
+        FUNCTION,
+        R2026A,
+        "files in subfolders of a class folder are not callable since R2026a",
+    ),
+    (
+        "5-private-below-sub",
+        "@C/sub/private/a-b.m",
+        FUNCTION,
+        R2025B,
+        "its name 'a-b' is not a valid MATLAB identifier",
+    ),
+    # Rule 3 skips the private folder of a class folder: @C/private/cp.m is
     # callable at R2026a.
     (
         "3-not-class-private-5",
         "@C/private/end.m",
-        False,
+        FUNCTION,
         R2026A,
         "its name 'end' is a MATLAB keyword",
     ),
     (
         "3-not-class-private-5-run",
         "+p/@C/private/a-b.m",
-        False,
+        FUNCTION,
         R2026A,
         "its name 'a-b' is not a valid MATLAB identifier",
-    ),
-    (
-        "3-not-class-private-6",
-        "@C/private/PC.m",
-        True,
-        R2026A,
-        "MATLAB cannot form a name for it",
     ),
 ]
 
 
 @pytest.mark.parametrize(
-    ("path", "is_class", "version", "reason"),
+    ("path", "defines", "version", "reason"),
     [pytest.param(*row[1:], id=row[0]) for row in REASONS],
 )
-def test_why_a_file_is_not_callable(path, is_class, version, reason):
-    assert name_of(path, version, is_class=is_class) == (None, reason)
+def test_why_a_file_is_not_callable(path, defines, version, reason):
+    assert name_of(path, version, defines=defines) == (None, reason)
 
 
 # Folders of every kind, valid and not, to combine into layouts.
 FOLDERS = ["+a", "+for", "+1b", "@C", "@for", "x", "private"]
-STEMS = ["C", "f", "for", "bad-x"]
+STEMS = ["C", "f", "for", "end", "bad-x"]
 
 
 @pytest.mark.parametrize("depth", [0, 1, 2, 3])
 def test_a_file_has_a_name_or_a_reason_and_never_both(depth):
     for names in itertools.product(FOLDERS, repeat=depth):
-        for stem, version, is_class in itertools.product(
-            STEMS, [R2025B, R2026A], [False, True]
+        for stem, version, defines in itertools.product(
+            STEMS, [R2025B, R2026A], [None, *Definition]
         ):
             path = "/".join((*names, f"{stem}.m"))
-            name, reason = name_of(path, version, is_class=is_class)
+            name, reason = name_of(path, version, defines=defines)
             assert (name is None) is (reason is not None), path
-            if reason == "MATLAB cannot form a name for it":
-                # Rule 6 is reached only by a file in a private folder.
-                assert names[-1] == "private", path
+            if reason is not None and reason.startswith("its name "):
+                where = placement(ref(f"/{path}"))
+                assert not valid_stem(where, stem, version, defines=defines), path
+
+
+@pytest.mark.parametrize(
+    ("path", "defines", "expected"),
+    [
+        ("+for/f.m", FUNCTION, True),
+        ("private/f.m", CLASS, True),
+        ("@Bad/Other.m", CLASS, True),
+        ("a-b.m", FUNCTION, False),
+        ("private/a-b.m", SCRIPT, False),
+        ("+for/for.m", SCRIPT, True),
+        ("+for/end.m", FUNCTION, True),
+        ("+pkg/if.m", FUNCTION, True),
+        ("@C/while.m", SCRIPT, True),
+        ("private/@C/for.m", FUNCTION, True),
+        ("+pkg/end.m", CLASS, False),
+        ("+pkg/if.m", None, False),
+        ("private/end.m", FUNCTION, False),
+        ("end.m", SCRIPT, False),
+    ],
+)
+def test_the_name_of_a_file_is_valid_whatever_the_folders_above(
+    path, defines, expected
+):
+    folder, _, name = path.rpartition("/")
+    where = placement(file_in(folder, name))
+    stem = name.removesuffix(".m")
+    assert valid_stem(where, stem, R2026A, defines=defines) is expected
 
 
 @pytest.mark.parametrize(
@@ -1162,19 +1375,19 @@ def read_anchor(text: str) -> str:
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("target/+package/ClassBar.m", "mat-target/+package/ClassBar.m"),
-        ("target/+package/", "mat-target/+package/"),
-        ("src/@Cls/Cls.m.myMethod", "mat-src/@Cls/Cls.m.myMethod"),
-        ("+package/+subpkg", "mat-+package/+subpkg"),
-        ("./", "mat-./"),
-        ("my folder/f.m", "mat-my~20folder/f.m"),
-        ("caf\u00e9/f.m", "mat-caf\u00e9/f.m"),
-        ("a#b%c~d/f.m", "mat-a~23b~25c~7Ed/f.m"),
-        ('q"<>\\^`{|}/f.m', "mat-q~22~3C~3E~5C~5E~60~7B~7C~7D/f.m"),
-        ("tab\there\x7f\x00/f.m", "mat-tab~09here~7F~00/f.m"),
-        ("\u00a0\u6f22\U0001f600/f.m", "mat-\u00a0\u6f22\U0001f600/f.m"),
-        ("ok-._!$&'()*+,;=:@/f.m", "mat-ok-._!$&'()*+,;=:@/f.m"),
-        ("lib.slx/Group/Gain", "mat-lib.slx/Group/Gain"),
+        ("/target/+package/ClassBar.m", "mat-/target/+package/ClassBar.m"),
+        ("/target/+package/", "mat-/target/+package/"),
+        ("/src/@Cls/Cls.m.myMethod", "mat-/src/@Cls/Cls.m.myMethod"),
+        ("/+package/+subpkg", "mat-/+package/+subpkg"),
+        ("/", "mat-/"),
+        ("/my folder/f.m", "mat-/my~20folder/f.m"),
+        ("/caf\u00e9/f.m", "mat-/caf\u00e9/f.m"),
+        ("/a#b%c~d/f.m", "mat-/a~23b~25c~7Ed/f.m"),
+        ('/q"<>\\^`{|}/f.m', "mat-/q~22~3C~3E~5C~5E~60~7B~7C~7D/f.m"),
+        ("/tab\there\x7f\x00/f.m", "mat-/tab~09here~7F~00/f.m"),
+        ("/\u00a0\u6f22\U0001f600/f.m", "mat-/\u00a0\u6f22\U0001f600/f.m"),
+        ("/ok-._!$&'()*+,;=:@/f.m", "mat-/ok-._!$&'()*+,;=:@/f.m"),
+        ("/lib.slx/Group/Gain", "mat-/lib.slx/Group/Gain"),
     ],
 )
 def test_the_anchor_of_a_reference(text, expected):
@@ -1190,11 +1403,27 @@ def test_every_ascii_character_is_kept_or_escaped(code):
     reference = ROOT.with_folder("x").with_file(f"{char}y" if char != "/" else "y")
     text = anchor(reference)
     if char == "/":
-        assert text == "mat-x/y"
+        assert text == "mat-/x/y"
     else:
-        assert text == ("mat-x/" + (char if kept else f"~{code:02X}") + "y")
+        assert text == ("mat-/x/" + (char if kept else f"~{code:02X}") + "y")
     assert read_anchor(text) == str(reference)
     assert not any(c.isascii() and c.isspace() for c in text)
+
+
+def test_the_anchor_of_an_object_without_a_file_is_its_name():
+    manual = name_reference("nmpkg.Manual")
+    assert manual is not None
+    assert anchor(manual) == "mat-nmpkg.Manual"
+
+
+def test_a_sidecar_doc_has_an_anchor_of_its_own():
+    sidecar = ROOT.with_file("Cls.m.md")
+    assert sidecar_anchor(sidecar) == "mat-sidecar-/Cls.m.md"
+    assert str(sidecar) == str(ref("/Cls.m.md"))
+    assert anchor(ref("/Cls.m.md")) == "mat-/Cls.m.md"
+    assert sidecar_anchor(ROOT.with_folder("a b").with_file("n.md")) == (
+        "mat-sidecar-/a~20b/n.md"
+    )
 
 
 def test_two_references_share_an_anchor_only_with_their_text():
@@ -1210,8 +1439,8 @@ def test_two_references_share_an_anchor_only_with_their_text():
         ROOT.with_folder("a~").with_file("f.m"),
         ROOT,
         ROOT.with_file("f.m"),
-        ref("+a/+b"),
-        ref("+a/+b/"),
+        ref("/+a/+b"),
+        ref("/+a/+b/"),
     ]
     by_text = {str(reference): anchor(reference) for reference in references}
     assert len(set(by_text.values())) == len(by_text) == len(references) - 1
@@ -1222,10 +1451,10 @@ def test_two_references_share_an_anchor_only_with_their_text():
 VALUES = [
     R2026A,
     SYNTAX,
-    ref("a/F.m.x"),
-    ref("+a/+b"),
+    ref("/a/F.m.x"),
+    ref("/+a/+b"),
     PlacedFolder(FolderKind.CLASS, "C"),
-    placement(ref("a/+p/@C/F.m")),
+    placement(ref("/a/+p/@C/F.m")),
     Placement(),
 ]
 

@@ -375,13 +375,13 @@ When a file declares a member name twice, the file type decides which declaratio
 
 The model words no warning. It defines how one is held. The warnings about a file that a parse finds are these, with what the `ProjectWarning` of each holds:
 
-| Subtype           | Found                                                                                                      | `path`   | `line`                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| `encoding`        | bytes that are not valid in the file's encoding                                                            | the file | of the first such byte                                                             |
-| `invalid_matlab`  | NUL bytes; a function declared with a dotted name; a class named unlike its file                           | the file | of the NUL byte, of the name, of the `classdef`                                    |
-| `invalid_matlab`  | the first line of code and the parse disagree; a syntax error; a member name declared twice                | the file | of the first syntax error or of the declaration left out, where known, else `None` |
-| `empty_code_file` | a file with no character other than white space                                                            | the file | `None`                                                                             |
-| `parse_error`     | a file that cannot be read, or whose file type failed in a way it did not expect (the guard of `filetype`) | the file | `None`                                                                             |
+| Subtype           | Found                                                                                                             | `path`   | `line`                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| `encoding`        | bytes that are not valid in the file's encoding                                                                   | the file | of the first such byte                                                                                        |
+| `invalid_matlab`  | NUL bytes; a function declared with a dotted name; a class named unlike its file                                  | the file | of the NUL byte, of the name, of the `classdef`                                                               |
+| `invalid_matlab`  | code that starts with `function` or `classdef` and declares neither; a syntax error; a member name declared twice | the file | of the first line of code, of the first syntax error or of the declaration left out, where known, else `None` |
+| `empty_code_file` | a file with no character other than white space                                                                   | the file | `None`                                                                                                        |
+| `parse_error`     | a file that cannot be read, or whose file type failed in a way it did not expect (the guard of `filetype`)        | the file | `None`                                                                                                        |
 
 With CHF-22 (ready) every warning names its file, which `path` holds also when `line` is `None`. The texts are their producers': the `.m` file type and the guard of `filetype`.
 

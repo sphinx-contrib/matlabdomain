@@ -339,6 +339,8 @@ class Target:
         The member separator of its file type.
     listed : bool
         The record's ``listed``.
+    callable : bool
+        The record's ``callable``.
     unreadable : bool
         The record's ``unreadable``.
     selected : bool
@@ -351,6 +353,7 @@ class Target:
     matlab_name: str | None = None
     member_separator: str = ""
     listed: bool = True
+    callable: bool = True
     unreadable: bool = False
     selected: bool = True
 
@@ -594,7 +597,7 @@ def before_parse(target: Target, ignored: Callable[[str], bool]) -> Outcome | No
     if target.unreadable:
         return _left_out(UNREADABLE)
     object_type = target.object_type
-    if object_type is not None and not target.listed:
+    if object_type is not None and not (target.listed and target.callable):
         return _left_out(HIDDEN)
     if ignored(str(target.reference)):
         return _left_out(IGNORED)

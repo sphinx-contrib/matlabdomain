@@ -16,13 +16,13 @@
             one function.
         <paragraph>
             <literal classes="xref mat mat-folder">
-                x.m/
+                /x.m/
             ,
             <literal classes="xref mat mat-func">
                 inner_x()
             ,
             <literal classes="xref mat mat-func">
-                y.rst/inner_y.m()
+                /y.rst/inner_y.m()
             ,
             <literal classes="xref mat mat-func">
                 inner_md()

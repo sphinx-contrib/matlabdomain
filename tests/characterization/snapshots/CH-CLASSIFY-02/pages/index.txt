@@ -2,35 +2,35 @@
     <section ids="whole-words" names="whole\ words">
         <title>
             Whole words
-        <index entries="('single',\ './\ (folder)',\ 'mat-./',\ '',\ None)">
+        <index entries="('single',\ '/\ (folder)',\ 'mat-/',\ '',\ None)">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-./">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/">
                 <desc_annotation xml:space="preserve">
                     folder
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    ./
+                    /
             <desc_content>
         <index entries="">
         <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cw_classdefs.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/cw_classdefs.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     cw_classdefs
             <desc_content>
         <index entries="">
         <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cw_functions.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/cw_functions.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     cw_functions
             <desc_content>
         <index entries="">
         <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cw_handle.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/cw_handle.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     cw_handle
             <desc_content>
-        <index entries="('single',\ 'cw_spaced()\ (function\ in\ ./)',\ 'mat-cw_spaced.m',\ '',\ None)">
+        <index entries="('single',\ 'cw_spaced()\ (function\ in\ /)',\ 'mat-/cw_spaced.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-cw_spaced.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/cw_spaced.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     cw_spaced
                 <desc_parameterlist xml:space="preserve">

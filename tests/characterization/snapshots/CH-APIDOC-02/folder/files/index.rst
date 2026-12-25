@@ -9,7 +9,6 @@ API reference
    root
    +a/index
    +a/+b/index
-   +for/index
    +nmpkg/index
    alpha/index
    beta/index

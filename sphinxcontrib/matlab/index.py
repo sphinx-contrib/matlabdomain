@@ -1,10 +1,10 @@
 """``index``: the index stage.
 
-Every file of the project with its classification and its MATLAB name,
-without parsing. For each file of the walk it asks the file's file type,
-through the guard of `filetype`, and keeps a record. It also keeps the records
-of folders, namespaces and sidecar docs, and gives the name table that
-`resolution` works on.
+Every file of the project with its classification and its MATLAB name. For
+each file of the walk it asks the file's file type, through the guard of
+`filetype`, and keeps a record. It also keeps the records of folders,
+namespaces and sidecar docs, and gives the name table that `resolution` works
+on.
 
 A `ProjectIndex` is plain data: it holds an object type by its name, no text
 and no parsed object, so a stored index loads whatever the file types are.
@@ -40,6 +40,7 @@ from sphinxcontrib.matlab.naming import (
     FolderKind,
     PathReference,
     folder_namespace,
+    is_member_key,
     matlab_name,
     namespace_reference,
     not_callable_reason,
@@ -111,8 +112,8 @@ class FileRecord:
     unreadable : bool
         The file could not be read.
     refused : bool
-        Its file type read it and gave no object type: it is not a file of
-        that type, and has no MATLAB name.
+        Its file type read it, gave no object type and did not call it
+        invalid: it is not a file of that type, and has no MATLAB name.
     warnings : tuple of ProjectWarning
         Those of the classification, or the one of a `filetype.Failed`.
     matlab_name : str or None
@@ -124,7 +125,9 @@ class FileRecord:
     class_member : bool
         By the layout, it is a member of its class folder's class.
     method_of : PathReference or None
-        For a method file of a class folder, the file that defines the class.
+        For a method file of a class folder, the file that defines the class;
+        `None` when its own name is wrong. The method file of a class that is
+        not callable because of a folder above it keeps its class.
     private : bool
         A folder above the file is a private folder.
     visible_from : PathReference
@@ -191,7 +194,7 @@ class FileRecord:
             self.listed,
             self.folder_help,
             self.help_only,
-            self.warnings,
+            warnings=self.warnings,
         )
 
 
@@ -393,7 +396,9 @@ class ProjectIndex:
     def names(self, file_types: FileTypes) -> NameTable:
         """Return the name table for `resolution`.
 
-        One row for each folder, then one for each file, in walk order. The
+        One row for each folder of the project, then one for each file, in
+        walk order. A folder without a file or a sidecar doc in or below it
+        is none of the project, unless it is the root or cannot be read. The
         row of a method file has no MATLAB name: it is found by its reference,
         and as a member through its class. A file without a classification
         has no object type. The table is kept for these file types.
@@ -416,9 +421,16 @@ class ProjectIndex:
         kept: tuple[FileTypes, NameTable] | None = self.__dict__.get("_kept_names")
         if kept is not None and kept[0] is file_types:
             return kept[1]
+        held: set[PathReference] = {ROOT}
+        for reference in (*self.files, *self.sidecars):
+            folder: PathReference | None = reference.folder
+            while folder is not None and folder not in held:
+                held.add(folder)
+                folder = folder.parent
         folders = (
             Entry(record.reference, record.namespace, FOLDER)
             for record in self.folders.values()
+            if record.unreadable or record.reference in held
         )
         files = (
             Entry(
@@ -431,9 +443,27 @@ class ProjectIndex:
             )
             for record in self.files.values()
         )
-        table = NameTable((*folders, *files), file_types.syntax())
+        table = NameTable((*folders, *files), file_types.syntax(), self.methods())
         object.__setattr__(self, "_kept_names", (file_types, table))
         return table
+
+    def methods(self) -> dict[PathReference, PathReference]:
+        """Return the reference of the method of each method file.
+
+        Returns
+        -------
+        dict of PathReference to PathReference
+            The file's reference, and that of the member of the class's file
+            which it defines: ``/@Box/open.m`` and ``/@Box/Box.m.open``. A
+            file whose stem cannot be a member key is not in it.
+        """
+        return {
+            reference: record.method_of.with_member(
+                reference.stem or "", self.files[record.method_of].member_separator
+            )
+            for reference, record in self.files.items()
+            if record.method_of is not None and is_member_key(reference.stem or "")
+        }
 
     def find_file(
         self,
@@ -485,7 +515,11 @@ class _Classification:
 
     def classified(self, object_type: ObjectType) -> Classified:
         return Classified(
-            object_type, self.listed, self.folder_help, self.help_only, self.warnings
+            object_type,
+            self.listed,
+            self.folder_help,
+            self.help_only,
+            warnings=self.warnings,
         )
 
     def failed(self, failure: Failed) -> "_Classification":
@@ -571,7 +605,7 @@ class _Build:
         if isinstance(result, Failed):
             return _Classification().failed(result)
         if result.object_type is None:
-            return _Classification(refused=True, warnings=result.warnings)
+            return _Classification(refused=not result.invalid, warnings=result.warnings)
         return _Classification(
             _declared(file_type, result.object_type.name),
             result.listed,

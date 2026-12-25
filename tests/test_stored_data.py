@@ -11,6 +11,7 @@ and fails when the fields change and the version does not.
 import dataclasses
 import enum
 import typing
+from pathlib import Path
 
 from sphinxcontrib.matlab.domain import DATA_VERSION
 from sphinxcontrib.matlab.index import ProjectIndex
@@ -18,7 +19,7 @@ from sphinxcontrib.matlab.page_records import PageRecords
 
 # The data version these fields belong to. When a field changes, raise the
 # data version and write the new fields and version here.
-STORED_AT = 38
+STORED_AT = 40
 
 STORED_FIELDS = {
     "index.FileRecord": (
@@ -68,7 +69,14 @@ STORED_FIELDS = {
     "index.Stamp": ("mtime_ns", "size"),
     "model.ProjectWarning": ("subtype", "message", "path", "line"),
     "naming.MatlabVersion": ("year", "half"),
-    "naming.PathReference": ("folders", "file", "member", "separator", "namespace"),
+    "naming.PathReference": (
+        "folders",
+        "file",
+        "member",
+        "separator",
+        "namespace",
+        "name",
+    ),
     "page_records.Described": (
         "reference",
         "matlab_name",
@@ -100,7 +108,7 @@ STORED_FIELDS = {
         "exclude",
         "sidecar_suffixes",
         "source_folder",
-        "encoding",
+        "fallback_encoding",
         "version",
         "own",
     ),
@@ -140,6 +148,13 @@ def test_the_stored_fields_are_those_of_the_data_version():
         "and version in this test."
     )
     assert DATA_VERSION == STORED_AT
+
+
+def test_the_spec_of_the_domain_states_the_data_version():
+    root = Path(__file__).resolve().parent.parent
+    spec = root / "sphinxcontrib" / "matlab" / "domain.md"
+    line = f"\nDATA_VERSION: int = {DATA_VERSION}\n"
+    assert line in spec.read_text(encoding="utf-8")
 
 
 class _Colour(enum.Enum):

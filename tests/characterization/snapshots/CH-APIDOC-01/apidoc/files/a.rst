@@ -15,4 +15,4 @@ Scripts
 a.a\_script
 ~~~~~~~~~~~
 
-.. mat:autoscript:: +a/a_script.m
+.. mat:autoscript:: /+a/a_script.m

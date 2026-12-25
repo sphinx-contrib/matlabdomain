@@ -30,7 +30,9 @@ from sphinxcontrib.matlab import config as config_values
 from sphinxcontrib.matlab.domain import (
     SIDECAR_SLUGS,
     Project,
+    context,
     of,
+    sidecar_path,
     source_file,
     warning_at,
 )
@@ -45,7 +47,13 @@ from sphinxcontrib.matlab.embedded import (
 from sphinxcontrib.matlab.file_text import decode
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.model import SIDECAR, ProjectWarning
-from sphinxcontrib.matlab.naming import QUOTE, ROOT, PathReference, read_quoted
+from sphinxcontrib.matlab.naming import (
+    ROOT,
+    PathReference,
+    is_path,
+    resolve_relative,
+    sidecar_anchor,
+)
 from sphinxcontrib.matlab.page_records import Described, MissingTarget
 from sphinxcontrib.matlab.reporting import warn
 from sphinxcontrib.matlab.walk import SIDECAR_SUFFIXES, Selection, is_within, walk
@@ -69,23 +77,8 @@ _MYST_SLUGS = "myst_slugs"
 # --- The directive ----------------------------------------------------------
 
 
-def _wanted(argument: str) -> str | None:
-    """Return the reference text an argument asks for; `None` when it finds none.
-
-    A quoted reference keeps the white space between its quotes; one that does
-    not read, or has text after its closing quote, finds nothing.
-    """
-    text = argument.strip()
-    if text.startswith(QUOTE):
-        read = read_quoted(text)
-        if read is None or read[1]:
-            return None
-        text = read[0]
-    return unicodedata.normalize("NFC", text)
-
-
 class AutoSidecar(SphinxDirective):
-    """``.. mat:autosidecar:: <path reference>``: render one sidecar doc."""
+    """``.. mat:autosidecar:: <path>``: render one sidecar doc."""
 
     required_arguments = 1
     final_argument_whitespace = True
@@ -96,15 +89,19 @@ class AutoSidecar(SphinxDirective):
         project = of(self.env)
         project.records.note_lookup(self.env.docname)
         argument = self.arguments[0].strip()
-        text = _wanted(argument)
+        folder = context(self.env).current_folder or ROOT
+        text = unicodedata.normalize("NFC", argument)
+        path = resolve_relative(text, folder)
         index = project.index
         reference = next(
-            (found for found in index.sidecars if str(found) == text), None
+            (found for found in index.sidecars if str(found) == path), None
         )
         if reference is None:
             source, line = self.get_source_info()
             warn(
-                warning_at("sidecar", _not_found(argument, text, project), source, line)
+                warning_at(
+                    "sidecar", _not_found(argument, path, folder, project), source, line
+                )
             )
             return []
         rendered = render(
@@ -113,14 +110,29 @@ class AutoSidecar(SphinxDirective):
         return rendered or []
 
 
-def _not_found(argument: str, text: str | None, project: Project) -> str:
+def _not_found(
+    argument: str, path: str | None, current_folder: PathReference, project: Project
+) -> str:
     """Return the warning for an argument that is no sidecar doc."""
+    if not is_path(argument):
+        text = unicodedata.normalize("NFC", argument)
+        paths = {str(reference) for reference in project.index.sidecars}
+        instead = sidecar_path(text, current_folder, paths)
+        path_of_it = "its path" if instead is None else instead
+        return (
+            f"{argument} is not a sidecar doc: write {path_of_it}; a path starts "
+            "with /, ./ or ../."
+        )
+    nothing = (
+        f"{argument} is not a sidecar doc: no file below {_ROOT} has this "
+        "path reference."
+    )
+    if path is None:  # above the project root
+        return nothing
     folders = [
         str(folder.reference)
         for folder in project.index.folders.values()
-        if folder.sphinx_project
-        and text is not None
-        and text.startswith(str(folder.reference))
+        if folder.sphinx_project and path.startswith(str(folder.reference))
     ]
     if folders:
         folder = max(folders, key=len)
@@ -129,9 +141,9 @@ def _not_found(argument: str, text: str | None, project: Project) -> str:
             "files are the pages of another Sphinx project."
         )
     settings = project.settings
-    if text is None or PurePosixPath(text).suffix not in settings.sidecar_suffixes:
+    if PurePosixPath(path).suffix not in settings.sidecar_suffixes:
         return f"{argument} is not a sidecar doc (see {_SUFFIXES})."
-    reference = _reference_of(text)
+    reference = _reference_of(path)
     if reference is not None and not Selection(settings.include, ()).includes(
         reference
     ):
@@ -147,15 +159,12 @@ def _not_found(argument: str, text: str | None, project: Project) -> str:
     )
     if pattern is not None:
         return f"{argument} is not a sidecar doc: {_EXCLUDE} has {pattern!r}."
-    return (
-        f"{argument} is not a sidecar doc: no file below {_ROOT} has this "
-        "path reference."
-    )
+    return nothing
 
 
-def _reference_of(text: str) -> PathReference | None:
-    """Return the reference of a file that ``text`` names; `None` for no name."""
-    *folders, name = text.split("/")
+def _reference_of(path: str) -> PathReference | None:
+    """Return the reference of the file of a path; `None` for no name."""
+    *folders, name = path.removeprefix("/").split("/")
     reference = ROOT
     try:
         for folder in folders:
@@ -242,14 +251,20 @@ def render(
                 missing.line,
             ),
         )
-    result, title, anchor = _titled(state, reference, path, parsed.nodes, no_title)
+    result, title, section = _titled(state, reference, path, parsed.nodes, no_title)
     source, line = state.state_machine.get_source_and_line(lineno)
     written = source_file(source) or Path(env.doc2path(page))
-    records.note_described(
+    anchor = sidecar_anchor(reference)
+    if records.note_described(
         Described(
             reference, None, SIDECAR.name, page, anchor, written, line, title=title
         )
-    )
+    ):
+        if section is None:
+            section = nodes.target("", "")
+            result.insert(0, section)
+        section["ids"].append(anchor)
+        state.document.set_id(section)
     return result
 
 
@@ -259,15 +274,15 @@ def _titled(
     path: Path,
     result: list[Node],
     no_title: bool,
-) -> tuple[list[Node], str, str]:
-    """Return the nodes with their title and section, the title and the anchor."""
+) -> tuple[list[Node], str, Element | None]:
+    """Return the nodes, the title, and the section that has it, if one is left."""
     first = next(
         (i for i, node in enumerate(result) if isinstance(node, nodes.section)), None
     )
     name = path.name
     if first is None:
         if no_title:
-            return result, name, ""
+            return result, name, None
         warn(
             ProjectWarning(
                 "sidecar",
@@ -279,7 +294,7 @@ def _titled(
         section = nodes.section("", nodes.title(name, name), *result)
         section["names"].append(nodes.fully_normalize_name(name))
         state.document.note_implicit_target(section, section)
-        return [section], name, section["ids"][0]
+        return [section], name, section
     section = cast(nodes.section, result[first])
     title = clean_astext(cast(Element, section[0])).strip()
     if not title:
@@ -296,8 +311,8 @@ def _titled(
             )
     if no_title:
         result[first : first + 1] = section.children[1:]
-        return result, title, ""
-    return result, title, section["ids"][0]
+        return result, title, None
+    return result, title, section
 
 
 # --- Markdown ---------------------------------------------------------------

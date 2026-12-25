@@ -14,5 +14,5 @@ Links
 :mat:func:`edge_func`, :mat:class:`EdgeCls`, :mat:meth:`EdgeCls.grow`,
 :mat:attr:`EdgeCls.Width`, :mat:scpt:`edge_script`.
 
-:mat:func:`edge_func.m`, :mat:class:`EdgeCls.m`, :mat:meth:`EdgeCls.m.grow`,
-:mat:scpt:`edge_script.m`.
+:mat:func:`/edge_func.m`, :mat:class:`/EdgeCls.m`, :mat:meth:`/EdgeCls.m.grow`,
+:mat:scpt:`/edge_script.m`.

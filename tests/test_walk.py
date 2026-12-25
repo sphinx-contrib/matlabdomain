@@ -32,7 +32,6 @@ from sphinxcontrib.matlab.naming import (
     MatlabVersion,
     PathReference,
     placement,
-    quote,
 )
 from sphinxcontrib.matlab.walk import (
     DEFAULT_EXCLUDE,
@@ -118,7 +117,7 @@ def link(path: Path, target: Path) -> None:
 def ref(text: str) -> PathReference:
     """Return the reference of a folder (``a/``) or file (``a/b.m``) text."""
     reference = ROOT
-    *folders, last = text.split("/")
+    *folders, last = text.removeprefix("/").split("/")
     for name in folders:
         reference = reference.with_folder(name)
     return reference.with_file(last) if last else reference
@@ -173,7 +172,7 @@ def test_project_settings_compare_by_value_and_can_be_pickled(tmp_path):
     )
     assert pickle.loads(pickle.dumps(settings)) == settings
     assert settings == replace(settings)
-    assert settings != replace(settings, encoding="latin-1")
+    assert settings != replace(settings, fallback_encoding="latin-1")
     assert ProjectSettings(None).version == DEFAULT_VERSION
 
 
@@ -192,7 +191,9 @@ def test_project_settings_compare_by_value_and_can_be_pickled(tmp_path):
 )
 def test_read_settings_take_the_declared_values(own, file_type, expected):
     version = MatlabVersion(2025, "b")
-    settings = ProjectSettings(None, encoding="cp1252", version=version, own=own)
+    settings = ProjectSettings(
+        None, fallback_encoding="cp1252", version=version, own=own
+    )
     assert settings.read_settings(file_type) == ReadSettings(
         "cp1252", version, expected
     )
@@ -213,9 +214,12 @@ def test_read_settings_take_the_declared_values(own, file_type, expected):
         ("a/../*/x", "*/x"),
         ("cafe\u0301.m", "caf\xe9.m"),
         ("README.*", "README.*"),
-        ('" leading space/*.m"', " leading space/*.m"),
-        ('"two  spaces/**"', "two  spaces/**"),
-        ('"say ""hi"".m"', 'say "hi".m'),
+        ("/*.m", "*.m"),
+        ("/tools/", "tools/"),
+        ("/./a//b/../c.m", "a/c.m"),
+        ("/ leading space/*.m", " leading space/*.m"),
+        ("two  spaces/**", "two  spaces/**"),
+        ('"say hi".m', '"say hi".m'),
     ],
 )
 def test_normalize_pattern(pattern, expected):
@@ -231,7 +235,7 @@ def test_normalize_pattern(pattern, expected):
         ("", "'' is not a glob pattern."),
         ("[z-a].m", "'[z-a].m' is not a glob pattern."),
         ("a\\b.m", "'a\\\\b.m' must use '/' as the separator."),
-        ("/a.m", "'/a.m' must be relative to matlab_src_code_project_root."),
+        ("//a.m", "'//a.m' must be relative to matlab_src_code_project_root."),
         ("C:a.m", "'C:a.m' must be relative to matlab_src_code_project_root."),
         ("c:/a.m", "'c:/a.m' must be relative to matlab_src_code_project_root."),
         ("../a.m", "'../a.m' leaves matlab_src_code_project_root."),
@@ -241,12 +245,10 @@ def test_normalize_pattern(pattern, expected):
         (".", "'.' names nothing below matlab_src_code_project_root."),
         ("a/..", "'a/..' names nothing below matlab_src_code_project_root."),
         ("//", "'//' must be relative to matlab_src_code_project_root."),
+        ("/", "'/' names nothing below matlab_src_code_project_root."),
+        ("/c:/a.m", "'/c:/a.m' must be relative to matlab_src_code_project_root."),
+        ("/../a.m", "'/../a.m' leaves matlab_src_code_project_root."),
         ("./", "'./' names nothing below matlab_src_code_project_root."),
-        ('"a.m', "'\"a.m' must end with its closing double quote."),
-        ('"a.m"/b.m', "'\"a.m\"/b.m' must end with its closing double quote."),
-        ('""', "'\"\"' must end with its closing double quote."),
-        ('"a\nb.m"', "'\"a\\nb.m\"' must end with its closing double quote."),
-        ('"/a.m"', "'\"/a.m\"' must be relative to matlab_src_code_project_root."),
     ],
 )
 def test_normalize_pattern_refuses(pattern, message):
@@ -262,16 +264,11 @@ def test_normalize_pattern_refuses(pattern, message):
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ('a.m, "x,y.m" ,utils/', ["a.m", '"x,y.m"', "utils/"]),
+        ("a.m, /x?y.m ,utils/", ["a.m", "/x?y.m", "utils/"]),
         ("a.m\nb.m\r\nc.m\u2028d.m", ["a.m", "b.m", "c.m", "d.m"]),
-        ('"a\nb.m", c.m', ['"a\nb.m"', "c.m"]),
-        ('"say ""hi"", x.m",y.m', ['"say ""hi"", x.m"', "y.m"]),
-        ('" a.m " , ', ['" a.m "']),
-        (' "open, x.m  ', ['"open, x.m  ']),
         (", ,\n", []),
         ('a"b,c"d,e', ['a"b', 'c"d', "e"]),
-        ('x.m,  "a, b.m" ,c.m', ["x.m", '"a, b.m"', "c.m"]),
-        ('"a" "b,c"', ['"a" "b', 'c"']),
+        (' "a b.m" ', ['"a b.m"']),
     ],
 )
 def test_split_patterns(text, expected):
@@ -336,11 +333,12 @@ def test_selection_agrees_with_sphinx_matcher(pattern):
     exclude = Selection(["**"], [pattern])
     sphinx = Matcher([pattern])
     for text in TEXTS:
-        assert include.matches(text) is sphinx(text), text
-        assert exclude.matches(text) is not sphinx(text), text
+        assert include.matches(f"/{text}") is sphinx(text), text
+        assert exclude.matches(f"/{text}") is not sphinx(text), text
 
 
 def test_selection_normalizes_its_patterns():
+    assert Selection(["/a//*.m"], ["a/../a/x.m"]).matches("/a/y.m")
     assert Selection(["./a//*.m"], ["a/../a/x.m"]).matches("a/y.m")
     assert not Selection(["./a//*.m"], ["a/../a/x.m"]).matches("a/x.m")
     with pytest.raises(PatternError, match="leaves"):
@@ -397,7 +395,7 @@ def test_selection_includes(selection, reference, expected):
 def test_selection_matches_a_text_without_its_folders():
     selection = Selection(["**/*.m"], ["tests/"])
     assert selection.matches("tests/t.m")
-    assert not selection.includes(ref("tests/t.m"))
+    assert not selection.includes(ref("/tests/t.m"))
 
 
 def test_selection_literal_folders():
@@ -429,8 +427,8 @@ def test_the_walk_order_and_what_each_file_type_takes(tmp_path):
         "+pkg/@C/C.m",
     )
     assert run(tmp_path) == {
-        "folders": ["./", "+pkg/", "+pkg/@C/", "a/", "b/", "b/c/"],
-        "files": ["a.m", "z.m", "+pkg/@C/C.m", "a/w.toy", "b/y.m", "b/c/x.toyz"],
+        "folders": ["/", "/+pkg/", "/+pkg/@C/", "/a/", "/b/", "/b/c/"],
+        "files": ["/a.m", "/z.m", "/+pkg/@C/C.m", "/a/w.toy", "/b/y.m", "/b/c/x.toyz"],
         "sidecars": [],
         "warnings": [],
     }
@@ -442,7 +440,7 @@ def test_a_walked_file_has_its_project_file_and_its_stamp(tmp_path):
     walked = walk(ProjectSettings(tmp_path), FILE_TYPES)
     (found,) = walked.files
     status = os.stat(tmp_path / "+pkg/f.m")
-    reference = ref("+pkg/f.m")
+    reference = ref("/+pkg/f.m")
     assert found.file.path == tmp_path / "+pkg" / "f.m"
     assert found.file.reference == reference
     assert found.file.placement == placement(reference)
@@ -467,8 +465,8 @@ def test_siblings_are_the_files_of_the_folder_with_the_stem(tmp_path):
     walked = walk(ProjectSettings(tmp_path, exclude=("*.p",)), FILE_TYPES)
     siblings = {str(f.file.reference): f.file.siblings for f in walked.files}
     assert siblings == {
-        "foo.bar.m": (),
-        "foo.m": ("foo.mexa64", "foo.p"),
+        "/foo.bar.m": (),
+        "/foo.m": ("foo.mexa64", "foo.p"),
     }
 
 
@@ -484,14 +482,14 @@ def test_sidecar_docs(tmp_path):
         "a/b.m",
     )
     assert run(tmp_path)["sidecars"] == []
-    assert run(tmp_path, sidecar_suffixes=(".md",))["sidecars"] == ["f.md", "a/b.md"]
+    assert run(tmp_path, sidecar_suffixes=(".md",))["sidecars"] == ["/f.md", "/a/b.md"]
     found = run(tmp_path, sidecar_suffixes=SUFFIXES)
-    assert found["sidecars"] == ["f.md", "g.rst", "a/b.md"]
-    assert found["files"] == ["f.m", "a/b.m"]
+    assert found["sidecars"] == ["/f.md", "/g.rst", "/a/b.md"]
+    assert found["files"] == ["/f.m", "/a/b.m"]
     walked = walk(ProjectSettings(tmp_path, sidecar_suffixes=SUFFIXES), FILE_TYPES)
     status = os.stat(tmp_path / "g.rst")
     sidecar = walked.sidecars[1]
-    assert (sidecar.path, sidecar.reference) == (tmp_path / "g.rst", ref("g.rst"))
+    assert (sidecar.path, sidecar.reference) == (tmp_path / "g.rst", ref("/g.rst"))
     assert (sidecar.mtime_ns, sidecar.size) == (status.st_mtime_ns, 0)
 
 
@@ -500,23 +498,26 @@ def test_sidecar_docs(tmp_path):
     [
         pytest.param(
             None,
-            ["./", "docs/", "sub/*", "sub/deep/"],
-            ["a.md", "docs/i.rst"],
+            ["/", "/docs/", "/sub/*", "/sub/deep/"],
+            ["/a.md", "/docs/i.rst"],
             id="no-source",
         ),
         pytest.param(
             ".",
-            ["./", "docs/", "sub/*", "sub/deep/"],
-            ["a.md", "docs/i.rst"],
+            ["/", "/docs/", "/sub/*", "/sub/deep/"],
+            ["/a.md", "/docs/i.rst"],
             id="source-is-root",
         ),
         pytest.param(
-            "docs", ["./", "docs/", "sub/*", "sub/deep/"], ["a.md"], id="source-below"
+            "docs",
+            ["/", "/docs/", "/sub/*", "/sub/deep/"],
+            ["/a.md"],
+            id="source-below",
         ),
         pytest.param(
             "../elsewhere",
-            ["./", "docs/", "sub/*", "sub/deep/"],
-            ["a.md", "docs/i.rst"],
+            ["/", "/docs/", "/sub/*", "/sub/deep/"],
+            ["/a.md", "/docs/i.rst"],
             id="source-outside",
         ),
     ],
@@ -540,7 +541,7 @@ def test_a_sphinx_source_folder_holds_no_sidecar_docs(
     found = run(root, sidecar_suffixes=SUFFIXES, source_folder=folder)
     assert found["folders"] == folders
     assert found["sidecars"] == sidecars
-    assert found["files"] == ["sub/deep/k.m"]
+    assert found["files"] == ["/sub/deep/k.m"]
 
 
 # --- The walk: folders left out ---------------------------------------------
@@ -549,31 +550,31 @@ def test_a_sphinx_source_folder_holds_no_sidecar_docs(
 @pytest.mark.parametrize(
     ("names", "settings", "folders", "warnings"),
     [
-        pytest.param([".git/a.m", ".hidden.m/b.m"], {}, ["./"], [], id="dot-folders"),
+        pytest.param([".git/a.m", ".hidden.m/b.m"], {}, ["/"], [], id="dot-folders"),
         pytest.param(
             ["docs/_build/a.m", "_build/b.m", "docs/x/_build/c.m"],
             {"source_folder": "docs"},
-            ["./", "_build/", "docs/", "docs/x/", "docs/x/_build/"],
+            ["/", "/_build/", "/docs/", "/docs/x/", "/docs/x/_build/"],
             [],
             id="build-of-the-source-folder",
         ),
         pytest.param(
             ["tests/a.m", "src/b.m"],
             {"exclude": ("tests/",)},
-            ["./", "src/"],
+            ["/", "/src/"],
             [],
             id="excluded",
         ),
         pytest.param(
             ["x.m/a.m", "y.rst/b.m", "notes.MD/c.m", "g.TOYZ/d/", "m/", "z.txt/"],
             {"exclude": ("y.*",)},
-            ["./", "m/", "z.txt/"],
+            ["/", "/m/", "/z.txt/"],
             [
-                "folder_name g.TOYZ: g.TOYZ/: a folder must not be named like a "
+                "folder_name g.TOYZ: /g.TOYZ/: a folder must not be named like a "
                 ".toyz file; its contents are not documented.",
-                "folder_name notes.MD: notes.MD/: a folder must not be named like "
+                "folder_name notes.MD: /notes.MD/: a folder must not be named like "
                 "a .md file; its contents are not documented.",
-                "folder_name x.m: x.m/: a folder must not be named like a .m "
+                "folder_name x.m: /x.m/: a folder must not be named like a .m "
                 "file; its contents are not documented.",
             ],
             id="named-like-a-file",
@@ -593,14 +594,14 @@ def test_a_sphinx_source_folder_holds_no_sidecar_docs(
                 " spaced html/.buildinfo",
             ],
             {},
-            ["./", "empty/", "empty/doctrees/", "one/"],
+            ["/", "/empty/", "/empty/doctrees/", "/one/"],
             [],
             id="sphinx-output",
         ),
         pytest.param(
             [".buildinfo", "objects.inv", "searchindex.js", "a.m"],
             {},
-            ["./"],
+            ["/"],
             [],
             id="the-root-is-no-output-folder",
         ),
@@ -618,7 +619,7 @@ def test_folders_left_out(tmp_path, names, settings, folders, warnings):
 def test_nothing_below_a_folder_left_out_is_in_the_project(tmp_path):
     make(tmp_path, "html/.buildinfo", "html/_sources/a.md", "html/_downloads/b.m")
     assert run(tmp_path, sidecar_suffixes=SUFFIXES) == {
-        "folders": ["./"],
+        "folders": ["/"],
         "files": [],
         "sidecars": [],
         "warnings": [],
@@ -633,7 +634,7 @@ def test_names_that_differ_only_by_unicode_form(tmp_path):
     nfd, nfc = NFD, NFC
     make(tmp_path, f"{nfd}.m", f"{nfc}.m", f"{nfd}/x.m", f"{nfc}/")
     walked = walk(ProjectSettings(tmp_path), FILE_TYPES)
-    assert [str(f.reference) for f in walked.folders] == ["./", f"{nfc}/"]
+    assert [str(f.reference) for f in walked.folders] == ["/", f"/{nfc}/"]
     assert [f.file.reference for f in walked.files] == [
         ref(f"{nfc}.m"),
         ref(f"{nfc}/x.m"),
@@ -642,13 +643,13 @@ def test_names_that_differ_only_by_unicode_form(tmp_path):
     assert [(w.subtype, w.message, w.path) for w in walked.warnings] == [
         (
             "parse_error",
-            "caf\xe9/: the names 'cafe\\u0301' and 'caf\\xe9' in its folder differ "
+            "/caf\xe9/: the names 'cafe\\u0301' and 'caf\\xe9' in its folder differ "
             "only by Unicode form; 'caf\\xe9' is not documented.",
             tmp_path / nfd,
         ),
         (
             "parse_error",
-            "caf\xe9.m: the names 'cafe\\u0301.m' and 'caf\\xe9.m' in its folder "
+            "/caf\xe9.m: the names 'cafe\\u0301.m' and 'caf\\xe9.m' in its folder "
             "differ only by Unicode form; 'caf\\xe9.m' is not documented.",
             tmp_path / f"{nfd}.m",
         ),
@@ -661,15 +662,15 @@ def test_a_name_that_is_not_utf_8(tmp_path):
     _make_bytes_name(tmp_path)
     make(tmp_path, "a.m", "b.m/", "z.m/")
     assert run(tmp_path) == {
-        "folders": ["./"],
-        "files": ["a.m"],
+        "folders": ["/"],
+        "files": ["/a.m"],
         "sidecars": [],
         "warnings": [
-            "folder_name b.m: b.m/: a folder must not be named like a .m file; "
+            "folder_name b.m: /b.m/: a folder must not be named like a .m file; "
             "its contents are not documented.",
-            "parse_error .: ./: the name b'caf\\xe9.m' is not valid UTF-8; it is "
+            "parse_error .: /: the name b'caf\\xe9.m' is not valid UTF-8; it is "
             "not documented.",
-            "folder_name z.m: z.m/: a folder must not be named like a .m file; "
+            "folder_name z.m: /z.m/: a folder must not be named like a .m file; "
             "its contents are not documented.",
         ],
     }
@@ -690,47 +691,34 @@ def test_names_with_white_space(tmp_path):
     )
     found = run(tmp_path, sidecar_suffixes=SUFFIXES)
     assert found["folders"] == [
-        "./",
-        " leading space/",
-        "en\u2002quad/",
-        "ideographic\u3000/",
-        "leading space/",
-        "two  spaces/",
-        "two spaces/",
-        "\xa0nbsp/",
+        "/",
+        "/ leading space/",
+        "/en\u2002quad/",
+        "/ideographic　/",
+        "/leading space/",
+        "/two  spaces/",
+        "/two spaces/",
+        "/\u00a0nbsp/",
     ]
     assert found["files"] == [
-        " lead.m",
-        " leading space/test.m",
-        "leading space/test.m",
+        "/ lead.m",
+        "/ leading space/test.m",
+        "/leading space/test.m",
     ]
-    assert found["sidecars"] == [" lead.md"]
-    assert found["warnings"] == [
-        f"name_spacing {name.rstrip('/')}: {name}: the name {name.rstrip('/')!a} "
-        "has white space at its start or end; write the reference in double "
-        f'quotes: "{name}".'
-        # a folder's warning starts its own, after its parent's entries
-        for name in (
-            " lead.m",
-            " lead.md",
-            " leading space/",
-            "ideographic\u3000/",
-            "\xa0nbsp/",
-        )
-    ]
-    assert quote("en\u2002quad/") == '"en\u2002quad/"'
+    assert found["sidecars"] == ["/ lead.md"]
+    assert found["warnings"] == []
 
 
 def test_a_name_with_a_line_separator_is_left_out(tmp_path):
     make(tmp_path, "a\u2028b.m", "c\u2029d/e.m", "f.m")
     assert run(tmp_path) == {
-        "folders": ["./"],
-        "files": ["f.m"],
+        "folders": ["/"],
+        "files": ["/f.m"],
         "sidecars": [],
         "warnings": [
-            "parse_error .: ./: the name 'a\\u2028b.m' holds a control character, "
+            "parse_error .: /: the name 'a\\u2028b.m' holds a control character, "
             "which a page cannot write; it is not documented.",
-            "parse_error .: ./: the name 'c\\u2029d' holds a control character, "
+            "parse_error .: /: the name 'c\\u2029d' holds a control character, "
             "which a page cannot write; it is not documented.",
         ],
     }
@@ -742,16 +730,14 @@ def test_a_name_with_a_line_separator_is_left_out(tmp_path):
 def test_a_name_with_a_tab_or_a_line_break_is_left_out(tmp_path):
     make(tmp_path, "a\tb.m", "sub/c\nd/e.m", "sub/f.m ", "sub/g. /h.m")
     assert run(tmp_path) == {
-        "folders": ["./", "sub/", "sub/g. /"],
-        "files": ["sub/g. /h.m"],
+        "folders": ["/", "/sub/", "/sub/g. /"],
+        "files": ["/sub/g. /h.m"],
         "sidecars": [],
         "warnings": [
-            "parse_error .: ./: the name 'a\\tb.m' holds a control character, "
+            "parse_error .: /: the name 'a\\tb.m' holds a control character, "
             "which a page cannot write; it is not documented.",
-            "parse_error sub: sub/: the name 'c\\nd' holds a control character, "
+            "parse_error sub: /sub/: the name 'c\\nd' holds a control character, "
             "which a page cannot write; it is not documented.",
-            "name_spacing sub/g. : sub/g. /: the name 'g. ' has white space at "
-            'its start or end; write the reference in double quotes: "sub/g. /".',
         ],
     }
 
@@ -771,13 +757,13 @@ def test_a_name_that_ends_in_a_dot_or_a_space_on_windows(tmp_path):
             pass
     try:
         assert run(tmp_path) == {
-            "folders": ["./", "lib/"],
-            "files": ["lib/a.m"],
+            "folders": ["/", "/lib/"],
+            "files": ["/lib/a.m"],
             "sidecars": [],
             "warnings": [
-                "parse_error .: ./: the name 'f.m.' ends in a dot or a space, which "
+                "parse_error .: /: the name 'f.m.' ends in a dot or a space, which "
                 "Windows cannot open by an ordinary path; it is not documented.",
-                "parse_error .: ./: the name 'lib.' ends in a dot or a space, which "
+                "parse_error .: /: the name 'lib.' ends in a dot or a space, which "
                 "Windows cannot open by an ordinary path; it is not documented.",
             ],
         }
@@ -797,7 +783,7 @@ def test_an_entry_that_is_no_file_and_no_folder_is_not_in_the_project(tmp_path):
     link(tmp_path / "f.mexmaci64", tmp_path / "g.m")
     walked = walk(ProjectSettings(tmp_path), FILE_TYPES)
     assert [(str(f.file.reference), f.file.siblings) for f in walked.files] == [
-        ("f.m", ())
+        ("/f.m", ())
     ]
 
 
@@ -823,25 +809,25 @@ def test_links(tmp_path):
     exclude = ("skipped", "real.mexw64")
     walked = walk(ProjectSettings(root, exclude=exclude), FILE_TYPES)
     siblings = {str(f.file.reference): f.file.siblings for f in walked.files}
-    assert siblings["real.m"] == ("real.mexa64",)
+    assert siblings["/real.m"] == ("real.mexa64",)
     assert run(root, exclude=exclude) == {
-        "folders": ["./", "a/", "b/", "c/", "c/d/"],
-        "files": ["copy.m", "real.m", "a/f.m", "b/f.m"],
+        "folders": ["/", "/a/", "/b/", "/c/", "/c/d/"],
+        "files": ["/copy.m", "/real.m", "/a/f.m", "/b/f.m"],
         "sidecars": [],
         "warnings": [
-            "outside_root out: out/ links to <tmp>/outside, outside "
+            "outside_root out: /out/ links to <tmp>/outside, outside "
             "matlab_src_code_project_root; it is not documented.",
-            "outside_root out.m: out.m links to <tmp>/outside.m, outside "
+            "outside_root out.m: /out.m links to <tmp>/outside.m, outside "
             "matlab_src_code_project_root; it is not documented.",
-            "link_cycle a/self: a/self/ links to <tmp>/root/a, a folder that "
+            "link_cycle a/self: /a/self/ links to <tmp>/root/a, a folder that "
             "contains it; the link is not followed.",
-            "link_cycle a/up: a/up/ links to <tmp>/root, a folder that contains "
+            "link_cycle a/up: /a/up/ links to <tmp>/root, a folder that contains "
             "it; the link is not followed.",
-            "link_cycle b/self: b/self/ links to <tmp>/root/a, a folder that "
+            "link_cycle b/self: /b/self/ links to <tmp>/root/a, a folder that "
             "contains it; the link is not followed.",
-            "link_cycle b/up: b/up/ links to <tmp>/root, a folder that contains "
+            "link_cycle b/up: /b/up/ links to <tmp>/root, a folder that contains "
             "it; the link is not followed.",
-            "link_cycle c/d/top: c/d/top/ links to <tmp>/root/c, a folder that "
+            "link_cycle c/d/top: /c/d/top/ links to <tmp>/root/c, a folder that "
             "contains it; the link is not followed.",
         ],
     }
@@ -866,13 +852,13 @@ def test_windows_junctions(tmp_path):
             ["cmd", "/c", "mklink", "/J", str(path), str(target)], check=True
         )
     assert run(root) == {
-        "folders": ["./", "a/", "b/", "b/a/"],
-        "files": ["a/f.m", "b/a/f.m"],
+        "folders": ["/", "/a/", "/b/", "/b/a/"],
+        "files": ["/a/f.m", "/b/a/f.m"],
         "sidecars": [],
         "warnings": [
-            "link_cycle a/up: a/up/ links to <tmp>/root, a folder that contains "
+            "link_cycle a/up: /a/up/ links to <tmp>/root, a folder that contains "
             "it; the link is not followed.",
-            "link_cycle b/a/up: b/a/up/ links to <tmp>/root, a folder that "
+            "link_cycle b/a/up: /b/a/up/ links to <tmp>/root, a folder that "
             "contains it; the link is not followed.",
         ],
     }
@@ -902,16 +888,13 @@ def test_a_folder_that_cannot_be_listed(tmp_path, restore_modes):
     _deny(restore_modes, tmp_path / "a/ shut ", 0)
     reason = os.strerror(errno.EACCES)
     assert run(tmp_path) == {
-        "folders": ["./", "a/", "a/ shut /!", "a/locked/!"],
-        "files": ["b.m", "a/z.m"],
+        "folders": ["/", "/a/", "/a/ shut /!", "/a/locked/!"],
+        "files": ["/b.m", "/a/z.m"],
         "sidecars": [],
         "warnings": [
-            # an unreadable folder is taken, so its name still gets the warning
-            "name_spacing a/ shut : a/ shut /: the name ' shut ' has white space "
-            'at its start or end; write the reference in double quotes: "a/ shut /".',
-            f"parse_error a/ shut : a/ shut / cannot be read ({reason}); its "
+            f"parse_error a/ shut : /a/ shut / cannot be read ({reason}); its "
             "contents are not documented.",
-            f"parse_error a/locked: a/locked/ cannot be read ({reason}); its "
+            f"parse_error a/locked: /a/locked/ cannot be read ({reason}); its "
             "contents are not documented.",
         ],
     }
@@ -923,7 +906,7 @@ def test_a_root_that_cannot_be_listed(tmp_path, restore_modes):
     _deny(restore_modes, tmp_path / "root", 0)
     walked = walk(ProjectSettings(tmp_path / "root"), FILE_TYPES)
     assert [(f.reference, f.unreadable) for f in walked.folders] == [(ROOT, True)]
-    assert [w.message.split(" (")[0] for w in walked.warnings] == ["./ cannot be read"]
+    assert [w.message.split(" (")[0] for w in walked.warnings] == ["/ cannot be read"]
 
 
 @NEEDS_DENY
@@ -932,11 +915,11 @@ def test_entries_that_give_a_permission_error(tmp_path, restore_modes):
     _deny(restore_modes, tmp_path / "a", 0o400)
     reason = os.strerror(errno.EACCES)
     assert run(tmp_path) == {
-        "folders": ["./", "a/"],
+        "folders": ["/", "/a/"],
         "files": [],
         "sidecars": [],
         "warnings": [
-            f"parse_error a: a/: 2 of its entries cannot be accessed ({reason}); "
+            f"parse_error a: /a/: 2 of its entries cannot be accessed ({reason}); "
             "these are not documented."
         ],
     }

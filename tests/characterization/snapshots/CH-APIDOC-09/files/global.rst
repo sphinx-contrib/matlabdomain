@@ -13,4 +13,4 @@ Functions
 thing
 ~~~~~
 
-.. mat:autofunction:: thing.m
+.. mat:autofunction:: /thing.m

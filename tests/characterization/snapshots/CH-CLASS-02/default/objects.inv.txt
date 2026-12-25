@@ -1,16 +1,16 @@
-mat:attribute Props.m.Area 1 mat/ref/Props.m.Area.html Props.Area
-mat:attribute Props.m.Born 1 mat/ref/Props.m.Born.html Props.Born
-mat:attribute Props.m.Count 1 mat/ref/Props.m.Count.html Props.Count
-mat:attribute Props.m.Grid 1 mat/ref/Props.m.Grid.html Props.Grid
-mat:attribute Props.m.Hush 1 mat/ref/Props.m.Hush.html Props.Hush
-mat:attribute Props.m.Id 1 mat/ref/Props.m.Id.html Props.Id
-mat:attribute Props.m.Inner 1 mat/ref/Props.m.Inner.html Props.Inner
-mat:attribute Props.m.Label 1 mat/ref/Props.m.Label.html Props.Label
-mat:attribute Props.m.Max 1 mat/ref/Props.m.Max.html Props.Max
-mat:attribute Props.m.Plain 1 mat/ref/Props.m.Plain.html Props.Plain
-mat:attribute Props.m.Secret 1 mat/ref/Props.m.Secret.html Props.Secret
-mat:attribute Props.m.Shadow 1 mat/ref/Props.m.Shadow.html Props.Shadow
-mat:class Props.m 1 mat/ref/Props.m.html Props
+mat:attribute /Props.m.Area 1 mat/ref/Props.m.Area.html Props.Area
+mat:attribute /Props.m.Born 1 mat/ref/Props.m.Born.html Props.Born
+mat:attribute /Props.m.Count 1 mat/ref/Props.m.Count.html Props.Count
+mat:attribute /Props.m.Grid 1 mat/ref/Props.m.Grid.html Props.Grid
+mat:attribute /Props.m.Hush 1 mat/ref/Props.m.Hush.html Props.Hush
+mat:attribute /Props.m.Id 1 mat/ref/Props.m.Id.html Props.Id
+mat:attribute /Props.m.Inner 1 mat/ref/Props.m.Inner.html Props.Inner
+mat:attribute /Props.m.Label 1 mat/ref/Props.m.Label.html Props.Label
+mat:attribute /Props.m.Max 1 mat/ref/Props.m.Max.html Props.Max
+mat:attribute /Props.m.Plain 1 mat/ref/Props.m.Plain.html Props.Plain
+mat:attribute /Props.m.Secret 1 mat/ref/Props.m.Secret.html Props.Secret
+mat:attribute /Props.m.Shadow 1 mat/ref/Props.m.Shadow.html Props.Shadow
+mat:class /Props.m 1 mat/ref/Props.m.html Props
 std:doc props -1 props.html Property defaults, specs and attributes
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

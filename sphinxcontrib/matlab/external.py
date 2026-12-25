@@ -24,16 +24,15 @@ from sphinx.transforms.post_transforms import SphinxPostTransform
 from sphinxcontrib.matlab import domain, output_names
 from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, ObjectType
 from sphinxcontrib.matlab.naming import (
-    QUOTE,
     ROOT,
     MatlabVersion,
     PathReference,
     ReferenceSyntax,
     folder_namespace,
+    is_path,
+    name_reference,
     parse_reference,
     placement,
-    read_quoted,
-    written_reference,
 )
 from sphinxcontrib.matlab.reporting import warn
 from sphinxcontrib.matlab.resolution import (
@@ -108,8 +107,21 @@ def _this_project(env: BuildEnvironment) -> _Project:
 
 
 def _reference(name: str, syntax: ReferenceSyntax) -> PathReference | None:
+    """Return the reference of an item: a path, or a MATLAB name of a 0.x project."""
+    if not is_path(name):
+        return name_reference(name)
     reference = parse_reference(name, syntax)
-    return written_reference(name, ROOT) if reference is None else reference
+    if reference is not None:
+        return reference
+    # A file of a file type that only the other project has.
+    *folders, file = name.split("/")[1:]
+    made = ROOT
+    try:
+        for folder in folders:
+            made = made.with_folder(folder)
+        return made.with_file(file)
+    except ValueError:
+        return None
 
 
 def _location(uri: str, base: str) -> str:
@@ -136,23 +148,35 @@ def _table(
     types = {object_type.name: object_type for object_type in project.object_types}
     entries: list[Entry] = []
     items: dict[PathReference, _Item] = {}
-    choosers: dict[tuple[str, str], _Item] = {}
+    at_name: dict[tuple[str, str], _Item] = {}
     type_keys = (k for k in inventory if k.startswith(_TYPE_PREFIX))
     for type_key in sorted(k for k in type_keys if k not in disabled):
         type_name = type_key.removeprefix(_TYPE_PREFIX)
         for item_name in sorted(inventory[type_key]):
             item = _item(inventory[type_key][item_name])
             if output_names.is_name_address(_location(item.uri, base)):
-                choosers[item_name, type_name] = item
+                at_name[item_name, type_name] = item
                 continue
             reference = _reference(item_name, project.syntax)
             if reference is None or reference in items:
                 continue
-            if reference.file is None and not reference.namespace:
+            if reference.is_folder:
                 matlab_name = folder_namespace(placement(reference), project.version)
             else:
-                matlab_name = item_name if item.shown == _SAME else item.shown
+                matlab_name = reference.name if item.shown == _SAME else item.shown
             entries.append(Entry(reference, matlab_name, types.get(type_name)))
+            items[reference] = item
+    # Of the items at the address of a name, a chooser item stands beside the
+    # objects of that name; any other is an object without a file. A private
+    # file is on no chooser page.
+    names = {
+        entry.matlab_name for entry in entries if not placement(entry.reference).private
+    }
+    choosers = {key: item for key, item in at_name.items() if key[0] in names}
+    for (item_name, type_name), item in at_name.items():
+        reference = name_reference(item_name)
+        if item_name not in names and reference and reference not in items:
+            entries.append(Entry(reference, item_name, types.get(type_name)))
             items[reference] = item
     return _Inventory(name, NameTable(entries, project.syntax), items, choosers)
 
@@ -200,22 +224,9 @@ class _Candidate:
         return self.inventory.items[self.found.entry.reference]
 
 
-def _leading_dot(text: str) -> bool:
-    """Whether a text is in the suffix form, ``.area``."""
-    return (
-        text.startswith(".")
-        and text not in {".", ".."}
-        and not text.startswith(("./", "../"))
-    )
-
-
 def _name_in(text: str) -> str:
-    """Return the name a role's text gives: unquoted, without a final ``()``."""
-    text = text.strip()
-    quoted = read_quoted(text) if text.startswith(QUOTE) else None
-    if quoted is not None and quoted[1] in {"", "()"}:
-        return quoted[0]
-    return text.removesuffix("()")
+    """Return the name a role's text gives: without a final ``()``."""
+    return text.strip().removesuffix("()")
 
 
 def _title(item: _Item) -> str:
@@ -237,26 +248,18 @@ def _link(
     if "://" not in uri:
         uri = "../" * str(node.get("refdoc", "")).count("/") + uri
     link = nodes.reference("", "", internal=False, refuri=uri, reftitle=_title(item))
-    if shown is not None and not node.get("refexplicit"):
+    if shown is not None:
         contnode = _content(contnode, shown)
     link += contnode
     return link
 
 
 def _without_prefix(contnode: TextElement, prefix: str | None) -> TextElement:
-    """Drop a leading ``<inventory>:`` from the role's content.
-
-    A quoted reference after it shows its name, as a role shows one in this
-    project: ``lib:"two  spaces/"`` shows ``two  spaces/``.
-    """
+    """Drop a leading ``<inventory>:`` from the role's content."""
     text = contnode.astext()
     if prefix is None or not text.startswith(f"{prefix}:"):
         return contnode
-    text = text.removeprefix(f"{prefix}:")
-    quoted = read_quoted(text)
-    if quoted is not None:
-        text = "".join(quoted)
-    return _content(contnode, text)
+    return _content(contnode, text.removeprefix(f"{prefix}:"))
 
 
 def _namespace_folder(
@@ -264,8 +267,8 @@ def _namespace_folder(
 ) -> list[_Candidate]:
     """Step 5: the one public folder of a namespace that has no namespace object.
 
-    The name is the text as `resolution.resolve` cleans it: unquoted, without
-    a final ``()``, in NFC. Folders with one address count once, as in step 6.
+    The name is the text as `resolution.resolve` cleans it: without a
+    final ``()``, in NFC. Folders with one address count once, as in step 6.
     """
     if accepts is not None and NAMESPACE not in accepts:
         return []
@@ -365,7 +368,8 @@ def _resolved(
             prefix, text, names = before, after, [before]
         else:
             names = sorted(held)
-    if _leading_dot(text):
+    if text.startswith("."):
+        # Another project has no current folder to read a path from.
         return None
     disabled = _disabled(env) if implicit and prefix is None else frozenset()
     if disabled is None:
@@ -393,9 +397,10 @@ def _resolved(
         return None
     if len(unique) == 1:
         found = next(iter(unique.values()))
-        item = found.item
-        plain = item.shown == _SAME or found.found.entry.is_folder
-        return _link(node, contnode, item, None if plain else item.shown)
+        item, entry = found.item, found.found.entry
+        name = str(entry.reference) if item.shown == _SAME else item.shown
+        shown = domain.role_text(env, node, text, name, entry.object_type)
+        return _link(node, contnode, item, shown)
     several = list(unique.values())
     made, message = _several(node, contnode, text, results, several, accepts, env)
     if message is not None and not lookup.quiet:

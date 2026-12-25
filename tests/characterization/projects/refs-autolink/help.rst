@@ -1,7 +1,7 @@
 Help text
 =========
 
-.. mat:autofunction:: tool.m
+.. mat:autofunction:: /tool.m
 
-.. mat:autoclass:: Shape.m
+.. mat:autoclass:: /Shape.m
    :members:

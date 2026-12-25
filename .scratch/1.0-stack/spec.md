@@ -1,4 +1,4 @@
-# Spec: the stack before PR 21, PRs 23 to 37
+# Spec: the stack before PR 21, PRs 23 to 38
 
 Written on 2026-12-23 from [the triage](../1.0-open-issues/triage.md) and its decision tickets. Ready for `/to-tickets`.
 
@@ -8,14 +8,14 @@ The 1.0 series is built through PR 20. Its audits left rows that have to be in 1
 
 ## Solution
 
-Fifteen PRs into `1.0-rc`, numbered 23 to 37 in the order they merge, each stacked on the one before. When the last has merged, PR 21 and PR 22 are reopened.
+Sixteen PRs into `1.0-rc`, numbered 23 to 38 in the order they merge, each stacked on the one before. When the last has merged, PR 21 and PR 22 are reopened.
 
 The rules are not repeated here. They are in:
 
 - [the lookup rules](../1.0-open-issues/lookup-rules.md) ("LR") and [the search path](../1.0-open-issues/search-path.md) ("SP"): what is in the index, what is callable, how a name finds a file;
 - [ADR 0006](../../.agents/adr/0006-follow-matlab.md): why;
 - [the triage](../1.0-open-issues/triage.md): each row's decision, with a link to its ticket;
-- [the inventory](inventory.md): for each piece of work (E01 to E79) the modules, specs, tests, docs and snapshots it changes.
+- [the inventory](inventory.md): for each piece of work (E01 to E81) the modules, specs, tests, docs and snapshots it changes.
 
 ## What holds for every PR
 
@@ -52,6 +52,7 @@ A PR without a number brings the planning files to `1.0-rc`: this folder with it
 | 13     | 35  | `docs-for-projects`      | E76, E77, E78, E79                                                              |
 | 14     | 36  | `test-systems`           | R7                                                                              |
 | 15     | 37  | `docs-for-newcomers`     | R8                                                                              |
+| 16     | 38  | `kinds-and-namespaces`   | E80, E81                                                                        |
 
 ### PR 23, ground work
 
@@ -126,6 +127,10 @@ The checks of a PR test macOS and Windows as they did before #407. Today only ma
 ### PR 37, docs for newcomers
 
 From `big-update`, brought to 1.0's names and settings: the Sphinx primer, the glossary page (with `docs/_ext/glossary_tips`, if it is kept), installation, the FAQ, and several projects or versions. No change of the package is expected. The last page is checked again: sphinx-multiproject's issue 12 was closed on 2026-12-15, sphinx-multiversion's issue 201 was open on 2026-12-23, and a relative path in a project's settings is read from its Sphinx source folder.
+
+### PR 38, kinds of object and namespaces in "See also"
+
+Added on 2026-12-24, from PR 28. A hand-written directive refuses an object of another kind (E80), and "See also" links a namespace (E81).
 
 ## After the stack
 

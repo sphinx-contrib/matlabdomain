@@ -1,2 +1,2 @@
-WARNING: [scmd apidoc] nm_shared is defined by several files in Global: alpha/nm_shared.m, beta/nm_shared.m; they are listed by path. [mat.apidoc]
+WARNING: [scmd apidoc] nm_shared is defined by several files in Global: /alpha/nm_shared.m, /beta/nm_shared.m; they are listed by path. [mat.apidoc]
 WARNING: [scmd apidoc] <src>/api/NMPKG.rst has no marker line and its name differs from nmpkg.rst only by case; it is kept (-f overwrites it). [mat.apidoc]

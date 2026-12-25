@@ -5,24 +5,32 @@ directive, in help text or in the base list of a class. A caller gives a
 `NameTable`, the text and a `Context` that says where the text stands, and
 gets one object, several, or none. The same order works on the table of the
 project, on the table of the objects the pages describe and on the table of
-another project's inventory. It is pure: no Sphinx, no file access, no state.
+another project's inventory. For a text that finds nothing, `near_miss` says what
+it almost names. It is pure: no Sphinx, no file access, no state.
 """
 
 import unicodedata
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from functools import cached_property
+from itertools import takewhile
 
-from sphinxcontrib.matlab.model import NAMESPACE, ObjectType
+from sphinxcontrib.matlab.model import (
+    FOLDER,
+    NAMESPACE,
+    FunctionObject,
+    ObjectType,
+    ScriptObject,
+)
 from sphinxcontrib.matlab.naming import (
-    QUOTE,
     ROOT,
     FolderKind,
     PathReference,
     ReferenceSyntax,
     is_member_key,
+    is_path,
     parse_reference,
     placement,
-    read_quoted,
     resolve_relative,
     visible_from,
 )
@@ -64,7 +72,7 @@ class Entry:
     @property
     def is_folder(self) -> bool:
         """Whether the reference is the project root or a folder."""
-        return self.reference.file is None and not self.reference.namespace
+        return self.reference.is_folder
 
 
 class NameTable:
@@ -78,6 +86,9 @@ class NameTable:
         The rows.
     syntax : ReferenceSyntax
         The reference syntax of the project's file types.
+    methods : mapping of PathReference to PathReference or None
+        For the file of each method file, the reference of its method, a
+        member of the class's file; `None` when there is none.
 
     Raises
     ------
@@ -85,9 +96,15 @@ class NameTable:
         When two rows have equal references.
     """
 
-    def __init__(self, entries: Iterable[Entry], syntax: ReferenceSyntax) -> None:
+    def __init__(
+        self,
+        entries: Iterable[Entry],
+        syntax: ReferenceSyntax,
+        methods: Mapping[PathReference, PathReference] | None = None,
+    ) -> None:
         self._entries = tuple(entries)
         self._syntax = syntax
+        self._methods = methods or {}
         self._by_reference: dict[PathReference, Entry] = {}
         by_text: dict[str, list[Entry]] = {}
         named: dict[str, list[Entry]] = {}
@@ -120,6 +137,10 @@ class NameTable:
         """Return the row of a reference, or `None`."""
         return self._by_reference.get(reference)
 
+    def meant(self, reference: PathReference) -> PathReference:
+        """Return the reference of the method when this is its method file."""
+        return self._methods.get(reference, reference)
+
     def by_text(self, text: str) -> tuple[Entry, ...]:
         """Return the rows whose reference has this text, in table order."""
         return self._by_text.get(text, ())
@@ -127,6 +148,30 @@ class NameTable:
     def named(self, matlab_name: str) -> tuple[Entry, ...]:
         """Return the rows with this MATLAB name, in table order."""
         return self._named.get(matlab_name, ())
+
+    def ending(self, name: str) -> tuple[Entry, ...]:
+        """Return the rows whose path ends in this name, in table order.
+
+        For a file, its name or its stem; for a folder, its name. Members,
+        namespace objects and objects without a file are none.
+        """
+        return self._ending.get(name, ())
+
+    @cached_property
+    def _ending(self) -> dict[str, tuple[Entry, ...]]:
+        """The rows of files and folders by the last names of their paths."""
+        ending: dict[str, list[Entry]] = {}
+        for entry in self._entries:
+            reference = entry.reference
+            if reference.file is not None and reference.member is None:
+                names = {reference.file, reference.stem or reference.file}
+            elif reference.is_folder and reference.folders:
+                names = {reference.folders[-1]}
+            else:
+                continue
+            for name in names:
+                ending.setdefault(name, []).append(entry)
+        return {name: tuple(rows) for name, rows in ending.items()}
 
 
 # --- What a lookup is given -------------------------------------------------
@@ -172,7 +217,8 @@ class Context:
     namespace : str or None
         The MATLAB name of the namespace that ``mat:namespace`` made current.
     current_class : PathReference or None
-        The file of the class whose content the text stands in.
+        The file of the class whose content the text stands in, or the class
+        without a file.
     role : str or None
         The role that was written; `None` for a directive and for help text.
     accepts : frozenset of ObjectType or None
@@ -182,7 +228,7 @@ class Context:
     ------
     ValueError
         When `current_folder` is no folder and not the root, or
-        `current_class` is no file.
+        `current_class` is neither a file nor an object without a file.
     """
 
     current_folder: PathReference | None = None
@@ -194,13 +240,15 @@ class Context:
     def __post_init__(self) -> None:
         """Check the current folder and the current class."""
         folder = self.current_folder
-        if folder is not None and (folder.file is not None or folder.namespace):
+        if folder is not None and not folder.is_folder:
             raise ValueError(
                 f"Context.current_folder: {str(folder)!r} is not a folder or the root."
             )
         current_class = self.current_class
-        if current_class is not None and (
-            current_class.file is None or current_class.member is not None
+        if (
+            current_class is not None
+            and current_class.name is None
+            and (current_class.file is None or current_class.member is not None)
         ):
             raise ValueError(
                 f"Context.current_class: {str(current_class)!r} is not a file."
@@ -299,10 +347,16 @@ def _rows(entries: Iterable[Entry], accepts: _Accepts) -> list[Found]:
     return [Found(entry) for entry in entries if _accepted(entry, accepts)]
 
 
-def _row_for(table: NameTable, text: str, accepts: _Accepts) -> list[Found]:
-    """Return "the row for" a reference text from the root, as a candidate."""
-    reference = parse_reference(text, table.syntax)
+def _row_for(table: NameTable, path: str, accepts: _Accepts) -> list[Found]:
+    """Return "the row for" a path from the project root, as a candidate.
+
+    A namespace object is never one: a page writes it by its MATLAB name.
+    """
+    reference = parse_reference(path, table.syntax)
     if reference is not None:
+        if reference.namespace:
+            return []
+        reference = table.meant(reference)
         entry = table.by_reference(reference)
         if entry is not None:
             return _rows((entry,), accepts)
@@ -312,7 +366,7 @@ def _row_for(table: NameTable, text: str, accepts: _Accepts) -> list[Found]:
             if entry is not None and entry.member_separator == reference.separator:
                 accepted = _members_accepted(accepts)
                 return [Found(entry, reference.member)] if accepted else []
-    return _rows(table.by_text(text)[:1], accepts)
+    return _rows(table.by_text(path)[:1], accepts)
 
 
 def _class_member(
@@ -353,6 +407,27 @@ def _by_name(
     return []
 
 
+def in_full(name: str, namespace: str) -> bool:
+    """Whether a name starts as the names in a namespace do, written in full.
+
+    MATLAB code in the namespace ``geom`` writes ``geom.f`` and never ``f``
+    (``tests/matlab_runs/matlab-checks-20.md``, section 1).
+
+    Parameters
+    ----------
+    name : str
+        A MATLAB name.
+    namespace : str
+        The MATLAB name of the current namespace.
+
+    Returns
+    -------
+    bool
+        Whether both have the same first part.
+    """
+    return name.partition(".")[0] == namespace.partition(".")[0]
+
+
 def _public_object(entry: Entry) -> bool:
     return not entry.private and not entry.is_folder
 
@@ -384,16 +459,24 @@ def _steps(
 ) -> Iterator[tuple[list[Found], str | None]]:
     """Yield the candidates of each step in order, each with the name it used."""
     folder = context.current_folder
-    from_root = resolve_relative(text, ROOT)
-    if from_root is not None:
-        yield _row_for(table, from_root, accepts), None
+    if is_path(text):
+        path = resolve_relative(text, ROOT if folder is None else folder)
+        if path is not None:
+            yield _row_for(table, path, accepts), None
+        return
     if context.current_class is not None:
         yield _class_member(table, text, context.current_class, accepts), None
-    if folder is not None and (relative := resolve_relative(text, folder)):
-        yield _row_for(table, relative, accepts), None
     if context.namespace is not None:
-        name = f"{context.namespace}.{text}"
-        yield _by_name(table, name, _public_object, accepts), name
+        whole = in_full(text, context.namespace)
+        if whole:
+            yield _by_name(table, text, _public_object, accepts), text
+        # The whole name of a file is no short name, whatever `accepts` allows.
+        if not whole or not any(
+            entry.reference.file is not None and _public_object(entry)
+            for entry in table.named(text)
+        ):
+            name = f"{context.namespace}.{text}"
+            yield _by_name(table, name, _public_object, accepts), name
     if folder is not None:
         yield _by_name(table, text, _seen_from(folder), accepts), text
     yield (
@@ -403,12 +486,6 @@ def _steps(
         ),
         text,
     )
-    if not text.endswith("/"):
-        folders = (ROOT,) if folder is None else (ROOT, folder)
-        for start in folders:
-            folder_text = resolve_relative(f"{text}/", start)
-            if folder_text is not None:
-                yield _row_for(table, folder_text, accepts), None
 
 
 def _lookup(
@@ -435,19 +512,9 @@ def _lookup(
 def _lookup_text(text: str) -> str:
     """Return the text the lookup steps search for; empty when none.
 
-    The text is stripped. A quoted reference gives its name as written, when
-    only nothing or ``()`` follows the closing quote; any other text loses one
-    ``()`` at its end. The result is put in NFC.
+    The text is stripped, loses one ``()`` at its end and is put in NFC.
     """
-    text = text.strip()
-    if text.startswith(QUOTE):
-        quoted = read_quoted(text)
-        if quoted is None or quoted[1] not in {"", "()"}:
-            return ""
-        text = quoted[0]
-    else:
-        text = text.removesuffix("()")
-    return unicodedata.normalize("NFC", text)
+    return unicodedata.normalize("NFC", text.strip().removesuffix("()"))
 
 
 def resolve(
@@ -523,3 +590,279 @@ def advice(ambiguous: Ambiguous) -> str:
         hint = _HINT_FOLDERS
     references = ", ".join(str(found.reference) for found in candidates)
     return f"{ambiguous.text!r} matches several objects: {references}; {hint}"
+
+
+# --- The near misses --------------------------------------------------------
+
+_NAME = (
+    "a MATLAB name holds no / and no file extension, and a path starts with /, "
+    "./ or ../"
+)
+_FOLDER = "a folder is written as a path that ends in /"
+_CLASS_FOLDER = "a class folder is documented through its class"
+_NO_CLASS_FILE = f"{_CLASS_FOLDER}, and the project has no file of this one"
+_NAMESPACE_FOLDER = "a namespace is written by its MATLAB name"
+_FILE = "only the path of a folder ends in /"
+_NOT_BY_NAME = "MATLAB does not find such a file by its name from here"
+
+
+@dataclass(frozen=True)
+class NearMiss:
+    """A text that finds nothing and is almost the text of an object.
+
+    Attributes
+    ----------
+    text : str
+        The text that was looked up, after cleaning.
+    reason : str
+        The rule that the text breaks.
+    instead : tuple of str
+        What to write in its place, from where the text stands. Empty when
+        the table has nothing close.
+    """
+
+    text: str
+    reason: str
+    instead: tuple[str, ...] = ()
+
+    @property
+    def message(self) -> str:
+        """The message of the ``mat.not_found`` warning."""
+        message = f"{self.text!r} finds nothing: {self.reason}"
+        if self.instead:
+            message += f"; write {' or '.join(self.instead)}"
+        return message
+
+
+_Hint = tuple[str, tuple[str, ...]]
+"""The reason of a near miss, and what to write instead."""
+
+
+def _class_of(table: NameTable, folder: PathReference) -> _Hint | None:
+    """Return the hint for a class folder, its class; `None` for another folder.
+
+    A function or a script of the folder's name is no class.
+    """
+    name = folder.folders[-1] if folder.folders else ""
+    if not name.startswith("@"):
+        return None
+    found = tuple(
+        str(entry.reference)
+        for entry in table.ending(name[1:])
+        if entry.reference.folder == folder
+        and entry.object_type is not None
+        and not issubclass(
+            entry.object_type.object_class or FunctionObject,
+            FunctionObject | ScriptObject,
+        )
+    )
+    return (_CLASS_FOLDER, found) if found else (_NO_CLASS_FILE, ())
+
+
+def _namespace_of(
+    table: NameTable, folder: PathReference, context: Context
+) -> str | None:
+    """Return the MATLAB name to write for a namespace folder, or `None`.
+
+    `None` too for a role that would find something else by the name, or
+    several folders of the namespace, and for a ``+`` folder that is no folder
+    of a namespace, such as one in a private folder. The row of the folder says
+    so; without one, the folders above it do.
+    """
+    run = [*takewhile(lambda name: name.startswith("+"), reversed(folder.folders))]
+    name = ".".join(part[1:] for part in reversed(run))
+    row = table.by_reference(folder)
+    above = [each.kind for each in placement(folder).folders[: -len(run) or None]]
+    if row is None:
+        if FolderKind.CLASS in above or above[-1:] == [FolderKind.PRIVATE]:
+            return None
+    elif row.matlab_name != name:
+        return None
+    rows = [row for row in table.named(name) if row.object_type in {FOLDER, NAMESPACE}]
+    if not rows:
+        return None
+    if context.role is not None:
+        result = resolve(table, name, context)
+        found = result.other if isinstance(result, NotFound) else result
+        if not isinstance(found, Found) or found.entry not in rows:
+            return None
+    return name
+
+
+def _near_path(table: NameTable, path: str, context: Context) -> _Hint | None:
+    """Return the hint for a path from the project root, or `None`."""
+    file = parse_reference(path.rstrip("/"), table.syntax)
+    folder = parse_reference(f"{path.rstrip('/')}/", table.syntax)
+    if path.endswith("/") and file is not None and file.file is not None:
+        # As the lookup finds it: a member and a method file may have no row.
+        return (_FILE, (str(file),)) if _row_for(table, str(file), None) else None
+    if folder is None:
+        return None
+    listed = table.by_reference(folder) is not None
+    of_class = _class_of(table, folder)
+    if of_class is not None and (of_class[1] or listed):
+        return of_class
+    if path.endswith("/") and listed:
+        return None
+    if name := _namespace_of(table, folder, context):
+        return _NAMESPACE_FOLDER, (name,)
+    return (_FOLDER, (str(folder),)) if listed else None
+
+
+def _paths_ending(table: NameTable, text: str) -> list[str]:
+    """Return the paths of the files and folders that end in a text.
+
+    The text holds ``/`` or an extension. The path of a file may end in it
+    without its extension, and a member follows its file.
+    """
+    member = ""
+    whole = parse_reference(f"/{text}", table.syntax)
+    if whole is not None and whole.member is not None and whole.parent is not None:
+        member = f"{whole.separator}{whole.member}"
+        text = str(whole.parent)[1:]
+    end = f"/{text.rstrip('/')}"
+    found = []
+    for entry in table.ending(end.rpartition("/")[2]):
+        path = str(entry.reference)
+        ends = (path.rstrip("/"), path.removesuffix(entry.reference.extension or ""))
+        if any(each.endswith(end) for each in ends) and (
+            _row_for(table, path + member, None)
+        ):
+            found.append(path + member)
+    return sorted(found)
+
+
+def _start(table: NameTable, text: str, context: Context) -> tuple[str, ...]:
+    """Return the paths to write for a text that is a path without its start."""
+    here = context.current_folder or ROOT
+    for start, folder in (("./", here), ("/", ROOT)):
+        near = _near_path(table, f"{folder}{text}", context)
+        if near is not None:
+            return near[1]
+        if here == ROOT and start == "./":
+            continue
+        if _row_for(table, f"{folder}{text}", None):
+            return (f"{start}{text}",)
+    paths: list[str] = []
+    for path in _paths_ending(table, text):
+        near = _near_path(table, path, context)
+        paths += (path,) if near is None else near[1]
+    return tuple(dict.fromkeys(paths))
+
+
+def _not_by_name(table: NameTable, text: str) -> tuple[str, ...]:
+    """Return the paths of the files with this stem that no MATLAB name finds.
+
+    A private file, a file MATLAB cannot call and one it reads by name. A
+    method file is one only with its class: a page names its method.
+    """
+    found = []
+    for entry in table.ending(text):
+        reference = entry.reference
+        if reference.stem != text:
+            continue
+        method = table.meant(reference)
+        if method != reference and method.parent is not None:
+            entry = table.by_reference(method.parent) or entry
+        if entry.private or entry.matlab_name is None:
+            found.append(str(reference))
+    return tuple(sorted(found))
+
+
+def near_miss(table: NameTable, text: str, context: Context) -> NearMiss | None:
+    """Return what a text that finds nothing almost names.
+
+    Parameters
+    ----------
+    table : NameTable
+        The rows that `resolve` searched.
+    text : str
+        The text as written.
+    context : Context
+        Where the text stands.
+
+    Returns
+    -------
+    NearMiss or None
+        The first of these that applies; `None` for any other text, which may
+        name an object without a file.
+
+        1. A path of a file with a final ``/``, of a class folder, or of a
+           folder without its final ``/``.
+        2. A text that is no path and holds ``/`` or the extension of a file
+           type: the path from the current folder, else from the root, else
+           every path that ends in the text.
+        3. The stem of files that no MATLAB name finds from here.
+        4. A folder of the current folder or of the root without its ``/``.
+           It comes before 3 when only folders are accepted.
+    """
+    text = _lookup_text(text)
+    here = context.current_folder or ROOT
+    if is_path(text):
+        path = resolve_relative(text, here)
+        near = None if path is None else _near_path(table, path, context)
+        return None if near is None else NearMiss(text, *near)
+    written = parse_reference(f"/{text}", table.syntax)
+    if "/" in text or (written is not None and written.file is not None):
+        return NearMiss(text, _NAME, _start(table, text, context))
+    files = _not_by_name(table, text)
+    folder = _near_path(table, f"{here}{text}", context) or _near_path(
+        table, f"/{text}", context
+    )
+    if files and (folder is None or context.accepts != frozenset({FOLDER})):
+        return NearMiss(text, _NOT_BY_NAME, files)
+    return None if folder is None else NearMiss(text, *folder)
+
+
+def near_folder(
+    table: NameTable, text: str, context: Context, *, class_folders: bool
+) -> NearMiss:
+    """Return what a folder argument that is not the path of a folder almost names.
+
+    A folder argument is always a path: a namespace is written as one of its
+    folders.
+
+    Parameters
+    ----------
+    table : NameTable
+        The rows of the project.
+    text : str
+        The argument as written.
+    context : Context
+        Where it stands.
+    class_folders : bool
+        Whether the argument may name a class folder.
+
+    Returns
+    -------
+    NearMiss
+        With the folder that the text names without its ``/``, from the
+        current folder, else from the root, and the folders of the namespace
+        of that name; else every folder whose path ends in the text. For
+        ``.`` and ``..``, the same with its ``/``. For a class folder that the
+        argument may not name, its class, or nothing when it has none.
+    """
+    text = _lookup_text(text)
+    here = context.current_folder or ROOT
+    if text in {".", ".."}:
+        there = resolve_relative(f"{text}/", here)
+        return NearMiss(text, _FOLDER, () if there is None else (f"{text}/",))
+    path = is_path(text)
+    starts = [resolve_relative(text, here)] if path else [f"{here}{text}", f"/{text}"]
+    folders = [f"{start.rstrip('/')}/" for start in starts if start is not None]
+    found = [row for folder in folders for row in table.by_text(folder)][:1]
+    if not path:
+        found += [row for row in table.named(text) if row.is_folder]
+        found = found or [
+            row
+            for each in _paths_ending(table, text)
+            for row in table.by_text(each)
+            if row.is_folder
+        ]
+    of_class = [_class_of(table, row.reference) for row in found]
+    if not class_folders and any(of_class):
+        classes = tuple(path for each in of_class if each for path in each[1])
+        return NearMiss(text, _CLASS_FOLDER if classes else _NO_CLASS_FILE, classes)
+    return NearMiss(
+        text, _FOLDER, tuple(dict.fromkeys(str(row.reference) for row in found))
+    )

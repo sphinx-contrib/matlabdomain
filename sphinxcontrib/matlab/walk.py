@@ -26,13 +26,10 @@ from sphinxcontrib.matlab.filetype import (
 from sphinxcontrib.matlab.model import ProjectWarning
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
-    QUOTE,
     ROOT,
     MatlabVersion,
     PathReference,
     placement,
-    quote,
-    read_quoted,
 )
 from sphinxcontrib.matlab.owned_files import is_link
 
@@ -68,8 +65,9 @@ class ProjectSettings:
         when the project has none.
     source_folder : Path or None
         The Sphinx source folder; for a tool, the folder of ``conf.py``.
-    encoding : str or None
-        The encoding of project files, for `read_settings`.
+    fallback_encoding : str or None
+        The encoding of project files that are not valid UTF-8, for
+        `read_settings`.
     version : MatlabVersion
         The MATLAB version, for `read_settings`.
     own : tuple of (str, object)
@@ -81,7 +79,7 @@ class ProjectSettings:
     exclude: tuple[str, ...] = DEFAULT_EXCLUDE
     sidecar_suffixes: tuple[str, ...] = ()
     source_folder: Path | None = None
-    encoding: str | None = None
+    fallback_encoding: str | None = None
     version: MatlabVersion = DEFAULT_VERSION
     own: tuple[tuple[str, object], ...] = ()
 
@@ -96,16 +94,16 @@ class ProjectSettings:
         Returns
         -------
         ReadSettings
-            The encoding, the version, and the values of the settings the
-            file type declares, in their order; a setting without a value
-            gets its default.
+            The fallback encoding, the version, and the values of the
+            settings the file type declares, in their order; a setting
+            without a value gets its default.
         """
         given = dict(self.own)
         own = tuple(
             (setting.name, given.get(setting.name, setting.default))
             for setting in file_type.settings
         )
-        return ReadSettings(self.encoding, self.version, own)
+        return ReadSettings(self.fallback_encoding, self.version, own)
 
 
 # --- The include and exclude patterns ---------------------------------------
@@ -134,35 +132,24 @@ def normalize_pattern(pattern: object) -> str:
     -------
     str
         The pattern relative to the project root, in NFC, with ``/``
-        separators, empty and ``.`` segments dropped and each ``..`` resolved
-        against the segment before it. A ``/`` at the end is kept.
+        separators, one ``/`` at the start, empty and ``.`` segments dropped
+        and each ``..`` resolved against the segment before it. A ``/`` at the
+        end is kept.
 
     Raises
     ------
     PatternError
-        For a value that is not a non-empty `str` or no glob pattern, starts
-        with `QUOTE` and is no quoted reference that ends there, holds a
-        backslash, starts with ``/`` or a drive, has a ``..`` that goes above
+        For a value that is not a non-empty `str` or no glob pattern, holds a
+        backslash, starts with ``//`` or a drive, has a ``..`` that goes above
         the root or follows a wildcard, or names nothing below the root. The
         caller puts the setting's name in front of the message.
-
-    Notes
-    -----
-    A pattern that starts with `QUOTE` is a quoted reference, read by
-    `naming.read_quoted`: the name between the quotes, white space kept, is
-    the pattern, and ``*``, ``?`` and ``[...]`` keep their meaning in it.
     """
     if not isinstance(pattern, str) or not pattern:
         raise PatternError(f"{pattern!r} is not a glob pattern.")
-    text = pattern
-    if text.startswith(QUOTE):
-        quoted = read_quoted(text)
-        if quoted is None or quoted[1]:
-            raise PatternError(f"{pattern!r} must end with its closing double quote.")
-        text = quoted[0]
-    text = unicodedata.normalize("NFC", text)
+    text = unicodedata.normalize("NFC", pattern)
     if "\\" in text:
         raise PatternError(f"{pattern!r} must use '/' as the separator.")
+    text = text.removeprefix("/")
     if text.startswith("/") or PureWindowsPath(text).drive:
         raise PatternError(f"{pattern!r} must be relative to {_ROOT_SETTING}.")
     segments: list[str] = []
@@ -187,20 +174,12 @@ def normalize_pattern(pattern: object) -> str:
     return normalized
 
 
-def _line_break(char: str) -> bool:
-    """Return whether ``char`` is a line break, as `str.splitlines` tells."""
-    return char.splitlines() != [char]
-
-
 def split_patterns(text: str) -> list[str]:
     """Return the patterns of a text that lists them.
 
-    The text is split at each comma and line break outside double quotes, as
-    ``-D`` gives a list and as ``scmd quickstart`` reads a reply. A quoted
-    pattern is read as `naming.read_quoted` reads it, ``""`` included, so a
-    comma or a line break between its quotes splits nothing. A quote opens
-    only where a part starts, after the white space before it; a ``"``
-    elsewhere is a literal character, as `normalize_pattern` reads it.
+    The text is split at each comma and line break, as ``-D`` gives a list
+    and as ``scmd quickstart`` reads a reply. A name that holds a comma is
+    written with ``?`` in its place.
 
     Parameters
     ----------
@@ -210,35 +189,10 @@ def split_patterns(text: str) -> list[str]:
     Returns
     -------
     list of str
-        Each part without the white space around it, outside its quotes; no
-        empty part. A part whose quote does not close is kept as it is, for
-        `normalize_pattern` to refuse.
+        Each part without the white space around it; no empty part.
     """
-    parts: list[str] = []
-    start = 0
-    quoted = False
-    # only white space so far in this part, so a quote opens here
-    leading = True
-    # where the last quote closed; a quote right after it is ``""``
-    closed = -2
-    for position, char in enumerate(text):
-        if quoted:
-            if char == QUOTE:
-                quoted = False
-                closed = position
-        elif char == QUOTE and (leading or closed == position - 1):
-            quoted = True
-            leading = False
-        elif char == "," or _line_break(char):
-            parts.append(text[start:position].strip())
-            start = position + 1
-            leading = True
-        elif not char.isspace():
-            leading = False
-    rest = text[start:]
-    # the white space at the end of an open quote is inside it
-    parts.append(rest.lstrip() if quoted else rest.strip())
-    return [part for part in parts if part]
+    parts = [part for line in text.splitlines() for part in line.split(",")]
+    return [part.strip() for part in parts if part.strip()]
 
 
 def _translate(pattern: str) -> str:
@@ -311,15 +265,16 @@ def _reach(pattern: str) -> tuple[str, bool]:
 
 
 def _text(folder: PathReference) -> str:
-    """Return the text of a folder reference; ``""`` for the root."""
-    return "" if folder == ROOT else str(folder)
+    """Return a folder's path as patterns have it; ``""`` for the root."""
+    return str(folder).removeprefix("/")
 
 
 class Selection:
     """The include and exclude patterns of a project.
 
-    It matches the text of a path reference, with case, on every system, by
-    the rules of Sphinx's ``exclude_patterns``.
+    It matches the text of a path reference, without the ``/`` at its start,
+    with case, on every system, by the rules of Sphinx's
+    ``exclude_patterns``.
 
     Parameters
     ----------
@@ -361,6 +316,7 @@ class Selection:
         The folders above are not asked about, so the text can be any
         reference's: a member's or a sidecar doc's.
         """
+        text = text.removeprefix("/")
         return (
             self._include is not None
             and self._include.match(text) is not None
@@ -517,11 +473,6 @@ def _refused(folder: PathReference, name: str) -> str | None:
     return None
 
 
-def _spaced(name: str) -> bool:
-    """Return whether a name has white space at its start or end."""
-    return name[:1].isspace() or name[-1:].isspace()
-
-
 def _reason(error: OSError) -> str:
     return error.strerror or str(error)
 
@@ -609,7 +560,6 @@ class _Walk:
     def unreadable(self, error: OSError) -> None:
         folder = self.pending.pop(error.filename)
         self.folders.append(WalkedFolder(folder.path, folder.reference, True))
-        self.folder_spacing(folder)
         self.warn(
             "parse_error",
             f"{folder.reference} cannot be read ({_reason(error)}); its contents "
@@ -625,7 +575,6 @@ class _Walk:
         self.folders.append(
             WalkedFolder(folder.path, folder.reference, sphinx_project=sphinx_project)
         )
-        self.folder_spacing(folder)
         documentation = folder.documentation or sphinx_project
         entries, denied = self.examine(folder, names)
         files = [
@@ -782,30 +731,7 @@ class _Walk:
             return False
         if entry.link and self.leaves(reference, entry, os.path.realpath(entry.path)):
             return False
-        if self.twin(reference, entry, seen):
-            return False
-        self.spacing(reference, entry.nfc, entry.path)
-        return True
-
-    def folder_spacing(self, folder: _Folder) -> None:
-        """Warn of a taken folder with white space at its name's start or end.
-
-        A folder is taken once it is entered and is no Sphinx output folder,
-        so its warning starts its own.
-        """
-        if folder.reference != ROOT:
-            self.spacing(folder.reference, folder.reference.folders[-1], folder.path)
-
-    def spacing(self, reference: PathReference, name: str, path: Path) -> None:
-        """Warn of a taken name with white space at its start or end."""
-        if _spaced(name):
-            self.warn(
-                "name_spacing",
-                f"{reference}: the name {name!a} has white space at its start "
-                "or end; write the reference in double quotes: "
-                f"{quote(str(reference))}.",
-                path,
-            )
+        return not self.twin(reference, entry, seen)
 
     def leaves(self, reference: PathReference, entry: _Entry, real: str) -> bool:
         """Return whether a link leaves the root, with its warning."""

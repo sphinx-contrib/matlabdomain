@@ -18,6 +18,8 @@ uv run python test_slow/gauntlet/gauntlet.py --fetch --jobs
 uv run python test_slow/gauntlet/compare.py test_slow/gauntlet/summaries/linux.json test_slow/gauntlet/runs/latest
 ```
 
+On Windows, compare with `summaries/windows.json`.
+
 `--fetch` clones the missing projects and moves each checkout to its commit; later runs can leave it out. `--jobs` also builds each project with `-j auto` and compares the two builds; on Windows, `-j` builds serially (no fork). The output goes to `runs/latest`, or to the folder that `--out` names. Git ignores `test_slow/repos/` (the checkouts) and `test_slow/gauntlet/runs/`, so a run leaves `git status` clean as long as `--out` stays in `runs/`. Name a folder directly in `runs/`: a page shows the path of an image that is missing as seen from the output folder, so in a deeper folder the size of the HTML files differs.
 
 A name keeps the projects whose name contains it, in the same letter case. A name that no project has is an error:
@@ -29,22 +31,22 @@ uv run python test_slow/gauntlet/gauntlet.py matpower --trials 1 --out test_slow
 For each project, `gauntlet.py`:
 
 1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`);
-2. generates them again with `-f`, which must create and update nothing;
+2. generates them again with `-f`, which must succeed, and create and update nothing;
 3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, documents the inherited members of every class.
 
 It exits with 1 when it finds a problem, and lists each one at the end:
 
 - a checkout that is missing or not at its commit;
-- an exit code other than 0 (for `api`: other than 1 with findings of severity `error`, and 0 without);
-- a traceback, or an object described twice;
+- in any step, the second generation and the `-j` builds too, an exit code other than 0 (for `api`: other than 1 with findings of severity `error`, and 0 without);
+- in any step, a traceback, or in a build an object described twice;
 - a second run of `scmd apidoc` that changes pages;
-- a `-j` build that differs from the serial one, unless the project has `parallel_may_differ`.
+- a `-j` build that differs from the serial one, unless the project has `parallel_may_differ`. That allows other pages and warnings, never a `-j` build that fails.
 
 A changed number of warnings is no problem of the run. `compare.py` shows it, and exits with 1 when a project differs. It does not compare times.
 
 ### What a comparison sees
 
-- **With a baseline**, which holds numbers only: the commits, the pages and files that `scmd apidoc` counts, the warnings by type, the exit codes, the number and bytes of the HTML files, the numbers of the API check, and whether the `-j` build was the same.
+- **With a baseline**, which holds numbers only: the commits, the pages and files that `scmd apidoc` counts, the warnings by type, the exit codes, the number and bytes of the HTML files, the numbers of the API check, and whether the `-j` build was the same as the serial one.
 - **With another run folder**, also which generated pages changed, the texts of the warnings and the findings of the API check.
 
 So a page that changes without changing its size is not seen, and a changed number does not say which page it comes from. To find that out, run the gauntlet on the commit before the change too, with another `--out`, and compare the two folders.
@@ -63,15 +65,15 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The files
 
-| File                 | Purpose                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `gauntlet.py`        | Runs the gauntlet, and writes `results.json` (the summary) and `manifest.json` (the hash of each generated page).      |
-| `compare.py`         | Compares two runs, or a run and a baseline.                                                                            |
-| `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                  |
-| `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                     |
-| `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones. |
-| `projects.py`        | Reads the two lists, for the scripts.                                                                                  |
-| `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There is one for Linux, `linux.json`.     |
+| File                 | Purpose                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gauntlet.py`        | Runs the gauntlet, and writes `results.json` (the summary) and `manifest.json` (the hash of each generated page).                                       |
+| `compare.py`         | Compares two runs, or a run and a baseline.                                                                                                             |
+| `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                                                   |
+| `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                                                      |
+| `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones.                                  |
+| `projects.py`        | Reads the two lists, for the scripts.                                                                                                                   |
+| `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There is one for Linux, `linux.json`, and one for Windows, `windows.json`. |
 
 ## The commits of the projects
 
@@ -82,13 +84,48 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-23 at the commit `d2f15e35`, before any other change of the stack of PRs 23 to 37. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-24 at the commit `2ea465c2`, the package code of PR 27. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+
+Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read. The entry of regularizeNd is from a run of that project alone in a folder that is no link, at the same commit.
 
 What it holds, for all 15 projects:
 
-- 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
-- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
+- 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
+- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
 
-There is no baseline for Windows yet. On Windows, a file that is not valid UTF-8 is read in another encoding than on Linux, so its warnings can differ from `linux.json`.
+`summaries/windows.json` is a run with `--jobs` of 2026-12-24 at the commit
+`4fb804fb`, the package code of PR 26. PR 27 changes the bytes of every page and three warnings of matpower, as `linux.json` shows, and this file does not hold that yet. It holds:
+
+- 0 problems across all 15 projects;
+- the same exit codes, generated pages and warning counts as the serial run
+  for every `-j` build, including matpower because Windows builds it serially;
+- the Windows-specific HTML file counts and sizes.
+
+The parser changes of PR 24 are in this baseline too. In fieldtrip, `conf` and
+`all` each lose 584 HTML bytes from the previous parser run, and `api` gains 19
+`property-description` findings. Those are properties of
+`ft_plot_mesh_interactive.m` that follow another property on their line
+(`tri; pos; time;`): MATLAB gives the comment above such a line to its first
+property alone. The Linux baseline holds them too.
+
+The Windows baseline now holds the changes of PR 25:
+
+- fieldtrip: 41 help-only files beside a P-file are functions, no longer
+  scripts; 9 `Contents.m` files in class folders and private folders are
+  listed, with one more page and the warnings of their help text; and
+  `external/fastica/Contents.m` gives no `mat.encoding` any more.
+- mtex: `startup.m` in the root is not listed any more.
+- Psychtoolbox-3: `iViewXToolbox/contents.m` is listed.
+
+It holds the changes of PR 26 too. Files that MATLAB cannot call are out of the
+API pages and the API check, which counts them as hidden:
+
+- Psychtoolbox-3: 294 functions of `MOGL/wrap/` whose names start with `_`,
+  three pages fewer.
+- vhlab-toolbox-matlab: 6 functions in `file/@dirstruct/notyetconverted/`, a
+  subfolder of a class folder.
+
+The Windows and Linux baselines differ in HTML counts and bytes. A file that is
+not valid UTF-8 also uses a different fallback encoding on each system.
 
 To replace the baseline after a change that is explained, copy `results.json` of a full run with `--jobs` to `summaries/<system>.json` (`linux`, `windows` or `macos`).

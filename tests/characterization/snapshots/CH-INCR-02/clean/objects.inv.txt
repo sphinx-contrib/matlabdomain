@@ -1,9 +1,9 @@
-mat:attribute Shape.m.Width 1 mat/ref/Shape.m.Width.html Shape.Width
-mat:class Shape.m 1 mat/ref/Shape.m.html Shape
-mat:folder lib/ 0 mat/ref/lib/index.html -
-mat:function lib/alpha.m 1 mat/ref/lib/alpha.m.html alpha
-mat:function lib/beta.m 1 mat/ref/lib/beta.m.html beta
-mat:function tools/scale.m 1 mat/ref/tools/scale.m.html scale
+mat:attribute /Shape.m.Width 1 mat/ref/Shape.m.Width.html Shape.Width
+mat:class /Shape.m 1 mat/ref/Shape.m.html Shape
+mat:folder /lib/ 0 mat/ref/lib/index.html -
+mat:function /lib/alpha.m 1 mat/ref/lib/alpha.m.html alpha
+mat:function /lib/beta.m 1 mat/ref/lib/beta.m.html beta
+mat:function /tools/scale.m 1 mat/ref/tools/scale.m.html scale
 std:doc index -1 index.html incr-project
 std:doc lib -1 lib.html Lib
 std:doc links -1 links.html Links

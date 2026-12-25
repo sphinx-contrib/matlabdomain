@@ -27,7 +27,6 @@ from sphinxcontrib.matlab.naming import (
     FolderKind,
     PathReference,
     placement,
-    quote,
 )
 from sphinxcontrib.matlab.output_names import (
     Collision,
@@ -88,8 +87,7 @@ class ListedFile:
     Attributes
     ----------
     ref : str
-        The text of its path reference, quoted when the name needs it: the
-        argument of the directive.
+        The text of its path reference, the argument of the directive.
     object_type : str
         The name of its object type.
     directive : str
@@ -100,8 +98,6 @@ class ListedFile:
         Its MATLAB name, or the text of its path reference.
     matlab_name : str or None
         Its MATLAB name.
-    callable : bool
-        Whether it has a MATLAB name.
     private : bool
         A folder above it is a private folder.
     docname : str or None
@@ -116,7 +112,6 @@ class ListedFile:
     title: str
     display: str
     matlab_name: str | None
-    callable: bool
     private: bool
     docname: str | None = None
 
@@ -128,7 +123,7 @@ class ListedSidecar:
     Attributes
     ----------
     ref : str
-        The text of its reference, quoted when the name needs it.
+        The text of its path reference.
     name : str
         Its file name.
     docname : str or None
@@ -245,7 +240,7 @@ def _listed_files(
     """Return the files of the index that a page lists, in walk order."""
     files = []
     for record in index.files.values():
-        if record.object_type is None or not record.listed:
+        if record.object_type is None or not record.listed or not record.callable:
             continue
         if record.method_of is not None or (record.private and not options.private):
             continue
@@ -255,14 +250,13 @@ def _listed_files(
         text = str(record.reference)
         title = text if record.matlab_name is None else record.matlab_name
         listed = ListedFile(
-            ref=quote(text),
+            ref=text,
             object_type=object_type.name,
             directive=f"mat:auto{object_type.name}",
             options=_options(object_type),
             title=title,
             display=title,
             matlab_name=record.matlab_name,
-            callable=record.matlab_name is not None,
             private=record.private,
         )
         files.append(_File(record, object_type, listed))
@@ -283,9 +277,7 @@ def _sidecar_key(sidecar: SidecarRecord) -> tuple[str, str]:
 def _listed_sidecar(
     sidecar: SidecarRecord, docname: str | None = None
 ) -> ListedSidecar:
-    return ListedSidecar(
-        quote(str(sidecar.reference)), sidecar.reference.file or "", docname
-    )
+    return ListedSidecar(str(sidecar.reference), sidecar.reference.file or "", docname)
 
 
 # --- Sections and ranged pages ----------------------------------------------
@@ -608,11 +600,11 @@ def _by_folder(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
             name = ranged_page_name(own, part.number)
             context = model.group_page(name, title, part)
             context.update(
-                ref=quote(str(folder)),
+                ref=str(folder),
                 kind=kind,
                 is_root=folder == ROOT,
                 readme=(
-                    quote(str(readme.reference))
+                    str(readme.reference)
                     if readme is not None and part.number == 1
                     else None
                 ),

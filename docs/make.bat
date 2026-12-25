@@ -7,11 +7,15 @@ REM Command file for Sphinx documentation
 if "%SPHINXBUILD%" == "" (
 	set SPHINXBUILD=sphinx-build
 )
+if "%SPHINXAUTOBUILD%" == "" (
+	set SPHINXAUTOBUILD=sphinx-autobuild
+)
 set SOURCEDIR=.
 set BUILDDIR=_build
 set SPHINXPROJ=sphinxcontrib-matlabdomain
 
 if "%1" == "" goto help
+if "%1" == "livehtml" goto livehtml
 
 %SPHINXBUILD% >NUL 2>NUL
 if errorlevel 9009 (
@@ -31,6 +35,12 @@ goto end
 
 :help
 %SPHINXBUILD% -M help %SOURCEDIR% %BUILDDIR% %SPHINXOPTS%
+goto end
+
+REM Build the HTML, serve it at http://127.0.0.1:8000 and build again after each
+REM change. -M keeps the doctrees out of the HTML folder, as for "make html".
+:livehtml
+%SPHINXAUTOBUILD% -M html %SOURCEDIR% %BUILDDIR% %SPHINXOPTS%
 
 :end
 popd

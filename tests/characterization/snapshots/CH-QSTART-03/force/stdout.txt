@@ -24,7 +24,7 @@ Help headings:
   In fewer than 10 files, not used: Remarks (3)
 Copyright blocks that run into help (1; a blank line, not %, before such a
   block ends the help there):
-  src/legal.m:4
+  /src/legal.m:4
 Next steps:
   1. Install the docs dependencies (above).
   2. Write an introduction in docs/index.rst.

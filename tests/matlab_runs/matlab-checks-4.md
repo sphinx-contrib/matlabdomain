@@ -104,7 +104,7 @@ help utf -> Café in UTF-8.
 
 R2024b Update 10 and R2025b Update 5 give the same, with `DefaultCharacterSet` `UTF-8`.
 
-Result: a file that is not valid UTF-8 is read as ISO-8859-1 on Linux, in all three releases, as `matlab_src_encoding = None` does (`docs/reference/configuration.rst`). MATLAB has no setting that names the encoding of the code files, so an explicit `matlab_src_encoding` has no MATLAB counterpart. Windows' ANSI code page was not checked.
+Result: a file that is not valid UTF-8 is read as ISO-8859-1 on Linux, in all three releases, as `matlab_src_fallback_encoding = None` does (`docs/reference/configuration.rst`). MATLAB has no setting that names the encoding of the code files, so another value of `matlab_src_fallback_encoding` has no MATLAB counterpart. Windows' ANSI code page was not checked.
 
 Corrected on 2026-12-23: this holds for these files only. MATLAB guesses the encoding of a file that is not valid UTF-8 from its bytes, and `0xE9`, the only one tried here, is `é` in windows-1252 and in ISO-8859-1. With the locale `en_US.UTF-8`, a file with `0x93` and `0x94` is read as windows-1252 (`“”`), and one that also has `0xE9` as ISO-8859-1 (U+0093, U+0094). With the locale `C` such bytes are U+FFFD in some files. See [the Linux record](linux-R2026b.md), section 1; R2024b gives the same as that record.
 

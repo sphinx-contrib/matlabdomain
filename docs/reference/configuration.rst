@@ -37,7 +37,7 @@ These values say which files are the project and how they are read.
 
    Glob patterns, relative to :confval:`matlab_src_code_project_root`, of
    the files of the project. A file is in the project when one of them
-   matches its path. Patterns use ``/`` on every system and match by the
+   matches its path. A pattern may start with ``/``, which changes nothing. Patterns use ``/`` on every system and match by the
    rules of Sphinx's ``exclude_patterns``: ``*`` matches within one name,
    ``**`` across folders, and a pattern that starts with ``**/`` also
    matches without it. They match with case on every system. A pattern
@@ -69,17 +69,26 @@ These values say which files are the project and how they are read.
    be the Sphinx source folder. ``".md"`` needs ``myst_parser`` in
    ``extensions``. See :doc:`/user-guide/sidecars`.
 
-.. confval:: matlab_src_encoding
+.. confval:: matlab_src_fallback_encoding
    :type: ``str`` or ``None``
    :default: ``None``
 
-   The text encoding of the MATLAB files, a codec name Python knows. A
-   byte-order mark decides first. ``None`` reads a file as UTF-8, and a file
-   that is not valid UTF-8 the way MATLAB does: as ISO-8859-1, or on
-   Windows in the system's ANSI code page, with a ``mat.encoding`` warning.
-   With an encoding set, bytes that cannot be decoded are shown as U+FFFD,
-   with a ``mat.encoding`` warning; the encoding is used for every file
-   without a byte-order mark, a UTF-8 file included.
+   The text encoding of the MATLAB files that are not valid UTF-8, a codec
+   name Python knows. A file with a byte-order mark is read as the mark
+   says, and a file that is valid UTF-8 as UTF-8, whatever this setting is.
+
+   ``None`` reads the others as ISO-8859-1, which MATLAB mostly uses, or on
+   Windows in the system's ANSI code page, as MATLAB does there. Each such
+   file gets a ``mat.encoding`` warning.
+
+   With an encoding set, a file it can decode gets no warning. Bytes that it
+   cannot decode are shown as U+FFFD, with a ``mat.encoding`` warning.
+
+   When curly quotes or dashes are missing on the pages, the file was most
+   likely saved as windows-1252, which has them where ISO-8859-1 has control
+   characters. Set ``matlab_src_fallback_encoding = "windows-1252"``, or save
+   the file as UTF-8. Without either, such a file can look right in a build
+   on Windows and not on Linux.
 
 .. confval:: matlab_version
    :type: ``str``
@@ -146,7 +155,9 @@ roles written by hand too.
 
    Let the ``:inherited-members:`` option document the members a class
    inherits from the classes of the project. Off, the option is left out
-   with a ``mat.directive`` warning.
+   with a ``mat.directive`` warning. On, a directive written by hand may also
+   name such a member outside the content of its class, as in
+   ``.. mat:method:: Sub.area``.
 
 .. confval:: matlab_external_names
    :type: ``list`` of ``str``
@@ -288,8 +299,9 @@ relative to the folder of ``conf.py``.
    :type: ``bool``
    :default: ``False``
 
-   List the files below a ``private`` folder. Sidecar docs in a ``private``
-   folder are listed either way.
+   List the files below a ``private`` folder, but for those
+   :ref:`MATLAB cannot call <files-matlab-cannot-call>`, such as a class.
+   Sidecar docs in a ``private`` folder are listed either way.
 
 The API check
 -------------
@@ -346,7 +358,7 @@ warning for it, and goes on. Changing one reads no page again.
    :default: ``[]``
 
    Glob patterns of path references not to check, such as
-   ``+pkg/Cls.m.helper``, with the rules of
+   ``/+pkg/Cls.m.helper``, with the rules of
    :confval:`matlab_src_exclude_patterns`.
 
 .. confval:: matlab_api_check_files
@@ -356,10 +368,9 @@ warning for it, and goes on. Changing one reads no page again.
    The files to check, as paths or glob patterns below the project root, with
    the rules of :confval:`matlab_src_exclude_patterns`: ``/`` separates
    folders, also on Windows. ``None`` for every file. A folder ends with ``/``
-   and takes every file below it. In a list, a name with a comma needs no
-   quotes. A ``str`` is a list separated by commas or line breaks, as ``-D
-   matlab_api_check_files=a.m,b.m`` gives it; a comma between double quotes
-   separates nothing. Each shell has its own form for those quotes:
+   and takes every file below it. A ``str`` is a list
+   separated by commas or line breaks, as ``-D matlab_api_check_files=a.m,b.m``
+   gives it. There a name with a comma is written with ``?`` in its place:
    :ref:`api-check-command-line`.
 
 .. confval:: matlab_api_check_files_from
@@ -409,3 +420,6 @@ what to do instead.
        signatures show MATLAB names, without ``+``.
    * - ``matlab_short_links``
      - Nothing: signatures show MATLAB names by default.
+   * - ``matlab_src_encoding``
+     - Set :confval:`matlab_src_fallback_encoding`, which is used only for
+       files that are not valid UTF-8.

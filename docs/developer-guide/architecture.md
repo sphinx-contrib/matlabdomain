@@ -8,15 +8,15 @@ The spec beside each module, `sphinxcontrib/matlab/<module>.md`, is the authorit
 
 A build handles the project's files in two stages.
 
-- **The index stage** runs once, at `builder-inited`. It walks the project, and each file's file type classifies and names the file without parsing it; an unchanged file keeps its classification. The result is the `ProjectIndex`.
-- **The parse stage** runs while Sphinx reads pages. A documenter asks `objects` for a file's object, and the file type parses the file on that first request. The object is kept for the rest of the build, in this process only.
+- **The index stage** runs once, at `builder-inited`. It walks the project, and each file's file type classifies and names the file; an unchanged file keeps its classification. The result is the `ProjectIndex`.
+- **The parse stage** runs while Sphinx reads pages. A documenter, or a directive that describes a member by hand, asks `objects` for a file's object, and the file type parses the file on that first request. The object is kept for the rest of the build, in this process only.
 
 ### One file, from the walk to its page
 
 Take the function file `+pkg/area.m`, and a page that holds `.. mat:autofunction:: pkg.area`.
 
-1. **It is classified.** `walk` finds the file. The `.m` file type looks for the first line of code; it starts with `function`, so the object type is `function`.
-2. **It is named.** `+pkg` is a namespace folder, so the MATLAB name is `pkg.area`. The path reference, which identifies the file, is `+pkg/area.m`. The index stage ends here, and the file is not parsed yet.
+1. **It is classified.** `walk` finds the file. The `.m` file type looks for the first line of code; it starts with `function`, and no code follows the function, so the object type is `function`.
+2. **It is named.** `+pkg` is a namespace folder, so the MATLAB name is `pkg.area`. The path reference, which identifies the file, is `/+pkg/area.m`. The index stage ends here, and the file is not parsed yet.
 3. **It is parsed.** Sphinx reads the page. The documenter looks `pkg.area` up in the index, finds the file and asks `objects` for its object. Now the file type parses the file. The object is kept for the rest of this build, and not for the next one.
 4. **It is described.** The documenter writes a `mat:function` directive with the help text as its content, and `embedded` parses that into the page. The page records note which page describes the file.
 5. **It is linked.** A role on another page, such as ``:mat:func:`pkg.area` ``, finds the description in the page records. An HTML build also writes the stable address `mat/name/pkg.area`.
@@ -28,7 +28,7 @@ In the next build an unchanged `area.m` keeps its classification. If it was edit
 1. **`setup()`.** `extension.setup_with(app, file_types, pages)` registers and connects everything.
 2. **`config-inited`.** `config` refuses unknown and removed `matlab_*` names and checks the values every build uses. Then `sidecars` adds the sidecar docs below the Sphinx source folder to `exclude_patterns`. It must happen here: Sphinx compares the stored config with the new one before `builder-inited`, so a later change would make every build read every page.
 3. **`builder-inited`.** `config` checks the builder's values: a bad one is an error when this builder uses it, a `mat.config` warning when not. `domain` runs the index stage and makes a new `ObjectStore`.
-4. **`env-get-outdated`.** `domain` names the pages to read again. A page is read again if it rendered a project file that changed or cannot be read. A page that looked a name up is also read again when a file, folder or sidecar doc was added or removed, or a file changed its object type. A page with only roles is written again, not read again.
+4. **`env-get-outdated`.** `domain` names the pages to read again. A page is read again if it rendered a project file that changed or cannot be read, or describes a member of that file by hand. A page that looked a name up is also read again when a file, folder or sidecar doc was added or removed, or a file changed its object type. A page with only roles is written again, not read again.
 5. **Reading.** A documenter notes in the `PageRecords` each project file it rendered, with its stamp and parse-stage warnings. A `-j` worker has its own `ObjectStore`; its `PageRecords` come back through `merge_domaindata`.
 6. **`env-updated`**, in the main process. `domain` reconciles the page records and reports `mat.duplicate` and the parse-stage warnings, each once per file, in every build.
 7. **Writing and `build-finished`.** Roles resolve against the page records, and `external` against other projects. `html_output` writes the stable address files and the inventory; `api_check.builder` sets the exit status.
@@ -97,7 +97,7 @@ Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or t
 | 9     | `domain`                                                | The Sphinx domain `mat`.                                                                                                              |
 | 8     | `page_records`, `help_text`, `config`                   | What the pages hold; help text as reST; the `matlab_*` table.                                                                         |
 | 7     | `objects`                                               | The parse stage: a file's parsed object, on first request.                                                                            |
-| 6     | `index`, `file_type_list`                               | The index stage: every file classified and named, without parsing. The list of the file types the package ships.                      |
+| 6     | `index`, `file_type_list`                               | The index stage: every file classified and named. The list of the file types the package ships.                                       |
 | 5     | `filetypes`, `resolution`, `reporting`, `walk`          | The file types (`.m`, `.mlapp`); the lookup order; the one place that gives a warning to Sphinx; the walk over the project.           |
 | 4     | `filetype`                                              | The project part of the file-type contract.                                                                                           |
 | 3     | `model`                                                 | The data that crosses module boundaries: object types, warnings, parsed objects.                                                      |
@@ -131,7 +131,7 @@ Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or t
 
 Every file type, `.m` included, plugs in through one contract; the core never names one. `file_type_list.file_types()` lists the project parts, `extension.pages()` lists the page parts, and `setup()` passes both in. There is no registry, and importing a file type's module registers nothing.
 
-**The project part** is a `FileType` (`filetype`, layer 4). It reads files and imports no Sphinx, so `scmd` uses it too. It declares its `extensions`, its `object_types`, its `member_separator` and its `settings`, whose names start with `matlab_`. `classify` reads as little as it must and gives the object type, `name` gives the MATLAB name, and `parse` gives the object with its members. A project part imports only layers 1 to 4 and its own parser library, keeps no state and imports no other file type.
+**The project part** is a `FileType` (`filetype`, layer 4). It reads files and imports no Sphinx, so `scmd` uses it too. It declares its `extensions`, its `object_types`, its `member_separator` and its `settings`, whose names start with `matlab_`. `classify` does as little as it must and gives the object type, `name` gives the MATLAB name, and `parse` gives the object with its members. A project part imports only layers 1 to 4 and its own parser library, keeps no state and imports no other file type.
 
 **The page part** is needed when a file type's objects are of a class the core does not render. It is a `Pages` value (`documenters`): the documenters, and the callbacks Sphinx must call for these objects. The core's own documenters come the same way, as `documenters.PAGES` and `class_documenters.PAGES`. A page module is `filetype_pages/<file type>.py`, in layer 12. It imports its own file type and the core up to layer 11, and no other file type or page module; the Imports line of its spec says so, and check 4 of the diagram test holds it.
 

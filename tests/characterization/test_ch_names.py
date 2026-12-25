@@ -124,12 +124,12 @@ Class folders
 Links
 -----
 
-:mat:class:`NmBox`, :mat:class:`@NmBox/NmBox.m`, :mat:meth:`NmBox.nm_open`,
-:mat:meth:`@NmBox/NmBox.m.nm_open`, :mat:func:`@NmBox/nm_open.m`,
+:mat:class:`NmBox`, :mat:class:`/@NmBox/NmBox.m`, :mat:meth:`NmBox.nm_open`,
+:mat:meth:`/@NmBox/NmBox.m.nm_open`, :mat:func:`/@NmBox/nm_open.m`,
 :mat:class:`nmpkg.NmCls`, :mat:meth:`nmpkg.NmCls.nm_helper`,
-:mat:meth:`+nmpkg/@NmCls/NmCls.m.nm_helper`,
-:mat:func:`+nmpkg/@NmCls/nm_helper.m`, :mat:folder:`@NmBox/`,
-:mat:folder:`+nmpkg/@NmCls/`, :mat:meth:`NmBox.nm_legacy`.
+:mat:meth:`/+nmpkg/@NmCls/NmCls.m.nm_helper`,
+:mat:func:`/+nmpkg/@NmCls/nm_helper.m`, :mat:folder:`/@NmBox/`,
+:mat:folder:`/+nmpkg/@NmCls/`, :mat:meth:`NmBox.nm_legacy`.
 """
 
 _NM_OPEN = """\
@@ -217,25 +217,25 @@ _ODD_NAMES = """\
 Odd names
 =========
 
-.. mat:autofunction:: bad-name.m
+.. mat:autofunction:: /bad-name.m
 
-.. mat:autofunction:: +for/nm_kw.m
+.. mat:autofunction:: /+for/nm_kw.m
 
-.. mat:autoclass:: @Bad/Other.m
+.. mat:autoclass:: /@Bad/Other.m
 
-.. mat:autoclass:: @Bad/bad_fn.m
+.. mat:autoclass:: /@Bad/bad_fn.m
 
-.. mat:autofunction:: @OldStyle/OldStyle.m
+.. mat:autofunction:: /@OldStyle/OldStyle.m
 
-.. mat:autofunction:: @OldStyle/display.m
+.. mat:autofunction:: /@OldStyle/display.m
 
-.. mat:autofolder:: données/
+.. mat:autofolder:: /données/
    :members:
 
-.. mat:autofolder:: my folder/
+.. mat:autofolder:: /my folder/
    :members:
 
-.. mat:autofunction:: @NmBox/sub/nm_legacy.m
+.. mat:autofunction:: /@NmBox/sub/nm_legacy.m
 
 Links
 -----
@@ -244,7 +244,7 @@ Links
 :mat:func:`for.nm_kw`, :mat:class:`Other`, :mat:class:`Bad`,
 :mat:func:`bad_fn`, :mat:func:`Bad.bad_fn`, :mat:func:`OldStyle`,
 :mat:func:`OldStyle.display`, :mat:func:`display`, :mat:func:`donnees_fn`,
-:mat:folder:`données/`, :mat:folder:`my folder/`, :mat:func:`nm_legacy`.
+:mat:folder:`/données/`, :mat:folder:`/my folder/`, :mat:func:`nm_legacy`.
 """
 
 

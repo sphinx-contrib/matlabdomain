@@ -1,7 +1,7 @@
 # MATLAB checks (R2026b)
 
 `version` -> `'26.2.0.3476561 (R2026b) Update 3'`. Files in
-`/tmp/claude-1000/s/291969294072/scratchpad/matlab-checks/` (written `$D` below; output paths shortened to it).
+a scratch folder (written `$D` below; output paths shortened to it).
 Errors are caught as `[identifier]: message`. `help` output carries `<strong>`/`<a>` tags because hotlinks are on (`feature('hotlinks')` = 1).
 
 ## 1. Invalid file names (`$D/c1`, cwd)

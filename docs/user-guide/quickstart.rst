@@ -109,8 +109,8 @@ files, is asked after ``api_pages``.
        there are such headings.
      - Yes.
 
-A pattern with a comma is typed in double quotes, the ``/`` of a folder
-inside them: ``"x,y/", build/``.
+Commas separate the patterns. In a name with a comma, type ``?`` for it:
+``x?y/, build/``.
 
 Without questions
 -----------------

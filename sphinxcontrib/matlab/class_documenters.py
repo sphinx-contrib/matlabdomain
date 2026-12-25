@@ -23,6 +23,7 @@ from sphinx.application import Sphinx
 from sphinx.config import Config
 from sphinx.locale import _
 
+from sphinxcontrib.matlab import domain
 from sphinxcontrib.matlab.documenters import (
     BASE_OPTIONS,
     MEMBER_OPTIONS,
@@ -31,13 +32,12 @@ from sphinxcontrib.matlab.documenters import (
     MatDocumenter,
     Pages,
     Subject,
-    load,
     read_help_signature,
     run_inside,
     select_members,
 )
 from sphinxcontrib.matlab.domain import ObjectDirective
-from sphinxcontrib.matlab.help_text import Help
+from sphinxcontrib.matlab.help_text import Help, link_role
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
     METHOD,
@@ -53,7 +53,7 @@ from sphinxcontrib.matlab.model import (
     ProjectWarning,
     Property,
 )
-from sphinxcontrib.matlab.naming import PathReference, quote
+from sphinxcontrib.matlab.naming import PathReference
 from sphinxcontrib.matlab.reporting import warn
 
 # --- The hand-written directives with their flags ---------------------------
@@ -141,7 +141,7 @@ def _class_link(documenter: MatDocumenter, name: str, reference: PathReference) 
     """
     record = documenter.project.index.files.get(reference)
     shown = record.matlab_name if record is not None else None
-    return f":mat:class:`{shown or name} <{quote(str(reference))}>`"
+    return link_role("class", shown or name, str(reference))
 
 
 def _constructor(class_object: Object, reference: PathReference) -> Method | None:
@@ -286,7 +286,7 @@ class ClassDocumenter(MatDocumenter):
         stop = self.options["inherited-members"]
         inheritance = self.project.objects.inherited(reference, stop)
         for base in inheritance.classes:
-            load(self.env, base)
+            domain.load(self.env, base)
         for inherited in inheritance.members:
             member, owner = inherited.member, inherited.owner
             candidates.append(

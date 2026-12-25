@@ -220,7 +220,7 @@ No project root
    :members:
 
 Roles: :mat:func:`manual`, :mat:class:`Manual`, :mat:func:`greet`,
-:mat:func:`tools/greet.m`, :mat:folder:`tools/`.
+:mat:func:`/tools/greet.m`, :mat:folder:`/tools/`.
 """
 
 
@@ -260,14 +260,14 @@ Patterns
 .. mat:autofolder:: ./
    :members:
 
-.. mat:autofolder:: scratch/
+.. mat:autofolder:: /scratch/
    :members:
 
-.. mat:autofolder:: tests/
+.. mat:autofolder:: /tests/
    :members:
 
-Roles: :mat:func:`greet`, :mat:func:`scratch/idea.m`,
-:mat:func:`scratch/draft.m`, :mat:func:`tests/testGreet.m`.
+Roles: :mat:func:`greet`, :mat:func:`/scratch/idea.m`,
+:mat:func:`/scratch/draft.m`, :mat:func:`/tests/testGreet.m`.
 """
 
 
@@ -357,29 +357,34 @@ def _encoding_build(
 @scenario(
     "CH-CONFIG-11",
     fixture="config-min",
-    intent="matlab_src_encoding: by default a latin-1 file gets a fallback "
-    "warning and a UTF-8 file reads right; 'latin-1' reads the latin-1 file "
-    "silently and the UTF-8 file as mojibake; an unknown codec is a ConfigError",
-    defects=("CHF-01", "CHF-06"),
+    intent="matlab_src_fallback_encoding: by default a latin-1 file gets a "
+    "fallback warning and a UTF-8 file reads right; with 'latin-1' both read "
+    "right without a warning; an unknown codec is a ConfigError, and so is the "
+    "removed matlab_src_encoding",
+    defects=("CHF-01",),
     note="the files are written at run time; normalization hides Windows' "
     "'Windows ANSI' fallback name",
 )
 def test_ch_config_11_encoding(tmp_path, snapshot):
-    """Two files with ``Café`` in their help, under three encodings.
+    """Two files with ``Café`` in their help, under three fallback encodings.
 
     ``latin.m`` (latin-1 bytes) and ``utf.m`` (UTF-8 bytes); built with
-    ``None``, with ``"latin-1"``, and with ``"no-such-codec"``.
+    ``None``, with ``"latin-1"``, and with ``"no-such-codec"``; and with the
+    setting of 0.x.
     """
     files = {
         **_encoding_build(tmp_path, "default", {}),
-        **_encoding_build(tmp_path, "latin-1", {"matlab_src_encoding": "latin-1"}),
-        **_sphinx_build(
-            tmp_path, "unknown", ("matlab_src_encoding = 'no-such-codec'",)
+        **_encoding_build(
+            tmp_path, "latin-1", {"matlab_src_fallback_encoding": "latin-1"}
         ),
+        **_sphinx_build(
+            tmp_path, "unknown", ("matlab_src_fallback_encoding = 'no-such-codec'",)
+        ),
+        **_sphinx_build(tmp_path, "removed", ("matlab_src_encoding = 'latin-1'",)),
     }
     files["default/warnings.txt"] = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         files["default/warnings.txt"],
     )
     snapshot(files)

@@ -538,15 +538,15 @@ DEEP_JSON = "[" * 1_000_000 + "]" * 1_000_000
             id="archive",
         ),
         pytest.param(
-            {"url": "file:///tmp/src", "dir_info": {}},
+            {"url": "file:/tmp/src", "dir_info": {}},
             "url",
-            f"{DISTRIBUTION} @ file:///tmp/src",
+            f"{DISTRIBUTION} @ file:/tmp/src",
             id="folder",
         ),
         pytest.param(
-            {"url": "file:///tmp/src", "dir_info": {"editable": "yes"}},
+            {"url": "file:/tmp/src", "dir_info": {"editable": "yes"}},
             "url",
-            f"{DISTRIBUTION} @ file:///tmp/src",
+            f"{DISTRIBUTION} @ file:/tmp/src",
             id="editable-not-true",
         ),
         pytest.param("{", "version", f"{DISTRIBUTION}>=1.2.dev3", id="malformed"),
@@ -603,7 +603,7 @@ def test_an_editable_folder_that_is_no_local_path_is_a_url(monkeypatch):
     def url2pathname(path):
         raise URLError("not local")
 
-    url = "file:///x"
+    url = "file:/x"
     text = json.dumps({"url": url, "dir_info": {"editable": True}})
     found = [FakeDistribution({"direct_url.json": text})]
     monkeypatch.setattr(detect.metadata, "distributions", lambda **_: found)
@@ -774,7 +774,7 @@ def test_a_tie_of_spellings_takes_the_first_by_text(tmp_path):
     [
         pytest.param(
             {"legal.m": "% LEGAL help.\n% (c) Copyright 2026\nx = 1;\n"},
-            ("legal.m:2",),
+            ("/legal.m:2",),
             id="in-the-first-block",
         ),
         pytest.param(
@@ -797,7 +797,7 @@ def test_a_tie_of_spellings_takes_the_first_by_text(tmp_path):
                 "h.m": function("h", "% H help.", "% Copyrighted.", "% Licenses."),
                 "r.m": function("r", "% R help.", "% Some restrictions apply."),
             },
-            ("f.m:3", "g.m:2", "r.m:3"),
+            ("/f.m:3", "/g.m:2", "/r.m:3"),
             id="the-first-of-a-file-and-whole-words",
         ),
     ],
@@ -832,7 +832,7 @@ def test_the_survey_reads_only_classified_text_files_once(tmp_path, monkeypatch)
 
     monkeypatch.setattr(Path, "read_bytes", read_bytes)
     found = survey(index)
-    assert found == Survey((("Inputs", 3),), ("f.m:3",))
+    assert found == Survey((("Inputs", 3),), ("/f.m:3",))
     assert sorted(read) == ["+pkg/g.m", "App.mlapp", "f.m", "gadget.toy", "nul.m"]
 
 
@@ -1185,12 +1185,12 @@ def test_the_inventory_of_a_project(tmp_path):
     assert sum(found.counts.values()) + found.unreadable + found.left_out == 19
     assert (found.namespaces, found.sidecars) == (2, 1)
     assert found.duplicates == (
-        ("gadget", ("gadget.toy", "one/gadget.toy")),
-        ("h", ("one/h.m", "two/h.m")),
-        ("thing", ("thing.m", "thing.mlapp")),
+        ("gadget", ("/gadget.toy", "/one/gadget.toy")),
+        ("h", ("/one/h.m", "/two/h.m")),
+        ("thing", ("/thing.m", "/thing.mlapp")),
     )
-    assert found.not_callable == ("bad-name.m",)
-    assert found.encoding == ("latin.m",)
+    assert found.not_callable == ("/bad-name.m", "/private/bad-name2.m")
+    assert found.encoding == ("/latin.m",)
     with pytest.raises(TypeError):
         found.counts["script"] = 0  # type: ignore[index] - read-only on purpose
 
@@ -1224,6 +1224,7 @@ def record(text: str, **fields) -> FileRecord:
         "object_type": "function",
         "listed": True,
         "matlab_name": stem,
+        "callable": True,
     }
     return FileRecord(reference, Path(text), STAMP, **{**defaults, **fields})
 
@@ -1235,7 +1236,7 @@ def record(text: str, **fields) -> FileRecord:
             [record("a/x.m"), record("b/x.m")],
             0,
             0,
-            (("x", ("a/x.m", "b/x.m")),),
+            (("x", ("/a/x.m", "/b/x.m")),),
             id="two-names",
         ),
         pytest.param(
@@ -1293,14 +1294,17 @@ def test_what_counts_as_a_duplicate(records, unreadable, left_out, duplicates):
     )
 
 
-def test_the_warning_lists_read_their_subtypes(tmp_path):
+def test_the_lists_of_files_to_look_at(tmp_path):
     def warned(subtype: str) -> tuple[ProjectWarning, ...]:
         return (ProjectWarning(subtype, "x"),)
 
     records = [
-        record("z.m", name_warnings=warned("not_callable")),
-        record("a.m", name_warnings=warned("not_callable")),
-        record("b.m", warnings=warned("not_callable")),
+        record("z.m", callable=False),
+        # Not callable.
+        record("a.m", callable=False, name_warnings=warned("not_callable")),
+        # A file MATLAB reads by name, and one without a classification.
+        record("r.m", callable=False, listed=False),
+        record("n.m", callable=False, object_type=None),
         record("c.m", warnings=warned("encoding")),
         record("d.m", name_warnings=warned("encoding")),
         replace(record("e.m"), warnings=(*warned("other"), *warned("encoding"))),
@@ -1309,7 +1313,7 @@ def test_the_warning_lists_read_their_subtypes(tmp_path):
         ProjectSettings(None), {each.reference: each for each in records}, {}, {}, {}
     )
     found = inventory(index)
-    assert (found.not_callable, found.encoding) == (("a.m", "z.m"), ("c.m", "e.m"))
+    assert (found.not_callable, found.encoding) == (("/a.m", "/z.m"), ("/c.m", "/e.m"))
 
 
 # --- The theme ---------------------------------------------------------------

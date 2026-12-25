@@ -21,8 +21,8 @@ Inventory:
   10 files indexed: 4 functions, 2 classes, 1 script, 2 apps, 1 left out; 2
     namespaces
   Duplicate MATLAB names (2; exclude a copy, or keep both, listed by path):
-    helper: src/a/helper.m, src/b/helper.m
-    thing: src/thing.m, src/thing.mlapp
+    helper: /src/a/helper.m, /src/b/helper.m
+    thing: /src/thing.m, /src/thing.mlapp
 Help headings:
   none
 Next steps:

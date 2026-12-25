@@ -55,15 +55,15 @@ _CORPUS_PAGES = {
         ".. mat:autoclass:: ClassFolder\n" + _MEMBERS + "\n"
         ".. mat:autoclass:: ClassFolderUsingBuiltins\n" + _MEMBERS + "\n"
         ".. mat:autoclass:: NestedClassFolder\n" + _MEMBERS + "\n"
-        ".. mat:autofunction:: @NestedClassFolder/private/private_function.m\n"
+        ".. mat:autofunction:: /@NestedClassFolder/private/private_function.m\n"
         "\n"
-        ".. mat:autofunction:: @NestedClassFolder/folder1/func.m\n"
+        ".. mat:autofunction:: /@NestedClassFolder/folder1/func.m\n"
         "\n"
-        ".. mat:autofunction:: @ClassFolderWithoutClassDefinition/no_class.m\n"
+        ".. mat:autofunction:: /@ClassFolderWithoutClassDefinition/no_class.m\n"
     ),
-    "package.rst": ("Package\n=======\n\n.. mat:autofolder:: +package/\n" + _MEMBERS),
+    "package.rst": ("Package\n=======\n\n.. mat:autofolder:: /+package/\n" + _MEMBERS),
     "submodule.rst": (
-        "Submodule\n=========\n\n.. mat:autofolder:: submodule/\n" + _MEMBERS
+        "Submodule\n=========\n\n.. mat:autofolder:: /submodule/\n" + _MEMBERS
     ),
 }
 
@@ -75,7 +75,7 @@ _CORPUS_PAGES = {
     "+package, submodule, Application.mlapp) as project root and Sphinx source "
     "folder, one page per folder: every page, the inventory, and its only five "
     "warnings (a latin-1 file, a class-folder subfolder not callable, "
-    "ClassWithErrors.m read as a script and documented as a class, a classdef "
+    "ClassWithErrors.m, a class with a syntax error, a classdef "
     "named unlike its file, a syntax error in f_inputargs_error.m)",
     defects=("CHF-11",),
     note="the one large snapshot; the fallback is <fallback>: ISO-8859-1, or "
@@ -93,8 +93,8 @@ def test_ch_fault_01_test_data(tmp_path, snapshot):
     )
     result = build(src, tmp_path, pages=tuple(name[:-4] for name in _CORPUS_PAGES))
     warnings = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         result.warnings(),
     )
     snapshot(
@@ -244,7 +244,7 @@ def test_ch_fault_03_empty_file(tmp_path, snapshot):
         ".. mat:autoscript:: ft_zero\n\n"
         ".. mat:autofunction:: ft_blank\n\n"
         "Links: :mat:scpt:`ft_zero`, :mat:func:`ft_blank`,\n"
-        ":mat:scpt:`ft_blank.m`.\n"
+        ":mat:scpt:`/ft_blank.m`.\n"
     )
     snapshot(_fault_build(tmp_path, files, body))
 
@@ -299,8 +299,8 @@ def test_ch_fault_04_encodings(tmp_path, snapshot):
     body = "".join(f".. mat:autofunction:: {name[:-2]}\n\n" for name in _ENCODED)
     files = _fault_build(tmp_path, _ENCODED, body)
     files["warnings.txt"] = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         files["warnings.txt"],
     )
     snapshot(files)
@@ -328,9 +328,9 @@ def test_ch_fault_05_nul_bytes(tmp_path, snapshot):
 
 _LOCKED_BODY = (
     ".. mat:autofunction:: ft_locked\n\n"
-    ".. mat:autofolder:: locked/\n   :members:\n\n"
-    "Links: :mat:func:`ft_locked`, :mat:folder:`locked/`,\n"
-    ":mat:func:`locked/ft_inner.m`.\n"
+    ".. mat:autofolder:: /locked/\n   :members:\n\n"
+    "Links: :mat:func:`ft_locked`, :mat:folder:`/locked/`,\n"
+    ":mat:func:`/locked/ft_inner.m`.\n"
 )
 
 
@@ -387,9 +387,9 @@ def _link(root: Path) -> None:
 
 _LINK_BODY = (
     ".. mat:autofolder:: ./\n   :members:\n\n"
-    ".. mat:autofolder:: sub/\n   :members:\n\n"
-    "Links: :mat:func:`ft_alias`, :mat:func:`sub/ft_sub.m`,\n"
-    ":mat:func:`out/ft_far.m`, :mat:folder:`sub/up/`.\n"
+    ".. mat:autofolder:: /sub/\n   :members:\n\n"
+    "Links: :mat:func:`ft_alias`, :mat:func:`/sub/ft_sub.m`,\n"
+    ":mat:func:`/out/ft_far.m`, :mat:folder:`/sub/up/`.\n"
 )
 
 
@@ -440,20 +440,20 @@ def _two_forms(root: Path) -> None:
     fixture="fault-files",
     intent="café.m twice in one folder, NFD and NFC: mat.parse_error names "
     "both and leaves out the one listed second (NFC); the NFD file is "
-    "documented as café.m (also mat.not_callable) and roles written in either "
-    "form link to it",
+    "documented as café.m where the page names it (also mat.not_callable) and "
+    "roles written in either form link to it",
     defects=("CHF-08",),
     note="skipped where the file system keeps one name for both forms (macOS)",
 )
 def test_ch_fault_08_unicode_forms(tmp_path, snapshot):
     """``café.m`` composed and decomposed beside ``ft_ok.m``.
 
-    The root is documented with ``:members:`` and the path ``café.m`` linked
-    in both forms.
+    The root is documented with ``:members:`` that names both files, since
+    ``café.m`` is not callable, and the path ``café.m`` linked in both forms.
     """
     body = (
-        ".. mat:autofolder:: ./\n   :members:\n\n"
-        f"Links: :mat:func:`{_NFC}`, :mat:func:`{_NFD}`.\n"
+        f".. mat:autofolder:: ./\n   :members: {_NFC}, ft_ok\n\n"
+        f"Links: :mat:func:`/{_NFC}`, :mat:func:`/{_NFD}`.\n"
     )
     snapshot(_fault_build(tmp_path, {}, body, setup=_two_forms))
 

@@ -2,9 +2,9 @@
     <section ids="same-name-two-files" names="same\ name,\ two\ files">
         <title>
             Same name, two files
-        <index entries="('single',\ 'thing()\ (function\ in\ twin/)',\ 'mat-twin/thing.m',\ '',\ None)">
+        <index entries="('single',\ 'thing()\ (function\ in\ /twin/)',\ 'mat-/twin/thing.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-twin/thing.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/twin/thing.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     thing
                 <desc_parameterlist xml:space="preserve">
@@ -13,9 +13,9 @@
             <desc_content>
                 <paragraph>
                     thing The function file thing.m.
-        <index entries="('single',\ 'thing\ (application\ in\ twin/)',\ 'mat-twin/thing.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'thing\ (application\ in\ /twin/)',\ 'mat-/twin/thing.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-twin/thing.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/twin/thing.mlapp">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     thing
             <desc_content>
@@ -28,11 +28,11 @@
             <literal classes="xref mat mat-obj">
                 thing
             ,
-            <reference internal="1" refid="mat-twin/thing.m" reftitle="thing">
+            <reference internal="1" refid="mat-/twin/thing.m" reftitle="thing">
                 <literal classes="xref mat mat-func">
                     thing()
             ,
-            <reference internal="1" refid="mat-twin/thing.mlapp" reftitle="thing">
+            <reference internal="1" refid="mat-/twin/thing.mlapp" reftitle="thing">
                 <literal classes="xref mat mat-app">
                     thing
             .

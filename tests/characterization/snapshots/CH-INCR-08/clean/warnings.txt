@@ -1,0 +1,2 @@
+<src>/tools.rst:5: WARNING: [sphinxcontrib-matlabdomain] '/Shape.m.grow' finds nothing: /Shape.m has no member grow; to describe a member that the file does not declare, write grow in the content of its class [mat.not_found]
+<src>/tools.rst:4: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of /Shape.m.Width, other instance in <src>/shape.rst:4, use :no-index: for one of them [mat.duplicate]
