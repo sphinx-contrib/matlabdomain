@@ -8,7 +8,7 @@ The spec beside each module, `sphinxcontrib/matlab/<module>.md`, is the authorit
 
 A build handles the project's files in two stages.
 
-- **The index stage** runs once, at `builder-inited`. It walks the project, and each file's file type classifies and names the file; an unchanged file keeps its classification. The result is the `ProjectIndex`.
+- **The index stage** runs once, at `builder-inited`. It walks the project, and each file's file type classifies and names the file; an unchanged file keeps its classification. The class file of a class folder with method files is parsed here too: only its code says whether a property has the name of a method file. The result is the `ProjectIndex`.
 - **The parse stage** runs while Sphinx reads pages. A documenter, or a directive that describes a member by hand, asks `objects` for a file's object, and the file type parses the file on that first request. The object is kept for the rest of the build, in this process only.
 
 ### One file, from the walk to its page
@@ -84,25 +84,25 @@ Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or t
 
 **Parts are passed in, never stored.** A module that needs parts has one function that takes them: `domain.domain_class(file_types)`, `config.checks(file_types)`, `sidecars.exclusion(file_types)`, `folder_documenters.directives(documenters)`. `setup_with()` calls each once. A callback reaches the file types, the index and the parsed objects through `domain.of(env)`, never through a module-level variable. The `config-inited` callbacks run before a domain instance exists; they get the file types from `setup_with()`.
 
-| Layer | Modules                                                 | What the layer is                                                                                                                     |
-| ----- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 17    | `cli`, `extension`                                      | `scmd`; `setup()`.                                                                                                                    |
-| 16    | `quickstart`                                            | The quickstart tool.                                                                                                                  |
-| 15    | `api_check`, `apidoc`, `skills`                         | Tools.                                                                                                                                |
-| 14    | `command`                                               | What the `scmd` commands share.                                                                                                       |
-| 13    | `folder_documenters`, `external`, `html_output`         | Folder and namespace pages; other projects; what an HTML build writes besides pages.                                                  |
-| 12    | `class_documenters`, `filetype_pages`                   | Auto directives for classes and their members. A file type's own page module, in `filetype_pages`.                                    |
-| 11    | `documenters`, `sidecars`                               | Auto directives for files (functions, scripts, plain files) and the page part of the contract; sidecar docs.                          |
-| 10    | `embedded`                                              | Project text rendered into a page.                                                                                                    |
-| 9     | `domain`                                                | The Sphinx domain `mat`.                                                                                                              |
-| 8     | `page_records`, `help_text`, `config`                   | What the pages hold; help text as reST; the `matlab_*` table.                                                                         |
-| 7     | `objects`                                               | The parse stage: a file's parsed object, on first request.                                                                            |
-| 6     | `index`, `file_type_list`                               | The index stage: every file classified and named. The list of the file types the package ships.                                       |
-| 5     | `filetypes`, `resolution`, `reporting`, `walk`          | The file types (`.m`, `.mlapp`); the lookup order; the one place that gives a warning to Sphinx; the walk over the project.           |
-| 4     | `filetype`                                              | The project part of the file-type contract.                                                                                           |
-| 3     | `model`                                                 | The data that crosses module boundaries: object types, warnings, parsed objects.                                                      |
-| 2     | `output_names`, `owned_files`, `file_text`, `container` | Small helpers about files: names of files the package writes, files it owns, reading a project file as text, reading a zip container. |
-| 1     | `naming`, `package_version`                             | Every naming rule; the package's version. Standard library only.                                                                      |
+| Layer | Modules                                                 | What the layer is                                                                                                                               |
+| ----- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 17    | `cli`, `extension`                                      | `scmd`; `setup()`.                                                                                                                              |
+| 16    | `quickstart`                                            | The quickstart tool.                                                                                                                            |
+| 15    | `api_check`, `apidoc`, `skills`                         | Tools.                                                                                                                                          |
+| 14    | `command`                                               | What the `scmd` commands share.                                                                                                                 |
+| 13    | `folder_documenters`, `external`, `html_output`         | Folder and namespace pages; other projects; what an HTML build writes besides pages.                                                            |
+| 12    | `class_documenters`, `filetype_pages`                   | Auto directives for classes and their members. A file type's own page module, in `filetype_pages`.                                              |
+| 11    | `documenters`, `sidecars`                               | Auto directives for files (functions, scripts, plain files) and the page part of the contract; sidecar docs.                                    |
+| 10    | `embedded`                                              | Project text rendered into a page.                                                                                                              |
+| 9     | `domain`                                                | The Sphinx domain `mat`.                                                                                                                        |
+| 8     | `page_records`, `help_text`, `config`                   | What the pages hold; help text as reST; the `matlab_*` table.                                                                                   |
+| 7     | `objects`                                               | The parse stage: a file's parsed object, on first request.                                                                                      |
+| 6     | `index`, `file_type_list`                               | The index stage: every file classified and named, and the class files beside method files parsed. The list of the file types the package ships. |
+| 5     | `filetypes`, `resolution`, `reporting`, `walk`          | The file types (`.m`, `.mlapp`); the lookup order; the one place that gives a warning to Sphinx; the walk over the project.                     |
+| 4     | `filetype`                                              | The project part of the file-type contract.                                                                                                     |
+| 3     | `model`                                                 | The data that crosses module boundaries: object types, warnings, parsed objects.                                                                |
+| 2     | `output_names`, `owned_files`, `file_text`, `container` | Small helpers about files: names of files the package writes, files it owns, reading a project file as text, reading a zip container.           |
+| 1     | `naming`, `package_version`                             | Every naming rule; the package's version. Standard library only.                                                                                |
 
 **The project model runs without Sphinx.** Layers 1 to 7, except `reporting`, do not import Sphinx or docutils. Nor do `page_records`, `help_text`, `apidoc.pages`, `api_check.rules`, `quickstart.detect` and `quickstart.report`. So the `scmd` tools can index and parse a project without a Sphinx application.
 
@@ -259,7 +259,7 @@ flowchart TB
 
     scmd --> cli
     sphinx --> extension
-    index -. "classify, name" .-> filetypes
+    index -. "classify, name, parse" .-> filetypes
     objects -. "parse" .-> filetypes
     folder_documenters -. "render" .-> class_documenters
     folder_documenters -. "render" .-> documenters

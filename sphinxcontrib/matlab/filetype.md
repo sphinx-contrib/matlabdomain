@@ -21,7 +21,7 @@ Layer 4.
 
 ## Public interface
 
-A file type subclasses `FileType`. Whoever builds the set of a build (`file_type_list`, a test, another extension) passes the file types to `FileTypes`, which refuses a set that cannot work together and derives what the core needs. At the index stage `index` calls `classify_file` and `name_file`; at the parse stage `objects` calls `parse_file`. Each returns the file type's result after checking it, or a `Failed` that holds one `mat.parse_error`. None of them raises an `Exception`.
+A file type subclasses `FileType`. Whoever builds the set of a build (`file_type_list`, a test, another extension) passes the file types to `FileTypes`, which refuses a set that cannot work together and derives what the core needs. At the index stage `index` calls `classify_file` and `name_file`; for the class file of a class folder with method files it calls `parse_file` too, to learn its properties. At the parse stage `objects` calls `parse_file`. Each returns the file type's result after checking it, or a `Failed` that holds one `mat.parse_error`. None of them raises an `Exception`.
 
 ### What a file type declares
 

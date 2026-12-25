@@ -63,6 +63,10 @@ LIB = (
     ("/a/+q/", "mat:folder", "mat/ref/a/%2Bq/index.html", "q"),
     # A file of a folder mat/name/ of the project.
     ("/mat/name/f.m", "mat:function", "mat/ref/mat/name/f.m.html", "f"),
+    # A property and a method file of one name: the name is the method's.
+    ("/@Tank/Tank.m", "mat:class", "mat/ref/%40Tank/Tank.m.html", "Tank"),
+    ("/@Tank/Tank.m.level", "mat:attribute", "mat/ref/%40Tank/Tank.m.level.html", "-"),
+    ("/@Tank/level.m", "mat:method", "mat/ref/%40Tank/level.m.html", "Tank.level"),
     # Found by its text, were the suffix form looked up.
     (".area", "mat:method", "api.html#.area", "-"),
     ("/private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "-"),
@@ -299,6 +303,18 @@ def built(make_app, tmp_path):
         ),
         pytest.param(
             "func", "inner()", "mat/name/inner.html", "inner()", id="beside-a-private"
+        ),
+        *(
+            pytest.param(
+                role, text, f"mat/ref/%40Tank/{path}.html", shown, id=f"{role}-{text}"
+            )
+            for role, text, path, shown in (
+                ("attr", "Tank.level", "level.m", "Tank.level()"),
+                ("meth", "Tank.level", "level.m", "Tank.level()"),
+                ("obj", "Tank.level", "level.m", "Tank.level"),
+                ("meth", "/@Tank/level.m", "level.m", "Tank.level()"),
+                ("attr", "/@Tank/Tank.m.level", "Tank.m.level", "/@Tank/Tank.m.level"),
+            )
         ),
         # A row of a type this project does not have.
         pytest.param(

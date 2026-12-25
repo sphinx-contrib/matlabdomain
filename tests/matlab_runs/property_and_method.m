@@ -90,6 +90,11 @@ spill(work, 'twelve/@Zq12s/Zq12s.m', 'classdef Zq12s < Zq12#nend#n');
 spill(work, 'twelve/@Zq12s/area.m', strrep(method, 'the method file', 'its own method file'));
 asked(work, 'twelve', 'Zq12s');
 
+heading('14. a protected property and a method file');
+spill(work, 'thirteen/@Zq13/Zq13.m', ['classdef Zq13#n' strrep(prop, 'properties', 'properties (Access = protected)') via 'end#n']);
+spill(work, 'thirteen/@Zq13/area.m', method);
+asked(work, 'thirteen', 'Zq13');
+
 heading('13. the function lines that help shows');
 lines = { ...
     'zqs0', 'function zqs0(x)', ''; ...

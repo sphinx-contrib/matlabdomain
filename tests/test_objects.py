@@ -726,6 +726,52 @@ REFUSED = (
             id="and-a-declared-method",
         ),
         pytest.param(
+            "@Box/Box.m",
+            classdef(
+                "Box",
+                *("methods", "function open(b)", "end", "end"),
+                *properties("a", "open", "z"),
+            ),
+            "@Box/open.m",
+            8,
+            "invalid_matlab",
+            REFUSED,
+            id="and-a-method-with-a-body",
+        ),
+        # From outside the class MATLAB finds the method alone: section 1.
+        pytest.param(
+            "@Box/Box.m",
+            classdef(
+                "Box",
+                *properties("a"),
+                "properties (Access = private)",
+                "open",
+                "end",
+                *properties("z"),
+            ),
+            "@Box/open.m",
+            6,
+            None,
+            None,
+            id="a-private-property",
+        ),
+        pytest.param(
+            "@Box/Box.m",
+            classdef(
+                "Box",
+                *properties("a"),
+                "properties (Access = protected)",
+                "open",
+                "end",
+                *properties("z"),
+            ),
+            "@Box/open.m",
+            6,
+            "property_and_method",
+            BESIDE,
+            id="a-protected-property",
+        ),
+        pytest.param(
             "@Kit/Kit.toy",
             "class\n-a\n-open\n-z\n",
             "@Kit/open.toy",
@@ -764,10 +810,14 @@ def test_a_property_and_a_method_file_of_one_name_are_both_members(
         assert project.store.member(reference) == wanted
         assert project.store.reference_of(ref(class_file), wanted) == reference
     where = "" if at is None else f" at line {at}"
-    expected = message.format(class_file, where, method_file, member)
-    assert loaded.warnings == (
-        ProjectWarning(subtype, expected, tmp_path / class_file, at),
-    )
+    warnings = [w for w in loaded.warnings if "more than once" not in w.message]
+    if subtype is None:
+        assert warnings == []
+    else:
+        expected = message.format(class_file, where, method_file, member)
+        assert warnings == [
+            ProjectWarning(subtype, expected, tmp_path / class_file, at)
+        ]
 
 
 def test_a_member_without_a_line_gives_a_warning_without_a_line(tmp_path):

@@ -23,7 +23,7 @@ Layer 5. It is the upper of the two modules of the package `filetypes.m`.
 
 ## Public interface
 
-`MFileType` is the module's only public name. It takes no argument and holds nothing. `classify` and `name` run in the index stage, and `classify` calls the parser only where the rest of the text can change what the first line of code says; `parse` runs in the parse stage. Each method returns its warnings as data.
+`MFileType` is the module's only public name. It takes no argument and holds nothing. `classify` and `name` run in the index stage, and `classify` calls the parser only where the rest of the text can change what the first line of code says; `parse` runs in the parse stage, and in the index stage for the class file of a class folder with method files. Each method returns its warnings as data.
 
 ```python
 class MFileType(FileType):

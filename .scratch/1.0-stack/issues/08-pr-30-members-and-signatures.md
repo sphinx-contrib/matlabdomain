@@ -68,3 +68,4 @@ For every PR of the stack:
   - A signature written with arguments and without `->` shows no output, as in Sphinx's autodoc, where a written signature wins as a whole. Several outputs without brackets get them. A class or an attribute with `->` keeps the arrow.
   - A constructor shows its output, `obj = C(r)`. `matlab_class_signature` shows arguments only.
   - The index now parses the class file of a class folder that has method files, since only its code says which properties it has. The result is kept between builds.
+  - A private property gives no warning: outside the class MATLAB finds the method alone. A protected one keeps the name in MATLAB, and warns (checks 24, section 1).

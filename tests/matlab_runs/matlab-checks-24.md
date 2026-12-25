@@ -49,7 +49,18 @@ help('Zq7.area')           -> AREA help of the method file.
 help('Zq7/area')           -> AREA help of the method file.
 ```
 
-Result: the class has both, and neither wins. A dot after an object gives the property, a call gives the method, and `help` gives the method. `Zq3.area` in code gives a constant, and there `help` differs from the code. From outside, a private property leaves its name to the method.
+The same with a protected property (script section 14):
+
+```
+Zq13().area                -> ERROR MATLAB:class:GetProhibited
+area(Zq13())               -> method file
+Zq13.area                  -> ERROR MATLAB:class:InvalidStaticProperty
+Zq13().viaDot()            -> property
+help('Zq13.area')          -> AREA help of the method file.
+help('Zq13/area')          -> AREA help of the method file.
+```
+
+Result: the class has both, and neither wins. A dot after an object gives the property, a call gives the method, and `help` gives the method. `Zq3.area` in code gives a constant, and there `help` differs from the code. From outside, a private property leaves its name to the method, and a protected one does not.
 
 ## 2. the same beside a function of the namespace
 

@@ -404,11 +404,14 @@ class ObjectStore:
             declared_member = members.get(key)
             file = method_record.reference
             if isinstance(declared_member, Property) and file in beside:
-                clashes.append(
-                    _property_and_method(
-                        record, declared_member, file, refused=key in declared
+                refused = key in declared
+                # A private property leaves its name to the method.
+                if refused or access(declared_member).level != "private":
+                    clashes.append(
+                        _property_and_method(
+                            record, declared_member, file, refused=refused
+                        )
                     )
-                )
             elif declared_member is not None:
                 stems.add(key)
                 # MATLAB runs a method of the classdef file instead of the file.

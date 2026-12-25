@@ -161,7 +161,7 @@ The model holds all that is declared. A signature shows the inputs and the outpu
 - A `Method` has the object type `STATIC_METHOD` when its block's `Static` is true, else `METHOD`. Its `file` is `None`.
 - An `enumeration` block gives an `EnumerationMember` for each line: key, `line`, `arguments` (the source text of each argument: `("1", "0", "0")` for `Red (1, 0, 0)`), help text.
 - An `events` block gives an `Event` for each name, with the block's `attributes`, `line` and help text.
-- A key that is declared more than once is kept once: the last declaration in the file, at its own place among the members. Each earlier one gives a warning.
+- A key that is declared more than once is kept once: the last declaration in the file, at its own place among the members. Each earlier one gives a warning. A method that gives way to a property stays among the `declarations`, since the class declares it.
 
 ### Attributes
 

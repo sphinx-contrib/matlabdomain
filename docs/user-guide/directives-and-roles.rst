@@ -51,7 +51,8 @@ warnings, in ``objects.inv`` and on the pages that ``scmd apidoc`` writes.
 
 A method in a file of its own in the class folder has two paths:
 ``/@Circle/area.m``, its file, and ``/@Circle/Circle.m.area``, the member of
-its class. Both name the method.
+its class. Both name the method, unless the class has a property of that name
+(:ref:`property-and-method-file`).
 
 A name may hold spaces, also at its start or several in a row, and
 parentheses. Write it as it is, without quotes:
@@ -451,7 +452,8 @@ always work.
 
 The build warns ``mat.property_and_method``, because ``Tank.level`` alone is easy
 to misread. Rename one of the two, or keep both and add
-``"mat.property_and_method"`` to ``suppress_warnings``.
+``"mat.property_and_method"`` to ``suppress_warnings``. A private property gives
+no warning: outside the class, MATLAB finds the method alone.
 
 A class that inherits both, ``Sub``, shows the inherited property as
 ``Sub.level``. The method is described with ``Tank``.

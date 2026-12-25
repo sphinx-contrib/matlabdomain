@@ -84,7 +84,7 @@ itself is left out or not documented.
    * - ``mat.property_and_method``
      - A class has a property and a method file of one name, such as
        ``level`` in ``/@Tank/Tank.m`` and ``/@Tank/level.m``. MATLAB allows it,
-       and both are described. ``Tank.level`` is the property in a role for
+       and each is documented as any other member. ``Tank.level`` is the property in a role for
        attributes and the method in every other; a path says which one is
        meant (:ref:`property-and-method-file`). Rename one of the two, or add
        ``"mat.property_and_method"`` to ``suppress_warnings`` to keep both.

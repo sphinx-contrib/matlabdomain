@@ -1777,6 +1777,22 @@ def test_a_key_declared_twice_keeps_the_last_at_its_place():
     )
 
 
+def test_a_method_that_gives_way_to_a_property_stays_declared():
+    parsed = a_class_object(
+        read(
+            a_class(
+                *("methods (Static)", "  function A()", "  end", "end"),
+                *("properties", "  A", "end"),
+            ),
+            CLASS,
+        )
+    )
+    assert parsed.members == (Property(object_type=ATTRIBUTE, key="A", line=7),)
+    assert parsed.declarations == (
+        MethodDeclaration("A", Attributes((("Static", True),))),
+    )
+
+
 # --- Invariants -------------------------------------------------------------
 
 

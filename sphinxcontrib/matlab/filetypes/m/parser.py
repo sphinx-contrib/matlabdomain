@@ -727,7 +727,7 @@ class _Reader:
                 help_text=help_text,
                 help_line=help_line,
                 line=self._line(keyword),
-                members=self._once(members),
+                members=self._once(members, declarations),
                 attributes=attributes,
                 superclasses=superclasses,
                 declarations=tuple(declarations.values()),
@@ -870,8 +870,14 @@ class _Reader:
             attributes=attributes,
         )
 
-    def _once(self, members: list[Object]) -> tuple[Object, ...]:
-        """Keep the last declaration of each key, and warn about the others."""
+    def _once(
+        self, members: list[Object], declarations: dict[str, MethodDeclaration]
+    ) -> tuple[Object, ...]:
+        """Keep the last declaration of each key, and warn about the others.
+
+        A method that gives way to a property stays among ``declarations``: the
+        class declares it.
+        """
         last = {member.key: member for member in members}
         for member in members:
             kept = last[member.key]
@@ -882,6 +888,10 @@ class _Reader:
                     "documented.",
                     member.line,
                 )
+                if isinstance(member, Method) and isinstance(kept, Property):
+                    declarations.setdefault(
+                        member.key, MethodDeclaration(member.key, member.attributes)
+                    )
         return tuple(member for member in members if last[member.key] is member)
 
     # --- The file -----------------------------------------------------------
