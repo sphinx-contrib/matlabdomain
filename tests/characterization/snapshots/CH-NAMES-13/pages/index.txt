@@ -199,6 +199,80 @@
                                     <desc_content>
                                         <paragraph>
                                             LEVEL The method of the cask.
+        <index entries="('single',\ 'Vat\ (class\ in\ /@Vat/)',\ 'mat-/@Vat/Vat.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Vat" _toc_parts="('Vat',)" classes="sig sig-object mat" ids="mat-/@Vat/Vat.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Vat
+            <desc_content>
+                <paragraph>
+                    VAT A vat whose property of the method’s name is private.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Vat\ method)',\ 'mat-/@Vat/level.m',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Vat/level.m">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            value
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The method of the vat.
+        <index entries="('single',\ 'Keg\ (class\ in\ /)',\ 'mat-/Keg.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Keg" _toc_parts="('Keg',)" classes="sig sig-object mat" ids="mat-/Keg.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Keg
+            <desc_content>
+                <paragraph>
+                    KEG A keg, which inherits the method alone.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Keg\ method)',\ 'mat-/Keg.m.level',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Keg.m.level">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            value
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from
+                                            <reference internal="1" refid="mat-/@Vat/Vat.m" reftitle="Vat">
+                                                <literal classes="xref mat mat-class">
+                                                    Vat
+                                            .
+                                        <paragraph>
+                                            LEVEL The method of the vat.
         <bullet_list bullet="*">
             <list_item>
                 <paragraph>
@@ -248,3 +322,13 @@
                     <reference internal="1" refid="mat-/@Bin/level.m" reftitle="Bin.level">
                         <literal classes="xref mat mat-meth">
                             Bin.level()
+            <list_item>
+                <paragraph>
+                    Inherited beside a private property:
+                    <reference internal="1" refid="mat-/Keg.m.level" reftitle="Keg.level">
+                        <literal classes="xref mat mat-meth">
+                            Keg.level()
+                    ,
+                    <reference internal="1" refid="mat-/Keg.m.level" reftitle="Keg.level">
+                        <literal classes="xref mat mat-meth">
+                            Keg.level()

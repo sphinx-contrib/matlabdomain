@@ -4,11 +4,15 @@ mat:attribute /@Tank/Tank.m.level 1 mat/ref/%40Tank/Tank.m.level.html -
 mat:class /@Bin/Bin.m 1 mat/ref/%40Bin/Bin.m.html Bin
 mat:class /@Cask/Cask.m 1 mat/ref/%40Cask/Cask.m.html Cask
 mat:class /@Tank/Tank.m 1 mat/ref/%40Tank/Tank.m.html Tank
+mat:class /@Vat/Vat.m 1 mat/ref/%40Vat/Vat.m.html Vat
+mat:class /Keg.m 1 mat/ref/Keg.m.html Keg
 mat:function /+Bin/level.m 1 mat/ref/%2BBin/level.m.html Bin.level
 mat:method /@Bin/level.m 1 mat/ref/%40Bin/level.m.html -
 mat:method /@Cask/level.m 1 mat/ref/%40Cask/level.m.html Cask.level
 mat:method /@Tank/Tank.m.Tank 1 mat/ref/%40Tank/Tank.m.Tank.html Tank.Tank
 mat:method /@Tank/level.m 1 mat/ref/%40Tank/level.m.html Tank.level
+mat:method /@Vat/level.m 1 mat/ref/%40Vat/level.m.html Vat.level
+mat:method /Keg.m.level 1 mat/ref/Keg.m.level.html Keg.level
 std:doc index -1 index.html One name for a property and a method
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

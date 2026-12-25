@@ -225,7 +225,7 @@ To show the sidecar doc beside its file, a documenter writes the line `.. mat:au
 `generate` writes, in this order:
 
 1. **The signature**, as "The signature" below says.
-2. **The description directive.** An empty line, then `.. mat:<type>:: <name><signature>`. The type is `auto.writes`, else the object's own. The name is the **MATLAB name**: the record's for a file; for a member `naming.member_name` with the MATLAB name of the file it is described under; the text of the reference when there is none. The signature is the arguments, then `->` and the text when there is one.
+2. **The description directive.** An empty line, then `.. mat:<type>:: <name><signature>`. The type is `auto.writes`, else the object's own. The name is the **MATLAB name**: the record's for a file; for a member `naming.member_name` with the MATLAB name of the file it is described under, also for an inherited method whose `reference` is a method file's; the text of the reference when there is none. The signature is the arguments, then `->` and the text when there is one.
 3. **Its options.** `:no-index:` when `no-index` or `noindex` is set; `:reference:` with the text of `described`, else of `reference`, which reads back as it is, white space included; one option for each of `flags()`; `:annotation:` with `annotation()`. Then an empty line. What follows is the content, indented by three spaces.
 4. **The lines of `lead()`.**
 5. **The help text.** Each of `help()` is rendered and added on its own:

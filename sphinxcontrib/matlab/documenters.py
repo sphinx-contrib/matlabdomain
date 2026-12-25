@@ -739,20 +739,18 @@ class MatDocumenter(Documenter):
     def format_name(self) -> str:
         """Return the name the description directive is written with."""
         subject = self._subject()
-        record = subject.record
-        reference = subject.reference
-        under = subject.described or reference
-        if reference.member is None:
-            name = record.matlab_name
+        # An inherited method of a method file is a member only as described.
+        under = subject.described or subject.reference
+        if under.member is None:
+            name = subject.record.matlab_name
         else:
             file = under.parent
             entry = None if file is None else self.project.index.files.get(file)
             owner = None if entry is None else entry.matlab_name
-            separator = under.separator
             name = (
                 None
                 if owner is None
-                else member_name(owner, reference.member, separator)
+                else member_name(owner, under.member, under.separator)
             )
         return name if name is not None else str(under)
 
