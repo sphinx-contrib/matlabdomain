@@ -16,6 +16,7 @@ from typing import Any, cast
 import pytest
 import toy_pages
 from docutils.statemachine import StringList
+from sphinx import addnodes
 from sphinx.ext.autodoc import ALL, EMPTY, Options
 from toy_file_type import GADGET, PART, Gadget, Part, Toy
 
@@ -108,6 +109,16 @@ PROJECT = {
     "other.m": "function other(a)\n% shout(x)\n% Another name.\nend\n",
     "prose.m": ("function prose(a)\n% prose(r) Computes the area (in m^2).\nend\n"),
     "returns.m": "function returns(a)\n% returns(r, n) -> f(x)\n% RETURNS.\nend\n",
+    "both.m": "function [total, count] = both(x, y)\n% BOTH.\nend\n",
+    "commas.m": (
+        "function out = commas(d)\n"
+        """% commas(d=",", x={1,2}, y='a[1]'[, z]) -> total, count\n"""
+        "% COMMAS.\nend\n"
+    ),
+    "one.m": "function [r] = one(x)\n% ONE.\nend\n",
+    "every.m": "function varargout = every(varargin)\n% EVERY.\nend\n",
+    "source.m": "function r = source\n% source\n% SOURCE.\nend\n",
+    "empty.m": "function [] = empty(x)\n% EMPTY.\nend\n",
     "arrow.m": "function arrow(a)\n% arrow -> out\n% ARROW.\nend\n",
     "broken.m": (
         "function broken\n% BROKEN Its help has a problem.\n%\n"
@@ -356,28 +367,70 @@ def test_a_function_without_inputs_has_no_arguments_but_its_parentheses(
 @pytest.mark.parametrize(
     ("page", "extra", "shown", "help"),
     [
+        # From the code, as MATLAB's help shows the function line
+        # (tests/matlab_runs/matlab-checks-4.md, section 3, and
+        # matlab-checks-24.md, section 6).
+        (".. mat:autofunction:: both\n", "", "[total, count] = both(x, y)", "BOTH."),
+        (".. mat:autofunction:: one\n", "", "[r] = one(x)", "ONE."),
+        (
+            ".. mat:autofunction:: every\n",
+            "",
+            "varargout = every(varargin)",
+            "EVERY.",
+        ),
+        (".. mat:autofunction:: plain\n", "", "plain()", "PLAIN"),
+        (".. mat:autofunction:: empty\n", "", "empty(x)", "EMPTY."),
+        # A help line with the name alone leaves the outputs to the code too.
+        (".. mat:autofunction:: source\n", "", "r = source()", "SOURCE."),
+        # A signature with arguments is shown as written, with no outputs of the
+        # code; a text after -> alone keeps the code's arguments.
+        (".. mat:autofunction:: both(x)\n", "", "both(x)", "BOTH."),
+        (".. mat:autofunction:: both(x) -> [t, c]\n", "", "[t, c] = both(x)", "BOTH."),
+        (".. mat:autofunction:: both -> t, c\n", "", "[t, c] = both(x, y)", "BOTH."),
+        # Commas and brackets of a value in the first help line.
+        (
+            ".. mat:autofunction:: commas\n",
+            "",
+            """[total, count] = commas(d=",", x={1,2}, y='a[1]', [z])""",
+            "COMMAS.",
+        ),
         # The first help line names the function: it is the signature.
-        (".. mat:autofunction:: signed\n", "", ["x", "y"], "SIGNED Its first line"),
+        (
+            ".. mat:autofunction:: signed\n",
+            "",
+            "z = signed(x, y)",
+            "SIGNED Its first line",
+        ),
         # Without parentheses, the code gives the arguments; the line is gone.
-        (".. mat:autofunction:: named\n", "", ["a"], "NAMED Its first line"),
+        (".. mat:autofunction:: named\n", "", "named(a)", "NAMED Its first line"),
         # Another name is no signature: the line stays help text.
-        (".. mat:autofunction:: other\n", "", ["a"], "shout(x)"),
+        (".. mat:autofunction:: other\n", "", "other(a)", "shout(x)"),
         # Text after the parentheses, or parentheses inside them: no signature.
-        (".. mat:autofunction:: prose\n", "", ["a"], "prose(r) Computes"),
+        (".. mat:autofunction:: prose\n", "", "prose(a)", "prose(r) Computes"),
         # -> only after parentheses; the text after it may hold parentheses.
-        (".. mat:autofunction:: arrow\n", "", ["a"], "arrow -> out"),
-        (".. mat:autofunction:: returns\n", "", ["r", "n"], "RETURNS."),
+        (".. mat:autofunction:: arrow\n", "", "arrow(a)", "arrow -> out"),
+        (".. mat:autofunction:: returns\n", "", "f(x) = returns(r, n)", "RETURNS."),
         # A text after -> in the directive is its signature: the help line stays.
-        (".. mat:autofunction:: signed -> given\n", "", ["a"], "pkg.signed(x, y)"),
+        (
+            ".. mat:autofunction:: signed -> given\n",
+            "",
+            "given = signed(a)",
+            "pkg.signed(x, y)",
+        ),
         # -> text in the directive without arguments keeps the code's.
-        (".. mat:autofunction:: plain -> out\n", "", [], "PLAIN"),
+        (".. mat:autofunction:: plain -> out\n", "", "out = plain()", "PLAIN"),
         # A signature in the directive wins over the help line.
-        (".. mat:autofunction:: signed(given)\n", "", ["given"], "pkg.signed(x, y)"),
+        (
+            ".. mat:autofunction:: signed(given)\n",
+            "",
+            "signed(given)",
+            "pkg.signed(x, y)",
+        ),
         # Sphinx's switch turns the rule off.
         (
             ".. mat:autofunction:: signed\n",
             "autodoc_docstring_signature = False",
-            ["a"],
+            "signed(a)",
             "pkg.signed(x, y)",
         ),
     ],
@@ -386,11 +439,10 @@ def test_the_signature_comes_from_the_directive_the_help_or_the_code(
     make_app, tmp_path, page, extra, shown, help
 ):
     app = build(make_app, tmp_path, page, extra=extra)
-    tree = doctree(app)
-    assert [
-        p.strip() for p in re.findall(r"desc_parameter [^\n]*\n(\s+\S+)", tree)
-    ] == shown
-    assert help in tree
+    tree = app.env.get_doctree("index")
+    (signature,) = tree.findall(addnodes.desc_signature)
+    assert signature.astext() == shown
+    assert help in tree.astext()
 
 
 def test_each_entry_napoleon_rewrote_keeps_its_line(make_app, tmp_path):
@@ -421,7 +473,8 @@ def test_a_help_signature_line_and_the_blank_lines_after_it_keep_file_lines(
         f"{code}/signed2.m:docstring of /signed2.m:4: WARNING: Inline interpreted text "
         "or phrase reference start-string without end-string. [docutils]"
     ]
-    assert "desc_returns" in doctree(app)
+    (signature,) = app.env.get_doctree("index").findall(addnodes.desc_signature)
+    assert signature.astext() == "z = signed2(x)"
 
 
 def test_the_two_events_may_change_the_signature_and_the_lines(make_app, tmp_path):

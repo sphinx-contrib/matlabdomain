@@ -608,10 +608,10 @@ METHODS = classdef(
     "    function plain(obj, a, b)\n"
     "        % PLAIN help\n"
     "    end\n"
-    "    function mine(self)\n"
+    "    function [r] = mine(self)\n"
     "        % MINE help\n"
     "    end\n"
-    "    function none()\n"
+    "    function varargout = none()\n"
     "        % NONE help\n"
     "    end\n"
     "    function other(x, obj)\n"
@@ -623,7 +623,7 @@ METHODS = classdef(
     "    end\n"
     "end\n"
     "methods (Static)\n"
-    "    function st(obj, a)\n"
+    "    function [p, q] = st(obj, a)\n"
     "        % ST help\n"
     "    end\n"
     "end\n"
@@ -634,7 +634,7 @@ METHODS = classdef(
     "end\n"
     "methods (Abstract)\n"
     "    % AB help\n"
-    "    ab(obj, a)\n"
+    "    [t, c] = ab(obj, a)\n"
     "end",
     "classdef (Abstract) C",
 )
@@ -646,15 +646,15 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
     )
     assert page.signatures() == {
         "mat-/C.m": "abstract class C",
-        "mat-/C.m.C": "C(obj, a)",
+        "mat-/C.m.C": "obj = C(obj, a)",
         "mat-/C.m.plain": "plain(a, b)",
-        "mat-/C.m.mine": "mine()",
-        "mat-/C.m.none": "none()",
+        "mat-/C.m.mine": "[r] = mine()",
+        "mat-/C.m.none": "varargout = none()",
         "mat-/C.m.other": "other(x, obj)",
-        "mat-/C.m.signed": "signed(x, y) -> z",
-        "mat-/C.m.st": "static st(obj, a)",
+        "mat-/C.m.signed": "z = signed(x, y)",
+        "mat-/C.m.st": "static [p, q] = st(obj, a)",
         "mat-/C.m.se": "sealed se()",
-        "mat-/C.m.ab": "abstract ab(a)",
+        "mat-/C.m.ab": "abstract [t, c] = ab(a)",
     }
 
 
@@ -662,11 +662,21 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
     ("directive", "kind", "text"),
     [
         ("automethod:: C.plain", "method", "C.plain(a, b)"),
-        ("automethod:: C.st", "staticmethod", "static C.st(obj, a)"),
-        ("automethod:: /C.m.ab", "method", "abstract C.ab(a)"),
+        ("automethod:: C.st", "staticmethod", "static [p, q] = C.st(obj, a)"),
+        ("automethod:: /C.m.ab", "method", "abstract [t, c] = C.ab(a)"),
         # In the content of its class, a member's key alone names it.
         ("autoclass:: C\n\n   .. mat:automethod:: plain", "method", "plain(a, b)"),
-        ("class:: C\n\n   .. mat:automethod:: st", "staticmethod", "static st(obj, a)"),
+        (
+            "class:: C\n\n   .. mat:automethod:: st",
+            "staticmethod",
+            "static [p, q] = st(obj, a)",
+        ),
+        # The outputs written in the directive are shown in MATLAB's form too.
+        (
+            "automethod:: C.st(a) -> [m, n]",
+            "staticmethod",
+            "static [m, n] = C.st(a)",
+        ),
         # A key that is no member of the class is looked up as anywhere else.
         ("class:: C\n\n   .. mat:automethod:: C.plain", "method", "plain(a, b)"),
         ("class:: Nofile\n\n   .. mat:automethod:: C.se", "method", "sealed se()"),

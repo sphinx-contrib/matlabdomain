@@ -41,13 +41,16 @@ from sphinxcontrib.matlab.help_text import Options as HelpOptions
 from sphinxcontrib.matlab.index import FileRecord
 from sphinxcontrib.matlab.model import (
     DATA,
+    METHOD,
     SCRIPT,
+    STATIC_METHOD,
     FileObject,
     FunctionObject,
     Method,
     Object,
     ObjectType,
     ScriptObject,
+    Signature,
     access,
 )
 from sphinxcontrib.matlab.naming import (
@@ -556,8 +559,8 @@ class MatDocumenter(Documenter):
     """The base of every documenter of the package and of a file type.
 
     A documenter of a file type sets the class attributes and overrides
-    `format_args`, `flags`, `annotation`, `lead`, `help` and
-    `document_members` as it needs, and nothing else.
+    `format_args`, `format_outputs`, `flags`, `annotation`, `lead`, `help`
+    and `document_members` as it needs, and nothing else.
 
     Parameters
     ----------
@@ -607,7 +610,9 @@ class MatDocumenter(Documenter):
         self.object = None if subject is None else subject.object
         written = self._written_type()
         if written is not None:
-            self.objtype = written.name
+            # As Sphinx's autodoc, the events call a static method a "method".
+            event_type = METHOD if written == STATIC_METHOD else written
+            self.objtype = event_type.name
 
     @classmethod
     def auto_for(cls, object_type: ObjectType) -> Auto | None:
@@ -637,6 +642,10 @@ class MatDocumenter(Documenter):
 
     def format_args(self, **kwargs: Any) -> str | None:  # noqa: ARG002  # pyright: ignore[reportIncompatibleMethodOverride] - None: no arguments, as the event gives it
         """Return the arguments read from the object, as ``(a, b)``; `None` for none."""
+        return None
+
+    def format_outputs(self) -> str | None:
+        """Return the outputs read from the object, as ``[a, b]``; `None` for none."""
         return None
 
     def flags(self) -> tuple[str, ...]:
@@ -750,11 +759,16 @@ class MatDocumenter(Documenter):
     def format_signature(self, **kwargs: Any) -> str:  # noqa: ARG002 - Sphinx's
         """Return the signature, after ``autodoc-process-signature``.
 
-        The arguments are those given, in parentheses, else `format_args`'s;
-        a text after ``->`` is kept with either.
+        The arguments are those given, in parentheses, else `format_args`'s.
+        The text after ``->`` is the one given, else `format_outputs`'s when no
+        arguments are given: a signature written with them is shown as written.
         """
-        args = f"({self.args})" if self.args is not None else self.format_args()
         retann = self.retann or None
+        if self.args is not None:
+            args = f"({self.args})"
+        else:
+            args = self.format_args()
+            retann = retann or self.format_outputs()
         result = self.env.events.emit_firstresult(
             "autodoc-process-signature",
             self.objtype,
@@ -771,9 +785,11 @@ class MatDocumenter(Documenter):
     def add_directive_header(self, sig: str) -> None:
         """Write the description directive and its options."""
         subject = self._subject()
+        written = self._written_type()
+        name = self.objtype if written is None else written.name
         source = self.get_sourcename()
         self.add_line("", source)
-        self.add_line(f".. mat:{self.objtype}:: {self.format_name()}{sig}", source)
+        self.add_line(f".. mat:{name}:: {self.format_name()}{sig}", source)
         if self.options.get("no-index") or self.options.get("noindex"):
             self.add_line("   :no-index:", source)
         described = subject.described or subject.reference
@@ -1180,6 +1196,26 @@ def auto_directives(
 # --- The three documenters --------------------------------------------------
 
 
+def outputs_text(signature: Signature) -> str | None:
+    """Return the outputs as the declaration line writes them; `None` for none.
+
+    Parameters
+    ----------
+    signature : Signature
+        That of a function or a method.
+
+    Returns
+    -------
+    str or None
+        ``r``, or ``[r]`` when the line has it in brackets, or ``[a, b]``.
+    """
+    names = ", ".join(argument.name for argument in signature.outputs)
+    if not names:
+        return None
+    brackets = signature.brackets or len(signature.outputs) > 1
+    return f"[{names}]" if brackets else names
+
+
 class FunctionDocumenter(MatDocumenter):
     """A function file: ``mat:autofunction``."""
 
@@ -1194,6 +1230,13 @@ class FunctionDocumenter(MatDocumenter):
         if not inputs:
             return None
         return f"({', '.join(argument.name for argument in inputs)})"
+
+    def format_outputs(self) -> str | None:
+        """Return the outputs, as the ``function`` line writes them."""
+        found = self._subject().object
+        return (
+            outputs_text(found.signature) if isinstance(found, FunctionObject) else None
+        )
 
 
 class ScriptDocumenter(MatDocumenter):

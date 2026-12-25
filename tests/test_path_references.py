@@ -150,7 +150,7 @@ DIRECTIVES = [
         "function",
         "/tools/v(2)/k.m(x, y) -> z",
         [],
-        ["mat-/tools/v(2)/k.m k(x, y) -> z"],
+        ["mat-/tools/v(2)/k.m z = k(x, y)"],
     ),
     # A member follows its file; the method file is another path of the method.
     ("autoclass", "/Cls.m", [], ["mat-/Cls.m class Cls"]),

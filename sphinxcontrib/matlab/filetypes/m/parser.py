@@ -619,6 +619,12 @@ class _Reader:
 
     # --- Functions ----------------------------------------------------------
 
+    @staticmethod
+    def _brackets(outputs: Node | None) -> bool:
+        """Whether the outputs of a declaration line stand in brackets."""
+        children = _named(outputs) if outputs is not None else []
+        return any(child.type == "multioutput_variable" for child in children)
+
     def _names(self, node: Node | None) -> list[str]:
         """Return the names of a list of inputs or outputs, ``~`` as written."""
         names = []
@@ -666,7 +672,11 @@ class _Reader:
             header.prefix + (self._text(name) if name is not None else ""),
             self._line(name),
             self._line(header.keyword),
-            Signature(_merged(inputs, filled_inputs), _merged(outputs, filled_outputs)),
+            Signature(
+                _merged(inputs, filled_inputs),
+                _merged(outputs, filled_outputs),
+                self._brackets(header.output),
+            ),
             help_text,
             help_line,
         )
@@ -855,6 +865,7 @@ class _Reader:
             signature=Signature(
                 tuple(Argument(argument) for argument in self._names(header.inputs)),
                 tuple(Argument(argument) for argument in self._names(header.output)),
+                self._brackets(header.output),
             ),
             attributes=attributes,
         )

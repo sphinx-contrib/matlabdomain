@@ -4,8 +4,9 @@ A class page shows more than a file's help text: the attribute words, the line
 of superclasses, the class signature, the members in summary sections, the
 members a class inherits, and what stands after a property's name. This module
 writes those, against `documenters` as a file type's page module is: each
-documenter sets the class attributes and overrides `format_args`, `flags`,
-`annotation`, `lead`, `help` and `document_members`, and nothing else.
+documenter sets the class attributes and overrides `format_args`,
+`format_outputs`, `flags`, `annotation`, `lead`, `help` and
+`document_members`, and nothing else.
 
 Who may use a member is `model.access`' rule and the filter is
 `documenters.select_members`'; the access attributes are read here only
@@ -32,6 +33,7 @@ from sphinxcontrib.matlab.documenters import (
     MatDocumenter,
     Pages,
     Subject,
+    outputs_text,
     read_help_signature,
     run_inside,
     select_members,
@@ -449,6 +451,10 @@ class MethodDocumenter(_MemberDocumenter):
         constructor = owner is not None and method.key == owner.stem
         static = method.object_type == STATIC_METHOD
         return _arguments(method, keep_self=constructor or static)
+
+    def format_outputs(self) -> str | None:
+        """Return the outputs, as the declaration line writes them."""
+        return outputs_text(self._method().signature)
 
     def flags(self) -> tuple[str, ...]:
         """Return ``abstract`` and ``sealed`` from its ``methods`` block."""

@@ -1154,33 +1154,39 @@ _TRANSPOSED = re.compile(r"[\w)\]}.'\"]")
 """What a ``'`` that is MATLAB's transpose follows, and not a text's opening quote."""
 
 
-def _closing(text: str) -> int | None:
-    """Return the index of the ``)`` that closes the ``(`` ``text`` starts with.
+def _pieces(text: str) -> Iterator[tuple[int, str]]:
+    """Yield the index and the text of each piece: a MATLAB text or a character.
 
-    A ``(`` or ``)`` inside a MATLAB text, ``"..."`` or ``'...'`` with its
-    quote doubled inside, is part of the text; a ``'`` after a name, a closing
+    A MATLAB text is ``"..."`` or ``'...'`` with its quote doubled inside, so a
+    bracket or a comma in it is no piece. A ``'`` after a name, a closing
     bracket, ``.``, ``'`` or the closing quote of a text is the transpose. A
-    text that does not close leaves the ``(`` without its ``)``.
+    text that does not close runs to the end.
     """
-    depth = 0
     index = 0
     while index < len(text):
         character = text[index]
+        end = index + 1
         if character == '"' or (
             character == "'" and not _TRANSPOSED.match(text, max(index - 1, 0), index)
         ):
-            index = text.find(character, index + 1)
-            while index != -1 and text.startswith(character, index + 1):
-                index = text.find(character, index + 2)
-            if index == -1:
-                return None
-        elif character == "(":
+            close = text.find(character, end)
+            while close != -1 and text.startswith(character, close + 1):
+                close = text.find(character, close + 2)
+            end = len(text) if close == -1 else close + 1
+        yield index, text[index:end]
+        index = end
+
+
+def _closing(text: str) -> int | None:
+    """Return the index of the ``)`` that closes the ``(`` ``text`` starts with."""
+    depth = 0
+    for index, piece in _pieces(text):
+        if piece == "(":
             depth += 1
-        elif character == ")":
+        elif piece == ")":
             depth -= 1
             if not depth:
                 return index
-        index += 1
     return None
 
 
@@ -1259,7 +1265,44 @@ def _read_signature(
     return None if split is None else _Signature(*split)
 
 
-_ARGUMENT_PARTS = re.compile(r"[\[\],]|[^\[\],]+")
+_CLOSES = {"(": ")", "[": "]", "{": "}"}
+_VALUE_NEXT = re.compile(r"(?:[=+\-*/\\^<>&|:]|\S\s*~|@\([^()]*\))\s*\Z")
+"""The end of an argument that a value must follow: ``x=``, ``f=@(t)``.
+
+A ``~`` alone is an input that is not used, and no operator.
+"""
+
+
+def _parts(text: str) -> Iterator[str]:
+    """Yield the parts of an argument list: ``,``, ``[``, ``]`` and the arguments.
+
+    A comma or a bracket is a part of its own only outside the MATLAB texts and
+    the ``()``, ``{}`` and ``[]`` of a value. A ``[`` starts a value where the
+    argument before it needs one, as in ``x=[1,2]``; any other marks what
+    follows as optional.
+    """
+    argument = ""
+    closes: list[str] = []  # the brackets of a value that are open
+    for _index, piece in _pieces(text):
+        if closes:
+            if piece == closes[-1]:
+                closes.pop()
+            elif piece in _CLOSES:
+                closes.append(_CLOSES[piece])
+        elif piece in {",", "]"} or (piece == "[" and not _VALUE_NEXT.search(argument)):
+            yield argument
+            yield piece
+            argument = ""
+            continue
+        elif piece in _CLOSES:
+            closes.append(_CLOSES[piece])
+        argument += piece
+    yield argument
+
+
+def _code(node: type[nodes.TextElement], text: str) -> nodes.TextElement:
+    """Return a node with MATLAB code, whose quotes Sphinx leaves as written."""
+    return node(text, text, support_smartquotes=False)
 
 
 def _arguments(signode: desc_signature, arguments: str) -> None:
@@ -1269,7 +1312,7 @@ def _arguments(signode: desc_signature, arguments: str) -> None:
     """
     parameters = addnodes.desc_parameterlist()
     stack: list[Element] = [parameters]
-    for part in _ARGUMENT_PARTS.findall(arguments):
+    for part in _parts(arguments):
         if part == "[":
             optional = addnodes.desc_optional()
             stack[-1] += optional
@@ -1277,8 +1320,21 @@ def _arguments(signode: desc_signature, arguments: str) -> None:
         elif part == "]":
             stack[1:] = stack[1:-1]
         elif part != "," and part.strip():
-            stack[-1] += addnodes.desc_parameter(part.strip(), part.strip())
+            stack[-1] += _code(addnodes.desc_parameter, part.strip())
     signode += parameters
+
+
+def _outputs(signode: desc_signature, outputs: str) -> None:
+    """Add ``[total, count] = ``, as a ``function`` line has it before the name.
+
+    Several outputs that stand without brackets get them.
+    """
+    if "," in _parts(f"={outputs}"):  # after the "=", brackets are a value's
+        outputs = f"[{outputs}]"
+    signode += _code(addnodes.desc_type, outputs)
+    signode += addnodes.desc_sig_space()
+    signode += addnodes.desc_sig_operator("", "=")
+    signode += addnodes.desc_sig_space()
 
 
 # --- The object of a directive ----------------------------------------------
@@ -1543,6 +1599,8 @@ class ObjectDirective(_Description):
         if words:
             text = "".join(f"{word} " for word in words)
             signode += addnodes.desc_annotation(text, text)
+        if signature.returns and object_type.parentheses:
+            _outputs(signode, signature.returns)
         before, shown = self._shown(found)
         if before:
             signode += addnodes.desc_addname(before, before)
@@ -1551,7 +1609,7 @@ class ObjectDirective(_Description):
             _arguments(signode, signature.arguments)
         elif object_type.parentheses:
             signode += addnodes.desc_parameterlist()
-        if signature.returns:
+        if signature.returns and not object_type.parentheses:
             signode += addnodes.desc_returns(signature.returns, signature.returns)
         if annotation := self.options.get("annotation"):
             signode += addnodes.desc_annotation(f" {annotation}", f" {annotation}")

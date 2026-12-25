@@ -158,10 +158,14 @@ class Signature:
         The inputs.
     outputs : tuple of Argument
         The outputs.
+    brackets : bool
+        Whether the declaration line has the outputs in brackets, which one
+        output need not have: ``[r] = f(x)``.
     """
 
     inputs: tuple[Argument, ...] = ()
     outputs: tuple[Argument, ...] = ()
+    brackets: bool = False
 
 
 # --- Parsed objects ---------------------------------------------------------

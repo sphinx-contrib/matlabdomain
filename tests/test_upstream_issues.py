@@ -271,8 +271,8 @@ def test_issue_222_abstract_methods_are_documented(make_app, tmp_path):
     rst = ".. mat:autoclass:: C\n   :members:\n   :undoc-members:\n"
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
-    assert "abstract abs1 ( arg ) ¶ Doc above" in text
-    assert "abstract abs2 ( arg1 , arg2 )" in text
+    assert "abstract val = abs1 ( arg ) ¶ Doc above" in text
+    assert "abstract [v1, v2] = abs2 ( arg1 , arg2 )" in text
 
 
 def test_issue_243_function_named_like_its_folder_links(make_app, tmp_path):
@@ -409,7 +409,7 @@ def test_issue_274_and_pr_248_static_method_in_a_namespace_class(make_app, tmp_p
     rst = ".. mat:autoclass:: nla.net.Test\n   :members:\n"
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
-    assert "static requiredInputs ( ) ¶ Defines inputs" in text
+    assert "static inputs = requiredInputs ( ) ¶ Defines inputs" in text
 
 
 def test_issue_275_method_with_a_nested_function(make_app, tmp_path):

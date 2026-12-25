@@ -131,10 +131,12 @@ def _split(line: str) -> tuple[str, str]:
 def signatures(app, page="index") -> list[str]:
     """Return ``<anchor or -> <text>`` of each signature of a page, in order."""
     doctree = app.env.get_doctree(page)
-    return [
-        f"{node['ids'][0] if node['ids'] else '-'} {node.astext()}"
-        for node in doctree.findall(addnodes.desc_signature)
-    ]
+    return [shown_signature(node) for node in doctree.findall(addnodes.desc_signature)]
+
+
+def shown_signature(node: addnodes.desc_signature) -> str:
+    """Return ``<anchor or -> <text>`` of one signature."""
+    return f"{node['ids'][0] if node['ids'] else '-'} {node.astext()}"
 
 
 def entries(app, page="index") -> list[str]:
@@ -332,7 +334,7 @@ SIGNATURES = [
         "   :annotation: = 1",
         ["mat-/+geom/+sub/inner.m inner() = 1"],
     ),
-    (".. mat:function:: /alpha/f.m -> y", ["mat-/alpha/f.m f() -> y"]),
+    (".. mat:function:: /alpha/f.m -> y", ["mat-/alpha/f.m y = f()"]),
     (".. mat:function:: /beta/f.m\n   :no-index:", ["- f()"]),
     ('.. mat:function:: "unclosed', ['mat-~22unclosed "unclosed()']),
     (".. mat:function:: /c/g.m(]", ["- /c/g.m(]"]),
@@ -382,7 +384,7 @@ SIGNATURES = [
     # Parentheses inside the arguments pair up, as on 0.x; the text after -> may
     # hold some too.
     (".. mat:function:: Manual3(A(:))", ["mat-Manual3 Manual3(A(:))"]),
-    (".. mat:function:: Manual4(x) -> g(y)", ["mat-Manual4 Manual4(x) -> g(y)"]),
+    (".. mat:function:: Manual4(x) -> g(y)", ["mat-Manual4 g(y) = Manual4(x)"]),
     (".. mat:function:: Manual5(x", ["- Manual5(x"]),
     # A parenthesis inside a MATLAB text is part of the text, as on 0.x; a text
     # that does not close leaves the ( open.
@@ -480,13 +482,75 @@ SIGNATURES = [
         "   .. mat:method:: ../../../above.m",
         ["- class geom.Circle", "- ../../../above.m"],
     ),
+    # The outputs stand before the name, as MATLAB's help shows them
+    # (tests/matlab_runs/matlab-checks-4.md, section 3, and matlab-checks-24.md,
+    # section 6). Several get the brackets of a function line.
+    (".. mat:function:: Out0(x) -> [r]", ["mat-Out0 [r] = Out0(x)"]),
+    (
+        ".. mat:function:: Out1(x, y) -> [total, count]",
+        ["mat-Out1 [total, count] = Out1(x, y)"],
+    ),
+    (".. mat:function:: Out2 -> total, count", ["mat-Out2 [total, count] = Out2()"]),
+    (
+        ".. mat:function:: Out3(varargin) -> varargout",
+        ["mat-Out3 varargout = Out3(varargin)"],
+    ),
+    (".. mat:function:: Out4(x) ->", ["mat-Out4 Out4(x)"]),
+    (
+        ".. mat:class:: Out5(x) -> out\n\n   .. mat:method:: two(k) -> [a, b]\n"
+        "      :sealed:\n\n   .. mat:staticmethod:: st(k) -> r\n",
+        [
+            "mat-Out5 class Out5(x) -> out",
+            "mat-Out5.two sealed [a, b] = two(k)",
+            "mat-Out5.st static r = st(k)",
+        ],
+    ),
+    # A comma or a bracket in a text or in a value is part of the argument.
+    (
+        """.. mat:function:: Args0(delimiter=",", x={1,2}, y='a[1]')""",
+        [
+            """mat-Args0 Args0(delimiter=",", x={1,2}, y='a[1]')""",
+            'delimiter=","',
+            "x={1,2}",
+            "y='a[1]'",
+        ],
+    ),
+    (
+        ".. mat:function:: Args1(x=[1,2], y=cat(1,[3,4],{5,6})[, z=-[7,8]])",
+        [
+            "mat-Args1 Args1(x=[1,2], y=cat(1,[3,4],{5,6}), [z=-[7,8]])",
+            "x=[1,2]",
+            "y=cat(1,[3,4],{5,6})",
+            "z=-[7,8]",
+        ],
+    ),
+    (
+        ".. mat:function:: Args2(f=@(a,b)[a,b], t=x'[, ~[, u=~[1,2]]])",
+        [
+            "mat-Args2 Args2(f=@(a,b)[a,b], t=x', [~, [u=~[1,2]]])",
+            "f=@(a,b)[a,b]",
+            "t=x'",
+            "~",
+            "u=~[1,2]",
+        ],
+    ),
+    (
+        ".. mat:function:: Args3(x={1,2, y)",
+        ["mat-Args3 Args3(x={1,2, y)", "x={1,2, y"],
+    ),
 ]
 
 
 def test_a_signature_shows_its_object(make_app, tmp_path):
     page = "Title\n=====\n\n" + "\n\n".join(block for block, _ in SIGNATURES)
     app = build(make_app, tmp_path / "docs", page)
-    assert signatures(app) == [line for _, lines in SIGNATURES for line in lines]
+    shown = []
+    for signature in app.env.get_doctree("index").findall(addnodes.desc_signature):
+        shown.append(shown_signature(signature))
+        if signature.astext().startswith("Args"):
+            parameters = signature.findall(addnodes.desc_parameter)
+            shown += [parameter.astext() for parameter in parameters]
+    assert shown == [line for _, lines in SIGNATURES for line in lines]
     no_path = (
         "names no object of the project and cannot be the path of one; write a "
         "MATLAB name or a path such as /tools/f.m [mat.directive]"
@@ -604,6 +668,18 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "extra() (geom.Circle method) -> mat-/+geom/Circle.m.extra",
         "open() (Box method) -> mat-/@Box/Box.m.open",
         "/broken.toy() (function in /) -> mat-/broken.toy",
+        "Out0() (function) -> mat-Out0",
+        "Out1() (function) -> mat-Out1",
+        "Out2() (function) -> mat-Out2",
+        "Out3() (function) -> mat-Out3",
+        "Out4() (function) -> mat-Out4",
+        "Out5 (class) -> mat-Out5",
+        "two() (Out5 method) -> mat-Out5.two",
+        "st() (Out5 static method) -> mat-Out5.st",
+        "Args0() (function) -> mat-Args0",
+        "Args1() (function) -> mat-Args1",
+        "Args2() (function) -> mat-Args2",
+        "Args3() (function) -> mat-Args3",
     ]
 
 
