@@ -53,4 +53,4 @@ The maintainer asked for this ticket on 2026-12-24, after the agent review of PR
 
 ## Comments
 
-2026-12-25: tree-sitter-matlab 1.3.6 (2026-12-25) is pinned. The three forms give no syntax error, with rows in `tests/test_m_parser.py`, and the lines of an unclosed `%{` are fast. What is left is the decision on the lines of only spaces.
+2026-12-25, [#424](https://github.com/sphinx-contrib/matlabdomain/pull/424): tree-sitter-matlab 1.3.6 (2026-12-25) is pinned. The three forms give no syntax error, with rows in `tests/test_m_parser.py`, and the lines of an unclosed `%{` are fast. What is left is the decision on the lines of only spaces.

@@ -34,4 +34,4 @@ Decided "before" in the grilling of [ticket 08 of 1.0-open-issues](../../1.0-ope
 
 ## Comments
 
-2026-12-25: done. tree-sitter-matlab 1.3.6 (2026-12-25) has the fix, and the pin is raised to it. `edit<tab>f.m` gives no warning, and the entry in the known issues is gone.
+2026-12-25, [#424](https://github.com/sphinx-contrib/matlabdomain/pull/424): done. tree-sitter-matlab 1.3.6 (2026-12-25) has the fix, and the pin is raised to it. `edit<tab>f.m` gives no warning, and the entry in the known issues is gone.
