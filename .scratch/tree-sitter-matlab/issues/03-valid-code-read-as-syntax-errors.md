@@ -1,6 +1,6 @@
 # 03: Valid code that is read as a syntax error, and files that parse slowly
 
-Status: ready-for-human
+Status: done
 
 Defects of the parser tree-sitter-matlab 1.3.5, found while building PR 25 ([#413](https://github.com/sphinx-contrib/matlabdomain/pull/413)). Reported upstream on 2026-12-24 (links below).
 
@@ -43,9 +43,9 @@ A search of the 23,589 `.m` files in the checkouts of the gauntlet found none of
 - [x] No workaround in matlabdomain.
 - [x] A release that reads the three forms right is pinned: 1.3.6, with [#183](https://github.com/acristoffers/tree-sitter-matlab/pull/183).
 - [x] It takes linear time for lines of an unclosed `%{`: 16,000 lines take less than 1 ms.
-- [ ] It takes linear time for lines of only spaces. It does not: 1.3.6 takes 0.7 s for 8,000 lines and 2.9 s for 16,000. [#188](https://github.com/acristoffers/tree-sitter-matlab/issues/188) is closed upstream as not planned, because such a file is unrealistic. Proposed: accept it. **For the maintainer to decide.**
+- [x] Lines of only spaces: accepted as they are (see the comments). 1.3.6 still takes 0.7 s for 8,000 lines and 2.9 s for 16,000, and [#188](https://github.com/acristoffers/tree-sitter-matlab/issues/188) is closed upstream as not planned.
 
-It is done when a release of tree-sitter-matlab that reads the three forms right, and takes linear time for the two kinds of file, is pinned.
+It is done when a release of tree-sitter-matlab that reads the three forms right, and takes linear time for lines of an unclosed `%{`, is pinned.
 
 ## Source
 
@@ -53,4 +53,6 @@ The maintainer asked for this ticket on 2026-12-24, after the agent review of PR
 
 ## Comments
 
-2026-12-25, [#424](https://github.com/sphinx-contrib/matlabdomain/pull/424): tree-sitter-matlab 1.3.6 (2026-12-25) is pinned. The three forms give no syntax error, with rows in `tests/test_m_parser.py`, and the lines of an unclosed `%{` are fast. What is left is the decision on the lines of only spaces.
+2026-12-25, [#424](https://github.com/sphinx-contrib/matlabdomain/pull/424): tree-sitter-matlab 1.3.6 (2026-12-25) is pinned. The three forms give no syntax error, with rows in `tests/test_m_parser.py`, and the lines of an unclosed `%{` are fast.
+
+2026-12-25: the maintainer accepts that many lines of only spaces take quadratic time. Upstream closed [#188](https://github.com/acristoffers/tree-sitter-matlab/issues/188) as not planned. The case came from a stress test in the agent review of PR 25 (20,000 lines of four spaces, 5.6 s), not from a real file: in the 23,589 `.m` files of the gauntlet's projects the longest run of lines with only spaces or tabs is 12. There is no workaround in matlabdomain, and no entry in the known issues. This closes the ticket.
