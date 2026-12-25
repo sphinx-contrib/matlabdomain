@@ -51,6 +51,62 @@ The help text and the members of a file are read when an auto directive
 documents it. A syntax error is reported then, at its line; a file that no
 page documents is not read that far.
 
+.. _what-is-read-again:
+
+What is read again
+------------------
+
+A second build into the same folders reads only the pages that an edit
+changes. What the pages show of the MATLAB code is still what a full build
+gives, links to it included: no edit needs ``-E``, the option of
+``sphinx-build`` that reads every page again.
+
+A build reads a page again when:
+
+* the page itself changed;
+* an auto directive on it shows a file that changed: the file it names, a
+  method file of a class folder, or a superclass whose members it lists;
+* it describes a member by hand and the file of the class changed, since the
+  class may have gained or lost the member. A description of a whole file
+  written by hand shows nothing of the file, so an edit of the file alone does
+  not read the page again;
+* it renders a sidecar doc that changed;
+* it looked a name up (a hand-written signature, a folder argument, the path of
+  a sidecar doc), and a file, a folder or a sidecar doc was added, removed or
+  became another kind of object, since the name might now find something else;
+* it shows a file or a sidecar doc that could not be read.
+
+A page that links to MATLAB objects is not read again for them, but written
+again: when a description moves to another page, or is added or removed, and
+when a name finds another file or a link shows another title.
+
+The titles of pages and sections are Sphinx's own, in every Sphinx project.
+When one changes, or a page is removed, other pages can keep the old title or
+link in their navigation and in ``:doc:`` and ``:ref:`` links until they are
+written again. ``sphinx-build -a`` writes every page and reads none again for
+it. The old HTML file of a page that is removed stays in the output folder,
+and so does that of the folder index once no folder is described. Only the
+HTML of an API page is removed (:confval:`matlab_apidoc_output_dir`).
+
+.. rubric:: Seeing every warning again
+
+The warnings of the MATLAB files, such as ``mat.parse_error``, and
+``mat.duplicate`` are given in every build. The warnings of a directive or a
+role, such as ``mat.not_found`` and ``mat.undescribed``, are given when their
+page is read or written, as Sphinx gives its own. So a second build that reads
+and writes no page gives none of them, and passes with ``-W``.
+
+To see them all again, build with ``-E``. That is what it is for:
+
+* **CI that keeps the doctrees** between runs: give the build with ``-W`` also
+  ``-E``, or start without the old doctrees.
+* **The API check and the HTML build on one doctree folder**
+  (:doc:`api-check`): the second of the two reads no page that the first one
+  read, and does not repeat its warnings. When the check runs first, without
+  ``-W``, a warning of a page stops neither. Give the check ``-W`` too, build
+  the HTML into another build folder, so that it has its own doctrees, or give
+  the HTML build ``-E``.
+
 A wrong setting
 ---------------
 

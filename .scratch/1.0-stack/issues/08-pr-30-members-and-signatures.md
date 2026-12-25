@@ -54,3 +54,7 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-24: branch `1.0-pr-30-members-and-signatures`, from PR 29. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 07 (PR 29), which is not built and waits for the maintainer. Which object `C.area` finds for each role, and so which one has `mat/name/C.area`, is a rule of the lookup that PR 29 writes. The branch of PR 29 also lacks the code of PRs 25, 26 and 27, among it the path references `/@C/C.m.area` and `/@C/area.m`; it comes in when `1.0-rc` is merged into PR 28 and that into PR 29. The other three entries (E52, E53 and E55: outputs, commas and brackets, autodoc events) do not need PR 29, by the inventory's list of dependencies. PR 29 had no review, so there is no lesson to add; those of PR 27 are on `1.0-rc`.

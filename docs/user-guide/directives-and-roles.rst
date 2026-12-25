@@ -524,33 +524,10 @@ several projects have warns ``mat.ambiguous`` and lists them as
 
 The inventories of 0.x projects name their objects by MATLAB name, and
 roles find those names. A 0.x ``module`` stands for a folder or a namespace, and
-``:mat:folder:``, ``:mat:namespace:`` and ``:mat:obj:`` find it. ``:any:`` is left to intersphinx, which looks the
-text up as written: in a 1.0 inventory it finds a path reference, such as
+``:mat:folder:``, ``:mat:namespace:`` and ``:mat:obj:`` find it. ``:any:`` is
+left to intersphinx, which looks the text up as written: in a 1.0 inventory it
+finds a path reference, such as
 ``/util/scale.m``. Under ``-n`` a role that no inventory answers gives
 Sphinx's warning, or ``mat.not_found`` when it is almost the name of an object
 of this project. An ``:external:`` role that finds nothing gives the
 warning of intersphinx, also without ``-n``.
-
-What is read again
-------------------
-
-A build reads a page again when the page looked a name up (a hand-written
-signature, a folder argument) and a file, folder or sidecar doc was added,
-removed or became another kind of object. A description of a file written by
-hand shows nothing of the file, so an edit of the file alone does not read the
-page again. A page that describes a member by hand is read again when the
-file of its class changes, since the class may have gained or lost the member. An auto directive shows a file's help text, and its page is
-read again when the file changes; a class page also when a method file of
-its class folder, or a superclass whose members it lists, changes.
-
-The warnings of the MATLAB files, such as ``mat.parse_error``, and
-``mat.duplicate`` are given in every build, also for a page that was not
-read again. The warnings of a directive or a role, such as
-``mat.not_found`` and ``mat.undescribed``, are given when its page is read
-or written, as Sphinx gives its own: a second build that reads and writes
-no page gives none of them, also with ``-W``. A build with ``-E`` reads
-every page and gives them all.
-
-When a description moves to another page, or one is added or removed, the
-build writes again every page that links to a MATLAB object, so its links
-lead to the page the object is on now.

@@ -704,11 +704,16 @@ def _remove_page_file(outdir: Path, path: Path) -> None:
         folder = folder.parent
 
 
-def _remove_gone_api_pages(app: Sphinx, env: BuildEnvironment, output: Output) -> None:
-    """Remove the HTML and the source copy of each API page that is gone."""
+def _remove_gone_api_pages(app: Sphinx, env: BuildEnvironment, output: Output) -> bool:
+    """Remove the HTML and the source copy of each API page that is gone.
+
+    Return whether the API pages of the output are others than those stored.
+    """
     builder = app.builder
     outdir = Path(builder.outdir)
-    gone = domain.of(env).records.replace_output_pages(output, _api_pages(app, env))
+    records = domain.of(env).records
+    before = records.output_pages.get(output, frozenset())
+    gone = records.replace_output_pages(output, _api_pages(app, env))
     link_suffix = str(app.config.html_sourcelink_suffix)
     for page in sorted(gone - env.found_docs):
         paths = [Path(_html_builder(builder).get_outfilename(page))]
@@ -719,6 +724,7 @@ def _remove_gone_api_pages(app: Sphinx, env: BuildEnvironment, output: Output) -
             paths.append(_path(outdir / "_sources", name))
         for path in paths:
             _remove_page_file(outdir, path)
+    return records.output_pages[output] != before
 
 
 # --- The callbacks ------------------------------------------------------------
@@ -842,9 +848,13 @@ class _Build:
     def updated(self, app: Sphinx, env: BuildEnvironment) -> list[str]:
         builder = app.builder
         output = _output(builder)
-        if config.Run.HTML in config.runs_of(builder):
-            _remove_gone_api_pages(app, env, output)
         root = []
+        # Sphinx stores the environment only when a page is read or written. The
+        # root document makes it store the new list of API pages.
+        if config.Run.HTML in config.runs_of(builder) and _remove_gone_api_pages(
+            app, env, output
+        ):
+            root.append(str(app.config.root_doc))
         if domain.writes_stable_addresses(builder):
             plan = self.plan_of(builder, env)
             writes = plan.writes()
@@ -859,7 +869,7 @@ class _Build:
             if (outdir / _FOLDER).is_dir():
                 owned_files.remove_empty_folders(outdir / _FOLDER, root=outdir)
             if plan.themed and not _current(plan):
-                root = [str(app.config.root_doc)]
+                root.append(str(app.config.root_doc))
             # A page that only describes objects is read again by no rule of
             # page_records, but its "¶" links change with the other objects.
             root += [
