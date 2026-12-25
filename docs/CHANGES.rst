@@ -153,7 +153,10 @@ through the inventories of intersphinx
   it. See :ref:`almost-right`.
 * A hand-written directive describes nothing, and warns ``mat.not_found``, for
   a path that names no file and for a member that its file does not have. A
-  member that no file declares is described in the content of its class. Any
+  member that no file declares is described in the content of its class. A
+  function has no members: the description of a field of the structure that it
+  returns, ``.. mat:function:: parser.parse``, now needs
+  ``:reference: parser.parse``. Any
   other name that finds nothing, such as ``Manual`` or ``my-tool``, is
   described as before.
 * A class ``/Circle.m`` and a namespace ``/+Circle/`` of one name can both be

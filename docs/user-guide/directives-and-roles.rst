@@ -146,6 +146,15 @@ The name is looked up in the project, as a role's text is (below):
 * A member that its file does not have, such as ``geom.Circle.volume``, is
   refused the same way. With :confval:`matlab_inherited_members`, a member that
   the class inherits from a class of the project is one it has.
+* A function has no members, so ``parser.parse`` is refused too when
+  ``parser`` is a function of the project, also when that function returns a
+  structure with a field ``parse``. Give the name in ``:reference:`` to describe
+  it as an object without a file:
+
+  .. code-block:: rst
+
+     .. mat:function:: parser.parse(text)
+        :reference: parser.parse
 
 A member that no ``.m`` file declares, such as a method in a MEX file or one
 that the class inherits from ``handle``, is described in the content of its

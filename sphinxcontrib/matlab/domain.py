@@ -776,6 +776,10 @@ _IN_CONTENT = (
     "; to describe a member that the file does not declare, write {key} in the "
     "content of its class"
 )
+_BY_REFERENCE = (
+    "; to describe it as an object without a file, give the directive "
+    ":reference: {name}"
+)
 
 
 def _left_out(project: Project, text: str, here: Context) -> str | None:
@@ -881,7 +885,7 @@ def undeclared(
         since the file has no object.
     """
     project = of(env)
-    file = found.entry.reference
+    file, key = found.entry.reference, found.member or ""
     loaded = load(env, file).object
     if loaded is None or has_member(env, found.reference):
         return None
@@ -889,9 +893,14 @@ def undeclared(
     if near is not None and near.instead:
         # f.m, which could be the member m of f.
         return near.message
-    message = _UNDECLARED.format(name=text, file=file, key=found.member)
+    message = _UNDECLARED.format(name=text, file=file, key=key)
+    owner = found.entry.matlab_name
     if loaded.object_type is not None and loaded.object_type.has_members:
-        message += _IN_CONTENT.format(key=found.member)
+        message += _IN_CONTENT.format(key=key)
+    elif owner is not None and not is_path(text):
+        # Such as a field of the structure that a function returns.
+        name = member_name(owner, key, found.entry.member_separator)
+        message += _BY_REFERENCE.format(name=name)
     return message
 
 

@@ -140,7 +140,8 @@ itself is left out or not documented.
 
        * a hand-written directive with a path that names nothing, a name
          written almost right, or a member its file does not have. Describe
-         such a member in the content of its class;
+         such a member in the content of its class, and a field of what a
+         function returns with ``:reference:``;
        * a folder argument that is no path of a folder, or the path of a folder
          without a file of the project or a sidecar doc in or below it; for
          ``mat:folder`` and ``mat:autofolder`` also a class folder, which is

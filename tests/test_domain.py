@@ -1304,6 +1304,28 @@ PLACES = [
         ],
         [f"'/no.m' {_IN_C} [mat.directive]"],
     ),
+    # A function has no members. What it returns may have fields, which are
+    # described as objects without a file.
+    (
+        ".. mat:function:: f.parse(p)\n\n"
+        ".. mat:function:: f.parse(p)\n   :reference: f.parse\n\n"
+        ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:function:: g.parse\n",
+        [
+            "- f.parse(p)",
+            "mat-f.parse f.parse(p)",
+            "- namespace geom",
+            "- g.parse",
+        ],
+        [
+            f"'{name}' finds nothing: {file} has no member parse; to describe it as "
+            f"an object without a file, give the directive :reference: {whole} "
+            "[mat.not_found]"
+            for name, file, whole in (
+                ("f.parse", "/tools/f.m", "f.parse"),
+                ("g.parse", "/+geom/g.m", "geom.g.parse"),
+            )
+        ],
+    ),
 ]
 
 
