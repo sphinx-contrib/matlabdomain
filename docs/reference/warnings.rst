@@ -116,8 +116,9 @@ itself is left out or not documented.
        the search path, but a file off it has the name (for a superclass, a
        class). The name stays text.
        When the code puts that folder on the path itself, add the entry that
-       the warning gives to :confval:`matlab_src_search_path_changes`. A name
-       that no entry would link gives no warning.
+       the warning gives to :confval:`matlab_src_search_path_changes`. The name
+       then finds the file, and is a link when a page describes that file. When
+       no entry would make the name find it, there is no warning.
    * - ``mat.shadowed``
      - Only with ``matlab_warn_shadowed = True``
        (:confval:`matlab_warn_shadowed`). The file that a name finds shadows

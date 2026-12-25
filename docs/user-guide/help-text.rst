@@ -90,8 +90,9 @@ SCALE`` links ``scale.m``. Two files of one folder that differ only in case
 leave such a name as text. ``geom.Circle/area`` is read as ``geom.Circle.area``.
 
 A name that only an off-path file has stays text and warns ``mat.off_path``. The
-warning gives the entry for :confval:`matlab_src_search_path_changes` that
-makes it a link. When no entry can, there is no warning: a class of the same name
+warning gives the entry for :confval:`matlab_src_search_path_changes` with which
+the name finds that file. It is then a link when a page describes the file. When
+no entry can make the name find it, there is no warning: a class of the same name
 in the current folder, for example, always comes first.
 
 Paths and warnings

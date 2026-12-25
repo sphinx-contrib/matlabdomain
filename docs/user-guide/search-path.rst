@@ -114,9 +114,9 @@ Each folder of an entry must be in one of the two lists.
 An entry holds where the text stands in a file that ``/examples/`` brings: its help
 text, its ``classdef`` line and the content of its description. The other text of a
 page has the listed path. Without the entry, a name that only
-``/examples/helpers/`` has stays text, and its ``mat.off_path`` warning gives
-the entry to add. An entry is for a single folder or file: ``"/examples/"`` says
-nothing about ``/examples/more/``.
+``/examples/helpers/`` has finds nothing and stays text, and its ``mat.off_path``
+warning gives the entry to add. An entry is for a single folder or file:
+``"/examples/"`` says nothing about ``/examples/more/``.
 
 A long list
 -----------
