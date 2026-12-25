@@ -803,6 +803,50 @@ def _left_out(project: Project, text: str, here: Context) -> str | None:
     )
 
 
+def _lacks(env: BuildEnvironment, found: Found) -> bool:
+    """Whether a lookup made a member that its file does not have.
+
+    `False` for a file without an object, whose members nobody knows.
+    """
+    return (
+        found.member is not None
+        and load(env, found.entry.reference).object is not None
+        and not has_member(env, found.reference)
+    )
+
+
+def _no_member(text: str, found: Found) -> str:
+    """Return the message for a text that names a member its file does not have."""
+    file, key = found.entry.reference, found.member or ""
+    message = _UNDECLARED.format(name=text, file=file, key=key)
+    object_type = found.entry.object_type
+    if object_type is not None and object_type.has_members:
+        message += _IN_CONTENT.format(key=key)
+    return message
+
+
+def _near_message(env: BuildEnvironment, text: str, here: Context) -> str | None:
+    """Return the message of a near miss that has something to write, or `None`.
+
+    A member that its file does not have is nothing to write: a directive
+    refuses it. When there is nothing else, the message says so.
+    """
+    project = of(env)
+    near = near_miss(project.index.names(project.file_types), text, here)
+    if near is None or not near.instead:
+        return None
+    finds = {each: look_up(env, each, here) for each in near.instead}
+    lacking = {
+        each: found
+        for each, found in finds.items()
+        if isinstance(found, Found) and _lacks(env, found)
+    }
+    instead = tuple(each for each in near.instead if each not in lacking)
+    if instead:
+        return replace(near, instead=instead).message
+    return _no_member(text, lacking[near.instead[0]])
+
+
 def hint(env: BuildEnvironment, text: str, here: Context) -> str | None:
     """Return what to write for a directive's name that finds nothing.
 
@@ -820,13 +864,10 @@ def hint(env: BuildEnvironment, text: str, here: Context) -> str | None:
     str or None
         The message of a ``mat.not_found`` warning, for a near miss of an
         object of the project and for the path of a file that the patterns
-        leave out; `None` for any other name.
+        leave out; `None` for any other name. A near miss of a member that its
+        file does not have is told that.
     """
-    project = of(env)
-    near = near_miss(project.index.names(project.file_types), text, here)
-    if near is not None and near.instead:
-        return near.message
-    return _left_out(project, text, here)
+    return _near_message(env, text, here) or _left_out(of(env), text, here)
 
 
 def refusal(env: BuildEnvironment, text: str, here: Context) -> str | None:
@@ -884,22 +925,18 @@ def undeclared(
         the member, its class inherits it (`find_member`), or nobody knows,
         since the file has no object.
     """
-    project = of(env)
-    file, key = found.entry.reference, found.member or ""
-    loaded = load(env, file).object
-    if loaded is None or has_member(env, found.reference):
+    if not _lacks(env, found):
         return None
-    near = near_miss(project.index.names(project.file_types), text, here)
-    if near is not None and near.instead:
+    if message := _near_message(env, text, here):
         # f.m, which could be the member m of f.
-        return near.message
-    message = _UNDECLARED.format(name=text, file=file, key=key)
-    owner = found.entry.matlab_name
-    if loaded.object_type is not None and loaded.object_type.has_members:
-        message += _IN_CONTENT.format(key=key)
-    elif owner is not None and not is_path(text):
+        return message
+    message = _no_member(text, found)
+    entry = found.entry
+    has_members = entry.object_type is not None and entry.object_type.has_members
+    if not has_members and entry.matlab_name is not None and not is_path(text):
         # Such as a field of the structure that a function returns.
-        name = member_name(owner, key, found.entry.member_separator)
+        key = found.member or ""
+        name = member_name(entry.matlab_name, key, entry.member_separator)
         message += _BY_REFERENCE.format(name=name)
     return message
 
@@ -1469,6 +1506,13 @@ class ObjectDirective(_Description):
         elif near := near_miss(table, text, here):
             instead = near.instead
         own = [each for each in instead if self._member_at(each, owner) is not None]
+        # Outside the content, a member that its file does not have is refused.
+        instead = tuple(
+            each
+            for each in instead
+            if not isinstance(finds := look_up(self.env, each, here), Found)
+            or not _lacks(self.env, finds)
+        )
         if own:
             message += f", such as {own[0]}"
         elif instead:

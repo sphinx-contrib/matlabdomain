@@ -1018,6 +1018,9 @@ TWINS = {
     "v1/Two.m": "classdef Two\nend\n",
     "v2/Two.m": "classdef Two\nend\n",
     "+Two/h.m": FUNCTION.format(name="h"),
+    # Two files whose paths end in one text, and one has the member.
+    "v1/in/Pair.m": "classdef Pair\nend\n",
+    "v2/in/Pair.m": "classdef Pair\nmethods\nfunction run(obj)\nend\nend\nend\n",
 }
 _WRITE_IT = "; to describe a member that the file does not declare, write"
 _IN_C = "is no member of /@C/C.m, in whose content it stands; write one of its members"
@@ -1265,6 +1268,52 @@ PLACES = [
             "[mat.directive]",
             f"'/Cls.m.no' {_IN_C} [mat.directive]",
             f"'/@C/' {_IN_C}, or write /@C/C.m outside the content [mat.directive]",
+        ],
+    ),
+    # A member that its file does not have is nothing to write, but in the content
+    # of its class; one that it has is, and one that nobody knows.
+    (
+        ".. mat:method:: /Cls.m.no/\n.. mat:method:: Cls.m.no\n"
+        ".. mat:automethod:: /Cls.m.no/\n.. mat:function:: /tools/f.m.no/\n"
+        ".. mat:method:: /Cls.m.run/\n.. mat:method:: /@C/b.m/\n"
+        ".. mat:method:: /Bad.m.no/\n.. mat:method:: in/Pair.m.run\n",
+        [
+            "- /Cls.m.no/",
+            "- Cls.m.no",
+            "- /tools/f.m.no/",
+            "- /Cls.m.run/",
+            "- /@C/b.m/",
+            "- /Bad.m.no/",
+            "- in/Pair.m.run",
+        ],
+        [
+            f"'{text}' finds nothing: /Cls.m has no member no{_WRITE_IT} no in the "
+            "content of its class [mat.not_found]"
+            for text in ("/Cls.m.no/", "Cls.m.no", "/Cls.m.no/")
+        ]
+        + [
+            "'/tools/f.m.no/' finds nothing: /tools/f.m has no member no "
+            "[mat.not_found]"
+        ]
+        + [
+            f"'{path}/' finds nothing: only the path of a folder ends in /; write "
+            f"{path} [mat.not_found]"
+            for path in ("/Cls.m.run", "/@C/b.m", "/Bad.m.no")
+        ]
+        + [
+            f"'in/Pair.m.run' finds nothing: {_NO_NAME}; write /v2/in/Pair.m.run "
+            "[mat.not_found]"
+        ],
+    ),
+    (
+        ".. mat:class:: C\n\n   .. mat:method:: /@C/C.m.no/\n"
+        "   .. mat:method:: /Cls.m.no/\n   .. mat:method:: /Cls.m.run/\n",
+        ["mat-/@C/C.m class C", "- /@C/C.m.no/", "- /Cls.m.no/", "- /Cls.m.run/"],
+        [
+            f"'/@C/C.m.no/' {_IN_C}, such as /@C/C.m.no [mat.directive]",
+            f"'/Cls.m.no/' {_IN_C} [mat.directive]",
+            f"'/Cls.m.run/' {_IN_C}, or write /Cls.m.run outside the content "
+            "[mat.directive]",
         ],
     ),
     # What to write outside the content does not start at the class's folder.

@@ -240,7 +240,7 @@ def near_folder(
 ) -> NearMiss: ...
 ```
 
-A **near miss** is a text that finds nothing and is almost the text of a row. A caller asks after `resolve` found nothing. `instead` is what to write in its place, from where the text stands; it is empty when the table has nothing close. Each text in it finds a row of the table. `message` is `<text> finds nothing: <reason>`, and with an `instead` `; write <a> or <b>`.
+A **near miss** is a text that finds nothing and is almost the text of a row. A caller asks after `resolve` found nothing. `instead` is what to write in its place, from where the text stands; it is empty when the table has nothing close. Each text in it finds a row of the table, or a member of the file of one: the table does not say which members a file has, so the caller checks that (`domain.hint`). `message` is `<text> finds nothing: <reason>`, and with an `instead` `; write <a> or <b>`.
 
 `near_miss` gives the first of these that applies, and `None` for any other text, which may name an **object without a file**. The text is cleaned as `resolve` cleans it. The table has `/tools/f.m`, `/bad-name.m`, `/@C/C.m`, `/+a/+b/g.m`, `/tools/private/p.m` and `/Contents.m`, with a row for each folder:
 
