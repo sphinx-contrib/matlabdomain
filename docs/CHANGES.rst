@@ -277,8 +277,7 @@ New settings, described in :doc:`reference/configuration`:
   type (a ``str`` where a ``bool`` is expected), and only a
   ``matlab_apidoc_output_dir`` that is not a ``str`` or ``None`` stops an HTML
   build. With the value set, an HTML build removes the HTML of an API page
-  whose source is gone, once a full build (``sphinx-build -E``) has read the
-  page after the value was first set.
+  whose source is gone.
 
 New builder:
 

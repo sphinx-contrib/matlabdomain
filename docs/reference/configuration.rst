@@ -278,10 +278,8 @@ relative to the folder of ``conf.py``.
    ``sphinx-build -c`` names another one. A value that is not a ``str`` or
    ``None`` stops an HTML build at the start, with a ``ConfigError``.
 
-   The removal works from the pages that an earlier build has seen. When you
-   set the value for the first time, run one full build (``sphinx-build -E``)
-   before you delete any API page; a build that only finds the setting
-   changed reads no page, and so removes no HTML.
+   The removal works from the API pages that an earlier build with this value
+   has seen, so an API page deleted before the first such build keeps its HTML.
 
 .. confval:: matlab_apidoc_separate
    :type: ``bool``
