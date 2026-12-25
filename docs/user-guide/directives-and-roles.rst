@@ -172,8 +172,9 @@ MEX file ``volume.mexa64``:
 Links find it as any member: ``Box.volume`` and ``/@Box/Box.m.volume``. In the
 content of a class, a path must name a member of that class. Another path warns
 ``mat.directive``: write it outside the content. When the class itself is
-refused, the members in its content are not described either, and only the
-class gives a warning.
+refused, the members in its content are not described either, also with
+``:reference:``: their text stays on the page, without an anchor or an entry in
+the inventory, and only the class gives a warning.
 
 The options of every object directive:
 

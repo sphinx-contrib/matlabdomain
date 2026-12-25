@@ -1346,6 +1346,8 @@ class ObjectDirective(_Description):
         given = self.options.get("reference")
         if given is not None:
             reference = self._given_reference(given.strip())
+            if owner == _NO_OWNER and self._of_refused(reference):
+                raise ValueError(signature.name)
             name = None if is_path(signature.name) else signature.name
             if owner is None or owner == _NO_OWNER or reference.member is None:
                 return _Object(reference, reference.name or name)
@@ -1356,6 +1358,17 @@ class ObjectDirective(_Description):
         if owner is not None:
             return self._member(signature, owner)
         return self._looked_up(signature)
+
+    def _of_refused(self, reference: PathReference) -> bool:
+        """Whether a ``:reference:`` is that of a member of the refused class.
+
+        One is, when it was written by hand. An auto directive writes one for
+        what it found itself, also in the content of a refused class.
+        """
+        if reference.member is None and not self._type().member:
+            return False
+        by_hand = self.env.temp_data.get(_WRITTEN_AT) is None
+        return by_hand or not has_member(self.env, reference)
 
     def _refuse(
         self, name: str, message: str | None = None, subtype: str = "not_found"

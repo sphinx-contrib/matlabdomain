@@ -1304,6 +1304,17 @@ PLACES = [
         ],
         [f"'/no.m' {_IN_C} [mat.directive]"],
     ),
+    # Nor is a member of a refused class described with :reference:, whether a
+    # file has it or not.
+    (
+        ".. mat:class:: /Missing.m\n\n"
+        "   .. mat:method:: Missing.phantom(x)\n"
+        "      :reference: /Missing.m.phantom\n\n"
+        "   .. mat:method:: Missing.ghost\n      :reference: Missing.ghost\n\n"
+        "   .. mat:method:: Cls.run\n      :reference: /Cls.m.run\n",
+        ["- /Missing.m", "- Missing.phantom(x)", "- Missing.ghost", "- Cls.run"],
+        [f"'/Missing.m' {NO_FILE}"],
+    ),
     # A function has no members. What it returns may have fields, which are
     # described as objects without a file.
     (
