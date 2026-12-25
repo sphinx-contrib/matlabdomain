@@ -45,6 +45,9 @@ itself is left out or not documented.
        such as :confval:`matlab_stable_urls` in a build that is not HTML.
        The build ignores the value. It has no location. A value of a type
        that Sphinx itself warns about gets Sphinx's warning instead.
+       Also a folder of :confval:`matlab_src_search_path` or
+       :confval:`matlab_src_off_path_folders`, or a folder or file of
+       :confval:`matlab_src_search_path_changes`, that does not exist.
    * - ``mat.encoding``
      - A ``.m`` file is not valid UTF-8 and is read as ISO-8859-1, which
        MATLAB mostly uses, or on Windows in the system's ANSI code page; or
@@ -99,8 +102,8 @@ itself is left out or not documented.
    * - ``mat.link_cycle``
      - A link to its own folder or a folder above it. It is not followed.
    * - ``mat.outside_root``
-     - A link that leads outside :confval:`matlab_src_code_project_root`.
-       It is left out.
+     - A link below a listed folder that leads outside
+       :confval:`matlab_src_code_project_root`. It is left out.
    * - ``mat.ambiguous``
      - A role, a hand-written signature, the argument of
        an auto directive or a name in help text names several objects. The warning lists them and says what to write instead,

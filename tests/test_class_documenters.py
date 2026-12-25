@@ -31,7 +31,9 @@ from sphinxcontrib.matlab.model import ATTRIBUTE, METHOD, STATIC_METHOD
 
 CONF = (
     "extensions = ['sphinxcontrib.matlab']\n"
+    "from project_folders import every_folder\n"
     "matlab_src_code_project_root = 'src'\n"
+    "matlab_src_search_path = every_folder('src')\n"
     "primary_domain = 'mat'\n"
     "autodoc_member_order = 'bysource'\n"
 )

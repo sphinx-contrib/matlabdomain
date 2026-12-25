@@ -20,14 +20,16 @@ docs are all ``.rst`` needs no MyST.
 
    extensions = ["sphinxcontrib.matlab", "myst_parser"]
    matlab_src_code_project_root = "../src"
+   matlab_src_search_path = ["/"]
    matlab_src_sidecar_suffixes = [".md", ".rst"]
 
 Which files are sidecar docs
 ----------------------------
 
-* The files with one of the suffixes below the project root that
-  :confval:`matlab_src_include_patterns` and
-  :confval:`matlab_src_exclude_patterns` select, as for code. The default
+* The files with one of the suffixes that the listed folders bring
+  (:doc:`search-path`) and :confval:`matlab_src_exclude_patterns` does not leave
+  out, as for code. A folder that holds only sidecar docs is not on MATLAB's
+  search path: list it in :confval:`matlab_src_off_path_folders`. The default
   exclude patterns leave out ``README.*``, ``CHANGES.*`` and the like at the
   project root: to render the README there, set the exclude patterns
   without ``"README.*"``.

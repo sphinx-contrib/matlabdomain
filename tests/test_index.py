@@ -20,6 +20,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from project_folders import whole_project
 from toy_file_type import COLOUR, FUNCTION, GADGET, PART, Toy
 
 from sphinxcontrib.matlab.filetype import (
@@ -161,7 +162,7 @@ def make(root: Path, files: dict[str, bytes]) -> None:
 
 
 def settings_of(root: Path | None, **settings) -> ProjectSettings:
-    return ProjectSettings(root, sidecar_suffixes=(".md",), **settings)
+    return whole_project(root, sidecar_suffixes=(".md",), **settings)
 
 
 class Project:
@@ -441,7 +442,7 @@ def test_a_folder_record(project, text, fields):
 def test_a_class_folder_without_a_class_file(tmp_path):
     """A file of the folder's stem defines no class, or has no classification."""
     make(tmp_path, {"@Gizmo/Gizmo.toy": GADGET_TEXT, "@Thing/Thing.toy": b"no\n"})
-    index = build(ProjectSettings(tmp_path), FileTypes([MFileType(), Toy()]))
+    index = build(whole_project(tmp_path), FileTypes([MFileType(), Toy()]))
     assert index.folders[ref("/@Gizmo/")].class_file is None
     assert index.folders[ref("/@Thing/")].class_file is None
     assert index.files[ref("/@Gizmo/Gizmo.toy")].object_type == "gadget"
@@ -449,7 +450,7 @@ def test_a_class_folder_without_a_class_file(tmp_path):
 
 def test_sphinx_project_is_the_walks(tmp_path):
     make(tmp_path, {"docs/conf.py": b"", "docs/f.m": FUNCTION_TEXT % b"f"})
-    index = build(ProjectSettings(tmp_path), FileTypes([MFileType()]))
+    index = build(whole_project(tmp_path), FileTypes([MFileType()]))
     assert index.folders[ref("/docs/")].sphinx_project
     assert not index.folders[ROOT].sphinx_project
 
@@ -460,11 +461,12 @@ def test_unreadable_is_the_walks(tmp_path):
     make(
         tmp_path, {"a/locked/f.m": FUNCTION_TEXT % b"f", "a/z.m": FUNCTION_TEXT % b"z"}
     )
+    settings = whole_project(tmp_path)
     locked = tmp_path / "a/locked"
     mode = locked.stat().st_mode
     locked.chmod(0)
     try:
-        index = build(ProjectSettings(tmp_path), FileTypes([MFileType()]))
+        index = build(settings, FileTypes([MFileType()]))
     finally:
         locked.chmod(mode)
     assert index.folders[ref("/a/locked/")].unreadable
@@ -562,17 +564,14 @@ def test_what_is_directly_in_a_folder(project, folder, files, folders, sidecars)
         ("tools/old/f.m", True),
     ],
 )
-def test_excluded_asks_the_patterns_alone(tmp_path, reference, excluded):
-    """CH-CONFIG-09: no record, and `excluded` says why (CHF-05)."""
+def test_the_selection_says_why_a_file_has_no_record(tmp_path, reference, excluded):
+    """CH-CONFIG-09: a pattern leaves the file out (CHF-05)."""
     make(tmp_path, {reference: FUNCTION_TEXT % b"f"})
-    settings = ProjectSettings(
-        tmp_path, exclude=("README.*", "scratch/", "tools/old/**")
-    )
+    settings = whole_project(tmp_path, exclude=("README.*", "scratch/", "tools/old/**"))
     index = build(settings, FileTypes([MFileType()]))
     assert (ref(reference) in index.files) is not excluded
-    assert index.excluded(ref(reference)) is excluded
-    # Again: the second call asks the selection kept from the first.
-    assert index.excluded(ref(reference)) is excluded
+    assert index.selection().excludes(ref(reference)) is excluded
+    assert index.selection() is index.selection()
 
 
 # --- The warnings -----------------------------------------------------------
@@ -695,7 +694,7 @@ def test_a_folder_without_a_file_or_a_sidecar_doc_has_no_row(tmp_path, unreadabl
     }
     make(tmp_path, files)
     file_types = FileTypes([MFileType()])
-    settings = ProjectSettings(tmp_path, exclude=("out/*",), sidecar_suffixes=(".md",))
+    settings = whole_project(tmp_path, exclude=("out/*",), sidecar_suffixes=(".md",))
     index = build(settings, file_types)
     docs = ref("/docs/")
     record = replace(index.folders[docs], unreadable=unreadable)
@@ -749,7 +748,7 @@ def test_find_file(project, text, folder, accepts, expected):
 def test_find_file_finds_nothing_among_several(tmp_path):
     make(tmp_path, {"a/+p/f.m": FUNCTION_TEXT % b"f", "b/+p/f.m": FUNCTION_TEXT % b"f"})
     file_types = FileTypes([MFileType()])
-    index = build(ProjectSettings(tmp_path), file_types)
+    index = build(whole_project(tmp_path), file_types)
     assert index.find_file("p.f", ROOT, (FUNCTION,), file_types) is None
     assert index.find_file("/a/+p/f.m", ROOT, (FUNCTION,), file_types) is not None
 

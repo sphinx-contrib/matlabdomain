@@ -12,6 +12,7 @@ from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 
 import pytest
+from project_folders import whole_project
 from toy_file_type import COLOUR, GADGET, Gadget, Part, Toy
 
 from sphinxcontrib.matlab.filetype import (
@@ -55,7 +56,6 @@ from sphinxcontrib.matlab.objects import (
     Loaded,
     ObjectStore,
 )
-from sphinxcontrib.matlab.walk import ProjectSettings
 
 DENIED = os.strerror(errno.EACCES)
 WITHOUT_CONTENT = "it is documented without content."
@@ -185,7 +185,7 @@ class Project:
         self.parsed: list[str] = []
         self.m = CountingM(self.parsed)
         self.file_types = FileTypes([self.m, Kit(self.parsed)])
-        self.index = build(ProjectSettings(root, **settings), self.file_types)
+        self.index = build(whole_project(root, **settings), self.file_types)
         self.store = ObjectStore(self.index, self.file_types)
 
     def get(self, text: str) -> Loaded:

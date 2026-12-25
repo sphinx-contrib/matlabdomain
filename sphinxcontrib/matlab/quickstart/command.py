@@ -1,6 +1,6 @@
 """``quickstart.command``: ``scmd quickstart``, from the questions to the report.
 
-It owns the command line, the twelve answers and the answers file, the order of
+It owns the command line, the answers and the answers file, the order of
 a run, what a run prints and its exit code. It reads nothing itself but the
 answers file: the facts are `quickstart.detect`'s, the report text is
 `quickstart.report`'s, and every file and program is `quickstart.write`'s or
@@ -35,6 +35,7 @@ from sphinxcontrib.matlab.command import (
 from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes
 from sphinxcontrib.matlab.index import ProjectIndex
 from sphinxcontrib.matlab.index import build as build_index
+from sphinxcontrib.matlab.naming import PathReference
 from sphinxcontrib.matlab.package_version import version
 from sphinxcontrib.matlab.quickstart import detect, report, write
 from sphinxcontrib.matlab.walk import (
@@ -62,6 +63,8 @@ _KEYS = (
     "api_pages",
     "napoleon_custom_sections",
 )
+_FOLDER_KEYS = ("search_path", "off_path_folders")
+"""The answers that no question asks for; a file may give them."""
 _SECTIONS_KEY = "napoleon_custom_sections"
 _BOOLEANS = ("markdown", "sidecars", "guide")
 _CHOICES: Mapping[str, tuple[str, ...]] = {
@@ -157,6 +160,8 @@ def _check(key: str, value: object) -> object:
             except PatternError as error:
                 raise ValueError(f"exclude: {error}") from error
         value = [_clean(pattern) for pattern in cast("list[str]", value)]
+    elif key in _FOLDER_KEYS:
+        value = [str(folder) for folder in config.folder_list(key, value)]
     elif key == _SECTIONS_KEY:
         if not isinstance(value, list):
             raise ValueError(f"{key} must be a list, not {value!r}.")
@@ -184,10 +189,10 @@ def _read_answers(file: str) -> dict[str, object]:
     except (ValueError, RecursionError) as error:
         # ValueError: no TOML, not UTF-8, or a number too long for Python.
         raise _Stop(f"{where}: {error}.") from error
-    if unknown := sorted(set(data) - set(_KEYS)):
+    if unknown := sorted(set(data) - {*_KEYS, *_FOLDER_KEYS}):
         raise _Stop(
             f"{where}: unknown keys {', '.join(unknown)}; the keys are "
-            f"{', '.join(_KEYS)}."
+            f"{', '.join((*_KEYS, *_FOLDER_KEYS))}."
         )
     answers: dict[str, object] = {}
     for key, value in data.items():
@@ -211,8 +216,9 @@ def _toml(value: object, inline: bool = False) -> str:
 
 
 def _dumps(answers: Mapping[str, object]) -> str:
-    """Return the answers file of the twelve answers."""
-    lines = [_HEADER, *(f"{key} = {_toml(answers[key])}" for key in _KEYS)]
+    """Return the answers file: the twelve answers, and the folders if given."""
+    keys = (*_KEYS, *(key for key in _FOLDER_KEYS if key in answers))
+    lines = [_HEADER, *(f"{key} = {_toml(answers[key])}" for key in keys)]
     return "\n".join(lines) + "\n"
 
 
@@ -405,9 +411,42 @@ def _excluded(run: _Run) -> tuple[str, ...]:
     return tuple(normalize_pattern(pattern) for pattern in patterns)
 
 
-def _settings(run: _Run, sidecars: bool) -> ProjectSettings:
+def _search_path(run: _Run) -> detect.SearchPath:
+    """Return the search path: the answers file's, else what is detected."""
+    given = run.answers.values.get("search_path")
+    if given is not None:
+        return detect.SearchPath(
+            config.folder_list("search_path", given), write.ANSWERS
+        )
+    settings = ProjectSettings(
+        root=Path(run.root), exclude=_excluded(run), source_folder=Path(run.docs)
+    )
+    found = detect.search_path(settings, run.file_types, run.facts.project_path)
+    off_path = _off_path(run)
+    return replace(
+        found, folders=tuple(each for each in found.folders if each not in off_path)
+    )
+
+
+def _off_path(run: _Run) -> tuple[PathReference, ...]:
+    given = run.answers.values.get("off_path_folders", [])
+    return config.folder_list("off_path_folders", given)
+
+
+def _settings(run: _Run, path: detect.SearchPath, sidecars: bool) -> ProjectSettings:
+    off_path = _off_path(run)
+    try:
+        config.check_folders(Path(run.root), path.folders, off_path)
+    except config.ConfigError as error:
+        # Only folders of the answers file can be wrong; name them by its keys.
+        text = str(error)
+        for key in _FOLDER_KEYS:
+            text = text.replace(f"matlab_src_{key}", key)
+        raise _Stop(f"--answers {_posix(run.args.answers)}: {text}") from error
     return ProjectSettings(
         root=Path(run.root),
+        search_path=path.folders,
+        off_path_folders=off_path,
         exclude=_excluded(run),
         sidecar_suffixes=(_MARKDOWN,) if sidecars else (),
         source_folder=Path(run.docs),
@@ -415,15 +454,18 @@ def _settings(run: _Run, sidecars: bool) -> ProjectSettings:
     )
 
 
-def _candidates(run: _Run) -> int:
+def _candidates(run: _Run, path: detect.SearchPath) -> int:
     """Count the Markdown files next to the code."""
-    walked = walk(_settings(run, sidecars=True), run.file_types)
+    walked = walk(_settings(run, path, sidecars=True), run.file_types)
     folders = {found.file.path.parent for found in walked.files}
     return sum(sidecar.path.parent in folders for sidecar in walked.sidecars)
 
 
-def _ask_first(run: _Run) -> int:
-    """Ask the questions that come before the index; return the Markdown files."""
+def _ask_first(run: _Run) -> tuple[detect.SearchPath, int]:
+    """Ask the questions that come before the index.
+
+    Return the search path and the number of Markdown files.
+    """
     answers, facts, root = run.answers, run.facts, run.root
     # The folder of a drive or of the file system has no name.
     name = _clean(os.path.basename(root)) or "project"
@@ -438,9 +480,10 @@ def _ask_first(run: _Run) -> int:
         [],
         split_patterns,
     )
+    path = _search_path(run)
     candidates = 0
     if answers.ask("markdown", "Markdown pages with MyST", facts.myst, _yes_no):
-        candidates = _candidates(run)
+        candidates = _candidates(run, path)
         answers.ask(
             "sidecars",
             f"Markdown notes next to the code as API pages ({candidates} found)",
@@ -456,7 +499,7 @@ def _ask_first(run: _Run) -> int:
     answers.ask(
         "api_pages", "API pages committed, or generated before each build", "commit"
     )
-    return candidates
+    return path, candidates
 
 
 def _ask_sections(run: _Run, headings: detect.Headings) -> None:
@@ -493,13 +536,12 @@ def _guide_install(install: detect.Install) -> detect.Install:
 
 
 def _context(
-    run: _Run, sections: Sequence[detect.Section], suggestions: tuple[str, ...]
+    run: _Run, sections: Sequence[detect.Section], path: detect.SearchPath
 ) -> write.Context:
     answers, facts = run.answers, run.facts
     install = _guide_install(facts.install)
     theme = answers.text("theme")
     markdown = answers.flag("markdown")
-    path = facts.project_path
     return write.Context(
         project=answers.text("project"),
         author=answers.text("author"),
@@ -512,8 +554,10 @@ def _context(
         page_size=run.default("matlab_apidoc_page_size"),
         default_exclude=DEFAULT_EXCLUDE,
         exclude=tuple(cast("list[str]", answers.values["exclude"])),
-        suggestions=suggestions,
-        path_source=path.source if path else "",
+        search_path=tuple(map(str, path.folders)),
+        path_source=path.source,
+        off_path_folders=tuple(map(str, _off_path(run))),
+        export=tuple(config.EXPORT.splitlines()),
         submodules=bool(facts.submodules),
         markdown=markdown,
         sidecars=answers.flag("sidecars"),
@@ -654,8 +698,9 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
     Return the summary line without its time, and the number of warnings.
     """
     answers, facts = run.answers, run.facts
-    candidates = _ask_first(run)
-    index = build_index(_settings(run, answers.flag("sidecars")), run.file_types)
+    path, candidates = _ask_first(run)
+    settings = _settings(run, path, answers.flag("sidecars"))
+    index = build_index(settings, run.file_types)
     reporting.warn_all(index.warnings())
     inventory = detect.inventory(index)
     theme = detect.suggested_theme(inventory.files)
@@ -663,16 +708,15 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
     survey = detect.survey(index)
     headings = detect.napoleon_headings(survey)
     _ask_sections(run, headings)
-    suggestions = detect.path_suggestions(index, facts.project_path)
     sections = cast("list[detect.Section]", answers.values[_SECTIONS_KEY])
-    context = _context(run, sections, suggestions)
+    context = _context(run, sections, path)
     written, result, installed = _write(run, index, context)
     found = report.Report(
         facts=facts,
         index=index,
         survey=survey,
         headings=headings,
-        suggestions=suggestions,
+        search_path=path,
         candidates=candidates,
         matlab_version=context.matlab_version,
         theme=context.theme,

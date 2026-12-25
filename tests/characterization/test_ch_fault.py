@@ -12,10 +12,11 @@ import codecs
 import os
 import re
 import unicodedata
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import pytest
+from project_folders import every_folder
 
 from characterization.charsnap import build, copy_project, scenario
 
@@ -31,6 +32,7 @@ _CORPUS_CONF = (
     'extensions = ["sphinxcontrib.matlab"]\n'
     'primary_domain = "mat"\n'
     'matlab_src_code_project_root = "."\n'
+    'matlab_src_search_path = ["/", "/@NestedClassFolder/folder1/", "/submodule/"]\n'
 )
 
 _MEMBERS = "   :members:\n   :undoc-members:\n"
@@ -125,17 +127,19 @@ def _fault_build(
     body: str,
     setup: Callable[[Path], None] | None = None,
     apart: bool = False,
+    links: Sequence[str] = (),
 ) -> dict[str, str]:
     """Build ``fault-files`` with ``files`` and an index of ``body``, with ``-n``.
 
     ``setup(root)`` is called on the project root before the build (links,
-    permissions). ``apart`` puts the project root (``ft_ok.m`` and ``files``)
+    permissions). ``links`` are the folders of the search path that `setup`
+    makes. ``apart`` puts the project root (``ft_ok.m`` and ``files``)
     in ``<tmp>/code``, outside the Sphinx source folder ``<tmp>/src``: Sphinx
     itself follows links when it looks for pages. Return the page, the
     inventory and the warnings, for the snapshot.
     """
     page = {"index.rst": _page(body)}
-    conf = {}
+    conf: dict[str, object] = {}
     if apart:
         source = copy_project("fault-files", tmp_path, files=page)
         (source / "ft_ok.m").unlink()
@@ -144,6 +148,8 @@ def _fault_build(
         conf["matlab_src_code_project_root"] = "../code"
     else:
         source = root = copy_project("fault-files", tmp_path, files={**files, **page})
+    # Before `setup`, whose folder no one can read.
+    conf["matlab_src_search_path"] = [*every_folder(root), *links]
     if setup is not None:
         setup(root)
     result = build(source, tmp_path, conf=conf, nitpicky=True)
@@ -399,7 +405,7 @@ _LINK_BODY = (
     fixture="fault-files",
     intent="symbolic links in a project root apart from the Sphinx source "
     "folder: sub/up to its parent (mat.link_cycle, not followed), out to a "
-    "folder outside the root (mat.outside_root, not indexed), ft_alias.m to "
+    "folder outside the root, which no list brings (no warning), ft_alias.m to "
     "ft_ok.m (its own function with ft_ok's help); roles into the first two "
     "unresolved",
     note="POSIX only",
@@ -410,7 +416,16 @@ def test_ch_fault_07_symlinks(tmp_path, snapshot):
     The root and ``sub/`` are documented with ``:members:``.
     """
     files = {"sub/ft_sub.m": _function("ft_sub", "FT_SUB in sub.")}
-    snapshot(_fault_build(tmp_path, files, _LINK_BODY, setup=_link, apart=True))
+    snapshot(
+        _fault_build(
+            tmp_path,
+            files,
+            _LINK_BODY,
+            setup=_link,
+            apart=True,
+            links=["/sub/up/"],
+        )
+    )
 
 
 _NFC = unicodedata.normalize("NFC", "café.m")

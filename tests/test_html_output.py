@@ -44,7 +44,9 @@ CODE = {
 
 CONF = (
     "extensions = ['sphinxcontrib.matlab']\n"
+    "from project_folders import every_folder\n"
     "matlab_src_code_project_root = 'code'\n"
+    "matlab_src_search_path = every_folder('code')\n"
     "matlab_link_shadowed_files_to_chooser_pages = True\n"
 )
 

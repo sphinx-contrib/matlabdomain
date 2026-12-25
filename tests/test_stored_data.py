@@ -19,7 +19,7 @@ from sphinxcontrib.matlab.page_records import PageRecords
 
 # The data version these fields belong to. When a field changes, raise the
 # data version and write the new fields and version here.
-STORED_AT = 40
+STORED_AT = 41
 
 STORED_FIELDS = {
     "index.FileRecord": (
@@ -64,6 +64,7 @@ STORED_FIELDS = {
         "namespaces",
         "sidecars",
         "walk_warnings",
+        "missing",
     ),
     "index.SidecarRecord": ("reference", "path", "stamp"),
     "index.Stamp": ("mtime_ns", "size"),
@@ -102,9 +103,12 @@ STORED_FIELDS = {
         "output_pages",
     ),
     "page_records.RenderedFile": ("stamp", "warnings"),
+    "walk.MissingFolder": ("setting", "folder"),
     "walk.ProjectSettings": (
         "root",
-        "include",
+        "search_path",
+        "off_path_folders",
+        "search_path_changes",
         "exclude",
         "sidecar_suffixes",
         "source_folder",
@@ -112,6 +116,7 @@ STORED_FIELDS = {
         "version",
         "own",
     ),
+    "walk.SearchPathChange": ("top", "bottom", "current_folder"),
 }
 
 

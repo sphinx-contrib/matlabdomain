@@ -56,6 +56,7 @@ from sphinxcontrib.matlab.resolution import (
     resolve,
 )
 from sphinxcontrib.matlab.walk import (
+    MissingFolder,
     ProjectSettings,
     Selection,
     WalkedFile,
@@ -316,6 +317,8 @@ class ProjectIndex:
         The sidecar docs.
     walk_warnings : tuple of ProjectWarning
         The warnings of the walk, in walk order.
+    missing : tuple of MissingFolder
+        The listed folders that do not exist.
     """
 
     settings: ProjectSettings
@@ -324,6 +327,7 @@ class ProjectIndex:
     namespaces: Mapping[str, NamespaceRecord]
     sidecars: Mapping[PathReference, SidecarRecord]
     walk_warnings: tuple[ProjectWarning, ...] = ()
+    missing: tuple[MissingFolder, ...] = ()
 
     def __getstate__(self) -> dict[str, Any]:
         """Return what is pickled: the fields, without what is kept aside."""
@@ -369,16 +373,9 @@ class ProjectIndex:
         record = self.files.get(reference) or self.sidecars.get(reference)
         return None if record is None else record.stamp
 
-    def excluded(self, reference: PathReference) -> bool:
-        """Return whether the patterns leave out a file with this reference.
-
-        It does not look at the disk.
-        """
-        selection = self._kept(
-            "_kept_selection",
-            lambda: Selection(self.settings.include, self.settings.exclude),
-        )
-        return not selection.includes(reference)
+    def selection(self) -> Selection:
+        """Return what the listed folders bring, without what the patterns exclude."""
+        return self._kept("_kept_selection", lambda: Selection(self.settings))
 
     def warnings(self) -> tuple[ProjectWarning, ...]:
         """Return every warning of the index stage.
@@ -762,6 +759,7 @@ class _Build:
                 for sidecar in walked.sidecars
             },
             walked.warnings,
+            walked.missing,
         )
 
 

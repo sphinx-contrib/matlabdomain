@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+from project_folders import whole_project
 from toy_file_type import Toy
 
 from sphinxcontrib.matlab.apidoc.pages import (
@@ -39,7 +40,6 @@ from sphinxcontrib.matlab.index import ProjectIndex, build
 from sphinxcontrib.matlab.model import ObjectType, ProjectWarning
 from sphinxcontrib.matlab.naming import ROOT
 from sphinxcontrib.matlab.output_names import Collision
-from sphinxcontrib.matlab.walk import ProjectSettings
 
 BASICS = Path(__file__).parent / "characterization/projects/roots/test_apidoc_basics"
 
@@ -84,7 +84,7 @@ def index_of(
     root: Path, types: FileTypes = M_ONLY, sidecars: tuple[str, ...] = (".md",)
 ) -> ProjectIndex:
     """Return the index of a tree; no file is excluded, a README neither."""
-    settings = ProjectSettings(root, exclude=(), sidecar_suffixes=sidecars)
+    settings = whole_project(root, exclude=(), sidecar_suffixes=sidecars)
     return build(settings, types)
 
 
@@ -152,7 +152,7 @@ class Notes(Toy):
 
 def basics(**options: object) -> PageModel:
     types = file_types()
-    index = build(ProjectSettings(BASICS, sidecar_suffixes=(".md",)), types)
+    index = build(whole_project(BASICS, sidecar_suffixes=(".md",)), types)
     return build_pages(index, types, ApidocOptions(**options))  # pyright: ignore[reportArgumentType] - the options of each test
 
 
@@ -1053,7 +1053,8 @@ def test_a_section_titled_by_path_keeps_its_target(make_app, tmp_path):
         docs,
         {
             "conf.py": b'extensions = ["sphinxcontrib.matlab"]\n'
-            b'matlab_src_code_project_root = "../src"\n',
+            b'matlab_src_code_project_root = "../src"\n'
+            b'matlab_src_search_path = ["/"]\n',
             "index.rst": rendered(page(model, "global")).encode(),
         },
     )

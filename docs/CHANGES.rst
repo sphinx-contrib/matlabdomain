@@ -29,8 +29,16 @@ through the inventories of intersphinx
   fails for it. A ``%{`` after code is a comment to the end of its line, as
   in MATLAB, and gives no warning.
 * ``matlab_src_dir`` is removed. Set ``matlab_src_code_project_root`` (a
-  relative path is relative to the Sphinx source folder) and select files
-  with ``matlab_src_include_patterns`` and ``matlab_src_exclude_patterns``.
+  relative path is relative to the Sphinx source folder) and list the folders
+  of the code in :confval:`matlab_src_search_path` and
+  :confval:`matlab_src_off_path_folders`.
+* A build needs MATLAB's search path: with ``matlab_src_code_project_root`` set,
+  ``conf.py`` must have :confval:`matlab_src_search_path`, the project's folders in
+  MATLAB's order. The error for a missing list has the MATLAB code that prints
+  it. A listed folder brings its files and those of its ``+``, ``@`` and
+  ``private`` folders, not its other subfolders. Folders to document that are not
+  on the path go into :confval:`matlab_src_off_path_folders`. See
+  :doc:`user-guide/search-path`.
 * ``matlab_keep_package_prefix`` is removed: objects are referenced by path,
   which keeps ``+``, and signatures show MATLAB names, without ``+``.
 * ``matlab_short_links`` is removed: signatures show MATLAB names by
@@ -147,8 +155,8 @@ through the inventories of intersphinx
   ``/tools/scale.m`` for ``tools/scale.m``, ``/tools/`` for ``/tools``, the
   class for a class folder, and the path of a file that MATLAB does not find by
   its name. A role gets it under ``-n`` only, also for a file that
-  :confval:`matlab_src_include_patterns` and
-  :confval:`matlab_src_exclude_patterns` leave out, in place of Sphinx's
+  :confval:`matlab_src_exclude_patterns` leaves out or no listed folder brings,
+  in place of Sphinx's
   ``ref.func``: a ``suppress_warnings`` entry for ``ref.func`` no longer hides
   it. See :ref:`almost-right`.
 * A hand-written directive describes nothing, and warns ``mat.not_found``, for
@@ -233,7 +241,8 @@ through the inventories of intersphinx
 New settings, described in :doc:`reference/configuration`:
 
 * :confval:`matlab_src_code_project_root`,
-  :confval:`matlab_src_include_patterns`,
+  :confval:`matlab_src_search_path`, :confval:`matlab_src_off_path_folders`,
+  :confval:`matlab_src_search_path_changes`,
   :confval:`matlab_src_exclude_patterns`,
   :confval:`matlab_src_sidecar_suffixes`, :confval:`matlab_version`,
   :confval:`matlab_add_namespace_names`, :confval:`matlab_inherited_members`,

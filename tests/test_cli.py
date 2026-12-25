@@ -184,7 +184,8 @@ def test_the_module_run_as_a_program_exits_with_the_code(tmp_path, monkeypatch, 
 def test_an_apidoc_run_through_scmd_writes_the_pages(tmp_path, monkeypatch, capsys):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "conf.py").write_text(
-        'matlab_src_code_project_root = "../code"\nmatlab_apidoc_output_dir = "api"\n',
+        'matlab_src_code_project_root = "../code"\nmatlab_src_search_path = ["/"]\n'
+        'matlab_apidoc_output_dir = "api"\n',
         encoding="utf-8",
     )
     (tmp_path / "code").mkdir()

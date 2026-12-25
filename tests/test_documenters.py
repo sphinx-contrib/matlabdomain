@@ -58,9 +58,15 @@ from sphinxcontrib.matlab.naming import ROOT
 
 TESTS = str(Path(__file__).resolve().parent)
 
+ROOT_SET = """\
+matlab_src_code_project_root = 'code'
+matlab_src_search_path = every_folder('code')
+"""
+
 CONF = """\
 import sys
 sys.path.insert(0, {tests!r})
+from project_folders import every_folder
 from sphinxcontrib.matlab import extension
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
@@ -267,7 +273,7 @@ def write(
     (source / "conf.py").write_text(
         CONF.format(
             tests=TESTS,
-            root="matlab_src_code_project_root = 'code'" if root else "",
+            root=ROOT_SET if root else "",
             toy=toy,
             extra=extra,
         ),

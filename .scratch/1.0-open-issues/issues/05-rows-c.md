@@ -24,7 +24,7 @@ C1 so far: `big-update` and 1.0 both find no base when a base class name is shar
 - **C5** stands. A folder above a listed one is a folder of the project (Q65).
 - **C4, C6 and C7** stand unchanged.
 
-Grilled on 2026-12-22 and 2026-12-23. The rows C1 and C3 to C7 of [the triage](../triage.md) have their decisions; C2 was decided before. The MATLAB runs and today's behaviour are in [MATLAB checks 5](../sources/matlab-checks-5.md) (R2026b).
+Grilled on 2026-12-22 and 2026-12-23. The rows C1 and C3 to C7 of [the triage](../triage.md) have their decisions; C2 was decided before. The MATLAB runs and today's behaviour are in [MATLAB checks 5](../../../tests/matlab_runs/matlab-checks-5.md) (R2026b).
 
 | Row         | Decision                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -420,10 +420,9 @@ When a text finds nothing but is close to an object, the warning is
 
 A directive looks among the files of the project, warns in every build that
 reads its page, and describes nothing. A role looks among the described
-objects, and warns only under ``-n``. A path that
-:confval:`matlab_src_include_patterns` and
-:confval:`matlab_src_exclude_patterns` leave out gets a ``mat.not_found`` that
-says so. Any other name in a role that finds nothing gives Sphinx's own warning under
+objects, and warns only under ``-n``. The path of a file that
+:confval:`matlab_src_exclude_patterns` leaves out, or that no listed folder
+brings (:doc:`search-path`), gets a ``mat.not_found`` that says so. Any other name in a role that finds nothing gives Sphinx's own warning under
 ``-n``, such as ``[ref.func]``.
 
 A role whose whole text matches a regular expression of

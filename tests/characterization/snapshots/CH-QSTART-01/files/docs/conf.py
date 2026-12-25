@@ -76,6 +76,16 @@ _GITMODULES = os.path.join(os.path.dirname(__file__), "../.gitmodules")
 
 
 matlab_src_code_project_root = ".."
+# The folders of MATLAB's search path, in its order: of two files of one name, the
+# first is found. A folder brings its files and its +, @ and private folders, not
+# its other subfolders: a new folder must be added here.
+# Read from matlab.toml; start-up code may add folders or change the order.
+matlab_src_search_path = [
+    "/",
+    "/src/",
+]
+# The folders to document that are not on the search path, such as "/examples/".
+matlab_src_off_path_folders = []
 matlab_src_exclude_patterns = [
     # The default list, which a project list replaces.
     "README.*",
@@ -85,10 +95,7 @@ matlab_src_exclude_patterns = [
     "CONTRIBUTING.*",
     "CODE_OF_CONDUCT.*",
     "SECURITY.*",
-    # Not on the MATLAB project path (matlab.toml); start-up files may
-    # add more. Uncomment what is not the project's API:
-    # "data",
-    # "src/startup_hook.m",
+    "**/node_modules",
     # Submodules are separate projects with their own docs.
     *_submodule_paths(_GITMODULES),
 ]

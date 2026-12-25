@@ -1,6 +1,6 @@
-# MATLAB checks 5: a base class named from a class folder or a namespace folder (C1)
+# MATLAB checks 5: a superclass named from a class folder or a namespace folder
 
-Run on 2026-12-22 for [ticket 05](../issues/05-rows-c.md), with the `matlab` MCP server (R2026b Update 4). Files in a scratch folder `$D`; MATLAB's current folder is `tempdir` unless a line says otherwise. Output is trimmed to the text.
+Run on 2026-12-22 for ticket 05 of the open issues of 1.0, in R2026b Update 4 on Linux. Files in a scratch folder `$D`; MATLAB's current folder is `tempdir` unless a line says otherwise. Output is trimmed to the text.
 
 ## 1. Which `Near` a class inherits
 
@@ -18,7 +18,7 @@ v2 first on the path:           Fold v2, Plain v2, pkg.Inner v2
 v2 first, current folder v1:    Fold v1, Plain v1, pkg.Inner v1
 ```
 
-Result: MATLAB finds a base class the same way for a class in a plain folder, in a class folder and in a namespace folder: by MATLAB's current folder, then by path order. The folder that holds the class's file plays no part.
+Result: MATLAB finds a superclass the same way for a class in a plain folder, in a class folder and in a namespace folder: by MATLAB's current folder, then by path order. The folder that holds the class's file plays no part.
 
 ## 2. Whether a class folder or a namespace folder sees the private folder above it
 
@@ -61,13 +61,3 @@ v1/Plain2.m                classdef Plain2 < Near         -> the same message   
 ```
 
 Result: a class in a private folder is never a superclass.
-
-## 5. What matlabdomain does today with an ambiguous superclass
-
-Built on 2026-12-23 at `d26d7e5e`, with `v1/Near.m` and `v2/Near.m` both described, `:members:`, `:inherited-members:` and `matlab_inherited_members = True`. `Fold` (`v1/@Fold/Fold.m`), `a.b.C` (`v1/+a/+b/@C/C.m`) and `Other` (`lib/Other.m`) behave alike; `Plain` (`v1/Plain.m`) finds `v1/Near.m`.
-
-| `:show-inheritance:` | `matlab_link_shadowed_files_to_chooser_pages` | "Bases:" line                  | Inherited members | Warning about the superclass |
-| -------------------- | --------------------------------------------- | ------------------------------ | ----------------- | ---------------------------- |
-| on                   | off (default)                                 | `Near` as text                 | none              | `mat.ambiguous`              |
-| on                   | on                                            | `Near`, links the chooser page | none              | none                         |
-| off                  | either                                        | no line                        | none              | none                         |

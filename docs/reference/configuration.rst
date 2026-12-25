@@ -31,28 +31,71 @@ These values say which files are the project and how they are read.
    path is relative to the Sphinx source folder. A folder that does not
    exist is an error. ``None`` indexes no file.
 
-.. confval:: matlab_src_include_patterns
+.. confval:: matlab_src_search_path
    :type: ``list`` of ``str``
-   :default: ``["**/*"]``
+   :default: ``None``
 
-   Glob patterns, relative to :confval:`matlab_src_code_project_root`, of
-   the files of the project. A file is in the project when one of them
-   matches its path. A pattern may start with ``/``, which changes nothing. Patterns use ``/`` on every system and match by the
-   rules of Sphinx's ``exclude_patterns``: ``*`` matches within one name,
-   ``**`` across folders, and a pattern that starts with ``**/`` also
-   matches without it. They match with case on every system. A pattern
-   that leaves the project root is an error. Setting it needs
+   The project's folders on MATLAB's search path, in MATLAB's order, such as
+   ``["/", "/tools/"]``. Each is a path from
+   :confval:`matlab_src_code_project_root` with a leading ``/``. Required when
+   the project root is set, and an error without it; the error for a missing
+   list has the MATLAB code that prints it. ``[]`` is allowed. See
+   :doc:`/user-guide/search-path`.
+
+.. confval:: matlab_src_off_path_folders
+   :type: ``list`` of ``str``
+   :default: ``[]``
+
+   The folders to document that are not on the search path, such as
+   ``["/examples/", "/tests/"]``, written like those of
+   :confval:`matlab_src_search_path`. A folder is in one of the two lists
+   only. Setting it needs :confval:`matlab_src_code_project_root`.
+
+.. confval:: matlab_src_search_path_changes
+   :type: ``dict``
+   :default: ``{}``
+
+   What the search path is for the code of one folder or file, where it differs
+   from :confval:`matlab_src_search_path`. A key is a folder of one of the two
+   lists, or a file that such a folder brings. A value is a ``dict`` with one or
+   more of these keys:
+
+   ``"current_folder"``
+      The folder that is MATLAB's current folder when the code runs.
+   ``"top"``
+      A list of folders that come before the search path. One that is on the
+      path moves there.
+   ``"bottom"``
+      A list of folders that come after it.
+
+   .. code-block:: python
+
+      matlab_src_search_path_changes = {
+          "/v1/Plain.m": {"current_folder": "/v1/"},
+          "/examples/": {"top": ["/examples/helpers/"], "bottom": ["/old/"]},
+      }
+
+   Each folder must be in one of the two lists. The entry of a file replaces
+   that of its folder completely. Setting it needs
    :confval:`matlab_src_code_project_root`.
 
 .. confval:: matlab_src_exclude_patterns
    :type: ``list`` of ``str``
-   :default: ``["README.*", "CHANGES.*", "CHANGELOG.*", "LICENSE.*", "CONTRIBUTING.*", "CODE_OF_CONDUCT.*", "SECURITY.*"]``
+   :default: ``["README.*", "CHANGES.*", "CHANGELOG.*", "LICENSE.*", "CONTRIBUTING.*", "CODE_OF_CONDUCT.*", "SECURITY.*", "**/node_modules"]``
 
-   Glob patterns of files and folders to leave out, with the rules of
-   :confval:`matlab_src_include_patterns`. An excluded folder is not
-   walked. The default leaves out the project's own files at the root; a
-   list of your own replaces it. Setting it to another list than the
-   default or ``[]`` needs :confval:`matlab_src_code_project_root`.
+   Glob patterns, relative to :confval:`matlab_src_code_project_root`, of
+   files and folders to leave out, also below a listed folder. An excluded
+   folder is not walked. A pattern may start with ``/``, which changes nothing.
+   Patterns use ``/`` on every system and match by the rules of Sphinx's
+   ``exclude_patterns``: ``*`` matches within one name, ``**`` across folders,
+   and a pattern that starts with ``**/`` also matches without it. They match
+   with case on every system. A pattern that leaves the project root is an
+   error.
+
+   The default leaves out the project's own files at the root, and
+   ``node_modules`` in any folder; a list of your own replaces it. Setting it to
+   another list than the default or ``[]`` needs
+   :confval:`matlab_src_code_project_root`.
 
    Whatever the patterns, the build leaves out folders whose name starts
    with ``.``, the ``_build`` folder of the Sphinx source folder, and
@@ -63,8 +106,8 @@ These values say which files are the project and how they are read.
    :default: ``[]``
 
    The suffixes of sidecar docs, documentation files kept next to the code:
-   ``".md"``, ``".rst"`` or both. ``[]``: the project has none. They follow
-   the include and exclude patterns. Setting it needs
+   ``".md"``, ``".rst"`` or both. ``[]``: the project has none. They come
+   from the listed folders, as code does. Setting it needs
    :confval:`matlab_src_code_project_root`, and the project root must not
    be the Sphinx source folder. ``".md"`` needs ``myst_parser`` in
    ``extensions``. See :doc:`/user-guide/sidecars`.
@@ -412,9 +455,13 @@ what to do instead.
      - Instead
    * - ``matlab_src_dir``
      - Set :confval:`matlab_src_code_project_root`, relative to the Sphinx
-       source folder, and select files with
-       :confval:`matlab_src_include_patterns` and
-       :confval:`matlab_src_exclude_patterns`.
+       source folder, and list the folders to document in
+       :confval:`matlab_src_search_path` and
+       :confval:`matlab_src_off_path_folders`.
+   * - ``matlab_src_include_patterns``
+     - List the folders of MATLAB's search path in
+       :confval:`matlab_src_search_path`, and the other folders to document in
+       :confval:`matlab_src_off_path_folders`.
    * - ``matlab_keep_package_prefix``
      - Nothing: objects are referenced by path, which keeps ``+``, and
        signatures show MATLAB names, without ``+``.

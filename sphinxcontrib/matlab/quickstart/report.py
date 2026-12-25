@@ -23,6 +23,7 @@ from sphinxcontrib.matlab.quickstart.detect import (
     Facts,
     Headings,
     Inventory,
+    SearchPath,
     Survey,
     inventory,
     section_literal,
@@ -80,7 +81,7 @@ class Report:
 
     Attributes
     ----------
-    facts, survey, headings, suggestions
+    facts, survey, headings, search_path
         What ``quickstart.detect`` found.
     index : ProjectIndex
         The built index.
@@ -106,7 +107,7 @@ class Report:
     index: ProjectIndex
     survey: Survey
     headings: Headings
-    suggestions: tuple[str, ...]
+    search_path: SearchPath
     candidates: int
     matlab_version: str
     theme: str
@@ -141,17 +142,20 @@ def _project(report: Report) -> list[str]:
     lines += _row(f"matlabdomain is installed as: {requirement} ({install.form})")
     if facts.submodules:
         lines += _row(f"Git submodules, left out: {_items(facts.submodules)}")
-    if (path := facts.project_path) is not None:
-        folders = _plain(len(path.folders), "folder")
-        lines += _row(f"MATLAB project path ({path.source}): {folders}")
-        if report.suggestions:
-            lines += _row(
-                f"Not on it, commented out in conf.py: {_items(report.suggestions)}"
-            )
+    path = report.search_path
+    folders = _plain(len(path.folders), "folder")
+    if path.source:
+        lines += _row(f"Search path: {folders}, from {path.source}")
     else:
         lines += _row(
-            "MATLAB project path: none read (matlab.toml, resources/project); "
-            "no exclusions suggested"
+            f"Search path: {folders} in the order of genpath, which is a guess: no "
+            "project path was read (matlab.toml, resources/project). conf.py says "
+            "how to export the real one from MATLAB."
+        )
+    if path.left_out:
+        lines += _row(
+            f"In {path.source}, and excluded or not a folder MATLAB finds: "
+            f"{_items(path.left_out)}"
         )
     if report.markdown:
         state = "on" if report.sidecars else "off"
@@ -200,8 +204,8 @@ def _inventory(report: Report, file_types: FileTypes) -> list[str]:
         lines += _row(_plain(found.sidecars, SIDECAR.noun))
     if found.duplicates:
         lines += _row(
-            f"Duplicate MATLAB names ({len(found.duplicates)}; exclude a copy, or "
-            "keep both, listed by path):"
+            f"Duplicate MATLAB names ({len(found.duplicates)}; the name finds the "
+            "first on the search path, the others are linked by path):"
         )
         for name, files in found.duplicates[:LIMIT]:
             lines += _row(f"{name}: {', '.join(files)}", _GO_ON)

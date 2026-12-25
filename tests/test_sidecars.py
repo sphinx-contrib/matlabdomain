@@ -24,7 +24,9 @@ from sphinxcontrib.matlab.naming import PathReference
 
 CONF = """\
 extensions = ["sphinxcontrib.matlab", "myst_parser"]
+from project_folders import every_folder
 matlab_src_code_project_root = "src"
+matlab_src_search_path = every_folder("src")
 matlab_src_sidecar_suffixes = [".md", ".rst"]
 {extra}
 """
@@ -283,10 +285,11 @@ HINT = ": write {}; a path starts with /, ./ or ../."
             id="in-an-excluded-folder",
         ),
         pytest.param(
-            "/README.md",
-            ": no pattern of matlab_src_include_patterns selects it.",
-            "matlab_src_include_patterns = ['a/**']",
-            id="not-included",
+            "/n/+p/intro.md",
+            ": /n/ is in neither matlab_src_search_path nor "
+            "matlab_src_off_path_folders.",
+            "matlab_src_search_path = ['/a/']",
+            id="in-no-listed-folder",
         ),
     ],
 )
@@ -836,7 +839,10 @@ def test_the_exclusion_adds_nothing_for_a_root_outside_the_source_folder(
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "conf.py").write_text(
-        CONF.format(extra="matlab_src_code_project_root = '../code'"),
+        CONF.format(
+            extra="matlab_src_code_project_root = '../code'\n"
+            "matlab_src_search_path = ['/']"
+        ),
         encoding="utf-8",
     )
     (docs / "index.rst").write_text(

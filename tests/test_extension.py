@@ -55,6 +55,7 @@ def write_project(source: Path, file_types: str, conf: str = "") -> None:
         "from toy_file_type import Toy\n"
         "import toy_pages\n"
         "matlab_src_code_project_root = 'code'\n"
+        "matlab_src_search_path = ['/']\n"
         f"{conf}\n"
         "def setup(app):\n"
         f"    return extension.setup_with(app, {file_types}, {pages})\n",

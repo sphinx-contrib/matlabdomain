@@ -19,6 +19,7 @@ from docutils import nodes
 from sphinx import addnodes
 from sphinx.builders.html import StandaloneHTMLBuilder
 from sphinx.util.parallel import parallel_available
+from test_index import NEEDS_DENY
 from toy_file_type import Toy
 
 from sphinxcontrib.matlab import domain
@@ -70,7 +71,9 @@ from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
 from toy_file_type import Toy
 import toy_pages
 import domain_probe
+from project_folders import every_folder
 matlab_src_code_project_root = 'code'
+matlab_src_search_path = every_folder('code')
 matlab_src_exclude_patterns = ['excluded/*']
 FILE_TYPES = FileTypes([MFileType(), Toy()])
 AFTER = []
@@ -184,7 +187,7 @@ def bullets(*roles: str) -> str:
 
 def test_the_domain_class_has_a_directive_and_a_role_for_every_object_type():
     made = domain.domain_class(FileTypes([MFileType(), Toy()]))
-    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 40)
+    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 41)
     assert sorted(made.directives) == [
         "attribute",
         "class",
@@ -531,8 +534,8 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         f"SRC/index.rst:170: {prefix} '/tools/scale.m.extra' finds nothing: "
         "/tools/scale.m has no member extra [mat.not_found]",
         f"SRC/index.rst:179: {prefix} '/excluded/hidden.m' names /excluded/hidden.m, "
-        "which matlab_src_include_patterns and matlab_src_exclude_patterns leave out "
-        "of the project [mat.not_found]",
+        "which matlab_src_exclude_patterns leaves out of the project "
+        "[mat.not_found]",
         f"SRC/index.rst:181: {prefix} '/nowhere.m' {NO_FILE}",
         f"SRC/index.rst:192: {prefix} '.leading' {no_path}",
         f"SRC/index.rst:197: {prefix} '../../../above.m' is no member of "
@@ -1519,13 +1522,18 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
         "the project has no folder of this path with a file or a sidecar doc in or "
         "below it"
     )
+    excluded = (
+        "names /excluded/, which matlab_src_exclude_patterns leaves out of the project"
+    )
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     assert [
-        line.replace(f": {prefix}", "").removesuffix(" [mat.not_found]")
+        line.replace(f": {prefix}", "")
+        .replace("finds nothing: ", "")
+        .removesuffix(" [mat.not_found]")
         for line in warnings_of(app)
         if "index.rst" in line and "'nope' is not a namespace" not in line
     ] == [
-        f"SRC/index.rst:{line} {written!r} finds nothing: {reason}"
+        f"SRC/index.rst:{line} {written!r} {reason}"
         for line, written, reason in (
             (16, "geom", f"{path}; write /+geom/"),
             (25, "multi", f"{path}; write /x/+multi/ or /y/+multi/"),
@@ -1538,7 +1546,7 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
             (57, "../x", f"{path}; write /x/"),
             (61, "../../", missing),
             (73, "/multi/", missing),
-            (77, "/excluded/", missing),
+            (77, "/excluded/", excluded),
             (81, "multi", f"{path}; write /x/+multi/ or /y/+multi/"),
             (85, "sub", f"{path}; write /alpha/sub/"),
             (89, "./sub", f"{path}; write /alpha/sub/"),
@@ -1552,6 +1560,71 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
             (138, "scale", path),
         )
     ]
+
+
+# What a directive names, and the folder that its warning says to list.
+UNLISTED = {
+    ".. mat:function:: /alpha/sub/deep.m": "/alpha/sub/",
+    ".. mat:function:: /+geom/+sub/inner.m": "/",
+    ".. mat:class:: /@Box/Box.m": "/",
+    ".. mat:function:: /c/private/g.m": "/c/",
+    ".. mat:function:: /x/+multi/a.m": "/x/",
+    ".. mat:folder:: /beta/": "/beta/",
+}
+# The path of a folder whose files cannot be in the project gives no advice.
+UNLISTABLE = {
+    ".hidden/f.m": ".. mat:function:: /.hidden/f.m",
+    "odd.m/f.m": ".. mat:function:: /odd.m/f.m",
+    "resources/f.m": ".. mat:function:: /resources/f.m",
+    "bare/note.txt": ".. mat:folder:: /bare/",
+}
+
+
+def test_the_advice_for_a_path_that_no_listed_folder_brings(make_app, tmp_path):
+    blocks = [*UNLISTED, *UNLISTABLE.values()]
+    pages = {"index": "Title\n=====\n\n" + "\n\n".join(blocks)}
+    files = {**PROJECT, **dict.fromkeys(UNLISTABLE, "x = 1;\n")}
+
+    def warnings(name, folders):
+        source = tmp_path / name
+        source.mkdir()
+        write(source, pages, f"matlab_src_search_path = {folders}", files)
+        app = make_app(srcdir=source)
+        app.build()
+        found = [line for line in warnings_of(app) if "index.rst" in line]
+        return [line.partition("domain] ")[2] for line in found]
+
+    none = [block.split(":: ")[1] for block in UNLISTABLE.values()]
+    first = warnings("first", ["/tools/"])
+    assert first[: len(UNLISTED)] == [
+        f"{path!r} names {path}, which no listed folder brings; add '{folder}' to "
+        "matlab_src_search_path or matlab_src_off_path_folders [mat.not_found]"
+        for path, folder in (
+            (block.split(":: ")[1], folder) for block, folder in UNLISTED.items()
+        )
+    ]
+    rest = first[len(UNLISTED) :]
+    assert [line.split("'")[1] for line in rest] == none
+    assert all("finds nothing: " in line for line in rest)
+    # After the advice only those are left.
+    assert warnings("second", sorted(set(UNLISTED.values()))) == rest
+
+
+@NEEDS_DENY
+def test_a_folder_that_cannot_be_read_gives_no_advice(make_app, tmp_path):
+    source = tmp_path / "docs"
+    locked = source / "code" / "locked"
+    locked.mkdir(parents=True)
+    page = "Title\n=====\n\n.. mat:folder:: /locked/\n"
+    write(source, {"index": page}, "matlab_src_search_path = ['/tools/']")
+    locked.chmod(0)
+    try:
+        app = make_app(srcdir=source)
+        app.build()
+    finally:
+        locked.chmod(0o755)
+    assert [line for line in warnings_of(app) if "listed folder" in line] == []
+    assert "'/locked/' finds nothing" in app.warning.getvalue()
 
 
 def test_a_signature_without_namespace_names_and_with_flags(make_app, tmp_path):
@@ -1827,8 +1900,8 @@ def test_a_role_to_a_file_the_patterns_leave_out_says_so(make_app, tmp_path):
     app = build(make_app, tmp_path / "docs", page, confoverrides={"nitpicky": True})
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     left_out = (
-        "names /excluded/hidden.m, which matlab_src_include_patterns and "
-        "matlab_src_exclude_patterns leave out of the project [mat.not_found]"
+        "names /excluded/hidden.m, which matlab_src_exclude_patterns leaves out of "
+        "the project [mat.not_found]"
     )
     assert [line for line in warnings_of(app) if "index.rst" in line] == [
         f"SRC/index.rst:14: {prefix} '/excluded/hidden.m' {left_out}",

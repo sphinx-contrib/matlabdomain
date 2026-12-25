@@ -23,6 +23,7 @@ from sphinxcontrib.matlab.model import (
     Signature,
 )
 from sphinxcontrib.matlab.naming import ReferenceSyntax, parse_reference
+from sphinxcontrib.matlab.walk import MissingFolder
 
 SYNTAX = ReferenceSyntax(((".m", "."), (".rst", ".")))
 ROOT = Path("/project")
@@ -585,9 +586,9 @@ APP = ObjectType("application", FileObject, "app", "app", "", "app", "apps", "")
 TYPES = (model.FUNCTION, model.CLASS, model.SCRIPT, GADGET, APP)
 
 
-def make_report(outcomes, selection=None, severities=None):
+def make_report(outcomes, selection=None, severities=None, missing_folders=()):
     settings = rules.settings(config(severities))
-    return rules.report(settings, TYPES, outcomes, selection)
+    return rules.report(settings, TYPES, outcomes, selection, missing_folders)
 
 
 def test_the_text_and_json_of_a_report():
@@ -732,6 +733,19 @@ def test_a_selection(entries, ignore, head):
     }
 
 
+GONE = MissingFolder("matlab_src_search_path", reference("/old name/"))
+
+
+def test_a_listed_folder_that_does_not_exist():
+    report = make_report([], missing_folders=[GONE])
+    assert report.text().splitlines()[0] == (
+        "/old name/: error: the folder does not exist [matlab_src_search_path]"
+    )
+    assert json.loads(report.json())["summary"]["missing_folders"] == [
+        {"folder": "/old name/", "setting": "matlab_src_search_path"}
+    ]
+
+
 @pytest.mark.parametrize(
     ("severities", "unmatched", "ignore", "failed"),
     [
@@ -740,6 +754,7 @@ def test_a_selection(entries, ignore, head):
         pytest.param({"description": "ignore"}, True, False, True, id="unmatched"),
         pytest.param({"description": "ignore"}, True, True, False, id="ignored"),
         pytest.param({"description": "ignore"}, False, False, True, id="unreadable"),
+        pytest.param({"description": "ignore"}, False, False, True, id="missing"),
     ],
 )
 def test_the_exit_rule(request, severities, unmatched, ignore, failed):
@@ -752,7 +767,8 @@ def test_the_exit_rule(request, severities, unmatched, ignore, failed):
     outcomes = [outcome]
     if request.node.callspec.id == "unreadable":
         outcomes.append(rules.UNREADABLE_FOLDER)
-    assert make_report(outcomes, selection, severities).failed is failed
+    gone = [GONE] if request.node.callspec.id == "missing" else []
+    assert make_report(outcomes, selection, severities, gone).failed is failed
 
 
 @pytest.mark.parametrize(

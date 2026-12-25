@@ -89,7 +89,9 @@ OLD = (
 
 CONF = """\
 extensions = ["sphinxcontrib.matlab", "sphinx.ext.intersphinx"]
+from project_folders import every_folder
 matlab_src_code_project_root = "src"
+matlab_src_search_path = every_folder("src")
 {extra}
 """
 

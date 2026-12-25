@@ -100,6 +100,8 @@ API_REPORTS = ("api-check.json", "api-check.txt")
 CONF = (
     'extensions = ["sphinx.ext.autodoc", "sphinxcontrib.matlab"]\n'
     "matlab_src_code_project_root = {root!r}\n"
+    "matlab_src_search_path = [\n{search_path}]\n"
+    "matlab_src_off_path_folders = [\n{off_path}]\n"
     'matlab_apidoc_output_dir = "."\n'
     'exclude_patterns = ["_build"]\n'
 )
@@ -107,6 +109,51 @@ ENV = dict(os.environ)
 if sysconfig.get_config_var("Py_GIL_DISABLED"):
     # tree-sitter would re-enable the GIL with a warning on every run
     ENV["PYTHON_GIL"] = "1"
+
+
+def code_folders(root):
+    """Return the folders of a project with MATLAB code, as two lists for conf.py.
+
+    The first has those of MATLAB's ``genpath``, in its order: the search path. The
+    second has the plain folders inside a namespace, class, private or resources
+    folder, which ``genpath`` leaves out, so that a run reads every file.
+    """
+
+    def special(name):
+        return name.startswith(("+", "@")) or name == "private"
+
+    top = os.path.realpath(root)
+    folders = set()
+    for path, names, files in os.walk(top, followlinks=True):
+        here = Path(path)
+        real = os.path.realpath(path)
+        above = {os.path.realpath(p) for p in here.parents if p.is_relative_to(top)}
+        if real in above or not Path(real).is_relative_to(top):
+            names.clear()  # a link cycle, or a link that leaves the project
+            continue
+        names[:] = [n for n in names if not n.startswith((".", "node_modules"))]
+        names[:] = [n for n in names if not n.endswith((".m", ".mlapp"))]
+        parts = here.relative_to(top).parts
+        while parts and special(parts[-1]):
+            parts = parts[:-1]
+        if any(n.endswith((".m", ".mlapp")) for n in files) and (
+            parts[-1:] != ("resources",)
+        ):
+            folders.add(parts)
+    on_path, off_path = [], []
+    for parts in sorted(folders):
+        inside = any(special(name) or name == "resources" for name in parts)
+        (off_path if inside else on_path).append("/" + "".join(f"{n}/" for n in parts))
+    return on_path, off_path
+
+
+def conf_text(root):
+    """Return the ``conf.py`` of a project."""
+    on_path, off_path = (
+        "".join(f"    {folder!r},\n" for folder in folders)
+        for folders in code_folders(root)
+    )
+    return CONF.format(root=str(root), search_path=on_path, off_path=off_path)
 
 
 def records(text):
@@ -312,12 +359,13 @@ def run_project(project, lock, args, out):
     found = check_commit(project, lock, row)
 
     (out / project.name).mkdir(parents=True, exist_ok=True)
+    conf = conf_text(root)
     row["trials"] = []
     for t in range(args.trials):
         docs = out / project.name / f"trial{t}"
         shutil.rmtree(docs, ignore_errors=True)
         docs.mkdir()
-        (docs / "conf.py").write_text(CONF.format(root=str(root)), encoding="utf-8")
+        (docs / "conf.py").write_text(conf, encoding="utf-8")
         proc, wall, summary = apidoc(docs)
         row["trials"].append(
             {

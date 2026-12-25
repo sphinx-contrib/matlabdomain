@@ -12,6 +12,8 @@ The app of ``refs-basic`` and ``refs-autolink`` is a copy of
 
 from pathlib import Path
 
+from project_folders import every_folder
+
 from characterization.charsnap import PROJECTS, Build, build, copy_project, scenario
 from sphinxcontrib.matlab import config, file_type_list
 
@@ -46,7 +48,11 @@ def _basic(
     return build(
         src,
         tmp_path,
-        conf={"exclude_patterns": others, **(conf or {})},
+        conf={
+            "exclude_patterns": others,
+            "matlab_src_search_path": every_folder(src / "src"),
+            **(conf or {}),
+        },
         nitpicky=nitpicky,
         pages=(page,),
     )

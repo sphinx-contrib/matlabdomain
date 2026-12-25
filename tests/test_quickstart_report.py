@@ -11,6 +11,7 @@ from pathlib import Path
 from types import MappingProxyType
 
 import pytest
+from project_folders import whole_project
 from test_quickstart_detect import write
 from toy_file_type import Toy
 
@@ -19,7 +20,7 @@ from sphinxcontrib.matlab.file_type_list import file_types
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
 from sphinxcontrib.matlab.index import ProjectIndex, build
-from sphinxcontrib.matlab.naming import DEFAULT_VERSION, MatlabVersion
+from sphinxcontrib.matlab.naming import DEFAULT_VERSION, ROOT, MatlabVersion
 from sphinxcontrib.matlab.quickstart import report as report_module
 from sphinxcontrib.matlab.quickstart.detect import (
     LARGE_PROJECT_FILES,
@@ -29,6 +30,7 @@ from sphinxcontrib.matlab.quickstart.detect import (
     Inventory,
     NamedRelease,
     ProjectPath,
+    SearchPath,
     Survey,
 )
 from sphinxcontrib.matlab.quickstart.report import (
@@ -69,7 +71,7 @@ REPORT = Report(
     index=EMPTY_INDEX,
     survey=Survey((), ()),
     headings=HEADINGS,
-    suggestions=(),
+    search_path=SearchPath((), ""),
     candidates=0,
     matlab_version=str(DEFAULT_VERSION),
     theme="furo",
@@ -120,8 +122,7 @@ Project:
   uv project: no
   matlabdomain is installed as: sphinxcontrib-matlabdomain==1.0.0 (version)
   Git submodules, left out: ext/lib
-  MATLAB project path (matlab.toml): 1 folder
-  Not on it, commented out in conf.py: data, src/startup_hook.m
+  Search path: 2 folders, from matlab.toml
   Sidecar docs on: 1 Markdown file next to the code
 Inventory:
   16 files indexed: 13 functions, 1 class, 2 scripts; 1 namespace
@@ -162,7 +163,7 @@ FACTS_01 = replace(
     ),
     version=R2024B,
     submodules=("ext/lib",),
-    project_path=ProjectPath("matlab.toml", frozenset({"src"}), ()),
+    project_path=ProjectPath("matlab.toml", ("", "src")),
 )
 REPORT_01 = replace(
     REPORT,
@@ -175,7 +176,7 @@ REPORT_01 = replace(
         (("Name-Value Pairs", 3),),
         (("Remarks", 3),),
     ),
-    suggestions=("data", "src/startup_hook.m"),
+    search_path=SearchPath((ROOT, ROOT.with_folder("src")), "matlab.toml"),
     candidates=1,
     matlab_version="R2024b",
     markdown=True,
@@ -205,7 +206,7 @@ def test_the_dry_run_of_ch_qstart_02_has_seven_steps(monkeypatch):
 
 def test_a_report_of_a_real_index_with_the_made_up_file_type(tmp_path):
     types = FileTypes([MFileType(), Toy()])
-    settings = ProjectSettings(tmp_path, sidecar_suffixes=(".md",))
+    settings = whole_project(tmp_path, sidecar_suffixes=(".md",))
     write(
         tmp_path,
         {
@@ -272,20 +273,14 @@ def test_a_report_of_a_real_index_with_the_made_up_file_type(tmp_path):
             id="submodules",
         ),
         pytest.param(
-            {
-                "facts": replace(
-                    FACTS,
-                    project_path=ProjectPath(
-                        "resources/project", frozenset({"", "src"}), ()
-                    ),
-                )
-            },
-            "  MATLAB project path (resources/project): 2 folders",
+            {"search_path": SearchPath((ROOT,), "resources/project")},
+            "  Search path: 1 folder, from resources/project",
             id="a-project-path",
         ),
         pytest.param(
             {},
-            "  MATLAB project path: none read (matlab.toml, resources/project); no",
+            "  Search path: 0 folders in the order of genpath, which is a guess: no "
+            "project",
             id="no-project-path",
         ),
         pytest.param(
@@ -306,19 +301,14 @@ def test_the_rows_of_the_project(monkeypatch, changes, row):
     )
 
 
-def test_the_suggestions_need_a_project_path(monkeypatch):
-    path = ProjectPath("matlab.toml", frozenset({"src"}), ())
-    with_path = replace(REPORT, facts=replace(FACTS, project_path=path))
+def test_the_folders_of_the_project_path_that_are_left_out(monkeypatch):
+    path = SearchPath((ROOT,), "matlab.toml", ("gone", "+pkg"))
     found = part(
-        report_lines(monkeypatch, replace(with_path, suggestions=("x",))), "Project:"
+        report_lines(monkeypatch, replace(REPORT, search_path=path)), "Project:"
     )
-    assert "  Not on it, commented out in conf.py: x" in found
-    found = part(
-        report_lines(monkeypatch, replace(REPORT, suggestions=("x",))), "Project:"
-    )
-    assert not any("Not on it" in line for line in found)
-    found = part(report_lines(monkeypatch, with_path), "Project:")
-    assert not any("Not on it" in line for line in found)
+    assert (
+        "  In matlab.toml, and excluded or not a folder MATLAB finds: gone, +pkg"
+    ) in found
 
 
 def test_rows_that_are_left_out(monkeypatch):
@@ -389,8 +379,9 @@ MANY = tuple(f"f{n}.m" for n in range(LIMIT + 2))
             ),
             [
                 "  0 files indexed; 0 namespaces",
-                "  Duplicate MATLAB names (1; exclude a copy, or keep both, listed by "
-                "path):",
+                "  Duplicate MATLAB names (1; the name finds the first on the search "
+                "path, the",
+                "    others are linked by path):",
                 "    helper: a/helper.m, b/helper.m",
             ],
             id="a-duplicate",
@@ -428,8 +419,8 @@ def test_more_duplicates_than_the_limit(monkeypatch):
         "Inventory:",
     )
     assert found[1].startswith("  Duplicate MATLAB names (13;")
-    assert found[2] == "    n00: a/n00.m, b/n00.m"
-    assert found[2 + LIMIT - 1] == "    n09: a/n09.m, b/n09.m"
+    assert found[3] == "    n00: a/n00.m, b/n00.m"
+    assert found[3 + LIMIT - 1] == "    n09: a/n09.m, b/n09.m"
     assert found[-1] == "    and 3 more"
 
 
@@ -441,7 +432,7 @@ def test_every_file_of_a_duplicate_name_is_shown_and_wrapped(monkeypatch):
         ),
         "Inventory:",
     )
-    rows = found[2:]
+    rows = found[3:]
     assert all(row.startswith("      ") for row in rows[1:])
     assert " ".join(row.strip() for row in rows) == f"helper: {', '.join(files)}"
 
@@ -611,7 +602,7 @@ def long_report() -> tuple[Report, Inventory]:
         facts=facts,
         matlab_version=str(R2024B),
         dry_run=True,
-        suggestions=(word,),
+        search_path=SearchPath((ROOT,), "matlab.toml", (word,)),
         headings=Headings((), ((word, 10),), ((word, 10),), ((word, 3),), ((word, 2),)),
         docs=word,
     )

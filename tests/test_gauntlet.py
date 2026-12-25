@@ -11,6 +11,9 @@ from pathlib import Path
 
 import pytest
 
+from sphinxcontrib.matlab import file_type_list
+from sphinxcontrib.matlab.walk import DEFAULT_EXCLUDE, ProjectSettings, code_folders
+
 GAUNTLET = Path(__file__).parents[1] / "test_slow" / "gauntlet"
 
 
@@ -30,6 +33,27 @@ def baseline(name):
     """Return the row of the project ``name`` in the Linux baseline."""
     text = (GAUNTLET / "summaries" / "linux.json").read_text(encoding="utf-8")
     return json.loads(text)["projects"][name]
+
+
+def test_the_folders_of_a_project(scripts, tmp_path):
+    """The search path is the one ``genpath`` gives, and every file is read."""
+    gauntlet, _ = scripts
+    for name in (
+        *("f.m", "b/f.m", "a/sub/f.m", "a b/f.m", "+p/f.m", "only/+q/@C/f.m"),
+        *("app/x.mlapp", "private/f.m", "private/x/private/f.m", "b/@D/sub/f.m"),
+        *("+p/plain/+r/f.m", "docs/readme.txt", ".git/f.m", "node_modules/f.m"),
+    ):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    on_path, off_path = gauntlet.code_folders(tmp_path)
+    settings = ProjectSettings(tmp_path, exclude=DEFAULT_EXCLUDE)
+    genpath = code_folders(settings, file_type_list.file_types())
+    assert on_path == [str(folder) for folder in genpath]
+    assert on_path == ["/", "/a/sub/", "/a b/", "/app/", "/b/", "/only/"]
+    assert off_path == ["/+p/plain/", "/b/@D/sub/", "/private/x/"]
+    text = gauntlet.conf_text(tmp_path)
+    assert "matlab_src_off_path_folders = [\n    '/+p/plain/',\n" in text
 
 
 # matpower has parallel_may_differ, matlab2tikz has not

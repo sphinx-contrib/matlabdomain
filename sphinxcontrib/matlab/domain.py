@@ -57,6 +57,7 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     ReferenceSyntax,
     anchor,
+    bringing_folder,
     is_member_key,
     is_path,
     member_name,
@@ -85,9 +86,15 @@ from sphinxcontrib.matlab.resolution import (
     resolve,
     role_accepts,
 )
-from sphinxcontrib.matlab.walk import ProjectSettings
+from sphinxcontrib.matlab.walk import (
+    OFF_PATH_SETTING,
+    SEARCH_PATH_SETTING,
+    Disk,
+    ProjectSettings,
+    is_within,
+)
 
-DATA_VERSION: int = 40
+DATA_VERSION: int = 41
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -782,24 +789,64 @@ _BY_REFERENCE = (
 )
 
 
+def _has_files(project: Project, folder: Path) -> bool:
+    """Whether a folder directly has a project file; `False` if it is unreadable."""
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return False
+    return any(project.file_types.for_file(name) for name in names)
+
+
+def _can_list(project: Project, root: Path, folder: PathReference) -> bool:
+    """Whether the files of a folder on disk can be in the project.
+
+    Those of a folder outside the root, below a link to a folder that contains
+    it, or with a name the walk refuses cannot.
+    """
+    here = root
+    for name in folder.folders:
+        above, here = here, here / name
+        if (
+            name.startswith(".")
+            or project.file_types.for_file(name) is not None
+            or is_within(above, here)
+        ):
+            return False
+    return is_within(here, root)
+
+
 def _left_out(project: Project, text: str, here: Context) -> str | None:
-    """Return the message for a file on disk that the patterns leave out."""
+    """Return the message for what is on disk and not in the project.
+
+    A file, or a folder that has a project file: one the patterns exclude, or
+    one that no listed folder brings.
+    """
     root = project.settings.root
     path = resolve_relative(text, here.current_folder or ROOT)
     syntax = project.file_types.syntax()
     reference = None if path is None else parse_reference(path, syntax)
-    if (
-        root is None
-        or reference is None
-        or reference.file is None
-        or reference.member is not None
-        or not project.index.excluded(reference)
-        or not root.joinpath(*reference.folders, reference.file).is_file()
-    ):
+    if root is None or reference is None or reference.member is not None:
+        return None
+    found = Disk(root).locate(reference)
+    if not found.exists or found.other_case is not None:
+        return None
+    if reference.is_folder and not _has_files(project, found.path):
+        return None
+    if not _can_list(project, root, reference.folder):
+        return None
+    selection = project.index.selection()
+    if selection.excludes(reference):
+        return (
+            f"{text!r} names {reference}, which matlab_src_exclude_patterns leaves "
+            "out of the project"
+        )
+    folder = bringing_folder(reference)
+    if selection.brings(reference.folder) or folder.folders[-1:] == ("resources",):
         return None
     return (
-        f"{text!r} names {reference}, which matlab_src_include_patterns and "
-        "matlab_src_exclude_patterns leave out of the project"
+        f"{text!r} names {reference}, which no listed folder brings; add '{folder}' "
+        f"to {SEARCH_PATH_SETTING} or {OFF_PATH_SETTING}"
     )
 
 
@@ -863,9 +910,9 @@ def hint(env: BuildEnvironment, text: str, here: Context) -> str | None:
     -------
     str or None
         The message of a ``mat.not_found`` warning, for a near miss of an
-        object of the project and for the path of a file that the patterns
-        leave out; `None` for any other name. A near miss of a member that its
-        file does not have is told that.
+        object of the project and for a path on disk that the patterns or the
+        listed folders leave out; `None` for any other name. A near miss of a
+        member that its file does not have is told that.
     """
     return _near_message(env, text, here) or _left_out(of(env), text, here)
 
@@ -1754,7 +1801,7 @@ def folder_argument(
     elif not listed and (
         folder.is_folder if folder else is_path(text) and text.endswith("/")
     ):
-        message = _NO_FOLDER.format(name=text)
+        message = _left_out(project, text, here) or _NO_FOLDER.format(name=text)
     else:
         message = near_folder(table, text, here, class_folders=class_folders).message
     _warn_at("not_found", message, location)

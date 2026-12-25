@@ -819,6 +819,30 @@ def visible_from(reference: PathReference) -> PathReference:
     return PathReference(names[:end])
 
 
+def bringing_folder(reference: PathReference) -> PathReference:
+    """Return the folder that brings a folder's files when a list names it.
+
+    It is the folder without the namespace, class and private folders at its
+    end: MATLAB's search path holds plain folders only, and each of them
+    brings what is in the ``+``, ``@`` and ``private`` folders below it.
+
+    Parameters
+    ----------
+    reference : PathReference
+        Any reference; its folder counts.
+
+    Returns
+    -------
+    PathReference
+        The project root or a plain folder.
+    """
+    names = reference.folders
+    end = len(names)
+    while end > 0 and _placed(names[end - 1]).kind is not FolderKind.PLAIN:
+        end -= 1
+    return PathReference(names[:end])
+
+
 # --- Names ------------------------------------------------------------------
 
 _IDENTIFIER = re.compile(r"[A-Za-z][A-Za-z0-9_]*")

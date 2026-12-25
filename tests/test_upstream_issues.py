@@ -4,6 +4,7 @@ Rebuilt from ``big-update``'s table of upstream issues as the issues' modules
 arrive. Each test builds a small project with the extension, as a user would.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -20,7 +21,9 @@ from sphinxcontrib.matlab.file_type_list import file_types
 PACKAGE = Path(sphinxcontrib.matlab.__file__).parent
 CONF = (
     "extensions = ['sphinxcontrib.matlab']\n"
+    "from project_folders import every_folder\n"
     "matlab_src_code_project_root = '.'\n"
+    "matlab_src_search_path = every_folder('.')\n"
     "primary_domain = 'mat'\n"
 )
 
@@ -34,7 +37,8 @@ def project(source: Path) -> Path:
     (source / "index.rst").write_text("Title\n=====\n", encoding="utf-8")
     (source / "conf.py").write_text(
         "extensions = ['sphinxcontrib.matlab']\n"
-        "matlab_src_code_project_root = 'code'\n",
+        "matlab_src_code_project_root = 'code'\n"
+        "matlab_src_search_path = ['/']\n",
         encoding="utf-8",
     )
     return source
@@ -83,6 +87,8 @@ def build_with_timeout(source: Path, files: dict[str, str], rst: str):
             str(source),
             str(source / "_build"),
         ],
+        # conf.py finds project_folders there.
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).parent)},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -350,7 +356,7 @@ def test_issue_271_excluded_files_are_left_out(make_app, tmp_path):
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst, conf)
     assert "A help" in text
     assert "T help" not in text
-    assert "matlab_src_exclude_patterns leave out of the project" in warnings
+    assert "matlab_src_exclude_patterns leaves out of the project" in warnings
     assert warnings.count("WARNING") == 1
 
 

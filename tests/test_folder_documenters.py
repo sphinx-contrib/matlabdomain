@@ -52,7 +52,11 @@ def setup(app):
     return result
 """
 
-ROOT_SET = "matlab_src_code_project_root = 'src'"
+ROOT_SET = """\
+from project_folders import every_folder
+matlab_src_code_project_root = 'src'
+matlab_src_search_path = every_folder('src')
+"""
 TESTS = str(Path(__file__).resolve().parent)
 
 SKIPPED: list[tuple[str, str, str, bool]] = []

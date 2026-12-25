@@ -30,7 +30,7 @@ uv run python test_slow/gauntlet/gauntlet.py matpower --trials 1 --out test_slow
 
 For each project, `gauntlet.py`:
 
-1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`);
+1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`). It lists every folder with MATLAB code: those of `genpath` as the search path, in its order, and the plain folders inside a namespace, class or private folder, which `genpath` leaves out, as off-path folders;
 2. generates them again with `-f`, which must succeed, and create and update nothing;
 3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, documents the inherited members of every class.
 

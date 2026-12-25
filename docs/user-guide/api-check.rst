@@ -60,6 +60,10 @@ Some files are counted but not checked:
 * files that cannot be read, and folders that cannot be read. These fail the
   check: what the check could not see may be missing its help.
 
+A folder of :confval:`matlab_src_search_path` or
+:confval:`matlab_src_off_path_folders` that does not exist fails the check too, and
+the reports name it.
+
 A method file of a class folder, such as ``/@Shape/area.m``, is checked as the
 method it is, with the attributes that the class gives it.
 
