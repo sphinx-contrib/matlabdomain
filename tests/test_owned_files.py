@@ -646,6 +646,27 @@ def test_a_kept_file_is_not_read(tmp_path):
     assert path.exists()
 
 
+def test_two_spellings_of_a_folder_are_looked_at_apart(tmp_path, monkeypatch):
+    """On Windows two paths are equal in any case, also where a folder keeps it."""
+
+    class AnyCase(type(tmp_path)):
+        def __eq__(self, other):
+            return str(self).lower() == str(other).lower()
+
+        def __hash__(self):
+            return hash(str(self).lower())
+
+    make(tmp_path, {"out/a/f.html": b"mine"})
+    linked = AnyCase(tmp_path / "out" / "A")
+    monkeypatch.setattr(
+        owned_files, "_is_link_at", lambda path: str(path) == str(linked)
+    )
+    paths = [linked / "f.html", AnyCase(tmp_path / "out" / "a" / "f.html")]
+    for each in (paths, paths[::-1]):
+        removed = remove_owned(each, ANYWHERE, root=tmp_path / "out", dry_run=True)
+        assert [str(path) for path in removed] == [str(paths[1])]
+
+
 def test_a_folder_is_looked_at_once_for_all_its_files(tmp_path, monkeypatch):
     """A site has thousands of files in a folder; a build looks at each twice."""
     names = [f"a/b/{number}.html" for number in range(9)]

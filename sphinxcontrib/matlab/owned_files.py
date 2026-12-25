@@ -393,9 +393,10 @@ class _LinkFinder:
 
     def __init__(self, top: Path) -> None:
         self._top = top
-        # For each folder as it is given: whether it is reached through a link,
-        # and whether it is ``top`` or below it.
-        self._folders: dict[Path, tuple[bool, bool]] = {}
+        # For each folder, by its text as it is given: whether it is reached
+        # through a link, and whether it is ``top`` or below it. Two paths of
+        # Windows are equal in any case, and may be two folders all the same.
+        self._folders: dict[str, tuple[bool, bool]] = {}
 
     def leads_through(self, path: Path) -> bool:
         """Return whether ``path`` may be reached through a link below the top."""
@@ -410,16 +411,16 @@ class _LinkFinder:
         """Answer for a folder, from the nearest one above it that is known."""
         new = []
         for current in (folder, *folder.parents):
-            if current in self._folders:
+            if str(current) in self._folders:
                 break
             new.append(current)
         for current in reversed(new):
             # Nothing is above the root of the file system.
-            above = self._folders.get(current.parent, (False, False))
+            above = self._folders.get(str(current.parent), (False, False))
             place = Path(os.path.abspath(current))
             inside = place == self._top or self._top in place.parents
-            self._folders[current] = (self._part(current, *above), inside)
-        return self._folders[folder]
+            self._folders[str(current)] = (self._part(current, *above), inside)
+        return self._folders[str(folder)]
 
 
 def _identity(path: Path) -> tuple[int, int] | str:
