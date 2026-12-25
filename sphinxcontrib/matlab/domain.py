@@ -47,6 +47,7 @@ from sphinxcontrib.matlab.model import (
     FOLDER,
     NAMESPACE,
     SIDECAR,
+    Object,
     ObjectType,
     ProjectWarning,
 )
@@ -620,8 +621,42 @@ def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
     return loaded
 
 
+def find_member(env: BuildEnvironment, reference: PathReference) -> Object | None:
+    """Return a member that a file has, or that its class inherits.
+
+    A member that the class inherits from a class of the project counts while
+    ``matlab_inherited_members`` is on. Each file that is read is noted as
+    `load` does, the base classes included.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A member reference.
+
+    Returns
+    -------
+    Object or None
+        The member, an inherited one as its own class declares it. `None` too
+        for a member of an object without a file.
+    """
+    project, file = of(env), reference.parent
+    if file is None or file not in project.index.files:
+        return None
+    load(env, file)
+    found = project.objects.member(reference)
+    if found is not None or not env.config.matlab_inherited_members:
+        return found
+    inheritance = project.objects.inherited(file)
+    for base in inheritance.classes:
+        load(env, base)
+    members = (each.member for each in inheritance.members)
+    return next((each for each in members if each.key == reference.member), None)
+
+
 def has_member(env: BuildEnvironment, reference: PathReference) -> bool:
-    """Whether the file of a member has it. The file is noted as `load` does.
+    """Whether `find_member` finds a member.
 
     Parameters
     ----------
@@ -635,11 +670,7 @@ def has_member(env: BuildEnvironment, reference: PathReference) -> bool:
     bool
         `False` too for a member of an object without a file.
     """
-    project, file = of(env), reference.parent
-    if file is None or file not in project.index.files:
-        return False
-    load(env, file)
-    return project.objects.member(reference) is not None
+    return find_member(env, reference) is not None
 
 
 def look_up(
@@ -690,7 +721,7 @@ def look_up(
             return False
         if load(env, one.entry.reference).object is None:
             return whole
-        return project.objects.member(one.reference) is None
+        return not has_member(env, one.reference)
 
     each = found.candidates if isinstance(found, Ambiguous) else (found,)
     if all(one is not None and lacks(one) for one in each):
@@ -846,12 +877,13 @@ def undeclared(
     -------
     str or None
         The message of a ``mat.not_found`` warning; `None` when the file has
-        the member, or nobody knows, since it has no object.
+        the member, its class inherits it (`find_member`), or nobody knows,
+        since the file has no object.
     """
     project = of(env)
     file = found.entry.reference
     loaded = load(env, file).object
-    if loaded is None or project.objects.member(found.reference) is not None:
+    if loaded is None or has_member(env, found.reference):
         return None
     near = near_miss(project.index.names(project.file_types), text, here)
     if near is not None and near.instead:

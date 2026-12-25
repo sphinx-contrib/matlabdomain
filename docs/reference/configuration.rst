@@ -155,7 +155,9 @@ roles written by hand too.
 
    Let the ``:inherited-members:`` option document the members a class
    inherits from the classes of the project. Off, the option is left out
-   with a ``mat.directive`` warning.
+   with a ``mat.directive`` warning. On, a directive written by hand may also
+   name such a member outside the content of its class, as in
+   ``.. mat:method:: Sub.area``.
 
 .. confval:: matlab_external_names
    :type: ``list`` of ``str``

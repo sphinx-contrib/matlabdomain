@@ -1009,6 +1009,63 @@ def test_the_page_is_read_again_when_a_file_it_shows_changes(
     assert found == read
 
 
+_NO_MEMBER = (
+    "finds nothing: /Sub.m has no member {key}; to describe a member that the file "
+    "does not declare, write {key} in the content of its class [mat.not_found]"
+)
+
+
+@pytest.mark.parametrize(
+    ("conf", "written", "anchors", "warned"),
+    [
+        (
+            "matlab_inherited_members = True\n",
+            "Sub.from_base(obj)",
+            ["mat-/Sub.m.from_base"],
+            None,
+        ),
+        (
+            "matlab_inherited_members = True\n",
+            "/Sub.m.from_top(obj)",
+            ["mat-/Sub.m.from_top"],
+            None,
+        ),
+        # The short name of the member, in the namespace of the class.
+        (
+            "matlab_inherited_members = True\n",
+            "from_base",
+            ["mat-/Sub.m.from_base"],
+            None,
+        ),
+        # A constructor is not inherited.
+        ("matlab_inherited_members = True\n", "Sub.Base", [], "Base"),
+        ("", "Sub.from_base(obj)", [], "from_base"),
+    ],
+    ids=["by-name", "by-path", "short-name", "constructor", "without-the-setting"],
+)
+def test_a_page_describes_an_inherited_member_by_hand(
+    make_app, tmp_path, conf, written, anchors, warned
+):
+    files = {**FAMILY, "+Sub/f.m": "function f()\nend\n"}
+    rst = ".. mat:namespace:: Sub\n   :no-index:\n\n" if written == "from_base" else ""
+    page = build(make_app, tmp_path, files, f"{rst}.. mat:method:: {written}\n", conf)
+    signatures = page.app.env.get_doctree("index").findall(addnodes.desc_signature)
+    assert [each for node in signatures for each in node["ids"]] == anchors
+    name = written.removesuffix("(obj)")
+    message = _NO_MEMBER.format(key=warned)
+    assert (f"{name!r} {message}" in page.warnings) == (warned is not None)
+    assert ("mat.not_found" in page.warnings) == (warned is not None)
+    # The page is read again when a base class changes, as its members decide.
+    page.app.cleanup()
+    base = tmp_path / "src" / "Base.m"
+    base.write_text(base.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    again = make_app("html", srcdir=tmp_path)
+    found: list[str] = []
+    again.connect("env-before-read-docs", lambda _a, _e, names: found.extend(names))
+    again.build()
+    assert found == (["index"] if conf else [])
+
+
 KID = classdef(
     "",
     "classdef Kid < Base",

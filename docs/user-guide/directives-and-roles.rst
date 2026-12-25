@@ -144,7 +144,8 @@ The name is looked up in the project, as a role's text is (below):
   almost right, and the warning says what to write
   (:ref:`almost-right`).
 * A member that its file does not have, such as ``geom.Circle.volume``, is
-  refused the same way.
+  refused the same way. With :confval:`matlab_inherited_members`, a member that
+  the class inherits from a class of the project is one it has.
 
 A member that no ``.m`` file declares, such as a method in a MEX file or one
 that the class inherits from ``handle``, is described in the content of its

@@ -873,7 +873,6 @@ class MatDocumenter(Documenter):
 
     def _context(self) -> HelpContext:
         subject = self._subject()
-        project = self.project
         reference = subject.reference
         object_type = subject.object.object_type
         if subject.owner is not None:
@@ -889,25 +888,12 @@ class MatDocumenter(Documenter):
             namespace=None,
             current_class=current_class,
             role=None,
-            accepts=frozenset(project.file_types.object_types()),
+            accepts=frozenset(self.project.file_types.object_types()),
         )
 
         def member(member_reference: PathReference) -> Object | None:
-            # help_text asks only for members of the current class, a file.
-            class_file = cast(PathReference, member_reference.parent)
-            domain.load(self.env, class_file)
-            found = project.objects.member(member_reference)
-            if found is not None or not self.config.matlab_inherited_members:
-                return found
             # A member the class inherits is described under it, as a role finds.
-            inheritance = project.objects.inherited(class_file)
-            for base in inheritance.classes:
-                domain.load(self.env, base)
-            key = member_reference.member
-            return next(
-                (each.member for each in inheritance.members if each.member.key == key),
-                None,
-            )
+            return domain.find_member(self.env, member_reference)
 
         return HelpContext(
             reference=reference,
