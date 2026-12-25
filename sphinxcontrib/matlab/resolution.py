@@ -34,6 +34,7 @@ from sphinxcontrib.matlab.naming import (
     bringing_folder,
     is_member_key,
     is_path,
+    member_name,
     parse_reference,
     placement,
     resolve_relative,
@@ -1015,6 +1016,50 @@ def off_path_class(table: NameTable, name: str, context: Context) -> OffPath | N
             found.append(chosen)
     found.sort(key=lambda each: str(each.reference))
     return OffPath(tuple(found), "bottom") if found else None
+
+
+# --- What to write for an object --------------------------------------------
+
+
+def name_first(
+    table: NameTable, path: str, context: Context, members: Members | None = None
+) -> str:
+    """Return what a page writes for the object of a path: its MATLAB name first.
+
+    Parameters
+    ----------
+    table : NameTable
+        The rows of the project.
+    path : str
+        The path as a page can write it; a MATLAB name stays as it is.
+    context : Context
+        Where the text stands.
+    members : callable, optional
+        As for `resolve`.
+
+    Returns
+    -------
+    str
+        The MATLAB name when the search path finds the object by it, and it
+        finds the object from here too. Else ``path``: for a folder, and for a
+        file that is shadowed, off the search path, private or not callable.
+    """
+
+    def find(text: str, where: Context) -> Found | None:
+        result = resolve(table, text, where, members)
+        return result.other if isinstance(result, NotFound) else result
+
+    found = find(path, context)
+    if found is None or found.entry.is_folder or found.entry.matlab_name is None:
+        return path
+    name = found.entry.matlab_name
+    if found.member is not None:
+        name = member_name(name, found.member, found.entry.member_separator)
+    for where in (Context(accepts=context.accepts), context):
+        by_name = find(name, where)
+        if by_name is None or by_name.reference != found.reference:
+            return path
+    return name
 
 
 # --- The near misses --------------------------------------------------------

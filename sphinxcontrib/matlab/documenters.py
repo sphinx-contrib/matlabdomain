@@ -202,7 +202,7 @@ def _record(project: Project, reference: PathReference) -> FileRecord:
 
 
 _NOT_FOUND = "don't know which object to document for {argument!r} ({advice})"
-_ADVICE = 'use a path reference, a MATLAB name, or a "mat:currentfolder" directive'
+_ADVICE = 'use a MATLAB name, a path reference, or a "mat:currentfolder" directive'
 _NOT_FOUND_NO_ROOT = (
     "don't know which object to document for {argument!r}: "
     "matlab_src_code_project_root is not set, so the project has no files"

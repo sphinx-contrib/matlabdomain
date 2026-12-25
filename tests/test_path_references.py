@@ -259,11 +259,11 @@ def test_the_rules_are_the_same_in_both_markups(
         "[mat.directive]",
         f"'../../../top.m' {NO_FILE}",
         FOLDER,
-        "don't know which object to document for '\"/top.m\"' (use a path reference, a "
-        'MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]',
+        "don't know which object to document for '\"/top.m\"' (use a MATLAB name, a "
+        'path reference, or a "mat:currentfolder" directive) [mat.not_found]',
         "mat:func reference target not found: ../../../top.m [ref.func]",
         "mat:folder reference target not found: tools [ref.folder]",
-        f"'tools/scale.m' {NO_NAME}; write /tools/scale.m [mat.not_found]",
+        f"'tools/scale.m' {NO_NAME}; write scale [mat.not_found]",
         'mat:func reference target not found: "/tools/scale.m" [ref.func]',
         "mat:obj reference target not found: /Cls.m.md [ref.obj]",
         "'../../excluded/hidden.m' names /excluded/hidden.m, which "

@@ -412,11 +412,12 @@ A name written almost right
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 When a text finds nothing but is close to an object, the warning is
-``mat.not_found`` and says what to write:
+``mat.not_found`` and says what to write: the MATLAB name where the search path
+finds the object by it, and else the path.
 
 .. code-block:: text
 
-   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'tools/scale.m' finds nothing: a MATLAB name holds no / and no file extension, and a path starts with /, ./ or ../; write /tools/scale.m [mat.not_found]
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'tools/scale.m' finds nothing: a MATLAB name holds no / and no file extension, and a path starts with /, ./ or ../; write scale [mat.not_found]
 
 .. list-table::
    :header-rows: 1
@@ -425,11 +426,12 @@ When a text finds nothing but is close to an object, the warning is
    * - Written
      - Write instead
    * - a path without its start: ``tools/scale.m``, ``scale.m``
-     - ``/tools/scale.m``, or ``./scale.m`` when the current folder has it
+     - the MATLAB name, ``scale``. For a file that its name does not find, the
+       path: ``/old/scale.m``, or ``./scale.m`` when the current folder has it
    * - a folder without its last ``/``: ``/tools``, ``./tools``, ``tools``
      - ``/tools/``
    * - a class folder: ``/@Circle/``
-     - its class: ``/@Circle/Circle.m``
+     - its class: ``Circle``
    * - a namespace folder without its last ``/``: ``/+a/+b``
      - the namespace: ``a.b``. Where a folder is wanted, as in
        ``.. mat:folder:: /+a/+b``, the folder: ``/+a/+b/``
@@ -437,7 +439,7 @@ When a text finds nothing but is close to an object, the warning is
        ``.. mat:namespace:: /+a/+b/``
      - the namespace: ``a.b``
    * - a file with a last ``/``: ``/tools/scale.m/``
-     - ``/tools/scale.m``
+     - ``scale``
    * - the name of a :ref:`file MATLAB cannot call <files-matlab-cannot-call>`:
        ``bad-name``
      - its path: ``/bad-name.m``

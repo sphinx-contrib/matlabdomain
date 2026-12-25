@@ -47,6 +47,7 @@ from sphinxcontrib.matlab.resolution import (
     NameTable,
     NotFound,
     find_file,
+    name_first,
     near_folder,
     near_miss,
     off_path,
@@ -950,6 +951,49 @@ def test_what_a_near_miss_says_to_write_depends_on_the_role(text, context, inste
     rows = [*PAGES, Entry(ref("/util/private/sub.m"), "sub", FUNCTION)]
     near = near_miss(NameTable(rows, SYNTAX), text, context)
     assert near is not None and near.instead == instead
+
+
+# The path of an object, where the text stands, and what a page writes for it.
+NAMES_FIRST = [
+    ("/f.m", NONE, "f"),
+    ("/+pkg/App.m", NONE, "pkg.App"),
+    ("/@EdgeBox/EdgeBox.m", NONE, "EdgeBox"),
+    ("/private/x/ax.m", NONE, "ax"),
+    ("./f.m", AT_ROOT, "f"),
+    # A member goes with its file.
+    ("/C.m.area", NONE, "C.area"),
+    ("/@EdgeBox/open.m", NONE, "EdgeBox.open"),
+    ("/gizmo.toy/Group/Gain", NONE, "gizmo/Group/Gain"),
+    ("/C.m.nope", NONE, "/C.m.nope"),
+    # Another file has the name: by the search path, by the precedence of the
+    # file type, and off the path.
+    ("/two  spaces/test.m", NONE, "/two  spaces/test.m"),
+    ("/thing.toy", NONE, "thing"),
+    ("/thing.m", NONE, "/thing.m"),
+    ("/off/f.m", NONE, "/off/f.m"),
+    ("/off/only.m", NONE, "/off/only.m"),
+    # A private file has a name only for the folder beside it, and hides the file
+    # of its name there. So does a name in the namespace of the text.
+    ("/alpha/private/g.m", NONE, "/alpha/private/g.m"),
+    ("/alpha/private/g.m", IN_ALPHA, "/alpha/private/g.m"),
+    ("/alpha/g.m", NONE, "g"),
+    ("/alpha/g.m", IN_ALPHA, "/alpha/g.m"),
+    ("/App.m", NONE, "App"),
+    ("/App.m", IN_PKG, "/App.m"),
+    ("/+pkg/App.m", IN_PKG, "pkg.App"),
+    # No MATLAB name.
+    ("/@Bare/Bare.m", NONE, "/@Bare/Bare.m"),
+    ("/alpha/", NONE, "/alpha/"),
+    ("/+pkg/", NONE, "/+pkg/"),
+    # A MATLAB name, and a text that finds nothing.
+    ("f", NONE, "f"),
+    ("/nothing.m", NONE, "/nothing.m"),
+]
+
+
+@pytest.mark.parametrize(("path", "context", "written"), NAMES_FIRST)
+def test_the_matlab_name_is_written_first(path, context, written):
+    assert name_first(PROJECT, path, context, members) == written
 
 
 def test_a_near_miss_of_a_role_names_a_namespace_of_several_folders_by_its_folder():

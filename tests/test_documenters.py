@@ -569,7 +569,7 @@ def test_a_documenter_without_a_subject_writes_at_its_directive(make_app, tmp_pa
 
 NOT_FOUND = (
     "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] don't know which object "
-    "to document for {name!r} (use a path reference, a MATLAB name, or a "
+    "to document for {name!r} (use a MATLAB name, a path reference, or a "
     '"mat:currentfolder" directive) [mat.not_found]'
 )
 NO_PATH = (
@@ -620,7 +620,7 @@ NO_PATH = (
             ".. mat:autofunction:: greet.m",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'greet.m' finds "
             "nothing: a MATLAB name holds no / and no file extension, and a path "
-            "starts with /, ./ or ../; write /greet.m [mat.not_found]",
+            "starts with /, ./ or ../; write greet [mat.not_found]",
         ),
         # The name of a namespace is right, and the directive is not.
         (

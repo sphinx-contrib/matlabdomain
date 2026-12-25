@@ -514,10 +514,10 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         *(
             f"SRC/index.rst:{line}: {prefix} '{path}' is no member of "
             "/+geom/Circle.m, in whose content it stands; write one of its "
-            f"members, or write {path} outside the content [mat.directive]"
-            for line, path in (
-                (137, "/tools/scale.m"),
-                (139, "/tools/bad-class.m.run"),
+            f"members, or write {instead} outside the content [mat.directive]"
+            for line, path, instead in (
+                (137, "/tools/scale.m", "scale"),
+                (139, "/tools/bad-class.m.run", "/tools/bad-class.m.run"),
             )
         ),
         f"SRC/index.rst:157: {prefix} 'nowhere/x.m' finds nothing: {_NO_NAME} "
@@ -532,7 +532,7 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
             )
         ),
         f"SRC/index.rst:168: {prefix} 'scale.m' finds nothing: {_NO_NAME}; write "
-        "/tools/scale.m [mat.not_found]",
+        "scale [mat.not_found]",
         f"SRC/index.rst:170: {prefix} '/tools/scale.m.extra' finds nothing: "
         "/tools/scale.m has no member extra [mat.not_found]",
         f"SRC/index.rst:179: {prefix} '/excluded/hidden.m' names /excluded/hidden.m, "
@@ -901,6 +901,9 @@ NEAR_FILES = {
     "@C/C.m": "classdef C\nmethods\nfunction a(obj)\nend\nend\nend\n",
     "@C/b.m": FUNCTION.format(name="b"),
     "+a/+b/g.m": FUNCTION.format(name="g"),
+    # A file with the name of a namespace that a page describes.
+    "both.m": FUNCTION.format(name="both"),
+    "+both/i.m": FUNCTION.format(name="i"),
     "startup.m": "disp(1)\n",
     "tools/Contents.m": "% TOOLS The tools.\n",
 }
@@ -913,6 +916,7 @@ NEAR_DESCRIBED = "Title\n=====\n\n" + "\n".join(
         ),
         ".. mat:folder:: /tools/",
         ".. mat:namespace:: a.b",
+        ".. mat:namespace:: both",
         ".. mat:currentfolder:: None",
         ".. mat:class:: /@C/C.m\n\n   .. mat:method:: a\n   .. mat:method:: b\n",
     ]
@@ -921,17 +925,18 @@ _NOT_BY_NAME = "MATLAB does not find such a file by its name from here"
 _FOLDER = "a folder is written as a path that ends in /"
 # The current folder, what is written, why it finds nothing, what to write.
 NEAR = [
-    ("/", "tools/f.m", _NO_NAME, ["/tools/f.m"]),
-    ("/tools/", "f.m", _NO_NAME, ["./f.m"]),
-    ("/", "f.m", _NO_NAME, ["/tools/f.m"]),
-    ("/", "tools/f", _NO_NAME, ["/tools/f.m"]),
+    ("/", "tools/f.m", _NO_NAME, ["f"]),
+    ("/tools/", "f.m", _NO_NAME, ["f"]),
+    ("/", "f.m", _NO_NAME, ["f"]),
+    ("/", "tools/f", _NO_NAME, ["f"]),
     ("/", "tools", _FOLDER, ["/tools/"]),
     ("/", "/tools", _FOLDER, ["/tools/"]),
     ("/", "./tools", _FOLDER, ["/tools/"]),
-    ("/", "/@C/", "a class folder is documented through its class", ["/@C/C.m"]),
-    ("/", "/@C", "a class folder is documented through its class", ["/@C/C.m"]),
+    ("/", "/@C/", "a class folder is documented through its class", ["C"]),
+    ("/", "/@C", "a class folder is documented through its class", ["C"]),
     ("/", "/+a/+b", "a namespace is written by its MATLAB name", ["a.b"]),
-    ("/", "/tools/f.m/", "only the path of a folder ends in /", ["/tools/f.m"]),
+    ("/", "both.m", _NO_NAME, ["both"]),
+    ("/", "/tools/f.m/", "only the path of a folder ends in /", ["f"]),
     (
         "/",
         "caf\u00e9",
@@ -1211,8 +1216,8 @@ PLACES = [
         ".. mat:function:: bad-name\n.. mat:function:: .tool\n",
         ["- geom.m", "- namespace geom", "- f.m", "- tools", "- bad-name", "- .tool"],
         [
-            f"'geom.m' finds nothing: {_NO_NAME}; write /geom.m [mat.not_found]",
-            f"'f.m' finds nothing: {_NO_NAME}; write /tools/f.m [mat.not_found]",
+            f"'geom.m' finds nothing: {_NO_NAME}; write geom [mat.not_found]",
+            f"'f.m' finds nothing: {_NO_NAME}; write f [mat.not_found]",
             f"'tools' finds nothing: {_FOLDER}; write /tools/ [mat.not_found]",
             f"'bad-name' finds nothing: {_NOT_BY_NAME}; write /tools/bad-name.m "
             "[mat.not_found]",
@@ -1255,13 +1260,13 @@ PLACES = [
             "- /@C/",
         ],
         [
-            f"'C.m.a' {_IN_C}, such as ./C.m.a [mat.directive]",
-            f"'b.m' {_IN_C}, such as ./b.m [mat.directive]",
-            f"'g.m' {_IN_C}, or write /+geom/g.m outside the content [mat.directive]",
-            f"'/+geom/g.m' {_IN_C}, or write /+geom/g.m outside the content "
+            f"'C.m.a' {_IN_C}, such as C.a [mat.directive]",
+            f"'b.m' {_IN_C}, such as C.b [mat.directive]",
+            f"'g.m' {_IN_C}, or write geom.g outside the content [mat.directive]",
+            f"'/+geom/g.m' {_IN_C}, or write geom.g outside the content "
             "[mat.directive]",
             f"'/Cls.m.no' {_IN_C} [mat.directive]",
-            f"'/@C/' {_IN_C}, or write /@C/C.m outside the content [mat.directive]",
+            f"'/@C/' {_IN_C}, or write C outside the content [mat.directive]",
         ],
     ),
     # A member that its file does not have is nothing to write, but in the content
@@ -1291,8 +1296,12 @@ PLACES = [
         ]
         + [
             f"'{path}/' finds nothing: only the path of a folder ends in /; write "
-            f"{path} [mat.not_found]"
-            for path in ("/Cls.m.run", "/@C/b.m", "/Bad.m.no")
+            f"{instead} [mat.not_found]"
+            for path, instead in (
+                ("/Cls.m.run", "Cls.run"),
+                ("/@C/b.m", "C.b"),
+                ("/Bad.m.no", "Bad.no"),
+            )
         ]
         + [
             f"'in/Pair.m.run' finds nothing: {_NO_NAME}; write /v2/in/Pair.m.run "
@@ -1306,7 +1315,7 @@ PLACES = [
         [
             f"'/@C/C.m.no/' {_IN_C}, such as /@C/C.m.no [mat.directive]",
             f"'/Cls.m.no/' {_IN_C} [mat.directive]",
-            f"'/Cls.m.run/' {_IN_C}, or write /Cls.m.run outside the content "
+            f"'/Cls.m.run/' {_IN_C}, or write Cls.run outside the content "
             "[mat.directive]",
         ],
     ),
@@ -1316,7 +1325,7 @@ PLACES = [
         ["mat-/tools/A.m class A", "- f.m"],
         [
             "'f.m' is no member of /tools/A.m, in whose content it stands; write one "
-            "of its members, or write /tools/f.m outside the content [mat.directive]"
+            "of its members, or write f outside the content [mat.directive]"
         ],
     ),
     # A class without a file.
@@ -1508,7 +1517,7 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
         "/x/+multi/ (folder) -> mat-/x/+multi/",
     ]
     path = "a folder is written as a path that ends in /"
-    in_class = "a class folder is documented through its class; write /@Box/Box.m"
+    in_class = "a class folder is documented through its class; write Box"
     missing = (
         "the project has no folder of this path with a file or a sidecar doc in or "
         "below it"

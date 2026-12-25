@@ -80,6 +80,7 @@ from sphinxcontrib.matlab.resolution import (
     NameTable,
     NotFound,
     in_full,
+    name_first,
     near_folder,
     near_miss,
     off_path,
@@ -1043,7 +1044,8 @@ def _near_message(env: BuildEnvironment, text: str, here: Context) -> str | None
     refuses it. When there is nothing else, the message says so.
     """
     project = of(env)
-    near = near_miss(project.index.names(project.file_types), text, here)
+    table = project.index.names(project.file_types)
+    near = near_miss(table, text, here)
     if near is None or not near.instead:
         return None
     finds = {each: look_up(env, each, here) for each in near.instead}
@@ -1052,7 +1054,12 @@ def _near_message(env: BuildEnvironment, text: str, here: Context) -> str | None
         for each, found in finds.items()
         if isinstance(found, NotFound) and found.lacking is not None
     }
-    instead = tuple(each for each in near.instead if each not in lacking)
+    members = members_of(env)
+    instead = tuple(
+        name_first(table, each, here, members)
+        for each in near.instead
+        if each not in lacking
+    )
     if instead:
         return replace(near, instead=instead).message
     return _no_member(text, lacking[near.instead[0]])
@@ -1702,6 +1709,7 @@ class ObjectDirective(_Description):
         project = self._project()
         project.records.note_lookup(self.env.docname)
         table, here = project.index.names(project.file_types), self._here()
+        members = members_of(self.env)
         message = _NO_MEMBER.format(name=text, owner=owner.reference)
         found = look_up(self.env, text, here)
         instead: tuple[str, ...] = ()
@@ -1718,12 +1726,13 @@ class ObjectDirective(_Description):
             or finds.lacking is None
         )
         if own:
-            message += f", such as {own[0]}"
+            message += f", such as {name_first(table, own[0], here, members)}"
         elif instead:
             # There the current folder is another.
             folder = here.folder or ROOT
             paths = [resolve_relative(each, folder) or each for each in instead]
-            message += f", or write {' or '.join(paths)} outside the content"
+            names = [name_first(table, path, Context(), members) for path in paths]
+            message += f", or write {' or '.join(names)} outside the content"
         self._refuse(text, message, "directive")
 
     @staticmethod
@@ -1957,7 +1966,9 @@ def folder_argument(
     ):
         message = _left_out(project, text, here) or _NO_FOLDER.format(name=text)
     else:
-        message = near_folder(table, text, here, class_folders=class_folders).message
+        near = near_folder(table, text, here, class_folders=class_folders)
+        instead = tuple(name_first(table, each, here) for each in near.instead)
+        message = replace(near, instead=instead).message
     _warn_at("not_found", message, location)
     return None
 
@@ -2530,7 +2541,13 @@ class _MatlabDomain(Domain):
             return self._sidecar_hint(text, here)
         near = near_miss(self._described(), text, here)
         if near is not None and near.instead:
-            instead = tuple(self._finds(each, here) for each in near.instead)
+            project = self._tables()[1]
+            instead = tuple(
+                name_first(project, each, here, self._members_of)
+                if is_path(each)
+                else self._finds(each, here)
+                for each in near.instead
+            )
             return replace(near, instead=instead).message
         return _left_out(of(self.env), text, here)
 

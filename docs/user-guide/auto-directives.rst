@@ -338,7 +338,7 @@ argument of ``mat:autonamespace`` is the MATLAB name of a namespace, ``a.b`` for
 ``/+a/+b/``. An argument of ``mat:autofolder`` that is no folder of the project
 warns ``mat.not_found``, as for ``mat:folder``, and nothing is described or
 listed. For ``tools`` the warning says to write ``/tools/``, for ``geom``
-``/+geom/``, and for a class folder the path of its class. A folder's name may
+``/+geom/``, and for a class folder the name of its class. A folder's name may
 have parentheses, as ``/v(2)/``; after a folder or a namespace, arguments in
 parentheses warn ``mat.directive``. The directive takes ``:synopsis:``,
 ``:platform:`` and ``:deprecated:`` as ``mat:folder`` does, and its content follows the

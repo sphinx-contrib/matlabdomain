@@ -4,7 +4,7 @@
 
 Decides which **object** a text means. The text stands in a role, in the argument of a directive, in **help text** or after `<` in a `classdef` line. The caller gives a table of names, the text and where the text stands, and gets back one object or none. Where files share a name, MATLAB's **search path** chooses one. It is the lookup order of ADR 0006, written once, and it searches the project's files and another project's inventory alike.
 
-It hides the order of the steps, which files a **current folder** has, which of two files of one name comes first, how a name is split into a **MATLAB name** and a member key, which files the chosen one **shadows**, which **off-path files** have a name, and what a text that finds nothing almost names. It is pure: no Sphinx, no file access, no state.
+It hides the order of the steps, which files a **current folder** has, which of two files of one name comes first, how a name is split into a **MATLAB name** and a member key, which files the chosen one **shadows**, which **off-path files** have a name, when a MATLAB name stands for a path, and what a text that finds nothing almost names. It is pure: no Sphinx, no file access, no state.
 
 ## Layer and imports
 
@@ -12,7 +12,7 @@ Layer 5.
 
 - Imports: `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `functools`, `itertools`, `unicodedata`).
 - Imports no Sphinx and no docutils, and names no file type and no extension.
-- Called by: `index` (makes the table of the project in `names`), `objects` (`find_file`, for the superclasses), `page_records` (makes the table of the objects the pages describe), `domain` (roles, and the argument of every directive), `documenters`, `class_documenters` and `help_text` ("See also" and auto-link), `external` (makes one table for each inventory), and `quickstart.detect` (`folder_order`).
+- Called by: `index` (makes the table of the project in `names`), `objects` (`find_file`, for the superclasses), `page_records` (makes the table of the objects the pages describe), `domain` (roles, and the argument of every directive), `documenters`, `class_documenters` and `help_text` ("See also" and auto-link), `external` (makes one table for each inventory), `apidoc.pages` (`name_first`, for the directives it writes) and `quickstart.detect` (`folder_order`).
 - Calls at run time: `naming.is_path`, `naming.parse_reference`, `naming.resolve_relative`, `naming.placement`, `naming.bringing_folder` and `naming.is_member_key`.
 
 ## Public interface
@@ -288,6 +288,20 @@ The caller decides what `other` is worth:
 
 **A path without its extension** is not found: `/alpha/f` is no reference. CH-NAMES-07 pins "not found" for roles and auto directives. A name without its extension finds files in the `:members:` option of a folder listing, which is `folder_documenters`' rule.
 
+### A MATLAB name first
+
+```python
+def name_first(
+    table: NameTable, path: str, context: Context, members: Members | None = None
+) -> str: ...
+```
+
+What a page or an advice text writes for the object of a path, `context` being where that text stands: its **MATLAB name** where the name finds the object, else `path` as it is. With `/tools/f.m` first on the search path, `/other/f.m` after it and `/tools/private/p.m`, the path `/tools/f.m` gives `f`, and `/other/f.m` and `/tools/private/p.m` stay.
+
+- The name must find the object by the search path, from `Context()` with the `accepts` of `context`, and from `context` too. So a private file stays a path in the folder that sees it, and a file stays one where a private file or the current namespace has another object of its name.
+- A member goes with its file: `/C.m.area` gives `C.area`.
+- A folder, an object without a MATLAB name and a path that finds nothing stay as they are. So does a MATLAB name that finds nothing.
+
 ### The near misses
 
 ```python
@@ -307,7 +321,7 @@ def near_folder(
 ) -> NearMiss: ...
 ```
 
-A **near miss** is a text that finds nothing and is almost the text of a row. A caller asks after `resolve` found nothing. `instead` is what to write in its place, from where the text stands; it is empty when the table has nothing close. Each text in it finds a row of the table, or a member of the file of one: the table does not say which members a file has, so the caller checks that (`domain.hint`). `message` is `<text> finds nothing: <reason>`, and with an `instead` `; write <a> or <b>`.
+A **near miss** is a text that finds nothing and is almost the text of a row. A caller asks after `resolve` found nothing. `instead` is what to write in its place, from where the text stands; it is empty when the table has nothing close. Each text in it finds a row of the table, or a member of the file of one: the table does not say which members a file has, so the caller checks that (`domain.hint`). It has the paths of files; the caller puts the MATLAB name first, with `name_first`. `message` is `<text> finds nothing: <reason>`, and with an `instead` `; write <a> or <b>`.
 
 `near_miss` gives the first of these that applies, and `None` for any other text, which may name an **object without a file**. The text is cleaned as `resolve` cleans it. The table has `/tools/f.m`, `/bad-name.m`, `/@C/C.m`, `/+a/+b/g.m`, `/tools/private/p.m` and `/Contents.m`, with a row for each folder:
 
