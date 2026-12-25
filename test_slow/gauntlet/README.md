@@ -93,8 +93,11 @@ What it holds, for all 15 projects:
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 with `conf` (`mp-3.html` and `mp-5.html`), and 2 to 9 with `all`, among them `global-<number>.html`.
 
-`summaries/windows.json` is a run with `--jobs` of 2026-12-24 at the commit
-`4fb804fb`, the package code of PR 26. PR 27 changes the bytes of every page and three warnings of matpower, and PR 29 replaces the `mat.ambiguous` warnings of the projects' own names by links, as `linux.json` shows. This file does not hold that yet. It holds:
+`summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
+`0503548c`, the head of `1.0-rc` after PR 28. It holds the bytes and warning
+changes of PR 27, including three more warnings in matpower. PR 29 replaces the
+`mat.ambiguous` warnings of the projects' own names by links, as `linux.json`
+shows; this file deliberately does not hold that change yet. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
