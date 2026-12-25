@@ -530,6 +530,7 @@ DEMO = {
         ("k.RUN", "/old/K.m.run", "bottom"),
         # The class on the path has no such member: its folder must come after.
         ("K2.run", "/old/K2.m.run", "top"),
+        ("k2.RUN", "/old/K2.m.run", "top"),
         ("two.LOW", "/old/+two/LOW.m", "bottom"),
     ],
 )
