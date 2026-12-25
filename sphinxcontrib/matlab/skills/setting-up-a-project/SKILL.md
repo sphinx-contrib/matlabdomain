@@ -226,6 +226,7 @@ warning comes.
 | `mat.not_callable`                                                                                        | the message says why; rename or move the file, exclude it, or document it by path: no listing and no API page has it                                                               |
 | `mat.parse_error`, `mat.invalid_matlab`                                                                   | a file that cannot be read or is no MATLAB code: fix it, or exclude it                                                                                                             |
 | `mat.ambiguous`                                                                                           | write the path reference the warning gives, or exclude a copy (step 5)                                                                                                             |
+| `mat.not_found`                                                                                           | write what the warning says; where it names nothing to write, the object is excluded or misspelled                                                                                 |
 | `toc.not_included`                                                                                        | add the page to a toctree                                                                                                                                                          |
 
 The goal: `-n -W` with no warning, or each type of warning left explained.

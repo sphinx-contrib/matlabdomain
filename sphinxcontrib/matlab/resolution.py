@@ -15,7 +15,13 @@ from dataclasses import dataclass
 from functools import cached_property
 from itertools import takewhile
 
-from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, ObjectType
+from sphinxcontrib.matlab.model import (
+    FOLDER,
+    NAMESPACE,
+    FunctionObject,
+    ObjectType,
+    ScriptObject,
+)
 from sphinxcontrib.matlab.naming import (
     ROOT,
     FolderKind,
@@ -565,6 +571,7 @@ _NAME = (
 )
 _FOLDER = "a folder is written as a path that ends in /"
 _CLASS_FOLDER = "a class folder is documented through its class"
+_NO_CLASS_FILE = f"{_CLASS_FOLDER}, and the project has no file of this one"
 _NAMESPACE_FOLDER = "a namespace is written by its MATLAB name"
 _FILE = "only the path of a folder ends in /"
 _NOT_BY_NAME = "MATLAB does not find such a file by its name from here"
@@ -602,18 +609,25 @@ _Hint = tuple[str, tuple[str, ...]]
 """The reason of a near miss, and what to write instead."""
 
 
-def _class_of(table: NameTable, folder: PathReference) -> tuple[str, ...]:
-    """Return the path of the class of a class folder; none for another folder."""
+def _class_of(table: NameTable, folder: PathReference) -> _Hint | None:
+    """Return the hint for a class folder, its class; `None` for another folder.
+
+    A function or a script of the folder's name is no class.
+    """
     name = folder.folders[-1] if folder.folders else ""
     if not name.startswith("@"):
-        return ()
-    return tuple(
+        return None
+    found = tuple(
         str(entry.reference)
         for entry in table.ending(name[1:])
         if entry.reference.folder == folder
         and entry.object_type is not None
-        and entry.object_type.has_members
+        and not issubclass(
+            entry.object_type.object_class or FunctionObject,
+            FunctionObject | ScriptObject,
+        )
     )
+    return (_CLASS_FOLDER, found) if found else (_NO_CLASS_FILE, ())
 
 
 def _namespace_of(
@@ -621,17 +635,19 @@ def _namespace_of(
 ) -> str | None:
     """Return the MATLAB name to write for a namespace folder, or `None`.
 
-    `None` too for a role whose name would be ambiguous: the pages describe
-    several folders of the namespace and not the namespace.
+    `None` too for a role that would find something else by the name, or
+    several folders of the namespace.
     """
     run = [*takewhile(lambda name: name.startswith("+"), reversed(folder.folders))]
     name = ".".join(part[1:] for part in reversed(run))
     rows = [row for row in table.named(name) if row.object_type in {FOLDER, NAMESPACE}]
-    if not rows or (
-        context.role is not None
-        and isinstance(_lookup(table, name, context, None), Ambiguous)
-    ):
+    if not rows:
         return None
+    if context.role is not None:
+        result = resolve(table, name, context)
+        found = result.other if isinstance(result, NotFound) else result
+        if not isinstance(found, Found) or found.entry not in rows:
+            return None
     return name
 
 
@@ -643,9 +659,10 @@ def _near_path(table: NameTable, path: str, context: Context) -> _Hint | None:
         return (_FILE, (str(file),)) if table.by_reference(file) else None
     if folder is None:
         return None
-    if found := _class_of(table, folder):
-        return _CLASS_FOLDER, found
     listed = table.by_reference(folder) is not None
+    of_class = _class_of(table, folder)
+    if of_class is not None and (of_class[1] or listed):
+        return of_class
     if path.endswith("/") and listed:
         return None
     if name := _namespace_of(table, folder, context):
@@ -687,7 +704,11 @@ def _start(table: NameTable, text: str, context: Context) -> tuple[str, ...]:
             continue
         if _row_for(table, f"{folder}{text}", None):
             return (f"{start}{text}",)
-    return tuple(_paths_ending(table, text))
+    paths: list[str] = []
+    for path in _paths_ending(table, text):
+        near = _near_path(table, path, context)
+        paths += (path,) if near is None else near[1]
+    return tuple(dict.fromkeys(paths))
 
 
 def _not_by_name(table: NameTable, text: str) -> tuple[str, ...]:
@@ -780,7 +801,7 @@ def near_folder(
         current folder, else from the root, and the folders of the namespace
         of that name; else every folder whose path ends in the text. For
         ``.`` and ``..``, the same with its ``/``. For a class folder that the
-        argument may not name, its class.
+        argument may not name, its class, or nothing when it has none.
     """
     text = _lookup_text(text)
     here = context.current_folder or ROOT
@@ -800,9 +821,9 @@ def near_folder(
             if row.is_folder
         ]
     if not class_folders and found:
-        classes = _class_of(table, found[0].reference)
-        if classes:
-            return NearMiss(text, _CLASS_FOLDER, classes)
+        of_class = _class_of(table, found[0].reference)
+        if of_class is not None:
+            return NearMiss(text, *of_class)
     return NearMiss(
         text, _FOLDER, tuple(dict.fromkeys(str(row.reference) for row in found))
     )

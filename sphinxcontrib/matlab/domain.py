@@ -73,6 +73,7 @@ from sphinxcontrib.matlab.resolution import (
     ANY_ROLE,
     Ambiguous,
     Context,
+    Entry,
     Found,
     NameTable,
     NotFound,
@@ -660,10 +661,6 @@ _NO_ROOT = (
     "{name!r} finds nothing: matlab_src_code_project_root is not set, so the "
     "project has no files"
 )
-_NO_CLASS = (
-    "{name!r} finds nothing: a class folder is documented through its class, and the "
-    "project has no file of this one"
-)
 _UNDECLARED = "{name!r} finds nothing: {file} has no member {key}"
 _IN_CONTENT = (
     "; to describe a member that the file does not declare, write {key} in the "
@@ -740,10 +737,10 @@ def refusal(env: BuildEnvironment, text: str, here: Context) -> str | None:
     if message := hint(env, text, here):
         return message
     project = of(env)
-    if is_path(text):
+    near = near_miss(project.index.names(project.file_types), text, here)
+    if near is None and is_path(text):
         unset = project.settings.root is None
         return (_NO_ROOT if unset else _NO_FILE).format(name=text)
-    near = near_miss(project.index.names(project.file_types), text, here)
     return None if near is None else near.message
 
 
@@ -770,23 +767,19 @@ def undeclared(
     -------
     str or None
         The message of a ``mat.not_found`` warning; `None` when the file has
-        the member, or a method file defines it.
+        the member, or nobody knows, since it has no object.
     """
     project = of(env)
     file = found.entry.reference
-    load(env, file)
-    if (
-        project.objects.member(found.reference) is not None
-        or found.reference in project.index.methods().values()
-    ):
+    loaded = load(env, file).object
+    if loaded is None or project.objects.member(found.reference) is not None:
         return None
     near = near_miss(project.index.names(project.file_types), text, here)
     if near is not None and near.instead:
         # f.m, which could be the member m of f.
         return near.message
     message = _UNDECLARED.format(name=text, file=file, key=found.member)
-    object_type = found.entry.object_type
-    if object_type is None or object_type.has_members:
+    if loaded.object_type is not None and loaded.object_type.has_members:
         message += _IN_CONTENT.format(key=found.member)
     return message
 
@@ -970,7 +963,7 @@ NO_PATH = (
 """
 _NO_MEMBER = (
     "{name!r} is no member of {owner}, in whose content it stands; write one of its "
-    "members, or write {outside} outside the content"
+    "members"
 )
 _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
@@ -1272,43 +1265,78 @@ class ObjectDirective(_Description):
 
     def _member(self, signature: _Signature, owner: _Owner) -> _Object:
         """Return a member of the class in whose content the directive stands."""
-        if owner.reference in self._project().index.files:
+        project = self._project()
+        syntax = project.file_types.syntax()
+        if owner.reference in project.index.files:
             load(self.env, owner.reference)
-        key = signature.name
-        syntax = self._project().file_types.syntax()
-        if is_path(key):
-            return self._member_by_path(key, owner)
+        text = key = signature.name
+        if is_path(text):
+            project.records.note_lookup(self.env.docname)
+            reference = self._member_at(text, owner)
+            if reference is None or reference.member is None:
+                self._refuse_member(text, owner)
+            return self._member_of(owner, reference, reference.member)
         if owner.matlab_name is not None:
-            key = key.removeprefix(f"{owner.matlab_name}{owner.separator}")
+            name = f"{owner.matlab_name}{owner.separator}"
+            namespace = self.env.ref_context.get(_NAMESPACE) or ""
+            starts = (name, name.removeprefix(f"{namespace}."))
+            start = next((each for each in starts if key.startswith(each)), "")
+            key = key.removeprefix(start)
         if not is_member_key(key):
-            self._refuse(key)
+            self._refuse_member(text, owner)
         reference = owner.reference.with_member(key, owner.separator)
-        text = str(reference)
-        if reference != (parse_reference(text, syntax) or name_reference(text)):
+        shown = str(reference)
+        written = parse_reference(f"/{text}", syntax)
+        if (
             # No page could write it.
-            self._refuse(key)
+            reference != (parse_reference(shown, syntax) or name_reference(shown))
+            # A file's name with its extension, and no key that the file has.
+            or (
+                (written is not None and written.file is not None)
+                and project.objects.member(reference) is None
+            )
+        ):
+            self._refuse_member(text, owner)
         return self._member_of(owner, reference, key)
 
-    def _member_by_path(self, text: str, owner: _Owner) -> _Object:
-        """Return the member a path names, one its file does not have included."""
+    def _member_at(self, text: str, owner: _Owner) -> PathReference | None:
+        """Return the member of the owner that a path names, `None` for another.
+
+        The file of the owner need not have it.
+        """
         project = self._project()
-        project.records.note_lookup(self.env.docname)
         path = resolve_relative(text, self._here().current_folder or ROOT)
         syntax = project.file_types.syntax()
         reference = None if path is None else parse_reference(path, syntax)
-        if reference is not None:
-            reference = project.index.names(project.file_types).meant(reference)
-        key = None if reference is None else reference.member
-        if (
-            reference is None
-            or key is None
-            or reference != owner.reference.with_member(key, owner.separator)
+        if reference is None:
+            return None
+        reference = project.index.names(project.file_types).meant(reference)
+        key = reference.member
+        if key is None or reference != owner.reference.with_member(
+            key, owner.separator
         ):
-            message = _NO_MEMBER.format(
-                name=text, owner=owner.reference, outside=path or "it"
-            )
-            self._refuse(text, message, "directive")
-        return self._member_of(owner, reference, key)
+            return None
+        return reference
+
+    def _refuse_member(self, text: str, owner: _Owner) -> NoReturn:
+        """Warn that a text names no member of the owner, and say what to write."""
+        project = self._project()
+        table, here = project.index.names(project.file_types), self._here()
+        message = _NO_MEMBER.format(name=text, owner=owner.reference)
+        found = resolve(table, text, here)
+        instead: tuple[str, ...] = ()
+        if isinstance(found, Found) and (
+            found.member is None or project.objects.member(found.reference) is not None
+        ):
+            instead = (str(found.reference),)
+        elif near := near_miss(table, text, here):
+            instead = near.instead
+        own = [each for each in instead if self._member_at(each, owner) is not None]
+        if own:
+            message += f", such as {own[0]}"
+        elif instead:
+            message += f", or write {' or '.join(instead)} outside the content"
+        self._refuse(text, message, "directive")
 
     @staticmethod
     def _member_of(owner: _Owner, reference: PathReference, key: str) -> _Object:
@@ -1338,7 +1366,9 @@ class ObjectDirective(_Description):
             if result.member is None:
                 return _Object(result.reference, entry.matlab_name)
             if message := undeclared(self.env, text, here, result):
-                self._refuse(text, message)
+                if is_path(text) or not self._in_namespace(entry, here):
+                    self._refuse(text, message)
+                return self._without_file(text, here)
             if entry.matlab_name is None:
                 return _Object(result.reference, None)
             name = member_name(entry.matlab_name, result.member, entry.member_separator)
@@ -1347,11 +1377,29 @@ class ObjectDirective(_Description):
             _warn_at("ambiguous", advice(result), self._location())
         elif message := refusal(self.env, text, here):
             self._refuse(text, message)
+        return self._without_file(text, here)
+
+    def _in_namespace(self, entry: Entry, here: Context) -> bool:
+        """Whether a name that finds no member of a file is one in a namespace.
+
+        A file and a namespace may share a MATLAB name: ``/geom.m`` and
+        ``/+geom/``. The name is then one in the namespace when that is the
+        current one, or when an object of the file's type has no members.
+        """
+        name, object_type = entry.matlab_name, entry.object_type
+        return name in self._project().index.namespaces and (
+            name == here.namespace
+            or (object_type is not None and not object_type.has_members)
+        )
+
+    def _without_file(self, text: str, here: Context) -> _Object:
+        """Return the object without a file that a name stands for."""
+        name = text
         if here.namespace is not None and not text.startswith(f"{here.namespace}."):
-            text = f"{here.namespace}.{text}"
-        reference = name_reference(text)
+            name = f"{here.namespace}.{text}"
+        reference = name_reference(name)
         if reference is None:
-            self._refuse(signature.name)
+            self._refuse(text)
         return _Object(reference, reference.name)
 
     def add_target_and_index(
@@ -1462,18 +1510,19 @@ def folder_argument(
     here = _context(env.ref_context, location[0], syntax, accepts=frozenset({FOLDER}))
     path = resolve_relative(text, here.current_folder or ROOT)
     folder = None if path is None else parse_reference(path, syntax)
-    if project.settings.root is None:
-        message = _NO_ROOT.format(name=text)
-    elif folder is None or not folder.is_folder:
-        message = near_folder(table, text, here, class_folders=class_folders).message
-    elif table.by_reference(folder) is None:
-        message = _NO_FOLDER.format(name=text)
-    else:
+    listed = folder is not None and table.by_reference(folder) is not None
+    if folder is not None and folder.is_folder and listed:
         last = placement(folder).last
         if class_folders or last is None or last.kind is not FolderKind.CLASS:
             return folder
-        near = near_miss(table, text, here)
-        message = _NO_CLASS.format(name=text) if near is None else near.message
+    if project.settings.root is None:
+        message = _NO_ROOT.format(name=text)
+    elif not listed and (
+        folder.is_folder if folder else is_path(text) and text.endswith("/")
+    ):
+        message = _NO_FOLDER.format(name=text)
+    else:
+        message = near_folder(table, text, here, class_folders=class_folders).message
     _warn_at("not_found", message, location)
     return None
 

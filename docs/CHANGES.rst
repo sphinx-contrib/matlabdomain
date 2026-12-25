@@ -154,10 +154,13 @@ through the inventories of intersphinx
 * A hand-written directive describes nothing, and warns ``mat.not_found``, for
   a path that names no file and for a member that its file does not have. A
   member that no file declares is described in the content of its class. Any
-  other name that finds nothing is described as before.
+  other name that finds nothing, such as ``Manual`` or ``my-tool``, is
+  described as before.
 * ``mat:folder``, ``mat:currentfolder`` and ``mat:autofolder`` take the path of
   a folder that has files of the project, in it or below it. Any other argument
-  warns ``mat.not_found`` and changes nothing.
+  warns ``mat.not_found`` and changes nothing, but for the ``None`` of
+  ``mat:currentfolder``. A build with ``-W`` fails for this warning, where a
+  mistyped ``mat:currentfolder`` gave none.
 * With :confval:`matlab_link_shadowed_files_to_chooser_pages`, a name of
   several objects that has no chooser page, such as a file beside a private
   file of its name, warns ``mat.ambiguous`` instead of staying text

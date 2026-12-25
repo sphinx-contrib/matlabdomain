@@ -54,7 +54,6 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     ReferenceSyntax,
     is_member_key,
-    is_path,
     member_name,
 )
 from sphinxcontrib.matlab.reporting import warn, warn_all
@@ -351,7 +350,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
         other = result.other
         if isinstance(other, Found) and not (
             # A class folder: its class is the hint.
-            other.entry.is_folder and is_path(name) and domain.hint(env, name, context)
+            other.entry.is_folder and domain.hint(env, name, context)
         ):
             return _unclassified(directive, name, auto, other)
         if domain.split_signature(name, project.file_types.syntax()) is None:

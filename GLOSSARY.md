@@ -171,7 +171,7 @@ The class whose description a text stands in. A name there is tried first as one
 Finding the **object** that a page's text names.
 
 **Near miss**:
-A text on a page whose **lookup** finds nothing and that is almost the text of an **object** of the **project**: `tools/f.m` for `/tools/f.m`, `/tools` for `/tools/`, `bad-name` for the file `/bad-name.m`, which is not **callable**. A directive refuses it with `mat.not_found`, which says what to write; it does not describe an **object without a file**.
+A text on a page whose **lookup** finds nothing and that is almost the text of an **object** of the **project**: `tools/f.m` for `/tools/f.m`, `/tools` for `/tools/`, `bad-name` for the file `/bad-name.m`, which is not **callable**. So is every text with a `/` or a file extension that is no path, such as `nosuch/f.m`, though nothing is close to it. A directive refuses it with `mat.not_found`, which says what to write; it does not describe an **object without a file**.
 _Avoid_: typo, close match
 
 **Lookup order**:

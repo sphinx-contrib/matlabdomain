@@ -133,17 +133,18 @@ itself is left out or not documented.
        ``ERROR:``, an auto directive with an option it does not have or a
        value the option refuses. See :doc:`../user-guide/auto-directives`.
    * - ``mat.not_found``
-     - A text names nothing of the project. The directive describes nothing,
-       and the role stays text. For a name written almost right, such as
+     - A text names nothing of the project. A role stays text, and a directive
+       does not describe what the text names. For a name written almost right, such as
        ``tools/scale.m`` or ``/tools``, the warning says what to write
        (:ref:`almost-right`). It is given for:
 
        * a hand-written directive with a path that names nothing, a name
          written almost right, or a member its file does not have. Describe
          such a member in the content of its class;
-       * a folder argument that is no folder of the project, such as a class
-         folder, or a folder without a file of the project in or below it. The
-         current folder stays;
+       * a folder argument that is no path of a folder, or the path of a folder
+         without a file of the project in or below it; for ``mat:folder`` and
+         ``mat:autofolder`` also a class folder, which is documented through its
+         class. The current folder stays;
        * ``mat:namespace`` and ``mat:autonamespace`` with a name that is no
          namespace of the project;
        * an auto directive that names nothing, or a member its file does not

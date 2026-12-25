@@ -105,6 +105,13 @@ FILES = [
     ("/@EdgeBox/EdgeBox.m", "EdgeBox", CLASS),
     ("/@EdgeBox/private/", None, FOLDER),
     ("/@EdgeBox/private/edge.m", "edge", FUNCTION),
+    # Class folders: one without a class, one of an app, one in a namespace.
+    ("/@Bare/", None, FOLDER),
+    ("/@Bare/Bare.m", None, FUNCTION),
+    ("/@Vi/", None, FOLDER),
+    ("/@Vi/Vi.toy", "Vi", GADGET),
+    ("/lib/+pkg/@Deep/", None, FOLDER),
+    ("/lib/+pkg/@Deep/Deep.m", "pkg.Deep", CLASS),
     # Names with white space and other characters, written as they are on disk.
     ("/ leading space/", None, FOLDER),
     ("/ leading space/test.m", "test", FUNCTION),
@@ -349,6 +356,7 @@ IS_CLASS = "a class folder is documented through its class"
 IS_NAMESPACE = "a namespace is written by its MATLAB name"
 IS_FILE = "only the path of a folder ends in /"
 NOT_BY_NAME = "MATLAB does not find such a file by its name from here"
+NO_CLASS_FILE = f"{IS_CLASS}, and the project has no file of this one"
 EDGEBOX = ("/@EdgeBox/EdgeBox.m",)
 
 # text, context, the reason, what to write: from the project's rows and from
@@ -364,6 +372,14 @@ NEAR_MISSES = [
     ("/+pkg/", NONE, None, ()),
     # The namespace of a folder that is no row.
     ("/x/+pkg/", NONE, IS_NAMESPACE, ("pkg",)),
+    # A class folder without a class, where the pages have no such folder.
+    ("/@Bare/", NONE, NO_CLASS_FILE, ()),
+    ("/@Bare", NONE, NO_CLASS_FILE, ()),
+    ("@Bare", NONE, NO_CLASS_FILE, ()),
+    ("@Bare/", NONE, NO_NAME, ()),
+    # A class folder below another folder, and the class of one that is an app.
+    ("@Deep/", NONE, NO_NAME, ("/lib/+pkg/@Deep/Deep.m",)),
+    ("@Vi", NONE, IS_CLASS, ("/@Vi/Vi.toy",)),
     ("/nope", NONE, None, ()),
     ("../../x", NONE, None, ()),
     # A / or an extension: from the current folder, from the root, anywhere.
@@ -412,6 +428,30 @@ def test_a_near_miss_names_the_rule_and_what_to_write(
     # What it says to write is found.
     for each in instead:
         assert not isinstance(resolve(table, each, context), NotFound)
+
+
+@pytest.mark.parametrize(
+    ("text", "context", "instead"),
+    [
+        # The name finds two folders, or another object: the folder's path.
+        ("/+pkg", Context(role="folder", accepts=frozenset({FOLDER})), ("/+pkg/",)),
+        ("/+Box", Context(role="obj"), ("/+Box/",)),
+        ("/+p", Context(role="obj"), ("p",)),
+        # A folder, and a private file of its name.
+        ("sub", IN_ALPHA, ("/util/private/sub.m",)),
+        (
+            "sub",
+            Context(
+                current_folder=IN_ALPHA.current_folder, accepts=frozenset({FOLDER})
+            ),
+            ("/alpha/sub/",),
+        ),
+    ],
+)
+def test_what_a_near_miss_says_to_write_depends_on_the_role(text, context, instead):
+    rows = [*PAGES, Entry(ref("/util/private/sub.m"), "sub", FUNCTION)]
+    near = near_miss(NameTable(rows, SYNTAX), text, context)
+    assert near is not None and near.instead == instead
 
 
 def test_a_near_miss_of_a_role_names_no_ambiguous_namespace():

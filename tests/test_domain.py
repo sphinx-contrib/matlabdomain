@@ -447,6 +447,11 @@ SIGNATURES = [
     (".. mat:method:: /@Box/open.m", ["mat-/@Box/Box.m.open Box.open()"]),
     # A file whose object type is not known is described by what the page says.
     (".. mat:function:: /broken.toy", ["mat-/broken.toy /broken.toy()"]),
+    # Nobody knows its members either.
+    (
+        ".. mat:part:: /broken.toy/Lid\n   :no-index:",
+        ["- /broken.toy/Lid"],
+    ),
     # The patterns leave the file out.
     (".. mat:function:: /excluded/hidden.m", ["- /excluded/hidden.m"]),
     # In the content of a refused class a member names nothing, and only the
@@ -489,7 +494,8 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         f"SRC/index.rst:56: {prefix} '/a//b' {no_path}",
         f"SRC/index.rst:70: {prefix} '/c/g.m(]' {no_path}",
         f"SRC/index.rst:72: {prefix} '(x)' {no_path}",
-        f"SRC/index.rst:87: {prefix} 'bad/' {no_path}",
+        f"SRC/index.rst:87: {prefix} 'bad/' is no member of /tools/bad-class.m, in "
+        "whose content it stands; write one of its members [mat.directive]",
         f"SRC/index.rst:99: {prefix} '../../x' {NO_FILE}",
         f"SRC/index.rst:100: {prefix} './no-name.m' {NO_FILE}",
         f"SRC/index.rst:102: {prefix} '/alpha.m (x)' {no_path}",
@@ -497,7 +503,9 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         f"SRC/index.rst:112: {prefix} 'Manual5(x' {no_path}",
         f"SRC/index.rst:118: {prefix} 'Manual8(s = \")' {no_path}",
         f"SRC/index.rst:120: {prefix} '/tools (old)/' {NO_FILE}",
-        f"SRC/index.rst:129: {prefix} 'two words' {no_path}",
+        f"SRC/index.rst:129: {prefix} 'two words' is no member of "
+        "/tools/bad-class.m, in whose content it stands; write one of its members "
+        "[mat.directive]",
         *(
             f"SRC/index.rst:{line}: {prefix} '{path}' is no member of "
             "/+geom/Circle.m, in whose content it stands; write one of its "
@@ -522,14 +530,14 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "/tools/scale.m [mat.not_found]",
         f"SRC/index.rst:170: {prefix} '/tools/scale.m.extra' finds nothing: "
         "/tools/scale.m has no member extra [mat.not_found]",
-        f"SRC/index.rst:176: {prefix} '/excluded/hidden.m' names /excluded/hidden.m, "
+        f"SRC/index.rst:179: {prefix} '/excluded/hidden.m' names /excluded/hidden.m, "
         "which matlab_src_include_patterns and matlab_src_exclude_patterns leave out "
         "of the project [mat.not_found]",
-        f"SRC/index.rst:178: {prefix} '/nowhere.m' {NO_FILE}",
-        f"SRC/index.rst:189: {prefix} '.leading' {no_path}",
-        f"SRC/index.rst:194: {prefix} '../../../above.m' is no member of "
-        "/+geom/Circle.m, in whose content it stands; write one of its members, or "
-        "write it outside the content [mat.directive]",
+        f"SRC/index.rst:181: {prefix} '/nowhere.m' {NO_FILE}",
+        f"SRC/index.rst:192: {prefix} '.leading' {no_path}",
+        f"SRC/index.rst:197: {prefix} '../../../above.m' is no member of "
+        "/+geom/Circle.m, in whose content it stands; write one of its members "
+        "[mat.directive]",
         f"SRC/index.rst:11: {prefix} {duplicate} /+geom/Circle.m.area, other instance "
         "in SRC/index.rst:8, use :no-index: for one of them [mat.duplicate]",
         f"SRC/index.rst:39: {prefix} {duplicate} /gizmo.toy/Lid, other instance in "
@@ -971,6 +979,118 @@ def test_a_near_miss_is_told_what_to_write(make_app, tmp_path):
     assert [each for each in items(app, "pasted") if each.endswith("-> -")] == []
 
 
+TWINS = {
+    # A file and a namespace of one name.
+    "geom.m": FUNCTION.format(name="geom"),
+    "+geom/g.m": FUNCTION.format(name="g"),
+    "Cls.m": "classdef Cls\nmethods\nfunction run(obj)\nend\nend\nend\n",
+    "+Cls/Sub.m": "classdef Sub\nmethods\nfunction run(obj)\nend\nend\nend\n",
+    "@C/C.m": "classdef C\nmethods\nfunction a(obj)\nend\nend\nend\n",
+    "@C/b.m": FUNCTION.format(name="b"),
+    "kit.toy": "gadget\nA kit.\n- part.m\n",
+}
+_WRITE_IT = "; to describe a member that the file does not declare, write"
+_IN_C = "is no member of /@C/C.m, in whose content it stands; write one of its members"
+# The page, its signatures, and its warnings without what each has in common.
+PLACES = [
+    # What a namespace has no file for, also when a file has the namespace's name.
+    (
+        ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:function:: mex\n"
+        ".. mat:function:: geom.mex2\n",
+        ["- namespace geom", "mat-geom.mex geom.mex()", "mat-geom.mex2 geom.mex2()"],
+        [],
+    ),
+    (".. mat:function:: geom.mex", ["mat-geom.mex geom.mex()"], []),
+    (
+        ".. mat:namespace:: Cls\n   :no-index:\n\n.. mat:function:: mex\n"
+        ".. mat:function:: Cls.mex2\n",
+        ["- namespace Cls", "mat-Cls.mex Cls.mex()", "mat-Cls.mex2 Cls.mex2()"],
+        [],
+    ),
+    # Without the current namespace, the name is that of a member of the class.
+    (
+        ".. mat:function:: Cls.mex",
+        ["- Cls.mex"],
+        [
+            f"'Cls.mex' finds nothing: /Cls.m has no member mex{_WRITE_IT} mex in the "
+            "content of its class [mat.not_found]"
+        ],
+    ),
+    # A member by its class's name in the current namespace.
+    (
+        ".. mat:namespace:: Cls\n   :no-index:\n\n.. mat:class:: Sub\n\n"
+        "   .. mat:method:: Sub.run",
+        [
+            "- namespace Cls",
+            "mat-/+Cls/Sub.m class Cls.Sub",
+            "mat-/+Cls/Sub.m.run run()",
+        ],
+        [],
+    ),
+    # In the content of a class: the path of a member, and that of anything else.
+    (
+        ".. mat:class:: C\n\n   .. mat:method:: C.m.a\n   .. mat:method:: b.m\n"
+        "   .. mat:method:: g.m\n   .. mat:method:: /+geom/g.m\n"
+        "   .. mat:method:: /Cls.m.no\n   .. mat:method:: /@C/\n",
+        [
+            "mat-/@C/C.m class C",
+            "- C.m.a",
+            "- b.m",
+            "- g.m",
+            "- /+geom/g.m",
+            "- /Cls.m.no",
+            "- /@C/",
+        ],
+        [
+            f"'C.m.a' {_IN_C}, such as ./C.m.a [mat.directive]",
+            f"'b.m' {_IN_C}, such as ./b.m [mat.directive]",
+            f"'g.m' {_IN_C}, or write /+geom/g.m outside the content [mat.directive]",
+            f"'/+geom/g.m' {_IN_C}, or write /+geom/g.m outside the content "
+            "[mat.directive]",
+            f"'/Cls.m.no' {_IN_C} [mat.directive]",
+            f"'/@C/' {_IN_C}, or write /@C/C.m outside the content [mat.directive]",
+        ],
+    ),
+    # A key that the file has may look like the name of a file.
+    (
+        ".. mat:gadget:: kit\n\n   .. mat:part:: part.m",
+        ["mat-/kit.toy kit", "mat-/kit.toy/part.m part.m"],
+        [],
+    ),
+    # In a refused class nothing stands in the class around it, and an auto
+    # directive describes what it finds.
+    (
+        ".. mat:class:: C\n\n   .. mat:method:: a\n\n   .. mat:class:: /no.m\n\n"
+        "      * :mat:obj:`a`\n\n      .. mat:automethod:: /Cls.m.run\n",
+        [
+            "mat-/@C/C.m class C",
+            "mat-/@C/C.m.a a()",
+            "- /no.m",
+            "mat-/Cls.m.run Cls.run()",
+        ],
+        [f"'/no.m' {_IN_C} [mat.directive]"],
+    ),
+]
+
+
+@pytest.mark.parametrize(("page", "shown", "warned"), PLACES)
+def test_where_a_directive_stands_decides_what_is_refused(
+    make_app, tmp_path, page, shown, warned
+):
+    source = tmp_path / "docs"
+    write(source, {"index": f"Title\n=====\n\n{page}"}, files=TWINS)
+    app = make_app("html", srcdir=source)
+    app.build()
+    assert signatures(app) == shown
+    # The role in the refused class does not find a member of the class around it.
+    assert all(each.endswith("-> -") for each in items(app, "index"))
+    assert [
+        line.partition("[sphinxcontrib-matlabdomain] ")[2]
+        for line in warnings_of(app)
+        if "index.rst" in line
+    ] == warned
+
+
 # --- Folders and namespaces -------------------------------------------------
 
 # Each directive, then what the text after it stands in, as the probe shows
@@ -997,6 +1117,8 @@ FOLDERS = [
     (".. mat:folder:: /two  sp", ["- /two  sp"], "/two  sp/ None"),
     ('.. mat:folder:: "/tools/"', ['- "/tools/"'], "/two  sp/ None"),
     (".. mat:folder:: ../x", ["- ../x"], "/two  sp/ None"),
+    # Above the root.
+    (".. mat:folder:: ../../", ["- ../../"], "/two  sp/ None"),
     (".. mat:namespace:: nope", ["- nope"], "None None"),
     (".. mat:currentfolder:: /alpha/", [], "/alpha/ None"),
     # C5: a folder the project does not have, one left out included.
@@ -1081,19 +1203,20 @@ def test_a_folder_directive_describes_a_folder_and_sets_where_text_stands(
             (49, "/two  sp", f"{path}; write /two  sp/"),
             (53, '"/tools/"', path),
             (57, "../x", f"{path}; write /x/"),
-            (69, "/multi/", missing),
-            (73, "/excluded/", missing),
-            (77, "multi", f"{path}; write /x/+multi/ or /y/+multi/"),
-            (81, "sub", f"{path}; write /alpha/sub/"),
-            (85, "./sub", f"{path}; write /alpha/sub/"),
-            (89, "tools", f"{path}; write /tools/"),
-            (93, "alpha/sub", f"{path}; write /alpha/sub/"),
-            (97, ".", f"{path}; write ./"),
-            (101, "/@Box", f"{path}; write /@Box/"),
-            (118, '"bad', path),
-            (126, "/a/./b", path),
-            (130, "/tools/scale.m", path),
-            (134, "scale", path),
+            (61, "../../", missing),
+            (73, "/multi/", missing),
+            (77, "/excluded/", missing),
+            (81, "multi", f"{path}; write /x/+multi/ or /y/+multi/"),
+            (85, "sub", f"{path}; write /alpha/sub/"),
+            (89, "./sub", f"{path}; write /alpha/sub/"),
+            (93, "tools", f"{path}; write /tools/"),
+            (97, "alpha/sub", f"{path}; write /alpha/sub/"),
+            (101, ".", f"{path}; write ./"),
+            (105, "/@Box", f"{path}; write /@Box/"),
+            (122, '"bad', path),
+            (130, "/a/./b", path),
+            (134, "/tools/scale.m", path),
+            (138, "scale", path),
         )
     ]
 

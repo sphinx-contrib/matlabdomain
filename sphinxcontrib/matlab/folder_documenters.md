@@ -64,7 +64,7 @@ tools/
   @Cls/Cls.m
 ```
 
-The page shows the description `folder tools/`, then `function greet(name)` and `script run_me`, each written as its own auto directive writes it:
+The page shows the description `folder /tools/`, then `function greet(name)` and `script run_me`, each written as its own auto directive writes it:
 
 - `quiet.m` is left out, because it has no help; `:undoc-members:` adds it.
 - `Contents.m` is left out, because the `.m` file type does not list it; `:members: Contents.m` shows it.
@@ -145,7 +145,7 @@ A value handed on replaces the default of the same name in `autodoc_default_opti
 | When                                                                                                                                            | Subtype         | Text                                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | the argument of `mat:autofolder` is no path of a folder, or of one the project does not have, or of a class folder; or there is no project root | `mat.not_found` | `domain.folder_argument`'s                                                                                                                             |
-| the argument of `mat:autonamespace` is no namespace                                                                                             | `mat.not_found` | `'<name>' is not a namespace of the project; write the MATLAB name of a namespace (a.b for +a/+b/)`                                                    |
+| the argument of `mat:autonamespace` is no namespace                                                                                             | `mat.not_found` | `'<name>' is not a namespace of the project; write the MATLAB name of a namespace (a.b for /+a/+b/)`                                                   |
 | arguments or a text after `->` are given                                                                                                        | `mat.directive` | `signature arguments or return annotation given for autofolder <path reference>`; `... for autonamespace <MATLAB name>`                                |
 | a name in `:members:` matches no candidate: no file directly in the folder, or one without a classification or a documenter (E2E-F3, ready)     | `mat.not_found` | `missing attribute mentioned in :members:: folder <path reference>, attribute <name>`                                                                  |
 | the same for a namespace                                                                                                                        | `mat.not_found` | `missing attribute mentioned in :members:: namespace <MATLAB name>, attribute <name>`                                                                  |

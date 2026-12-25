@@ -81,5 +81,10 @@ For every PR of the stack:
   - In the content of a class that was refused, members describe nothing and give no warning of their own.
   - A page that describes a member by hand reads the class file, so it also reports the parse-stage warnings of that file.
   - `:reference:` written by a person is not checked against the file, as before.
+- 2026-12-24, after the reviews of the code and the docs. For the maintainer to check:
+  - A file and a namespace of one MATLAB name (`/geom.m` and `/+geom/`): a name that the file does not have as a member is an object without a file in the namespace, when that is the current namespace or the file's object type has no members. For a class and a namespace of one name, without `mat:namespace`, `Cls.mex` stays refused as a member the class does not have.
+  - In the content of a class, the message says what to write only when that finds something: a member of the class, or what to write outside the content.
+  - A class folder without a class file has a message of its own and nothing to write.
+  - Open: whether a folder with sidecar docs alone counts as a folder of the project. With `matlab_apidoc_group = "folder"`, `scmd apidoc` writes `mat:autofolder` for such a folder, which now warns `mat.not_found`.
 
 - 2026-12-24: branch `1.0-pr-28-refusals-and-hints`, from PR 27. Only this file is changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 05 (PR 27), which is not built and waits for the maintainer. Every hint here prints a path with a leading `/`, and what is refused follows from how PR 27 tells a path from a MATLAB name. The branch of PR 27 also lacks the code of PR 25 and PR 26, which the hints for a file MATLAB reads by name and for a not-callable file need. The tickets of the merged PRs are `done` on `1.0-rc` already, and reach this branch when it is merged in. PR 27 had no review, so there is no lesson to add.

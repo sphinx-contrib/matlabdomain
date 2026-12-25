@@ -9,7 +9,7 @@ The spec beside each module, `sphinxcontrib/matlab/<module>.md`, is the authorit
 A build handles the project's files in two stages.
 
 - **The index stage** runs once, at `builder-inited`. It walks the project, and each file's file type classifies and names the file; an unchanged file keeps its classification. The result is the `ProjectIndex`.
-- **The parse stage** runs while Sphinx reads pages. A documenter asks `objects` for a file's object, and the file type parses the file on that first request. The object is kept for the rest of the build, in this process only.
+- **The parse stage** runs while Sphinx reads pages. A documenter, or a directive that describes a member by hand, asks `objects` for a file's object, and the file type parses the file on that first request. The object is kept for the rest of the build, in this process only.
 
 ### One file, from the walk to its page
 
@@ -28,7 +28,7 @@ In the next build an unchanged `area.m` keeps its classification. If it was edit
 1. **`setup()`.** `extension.setup_with(app, file_types, pages)` registers and connects everything.
 2. **`config-inited`.** `config` refuses unknown and removed `matlab_*` names and checks the values every build uses. Then `sidecars` adds the sidecar docs below the Sphinx source folder to `exclude_patterns`. It must happen here: Sphinx compares the stored config with the new one before `builder-inited`, so a later change would make every build read every page.
 3. **`builder-inited`.** `config` checks the builder's values: a bad one is an error when this builder uses it, a `mat.config` warning when not. `domain` runs the index stage and makes a new `ObjectStore`.
-4. **`env-get-outdated`.** `domain` names the pages to read again. A page is read again if it rendered a project file that changed or cannot be read. A page that looked a name up is also read again when a file, folder or sidecar doc was added or removed, or a file changed its object type. A page with only roles is written again, not read again.
+4. **`env-get-outdated`.** `domain` names the pages to read again. A page is read again if it rendered a project file that changed or cannot be read, or describes a member of that file by hand. A page that looked a name up is also read again when a file, folder or sidecar doc was added or removed, or a file changed its object type. A page with only roles is written again, not read again.
 5. **Reading.** A documenter notes in the `PageRecords` each project file it rendered, with its stamp and parse-stage warnings. A `-j` worker has its own `ObjectStore`; its `PageRecords` come back through `merge_domaindata`.
 6. **`env-updated`**, in the main process. `domain` reconciles the page records and reports `mat.duplicate` and the parse-stage warnings, each once per file, in every build.
 7. **Writing and `build-finished`.** Roles resolve against the page records, and `external` against other projects. `html_output` writes the stable address files and the inventory; `api_check.builder` sets the exit status.
