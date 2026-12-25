@@ -57,8 +57,8 @@ What is read again
 ------------------
 
 A second build into the same folders reads only the pages that an edit
-changes, and gives the pages of a full build. No edit of a MATLAB file, a
-page, a sidecar doc or a setting needs ``-E``, the option of
+changes. What the pages show of the MATLAB code is still what a full build
+gives, links to it included: no edit needs ``-E``, the option of
 ``sphinx-build`` that reads every page again.
 
 A build reads a page again when:
@@ -80,9 +80,13 @@ A page that links to MATLAB objects is not read again for them, but written
 again: when a description moves to another page, or is added or removed, and
 when a name finds another file or a link shows another title.
 
-When a page or the folder index is gone, Sphinx leaves its old HTML file in
-the output folder, with no link to it. Only the HTML of an API page is
-removed (:confval:`matlab_apidoc_output_dir`).
+The titles of pages and sections are Sphinx's own, in every Sphinx project.
+When one changes, or a page is removed, other pages can keep the old title or
+link in their navigation and in ``:doc:`` and ``:ref:`` links until they are
+written again. ``sphinx-build -a`` writes every page and reads none again for
+it. The old HTML file of a page that is removed stays in the output folder,
+and so does that of the folder index once no folder is described. Only the
+HTML of an API page is removed (:confval:`matlab_apidoc_output_dir`).
 
 .. rubric:: Seeing every warning again
 

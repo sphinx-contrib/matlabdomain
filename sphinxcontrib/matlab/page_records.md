@@ -21,7 +21,7 @@ From that data, pure rules answer five questions:
 
 The module promises three things:
 
-- **A build equals a clean build.** After a build, every page equals what a build without stored data gives, as long as the callers keep the two contracts of [While a page is read](#while-a-page-is-read).
+- **A build equals a clean build.** After a build, what every page shows of the MATLAB code, links to it included, equals what a build without stored data gives, as long as the callers keep the two contracts of [While a page is read](#while-a-page-is-read).
 - **Plain data.** The records pickle and compare by value, so Sphinx can store them and merge them from `-j` workers.
 - **Warnings in every build.** `reconcile` and `parse_warnings` give a duplicate description and a parse-stage warning in every build until their cause is gone, also when no page was read. `domain` reports them at `env-updated`.
 
