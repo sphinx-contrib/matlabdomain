@@ -2,7 +2,7 @@
     <section ids="warnings" names="warnings">
         <title>
             Warnings
-        <section ids="plain-rst" names="plain.rst">
+        <section ids="plain-rst mat-sidecar-/util/plain.rst" names="plain.rst">
             <title>
                 plain.rst
             <paragraph>

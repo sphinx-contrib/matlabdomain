@@ -13,7 +13,8 @@ name contains one of them), on its checkout test_slow/repos/<name>:
   (the checkout as the root, the folder as the output): exit code, wall
   time and the CLI summary; CLI warnings by subtype
   (OUT/<name>/cli_stderr.txt);
-- reruns into the first folder with -f (expect 0 created or updated);
+- reruns into the first folder with -f (expect exit code 0, no traceback and
+  0 pages created or updated);
 - builds that output with sphinx-build -E (no -W), once per variant:
   ``conf`` (the defaults), ``all`` (``-D matlab_auto_link=all``) and ``api``
   (``-b matlab-api-check`` with the default rules; its reports are kept as
@@ -41,7 +42,8 @@ generated file per project). Prints the problems: a checkout not at its
 pinned or locked commit, a nonzero exit code (for ``api``: other than 1
 with findings of severity error, 0 without), a traceback, a duplicate
 object, a rerun that changes pages, and a serial vs -j difference (unless
-``parallel_may_differ``). Exit 1 when there is one.
+``parallel_may_differ``, which allows only the difference: the -j build must
+pass the other checks). Exit 1 when there is one.
 """
 
 import argparse
@@ -98,6 +100,8 @@ API_REPORTS = ("api-check.json", "api-check.txt")
 CONF = (
     'extensions = ["sphinx.ext.autodoc", "sphinxcontrib.matlab"]\n'
     "matlab_src_code_project_root = {root!r}\n"
+    "matlab_src_search_path = [\n{search_path}]\n"
+    "matlab_src_off_path_folders = [\n{off_path}]\n"
     'matlab_apidoc_output_dir = "."\n'
     'exclude_patterns = ["_build"]\n'
 )
@@ -105,6 +109,51 @@ ENV = dict(os.environ)
 if sysconfig.get_config_var("Py_GIL_DISABLED"):
     # tree-sitter would re-enable the GIL with a warning on every run
     ENV["PYTHON_GIL"] = "1"
+
+
+def code_folders(root):
+    """Return the folders of a project with MATLAB code, as two lists for conf.py.
+
+    The first has those of MATLAB's ``genpath``, in its order: the search path. The
+    second has the plain folders inside a namespace, class, private or resources
+    folder, which ``genpath`` leaves out, so that a run reads every file.
+    """
+
+    def special(name):
+        return name.startswith(("+", "@")) or name == "private"
+
+    top = os.path.realpath(root)
+    folders = set()
+    for path, names, files in os.walk(top, followlinks=True):
+        here = Path(path)
+        real = os.path.realpath(path)
+        above = {os.path.realpath(p) for p in here.parents if p.is_relative_to(top)}
+        if real in above or not Path(real).is_relative_to(top):
+            names.clear()  # a link cycle, or a link that leaves the project
+            continue
+        names[:] = [n for n in names if not n.startswith((".", "node_modules"))]
+        names[:] = [n for n in names if not n.endswith((".m", ".mlapp"))]
+        parts = here.relative_to(top).parts
+        while parts and special(parts[-1]):
+            parts = parts[:-1]
+        if any(n.endswith((".m", ".mlapp")) for n in files) and (
+            parts[-1:] != ("resources",)
+        ):
+            folders.add(parts)
+    on_path, off_path = [], []
+    for parts in sorted(folders):
+        inside = any(special(name) or name == "resources" for name in parts)
+        (off_path if inside else on_path).append("/" + "".join(f"{n}/" for n in parts))
+    return on_path, off_path
+
+
+def conf_text(root):
+    """Return the ``conf.py`` of a project."""
+    on_path, off_path = (
+        "".join(f"    {folder!r},\n" for folder in folders)
+        for folders in code_folders(root)
+    )
+    return CONF.format(root=str(root), search_path=on_path, off_path=off_path)
 
 
 def records(text):
@@ -269,27 +318,33 @@ def environment():
 
 def problems(project, row):
     """Return the problems in the results ``row`` of ``project``: failed generations, a
-    rerun that changed pages, unexpected exit codes, tracebacks, duplicate objects and
-    -j differences.
+    rerun that failed or changed pages, unexpected exit codes, tracebacks and duplicate
+    objects of the serial and -j builds, and -j differences.
     """
     out = [
         f"apidoc: exit {t['rc']}, traceback {t['traceback']}, summary {t['summary']}"
         for t in row["trials"]
         if t["rc"] or t["traceback"] or t["summary"] is None
     ]
-    rerun = row["rerun"]["summary"]
-    if rerun is None or list(rerun[1:3]) != ["0", "0"]:
-        out.append(f"the -f rerun created or updated pages: {rerun}")
+    rerun = row["rerun"]
+    if rerun["rc"] or rerun["traceback"] or rerun["summary"] is None:
+        out.append(
+            f"the -f rerun: exit {rerun['rc']}, traceback {rerun['traceback']}, "
+            f"summary {rerun['summary']}"
+        )
+    elif list(rerun["summary"][1:3]) != ["0", "0"]:
+        out.append(f"the -f rerun created or updated pages: {rerun['summary']}")
     for variant in VARIANTS:
-        b = row.get(variant)
-        if b and (
-            b["rc"] != expected_rc(b) or b["traceback"] or b["duplicate_objects"]
-        ):
-            out.append(
-                f"{variant}: exit {b['rc']}, traceback {b['traceback']}, "
-                f"duplicate objects {b['duplicate_objects']}"
-            )
         jobs = row.get(f"{variant}_jobs")
+        # parallel_may_differ allows a difference, never a -j build that failed
+        for label, b in ((variant, row.get(variant)), (f"{variant} -j", jobs)):
+            if b and (
+                b["rc"] != expected_rc(b) or b["traceback"] or b["duplicate_objects"]
+            ):
+                out.append(
+                    f"{label}: exit {b['rc']}, traceback {b['traceback']}, "
+                    f"duplicate objects {b['duplicate_objects']}"
+                )
         if jobs and jobs["diff"] != "identical" and not project.parallel_may_differ:
             out.append(f"{variant} -j: {jobs['diff']}")
     return out
@@ -304,12 +359,13 @@ def run_project(project, lock, args, out):
     found = check_commit(project, lock, row)
 
     (out / project.name).mkdir(parents=True, exist_ok=True)
+    conf = conf_text(root)
     row["trials"] = []
     for t in range(args.trials):
         docs = out / project.name / f"trial{t}"
         shutil.rmtree(docs, ignore_errors=True)
         docs.mkdir()
-        (docs / "conf.py").write_text(CONF.format(root=str(root)), encoding="utf-8")
+        (docs / "conf.py").write_text(conf, encoding="utf-8")
         proc, wall, summary = apidoc(docs)
         row["trials"].append(
             {
@@ -326,7 +382,11 @@ def run_project(project, lock, args, out):
             )
     docs = out / project.name / "trial0"
     proc, wall, summary = apidoc(docs, "-f")
-    row["rerun"] = {"rc": proc.returncode, "summary": summary}
+    row["rerun"] = {
+        "rc": proc.returncode,
+        "summary": summary,
+        "traceback": "Traceback" in proc.stderr,
+    }
     for variant in args.variant or DEFAULT_VARIANTS:
         base = out / project.name / variant
         serial, files, warnings = build(docs, base, root, variant)
@@ -338,7 +398,7 @@ def run_project(project, lock, args, out):
             jobs = out / project.name / f"{variant}-j"
             par, pfiles, pwarnings = build(docs, jobs, root, variant, ["-j", "auto"])
             diff = compare_jobs(serial, files, warnings, par, pfiles, pwarnings)
-            row[f"{variant}_jobs"] = {"wall_s": par["wall_s"], "diff": diff}
+            row[f"{variant}_jobs"] = {**par, "diff": diff}
             shutil.rmtree(jobs, ignore_errors=True)
         shutil.rmtree(base, ignore_errors=True)
     return row, manifest(docs), found + problems(project, row)

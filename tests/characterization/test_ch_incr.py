@@ -136,16 +136,18 @@ def _incremental(
     edit: Edit,
     conf: Mapping[str, object] | None = None,
     *,
+    before: Edit | None = None,
     nitpicky: bool = False,
     jobs: int = 1,
 ) -> tuple[_Html, _Html]:
     """Build the project, apply ``edit`` and build HTML again.
 
     Both builds are in ``tmp_path/incremental``; ``conf`` is given to the
-    build after the edit. Return ``(first, incremental)``.
+    build after the edit, and ``before`` changes the project before the first
+    build. Return ``(first, incremental)``.
     """
     folder = tmp_path / "incremental"
-    docs = _project(folder)
+    docs = _project(folder, before)
     first = _html_build(docs, folder, nitpicky=nitpicky, jobs=jobs)
     edit(docs.parent)
     again = _html_build(
@@ -213,14 +215,26 @@ def _case(
 
 
 def _equal_scenario(
-    tmp_path: Path, edit: Edit, pages: Sequence[str], *, inventory: bool = False
+    tmp_path: Path,
+    edit: Edit,
+    pages: Sequence[str],
+    *,
+    inventory: bool = False,
+    before: Edit | None = None,
 ) -> dict[str, str]:
     """Build, edit, build again; return the snapshot files.
 
     The incremental build must equal a clean build of the edited project.
+    ``before`` changes the project before every build.
     """
-    first, again = _incremental(tmp_path, edit)
-    assert _differences(again, _clean(tmp_path, edit)) == []
+
+    def both(root: Path) -> None:
+        if before is not None:
+            before(root)
+        edit(root)
+
+    first, again = _incremental(tmp_path, edit, before=before)
+    assert _differences(again, _clean(tmp_path, both)) == []
     return {
         **_case("clean", first, pages, inventory=inventory),
         **_case("incremental", again, pages, inventory=inventory, read=True),
@@ -264,6 +278,13 @@ def test_ch_incr_02_add_file(tmp_path, snapshot):
     )
 
 
+def _list_util(root: Path) -> None:
+    conf = root / "docs" / "conf.py"
+    text = conf.read_text(encoding="utf-8")
+    assert '"/tools/"]' in text
+    conf.write_text(text.replace('"/tools/"]', '"/tools/", "/util/"]'), "utf-8")
+
+
 def _remove_and_move(root: Path) -> None:
     _remove(root, "code/lib/beta.m")
     _move(root, "code/tools/scale.m", "code/util/scale.m")
@@ -283,11 +304,16 @@ def test_ch_incr_03_remove_and_rename(tmp_path, snapshot):
 
     ``code/lib/beta.m`` is removed; ``code/tools/scale.m`` becomes
     ``code/util/scale.m`` (``tools`` renders it by name, ``links`` names it
-    by name and by its old path).
+    by name and by its old path). The search path lists both folders from the
+    start, so the edit changes no setting.
     """
     snapshot(
         _equal_scenario(
-            tmp_path, _remove_and_move, ["lib", "tools", "links"], inventory=True
+            tmp_path,
+            _remove_and_move,
+            ["lib", "tools", "links"],
+            inventory=True,
+            before=_list_util,
         )
     )
 
@@ -455,5 +481,56 @@ def test_ch_incr_07_after_other_builders(tmp_path, snapshot):
             },
             **{f"text/{k}": v for k, v in read(others["text"]).items()},
             **_case("incremental", again, ["lib"], read=True),
+        }
+    )
+
+
+MANUAL = """\
+Manual
+======
+
+.. mat:attribute:: Shape.Width
+.. mat:method:: /Shape.m.grow
+"""
+GROWING = """\
+classdef Shape
+    % SHAPE A shape that grows.
+    methods
+        function grow(obj)
+        end
+    end
+end
+"""
+
+
+@scenario(
+    "CH-INCR-08",
+    fixture=FIXTURE,
+    intent="a page describes two members by hand, one that the class file does "
+    "not have; an edit of the file adds that one and removes the other: the page "
+    "is re-read, its descriptions and warnings change places, and output and "
+    "inventory equal a clean build",
+)
+def test_ch_incr_08_members_by_hand(tmp_path, snapshot):
+    """``tools`` describes ``Width`` and ``grow``; ``Shape.m`` swaps them."""
+
+    def by_hand(root: Path) -> None:
+        _write(root, "docs/tools.rst", MANUAL)
+
+    def swap(root: Path) -> None:
+        _write(root, "code/Shape.m", GROWING)
+
+    def both(root: Path) -> None:
+        by_hand(root)
+        swap(root)
+
+    first, again = _incremental(tmp_path, swap, before=by_hand)
+    clean = _clean(tmp_path, both)
+    assert _differences(again, clean) == []
+    assert again.build.warnings() == clean.build.warnings()
+    snapshot(
+        {
+            **_case("clean", first, ["tools"], inventory=True),
+            **_case("incremental", again, ["tools"], inventory=True, read=True),
         }
     )

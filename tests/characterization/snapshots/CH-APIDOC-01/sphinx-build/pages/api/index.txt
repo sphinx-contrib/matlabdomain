@@ -19,28 +19,16 @@
                                 <bullet_list>
                                     <list_item classes="toctree-l3">
                                         <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#for-nm-kw-m" internal="1" refuri="global.html#for-nm-kw-m">
-                                                +for/nm_kw.m
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#nmbox-sub-nm-legacy-m" internal="1" refuri="global.html#nmbox-sub-nm-legacy-m">
-                                                @NmBox/sub/nm_legacy.m
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
                                             <reference anchorname="#alpha-nm-shared-m" internal="1" refuri="global.html#alpha-nm-shared-m">
-                                                alpha/nm_shared.m
+                                                /alpha/nm_shared.m
                                     <list_item classes="toctree-l3">
                                         <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#bad-name-m" internal="1" refuri="global.html#bad-name-m">
-                                                bad-name.m
+                                            <reference anchorname="#beta-nm-shared-m" internal="1" refuri="global.html#beta-nm-shared-m">
+                                                /beta/nm_shared.m
                                     <list_item classes="toctree-l3">
                                         <compact_paragraph classes="toctree-l3">
                                             <reference anchorname="#bad-bad-fn" internal="1" refuri="global.html#bad-bad-fn">
                                                 Bad.bad_fn
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#beta-nm-shared-m" internal="1" refuri="global.html#beta-nm-shared-m">
-                                                beta/nm_shared.m
                                     <list_item classes="toctree-l3">
                                         <compact_paragraph classes="toctree-l3">
                                             <reference anchorname="#donnees-fn" internal="1" refuri="global.html#donnees-fn">
@@ -64,22 +52,12 @@
                                 <bullet_list>
                                     <list_item classes="toctree-l3">
                                         <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#bad-other-m" internal="1" refuri="global.html#bad-other-m">
-                                                @Bad/Other.m
-                                        <bullet_list>
-                                            <list_item classes="toctree-l4">
-                                                <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-@Bad/Other.m" internal="1" refuri="global.html#mat-@Bad/Other.m">
-                                                        <literal>
-                                                            @Bad/Other.m
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
                                             <reference anchorname="#apcls" internal="1" refuri="global.html#apcls">
                                                 ApCls
                                         <bullet_list>
                                             <list_item classes="toctree-l4">
                                                 <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-@ApCls/ApCls.m" internal="1" refuri="global.html#mat-@ApCls/ApCls.m">
+                                                    <reference anchorname="#mat-/@ApCls/ApCls.m" internal="1" refuri="global.html#mat-/@ApCls/ApCls.m">
                                                         <literal>
                                                             ApCls
                                     <list_item classes="toctree-l3">
@@ -89,7 +67,7 @@
                                         <bullet_list>
                                             <list_item classes="toctree-l4">
                                                 <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-@NmBox/NmBox.m" internal="1" refuri="global.html#mat-@NmBox/NmBox.m">
+                                                    <reference anchorname="#mat-/@NmBox/NmBox.m" internal="1" refuri="global.html#mat-/@NmBox/NmBox.m">
                                                         <literal>
                                                             NmBox
                             <list_item classes="toctree-l2">
@@ -150,7 +128,7 @@
                                         <bullet_list>
                                             <list_item classes="toctree-l4">
                                                 <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-+a/+b/AbClass.m" internal="1" refuri="a.b.html#mat-+a/+b/AbClass.m">
+                                                    <reference anchorname="#mat-/+a/+b/AbClass.m" internal="1" refuri="a.b.html#mat-/+a/+b/AbClass.m">
                                                         <literal>
                                                             AbClass
                     <list_item classes="toctree-l1">
@@ -179,6 +157,6 @@
                                         <bullet_list>
                                             <list_item classes="toctree-l4">
                                                 <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-+nmpkg/@NmCls/NmCls.m" internal="1" refuri="nmpkg.html#mat-+nmpkg/@NmCls/NmCls.m">
+                                                    <reference anchorname="#mat-/+nmpkg/@NmCls/NmCls.m" internal="1" refuri="nmpkg.html#mat-/+nmpkg/@NmCls/NmCls.m">
                                                         <literal>
                                                             NmCls

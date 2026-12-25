@@ -21,9 +21,9 @@ Triage P2 is accepted: a file whose own name is not a valid MATLAB name leaves t
 
 - [triage P2](../triage.md#p-following-matlab)
 - [the history of "not callable" on big-update](../sources/not-callable-history.md)
-- [MATLAB checks 1](../sources/matlab-checks.md), check 1 and 2
-- [MATLAB checks 2](../sources/matlab-checks-2.md), check 4
-- [MATLAB checks 3](../sources/matlab-checks-3.md): badly named folders, keywords in namespaces
+- [MATLAB checks 1](../../../tests/matlab_runs/matlab-checks.md), check 1 and 2
+- [MATLAB checks 2](../../../tests/matlab_runs/matlab-checks-2.md), check 4
+- [MATLAB checks 3](../../../tests/matlab_runs/matlab-checks-3.md): badly named folders, keywords in namespaces
 
 ## Answer
 
@@ -36,4 +36,4 @@ In short, for this ticket's question (sections 2, 3 and 5 of the rules):
 - `mat.invalid_name` is dropped. A not-callable file gets one `mat.not_callable` per file, in every build, can be documented by its path reference, is not listed by apidoc, nor by `:members:` unless the page names it, is not checked by api-check, and is counted on one quickstart line. `matlab_src_exclude_patterns` silences it.
 - Deviations for P6 are in section 12 of the rules.
 
-Its fact-finding: [MATLAB checks 3](../sources/matlab-checks-3.md). Its reviews: [path-marker review](../sources/path-marker-review.md), [lookup rules review](../sources/lookup-rules-review.md), [3](../sources/lookup-rules-review-3.md), [4](../sources/lookup-rules-review-4.md).
+Its fact-finding: [MATLAB checks 3](../../../tests/matlab_runs/matlab-checks-3.md). Its reviews: [path-marker review](../sources/path-marker-review.md), [lookup rules review](../sources/lookup-rules-review.md), [3](../sources/lookup-rules-review-3.md), [4](../sources/lookup-rules-review-4.md).

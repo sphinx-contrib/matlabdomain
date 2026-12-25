@@ -1,10 +1,10 @@
 """No build command that the project shows puts the doctrees in the output.
 
-The rule of the spec's "Build commands": every ``sphinx-build`` command in
-the docs, in the skills and in the templates the tools write is
-``sphinx-build -M``, or names a doctree folder outside the output folder
-with ``-d``; ``sphinx-autobuild`` always gets ``-d``. A doctree folder inside
-the published folder publishes the pickled doctrees too.
+The rule of the spec's "Build commands": every ``sphinx-build`` and
+``sphinx-autobuild`` command in the docs, in the skills and in the templates
+the tools write has ``-M``, or names a doctree folder outside the output
+folder with ``-d``. A doctree folder inside the published folder publishes the
+pickled doctrees too.
 """
 
 import posixpath
@@ -19,8 +19,8 @@ PACKAGE = ROOT / "sphinxcontrib" / "matlab"
 # A command, not a mention of one: not quoted, not part of a longer name, not
 # the value of an assignment (set SPHINXBUILD=sphinx-build).
 COMMAND = re.compile(
-    r"(?<![\w'`=/.-])(sphinx-build|sphinx-autobuild|\$\(SPHINXBUILD\)|%SPHINXBUILD%)"
-    r"[ \t]+(.*)$",
+    r"(?<![\w'`=/.-])(sphinx-build|sphinx-autobuild"
+    r"|\$\(SPHINX(?:AUTO)?BUILD\)|%SPHINX(?:AUTO)?BUILD%)[ \t]+(.*)$",
     re.MULTILINE,
 )
 # Options that take a value, of sphinx-build and of sphinx-autobuild.
@@ -82,19 +82,15 @@ def problem(command: str, arguments: str) -> str | None:
             options[token] = next(tokens, "").strip("\"'")
         elif not token.startswith("-"):
             positional.append(token.strip("\"'"))
-    if command == "sphinx-autobuild":
-        need = "sphinx-autobuild needs -d"
-    elif "-M" in options:
+    if "-M" in options:
         return None
-    elif len(positional) < 2:
+    if command == "sphinx-build" and len(positional) < 2:
         # Not a build: sphinx-build --version, or the check of make.bat that
         # sphinx-build runs at all.
         return None
-    else:
-        need = "use sphinx-build -M, or give -d"
     doctrees = next((options[name] for name in DOCTREE if name in options), None)
     if doctrees is None:
-        return need
+        return f"use {command} -M, or give -d"
     output = posixpath.normpath(positional[-1]) if positional else None
     doctrees = posixpath.normpath(doctrees)
     if output is not None and (doctrees == output or doctrees.startswith(output + "/")):
@@ -108,8 +104,8 @@ def problems_in(text: str) -> list[str]:
     text = re.sub(r"[\\^]\n", " ", text)
     found = []
     for match in COMMAND.finditer(text):
-        command = match[1].replace("$(SPHINXBUILD)", "sphinx-build")
-        command = command.replace("%SPHINXBUILD%", "sphinx-build")
+        auto = "auto" in match[1].lower()
+        command = "sphinx-autobuild" if auto else "sphinx-build"
         if (message := problem(command, match[2])) is not None:
             found.append(f"{match[0].strip()}: {message}")
     return found
@@ -146,6 +142,10 @@ def test_no_build_command_puts_the_doctrees_in_the_output():
         ),
         pytest.param("%SPHINXBUILD% -M %1 %SOURCEDIR% %BUILDDIR%", id="make.bat"),
         pytest.param("%SPHINXBUILD% >NUL 2>NUL", id="make.bat-check"),
+        pytest.param(
+            '$(SPHINXAUTOBUILD) -M html "$(SOURCEDIR)" "$(BUILDDIR)"', id="live-make"
+        ),
+        pytest.param("%SPHINXAUTOBUILD% -M html . _build", id="live-make.bat"),
         pytest.param("sphinx-build --version", id="version"),
         pytest.param("set SPHINXBUILD=sphinx-build\n", id="assignment"),
         pytest.param("the `sphinx-build` output", id="inline-literal"),
@@ -163,7 +163,8 @@ def test_a_command_that_keeps_the_rule_passes(text):
         pytest.param("sphinx-build -b html docs build/html", "give -d", id="b"),
         pytest.param("sphinx-build docs build", "give -d", id="default-builder"),
         pytest.param("  $ sphinx-build -E docs out # all", "give -d", id="comment"),
-        pytest.param("sphinx-autobuild docs build/html", "needs -d", id="autobuild"),
+        pytest.param("sphinx-autobuild docs build/html", "give -d", id="autobuild"),
+        pytest.param("$(SPHINXAUTOBUILD) . _build/html", "give -d", id="live-make"),
         pytest.param(
             "sphinx-build -b html -d build/html/.doctrees docs build/html",
             "inside the output",

@@ -4,8 +4,7 @@ Stable addresses
 A page of the site can move an object to another page: a split API page, a
 page renamed. So an HTML build gives every documented object a **stable
 address**, a small file that leads to the page the object is on now. A link
-to that address keeps working when the object moves. A MATLAB name that
-several objects have gets a **chooser page**, which lists them.
+to that address keeps working when the object moves.
 
 :confval:`matlab_stable_urls` turns this on, which is the default. Only the
 ``html`` and ``dirhtml`` builders write stable addresses. ``singlehtml``,
@@ -22,19 +21,19 @@ Below the output folder, besides Sphinx's own pages:
 
    * - File
      - What it is
-   * - ``mat/ref/<path reference>.html``
+   * - ``mat/ref<path reference>.html``
      - The address of one object, by its path reference:
-       ``mat/ref/util/scale.m.html``. A folder's is
+       ``/util/scale.m`` is ``mat/ref/util/scale.m.html``. A folder's is
        ``mat/ref/<folder>/index.html``.
    * - ``mat/name/<MATLAB name>.html``
-     - The address of a MATLAB name: ``mat/name/geom.Circle.html``. For a
-       name of one object it leads to that object; for a name of several
-       it is the chooser page. A private file and a file MATLAB cannot
-       call have no such address.
+     - The address of a MATLAB name: ``mat/name/geom.Circle.html``. It leads
+       to the object that the name finds on MATLAB's search path, when a page
+       describes it. A file that another one shadows, a file off the search
+       path, a private file and a file MATLAB cannot call have no such address.
    * - ``mat/refs.js``
      - What the script reads.
    * - ``mat/choosers.json``
-     - What the chooser pages were made from, so that the next build can
+     - What the chooser pages (below) were made from, so that the next build can
        leave them alone. Only an ``html`` build writes it: a ``dirhtml``
        build writes its chooser pages without the theme and needs none.
    * - ``_static/mat_urls.js``
@@ -44,21 +43,21 @@ Below the output folder, besides Sphinx's own pages:
 
 A name in a file name is written with ``~`` and two hex digits for a
 character that a file name may not hold, as the API pages are:
-``my folder/`` is ``mat/ref/my~20folder/``.
+``/my folder/`` is ``mat/ref/my~20folder/``.
 
 The other links of the site point to these addresses:
 
 - The "¶" link of an object leads to the address of its MATLAB name when
-  the name is the object's alone, and to its own address otherwise.
+  that name finds the object, and to its own address otherwise.
 - The ``mat`` items of ``objects.inv`` lead to the objects' own addresses,
-  so another project that links with intersphinx follows an object to its
-  new page, also with an old copy of the inventory. A name of several
-  objects gets an item for its chooser page, which a search leaves out.
-- A link to a name of several files leads to the chooser page, with
-  :confval:`matlab_link_shadowed_files_to_chooser_pages`.
+  or for an object without a file to the address of its MATLAB name, unless the
+  name finds a file or a namespace. So another project that links with intersphinx follows an
+  object to its new page, also with an old copy of the inventory. An item has
+  the object's MATLAB name only when the name finds that object, so the name
+  leads another project to the file that MATLAB runs.
 
 The script serves an address that was kept from an earlier build, such as
-``api/global.html#mat-util/scale.m`` after ``scale.m`` moved to another page:
+``api/global.html#mat-/util/scale.m`` after ``scale.m`` moved to another page:
 when the page has no such anchor, it opens the object's stable address. On
 the ``404.html`` page it does the same for a page that is gone, and it points
 the page's start link to the site's root.
@@ -68,12 +67,12 @@ Names that differ only in letter case
 
 An address keeps the exact name. ``CaseDemo`` is
 ``mat/name/CaseDemo.html``, and ``casedemo`` is ``mat/name/casedemo.html``.
-The same holds for path references: the members ``Circle.m.area`` and
-``Circle.m.Area`` have an address each. So the address of ``CaseDemo`` stays
+The same holds for path references: the members ``/Circle.m.area`` and
+``/Circle.m.Area`` have an address each. So the address of ``CaseDemo`` stays
 the same when ``casedemo`` is documented too.
 
 A file system that ignores case, as on Windows and on macOS by default,
-cannot hold both files. There the two names share one chooser page, which
+cannot hold both files. There the two names share one **chooser page**, which
 lists the objects of both. It has the spelling that comes first in sorted
 order, upper case before lower case: ``mat/name/CaseDemo.html``. Every link
 to either name leads there. The build asks the output folder itself, so a

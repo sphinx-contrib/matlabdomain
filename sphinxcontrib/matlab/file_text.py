@@ -1,14 +1,14 @@
 """``file_text``: the text of a project file, decoded the way MATLAB reads it.
 
-A byte-order mark decides first, then the configured encoding, then a
-fallback. It never fails on the bytes: what cannot be decoded is decoded
+A byte-order mark decides first, then UTF-8 when the bytes are valid UTF-8,
+then a fallback. It never fails on the bytes: what cannot be decoded is decoded
 another way or replaced, and the result says which, where and why. The caller
 words the warning.
 """
 
 import codecs
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 # The byte-order marks, in the order they are tested: a UTF-32 LE mark starts
 # with the UTF-16 LE mark.
@@ -20,8 +20,9 @@ _MARKS = (
     (codecs.BOM_UTF16_BE, "utf-16-be", "UTF-16-BE"),
 )
 
-# What MATLAB reads a file that is not UTF-8 as: the system's ANSI code page on
-# Windows, ISO-8859-1 elsewhere.
+# The fallback when none is configured. MATLAB reads a file that is not UTF-8 in
+# the ANSI code page on Windows (tests/matlab_runs/windows-R2026b.md, section 1)
+# and mostly as ISO-8859-1 elsewhere (linux-R2026b.md, section 1).
 _FALLBACK_CODEC, _FALLBACK = (
     ("mbcs", "Windows ANSI") if sys.platform == "win32" else ("latin-1", "ISO-8859-1")
 )
@@ -36,11 +37,12 @@ class Decoded:
     text : str
         The decoded text, without the byte-order mark.
     encoding : str
-        A label, for a message, of the encoding of the mark or of the
-        configured encoding; ``UTF-8`` when nothing decided.
+        A label, for a message, of the encoding of the mark, or of the
+        configured fallback when it was used; else ``UTF-8``.
     fallback : str or None
-        ``ISO-8859-1`` or ``Windows ANSI`` when the file was not UTF-8 and was
-        decoded by the fallback; else `None`.
+        ``ISO-8859-1`` or ``Windows ANSI`` when the file was not UTF-8 and no
+        fallback was configured, so that the default one decoded it; else
+        `None`.
     replaced : bool
         Whether bytes that could not be decoded are U+FFFD in ``text``.
     line : int or None
@@ -113,17 +115,35 @@ def _prefix(data: bytes, codec: str) -> str:
         return _replaced(data, codec)
 
 
-def decode(data: bytes, encoding: str | None = None) -> Decoded:
+def _decoded(data: bytes, codec: str, label: str) -> Decoded:
+    """Return ``data`` decoded, with U+FFFD for each byte that cannot be."""
+    try:
+        return Decoded(_unmarked(data.decode(codec)), label)
+    except UnicodeError as error:
+        # idna and punycode raise a plain UnicodeError before Python 3.13: it
+        # has no position, so the first byte counts as the one that failed,
+        # and its first argument is the reason.
+        positioned = isinstance(error, UnicodeDecodeError)
+        start = error.start if positioned else 0
+        return Decoded(
+            _unmarked(_replaced(data, codec)),
+            label,
+            replaced=True,
+            line=_line(_prefix(data[:start], codec)),
+            reason=error.reason if positioned else str((*error.args, error)[0]),
+        )
+
+
+def decode(data: bytes, fallback_encoding: str | None = None) -> Decoded:
     """Decode the bytes of a project file.
 
-    1. A byte-order mark decides the encoding, whatever ``encoding`` is, and
-       is removed.
-    2. Without a mark, ``encoding`` decodes the file; without ``encoding``,
-       UTF-8 does.
-    3. When that fails and the encoding came from a mark or from
-       ``encoding``, each byte that cannot be decoded becomes U+FFFD.
-    4. When that fails and nothing decided, the fallback decodes the whole
-       file.
+    1. A byte-order mark decides the encoding, whatever ``fallback_encoding``
+       is, and is removed.
+    2. Without a mark, bytes that are valid UTF-8 are read as UTF-8.
+    3. Any other bytes are read in ``fallback_encoding``; without one, in the
+       default fallback, which decodes every byte.
+    4. Each byte that the encoding of the mark or ``fallback_encoding`` cannot
+       decode becomes U+FFFD.
 
     One U+FEFF at the start of the text is removed too.
 
@@ -131,9 +151,9 @@ def decode(data: bytes, encoding: str | None = None) -> Decoded:
     ----------
     data : bytes
         The file's bytes.
-    encoding : str or None
-        The configured encoding of project files; `None` when none is
-        configured.
+    fallback_encoding : str or None
+        The configured encoding of the files that are not valid UTF-8; `None`
+        when none is configured.
 
     Returns
     -------
@@ -143,35 +163,17 @@ def decode(data: bytes, encoding: str | None = None) -> Decoded:
     Raises
     ------
     LookupError
-        When ``encoding`` is not the name of a text codec Python knows; also
-        when a mark decides.
+        When ``fallback_encoding`` is not the name of a text codec Python
+        knows; also when it is not used.
     """
-    configured = None if encoding is None else _text_codec(encoding)
-    marked = next((row for row in _MARKS if data.startswith(row[0])), None)
-    if marked is not None:
-        mark, codec, label = marked
-        data = data[len(mark) :]
-    else:
-        codec = encoding or "utf-8"
-        label = configured or "UTF-8"
-    decided = marked is not None or encoding is not None
-    try:
-        text = data.decode(codec)
-    except UnicodeError as error:
-        # idna and punycode raise a plain UnicodeError before Python 3.13: it
-        # has no position, so the first byte counts as the one that failed,
-        # and its first argument is the reason.
-        positioned = isinstance(error, UnicodeDecodeError)
-        start = error.start if positioned else 0
-        reason = error.reason if positioned else str((*error.args, error)[0])
-        line = _line(_prefix(data[:start], codec))
-        if decided:
-            text = _replaced(data, codec)
-            return Decoded(
-                _unmarked(text), label, replaced=True, line=line, reason=reason
-            )
-        text = data.decode(_FALLBACK_CODEC, "replace")
-        return Decoded(
-            _unmarked(text), label, fallback=_FALLBACK, line=line, reason=reason
-        )
-    return Decoded(_unmarked(text), label)
+    configured = "" if fallback_encoding is None else _text_codec(fallback_encoding)
+    for mark, codec, label in _MARKS:
+        if data.startswith(mark):
+            return _decoded(data[len(mark) :], codec, label)
+    decoded = _decoded(data, "utf-8", "UTF-8")
+    if not decoded.replaced:
+        return decoded
+    if fallback_encoding is not None:
+        return _decoded(data, fallback_encoding, configured)
+    text = _unmarked(data.decode(_FALLBACK_CODEC, "replace"))
+    return replace(decoded, text=text, fallback=_FALLBACK, replaced=False)

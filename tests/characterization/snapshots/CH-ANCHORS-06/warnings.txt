@@ -1,6 +1,1 @@
-<src>/index.rst:12: WARNING: mat:func reference target not found: h [ref.func]
-<src>/src/c/g.m:2: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several objects: c/g.m, c/private/g.m; use a path reference [mat.ambiguous]
-<src>/src/c/user_c.m:2: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several objects: c/g.m, c/private/g.m; use a path reference [mat.ambiguous]
-<src>/src/c/user_c.m:4: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several objects: c/g.m, c/private/g.m; use a path reference [mat.ambiguous]
-<src>/index.rst:25: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several objects: c/g.m, c/private/g.m; use a path reference [mat.ambiguous]
-<src>/index.rst:26: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several objects: c/g.m, c/private/g.m; use a path reference [mat.ambiguous]
+<src>/index.rst:12: WARNING: [sphinxcontrib-matlabdomain] 'h' finds nothing: MATLAB does not find such a file by its name from here; write /a/private/h.m or /b/private/h.m [mat.not_found]

@@ -101,7 +101,7 @@
   },
   "findings": [
     {
-      "reference": "good.m",
+      "reference": "/good.m",
       "name": "good",
       "kind": "function",
       "rule": "example",
@@ -110,7 +110,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "scriptWithHelp.m",
+      "reference": "/scriptWithHelp.m",
       "name": "scriptWithHelp",
       "kind": "script",
       "rule": "example",

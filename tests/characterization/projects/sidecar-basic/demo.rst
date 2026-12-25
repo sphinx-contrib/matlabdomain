@@ -3,4 +3,4 @@ Demo
 
 .. mat:autofunction:: demo.run
 
-.. mat:autosidecar:: +demo/guide.md
+.. mat:autosidecar:: /+demo/guide.md

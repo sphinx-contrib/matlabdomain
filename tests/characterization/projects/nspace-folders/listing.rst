@@ -1,10 +1,10 @@
 Folder listings
 ===============
 
-.. mat:autofolder:: tools/
+.. mat:autofolder:: /tools/
    :members:
 
-.. mat:autofolder:: tools/private/
+.. mat:autofolder:: /tools/private/
    :members:
 
-.. mat:autofolder:: tools/sub/
+.. mat:autofolder:: /tools/sub/

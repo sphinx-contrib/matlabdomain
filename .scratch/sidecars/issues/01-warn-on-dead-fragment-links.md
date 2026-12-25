@@ -1,6 +1,7 @@
 # 01: Warn on a dead link in a sidecar doc
 
 Status: needs-triage
+Known issue: yes
 
 ## What
 
@@ -10,7 +11,7 @@ Proposed: warn when a fragment-only link in a sidecar doc matches no heading of 
 
 Widened on 2026-12-22 by [ticket 04 of 1.0-open-issues](../../1.0-open-issues/issues/04-rows-a-and-b.md) (triage row B5, CHF-35): in a reST sidecar doc, a link to a file that does not exist (`` `gone <gone.rst>`_ ``) stays `refuri="gone.rst"`, a broken link, and nothing warns, even under `-n`; MyST warns `myst.xref_missing` for the same link in Markdown. matlabdomain already looks at each link of a sidecar doc (a code file links to its description, another file that exists is a download), so it can warn here too. Decide when the work starts whether a relative URL to something served beside the HTML must stay silent.
 
-Until then, [the lookup rules](../../1.0-open-issues/lookup-rules.md) list it in section 11 as a known issue to document. Add `Known issue: yes` here when the PR that brings the rules adds its entry to `docs/reference/known-issues.rst`.
+Until then, [the lookup rules](../../1.0-open-issues/lookup-rules.md) list it in section 11 as a known issue. PR 27 added its entry to `docs/reference/known-issues.rst`, `known-issue-sidecars-01`.
 
 ## Source
 

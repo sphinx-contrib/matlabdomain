@@ -1,6 +1,6 @@
-mat:class Odd.m 1 mat/ref/Odd.m.html Odd
-mat:function tools/scale.m 1 mat/ref/tools/scale.m.html scale
-mat:method Odd.m.m 1 mat/ref/Odd.m.m.html Odd.m
+mat:class /Odd.m 1 mat/ref/Odd.m.html Odd
+mat:function /tools/scale.m 1 mat/ref/tools/scale.m.html scale
+mat:method /Odd.m.m 1 mat/ref/Odd.m.m.html Odd.m
 std:doc index -1 index.html Duplicates
 std:doc other -1 other.html Other page
 std:label genindex -1 genindex.html Index

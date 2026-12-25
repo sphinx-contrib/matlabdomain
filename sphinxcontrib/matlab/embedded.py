@@ -30,7 +30,7 @@ from sphinx.util.docutils import switch_source_input
 from sphinx.util.nodes import nested_parse_with_titles
 
 from sphinxcontrib.matlab.domain import help_source, of, source_file, warning_at
-from sphinxcontrib.matlab.naming import PathReference, quote
+from sphinxcontrib.matlab.naming import PathReference
 from sphinxcontrib.matlab.reporting import warn
 
 # --- Where text comes from --------------------------------------------------
@@ -163,7 +163,7 @@ def _text_of(root: Path | None, origin: Origin) -> str:
     if origin.help_of is not None:
         return f"the help text of {origin.help_of}"
     if root is not None and origin.path.is_relative_to(root):
-        return origin.path.relative_to(root).as_posix()
+        return f"/{origin.path.relative_to(root).as_posix()}"
     return origin.path.as_posix()
 
 
@@ -201,19 +201,6 @@ def _exists(path: Path) -> bool:
     return path.exists()
 
 
-def _file_of(source: str | None) -> Path | None:
-    """Return the file a docutils source names.
-
-    docutils gives the lines of a file that ``include`` reads its path from
-    the working folder when the two share their first folder, so such a path
-    is made absolute from there.
-    """
-    file = source_file(source)
-    if file is None and source:
-        return Path(os.path.abspath(source))
-    return file
-
-
 def _where(node: Element) -> tuple[Path | None, int | None]:
     """Return the file and line of a node.
 
@@ -228,7 +215,7 @@ def _where(node: Element) -> tuple[Path | None, int | None]:
     if line is not None and holder is not node and node.rawsource:
         found = _place(holder, node)
         line += holder.rawsource.count("\n", 0, max(found, 0))
-    return _file_of(holder.source), line
+    return source_file(holder.source), line
 
 
 def _holder(node: Element) -> Element | None:
@@ -290,7 +277,7 @@ def _relfn2path(env: BuildEnvironment, state: RSTState, run: _Run) -> Iterator[N
     document = state.document
 
     def relfn2path(filename: str | Path, docname: str | None = None) -> tuple[str, str]:
-        current = _file_of(document.current_source)
+        current = source_file(document.current_source)
         name = os.fspath(filename)
         if docname is None and current in run.embedded and not _left_as_written(name):
             target = _joined(current.parent, name)
@@ -337,7 +324,7 @@ def link_node(
     -------
     Element or None
         A reference of the role ``sidecar`` to a sidecar doc, of the role
-        ``obj`` to a file of the index, a download of another file that
+        ``obj`` to a file or folder of the index, a download of another file that
         exists, or `None` when the link stays as written. A target that does
         not exist is a `Missing` of the running `parse_into`, and a dependency
         of the page.
@@ -362,6 +349,16 @@ def link_node(
             text if text is not None else record.matlab_name or str(record.reference)
         )
         node = _reference(env, "obj", record.reference, shown, nodes.literal)
+        node["refexplicit"] = text is not None
+        return node
+    folder = next(
+        (record for record in index.folders.values() if record.path == file), None
+    )
+    if folder is not None:
+        # A class folder is described through its class.
+        target_reference = folder.class_file or folder.reference
+        shown = text if text is not None else str(folder.reference)
+        node = _reference(env, "obj", target_reference, shown, nodes.literal)
         node["refexplicit"] = text is not None
         return node
     relative = _from_srcdir(env, file)
@@ -405,7 +402,7 @@ def _reference(
         reftype=role,
         refexplicit=text is not None,
         refwarn=True,
-        reftarget=quote(str(reference)),
+        reftarget=str(reference),
     )
 
 
@@ -511,7 +508,8 @@ def _help_files(lines: StringList) -> Iterator[Path]:
     """Yield the file of each line of help text: its source names an object."""
     for source, _ in lines.items:
         file = source_file(source)
-        if file is not None and Path(source) != file:
+        # The source of a page's own lines, or of a file it includes, is a path.
+        if file is not None and Path(os.path.abspath(source)) != file:
             yield file
 
 

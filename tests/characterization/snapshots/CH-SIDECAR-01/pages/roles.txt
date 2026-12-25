@@ -29,10 +29,10 @@
                 <paragraph>
                     Through mat:obj:
                     <literal classes="xref mat mat-obj">
-                        util/notes.rst
+                        /util/notes.rst
             <list_item>
                 <paragraph>
                     The function:
-                    <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                    <reference internal="1" reftitle="scale" refuri="api.html#mat-/util/scale.m">
                         <literal classes="xref mat mat-func">
                             scale()

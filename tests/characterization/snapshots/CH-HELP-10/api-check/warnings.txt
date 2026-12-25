@@ -1,2 +1,2 @@
 <src>/src/+demo/parts/part.txt:9: WARNING: image file not readable: src/+demo/parts/img/gone.png [image.not_readable]
-<src>/src/+demo/scale.m:1: WARNING: [sphinxcontrib-matlabdomain] +demo/scale.m (demo.scale): has no example section in its help (such as "Example:") [example] [mat.api_check]
+<src>/src/+demo/scale.m:1: WARNING: [sphinxcontrib-matlabdomain] /+demo/scale.m (demo.scale): has no example section in its help (such as "Example:") [example] [mat.api_check]

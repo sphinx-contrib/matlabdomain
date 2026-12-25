@@ -2,11 +2,11 @@
 
 ## Purpose
 
-The index stage. `build` walks the **project** and makes a record for every file the include and exclude patterns keep: its **classification** and its **MATLAB name**, without parsing it. It also makes the records of folders, **namespaces** and **sidecar docs**, and gives `resolution` the name table of the project. `domain` builds the index at `builder-inited` in every build; until `domain` arrives in PR 4, `extension` does it, in its `builder-inited` callback. The tools `apidoc` and `quickstart` build the same index without Sphinx.
+The index stage. `build` walks the **project** and makes a record for every file that a listed folder brings and the exclude patterns keep: its **classification** and its **MATLAB name**. It also makes the records of folders, **namespaces** and **sidecar docs**. It gives `resolution` the name table of the project with its **search path**, and says where the text of a file stands. `domain` builds the index at `builder-inited` in every build; until `domain` arrives in PR 4, `extension` does it, in its `builder-inited` callback. The tools `apidoc` and `quickstart` build the same index without Sphinx.
 
 The module promises three things:
 
-- **No parsing.** It asks each file's **file type** only through the guard of `filetype`, and never parses a file.
+- **No objects.** It asks each file's **file type** only through the guard of `filetype`, for the classification and the names, and never for a parsed object. A file type may parse a file to classify it; the `.m` file type does so only where the first line of code cannot settle it (see `filetypes/m/file_type.md`).
 - **Plain data.** `ProjectIndex` is plain data for `env.domaindata["mat"]`. It holds an object type by its name, never an `ObjectType`, and no text and no parsed object, so stored data loads whatever the file types are.
 - **Kept work.** A file keeps its classification from the last build, and is not read again, while its stamp, its siblings and its read settings are unchanged and it could be read last time ("What is kept", below). The module hides what is kept from the last build and when a file is read again.
 
@@ -17,7 +17,7 @@ Layer 6.
 - Imports: `walk`, `resolution`, `filetype`, `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `pathlib`, `typing`).
 - Imports no Sphinx and no docutils.
 - Called by: `domain` (`build` and `changes` at `builder-inited`), `objects`, `page_records` (`Changes`, the stamps), `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `api_check.builder`, `apidoc`, `quickstart`.
-- Calls at run time: `walk.walk`; `resolution.resolve`; `classify` and `name` of each file type, only through `filetype.classify_file` and `filetype.name_file`.
+- Calls at run time: `walk.walk`; `naming.bringing_folder`; `classify` and `name` of each file type, only through `filetype.classify_file` and `filetype.name_file`.
 
 ## Public interface
 
@@ -54,7 +54,6 @@ class FileRecord:
     class_member: bool = False
     method_of: PathReference | None = None
     private: bool = False
-    visible_from: PathReference = ROOT
     reads_as_member: bool = False
     name_warnings: tuple[ProjectWarning, ...] = ()
 
@@ -67,17 +66,17 @@ class FileRecord:
 - `object_type`: the classification, as the name of an **object type**. It is `None` when the file has none: its file type gave none, or a guarded call returned `Failed`.
 - `listed`, `folder_help`, `help_only`: as in `filetype.Classified`. A file without a classification is not `listed`, so folder listings and **API pages** leave it out. It is neither `folder_help` nor `help_only`.
 - `unreadable`: the file could not be read. A page that rendered it is read again in every build.
-- `refused`: its file type read it and gave no object type: the file is not of that type after all, such as a `.mlapp` file that is no zip container.
+- `refused`: its file type read it, gave no object type and did not call it `invalid`: the file is not of that type after all, such as a `.mlapp` file that is no zip container.
 - `warnings`: those of the classification: the file type's own, or the one of a `Failed`.
 - `matlab_name`, `callable`, `not_callable_reason`, `class_member`: as in `filetype.FileName`.
 - A file that its file type `refused` is no MATLAB object, and has no MATLAB name: `callable` is false, `not_callable_reason` is `its file type gave it no object type`, and a directive finds it only by its path reference. So it does not share a name with a file of another type, such as `Broken.m` beside a `Broken.mlapp` that is no zip container.
-- Another file without a classification, one that cannot be read or whose guarded call returned `Failed`, is still named, so a directive still finds it by name. `naming.matlab_name` names it from its placement and stem alone. Then:
+- Another file without a classification, one that cannot be read, whose guarded call returned `Failed`, or that its file type calls `invalid`, such as a `.m` file with `function = 1;`, is still named, so a directive still finds it by name. `naming.matlab_name` names it from its placement and stem alone, without what it defines. Then:
   - `callable` is whether it has that name;
   - `not_callable_reason` is `naming.not_callable_reason`;
   - `class_member` is false.
 - A file without a classification gets no `mat.not_callable`.
 - `method_of`: for a **method file** of a **class folder**, the reference of the file that defines the class (below).
-- `private`: a folder above the file is a **private folder**. `visible_from`: `naming.visible_from` of the reference.
+- `private`: a folder above the file is a **private folder**. But a plain folder below a private folder that the search path lists is an ordinary folder, as MATLAB takes it (`tests/matlab_runs/matlab-checks-19.md`, section 3b): with `/private/x/` in `matlab_src_search_path`, `/private/x/ax.m` is not private, and `/private/x/private/p.m` is. A folder that only `matlab_src_off_path_folders` lists keeps its files private.
 - `reads_as_member`: the text of the reference is that of a member of another file (CHF-19, below).
 - `name_warnings`: those of `FileName` (`mat.not_callable`).
 - `project_file()`, `classified(file_types)`: the two arguments `filetype.parse_file` needs. `classified` takes the `ObjectType` from `file_types` by name.
@@ -89,7 +88,6 @@ class FolderRecord:
     path: Path
     namespace: str | None = None
     private: bool = False
-    visible_from: PathReference = ROOT
     unreadable: bool = False
     sphinx_project: bool = False
     class_file: PathReference | None = None
@@ -113,7 +111,7 @@ class SidecarRecord:
 `FolderRecord` is one folder of the walk, whatever its `naming.FolderKind`. The project root has one too.
 
 - `namespace`: `naming.folder_namespace` of its placement. That is the MATLAB name of the namespace it is a folder of, or `None`.
-- `private`, `visible_from`: those of the folder's reference, as for a file in it. So a private folder is `private` itself.
+- `private`: that of the folder's reference, as for a file in it. So a private folder is `private` itself.
 - `unreadable`, `sphinx_project`: the walk's.
 - `class_file`: for a class folder, the first file directly in it, in walk order, that meets both conditions; `None` for a class folder without such a file, and for every other folder:
   - its stem is the folder's name without `@`;
@@ -123,7 +121,7 @@ class SidecarRecord:
 A file is a **method file**, and its `method_of` is its folder's `class_file`, when all of these hold:
 
 - it is directly in that folder, and is not the class file;
-- its `FileName.class_member` is true;
+- its `FileName.class_member` is true: `/@Box/bad-name.m`, which no code can call, stays a function of its own, while `/+for/@Box/open.m` is a method file of a class that is not callable either;
 - its object type has the object class `model.FunctionObject` or one derived from it.
 
 A file in a private folder of a class folder is never one (decision 24). `objects` puts method files into their class.
@@ -138,11 +136,11 @@ For example, take this class folder:
         tidy.m     function tidy(box)
 ```
 
-- The record of `@Box/` has the `class_file` `@Box/Box.m`.
-- `@Box/open.m` is a method file: its `method_of` is `@Box/Box.m`. Its entry in the name table has no MATLAB name, so `Box.open` is found through the class.
-- `@Box/private/tidy.m` is `private` and visible from `@Box/`. It is no method file, because it is not directly in the class folder.
+- The record of `/@Box/` has the `class_file` `/@Box/Box.m`.
+- `/@Box/open.m` is a method file: its `method_of` is `/@Box/Box.m`. Its entry in the name table has no MATLAB name, so `Box.open` is found through the class.
+- `/@Box/private/tidy.m` is `private`. It is no method file, because it is not directly in the class folder.
 
-`NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, or one whose name is no identifier.
+`NamespaceRecord` is one namespace: `naming.namespace_reference` of its name, the name, and the references of its **namespace folders**, sorted by text. A `+` folder that gives no names belongs to no namespace: one inside a class folder, one in a private folder (`/private/+q/`), one whose name is no identifier, or one whose run starts with a keyword (`/+for/`, `/+for/+a/`).
 
 `SidecarRecord` is one sidecar doc. It is not read, not named and not classified, so it never competes with code for a name.
 
@@ -157,21 +155,19 @@ class ProjectIndex:
     namespaces: Mapping[str, NamespaceRecord]
     sidecars: Mapping[PathReference, SidecarRecord]
     walk_warnings: tuple[ProjectWarning, ...] = ()
+    missing: tuple[MissingFolder, ...] = ()
 
     def files_in(self, folder: PathReference) -> tuple[FileRecord, ...]: ...
     def folders_in(self, folder: PathReference) -> tuple[FolderRecord, ...]: ...
     def sidecars_in(self, folder: PathReference) -> tuple[SidecarRecord, ...]: ...
     def stamp(self, reference: PathReference) -> Stamp | None: ...
-    def excluded(self, reference: PathReference) -> bool: ...
+    def selection(self) -> Selection: ...
     def warnings(self) -> tuple[ProjectWarning, ...]: ...
     def names(self, file_types: FileTypes) -> NameTable: ...
-    def find_file(
-        self,
-        text: str,
-        current_folder: PathReference,
-        accepts: Collection[ObjectType],
-        file_types: FileTypes,
-    ) -> FileRecord | None: ...
+    def methods(self) -> dict[PathReference, PathReference]: ...
+    def method_files(self) -> dict[PathReference, PathReference]: ...
+    def changes_key(self, file: PathReference) -> PathReference | None: ...
+    def text_context(self, file: PathReference) -> Context: ...
 ```
 
 The mappings are in walk order. `namespaces` is keyed by MATLAB name and sorted by it.
@@ -179,19 +175,31 @@ The mappings are in walk order. `namespaces` is keyed by MATLAB name and sorted 
 - `settings`: the settings the index was built with. `settings.read_settings(file_type)` is what each file of that file type was classified with, and what `objects` parses it with.
 - `files_in`, `folders_in`, `sidecars_in`: what is directly in a folder, in walk order. `files_in` gives every file: listed or not, classified or not, and both of two files with one stem (FT1-R10). The caller filters.
 - `stamp`: the stamp of a project file or a sidecar doc; `None` when the index has neither.
-- `excluded`: the include and exclude patterns leave out a file with this reference (`walk.Selection.includes` is false). It does not look at the disk.
+- `missing`: the listed folders that do not exist, as `walk` gives them (`walk.MissingFolder`).
+- `selection`: the `walk.Selection` of `settings`, which tells why a file that exists is not in the project. It is made once and left out of the pickle and of comparison.
 - `warnings`: every warning of the index stage, in this order. The caller gives them to `reporting`, in every build.
   1. the walk's warnings, in walk order;
   2. each file's classification warnings, in walk order;
   3. each file's `name_warnings`, in walk order.
-- `names`: the name table for `resolution`: one `Entry` for each folder, then one for each file, each in walk order.
-  - A file's entry has its reference, its MATLAB name, its `ObjectType` (`None` without a classification) and its member separator. Whether it is private follows from the reference.
-  - The entry of a method file (with `method_of`) has no MATLAB name. It is found by its path reference, and as a member through its class.
-  - A file with `class_member` in a class folder without a `class_file` keeps its MATLAB name, a function's (CHF-11).
-  - A folder's entry has the type `model.FOLDER` and, as its MATLAB name, `FolderRecord.namespace`.
-  - Namespaces and sidecar docs have no entry; they are found in `namespaces` and `sidecars`.
+- `names`: the name table for `resolution`, with the folders of `settings.search_path` in their order: one `Entry` for each folder of the project, then one for each namespace, then one for each file. The folders and the files are in walk order.
+  - A file's entry has its reference, its MATLAB name, its `ObjectType` (`None` without a classification), its member separator and the `precedence` of its file type.
+  - The entry of a method file (with `method_of`) has no MATLAB name. It is found as a member through its class, by the path of the class's file or by its own path (`methods`).
+  - A file with `class_member` in a class folder without a `class_file` keeps its MATLAB name, a function's. Old-style classes are not supported (CHF-11, wontfix).
+  - A folder's entry has the type `model.FOLDER` and, as its MATLAB name, `FolderRecord.namespace`. A folder with no project file and no sidecar doc in it or below it has no entry, since the project does not have it: a folder of images, say. The project root always has one, and so has a folder that is `unreadable`.
+  - A namespace's entry is its **namespace object**: the reference and the name of its `NamespaceRecord`, with the type `model.NAMESPACE`. Its folders may be on the search path or not.
+  - Sidecar docs have no entry; they are found in `sidecars`.
   - The table holds `ObjectType` values, so it is not stored. It is kept on the instance for the `FileTypes` it was made with, and left out of the pickle and of comparison.
-- `find_file`: the file that `resolution.resolve` finds for `text` on `names(file_types)`, from `current_folder`, among these object types. `None` when the lookup finds nothing, several objects, a folder or a member. It is for a module that may not import `resolution`: `objects` finds a base class with it.
+- `methods`: for each method file whose stem can be a member key, the reference of its method: `/@Box/open.m` gives `/@Box/Box.m.open`. `names` gives it to the name table, and `domain` to the table of the described objects.
+- `method_files`: `methods`, turned round: the method file of each method that has one.
+- `changes_key`: the key of the entry in `matlab_src_search_path_changes` for the text of a file, or `None` without one. It is the file itself, else the folder that brings it (`naming.bringing_folder`): the file's own entry replaces that of its folder, and the two are not put together.
+- `text_context`: the `resolution.Context` of a file's text, for its help text and for the content of its description:
+  - `own_folder` is the file's folder, `namespace` its namespace. A file in a private folder has the namespace of the folder above, and one in a class folder that of its class.
+  - `top` and `bottom` are those of its entry.
+  - `current_folder` is that of its entry. Without one, a file on the search path has none, and an **off-path file** has the folder that brings it: MATLAB runs such a file from its folder (`tests/matlab_runs/matlab-checks-6.md`, check 1).
+
+  The caller adds the current class and the object types. A file that this file calls has its own context: an entry does not carry over.
+
+`methods`, `method_files` and the contexts are worked out once for an index, and are left out of the pickle and of comparison.
 
 ### Building and comparing
 
@@ -250,7 +258,7 @@ These are the things `classify` is given. For example, `area.m` beside `area.mex
 
 ## Invariants
 
-- `build` calls a file type only through `classify_file` and `name_file`, and never parses. It gives nothing to a logger and raises nothing for what is on disk.
+- `build` calls a file type only through `classify_file` and `name_file`, never through `parse_file`. It gives nothing to a logger and raises nothing for what is on disk.
 - A build with an unchanged project, the same settings and the last index as `previous` calls `classify_file` for no file that could be read last time, and returns an index equal to `previous`.
 - An index pickles and loads without any file type's module: it holds `str`, `int`, `bool`, `Path`, config values and the dataclasses of `naming`, `model.ProjectWarning`, `walk` and this module.
 - Every stored class is a frozen dataclass with exactly the fields above; `domain` keeps them beside `DATA_VERSION`.
@@ -281,17 +289,17 @@ The index words no warning of its own, and gives none to a logger. It returns, u
 | CH-CLASSIFY-03             | A `.mexa64` beside a help-only `.m` file reaches `classify` as a sibling; a sibling added or removed makes the file classified again.                                                                                   | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-FAULT-06                | A file that cannot be read: no classification, `unreadable`, one `mat.parse_error` in every build, and still the name `ft_locked`, by which `mat:autofunction` finds it. A folder that cannot be read keeps its record. | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-FAULT-08                | The walk's warning comes before the `mat.not_callable` of the file that was kept.                                                                                                                                       | As pinned.                                                                                                                                                                                                                                                                                               |
-| CH-NAMES-04                | `@NmBox/nm_open.m` has `method_of` `@NmBox/NmBox.m`, and its entry has no MATLAB name; `NmBox.nm_open` is found through the class.                                                                                      | As pinned.                                                                                                                                                                                                                                                                                               |
-| CH-NAMES-05                | Files below `private/` are `private` and visible from the folder above; a file in `@EdgeBox/private/` is no method file.                                                                                                | As pinned.                                                                                                                                                                                                                                                                                               |
+| CH-NAMES-04                | `/@NmBox/nm_open.m` has `method_of` `/@NmBox/NmBox.m`, and its entry has no MATLAB name; `NmBox.nm_open` is found through the class.                                                                                    | As pinned.                                                                                                                                                                                                                                                                                               |
+| CH-NAMES-05                | Files below `private/` are `private`; a file in `/@EdgeBox/private/` is no method file.                                                                                                                                 | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-NAMES-08                | The `mat.not_callable` warnings, one per file, in walk order.                                                                                                                                                           | As pinned.                                                                                                                                                                                                                                                                                               |
-| CH-NAMES-08, CH-FAULT-01   | `@OldStyle/` holds no classdef: its record has no `class_file`, no file in it has `method_of`, and its files are functions named by the layout, found by those names.                                                   | Open (CHF-11): pinned behaviour as stated; recommendation: document such a folder as a class with its files as methods. Every class folder has a record already, so that is a change in the `.m` file type, here and in `objects`, not in the contract.                                                  |
-| CH-NAMES-11                | `Contents.m` and the other files left out of listings keep their records and names; `listed` is false.                                                                                                                  | As pinned.                                                                                                                                                                                                                                                                                               |
+| CH-NAMES-08, CH-FAULT-01   | `@OldStyle/` holds no classdef: its record has no `class_file`, no file in it has `method_of`, and its files are functions named by the layout, found by those names.                                                   | Stays (CHF-11, wontfix): the names come from the layout alone, and old-style classes are not supported.                                                                                                                                                                                                  |
+| CH-NAMES-11                | `Contents.m` and the other files left out of listings keep their records; `listed` is false, and they have no MATLAB name.                                                                                              | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-NSPACE-02, 08           | A namespace in two folders is one `NamespaceRecord` with both; `package.subpkg` is a key of `namespaces`, and `nosuch`, `package.func` and `+package/` are not.                                                         | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-NSPACE-06               | `Contents.m` is the `help_file` of its folder.                                                                                                                                                                          | As pinned.                                                                                                                                                                                                                                                                                               |
 | CH-FTYPE-03                | `thing.m` and `thing.mlapp` in one folder.                                                                                                                                                                              | Changes with FT1-R10 (ready): `files_in` gives both, keyed by path reference, so a folder listing shows both.                                                                                                                                                                                            |
-| CH-ANCHORS-08              | The file `Odd.m.m` beside the class `Odd.m` with a method `m`.                                                                                                                                                          | Open (CHF-19): pinned behaviour: the file has a record with `reads_as_member`, its `mat.not_callable` is the only warning, and a lookup of the text finds the method; recommendation: keep the reference format and add one warning here that names the file and the member it reads as.                 |
+| CH-ANCHORS-08              | The file `Odd.m.m` beside the class `Odd.m` with a method `m`.                                                                                                                                                          | Stays (CHF-19), an accepted cost: the file has a record with `reads_as_member`, its `mat.not_callable` is the only warning, and a lookup of the text finds the method. MATLAB cannot call such a file.                                                                                                   |
 | CH-CONFIG-08               | No project root: an index without records.                                                                                                                                                                              | As pinned.                                                                                                                                                                                                                                                                                               |
-| CH-CONFIG-09               | A file the patterns leave out has no record.                                                                                                                                                                            | Changes with CHF-05 (ready): `excluded` lets `domain` say that the file exists and is left out.                                                                                                                                                                                                          |
+| CH-CONFIG-09               | A file the patterns leave out has no record.                                                                                                                                                                            | Changes with CHF-05 (ready): `selection` lets `domain` say that the file exists and is left out.                                                                                                                                                                                                         |
 | CH-APICHECK-06             | A folder that cannot be read.                                                                                                                                                                                           | Changes with CHF-44 (ready): `FolderRecord.unreadable` lets the API check count it and fail.                                                                                                                                                                                                             |
 | CH-APIDOC-09, CH-QSTART-06 | The tools build the same index without Sphinx; a file that cannot be read has no classification.                                                                                                                        | As pinned here. CHF-46 (ready) changes the quickstart report.                                                                                                                                                                                                                                            |
 

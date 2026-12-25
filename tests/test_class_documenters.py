@@ -31,7 +31,9 @@ from sphinxcontrib.matlab.model import ATTRIBUTE, METHOD, STATIC_METHOD
 
 CONF = (
     "extensions = ['sphinxcontrib.matlab']\n"
+    "from project_folders import every_folder\n"
     "matlab_src_code_project_root = 'src'\n"
+    "matlab_src_search_path = every_folder('src')\n"
     "primary_domain = 'mat'\n"
     "autodoc_member_order = 'bysource'\n"
 )
@@ -164,7 +166,7 @@ def test_the_flags_of_a_class(make_app, tmp_path, head, shown):
     page = build(
         make_app, tmp_path, {"C.m": classdef("", head)}, ".. mat:autoclass:: C\n"
     )
-    assert page.signatures() == {"mat-C.m": shown}
+    assert page.signatures() == {"mat-/C.m": shown}
     assert page.warnings == ""
 
 
@@ -177,7 +179,21 @@ BASES = {
 }
 
 
-def test_the_line_of_base_classes(make_app, tmp_path):
+def test_a_base_class_in_a_folder_with_a_backtick(make_app, tmp_path):
+    files = {
+        "C.m": classdef("", "classdef C < Base"),
+        "a`/Base.m": classdef("", "classdef Base", "% BASE"),
+    }
+    rst = (
+        ".. mat:autoclass:: C\n   :show-inheritance:\n\n.. mat:autoclass:: /a`/Base.m\n"
+    )
+    page = build(make_app, tmp_path, files, rst)
+    assert "Bases: Base C A class." in page.text()
+    targets = [node.get("refid") for node in page.tree.findall(nodes.reference)]
+    assert "mat-/a~60/Base.m" in targets
+
+
+def test_the_line_of_superclasses(make_app, tmp_path):
     rst = ".. mat:autoclass:: C\n   :show-inheritance:\n"
     page = build(make_app, tmp_path, BASES, rst)
     assert "Bases: handle, Base, pkg.Other, Twin C A class." in page.text()
@@ -186,18 +202,18 @@ def test_the_line_of_base_classes(make_app, tmp_path):
         for reference in page.tree.findall(nodes.reference)
         if reference.get("internal")
     ]
-    # Base and pkg.Other link, handle is no class of the project and Twin is
-    # several: they stay text, as a role a person writes would.
+    # handle is no class of the project; of two files the first on the search
+    # path is Twin, as for a role that a person writes.
     assert page.text().index("Bases:") < page.text().index("C A class.")
-    assert targets == []  # the bases are not described on the page
+    assert targets == []  # the superclasses are not described on the page
     pending = [
         node["reftarget"]
         for node in page.app.env.get_doctree("index").findall(addnodes.pending_xref)
     ]
-    assert pending == ["handle", "Base.m", "+pkg/Other.m", "Twin"]
+    assert pending == ["handle", "/Base.m", "/+pkg/Other.m", "/a/Twin.m"]
 
 
-def test_the_line_of_base_classes_links_a_described_base(make_app, tmp_path):
+def test_the_line_of_superclasses_links_a_described_one(make_app, tmp_path):
     rst = (
         ".. mat:autoclass:: C\n   :show-inheritance:\n\n"
         ".. mat:autoclass:: Base\n\n.. mat:autoclass:: pkg.Other\n"
@@ -208,7 +224,7 @@ def test_the_line_of_base_classes_links_a_described_base(make_app, tmp_path):
         for reference in page.tree.findall(nodes.reference)
         if reference.get("internal")
     ]
-    assert targets == ["mat-Base.m", "mat-+pkg/Other.m"]
+    assert targets == ["mat-/Base.m", "mat-/+pkg/Other.m"]
 
 
 @pytest.mark.parametrize(
@@ -217,9 +233,9 @@ def test_the_line_of_base_classes_links_a_described_base(make_app, tmp_path):
         (BASES, ""),
         ({"C.m": classdef("")}, "   :show-inheritance:\n"),
     ],
-    ids=["without-the-option", "without-bases"],
+    ids=["without-the-option", "without-superclasses"],
 )
-def test_no_line_of_base_classes(make_app, tmp_path, files, options):
+def test_no_line_of_superclasses(make_app, tmp_path, files, options):
     page = build(make_app, tmp_path, files, f".. mat:autoclass:: C\n{options}")
     assert "Bases" not in page.text()
 
@@ -268,34 +284,34 @@ CONSTRUCTED = {
         (
             "",
             {
-                "mat-C.m": "class C",
-                "mat-Signed.m": "class Signed",
-                "mat-Named.m": "class Named",
-                "mat-Plain.m": "class Plain",
-                "mat-Given.m": "class Given(z)",
-                "mat-Zero.m": "class Zero",
+                "mat-/C.m": "class C",
+                "mat-/Signed.m": "class Signed",
+                "mat-/Named.m": "class Named",
+                "mat-/Plain.m": "class Plain",
+                "mat-/Given.m": "class Given(z)",
+                "mat-/Zero.m": "class Zero",
             },
         ),
         (
             "matlab_class_signature = True\n",
             {
-                "mat-C.m": "class C(x, y, varargin)",
-                "mat-Signed.m": "class Signed(a, b)",
-                "mat-Named.m": "class Named(x)",
-                "mat-Plain.m": "class Plain",
-                "mat-Given.m": "class Given(z)",
-                "mat-Zero.m": "class Zero()",
+                "mat-/C.m": "class C(x, y, varargin)",
+                "mat-/Signed.m": "class Signed(a, b)",
+                "mat-/Named.m": "class Named(x)",
+                "mat-/Plain.m": "class Plain",
+                "mat-/Given.m": "class Given(z)",
+                "mat-/Zero.m": "class Zero()",
             },
         ),
         (
             "matlab_class_signature = True\nautodoc_docstring_signature = False\n",
             {
-                "mat-C.m": "class C(x, y, varargin)",
-                "mat-Signed.m": "class Signed(x)",
-                "mat-Named.m": "class Named(x)",
-                "mat-Plain.m": "class Plain",
-                "mat-Given.m": "class Given(z)",
-                "mat-Zero.m": "class Zero()",
+                "mat-/C.m": "class C(x, y, varargin)",
+                "mat-/Signed.m": "class Signed(x)",
+                "mat-/Named.m": "class Named(x)",
+                "mat-/Plain.m": "class Plain",
+                "mat-/Given.m": "class Given(z)",
+                "mat-/Zero.m": "class Zero()",
             },
         ),
     ],
@@ -318,31 +334,31 @@ def test_the_signature_of_a_class(make_app, tmp_path, conf, expected):
         (
             "",
             {
-                "mat-+geom/Circle.m": "Circle",
-                "mat-C.m": "C",
-                "mat-private/Secret.m": "private/Secret.m",
+                "mat-/+geom/Circle.m": "Circle",
+                "mat-/C.m": "C",
+                "mat-/private/Secret.m": "/private/Secret.m",
             },
         ),
         (
             "toc_object_entries_show_parents = 'all'\n",
             {
-                "mat-+geom/Circle.m": "geom.Circle",
-                "mat-C.m": "C",
-                "mat-private/Secret.m": "private/Secret.m",
+                "mat-/+geom/Circle.m": "geom.Circle",
+                "mat-/C.m": "C",
+                "mat-/private/Secret.m": "/private/Secret.m",
             },
         ),
         (
             "matlab_add_namespace_names = False\n"
             "toc_object_entries_show_parents = 'all'\n",
             {
-                "mat-+geom/Circle.m": "Circle",
-                "mat-C.m": "C",
-                "mat-private/Secret.m": "Secret.m",
+                "mat-/+geom/Circle.m": "Circle",
+                "mat-/C.m": "C",
+                "mat-/private/Secret.m": "Secret.m",
             },
         ),
         (
             "toc_object_entries = False\n",
-            {"mat-+geom/Circle.m": "", "mat-C.m": "", "mat-private/Secret.m": ""},
+            {"mat-/+geom/Circle.m": "", "mat-/C.m": "", "mat-/private/Secret.m": ""},
         ),
     ],
     ids=["domain", "all", "no-namespace-names", "off"],
@@ -354,12 +370,14 @@ def test_a_class_has_an_entry_in_the_table_of_contents(
     files = {
         "C.m": classdef(""),
         "+geom/Circle.m": classdef("", "classdef Circle"),
-        "private/Secret.m": classdef("", "classdef Secret"),
+        "/private/Secret.m": classdef("", "classdef Secret"),
     }
     rst = (
         ".. mat:autoclass:: C\n\n.. mat:autoclass:: geom.Circle\n\n"
-        ".. mat:autoclass:: private/Secret.m\n\n.. mat:function:: f\n"
+        ".. mat:autoclass:: /private/Secret.m\n\n.. mat:function:: f\n"
     )
+    # MATLAB allows no class in a private folder, so this one is not callable.
+    conf += "suppress_warnings = ['mat.not_callable']\n"
     page = build(make_app, tmp_path, files, rst, conf)
     found = {
         signature["ids"][0]: signature["_toc_name"]
@@ -434,34 +452,37 @@ ZOO = classdef(
         (
             "   :members:\n",
             [
-                ("Constructor Summary", ["mat-C.m.C"]),
-                ("Property Summary", ["mat-C.m.P"]),
-                ("Enumeration Values", ["mat-C.m.Red"]),
-                ("Method Summary", ["mat-C.m.m", "mat-C.m.s"]),
-                ("Event Summary", ["mat-C.m.E"]),
+                ("Constructor Summary", ["mat-/C.m.C"]),
+                ("Property Summary", ["mat-/C.m.P"]),
+                ("Enumeration Values", ["mat-/C.m.Red"]),
+                ("Method Summary", ["mat-/C.m.m", "mat-/C.m.s"]),
+                ("Event Summary", ["mat-/C.m.E"]),
             ],
         ),
         (
             "   :members:\n   :exclude-members: m, s, P\n",
             [
-                ("Constructor Summary", ["mat-C.m.C"]),
-                ("Enumeration Values", ["mat-C.m.Red"]),
-                ("Event Summary", ["mat-C.m.E"]),
+                ("Constructor Summary", ["mat-/C.m.C"]),
+                ("Enumeration Values", ["mat-/C.m.Red"]),
+                ("Event Summary", ["mat-/C.m.E"]),
             ],
         ),
         (
             "   :members:\n   :member-order: groupwise\n",
             [
-                ("Constructor Summary", ["mat-C.m.C"]),
-                ("Property Summary", ["mat-C.m.P"]),
-                ("Enumeration Values", ["mat-C.m.Red"]),
-                ("Method Summary", ["mat-C.m.s", "mat-C.m.m"]),
-                ("Event Summary", ["mat-C.m.E"]),
+                ("Constructor Summary", ["mat-/C.m.C"]),
+                ("Property Summary", ["mat-/C.m.P"]),
+                ("Enumeration Values", ["mat-/C.m.Red"]),
+                ("Method Summary", ["mat-/C.m.s", "mat-/C.m.m"]),
+                ("Event Summary", ["mat-/C.m.E"]),
             ],
         ),
         (
             "   :members: Red, E\n",
-            [("Enumeration Values", ["mat-C.m.Red"]), ("Event Summary", ["mat-C.m.E"])],
+            [
+                ("Enumeration Values", ["mat-/C.m.Red"]),
+                ("Event Summary", ["mat-/C.m.E"]),
+            ],
         ),
     ],
     ids=["all", "excluded", "groupwise", "named"],
@@ -491,10 +512,10 @@ def test_no_section_title_over_nothing(make_app, tmp_path, options):
 def test_a_name_of_members_that_the_class_does_not_have(make_app, tmp_path):
     rst = ".. mat:autoclass:: C\n   :members: m, nothing\n"
     page = build(make_app, tmp_path, {"C.m": ZOO}, rst)
-    assert page.sections() == [[("Method Summary", ["mat-C.m.m"])]]
+    assert page.sections() == [[("Method Summary", ["mat-/C.m.m"])]]
     assert page.warnings.splitlines() == [
         f"{(tmp_path / 'index.rst').as_posix()}:4: WARNING: "
-        "[sphinxcontrib-matlabdomain] missing attribute nothing in object C.m "
+        "[sphinxcontrib-matlabdomain] missing attribute nothing in object /C.m "
         "[mat.not_found]"
     ]
 
@@ -561,7 +582,7 @@ def test_the_access_rows(make_app, tmp_path, options, shown):
     rst = f".. mat:autoclass:: C\n   :members:\n{options}"
     page = build(make_app, tmp_path, {"C.m": ACCESS}, rst)
     ((_, members),) = page.sections()[0]
-    assert members == [f"mat-C.m.{name}" for name in shown]
+    assert members == [f"mat-/C.m.{name}" for name in shown]
 
 
 def test_a_member_that_members_names_is_shown_whatever_its_access(make_app, tmp_path):
@@ -571,7 +592,7 @@ def test_a_member_that_members_names_is_shown_whatever_its_access(make_app, tmp_
         [
             (
                 "Property Summary",
-                [f"mat-C.m.{n}" for n in ("Priv", "Prot", "Hid", "Listed")],
+                [f"mat-/C.m.{n}" for n in ("Priv", "Prot", "Hid", "Listed")],
             )
         ]
     ]
@@ -624,16 +645,16 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
         make_app, tmp_path, {"C.m": METHODS}, ".. mat:autoclass:: C\n   :members:\n"
     )
     assert page.signatures() == {
-        "mat-C.m": "abstract class C",
-        "mat-C.m.C": "C(obj, a)",
-        "mat-C.m.plain": "plain(a, b)",
-        "mat-C.m.mine": "mine()",
-        "mat-C.m.none": "none()",
-        "mat-C.m.other": "other(x, obj)",
-        "mat-C.m.signed": "signed(x, y) -> z",
-        "mat-C.m.st": "static st(obj, a)",
-        "mat-C.m.se": "sealed se()",
-        "mat-C.m.ab": "abstract ab(a)",
+        "mat-/C.m": "abstract class C",
+        "mat-/C.m.C": "C(obj, a)",
+        "mat-/C.m.plain": "plain(a, b)",
+        "mat-/C.m.mine": "mine()",
+        "mat-/C.m.none": "none()",
+        "mat-/C.m.other": "other(x, obj)",
+        "mat-/C.m.signed": "signed(x, y) -> z",
+        "mat-/C.m.st": "static st(obj, a)",
+        "mat-/C.m.se": "sealed se()",
+        "mat-/C.m.ab": "abstract ab(a)",
     }
 
 
@@ -642,15 +663,15 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
     [
         ("automethod:: C.plain", "method", "C.plain(a, b)"),
         ("automethod:: C.st", "staticmethod", "static C.st(obj, a)"),
-        ("automethod:: C.m.ab", "method", "abstract C.ab(a)"),
+        ("automethod:: /C.m.ab", "method", "abstract C.ab(a)"),
         # In the content of its class, a member's key alone names it.
         ("autoclass:: C\n\n   .. mat:automethod:: plain", "method", "plain(a, b)"),
         ("class:: C\n\n   .. mat:automethod:: st", "staticmethod", "static st(obj, a)"),
         # A key that is no member of the class is looked up as anywhere else.
         ("class:: C\n\n   .. mat:automethod:: C.plain", "method", "plain(a, b)"),
         ("class:: Nofile\n\n   .. mat:automethod:: C.se", "method", "sealed se()"),
-        # A member does not hide a file of its name from the file's directive.
-        ("class:: C\n\n   .. mat:autofunction:: plain", "function", "plain(x)"),
+        # A member shadows a file of its name, which its path gives.
+        ("class:: C\n\n   .. mat:autofunction:: /plain.m", "function", "plain(x)"),
     ],
 )
 def test_the_auto_directive_of_a_method(make_app, tmp_path, directive, kind, text):
@@ -774,7 +795,7 @@ def test_the_flags_and_annotations_of_properties(make_app, tmp_path, conf, expec
     rst = ".. mat:autoclass:: C\n   :members:\n   :undoc-members:\n"
     page = build(make_app, tmp_path, {"C.m": PROPERTIES}, rst, conf)
     found = page.signatures()
-    assert {key: found[f"mat-C.m.{key}"] for key in expected} == expected
+    assert {key: found[f"mat-/C.m.{key}"] for key in expected} == expected
 
 
 @pytest.mark.parametrize(
@@ -824,7 +845,7 @@ def test_the_read_only_rows(make_app, tmp_path, attributes, read_only):
     files = {"C.m": classdef(f"{head}\n    % P help\n    P\nend")}
     rst = ".. mat:autoattribute:: C.P\n"
     page = build(make_app, tmp_path, files, rst)
-    assert ("read-only" in page.signatures()["mat-C.m.P"]) is read_only
+    assert ("read-only" in page.signatures()["mat-/C.m.P"]) is read_only
 
 
 def test_an_event(make_app, tmp_path):
@@ -836,13 +857,13 @@ def test_an_event(make_app, tmp_path):
     }
     rst = ".. mat:autoclass:: C\n   :members:\n\n.. mat:autoevent:: C.F\n"
     page = build(make_app, tmp_path, files, rst)
-    assert page.sections() == [[("Event Summary", ["mat-C.m.E"])]]
+    assert page.sections() == [[("Event Summary", ["mat-/C.m.E"])]]
     assert [desc["desctype"] for desc in page.tree.findall(addnodes.desc)] == [
         "class",
         "event",
         "event",
     ]
-    assert page.signatures()["mat-C.m.F"] == "C.F"
+    assert page.signatures()["mat-/C.m.F"] == "C.F"
     assert "F help" in page.text()
 
 
@@ -858,7 +879,7 @@ def test_a_member_directive_given_a_member_of_another_type(make_app, tmp_path, r
     page = build(make_app, tmp_path, {"C.m": ZOO}, rst)
     assert [key for key in page.signatures() if key.startswith("mat-")] == []
     assert (
-        "mat:automethod cannot document C.m.P, whose object type is attribute, not "
+        "mat:automethod cannot document /C.m.P, whose object type is attribute, not "
         "method or static method [mat.directive]"
     ) in page.warnings
 
@@ -874,13 +895,13 @@ def test_a_method_file_has_its_own_lines_after_the_class_file(make_app, tmp_path
         "@C/a1.m": "function a1(obj)\n% A1 help\nend\n",
     }
     page = build(make_app, tmp_path, files, ".. mat:autoclass:: C\n   :members:\n")
-    assert page.signatures()["mat-@C/C.m.m1"] == "sealed m1(a)"
+    assert page.signatures()["mat-/@C/C.m.m1"] == "sealed m1(a)"
     # bysource: the members of the class file, then the method files by name,
     # whether the class file declares them or not.
-    methods = ["mat-@C/C.m.zeta", "mat-@C/C.m.a1", "mat-@C/C.m.m1"]
+    methods = ["mat-/@C/C.m.zeta", "mat-/@C/C.m.a1", "mat-/@C/C.m.m1"]
     assert page.sections() == [[("Method Summary", methods)]]
     method_file = (tmp_path / "src" / "@C" / "m1.m").as_posix()
-    assert f"{method_file}:docstring of @C/C.m.m1:4:" in page.warnings
+    assert f"{method_file}:docstring of /@C/C.m.m1:4:" in page.warnings
 
 
 # --- Inherited members -------------------------------------------------------
@@ -916,21 +937,21 @@ FAMILY = {
         (
             "",
             [
-                ("Property Summary", ["mat-Sub.m.BP"]),
+                ("Property Summary", ["mat-/Sub.m.BP"]),
                 (
                     "Method Summary",
-                    ["mat-Sub.m.own", "mat-Sub.m.from_base", "mat-Sub.m.from_top"],
+                    ["mat-/Sub.m.own", "mat-/Sub.m.from_base", "mat-/Sub.m.from_top"],
                 ),
             ],
         ),
         (
             " Top",
             [
-                ("Property Summary", ["mat-Sub.m.BP"]),
-                ("Method Summary", ["mat-Sub.m.own", "mat-Sub.m.from_base"]),
+                ("Property Summary", ["mat-/Sub.m.BP"]),
+                ("Method Summary", ["mat-/Sub.m.own", "mat-/Sub.m.from_base"]),
             ],
         ),
-        (" Base", [("Method Summary", ["mat-Sub.m.own"])]),
+        (" Base", [("Method Summary", ["mat-/Sub.m.own"])]),
     ],
     ids=["all", "stop-at-top", "stop-at-base"],
 )
@@ -949,10 +970,10 @@ def test_an_inherited_member_is_described_under_the_class(make_app, tmp_path):
         node["reftarget"]
         for node in page.app.env.get_doctree("index").findall(addnodes.pending_xref)
     ]
-    assert pending == ["Base.m"]
+    assert pending == ["/Base.m"]
     base_file = (tmp_path / "src" / "Base.m").as_posix()
     # The help text keeps the source and lines of the base class's file.
-    assert f"{base_file}:docstring of Base.m.from_base:" in page.warnings
+    assert f"{base_file}:docstring of /Base.m.from_base:" in page.warnings
 
 
 @pytest.mark.parametrize(
@@ -990,6 +1011,63 @@ def test_the_page_is_read_again_when_a_file_it_shows_changes(
     assert found == read
 
 
+_NO_MEMBER = (
+    "finds nothing: /Sub.m has no member {key}; to describe a member that the file "
+    "does not declare, write {key} in the content of its class [mat.not_found]"
+)
+
+
+@pytest.mark.parametrize(
+    ("conf", "written", "anchors", "warned"),
+    [
+        (
+            "matlab_inherited_members = True\n",
+            "Sub.from_base(obj)",
+            ["mat-/Sub.m.from_base"],
+            None,
+        ),
+        (
+            "matlab_inherited_members = True\n",
+            "/Sub.m.from_top(obj)",
+            ["mat-/Sub.m.from_top"],
+            None,
+        ),
+        # The short name of the member, in the namespace of the class.
+        (
+            "matlab_inherited_members = True\n",
+            "from_base",
+            ["mat-/Sub.m.from_base"],
+            None,
+        ),
+        # A constructor is not inherited.
+        ("matlab_inherited_members = True\n", "Sub.Base", [], "Base"),
+        ("", "Sub.from_base(obj)", [], "from_base"),
+    ],
+    ids=["by-name", "by-path", "short-name", "constructor", "without-the-setting"],
+)
+def test_a_page_describes_an_inherited_member_by_hand(
+    make_app, tmp_path, conf, written, anchors, warned
+):
+    files = {**FAMILY, "+Sub/f.m": "function f()\nend\n"}
+    rst = ".. mat:namespace:: Sub\n   :no-index:\n\n" if written == "from_base" else ""
+    page = build(make_app, tmp_path, files, f"{rst}.. mat:method:: {written}\n", conf)
+    signatures = page.app.env.get_doctree("index").findall(addnodes.desc_signature)
+    assert [each for node in signatures for each in node["ids"]] == anchors
+    name = written.removesuffix("(obj)")
+    message = _NO_MEMBER.format(key=warned)
+    assert (f"{name!r} {message}" in page.warnings) == (warned is not None)
+    assert ("mat.not_found" in page.warnings) == (warned is not None)
+    # The page is read again when a base class changes, as its members decide.
+    page.app.cleanup()
+    base = tmp_path / "src" / "Base.m"
+    base.write_text(base.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    again = make_app("html", srcdir=tmp_path)
+    found: list[str] = []
+    again.connect("env-before-read-docs", lambda _a, _e, names: found.extend(names))
+    again.build()
+    assert found == (["index"] if conf else [])
+
+
 KID = classdef(
     "",
     "classdef Kid < Base",
@@ -1004,11 +1082,11 @@ KID = classdef(
     [
         (
             "matlab_auto_link = 'all'\nmatlab_inherited_members = True\n",
-            ["Kid.m.from_top", "Kid.m.from_base", "Kid.m.from_top", "Kid.m.BP"],
+            ["/Kid.m.from_top", "/Kid.m.from_base", "/Kid.m.from_top", "/Kid.m.BP"],
         ),
         (
             "matlab_auto_link = 'basic'\nmatlab_inherited_members = True\n",
-            ["Kid.m.from_base", "Kid.m.from_top", "Kid.m.BP"],
+            ["/Kid.m.from_base", "/Kid.m.from_top", "/Kid.m.BP"],
         ),
         ("matlab_auto_link = 'all'\n", []),
     ],
@@ -1024,7 +1102,7 @@ def test_help_text_links_an_inherited_member_under_the_class(
     pending = [
         node["reftarget"]
         for node in page.app.env.get_doctree("index").findall(addnodes.pending_xref)
-        if node["reftarget"].startswith("Kid.m.")
+        if node["reftarget"].startswith("/Kid.m.")
     ]
     # own is no member of Kid, nor of a base: it stays text.
     assert pending == targets
@@ -1043,7 +1121,7 @@ def test_help_text_links_an_inherited_member_under_the_class(
 def test_inherited_members_without_the_setting(make_app, tmp_path):
     rst = ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n"
     page = build(make_app, tmp_path, FAMILY, rst)
-    assert page.sections() == [[("Method Summary", ["mat-Sub.m.own"])]]
+    assert page.sections() == [[("Method Summary", ["mat-/Sub.m.own"])]]
     assert page.warnings.splitlines() == [
         f"{(tmp_path / 'index.rst').as_posix()}:4: WARNING: "
         "[sphinxcontrib-matlabdomain] :inherited-members: needs "

@@ -22,20 +22,22 @@ Set it up
 ---------
 
 Every setting comes from the ``conf.py`` of the project; the command line sets
-nothing but how one run behaves. Two settings are required:
+nothing but how one run behaves. Three settings are required:
 
 .. code-block:: python
 
    matlab_src_code_project_root = "../src"
+   matlab_src_search_path = ["/", "/tools/"]
    matlab_apidoc_output_dir = "api"
 
-:confval:`matlab_src_code_project_root` names the MATLAB code, and
-:confval:`matlab_apidoc_output_dir` the folder of the pages. Both are relative
-to the folder of ``conf.py``, which the command takes as the Sphinx source
-folder. The other settings of the extension select the files
-(:confval:`matlab_src_include_patterns`,
+:confval:`matlab_src_code_project_root` names the MATLAB code,
+:confval:`matlab_src_search_path` its folders (:doc:`search-path`), and
+:confval:`matlab_apidoc_output_dir` the folder of the pages. The first and the
+last are relative to the folder of ``conf.py``, which the command takes as the
+Sphinx source folder. The other settings of the extension select the files
+(:confval:`matlab_src_off_path_folders`,
 :confval:`matlab_src_exclude_patterns`, :confval:`matlab_src_sidecar_suffixes`,
-:confval:`matlab_src_encoding`, :confval:`matlab_version`), and
+:confval:`matlab_src_fallback_encoding`, :confval:`matlab_version`), and
 :confval:`matlab_apidoc_group`, :confval:`matlab_apidoc_separate`,
 :confval:`matlab_apidoc_maxdepth`, :confval:`matlab_apidoc_tocfile`,
 :confval:`matlab_apidoc_page_size` and :confval:`matlab_apidoc_private` shape
@@ -116,7 +118,10 @@ clashing character as ``~`` and two hex digits, and warns.
 ``separate`` gives every file a page of its own as well, and the namespace and
 folder pages then list those pages in toctrees. Each folder page also lists
 the sidecar docs of its folder, one page for each. Files below a ``private``
-folder are left out unless :confval:`matlab_apidoc_private` is on.
+folder are left out unless :confval:`matlab_apidoc_private` is on, but for
+those of a plain folder below it that :confval:`matlab_src_search_path` lists. A
+:ref:`file MATLAB cannot call <files-matlab-cannot-call>` is on no page; document
+it by its path on a page of your own.
 
 Which files it writes over
 --------------------------
@@ -247,7 +252,7 @@ never writes it. The variables of the templates are:
    * - ``object.rst.jinja``
      - ``docname`` and the fields of one listed file: ``ref``,
        ``object_type``, ``directive``, ``options``, ``title``, ``display``,
-       ``matlab_name``, ``callable`` and ``private``.
+       ``matlab_name`` and ``private``.
    * - ``sidecar.rst.jinja``
      - ``ref``, ``name`` and ``docname``.
    * - ``root.rst.jinja``

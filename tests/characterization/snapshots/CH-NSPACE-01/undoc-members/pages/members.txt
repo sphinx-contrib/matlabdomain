@@ -2,17 +2,17 @@
     <section ids="members-of-a-namespace" names="members\ of\ a\ namespace">
         <title>
             Members of a namespace
-        <index entries="('single',\ 'geo\ (namespace)',\ 'mat-+geo',\ '',\ None)">
+        <index entries="('single',\ 'geo\ (namespace)',\ 'mat-/+geo',\ '',\ None)">
         <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+geo">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+geo">
                 <desc_annotation xml:space="preserve">
                     namespace
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     geo
             <desc_content>
-        <index entries="('single',\ 'geo.Box\ (class\ in\ +geo/)',\ 'mat-+geo/Box.m',\ '',\ None)">
+        <index entries="('single',\ 'geo.Box\ (class\ in\ /+geo/)',\ 'mat-/+geo/Box.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Box" _toc_parts="('geo', 'Box')" classes="sig sig-object mat" ids="mat-+geo/Box.m">
+            <desc_signature _toc_name="Box" _toc_parts="('geo', 'Box')" classes="sig sig-object mat" ids="mat-/+geo/Box.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
@@ -29,9 +29,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Width\ (geo.Box\ attribute)',\ 'mat-+geo/Box.m.Width',\ '',\ None)">
+                                <index entries="('single',\ 'Width\ (geo.Box\ attribute)',\ 'mat-/+geo/Box.m.Width',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+geo/Box.m.Width">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+geo/Box.m.Width">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Width
                                         <desc_annotation xml:space="preserve">
@@ -44,18 +44,18 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'volume()\ (geo.Box\ method)',\ 'mat-+geo/Box.m.volume',\ '',\ None)">
+                                <index entries="('single',\ 'volume()\ (geo.Box\ method)',\ 'mat-/+geo/Box.m.volume',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+geo/Box.m.volume">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+geo/Box.m.volume">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             volume
                                         <desc_parameterlist xml:space="preserve">
                                     <desc_content>
                                         <paragraph>
                                             VOLUME Volume of the box.
-        <index entries="('single',\ 'geo.Poly\ (class\ in\ +geo/@Poly/)',\ 'mat-+geo/@Poly/Poly.m',\ '',\ None)">
+        <index entries="('single',\ 'geo.Poly\ (class\ in\ /+geo/@Poly/)',\ 'mat-/+geo/@Poly/Poly.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Poly" _toc_parts="('geo', 'Poly')" classes="sig sig-object mat" ids="mat-+geo/@Poly/Poly.m">
+            <desc_signature _toc_name="Poly" _toc_parts="('geo', 'Poly')" classes="sig sig-object mat" ids="mat-/+geo/@Poly/Poly.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
@@ -65,9 +65,9 @@
             <desc_content>
                 <paragraph>
                     POLY A class in a class folder.
-        <index entries="('single',\ 'geo.area()\ (function\ in\ +geo/)',\ 'mat-+geo/area.m',\ '',\ None)">
+        <index entries="('single',\ 'geo.area()\ (function\ in\ /+geo/)',\ 'mat-/+geo/area.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+geo/area.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+geo/area.m">
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     geo.
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -82,7 +82,7 @@
                     AREA Area of a rectangle.
         <index entries="">
         <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+geo/run_demo.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+geo/run_demo.m">
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     geo.
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -90,9 +90,9 @@
             <desc_content>
                 <paragraph>
                     RUN_DEMO A script of the namespace.
-        <index entries="('single',\ 'geo.undoc_fn()\ (function\ in\ +geo/)',\ 'mat-+geo/undoc_fn.m',\ '',\ None)">
+        <index entries="('single',\ 'geo.undoc_fn()\ (function\ in\ /+geo/)',\ 'mat-/+geo/undoc_fn.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+geo/undoc_fn.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+geo/undoc_fn.m">
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     geo.
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -101,15 +101,15 @@
             <desc_content>
         <paragraph>
             Links:
-            <reference internal="1" refid="mat-+geo" reftitle="geo">
+            <reference internal="1" refid="mat-/+geo" reftitle="geo">
                 <literal classes="xref mat mat-namespace">
                     geo
             ,
-            <reference internal="1" refid="mat-+geo/area.m" reftitle="geo.area">
+            <reference internal="1" refid="mat-/+geo/area.m" reftitle="geo.area">
                 <literal classes="xref mat mat-func">
                     geo.area()
             ,
-            <reference internal="1" refid="mat-+geo/@Poly/Poly.m" reftitle="geo.Poly">
+            <reference internal="1" refid="mat-/+geo/@Poly/Poly.m" reftitle="geo.Poly">
                 <literal classes="xref mat mat-class">
                     geo.Poly
             .

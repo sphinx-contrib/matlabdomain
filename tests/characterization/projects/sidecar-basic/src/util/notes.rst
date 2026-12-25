@@ -2,7 +2,7 @@ Scale notes
 ===========
 
 How to use :mat:func:`scale` well, and its path reference
-:mat:func:`util/scale.m`.
+:mat:func:`/util/scale.m`.
 
 Usage
 -----

@@ -9,16 +9,36 @@ A recorded run holds:
 - **what MATLAB printed,** trimmed, with paths relative to the example;
 - what follows from it.
 
-| Run                                        | What it shows                                                                                                                 | Script                               |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| [matlab-checks-4.md](matlab-checks-4.md)   | which comment block is the help, names outside ASCII, the signature `help` shows, the default encoding, an unclosed `%{`      | none: the files are described        |
-| [matlab-checks-8.md](matlab-checks-8.md)   | what each `Access` value means, a tab after a command's name                                                                  | none: the files are described        |
-| [matlab-checks-10.md](matlab-checks-10.md) | what depends on the release: R2024a, R2024b, R2025b, R2026a and R2026b side by side                                           | [release_claims.m](release_claims.m) |
-| [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows | [windows_checks.m](windows_checks.m) |
+| Run                                        | What it shows                                                                                                                                                           | Script                                                                       |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [matlab-checks.md](matlab-checks.md)       | badly named files, a subfolder of a class folder, the order of members, a property and a method of one name, "See also"                                                 | none: the files are described                                                |
+| [matlab-checks-2.md](matlab-checks-2.md)   | "See also" with file names, a namespace against a class, the order of a namespace's members, keyword names in a namespace, long names                                   | none: the files are described                                                |
+| [matlab-checks-3.md](matlab-checks-3.md)   | badly named folders and files, keywords as names, members that no `.m` file declares, a script whose local functions come first                                         | none: the files are described                                                |
+| [matlab-checks-4.md](matlab-checks-4.md)   | which comment block is the help, names outside ASCII, the signature `help` shows, the default encoding, an unclosed `%{`                                                | none: the files are described                                                |
+| [matlab-checks-5.md](matlab-checks-5.md)   | which superclass a class inherits, from which folder                                                                                                                    | none: the files are described                                                |
+| [matlab-checks-6.md](matlab-checks-6.md)   | a namespace, class or private folder as the current folder, a chosen file that is no class or lacks the member, "See also" in another letter case, what shadows nothing | none: the files are described                                                |
+| [matlab-checks-8.md](matlab-checks-8.md)   | what each `Access` value means, a tab after a command's name                                                                                                            | none: the files are described                                                |
+| [matlab-checks-9.md](matlab-checks-9.md)   | how an app is named, beside a class file with the same code; a class in a private folder                                                                                | [mlapp_naming_rules.m](mlapp_naming_rules.m)                                 |
+| [matlab-checks-10.md](matlab-checks-10.md) | what depends on the release: R2024a, R2024b, R2025b, R2026a and R2026b side by side                                                                                     | [release_claims.m](release_claims.m)                                         |
+| [matlab-checks-11.md](matlab-checks-11.md) | a `%{` after code, at the end of its line                                                                                                                               | [inline_block_comment.m](inline_block_comment.m)                             |
+| [matlab-checks-12.md](matlab-checks-12.md) | which white space may stand beside `%{` and `%}`, and which characters end a line                                                                                       | [block_comment_blanks.m](block_comment_blanks.m)                             |
+| [matlab-checks-13.md](matlab-checks-13.md) | where a form feed and a vertical tab end a line, and how the lines are numbered                                                                                         | [form_feed_line_ends.m](form_feed_line_ends.m)                               |
+| [matlab-checks-14.md](matlab-checks-14.md) | whose help a comment after a form feed or a vertical tab is                                                                                                             | [form_feed_help.m](form_feed_help.m)                                         |
+| [matlab-checks-15.md](matlab-checks-15.md) | whose help a comment is when members, comments or the keyword share a line                                                                                              | [form_feed_members.m](form_feed_members.m)                                   |
+| [matlab-checks-16.md](matlab-checks-16.md) | how far the text of a comment goes when a line holds several comments or code                                                                                           | [form_feed_runs.m](form_feed_runs.m)                                         |
+| [matlab-checks-17.md](matlab-checks-17.md) | what an empty file, a help-only file and a file with local functions first are, and the files MATLAB reads by name                                                      | [file_kinds.m](file_kinds.m)                                                 |
+| [matlab-checks-18.md](matlab-checks-18.md) | private folders below a subfolder of a class folder, and which subfolders R2026a closes                                                                                 | [priv_below_sub.m](priv_below_sub.m), [class_sub_edges.m](class_sub_edges.m) |
+| [matlab-checks-19.md](matlab-checks-19.md) | files named like a keyword, who sees a private file, a class without `classdef`, how a method is called                                                                 | [callable_names.m](callable_names.m)                                         |
+| [matlab-checks-20.md](matlab-checks-20.md) | a class and a namespace of one name: what each call reaches, from where, and which one wins                                                                             | [class_namespace_twins.m](class_namespace_twins.m)                           |
+| [matlab-checks-21.md](matlab-checks-21.md) | the export of the search path that the documentation gives, on a project with links                                                                                     | [search_path_export.m](search_path_export.m)                                 |
+| [matlab-checks-22.md](matlab-checks-22.md) | the order of the current folder and the path, a namespace over two folders, what `addpath` takes, the folders of a project and of `genpath`, files of other kinds       | [search_path.m](search_path.m)                                               |
+| [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows                                           | [windows_checks.m](windows_checks.m)                                         |
+| [windows-R2026b.md](windows-R2026b.md)     | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Windows                                                                           | [windows_checks.m](windows_checks.m)                                         |
 
-The Linux record was made with the locale `en_US.UTF-8`; the encoding depends on it.
-
-Windows: [windows_checks.m](windows_checks.m) is not run there yet. On a system whose ANSI code page is 1252, it cannot tell that code page from a fixed windows-1252. macOS: nothing here was run on it.
+The Linux record was made with the locale `en_US.UTF-8`; the encoding depends
+on it. The Windows record used R2026b Update 4 and ANSI code page 1252, so it
+cannot tell that code page from a fixed windows-1252. macOS: nothing here was
+run on it.
 
 ## Run a script again
 
@@ -26,9 +46,16 @@ From this folder, with a new folder or a new file as the argument:
 
 ```bash
 matlab -batch "release_claims('<a new folder>')"
+matlab -batch "file_kinds('<a new folder>')"
+matlab -batch "callable_names('<a new folder>')"
+matlab -batch "class_namespace_twins('<a new folder>')"
+matlab -batch "search_path_export('<a new folder>')"
+matlab -batch "search_path('<a new folder>')"
+matlab -batch "priv_below_sub('<a new folder>'); class_sub_edges('<another new folder>')"
+matlab -batch "mlapp_naming_rules('<an app>.mlapp', '<a new folder>', '<out>.md')"
 matlab -batch "windows_checks('windows-R2026b.md')"
 ```
 
-The first prints; compare it with the sections of `matlab-checks-10.md`. The second writes its own record, on any system. What differs in a new release is what that release changed.
+The first seven print; compare them with the sections of `matlab-checks-10.md`, `matlab-checks-17.md`, `matlab-checks-19.md`, `matlab-checks-20.md`, `matlab-checks-21.md`, `matlab-checks-22.md` and `matlab-checks-18.md`. `mlapp_naming_rules` writes a table to compare with section 4 of `matlab-checks-9.md`. `windows_checks` writes its own record, on any system. What differs in a new release is what that release changed.
 
 A record that replaces an older one is a new file or a new section with its date. Leave out user names and home folders.

@@ -6,9 +6,9 @@
             <literal>
                 :members:
             :
-        <index entries="('single',\ 'Gadget\ (class\ in\ lib/)',\ 'mat-lib/Gadget.m',\ '',\ None)">
+        <index entries="('single',\ 'Gadget\ (class\ in\ /lib/)',\ 'mat-/lib/Gadget.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Gadget" _toc_parts="('Gadget',)" classes="sig sig-object mat" ids="mat-lib/Gadget.m">
+            <desc_signature _toc_name="Gadget" _toc_parts="('Gadget',)" classes="sig sig-object mat" ids="mat-/lib/Gadget.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -23,9 +23,9 @@
                                 Constructor Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Gadget()\ (Gadget\ method)',\ 'mat-lib/Gadget.m.Gadget',\ '',\ None)">
+                                <index entries="('single',\ 'Gadget()\ (Gadget\ method)',\ 'mat-/lib/Gadget.m.Gadget',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/Gadget.m.Gadget">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/lib/Gadget.m.Gadget">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Gadget
                                         <desc_parameterlist xml:space="preserve">
@@ -37,9 +37,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Count\ (Gadget\ attribute)',\ 'mat-lib/Gadget.m.Count',\ '',\ None)">
+                                <index entries="('single',\ 'Count\ (Gadget\ attribute)',\ 'mat-/lib/Gadget.m.Count',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/Gadget.m.Count">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/lib/Gadget.m.Count">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Count
                                     <desc_content>
@@ -50,9 +50,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'alpha()\ (Gadget\ method)',\ 'mat-lib/Gadget.m.alpha',\ '',\ None)">
+                                <index entries="('single',\ 'alpha()\ (Gadget\ method)',\ 'mat-/lib/Gadget.m.alpha',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/Gadget.m.alpha">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/lib/Gadget.m.alpha">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             alpha
                                         <desc_parameterlist xml:space="preserve">

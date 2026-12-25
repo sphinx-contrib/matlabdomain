@@ -10,15 +10,15 @@ Global
 Functions
 ---------
 
-thing.m
-~~~~~~~
+\/thing.m
+~~~~~~~~~
 
-.. mat:autofunction:: thing.m
+.. mat:autofunction:: /thing.m
 
 Apps
 ----
 
-thing.mlapp
-~~~~~~~~~~~
+\/thing.mlapp
+~~~~~~~~~~~~~
 
-.. mat:autoapplication:: thing.mlapp
+.. mat:autoapplication:: /thing.mlapp

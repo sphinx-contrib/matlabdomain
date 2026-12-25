@@ -195,4 +195,37 @@ PR 25 was opened while the contract pass of this round was still to come; its le
 
 PR 25 (#413) had no review when PR 26 was opened.
 
-- A new release of a dependency that gives a new warning is a change that users meet: `CHANGES.rst` names the warning and says that a build with `-W` fails for it, not only the new version number.
+- A PR that makes a file warn that did not before, also through a new release of a dependency, has an entry in `CHANGES.rst` that names the warning and says that a build with `-W` fails for it.
+- A rule on the white space beside a mark is tried in MATLAB with each control character and with a Unicode blank, not only with spaces and tabs: a form feed ends a line there.
+
+## From PR 25 (#413), user pass of the first round
+
+- A PR that follows a decided difference from MATLAB says so where a user meets it: on the docs page that promises MATLAB's behaviour (`help-text.rst`) and in `CHANGES.rst`, with what disappears from the pages. A table row alone reads as a mistake.
+
+## From PR 26 (#414), first round
+
+- A naming rule on a file's own name is run in MATLAB with files that declare another name than the file has. Runs of `+demo/switch.m` that declares `switch` missed that the same file, declaring another name, is callable.
+- A spec sentence that says a function gives `None` for "a file that is not callable" is tried on each reason: a method file that only a folder above makes not callable keeps its class.
+
+## From PR 27 (#417), before the first round
+
+- When the form of a printed text changes, read the tests that are skipped on this system (`skipif` with `win32`) and change them by hand: the local suite cannot fail on them. The push then costs a whole CI run.
+- A new test that compares Sphinx's own warnings is run with the oldest Sphinx before the push: the type at the end of a warning (`[toc.not_included]`) can be missing there.
+
+## From PR 27 (#417), first round
+
+- After a sweep that gives every path a new form, read each example whose point is that the text is _not_ such a path (rows with `None`, `NotFound()` or "finds nothing"): the sweep turns them into the opposite. Running the rows of the spec's tables against the code finds them at once.
+- A number that a spec repeats from the code (`DATA_VERSION`) is held by a test, or it stays behind when the code's rises.
+
+## From PR 28 (#419), before the first round
+
+- A test that starts Python in a process of its own hands on no `COV_CORE*` or `COVERAGE*` variable, when the process runs outside the checkout: with the old pytest-cov of the oldest Sphinx its data lacks the branch setting, and the job fails after every test has passed.
+- The suite on the oldest Sphinx is run with coverage before the push. With `--no-cov` it cannot show the point above.
+
+## From PR 28 (#419), first round
+
+- A check that refuses a name for not existing is tried with each thing that a setting or a file adds under that name: a member inherited from a class of the project, a method file, a member behind `:reference:`.
+- A PR that refuses what the version before accepted prints the way out in the warning itself; a test follows it. The case is tried with a real project that uses it (a function that returns a struct with functions).
+- Refusing a description also refuses what is nested in it: a table has the nested directive with each option that names an object by hand.
+- A row of a table in the guide that covers several directives and roles is tried with each of them, not with one.
+- A hint is found by the lookup it leads to, never by the form of the text or by a row's own path: a test pastes each hint (a folder that looks like a namespace and is none, a member and a method file with a final `/`).

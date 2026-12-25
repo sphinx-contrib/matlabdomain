@@ -30,6 +30,7 @@ from sphinxcontrib.matlab.model import (
     ScriptObject,
 )
 from sphinxcontrib.matlab.naming import PathReference, member_name
+from sphinxcontrib.matlab.walk import MissingFolder
 
 # --- Rules, severities and sections ------------------------------------------
 
@@ -339,6 +340,8 @@ class Target:
         The member separator of its file type.
     listed : bool
         The record's ``listed``.
+    callable : bool
+        The record's ``callable``.
     unreadable : bool
         The record's ``unreadable``.
     selected : bool
@@ -351,6 +354,7 @@ class Target:
     matlab_name: str | None = None
     member_separator: str = ""
     listed: bool = True
+    callable: bool = True
     unreadable: bool = False
     selected: bool = True
 
@@ -594,7 +598,7 @@ def before_parse(target: Target, ignored: Callable[[str], bool]) -> Outcome | No
     if target.unreadable:
         return _left_out(UNREADABLE)
     object_type = target.object_type
-    if object_type is not None and not target.listed:
+    if object_type is not None and not (target.listed and target.callable):
         return _left_out(HIDDEN)
     if ignored(str(target.reference)):
         return _left_out(IGNORED)
@@ -944,6 +948,9 @@ class Report:
         The selection, when one is set.
     selected : int
         The number of files and sidecar docs selected.
+    missing_folders : tuple of MissingFolder
+        The folders of the search path and the off-path folders that do not
+        exist.
     """
 
     findings: tuple[Finding, ...]
@@ -956,6 +963,7 @@ class Report:
     not_checked: tuple[tuple[str, str, int], ...]
     selection: Selection | None = None
     selected: int = 0
+    missing_folders: tuple[MissingFolder, ...] = ()
 
     def _by_rule(self) -> dict[str, dict[str, int]]:
         counts = {rule: {_ERROR: 0, _WARNING: 0} for rule in RULES}
@@ -969,10 +977,14 @@ class Report:
         ignore = selection is not None and selection.ignore_unmatched
         severity = "ignored" if ignore else _ERROR
         lines = [
+            f"{missing.folder}: {_ERROR}: the folder does not exist [{missing.setting}]"
+            for missing in self.missing_folders
+        ]
+        lines.extend(
             f"{u.entry}: {severity}: matches no indexed file or sidecar doc: "
             f"{u.why.value} [selection]"
             for u in self.unmatched
-        ]
+        )
         for finding in self.findings:
             where = finding.path.as_posix()
             if finding.line is not None:
@@ -1014,6 +1026,11 @@ class Report:
             "errors": self.errors,
             "warnings": self.warnings,
         }
+        if self.missing_folders:
+            summary["missing_folders"] = [
+                {"folder": str(missing.folder), "setting": missing.setting}
+                for missing in self.missing_folders
+            ]
         if self.selection is not None:
             summary["selection"] = {
                 "entries": list(self.selection.entries),
@@ -1077,6 +1094,7 @@ def report(
     object_types: Sequence[ObjectType],
     outcomes: Iterable[Outcome],
     selection: Selection | None = None,
+    missing_folders: Sequence[MissingFolder] = (),
 ) -> Report:
     """Make the report of a check.
 
@@ -1091,6 +1109,8 @@ def report(
         read, in any order.
     selection : Selection, optional
         The selection, when one is set.
+    missing_folders : sequence of MissingFolder, optional
+        The listed folders that do not exist; one fails the check.
 
     Returns
     -------
@@ -1150,6 +1170,7 @@ def report(
     unmatched = () if selection is None else selection.unmatched
     failed = bool(
         errors
+        or missing_folders
         or (unmatched and selection is not None and not selection.ignore_unmatched)
         or reasons[UNREADABLE]
     )
@@ -1164,6 +1185,7 @@ def report(
         tuple(not_checked),
         selection,
         sum(o.file and (NOT_SELECTED, 1) not in o.not_checked for o in outcomes),
+        tuple(missing_folders),
     )
 
 

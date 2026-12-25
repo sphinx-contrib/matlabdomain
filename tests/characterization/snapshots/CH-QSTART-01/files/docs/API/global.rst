@@ -13,82 +13,77 @@ Functions
 fn01
 ~~~~
 
-.. mat:autofunction:: src/fn01.m
+.. mat:autofunction:: /src/fn01.m
 
 fn02
 ~~~~
 
-.. mat:autofunction:: src/fn02.m
+.. mat:autofunction:: /src/fn02.m
 
 fn03
 ~~~~
 
-.. mat:autofunction:: src/fn03.m
+.. mat:autofunction:: /src/fn03.m
 
 fn04
 ~~~~
 
-.. mat:autofunction:: src/fn04.m
+.. mat:autofunction:: /src/fn04.m
 
 fn05
 ~~~~
 
-.. mat:autofunction:: src/fn05.m
+.. mat:autofunction:: /src/fn05.m
 
 fn06
 ~~~~
 
-.. mat:autofunction:: src/fn06.m
+.. mat:autofunction:: /src/fn06.m
 
 fn07
 ~~~~
 
-.. mat:autofunction:: src/fn07.m
+.. mat:autofunction:: /src/fn07.m
 
 fn08
 ~~~~
 
-.. mat:autofunction:: src/fn08.m
+.. mat:autofunction:: /src/fn08.m
 
 fn09
 ~~~~
 
-.. mat:autofunction:: src/fn09.m
+.. mat:autofunction:: /src/fn09.m
 
 fn10
 ~~~~
 
-.. mat:autofunction:: src/fn10.m
+.. mat:autofunction:: /src/fn10.m
 
 fn11
 ~~~~
 
-.. mat:autofunction:: src/fn11.m
+.. mat:autofunction:: /src/fn11.m
 
 fn12
 ~~~~
 
-.. mat:autofunction:: src/fn12.m
+.. mat:autofunction:: /src/fn12.m
 
 legal
 ~~~~~
 
-.. mat:autofunction:: src/legal.m
+.. mat:autofunction:: /src/legal.m
 
 Scripts
 -------
 
-load\_data
-~~~~~~~~~~
-
-.. mat:autoscript:: data/load_data.m
-
 startup\_hook
 ~~~~~~~~~~~~~
 
-.. mat:autoscript:: src/startup_hook.m
+.. mat:autoscript:: /src/startup_hook.m
 
 Sidecar docs
 ------------
 
-.. mat:autosidecar:: src/notes.md
+.. mat:autosidecar:: /src/notes.md

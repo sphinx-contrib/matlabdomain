@@ -126,7 +126,7 @@ def test_ch_config_04_removed_short_links(tmp_path, snapshot):
     defects=("CHF-01",),
 )
 def test_ch_config_05_wrong_types(tmp_path, snapshot):
-    """``matlab_show_property_specs`` and ``matlab_src_include_patterns``.
+    """``matlab_show_property_specs`` and ``matlab_src_exclude_patterns``.
 
     The first as ``"yes"``, ``0`` and ``-D ...=yes``; the second as a str.
     """
@@ -140,7 +140,7 @@ def test_ch_config_05_wrong_types(tmp_path, snapshot):
                 tmp_path, "bool-override", argv=("-D", "matlab_show_property_specs=yes")
             ),
             **_sphinx_build(
-                tmp_path, "list-str", ("matlab_src_include_patterns = '**/*.m'",)
+                tmp_path, "list-str", ("matlab_src_exclude_patterns = '**/*.m'",)
             ),
         }
     )
@@ -220,7 +220,7 @@ No project root
    :members:
 
 Roles: :mat:func:`manual`, :mat:class:`Manual`, :mat:func:`greet`,
-:mat:func:`tools/greet.m`, :mat:folder:`tools/`.
+:mat:func:`/tools/greet.m`, :mat:folder:`/tools/`.
 """
 
 
@@ -260,27 +260,28 @@ Patterns
 .. mat:autofolder:: ./
    :members:
 
-.. mat:autofolder:: scratch/
+.. mat:autofolder:: /scratch/
    :members:
 
-.. mat:autofolder:: tests/
+.. mat:autofolder:: /tests/
    :members:
 
-Roles: :mat:func:`greet`, :mat:func:`scratch/idea.m`,
-:mat:func:`scratch/draft.m`, :mat:func:`tests/testGreet.m`.
+Roles: :mat:func:`greet`, :mat:func:`/scratch/idea.m`,
+:mat:func:`/scratch/draft.m`, :mat:func:`/tests/testGreet.m`.
 """
 
 
 @scenario(
     "CH-CONFIG-09",
     fixture="config-min",
-    intent="include ['*.m', 'scratch/**'] and exclude ['scratch/draft.m']: the "
-    "root files and scratch/idea.m are documented; folder listings, the folder "
-    "index and roles to the excluded and not-included files",
+    intent="the root on the search path, scratch/ off it, tests/ in no list, and "
+    "exclude ['scratch/draft.m']: the root files and scratch/idea.m are documented; "
+    "folder listings, the folder index and roles to the excluded file and to the "
+    "one no folder brings",
     defects=("CHF-05",),
 )
-def test_ch_config_09_include_exclude(tmp_path, snapshot):
-    """``tests/`` is not included and ``scratch/draft.m`` is excluded.
+def test_ch_config_09_search_path_exclude(tmp_path, snapshot):
+    """``tests/`` is in no list and ``scratch/draft.m`` is excluded.
 
     The page lists the root, ``scratch/`` and ``tests/`` folders with
     ``:members:``.
@@ -290,7 +291,8 @@ def test_ch_config_09_include_exclude(tmp_path, snapshot):
         source,
         tmp_path,
         conf={
-            "matlab_src_include_patterns": ["*.m", "scratch/**"],
+            "matlab_src_search_path": ["/"],
+            "matlab_src_off_path_folders": ["/scratch/"],
             "matlab_src_exclude_patterns": ["scratch/draft.m"],
         },
         nitpicky=True,
@@ -357,29 +359,34 @@ def _encoding_build(
 @scenario(
     "CH-CONFIG-11",
     fixture="config-min",
-    intent="matlab_src_encoding: by default a latin-1 file gets a fallback "
-    "warning and a UTF-8 file reads right; 'latin-1' reads the latin-1 file "
-    "silently and the UTF-8 file as mojibake; an unknown codec is a ConfigError",
-    defects=("CHF-01", "CHF-06"),
+    intent="matlab_src_fallback_encoding: by default a latin-1 file gets a "
+    "fallback warning and a UTF-8 file reads right; with 'latin-1' both read "
+    "right without a warning; an unknown codec is a ConfigError, and so is the "
+    "removed matlab_src_encoding",
+    defects=("CHF-01",),
     note="the files are written at run time; normalization hides Windows' "
     "'Windows ANSI' fallback name",
 )
 def test_ch_config_11_encoding(tmp_path, snapshot):
-    """Two files with ``Café`` in their help, under three encodings.
+    """Two files with ``Café`` in their help, under three fallback encodings.
 
     ``latin.m`` (latin-1 bytes) and ``utf.m`` (UTF-8 bytes); built with
-    ``None``, with ``"latin-1"``, and with ``"no-such-codec"``.
+    ``None``, with ``"latin-1"``, and with ``"no-such-codec"``; and with the
+    setting of 0.x.
     """
     files = {
         **_encoding_build(tmp_path, "default", {}),
-        **_encoding_build(tmp_path, "latin-1", {"matlab_src_encoding": "latin-1"}),
-        **_sphinx_build(
-            tmp_path, "unknown", ("matlab_src_encoding = 'no-such-codec'",)
+        **_encoding_build(
+            tmp_path, "latin-1", {"matlab_src_fallback_encoding": "latin-1"}
         ),
+        **_sphinx_build(
+            tmp_path, "unknown", ("matlab_src_fallback_encoding = 'no-such-codec'",)
+        ),
+        **_sphinx_build(tmp_path, "removed", ("matlab_src_encoding = 'latin-1'",)),
     }
     files["default/warnings.txt"] = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         files["default/warnings.txt"],
     )
     snapshot(files)

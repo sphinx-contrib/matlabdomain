@@ -1,2 +1,2 @@
-<src>/@RelBox/sub/rel_legacy.m:1: WARNING: [sphinxcontrib-matlabdomain] @RelBox/sub/rel_legacy.m is not callable in MATLAB R2026a (files in subfolders of a class folder are not callable since R2026a); it is documented by its path reference. [mat.not_callable]
-<src>/index.rst:15: WARNING: mat:func reference target not found: rel_legacy [ref.func]
+<src>/@RelBox/sub/rel_legacy.m:1: WARNING: [sphinxcontrib-matlabdomain] /@RelBox/sub/rel_legacy.m is not callable in MATLAB R2026a (files in subfolders of a class folder are not callable since R2026a); it is left out of folder listings and API pages, and a page can document it by its path reference. [mat.not_callable]
+<src>/index.rst:15: WARNING: [sphinxcontrib-matlabdomain] 'rel_legacy' finds nothing: MATLAB does not find such a file by its name from here; write /@RelBox/sub/rel_legacy.m [mat.not_found]

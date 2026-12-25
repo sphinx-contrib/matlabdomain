@@ -1,11 +1,11 @@
-mat:attribute +geo/Box.m.Width 1 mat/ref/%2Bgeo/Box.m.Width.html geo.Box.Width
-mat:class +geo/@Poly/Poly.m 1 mat/ref/%2Bgeo/%40Poly/Poly.m.html geo.Poly
-mat:class +geo/Box.m 1 mat/ref/%2Bgeo/Box.m.html geo.Box
-mat:function +geo/area.m 1 mat/ref/%2Bgeo/area.m.html geo.area
-mat:function +geo/undoc_fn.m 1 mat/ref/%2Bgeo/undoc_fn.m.html geo.undoc_fn
-mat:method +geo/Box.m.volume 1 mat/ref/%2Bgeo/Box.m.volume.html geo.Box.volume
-mat:namespace +geo 0 mat/ref/%2Bgeo.html geo
-mat:script +geo/run_demo.m 1 mat/ref/%2Bgeo/run_demo.m.html geo.run_demo
+mat:attribute /+geo/Box.m.Width 1 mat/ref/%2Bgeo/Box.m.Width.html geo.Box.Width
+mat:class /+geo/@Poly/Poly.m 1 mat/ref/%2Bgeo/%40Poly/Poly.m.html geo.Poly
+mat:class /+geo/Box.m 1 mat/ref/%2Bgeo/Box.m.html geo.Box
+mat:function /+geo/area.m 1 mat/ref/%2Bgeo/area.m.html geo.area
+mat:function /+geo/undoc_fn.m 1 mat/ref/%2Bgeo/undoc_fn.m.html geo.undoc_fn
+mat:method /+geo/Box.m.volume 1 mat/ref/%2Bgeo/Box.m.volume.html geo.Box.volume
+mat:namespace /+geo 0 mat/ref/%2Bgeo.html geo
+mat:script /+geo/run_demo.m 1 mat/ref/%2Bgeo/run_demo.m.html geo.run_demo
 std:doc members -1 members.html Members of a namespace
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

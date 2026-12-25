@@ -1,1 +1,1 @@
-<src>/code/latin.m:2: WARNING: [sphinxcontrib-matlabdomain] latin.m is not valid UTF-8 (line 2: invalid continuation byte); decoded as <fallback> like MATLAB. [mat.encoding]
+<src>/code/latin.m:2: WARNING: [sphinxcontrib-matlabdomain] /latin.m is not valid UTF-8 (line 2: invalid continuation byte); decoded as <fallback>, which MATLAB mostly uses. [mat.encoding]

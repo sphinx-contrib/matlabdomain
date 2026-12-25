@@ -624,23 +624,3 @@ def address_uri(address: str, *, link_suffix: str) -> str:
         address can hold, only ``+`` and ``@`` change.
     """
     return urllib.parse.quote(address) + link_suffix
-
-
-def is_name_address(location: str) -> bool:
-    """Return whether an address of an inventory is the address of a MATLAB name.
-
-    Parameters
-    ----------
-    location : str
-        An address as an ``objects.inv`` holds it: relative to the root of
-        the project's output, before intersphinx joins it to a target URI.
-
-    Returns
-    -------
-    bool
-        True when the path of the address starts with ``mat/name/``; an
-        object of a folder ``mat/name/`` of the project is at
-        ``mat/ref/mat/name/...``.
-    """
-    path = urllib.parse.urlsplit(location).path
-    return path.startswith(f"{STABLE_FOLDER}/name/")

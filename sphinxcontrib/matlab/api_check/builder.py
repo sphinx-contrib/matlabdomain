@@ -82,7 +82,7 @@ class ApiCheckBuilder(Builder):
         """Check the project, write the two reports and log the findings."""
         project = domain.of(self.env)
         settings = rules.settings(self.config)
-        ignore = walk.Selection(self.config.matlab_api_check_ignore_patterns, ())
+        ignore = walk.Patterns(self.config.matlab_api_check_ignore_patterns)
         entries = self.entries
         chosen = _Chosen(entries)
         outcomes: list[rules.Outcome] = []
@@ -112,7 +112,11 @@ class ApiCheckBuilder(Builder):
                 entries, unmatched, self.config.matlab_api_check_ignore_unmatched
             )
         report = rules.report(
-            settings, project.file_types.object_types(), outcomes, selection
+            settings,
+            project.file_types.object_types(),
+            outcomes,
+            selection,
+            project.index.missing,
         )
         self.report = report
         _write(Path(self.outdir), report)
@@ -129,7 +133,7 @@ class _Chosen:
             else [
                 (
                     entry,
-                    walk.Selection((_pattern(entry),), ()),
+                    walk.Patterns((_pattern(entry),)),
                 )
                 for entry in entries
             ]
@@ -140,7 +144,7 @@ class _Chosen:
         """Return whether one of the entries includes the reference."""
         if self._each is None:
             return True
-        found = [entry for entry, one in self._each if one.includes(reference)]
+        found = [entry for entry, one in self._each if one.matches(str(reference))]
         self.matched.update(found)
         return bool(found)
 
@@ -155,7 +159,7 @@ def _check_file(
     record: FileRecord,
     selected: bool,
     settings: rules.Settings,
-    ignore: walk.Selection,
+    ignore: walk.Patterns,
 ) -> tuple[rules.Outcome, tuple[ProjectWarning, ...] | None]:
     """Return the outcome of a file, and its parse warnings when it was checked."""
     object_type = (
@@ -170,6 +174,7 @@ def _check_file(
         matlab_name=record.matlab_name,
         member_separator=record.member_separator,
         listed=record.listed,
+        callable=record.callable,
         unreadable=record.unreadable,
         selected=selected,
     )
@@ -199,7 +204,7 @@ def _check_sidecars(
     env: "BuildEnvironment",
     chosen: _Chosen,
     settings: rules.Settings,
-    ignore: walk.Selection,
+    ignore: walk.Patterns,
 ) -> list[rules.Outcome]:
     """Return the outcome of each sidecar doc, in the order of the index."""
     rendered = project.records.rendered

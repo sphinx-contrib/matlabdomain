@@ -1,4 +1,3 @@
-<tmp>/code/out:1: WARNING: [sphinxcontrib-matlabdomain] out/ links to <tmp>/outside, outside matlab_src_code_project_root; it is not documented. [mat.outside_root]
-<tmp>/code/sub/up:1: WARNING: [sphinxcontrib-matlabdomain] sub/up/ links to <tmp>/code, a folder that contains it; the link is not followed. [mat.link_cycle]
-<src>/index.rst:10: WARNING: mat:func reference target not found: out/ft_far.m [ref.func]
-<src>/index.rst:10: WARNING: mat:folder reference target not found: sub/up/ [ref.folder]
+<tmp>/code/sub/up:1: WARNING: [sphinxcontrib-matlabdomain] /sub/up/ links to <tmp>/code, a folder that contains it; the link is not followed. [mat.link_cycle]
+<src>/index.rst:10: WARNING: mat:func reference target not found: /out/ft_far.m [ref.func]
+<src>/index.rst:10: WARNING: mat:folder reference target not found: /sub/up/ [ref.folder]

@@ -26,6 +26,7 @@ from sphinxcontrib.matlab.apidoc.pages import GROUPS
 from sphinxcontrib.matlab.config import (
     _GROUPS,
     API_CHECK_BUILDER,
+    EXPORT,
     REMOVED,
     Removed,
     Row,
@@ -44,7 +45,12 @@ from sphinxcontrib.matlab.filetype import FileTypeError, FileTypes, Setting
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
 from sphinxcontrib.matlab.model import ProjectWarning
 from sphinxcontrib.matlab.naming import DEFAULT_VERSION, MatlabVersion
-from sphinxcontrib.matlab.walk import DEFAULT_EXCLUDE, DEFAULT_INCLUDE, ProjectSettings
+from sphinxcontrib.matlab.naming import ROOT as TOP
+from sphinxcontrib.matlab.walk import (
+    DEFAULT_EXCLUDE,
+    ProjectSettings,
+    SearchPathChange,
+)
 
 
 def _size(value: object) -> str | None:
@@ -107,13 +113,9 @@ NEEDS_LINK = pytest.mark.skipif(
 
 CORE = [
     (ROOT, None, (), "env", {"pages", "apidoc"}),
-    (
-        "matlab_src_include_patterns",
-        ["**/*"],
-        (list, tuple),
-        "env",
-        {"pages", "apidoc"},
-    ),
+    ("matlab_src_search_path", None, (), "env", {"pages", "apidoc"}),
+    ("matlab_src_off_path_folders", [], (list, tuple), "env", {"pages", "apidoc"}),
+    ("matlab_src_search_path_changes", {}, (dict,), "env", {"pages", "apidoc"}),
     (
         "matlab_src_exclude_patterns",
         list(DEFAULT_EXCLUDE),
@@ -122,7 +124,7 @@ CORE = [
         {"pages", "apidoc"},
     ),
     ("matlab_src_sidecar_suffixes", [], (list, tuple), "env", {"pages", "apidoc"}),
-    ("matlab_src_encoding", None, (), "env", {"pages", "apidoc"}),
+    ("matlab_src_fallback_encoding", None, (), "env", {"pages", "apidoc"}),
     ("matlab_version", "R2026b", (), "env", {"pages", "apidoc"}),
     ("matlab_show_property_default_value", True, (bool,), "env", {"pages"}),
     ("matlab_show_property_specs", True, (bool,), "env", {"pages"}),
@@ -143,13 +145,7 @@ CORE = [
         "html",
         {"pages"},
     ),
-    (
-        "matlab_link_shadowed_files_to_chooser_pages",
-        False,
-        (bool,),
-        "env",
-        {"pages"},
-    ),
+    ("matlab_warn_shadowed", False, (bool,), "env", {"pages"}),
     ("matlab_stable_urls", True, (bool,), "html", {"html"}),
 ]
 
@@ -215,7 +211,7 @@ def test_the_invariants_of_the_table():
         row.check is not None and row.check(row.default) is None for row in rows.rows
     )
     assert table(FileTypes([MFileType(), Sized()])) == rows
-    assert rows.row("matlab_version") is rows.rows[5]
+    assert rows.row("matlab_version") is rows.rows[7]
     with pytest.raises(KeyError):
         rows.row("matlab_src_dir")
 
@@ -224,15 +220,30 @@ def test_the_removed_names():
     assert dict(REMOVED) == {
         "matlab_src_dir": Removed(
             "use matlab_src_code_project_root (relative to the Sphinx source "
-            "directory) and, to select files, matlab_src_include_patterns and "
-            "matlab_src_exclude_patterns",
+            "directory) and list the folders to document in matlab_src_search_path "
+            "and matlab_src_off_path_folders",
             "matlab_src_code_project_root",
+        ),
+        "matlab_src_include_patterns": Removed(
+            "list the folders of MATLAB's search path in matlab_src_search_path, "
+            "and the other folders to document in matlab_src_off_path_folders"
         ),
         "matlab_keep_package_prefix": Removed(
             "objects are referenced by path (which keeps '+') and signatures show "
             "MATLAB names (without '+')"
         ),
         "matlab_short_links": Removed("signatures show MATLAB names by default"),
+        "matlab_src_encoding": Removed(
+            "use matlab_src_fallback_encoding, which is used only for files that "
+            "are not valid UTF-8",
+            "matlab_src_fallback_encoding",
+        ),
+        "matlab_link_shadowed_files_to_chooser_pages": Removed(
+            "a MATLAB name now links the file that MATLAB's search path chooses, and "
+            "no chooser page lists the files of one name; link a shadowed file by its "
+            "path reference, and set matlab_warn_shadowed = True to be told of each "
+            "such name"
+        ),
     }
 
 
@@ -405,18 +416,113 @@ def _regex_error(pattern: str) -> str:
     return str(info.value)
 
 
-INCLUDE = "matlab_src_include_patterns"
+EXCLUDE = "matlab_src_exclude_patterns"
+PATH = "matlab_src_search_path"
+OFF_PATH = "matlab_src_off_path_folders"
+CHANGES = "matlab_src_search_path_changes"
 
 BAD_VALUES = [
     (ROOT, 3, f"{ROOT} must be a str or None, not 3."),
-    (INCLUDE, "*.m", f"{INCLUDE} must be a list of glob patterns."),
-    (INCLUDE, 5, f"{INCLUDE} must be a list of glob patterns."),
-    (INCLUDE, [""], f"{INCLUDE}: '' is not a glob pattern."),
-    (INCLUDE, ["[z-a]"], f"{INCLUDE}: '[z-a]' is not a glob pattern."),
-    (INCLUDE, ["a\\b"], f"{INCLUDE}: 'a\\\\b' must use '/' as the separator."),
-    (INCLUDE, ["/a"], f"{INCLUDE}: '/a' must be relative to {ROOT}."),
-    (INCLUDE, [".."], f"{INCLUDE}: '..' leaves {ROOT}."),
-    (INCLUDE, ["."], f"{INCLUDE}: '.' names nothing below {ROOT}."),
+    (PATH, "/a/", f"{PATH} must be a list of folders, not '/a/'."),
+    (OFF_PATH, {"/a/"}, f"{OFF_PATH} must be a list of folders, not {{'/a/'}}."),
+    (PATH, [3], f"{PATH}: 3 is not a path such as '/tools/'."),
+    (OFF_PATH, [""], f"{OFF_PATH}: '' is not a path such as '/tools/'."),
+    (PATH, ["/a\\b/"], f"{PATH}: '/a\\\\b/' must use '/' as the separator."),
+    (PATH, ["a/"], f"{PATH}: 'a/' must start with '/', the project root."),
+    (PATH, ["/../a/"], f"{PATH}: '/../a/' is outside {ROOT}."),
+    (OFF_PATH, ["/a/../../b/"], f"{OFF_PATH}: '/a/../../b/' is outside {ROOT}."),
+    (
+        PATH,
+        ["/a/../b"],
+        f"{PATH}: '/a/../b' must be written without '.', '..' and '//'.",
+    ),
+    (PATH, ["//a/"], f"{PATH}: '//a/' must be written without '.', '..' and '//'."),
+    (
+        PATH,
+        ["/a/+geom/"],
+        f"{PATH}: '/a/+geom/' is a namespace folder, which MATLAB refuses on its "
+        "path; /a/ brings its files.",
+    ),
+    (
+        OFF_PATH,
+        ["/@C"],
+        f"{OFF_PATH}: '/@C' is a class folder, which MATLAB refuses on its path; / "
+        "brings its files.",
+    ),
+    (
+        PATH,
+        ["/a/+p/private/"],
+        f"{PATH}: '/a/+p/private/' is a private folder, which MATLAB refuses on its "
+        "path; /a/ brings its files.",
+    ),
+    (
+        PATH,
+        ["/a/resources"],
+        f"{PATH}: '/a/resources' is a resources folder, which MATLAB refuses on its "
+        "path.",
+    ),
+    (PATH, ["/a/", "/b/", "/a"], f"{PATH}: /a/ is in the list twice."),
+    (CHANGES, [], f"{CHANGES} must be a dict, not []."),
+    (
+        CHANGES,
+        {3: {}},
+        f"{CHANGES}: 3 is not a path such as '/tools/' or '/tools/f.m'.",
+    ),
+    (
+        CHANGES,
+        {"/+p/": {}},
+        f"{CHANGES}: '/+p/' is a namespace folder, which MATLAB refuses on its path; "
+        "/ brings its files.",
+    ),
+    (
+        CHANGES,
+        {"/private": {}},
+        f"{CHANGES}: '/private' is a private folder, which MATLAB refuses on its "
+        "path; / brings its files.",
+    ),
+    (
+        CHANGES,
+        {"/a/": {}, "/b/../a": {}},
+        f"{CHANGES}: '/b/../a' must be written without '.', '..' and '//'.",
+    ),
+    *(
+        (
+            CHANGES,
+            {"/a.m": value},
+            f"{CHANGES}['/a.m'] must be a dict with the keys 'top', 'bottom' and "
+            f"'current_folder', each optional, not {value!r}.",
+        )
+        for value in (["/b/"], {"Top": []})
+    ),
+    (
+        CHANGES,
+        {"/a.m": {"top": "/b/"}},
+        f"{CHANGES}['/a.m']: 'top' must be a list of folders, not '/b/'.",
+    ),
+    (
+        CHANGES,
+        {"/a.m": {"bottom": ["/b/", "/b/"]}},
+        f"{CHANGES}['/a.m']: 'bottom': /b/ is in the list twice.",
+    ),
+    (
+        CHANGES,
+        {"/a.m": {"top": ["/b/", "/c/"], "bottom": ["/c/"]}},
+        f"{CHANGES}['/a.m']: /c/ is in both 'top' and 'bottom'.",
+    ),
+    (
+        CHANGES,
+        {"/a.m": {"current_folder": "/@C/"}},
+        f"{CHANGES}['/a.m']: 'current_folder': '/@C/' is a class folder, which MATLAB "
+        "refuses on its path; / brings its files.",
+    ),
+    (EXCLUDE, "*.m", f"{EXCLUDE} must be a list of glob patterns."),
+    (EXCLUDE, 5, f"{EXCLUDE} must be a list of glob patterns."),
+    (EXCLUDE, [""], f"{EXCLUDE}: '' is not a glob pattern."),
+    (EXCLUDE, ["[z-a]"], f"{EXCLUDE}: '[z-a]' is not a glob pattern."),
+    (EXCLUDE, ["a\\b"], f"{EXCLUDE}: 'a\\\\b' must use '/' as the separator."),
+    (EXCLUDE, ["//a"], f"{EXCLUDE}: '//a' must be relative to {ROOT}."),
+    (EXCLUDE, [".."], f"{EXCLUDE}: '..' leaves {ROOT}."),
+    (EXCLUDE, ["."], f"{EXCLUDE}: '.' names nothing below {ROOT}."),
     (
         "matlab_src_exclude_patterns",
         ("a/*", 3),
@@ -434,21 +540,25 @@ BAD_VALUES = [
         "'.rst'.",
     ),
     (
-        "matlab_src_encoding",
+        "matlab_src_fallback_encoding",
         "nope",
-        "matlab_src_encoding 'nope' is not a known text encoding.",
+        "matlab_src_fallback_encoding 'nope' is not a known text encoding.",
     ),
     (
-        "matlab_src_encoding",
+        "matlab_src_fallback_encoding",
         "rot13",
-        "matlab_src_encoding 'rot13' is not a known text encoding.",
+        "matlab_src_fallback_encoding 'rot13' is not a known text encoding.",
     ),
     (
-        "matlab_src_encoding",
+        "matlab_src_fallback_encoding",
         "utf\0",
-        "matlab_src_encoding 'utf\\x00' is not a known text encoding.",
+        "matlab_src_fallback_encoding 'utf\\x00' is not a known text encoding.",
     ),
-    ("matlab_src_encoding", 8, "matlab_src_encoding 8 is not a known text encoding."),
+    (
+        "matlab_src_fallback_encoding",
+        8,
+        "matlab_src_fallback_encoding 8 is not a known text encoding.",
+    ),
     (
         "matlab_version",
         "2026a",
@@ -500,9 +610,14 @@ BAD_VALUES = [
 
 GOOD_VALUES = [
     (ROOT, "code"),
-    (INCLUDE, ("a/*.m", "b/**")),
+    (EXCLUDE, ("a/*.m", "b/**")),
+    (PATH, []),
+    # A plain folder in a namespace, class or private folder can be on the path.
+    (PATH, ("/", "/a", "/+p/b/", "/private/x/")),
+    (OFF_PATH, ["/@C/examples/"]),
+    (CHANGES, {"/": {}, "/a/f.m": {"top": ["/b"], "current_folder": "/b/"}}),
     ("matlab_src_sidecar_suffixes", (".rst",)),
-    ("matlab_src_encoding", "latin-1"),
+    ("matlab_src_fallback_encoding", "latin-1"),
     ("matlab_version", "R2024a"),
     ("matlab_auto_link", "basic"),
     ("matlab_auto_link", "all"),
@@ -619,9 +734,9 @@ def test_a_good_value_passes(name, value):
 
 def test_the_check_reads_the_config_and_changes_no_value():
     value = ["a/*.m"]
-    config = make_config({INCLUDE: value})
+    config = make_config({EXCLUDE: value})
     check_start(config, table(WITH_TOY))
-    assert config[INCLUDE] is value
+    assert config[EXCLUDE] is value
     assert value == ["a/*.m"]
 
 
@@ -845,6 +960,15 @@ KEEP = REMOVED["matlab_keep_package_prefix"].advice
             id="removed-whatever-its-value",
         ),
         pytest.param(
+            {"matlab_src_encoding": None},
+            {},
+            {},
+            "matlab_src_encoding was removed: use matlab_src_fallback_encoding, "
+            "which is used only for files that are not valid UTF-8. Remove it from "
+            "conf.py.",
+            id="the-encoding-of-0x",
+        ),
+        pytest.param(
             {"matlab_short_links": True, "matlab_keep_package_prefix": False},
             {},
             {},
@@ -898,35 +1022,48 @@ def test_the_default_settings(tmp_path):
     settings = project_settings(make_config(), tmp_path, WITH_TOY)
     assert settings == ProjectSettings(
         root=None,
-        include=DEFAULT_INCLUDE,
         exclude=DEFAULT_EXCLUDE,
         sidecar_suffixes=(),
         source_folder=tmp_path,
-        encoding=None,
+        fallback_encoding=None,
         version=DEFAULT_VERSION,
         own=(("matlab_toy_colour", "red"), ("matlab_toy_size", 1)),
     )
+
+
+SUB = TOP.with_folder("sub")
+MORE = TOP.with_folder("more")
 
 
 def test_the_settings_of_a_project(tmp_path):
     (tmp_path / "code" / "sub").mkdir(parents=True)
     values = {
         ROOT: "code/./",
-        INCLUDE: ["sub//*.m", "none/*.m", "./**/*.m"],
-        "matlab_src_exclude_patterns": [],
+        PATH: ["/sub", "/"],
+        OFF_PATH: ("/more/",),
+        CHANGES: {
+            "/sub/f.m": {"top": ["/more"], "current_folder": "/"},
+            "/more": {"bottom": ["/sub/"]},
+        },
+        EXCLUDE: ["sub//*.m", "none/*.m", "./**/*.m"],
         "matlab_src_sidecar_suffixes": [".rst", ".md", ".rst"],
-        "matlab_src_encoding": "latin-1",
+        "matlab_src_fallback_encoding": "latin-1",
         "matlab_version": "R2025b",
         "matlab_toy_size": [1, (2, [3, []]), [[4]], {"k": [5]}],
     }
     settings = project_settings(make_config(values), tmp_path, WITH_TOY)
     assert settings == ProjectSettings(
         root=tmp_path / "code",
-        include=("sub/*.m", "none/*.m", "**/*.m"),
-        exclude=(),
+        search_path=(SUB, TOP),
+        off_path_folders=(MORE,),
+        search_path_changes=(
+            (SUB.with_file("f.m"), SearchPathChange((MORE,), (), TOP)),
+            (MORE, SearchPathChange((), (SUB,))),
+        ),
+        exclude=("sub/*.m", "none/*.m", "**/*.m"),
         sidecar_suffixes=(".md", ".rst"),
         source_folder=tmp_path,
-        encoding="latin-1",
+        fallback_encoding="latin-1",
         version=MatlabVersion.parse("R2025b"),
         own=(
             ("matlab_toy_colour", "red"),
@@ -944,7 +1081,9 @@ def test_the_settings_of_a_project(tmp_path):
 
 def test_an_absolute_root_and_no_file_types(tmp_path):
     settings = project_settings(
-        make_config({ROOT: str(tmp_path)}, file_types=M_ONLY), tmp_path / "docs", M_ONLY
+        make_config({ROOT: str(tmp_path), PATH: []}, file_types=M_ONLY),
+        tmp_path / "docs",
+        M_ONLY,
     )
     assert (settings.root, settings.source_folder, settings.own) == (
         tmp_path,
@@ -995,13 +1134,17 @@ def test_a_tuple_subclass_is_kept(tmp_path):
     ("values", "message"),
     [
         pytest.param(
-            {INCLUDE: ["*.m"]},
-            f"{INCLUDE} and matlab_src_exclude_patterns need {ROOT}.",
-            id="include-without-root",
+            {PATH: ["/"]}, f"{PATH} needs {ROOT}.", id="search-path-without-root"
         ),
         pytest.param(
-            {"matlab_src_exclude_patterns": ["x"]},
-            f"{INCLUDE} and matlab_src_exclude_patterns need {ROOT}.",
+            {OFF_PATH: ["/"]}, f"{OFF_PATH} needs {ROOT}.", id="off-path-without-root"
+        ),
+        pytest.param(
+            {CHANGES: {"/": {}}}, f"{CHANGES} needs {ROOT}.", id="changes-without-root"
+        ),
+        pytest.param(
+            {EXCLUDE: ["x"]},
+            f"{EXCLUDE} needs {ROOT}.",
             id="exclude-without-root",
         ),
         pytest.param(
@@ -1027,10 +1170,51 @@ def test_a_tuple_subclass_is_kept(tmp_path):
             "source folder.",
             id="sidecars-in-the-source-folder",
         ),
+        pytest.param(
+            {ROOT: ".", PATH: ["/a/", "/b/"], OFF_PATH: ["/c/", "/b/"]},
+            f"/b/ is in both {PATH} and {OFF_PATH}.",
+            id="in-both-lists",
+        ),
+        pytest.param(
+            {ROOT: ".", PATH: ["/a/"], CHANGES: {"/a": {}, "/a/": {}}},
+            f"{CHANGES} has two entries for /a/.",
+            id="two-entries-for-one-folder",
+        ),
+        *(
+            pytest.param(
+                {ROOT: ".", PATH: ["/a/"], OFF_PATH: ["/b/"], CHANGES: changes},
+                f"{CHANGES}: {what} in neither {PATH} nor {OFF_PATH}.",
+                id=f"changes-name-no-listed-folder-{name}",
+            )
+            for name, changes, what in (
+                ("key", {"/x/": {}}, "/x/ is"),
+                ("file", {"/a/x/f.m": {}}, "/a/x/f.m is a file of /a/x/, which is"),
+                ("top", {"/a/": {"top": ["/b/", "/a/x/"]}}, "/a/x/ is"),
+                ("bottom", {"/a/f.m": {"bottom": ["/"]}}, "/ is"),
+                ("current", {"/a/+p/f.m": {"current_folder": "/x"}}, "/x/ is"),
+            )
+        ),
+        pytest.param(
+            {ROOT: ".", PATH: ["/a/", "/tools/sub/"]},
+            f"{PATH}: /tools/sub/ is /Tools/Sub/ on disk; write it in the same letter "
+            "case.",
+            id="search-path-in-another-case",
+        ),
+        pytest.param(
+            {ROOT: ".", PATH: [], OFF_PATH: ["/tools"]},
+            f"{OFF_PATH}: /tools/ is /Tools/ on disk; write it in the same letter "
+            "case.",
+            id="off-path-folder-in-another-case",
+        ),
+        pytest.param(
+            {ROOT: ".", PATH: ["/"], CHANGES: {"/F.m": {}}},
+            f"{CHANGES}: /F.m is /f.m on disk; write it in the same letter case.",
+            id="a-file-of-the-changes-in-another-case",
+        ),
     ],
 )
 def test_settings_that_do_not_fit(tmp_path, values, message):
-    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "Tools" / "Sub").mkdir(parents=True)
     (tmp_path / "docs" / "f.m").touch()
     with pytest.raises(ConfigError) as info:
         project_settings(make_config(values), tmp_path / "docs", WITH_TOY)
@@ -1042,26 +1226,39 @@ def test_the_empty_exclude_patterns_need_no_root(tmp_path):
     assert project_settings(make_config(values), tmp_path, WITH_TOY).exclude == ()
 
 
-@NEEDS_LINK
-def test_a_literal_folder_that_leaves_the_root(tmp_path):
+def test_a_root_without_a_search_path_shows_the_export(tmp_path):
     (tmp_path / "code").mkdir()
-    (tmp_path / "elsewhere").mkdir()
-    (tmp_path / "code" / "inside").mkdir()
+    with pytest.raises(ConfigError) as info:
+        project_settings(make_config({ROOT: "code"}), tmp_path, WITH_TOY)
+    first, code = str(info.value).split("\n\n")
+    assert first == (
+        f"{PATH} is required with {ROOT}: the folders of MATLAB's search path below "
+        f"the root, in MATLAB's order, such as {PATH} = ['/', '/tools/']. This MATLAB "
+        "code prints them; run it with the project open and its start-up code run:"
+    )
+    root = (tmp_path / "code").as_posix()
+    assert code.startswith(f'root = "{root}";\n')
+    # The code of matlab-checks-21.md, whose run shows what it prints.
+    assert EXPORT.splitlines()[1:] == code.splitlines()[1:]
+
+
+@NEEDS_LINK
+@pytest.mark.parametrize("name", [PATH, OFF_PATH])
+def test_a_folder_that_a_link_puts_outside_the_root(tmp_path, name):
+    (tmp_path / "elsewhere" / "deep").mkdir(parents=True)
+    (tmp_path / "code" / "inside").mkdir(parents=True)
     (tmp_path / "code" / "out").symlink_to(tmp_path / "elsewhere", True)
     (tmp_path / "code" / "in").symlink_to(tmp_path / "code" / "inside", True)
-    good = {ROOT: "code", INCLUDE: ["in/*.m", "inside/**"]}
+    good = {ROOT: "code", PATH: [], name: ["/in/", "/inside/"]}
     assert (
         project_settings(make_config(good), tmp_path, WITH_TOY).root
         == tmp_path / "code"
     )
+    bad = {ROOT: "code", PATH: [], name: ["/in/", "/out/deep/"]}
     with pytest.raises(ConfigError) as info:
-        project_settings(
-            make_config({ROOT: "code", INCLUDE: ["in/*.m", "out/*.m"]}),
-            tmp_path,
-            WITH_TOY,
-        )
-    real = Path(os.path.realpath(tmp_path / "elsewhere")).as_posix()
-    assert str(info.value) == f"{INCLUDE}: out/ resolves to {real}, outside {ROOT}."
+        project_settings(make_config(bad), tmp_path, WITH_TOY)
+    real = Path(os.path.realpath(tmp_path / "elsewhere" / "deep")).as_posix()
+    assert str(info.value) == f"{name}: /out/deep/ resolves to {real}, outside {ROOT}."
 
 
 @NEEDS_LINK
@@ -1078,7 +1275,7 @@ def test_a_root_through_a_link_is_not_the_source_folder(tmp_path):
 
 def test_a_build_with_good_values_has_no_warning(make_app, tmp_path):
     (tmp_path / "docs" / "code").mkdir(parents=True)
-    app = build_app(make_app, tmp_path, f"{ROOT} = 'code'")
+    app = build_app(make_app, tmp_path, f"{ROOT} = 'code'\n{PATH} = ['/']")
     assert warning_lines(app) == []
 
 
@@ -1206,9 +1403,8 @@ def test_one_warning_for_a_value_the_build_ignores(make_app, tmp_path, value):
         ),
         pytest.param(
             "matlab_api_check_files",
-            ["/a.m"],
-            "matlab_api_check_files: '/a.m' must be relative to "
-            "matlab_src_code_project_root.",
+            ["../a.m"],
+            "matlab_api_check_files: '../a.m' leaves matlab_src_code_project_root.",
             id="files-entry-of-a-list",
         ),
         pytest.param(

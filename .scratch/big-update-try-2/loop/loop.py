@@ -18,6 +18,7 @@ import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -32,6 +33,10 @@ TICKET_RE = re.compile(r"^\d+-pr-(\d+)-(.+)\.md$")
 MAX_OPEN = 3
 MAX_ROUNDS = 8
 MAX_FAILURES = 2
+ROUND_DIR_RE = re.compile(r"^pr(\d+)-r\d+-\d{8}-\d{6}$")
+# Seconds to wait before each new try at removing a folder: a process that the
+# agent started can hold a file in it for a while after the agent ends.
+REMOVE_WAITS = (1, 2, 4, 8, 16)
 
 REQUESTED = "review:requested"
 RUNNING = "review:running"
@@ -242,8 +247,10 @@ def jobs(pull: Pull) -> list[tuple[str, int]]:
     return first or [("follow-up", pull.last_round()[0] + 1)]
 
 
-def request_text(job: tuple[str, int], pull: Pull, out: Path, project: str) -> str:
-    """Return the request for one session, as review-prompt.md gives it."""
+def request_text(job: tuple[str, int], pull: Pull, folder: Path, project: str) -> str:
+    """Return the request for one session, as review-prompt.md gives it. The
+    session gets the checkouts and the output folder of the round's folder.
+    """
     kind, rnd = job
     prompt = "Read .scratch/big-update-try-2/review-prompt.md."
     if kind == "follow-up":
@@ -255,7 +262,12 @@ def request_text(job: tuple[str, int], pull: Pull, out: Path, project: str) -> s
         lines = [f"{prompt} Do the {kind.upper()} pass on PR {pull.number}, round 1."]
         if kind == "user":
             lines.append(f"MATLAB project to document: {project}")
-    return "\n".join([*lines, f"Output folder: {out}"]) + "\n"
+    places = [
+        f"Head checkout: {folder / 'src'}",
+        f"Base checkout: {folder / 'base'}",
+        f"Output folder: {folder / kind}",
+    ]
+    return "\n".join([*lines, *places]) + "\n"
 
 
 # --------------------------------------------------------------------------
@@ -837,7 +849,9 @@ def fill(argument: str, values: dict[str, str]) -> str:
     return argument
 
 
-def run_agent(config: Config, cwd: Path, out: Path, request: str) -> None:
+def run_agent(
+    config: Config, cwd: Path, out: Path, request: str, base: Path | None = None
+) -> None:
     """Run the reviewing agent on one request, and wait for it to end."""
     if not config.agent:
         raise LoopError("no `agent` command in the settings")
@@ -849,6 +863,7 @@ def run_agent(config: Config, cwd: Path, out: Path, request: str) -> None:
         "request_file": str(request_file),
         "output": str(out),
         "src": str(cwd),
+        "base": str(base or cwd),
     }
     argv = [fill(argument, values) for argument in config.agent]
     argv[0] = shutil.which(argv[0]) or argv[0]
@@ -881,38 +896,111 @@ def stop_tree(process: subprocess.Popen) -> None:
     process.wait()
 
 
-def checkout(config: Config, pull: Pull, src: Path) -> None:
-    """Check out the head of the PR, detached, in a new worktree."""
+def checkout(config: Config, pull: Pull, src: Path, base: Path) -> None:
+    """Check out the head and the base commit of the PR, detached, in two new
+    worktrees.
+    """
     repo = config.repo_dir
     if repo is None:
         raise LoopError("no `repo_dir` in the settings")
-    run("git", "fetch", remote_name(repo), pull.head, pull.base, cwd=repo)
+    remote = remote_name(repo)
+    run("git", "fetch", remote, pull.head, pull.base, cwd=repo)
     run("git", "worktree", "add", "--detach", str(src), pull.sha, cwd=repo)
+    base_commit = pull.base_sha or f"{remote}/{pull.base}"
+    run("git", "worktree", "add", "--detach", str(base), base_commit, cwd=repo)
+
+
+def note(config: Config, line: str) -> None:
+    """Add a line to reviewer.log, the log of this system's failures."""
+    with (config.work_dir / "reviewer.log").open("a", encoding="utf-8") as file:
+        file.write(f"{time.strftime('%F %T')} {line}\n")
+
+
+def is_link(entry: os.DirEntry) -> bool:
+    """Whether a folder entry is a link, a junction of Windows too."""
+    attributes = getattr(entry.stat(follow_symlinks=False), "st_file_attributes", 0)
+    return entry.is_symlink() or bool(attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def loosen(folder: Path) -> None:
+    """Make a folder ready for rmtree: remove each link in it without what it
+    points to, and make each read-only file writable, as git leaves its own.
+    """
+    for entry in os.scandir(folder):
+        if is_link(entry):
+            try:
+                os.unlink(entry.path)
+            except OSError:
+                os.rmdir(entry.path)
+        elif entry.is_dir(follow_symlinks=False):
+            loosen(Path(entry.path))
+        elif not entry.stat(follow_symlinks=False).st_mode & stat.S_IWRITE:
+            os.chmod(entry.path, stat.S_IWRITE)
+
+
+def worktree_paths(repo: Path) -> list[str]:
+    """Return the folder of each worktree of the repository, normalized."""
+    trees = parse_worktrees(run("git", "worktree", "list", "--porcelain", cwd=repo))
+    return [same_path(tree.path) for tree in trees]
+
+
+def same_path(path: Path) -> str:
+    """Return a path as a string that is equal for the same folder."""
+    return os.path.normcase(os.path.abspath(path))
+
+
+def remove(path: Path, repo: Path | None = None) -> str:
+    """Delete a folder, and take the worktree at it out of `repo`, if it is
+    one there. A process that holds a file in it keeps it: the removal is
+    tried again after each of REMOVE_WAITS. Return "" once it is gone, else
+    why it is not.
+    """
+    waits = list(REMOVE_WAITS)
+    while True:
+        try:
+            if path.is_symlink():
+                path.unlink()
+            elif path.exists():
+                loosen(path)
+                shutil.rmtree(path)
+            if repo and same_path(path) in worktree_paths(repo):
+                run("git", "worktree", "remove", "--force", str(path), cwd=repo)
+        except (OSError, LoopError) as err:
+            if not waits:
+                return str(err)
+            time.sleep(waits.pop(0))
+        else:
+            return ""
 
 
 def review_round(config: Config, pull: Pull, todo: list[tuple[str, int]]) -> None:
     """Run one round on a pull request: each pass in a fresh session, posted
-    when it ends.
+    when it ends. The checkouts of the head and of the base go once it ends;
+    the round's folder stays, with the output of each pass.
     """
     rnd = todo[0][1]
     stamp = time.strftime("%Y%m%d-%H%M%S")
     folder = config.work_dir / f"pr{pull.number}-r{rnd}-{stamp}"
-    src = folder / "src"
-    checkout(config, pull, src)
+    src, base = folder / "src", folder / "base"
     project = ""
     if config.matlab_projects:
         project = config.matlab_projects[pull.number % len(config.matlab_projects)]
     try:
+        checkout(config, pull, src, base)
         for job in todo:
             current = load_pull(pull.number)
             if job[0] == "follow-up" and not current.open("reviewer"):
                 continue
             out = folder / job[0]
             write_inputs(current, out)
-            run_agent(config, src, out, request_text(job, current, out, project))
+            request = request_text(job, current, folder, project)
+            run_agent(config, src, out, request, base)
             post_folder(config, pull.number, out, dry=False)
     finally:
-        run("git", "worktree", "remove", "--force", str(src), cwd=config.repo_dir)
+        for path in (src, base):
+            why = remove(path, config.repo_dir)
+            if why:
+                note(config, f"PR {pull.number}: {path} stays: {why}")
 
 
 def settle(number: int, rnd: int) -> str:
@@ -927,13 +1015,84 @@ def settle(number: int, rnd: int) -> str:
     return label
 
 
+def inside(path: Path, folder: Path) -> bool:
+    """Whether a path is in a folder, at any depth."""
+    return same_path(path).startswith(same_path(folder) + os.sep)
+
+
+def drop_branch(repo: Path, base: str, branch: str, set_aside: set[str]) -> str:
+    """Delete the branch of a worktree that a round made, unless it holds a
+    commit that is not in `base`, or is the branch of a PR that was set aside.
+    Return the line that says which.
+    """
+    if branch in set_aside:
+        return f"kept: the branch {branch}: its PR was closed without a merge"
+    if not contains(repo, base, branch):
+        return (
+            f"kept: the branch {branch}: it has commits that are not in {SERIES_BASE}"
+        )
+    try:
+        run("git", "branch", "-D", branch, cwd=repo)
+    except LoopError as err:
+        return f"kept: the branch {branch}: {err}"
+    return f"removed: the branch {branch}"
+
+
+def tidy_rounds(config: Config) -> list[str]:
+    """Remove what ended rounds left in work_dir, and return a line for each
+    thing removed or kept. No round runs while the lock is held, so each
+    worktree in work_dir is left over: it goes, and its branch goes as
+    drop_branch says. The folder of a round goes once its PR has merged;
+    one of a PR closed without a merge stays. Nothing else is touched.
+    """
+    merged = {number for number, _ in list_numbers("merged")}
+    closed = list_numbers("closed")
+    set_aside = {head for number, head in closed if number not in merged}
+    said, stays = [], []
+    repo = config.repo_dir
+    if repo:
+        base = f"refs/remotes/{remote_name(repo)}/{SERIES_BASE}"
+        trees = parse_worktrees(run("git", "worktree", "list", "--porcelain", cwd=repo))
+        for tree in trees[1:]:
+            if not inside(tree.path, config.work_dir):
+                continue
+            why = "it is locked" if tree.locked else remove(tree.path, repo)
+            if why:
+                said.append(f"kept: the worktree {tree.path}: {why}")
+                stays.append(tree.path)
+                continue
+            said.append(f"removed: the worktree {tree.path}")
+            if tree.branch:
+                said.append(drop_branch(repo, base, tree.branch, set_aside))
+    for folder in sorted(config.work_dir.iterdir()):
+        match = ROUND_DIR_RE.match(folder.name)
+        if not (match and folder.is_dir() and int(match[1]) in merged):
+            continue
+        if any(inside(path, folder) for path in stays):
+            said.append(f"kept: {folder.name}: a worktree in it stays")
+            continue
+        why = remove(folder)
+        said.append(f"kept: {folder.name}: {why}" if why else f"removed: {folder.name}")
+    return said
+
+
 def cmd_reviewer(config: Config, _args: argparse.Namespace) -> None:
-    """Run one round on the lowest PR that waits for the reviewer."""
+    """Tidy what ended rounds left, then run one round on the lowest PR that
+    waits for the reviewer.
+    """
     hours = config.agent_timeout_minutes / 60 * 2 + 1
     with lock(config.work_dir / "reviewer.lock", hours) as mine:
         if not mine:
             print("a round is running")
             return
+        try:
+            for line in tidy_rounds(config):
+                print(f"tidy: {line}")
+                if line.startswith("kept"):
+                    note(config, f"tidy: {line}")
+        except (LoopError, OSError) as err:
+            note(config, f"tidy: {err}")
+            print(f"tidy failed: {err}", file=sys.stderr)
         waiting = [pull for pull in series_pulls() if pull.label in STALE_HOURS]
         if not waiting:
             print("nothing waits for the reviewer")
@@ -961,9 +1120,7 @@ def cmd_reviewer(config: Config, _args: argparse.Namespace) -> None:
                     "did not finish on the reviewing system, twice. The reason is "
                     "in that system's log.",
                 )
-            log = config.work_dir / "reviewer.log"
-            with log.open("a", encoding="utf-8") as file:
-                file.write(f"{time.strftime('%F %T')} PR {key}: {err}\n")
+            note(config, f"PR {key}: {err}")
             print(f"PR {key} failed: {err}", file=sys.stderr)
         finally:
             write_state(config, state)

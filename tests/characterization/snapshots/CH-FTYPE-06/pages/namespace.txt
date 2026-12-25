@@ -2,9 +2,9 @@
     <section ids="apps-in-a-namespace-and-in-a-plain-folder" names="apps\ in\ a\ namespace\ and\ in\ a\ plain\ folder">
         <title>
             Apps in a namespace and in a plain folder
-        <index entries="('single',\ 'pkg.App\ (application\ in\ +pkg/)',\ 'mat-+pkg/App.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'pkg.App\ (application\ in\ /+pkg/)',\ 'mat-/+pkg/App.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+pkg/App.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+pkg/App.mlapp">
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     pkg.
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -14,9 +14,9 @@
                     Summary of app
                 <paragraph>
                     Description of app
-        <index entries="('single',\ 'App\ (application\ in\ plain/)',\ 'mat-plain/App.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'App\ (application\ in\ /plain/)',\ 'mat-/plain/App.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-plain/App.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/plain/App.mlapp">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     App
             <desc_content>
@@ -26,33 +26,33 @@
                     Description of app
         <paragraph>
             Roles:
-            <reference internal="1" refid="mat-+pkg/App.mlapp" reftitle="pkg.App">
+            <reference internal="1" refid="mat-/+pkg/App.mlapp" reftitle="pkg.App">
                 <literal classes="xref mat mat-app">
                     pkg.App
             ,
-            <reference internal="1" refid="mat-+pkg/App.mlapp" reftitle="pkg.App">
+            <reference internal="1" refid="mat-/+pkg/App.mlapp" reftitle="pkg.App">
                 <literal classes="xref mat mat-app">
-                    +pkg/App.mlapp
+                    pkg.App
             ,
-            <reference internal="1" refid="mat-plain/App.mlapp" reftitle="App">
+            <reference internal="1" refid="mat-/plain/App.mlapp" reftitle="App">
                 <literal classes="xref mat mat-app">
                     App
             ,
-            <reference internal="1" refid="mat-plain/App.mlapp" reftitle="App">
+            <reference internal="1" refid="mat-/plain/App.mlapp" reftitle="App">
                 <literal classes="xref mat mat-app">
-                    plain/App.mlapp
+                    App
             ,
-            <reference internal="1" refid="mat-+pkg/App.mlapp" reftitle="pkg.App">
+            <reference internal="1" refid="mat-/+pkg/App.mlapp" reftitle="pkg.App">
                 <literal classes="xref mat mat-obj">
                     pkg.App
             ,
-            <reference internal="1" refid="mat-plain/App.mlapp" reftitle="App">
+            <reference internal="1" refid="mat-/plain/App.mlapp" reftitle="App">
                 <literal classes="xref mat mat-obj">
                     App
             .
-        <index entries="('single',\ 'pkg\ (namespace)',\ 'mat-+pkg',\ '',\ None)">
+        <index entries="('single',\ 'pkg\ (namespace)',\ 'mat-/+pkg',\ '',\ None)">
         <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+pkg">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+pkg">
                 <desc_annotation xml:space="preserve">
                     namespace
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -60,7 +60,7 @@
             <desc_content>
         <paragraph>
             In the namespace:
-            <reference internal="1" refid="mat-+pkg/App.mlapp" reftitle="pkg.App">
+            <reference internal="1" refid="mat-/+pkg/App.mlapp" reftitle="pkg.App">
                 <literal classes="xref mat mat-app">
                     App
             ,

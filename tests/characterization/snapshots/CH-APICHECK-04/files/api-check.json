@@ -80,7 +80,7 @@
   },
   "findings": [
     {
-      "reference": "broken.m",
+      "reference": "/broken.m",
       "name": "broken",
       "kind": "class",
       "rule": "example",

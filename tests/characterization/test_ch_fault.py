@@ -12,10 +12,11 @@ import codecs
 import os
 import re
 import unicodedata
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import pytest
+from project_folders import every_folder
 
 from characterization.charsnap import build, copy_project, scenario
 
@@ -31,6 +32,7 @@ _CORPUS_CONF = (
     'extensions = ["sphinxcontrib.matlab"]\n'
     'primary_domain = "mat"\n'
     'matlab_src_code_project_root = "."\n'
+    'matlab_src_search_path = ["/", "/@NestedClassFolder/folder1/", "/submodule/"]\n'
 )
 
 _MEMBERS = "   :members:\n   :undoc-members:\n"
@@ -55,15 +57,15 @@ _CORPUS_PAGES = {
         ".. mat:autoclass:: ClassFolder\n" + _MEMBERS + "\n"
         ".. mat:autoclass:: ClassFolderUsingBuiltins\n" + _MEMBERS + "\n"
         ".. mat:autoclass:: NestedClassFolder\n" + _MEMBERS + "\n"
-        ".. mat:autofunction:: @NestedClassFolder/private/private_function.m\n"
+        ".. mat:autofunction:: /@NestedClassFolder/private/private_function.m\n"
         "\n"
-        ".. mat:autofunction:: @NestedClassFolder/folder1/func.m\n"
+        ".. mat:autofunction:: /@NestedClassFolder/folder1/func.m\n"
         "\n"
-        ".. mat:autofunction:: @ClassFolderWithoutClassDefinition/no_class.m\n"
+        ".. mat:autofunction:: /@ClassFolderWithoutClassDefinition/no_class.m\n"
     ),
-    "package.rst": ("Package\n=======\n\n.. mat:autofolder:: +package/\n" + _MEMBERS),
+    "package.rst": ("Package\n=======\n\n.. mat:autofolder:: /+package/\n" + _MEMBERS),
     "submodule.rst": (
-        "Submodule\n=========\n\n.. mat:autofolder:: submodule/\n" + _MEMBERS
+        "Submodule\n=========\n\n.. mat:autofolder:: /submodule/\n" + _MEMBERS
     ),
 }
 
@@ -75,7 +77,7 @@ _CORPUS_PAGES = {
     "+package, submodule, Application.mlapp) as project root and Sphinx source "
     "folder, one page per folder: every page, the inventory, and its only five "
     "warnings (a latin-1 file, a class-folder subfolder not callable, "
-    "ClassWithErrors.m read as a script and documented as a class, a classdef "
+    "ClassWithErrors.m, a class with a syntax error, a classdef "
     "named unlike its file, a syntax error in f_inputargs_error.m)",
     defects=("CHF-11",),
     note="the one large snapshot; the fallback is <fallback>: ISO-8859-1, or "
@@ -93,8 +95,8 @@ def test_ch_fault_01_test_data(tmp_path, snapshot):
     )
     result = build(src, tmp_path, pages=tuple(name[:-4] for name in _CORPUS_PAGES))
     warnings = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         result.warnings(),
     )
     snapshot(
@@ -125,17 +127,19 @@ def _fault_build(
     body: str,
     setup: Callable[[Path], None] | None = None,
     apart: bool = False,
+    links: Sequence[str] = (),
 ) -> dict[str, str]:
     """Build ``fault-files`` with ``files`` and an index of ``body``, with ``-n``.
 
     ``setup(root)`` is called on the project root before the build (links,
-    permissions). ``apart`` puts the project root (``ft_ok.m`` and ``files``)
+    permissions). ``links`` are the folders of the search path that `setup`
+    makes. ``apart`` puts the project root (``ft_ok.m`` and ``files``)
     in ``<tmp>/code``, outside the Sphinx source folder ``<tmp>/src``: Sphinx
     itself follows links when it looks for pages. Return the page, the
     inventory and the warnings, for the snapshot.
     """
     page = {"index.rst": _page(body)}
-    conf = {}
+    conf: dict[str, object] = {}
     if apart:
         source = copy_project("fault-files", tmp_path, files=page)
         (source / "ft_ok.m").unlink()
@@ -144,6 +148,8 @@ def _fault_build(
         conf["matlab_src_code_project_root"] = "../code"
     else:
         source = root = copy_project("fault-files", tmp_path, files={**files, **page})
+    # Before `setup`, whose folder no one can read.
+    conf["matlab_src_search_path"] = [*every_folder(root), *links]
     if setup is not None:
         setup(root)
     result = build(source, tmp_path, conf=conf, nitpicky=True)
@@ -244,7 +250,7 @@ def test_ch_fault_03_empty_file(tmp_path, snapshot):
         ".. mat:autoscript:: ft_zero\n\n"
         ".. mat:autofunction:: ft_blank\n\n"
         "Links: :mat:scpt:`ft_zero`, :mat:func:`ft_blank`,\n"
-        ":mat:scpt:`ft_blank.m`.\n"
+        ":mat:scpt:`/ft_blank.m`.\n"
     )
     snapshot(_fault_build(tmp_path, files, body))
 
@@ -299,8 +305,8 @@ def test_ch_fault_04_encodings(tmp_path, snapshot):
     body = "".join(f".. mat:autofunction:: {name[:-2]}\n\n" for name in _ENCODED)
     files = _fault_build(tmp_path, _ENCODED, body)
     files["warnings.txt"] = re.sub(
-        "decoded as (ISO-8859-1|Windows ANSI) ",
-        "decoded as <fallback> ",
+        "decoded as (ISO-8859-1|Windows ANSI),",
+        "decoded as <fallback>,",
         files["warnings.txt"],
     )
     snapshot(files)
@@ -328,9 +334,9 @@ def test_ch_fault_05_nul_bytes(tmp_path, snapshot):
 
 _LOCKED_BODY = (
     ".. mat:autofunction:: ft_locked\n\n"
-    ".. mat:autofolder:: locked/\n   :members:\n\n"
-    "Links: :mat:func:`ft_locked`, :mat:folder:`locked/`,\n"
-    ":mat:func:`locked/ft_inner.m`.\n"
+    ".. mat:autofolder:: /locked/\n   :members:\n\n"
+    "Links: :mat:func:`ft_locked`, :mat:folder:`/locked/`,\n"
+    ":mat:func:`/locked/ft_inner.m`.\n"
 )
 
 
@@ -387,9 +393,9 @@ def _link(root: Path) -> None:
 
 _LINK_BODY = (
     ".. mat:autofolder:: ./\n   :members:\n\n"
-    ".. mat:autofolder:: sub/\n   :members:\n\n"
-    "Links: :mat:func:`ft_alias`, :mat:func:`sub/ft_sub.m`,\n"
-    ":mat:func:`out/ft_far.m`, :mat:folder:`sub/up/`.\n"
+    ".. mat:autofolder:: /sub/\n   :members:\n\n"
+    "Links: :mat:func:`ft_alias`, :mat:func:`/sub/ft_sub.m`,\n"
+    ":mat:func:`/out/ft_far.m`, :mat:folder:`/sub/up/`.\n"
 )
 
 
@@ -399,7 +405,7 @@ _LINK_BODY = (
     fixture="fault-files",
     intent="symbolic links in a project root apart from the Sphinx source "
     "folder: sub/up to its parent (mat.link_cycle, not followed), out to a "
-    "folder outside the root (mat.outside_root, not indexed), ft_alias.m to "
+    "folder outside the root, which no list brings (no warning), ft_alias.m to "
     "ft_ok.m (its own function with ft_ok's help); roles into the first two "
     "unresolved",
     note="POSIX only",
@@ -410,7 +416,16 @@ def test_ch_fault_07_symlinks(tmp_path, snapshot):
     The root and ``sub/`` are documented with ``:members:``.
     """
     files = {"sub/ft_sub.m": _function("ft_sub", "FT_SUB in sub.")}
-    snapshot(_fault_build(tmp_path, files, _LINK_BODY, setup=_link, apart=True))
+    snapshot(
+        _fault_build(
+            tmp_path,
+            files,
+            _LINK_BODY,
+            setup=_link,
+            apart=True,
+            links=["/sub/up/"],
+        )
+    )
 
 
 _NFC = unicodedata.normalize("NFC", "café.m")
@@ -440,20 +455,20 @@ def _two_forms(root: Path) -> None:
     fixture="fault-files",
     intent="café.m twice in one folder, NFD and NFC: mat.parse_error names "
     "both and leaves out the one listed second (NFC); the NFD file is "
-    "documented as café.m (also mat.not_callable) and roles written in either "
-    "form link to it",
+    "documented as café.m where the page names it (also mat.not_callable) and "
+    "roles written in either form link to it",
     defects=("CHF-08",),
     note="skipped where the file system keeps one name for both forms (macOS)",
 )
 def test_ch_fault_08_unicode_forms(tmp_path, snapshot):
     """``café.m`` composed and decomposed beside ``ft_ok.m``.
 
-    The root is documented with ``:members:`` and the path ``café.m`` linked
-    in both forms.
+    The root is documented with ``:members:`` that names both files, since
+    ``café.m`` is not callable, and the path ``café.m`` linked in both forms.
     """
     body = (
-        ".. mat:autofolder:: ./\n   :members:\n\n"
-        f"Links: :mat:func:`{_NFC}`, :mat:func:`{_NFD}`.\n"
+        f".. mat:autofolder:: ./\n   :members: {_NFC}, ft_ok\n\n"
+        f"Links: :mat:func:`/{_NFC}`, :mat:func:`/{_NFD}`.\n"
     )
     snapshot(_fault_build(tmp_path, {}, body, setup=_two_forms))
 

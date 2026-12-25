@@ -173,8 +173,8 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
         "R2024b",
         "both",
         "folder",
-        '"x,y"/, build/',
-        '"x,y/", build/',
+        "../x, build/",
+        "/x?y/, build/",
         "maybe",
         "YES",
         "",
@@ -191,7 +191,7 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
         "docs is in use: it has files but no conf.py.",
         "* matlab_version R2000a is older than the oldest supported release R2024a.",
         "* group must be 'namespace' or 'folder', not 'both'.",
-        "* exclude: '\"x,y\"/' must end with its closing double quote.",
+        "* exclude: '../x' leaves ",
         "* Answer y or n.",
         "1 file indexed",
         "Saved the answers: --answers",
@@ -200,7 +200,7 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
     assert "> Markdown notes next to the code as API pages (1 found) [Y/n]: " in asked
     values = conf(root, "doc")
     assert values["project"] == "My toolbox"
-    assert values["matlab_src_exclude_patterns"][-2:] == ['"x,y/"', "build/"]
+    assert values["matlab_src_exclude_patterns"][-2:] == ["/x?y/", "build/"]
     assert values["html_theme"] == "alabaster"
     assert not (root / "doc" / "BUILDING_DOCS.md").exists()
     with (root / "scmd-quickstart.toml").open("rb") as stream:
@@ -211,7 +211,7 @@ def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
         "matlab_version": "R2024b",
         "group": "folder",
         "theme": "alabaster",
-        "exclude": ['"x,y/"', "build/"],
+        "exclude": ["/x?y/", "build/"],
         "markdown": True,
         "sidecars": True,
         "make": "uv",
@@ -328,9 +328,31 @@ def test_the_theme_of_a_large_project(root, monkeypatch, capsys):
             "sidecars = true needs markdown = true.",
             id="sidecars-without-markdown",
         ),
+        pytest.param(
+            b"search_path = 'a'",
+            "search_path must be a list of folders, not 'a'.",
+            id="search-path",
+        ),
+        pytest.param(
+            b"off_path_folders = ['/+p/']",
+            "off_path_folders: '/+p/' is a namespace folder, which MATLAB refuses on "
+            "its path; / brings its files.",
+            id="off-path-folders",
+        ),
+        pytest.param(
+            b"search_path = ['/']\noff_path_folders = ['/']",
+            "/ is in both search_path and off_path_folders.",
+            id="in-both-lists",
+        ),
+        pytest.param(
+            b"search_path = ['/gone/x/', '/SRC/']",
+            "search_path: /SRC/ is /src/ on disk; write it in the same letter case.",
+            id="a-folder-in-another-case",
+        ),
     ],
 )
 def test_a_bad_answers_file(root, capsys, content, message):
+    put(root, {"src/h.m": FUNCTION})
     if content is not None:
         (root / "a.toml").write_bytes(content)
     before = snapshot(root)
@@ -339,6 +361,74 @@ def test_a_bad_answers_file(root, capsys, content, message):
     assert err.startswith("scmd quickstart: error: ")
     assert message in err
     assert snapshot(root) == before
+
+
+# The three kinds of project: what conf.py lists, and whether it says that the
+# order is a guess. The last file is an answers file with the two lists.
+TOML = '[folders]\npath = ["tools", "src"]\n'
+PRJ = '<Info Ref="{}" Type="Relative"/>'
+
+
+@pytest.mark.parametrize(
+    ("files", "path", "off_path", "guess"),
+    [
+        pytest.param(
+            {"matlab.toml": TOML}, ["/", "/tools/", "/src/"], [], False, id="toml"
+        ),
+        pytest.param(
+            {
+                "resources/project/a.xml": PRJ.format("tools"),
+                "resources/project/b.xml": PRJ.format("src"),
+            },
+            ["/src/", "/tools/"],
+            [],
+            False,
+            id="prj",
+        ),
+        pytest.param(
+            {}, ["/", "/data/", "/src/", "/tools/"], [], True, id="no-project"
+        ),
+        pytest.param(
+            {
+                "matlab.toml": TOML,
+                "a.toml": 'search_path = ["/src", "/"]\noff_path_folders = ["/data"]\n',
+            },
+            ["/src/", "/"],
+            ["/data/"],
+            False,
+            id="the-answers-file",
+        ),
+        pytest.param(
+            {"matlab.toml": TOML, "a.toml": 'off_path_folders = ["/tools/"]\n'},
+            ["/", "/src/"],
+            ["/tools/"],
+            False,
+            id="off-the-path-by-the-answers-file",
+        ),
+    ],
+)
+def test_the_search_path_of_conf_py(root, files, path, off_path, guess):
+    code = {f"{name}/{name}_f.m": FUNCTION for name in ("src", "tools", "data")}
+    put(root, code | files)
+    answers = ("-a", "a.toml") if "a.toml" in files else ()
+    assert run("-q", *answers) == EXIT_OK
+    values = conf(root)
+    assert values["matlab_src_search_path"] == path
+    assert values["matlab_src_off_path_folders"] == off_path
+    text = (root / "docs" / "conf.py").read_text(encoding="utf-8")
+    assert ("This order is a guess" in text) == guess
+    # The written project builds: the pages are those of its search path.
+    assert apidoc(["--conf-dir", "docs", "--check"], file_types()) == EXIT_OK
+
+
+def test_the_saved_answers_keep_the_lists_of_the_answers_file(root, monkeypatch):
+    put(root, {"src/g.m": FUNCTION, "a.toml": 'search_path = ["/src/"]\n'})
+    replies(monkeypatch, *[""] * 11, "y", "b.toml")
+    assert run("-a", "a.toml") == EXIT_OK
+    with (root / "b.toml").open("rb") as stream:
+        saved = tomllib.load(stream)
+    assert saved["search_path"] == ["/src/"]
+    assert "off_path_folders" not in saved
 
 
 def test_an_answers_file_with_a_byte_order_mark(root):

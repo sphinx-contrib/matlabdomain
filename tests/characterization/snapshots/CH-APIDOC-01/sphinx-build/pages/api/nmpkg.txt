@@ -4,9 +4,9 @@
     <section ids="namespace-nmpkg" names="namespace\ nmpkg">
         <title>
             namespace nmpkg
-        <index entries="('single',\ 'nmpkg\ (namespace)',\ 'mat-+nmpkg',\ '',\ None)">
+        <index entries="('single',\ 'nmpkg\ (namespace)',\ 'mat-/+nmpkg',\ '',\ None)">
         <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+nmpkg">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg">
                 <desc_annotation xml:space="preserve">
                     namespace
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -38,9 +38,9 @@
             <section ids="nmpkg-nm-func" names="nmpkg.nm_func">
                 <title>
                     nmpkg.nm_func
-                <index entries="('single',\ 'nmpkg.nm_func()\ (function\ in\ +nmpkg/)',\ 'mat-+nmpkg/nm_func.m',\ '',\ None)">
+                <index entries="('single',\ 'nmpkg.nm_func()\ (function\ in\ /+nmpkg/)',\ 'mat-/+nmpkg/nm_func.m',\ '',\ None)">
                 <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+nmpkg/nm_func.m">
+                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/nm_func.m">
                         <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                             nmpkg.
                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -57,9 +57,9 @@
             <section ids="nmpkg-nmcls" names="nmpkg.nmcls">
                 <title>
                     nmpkg.NmCls
-                <index entries="('single',\ 'nmpkg.NmCls\ (class\ in\ +nmpkg/@NmCls/)',\ 'mat-+nmpkg/@NmCls/NmCls.m',\ '',\ None)">
+                <index entries="('single',\ 'nmpkg.NmCls\ (class\ in\ /+nmpkg/@NmCls/)',\ 'mat-/+nmpkg/@NmCls/NmCls.m',\ '',\ None)">
                 <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-                    <desc_signature _toc_name="NmCls" _toc_parts="('nmpkg', 'NmCls')" classes="sig sig-object mat" ids="mat-+nmpkg/@NmCls/NmCls.m">
+                    <desc_signature _toc_name="NmCls" _toc_parts="('nmpkg', 'NmCls')" classes="sig sig-object mat" ids="mat-/+nmpkg/@NmCls/NmCls.m">
                         <desc_annotation xml:space="preserve">
                             class
                         <desc_addname classes="sig-prename descclassname" xml:space="preserve">
@@ -76,9 +76,9 @@
                                         Constructor Summary
                                     <definition>
                                         <comment xml:space="preserve">
-                                        <index entries="('single',\ 'NmCls()\ (nmpkg.NmCls\ method)',\ 'mat-+nmpkg/@NmCls/NmCls.m.NmCls',\ '',\ None)">
+                                        <index entries="('single',\ 'NmCls()\ (nmpkg.NmCls\ method)',\ 'mat-/+nmpkg/@NmCls/NmCls.m.NmCls',\ '',\ None)">
                                         <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+nmpkg/@NmCls/NmCls.m.NmCls">
+                                            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/@NmCls/NmCls.m.NmCls">
                                                 <desc_name classes="sig-name descname" xml:space="preserve">
                                                     NmCls
                                                 <desc_parameterlist xml:space="preserve">
@@ -90,9 +90,9 @@
                                         Method Summary
                                     <definition>
                                         <comment xml:space="preserve">
-                                        <index entries="('single',\ 'nm_helper()\ (nmpkg.NmCls\ method)',\ 'mat-+nmpkg/@NmCls/NmCls.m.nm_helper',\ '',\ None)">
+                                        <index entries="('single',\ 'nm_helper()\ (nmpkg.NmCls\ method)',\ 'mat-/+nmpkg/@NmCls/NmCls.m.nm_helper',\ '',\ None)">
                                         <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+nmpkg/@NmCls/NmCls.m.nm_helper">
+                                            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/@NmCls/NmCls.m.nm_helper">
                                                 <desc_name classes="sig-name descname" xml:space="preserve">
                                                     nm_helper
                                                 <desc_parameterlist xml:space="preserve">

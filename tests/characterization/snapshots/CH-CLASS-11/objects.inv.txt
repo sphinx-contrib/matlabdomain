@@ -1,12 +1,12 @@
-mat:attribute target/FirstClass.m.a 1 mat/ref/target/FirstClass.m.a.html FirstClass.a
-mat:attribute target/FirstClass.m.b 1 mat/ref/target/FirstClass.m.b.html FirstClass.b
-mat:attribute target/SecondClass.m.a 1 mat/ref/target/SecondClass.m.a.html SecondClass.a
-mat:attribute target/SecondClass.m.b 1 mat/ref/target/SecondClass.m.b.html SecondClass.b
-mat:class target/FirstClass.m 1 mat/ref/target/FirstClass.m.html FirstClass
-mat:class target/SecondClass.m 1 mat/ref/target/SecondClass.m.html SecondClass
-mat:folder target/ 0 mat/ref/target/index.html -
-mat:method target/SecondClass.m.SecondClass 1 mat/ref/target/SecondClass.m.SecondClass.html SecondClass.SecondClass
-mat:method target/SecondClass.m.first_method 1 mat/ref/target/SecondClass.m.first_method.html SecondClass.first_method
+mat:attribute /target/FirstClass.m.a 1 mat/ref/target/FirstClass.m.a.html FirstClass.a
+mat:attribute /target/FirstClass.m.b 1 mat/ref/target/FirstClass.m.b.html FirstClass.b
+mat:attribute /target/SecondClass.m.a 1 mat/ref/target/SecondClass.m.a.html SecondClass.a
+mat:attribute /target/SecondClass.m.b 1 mat/ref/target/SecondClass.m.b.html SecondClass.b
+mat:class /target/FirstClass.m 1 mat/ref/target/FirstClass.m.html FirstClass
+mat:class /target/SecondClass.m 1 mat/ref/target/SecondClass.m.html SecondClass
+mat:folder /target/ 0 mat/ref/target/index.html -
+mat:method /target/SecondClass.m.SecondClass 1 mat/ref/target/SecondClass.m.SecondClass.html SecondClass.SecondClass
+mat:method /target/SecondClass.m.first_method 1 mat/ref/target/SecondClass.m.first_method.html SecondClass.first_method
 std:doc index -1 index.html Description
 std:doc index_first -1 index_first.html First Class
 std:doc index_second -1 index_second.html Second Class

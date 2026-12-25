@@ -1,11 +1,11 @@
-mat:attribute lib/Gadget.m.Bare 1 mat/ref/lib/Gadget.m.Bare.html Gadget.Bare
-mat:attribute lib/Gadget.m.Count 1 mat/ref/lib/Gadget.m.Count.html Gadget.Count
-mat:attribute lib/Gadget.m.Secret 1 mat/ref/lib/Gadget.m.Secret.html Gadget.Secret
-mat:class lib/Gadget.m 1 mat/ref/lib/Gadget.m.html Gadget
-mat:method lib/Gadget.m.Gadget 1 mat/ref/lib/Gadget.m.Gadget.html Gadget.Gadget
-mat:method lib/Gadget.m.alpha 1 mat/ref/lib/Gadget.m.alpha.html Gadget.alpha
-mat:method lib/Gadget.m.hush 1 mat/ref/lib/Gadget.m.hush.html Gadget.hush
-mat:method lib/Gadget.m.mute 1 mat/ref/lib/Gadget.m.mute.html Gadget.mute
+mat:attribute /lib/Gadget.m.Bare 1 mat/ref/lib/Gadget.m.Bare.html Gadget.Bare
+mat:attribute /lib/Gadget.m.Count 1 mat/ref/lib/Gadget.m.Count.html Gadget.Count
+mat:attribute /lib/Gadget.m.Secret 1 mat/ref/lib/Gadget.m.Secret.html Gadget.Secret
+mat:class /lib/Gadget.m 1 mat/ref/lib/Gadget.m.html Gadget
+mat:method /lib/Gadget.m.Gadget 1 mat/ref/lib/Gadget.m.Gadget.html Gadget.Gadget
+mat:method /lib/Gadget.m.alpha 1 mat/ref/lib/Gadget.m.alpha.html Gadget.alpha
+mat:method /lib/Gadget.m.hush 1 mat/ref/lib/Gadget.m.hush.html Gadget.hush
+mat:method /lib/Gadget.m.mute 1 mat/ref/lib/Gadget.m.mute.html Gadget.mute
 std:doc gadget -1 gadget.html Member selection
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

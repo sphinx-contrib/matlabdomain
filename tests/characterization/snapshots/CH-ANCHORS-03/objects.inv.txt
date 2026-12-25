@@ -1,21 +1,21 @@
-mat:application tools/Application.mlapp 1 index.html#mat-tools/Application.mlapp Application
-mat:attribute +shapes/Circle.m.radius 1 index.html#mat-+shapes/Circle.m.radius shapes.Circle.radius
-mat:attribute +shapes/Color.m.blue 1 index.html#mat-+shapes/Color.m.blue shapes.Color.blue
-mat:attribute +shapes/Color.m.red 1 index.html#mat-+shapes/Color.m.red shapes.Color.red
-mat:class +shapes/Circle.m 1 index.html#mat-+shapes/Circle.m shapes.Circle
-mat:class +shapes/Color.m 1 index.html#mat-+shapes/Color.m shapes.Color
-mat:class @Box/Box.m 1 names.html#mat-@Box/Box.m Box
-mat:event +shapes/Circle.m.Changed 1 index.html#mat-+shapes/Circle.m.Changed shapes.Circle.Changed
-mat:folder tools/ 0 index.html#mat-tools/ -
-mat:function données/fonction.m 1 names.html#mat-données/fonction.m fonction
-mat:function my folder/spaced.m 1 names.html#mat-my~20folder/spaced.m spaced
-mat:function tools/scale.m 1 index.html#mat-tools/scale.m scale
-mat:method +shapes/Circle.m.Circle 1 index.html#mat-+shapes/Circle.m.Circle shapes.Circle.Circle
-mat:method +shapes/Circle.m.area 1 index.html#mat-+shapes/Circle.m.area shapes.Circle.area
-mat:method @Box/Box.m.Box 1 names.html#mat-@Box/Box.m.Box Box.Box
-mat:method @Box/Box.m.open 1 names.html#mat-@Box/Box.m.open Box.open
-mat:namespace +shapes 0 index.html#mat-+shapes shapes
-mat:script tools/run_demo.m 1 index.html#mat-tools/run_demo.m run_demo
+mat:application /tools/Application.mlapp 1 index.html#mat-/tools/Application.mlapp Application
+mat:attribute /+shapes/Circle.m.radius 1 index.html#mat-/+shapes/Circle.m.radius shapes.Circle.radius
+mat:attribute /+shapes/Color.m.blue 1 index.html#mat-/+shapes/Color.m.blue shapes.Color.blue
+mat:attribute /+shapes/Color.m.red 1 index.html#mat-/+shapes/Color.m.red shapes.Color.red
+mat:class /+shapes/Circle.m 1 index.html#mat-/+shapes/Circle.m shapes.Circle
+mat:class /+shapes/Color.m 1 index.html#mat-/+shapes/Color.m shapes.Color
+mat:class /@Box/Box.m 1 names.html#mat-/@Box/Box.m Box
+mat:event /+shapes/Circle.m.Changed 1 index.html#mat-/+shapes/Circle.m.Changed shapes.Circle.Changed
+mat:folder /tools/ 0 index.html#mat-/tools/ -
+mat:function /données/fonction.m 1 names.html#mat-/données/fonction.m fonction
+mat:function /my folder/spaced.m 1 names.html#mat-/my~20folder/spaced.m spaced
+mat:function /tools/scale.m 1 index.html#mat-/tools/scale.m scale
+mat:method /+shapes/Circle.m.Circle 1 index.html#mat-/+shapes/Circle.m.Circle shapes.Circle.Circle
+mat:method /+shapes/Circle.m.area 1 index.html#mat-/+shapes/Circle.m.area shapes.Circle.area
+mat:method /@Box/Box.m.Box 1 names.html#mat-/@Box/Box.m.Box Box.Box
+mat:method /@Box/Box.m.open 1 names.html#mat-/@Box/Box.m.open Box.open
+mat:namespace /+shapes 0 index.html#mat-/+shapes shapes
+mat:script /tools/run_demo.m 1 index.html#mat-/tools/run_demo.m run_demo
 std:doc index -1 index.html Anchors
 std:doc names -1 names.html Names with special characters
 std:label genindex -1 genindex.html Index

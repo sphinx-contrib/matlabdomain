@@ -1,2 +1,2 @@
-.. autofolder:: src
+.. autofolder:: /src/
    :members:

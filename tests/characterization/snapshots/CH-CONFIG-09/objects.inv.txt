@@ -1,9 +1,9 @@
-mat:attribute Shape.m.Width 1 mat/ref/Shape.m.Width.html Shape.Width
-mat:class Shape.m 1 mat/ref/Shape.m.html Shape
-mat:folder ./ 0 mat/ref/index.html -
-mat:folder scratch/ 0 mat/ref/scratch/index.html -
-mat:function greet.m 1 mat/ref/greet.m.html greet
-mat:function scratch/idea.m 1 mat/ref/scratch/idea.m.html idea
+mat:attribute /Shape.m.Width 1 mat/ref/Shape.m.Width.html Shape.Width
+mat:class /Shape.m 1 mat/ref/Shape.m.html Shape
+mat:folder / 0 mat/ref/index.html -
+mat:folder /scratch/ 0 mat/ref/scratch/index.html -
+mat:function /greet.m 1 mat/ref/greet.m.html greet
+mat:function /scratch/idea.m 1 mat/ref/scratch/idea.m.html -
 std:doc index -1 index.html Patterns
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

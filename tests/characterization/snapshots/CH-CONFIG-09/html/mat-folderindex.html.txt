@@ -1,17 +1,17 @@
 <div class="body" role="main">
    <h1>MATLAB Folder Index</h1>
    <div class="modindex-jumpbox">
-   <a href="#cap-."><strong>.</strong></a> |
+   <a href="#cap-/"><strong>/</strong></a> |
    <a href="#cap-s"><strong>s</strong></a>
    </div>
    <table class="indextable modindextable">
      <tr class="pcap"><td></td><td>&#160;</td><td></td></tr>
-     <tr class="cap" id="cap-."><td></td><td>
-       <strong>.</strong></td><td></td></tr>
+     <tr class="cap" id="cap-/"><td></td><td>
+       <strong>/</strong></td><td></td></tr>
      <tr>
        <td></td>
        <td>
-       <a href="index.html#mat-./"><code class="xref">./</code></a></td><td>
+       <a href="index.html#mat-/"><code class="xref">/</code></a></td><td>
        <em></em></td></tr>
      <tr class="pcap"><td></td><td>&#160;</td><td></td></tr>
      <tr class="cap" id="cap-s"><td></td><td>
@@ -19,7 +19,7 @@
      <tr>
        <td></td>
        <td>
-       <a href="index.html#mat-scratch/"><code class="xref">scratch/</code></a></td><td>
+       <a href="index.html#mat-/scratch/"><code class="xref">/scratch/</code></a></td><td>
        <em></em></td></tr>
    </table>
           </div>

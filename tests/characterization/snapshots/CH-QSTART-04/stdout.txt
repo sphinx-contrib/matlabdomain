@@ -14,15 +14,17 @@ Project:
   matlab_version: R2026b (the default; none is named)
   uv project: no
   matlabdomain is installed as: <install>
-  MATLAB project path: none read (matlab.toml, resources/project); no
-    exclusions suggested
+  Search path: 3 folders in the order of genpath, which is a guess: no project
+    path was read (matlab.toml, resources/project). conf.py says how to export
+    the real one from MATLAB.
   Sidecar docs off: 0 Markdown files next to the code
 Inventory:
   10 files indexed: 4 functions, 2 classes, 1 script, 2 apps, 1 left out; 2
     namespaces
-  Duplicate MATLAB names (2; exclude a copy, or keep both, listed by path):
-    helper: src/a/helper.m, src/b/helper.m
-    thing: src/thing.m, src/thing.mlapp
+  Duplicate MATLAB names (2; the name finds the first on the search path, the
+    others are linked by path):
+    helper: /src/a/helper.m, /src/b/helper.m
+    thing: /src/thing.mlapp, /src/thing.m
 Help headings:
   none
 Next steps:

@@ -2,7 +2,7 @@
     <section ids="rest-include" names="rest\ include">
         <title>
             reST include
-        <section ids="guide" names="guide">
+        <section ids="guide mat-sidecar-/guide/guide.rst" names="guide">
             <title>
                 Guide
             <paragraph>

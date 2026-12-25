@@ -2,23 +2,23 @@
     <section ids="malformed-app-files" names="malformed\ app\ files">
         <title>
             Malformed app files
-        <index entries="('single',\ 'broken/NotZip.mlapp\ (application\ in\ broken/)',\ 'mat-broken/NotZip.mlapp',\ '',\ None)">
+        <index entries="('single',\ '/broken/NotZip.mlapp\ (application\ in\ /broken/)',\ 'mat-/broken/NotZip.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-broken/NotZip.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/broken/NotZip.mlapp">
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
-                    broken/
+                    /broken/
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     NotZip.mlapp
             <desc_content>
-        <index entries="('single',\ 'NoMetadata\ (application\ in\ broken/)',\ 'mat-broken/NoMetadata.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'NoMetadata\ (application\ in\ /broken/)',\ 'mat-/broken/NoMetadata.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-broken/NoMetadata.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/broken/NoMetadata.mlapp">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     NoMetadata
             <desc_content>
-        <index entries="('single',\ 'NoDocument\ (application\ in\ broken/)',\ 'mat-broken/NoDocument.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'NoDocument\ (application\ in\ /broken/)',\ 'mat-/broken/NoDocument.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-broken/NoDocument.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/broken/NoDocument.mlapp">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     NoDocument
             <desc_content>
@@ -26,17 +26,17 @@
                     Summary
                 <paragraph>
                     Description
-        <index entries="('single',\ 'BadXml\ (application\ in\ broken/)',\ 'mat-broken/BadXml.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'BadXml\ (application\ in\ /broken/)',\ 'mat-/broken/BadXml.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-broken/BadXml.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/broken/BadXml.mlapp">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     BadXml
             <desc_content>
-        <index entries="('single',\ 'broken/Empty.mlapp\ (application\ in\ broken/)',\ 'mat-broken/Empty.mlapp',\ '',\ None)">
+        <index entries="('single',\ '/broken/Empty.mlapp\ (application\ in\ /broken/)',\ 'mat-/broken/Empty.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-broken/Empty.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/broken/Empty.mlapp">
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
-                    broken/
+                    /broken/
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     Empty.mlapp
             <desc_content>
@@ -45,15 +45,15 @@
             <literal classes="xref mat mat-app">
                 NotZip
             ,
-            <reference internal="1" refid="mat-broken/NoMetadata.mlapp" reftitle="NoMetadata">
+            <reference internal="1" refid="mat-/broken/NoMetadata.mlapp" reftitle="NoMetadata">
                 <literal classes="xref mat mat-app">
                     NoMetadata
             ,
-            <reference internal="1" refid="mat-broken/NoDocument.mlapp" reftitle="NoDocument">
+            <reference internal="1" refid="mat-/broken/NoDocument.mlapp" reftitle="NoDocument">
                 <literal classes="xref mat mat-app">
                     NoDocument
             ,
-            <reference internal="1" refid="mat-broken/BadXml.mlapp" reftitle="BadXml">
+            <reference internal="1" refid="mat-/broken/BadXml.mlapp" reftitle="BadXml">
                 <literal classes="xref mat mat-app">
                     BadXml
             ,

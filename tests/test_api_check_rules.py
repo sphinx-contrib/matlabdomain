@@ -23,6 +23,7 @@ from sphinxcontrib.matlab.model import (
     Signature,
 )
 from sphinxcontrib.matlab.naming import ReferenceSyntax, parse_reference
+from sphinxcontrib.matlab.walk import MissingFolder
 
 SYNTAX = ReferenceSyntax(((".m", "."), (".rst", ".")))
 ROOT = Path("/project")
@@ -50,10 +51,12 @@ def never(text):
     return False
 
 
-def target(text="f.m", object_type=model.FUNCTION, **kwargs):
+def target(text="/f.m", object_type=model.FUNCTION, **kwargs):
     kwargs.setdefault("matlab_name", Path(text).stem)
     kwargs.setdefault("member_separator", ".")
-    return rules.Target(reference(text), ROOT / text, object_type, **kwargs)
+    return rules.Target(
+        reference(text), ROOT / text.removeprefix("/"), object_type, **kwargs
+    )
 
 
 def function(inputs=(), outputs=(), help_text="Do it.\nExample:", line=1):
@@ -307,10 +310,14 @@ def test_config_messages(severities, labels, messages):
         pytest.param({"selected": False}, True, "not_selected", id="not-selected"),
         pytest.param({"unreadable": True}, True, "unreadable", id="unreadable"),
         pytest.param({"listed": False}, True, "hidden", id="hidden"),
+        pytest.param({"callable": False}, True, "hidden", id="not-callable"),
         pytest.param({}, True, "ignored", id="ignored"),
         pytest.param({"object_type": None}, False, "not_parsed", id="no-class"),
         pytest.param(
-            {"object_type": None, "listed": False}, False, "not_parsed", id="unlisted"
+            {"object_type": None, "listed": False, "callable": False},
+            False,
+            "not_parsed",
+            id="unlisted",
         ),
     ],
 )
@@ -387,7 +394,7 @@ def klass(*members, attributes=()):
 
 
 def check_class(obj, ignored=never, **kwargs):
-    of = target("C.m", model.CLASS, **kwargs)
+    of = target("/C.m", model.CLASS, **kwargs)
     return rules.check_file(
         of, obj, (), rules.settings(config()), ignored, unreadable=False
     )
@@ -424,28 +431,28 @@ def test_the_members_of_a_class():
             method("C", inputs=("x",), line=9),
             method("s", object_type=model.STATIC_METHOD, inputs=("y",)),
             method("a", (("Abstract", True),)),
-            method("other", file=reference("@C/other.m")),
+            method("other", file=reference("/@C/other.m")),
             EnumerationMember(model.ATTRIBUTE, "Red"),
             member(Event, "e", model.EVENT, line=7),
             member(Property, "skip"),
             member(Property, "p", line=5),
             member(Property, "documented", help_text="D."),
         ),
-        ignored=lambda text: text == "C.m.skip",
+        ignored=lambda text: text == "/C.m.skip",
     )
     assert [
         (str(f.reference), f.matlab_name, f.group, f.rule, f.line)
         for f in outcome.findings
     ] == [
-        ("C.m.p", "C.p", "property", "property-description", 5),
-        ("C.m.e", "C.e", "event", "event-description", 7),
-        ("C.m.C", "C.C", "method", "method-description", 9),
+        ("/C.m.p", "C.p", "property", "property-description", 5),
+        ("/C.m.e", "C.e", "event", "event-description", 7),
+        ("/C.m.C", "C.C", "method", "method-description", 9),
         # A constructor has no outputs to check, and every input counts.
-        ("C.m.C", "C.C", "method", "inputs", 9),
-        ("C.m.s", "C.s", "method", "method-description", 3),
-        ("C.m.s", "C.s", "method", "method-example", 3),
-        ("C.m.s", "C.s", "method", "inputs", 3),
-        ("C.m.s", "C.s", "method", "outputs", 3),
+        ("/C.m.C", "C.C", "method", "inputs", 9),
+        ("/C.m.s", "C.s", "method", "method-description", 3),
+        ("/C.m.s", "C.s", "method", "method-example", 3),
+        ("/C.m.s", "C.s", "method", "inputs", 3),
+        ("/C.m.s", "C.s", "method", "outputs", 3),
     ]
     assert dict(outcome.checked) == {
         "class": 1,
@@ -461,7 +468,7 @@ def test_an_instance_method_leaves_out_the_object_and_a_class_has_no_name():
     inputs = [f for f in outcome.findings if f.rule == "inputs"]
     assert [f.matlab_name for f in inputs] == [None]
     assert inputs[0].message.endswith("comment: x")
-    assert inputs[0].text().startswith("C.m.m: has no inputs")
+    assert inputs[0].text().startswith("/C.m.m: has no inputs")
 
 
 def test_a_hidden_class_counts_once():
@@ -478,7 +485,7 @@ def test_a_hidden_class_counts_once():
     ],
 )
 def test_a_method_file(attributes, class_attributes, checked):
-    of = target("@C/m.m", matlab_name="C.m")
+    of = target("/@C/m.m", matlab_name="C")
     owner = klass(
         member(Property, "p"),
         method("m", attributes, file=of.reference, line=2),
@@ -491,13 +498,13 @@ def test_a_method_file(attributes, class_attributes, checked):
     assert outcome.checked == checked
     assert {(str(f.reference), f.matlab_name, f.path, f.line) for f in
             outcome.findings} == (
-        {("@C/m.m", "C.m", ROOT / "@C/m.m", 2)} if checked else set()
+        {("/@C/m.m", "C", ROOT / "@C/m.m", 2)} if checked else set()
     )  # fmt: skip
 
 
 def test_a_method_file_that_no_member_has_is_a_function():
     # ``@Box/open.m`` beside a method ``open`` in ``Box.m``'s own block.
-    of = target("@Box/open.m", matlab_name=None)
+    of = target("/@Box/open.m", matlab_name=None)
     settings = rules.settings(config())
     owner = klass(method("open"))
     outcome = rules.check_file(
@@ -509,7 +516,7 @@ def test_a_method_file_that_no_member_has_is_a_function():
 
 def sidecar(*pages, missing=(), **kwargs):
     return rules.Sidecar(
-        reference("guide.rst"), ROOT / "guide.rst", pages, tuple(missing), **kwargs
+        reference("/guide.rst"), ROOT / "guide.rst", pages, tuple(missing), **kwargs
     )
 
 
@@ -558,7 +565,7 @@ def test_sidecar_links_each_once_in_order():
     ]
     assert outcome.findings[2].warning() == ProjectWarning(
         "api_check",
-        "guide.rst: links to a missing file: z.rst [sidecar-links]",
+        "/guide.rst: links to a missing file: z.rst [sidecar-links]",
         part,
         5,
     )
@@ -579,17 +586,17 @@ APP = ObjectType("application", FileObject, "app", "app", "", "app", "apps", "")
 TYPES = (model.FUNCTION, model.CLASS, model.SCRIPT, GADGET, APP)
 
 
-def make_report(outcomes, selection=None, severities=None):
+def make_report(outcomes, selection=None, severities=None, missing_folders=()):
     settings = rules.settings(config(severities))
-    return rules.report(settings, TYPES, outcomes, selection)
+    return rules.report(settings, TYPES, outcomes, selection, missing_folders)
 
 
 def test_the_text_and_json_of_a_report():
     settings = rules.settings(config())
     outcomes = [
         rules.check_sidecar(sidecar(), settings, never),
-        check(function(help_text="Do.", line=2), text="b.m"),
-        check(ScriptObject(model.SCRIPT), text="a.m"),
+        check(function(help_text="Do.", line=2), text="/b.m"),
+        check(ScriptObject(model.SCRIPT), text="/a.m"),
         rules.Outcome(without_rules=GADGET),
         rules.UNREADABLE_FOLDER,
     ]
@@ -597,13 +604,13 @@ def test_the_text_and_json_of_a_report():
     assert report == make_report(reversed(outcomes))
     assert (report.errors, report.warnings, report.failed) == (2, 2, True)
     assert report.text() == (
-        "/project/a.m:1: error: a.m (a): has no description: its help is empty or "
+        "/project/a.m:1: error: /a.m (a): has no description: its help is empty or "
         "starts with a blank line [description]\n"
-        "/project/a.m:1: warning: a.m (a): has no example section in its help (such "
+        "/project/a.m:1: warning: /a.m (a): has no example section in its help (such "
         'as "Example:") [example]\n'
-        "/project/b.m:2: warning: b.m (b): has no example section in its help (such "
+        "/project/b.m:2: warning: /b.m (b): has no example section in its help (such "
         'as "Example:") [example]\n'
-        "/project/guide.rst: error: guide.rst: is not rendered by a mat:autosidecar "
+        "/project/guide.rst: error: /guide.rst: is not rendered by a mat:autosidecar "
         "directive [sidecar-documented]\n"
         "\n"
         "Checked: 1 functions, 0 classes, 0 methods, 0 properties, 0 events, "
@@ -656,7 +663,7 @@ def test_the_text_and_json_of_a_report():
         "gadget": 1,
     }
     assert data["findings"][-1] == {
-        "reference": "guide.rst",
+        "reference": "/guide.rst",
         "name": None,
         "kind": "sidecar",
         "rule": "sidecar-documented",
@@ -668,13 +675,13 @@ def test_the_text_and_json_of_a_report():
 
 def test_the_findings_of_a_class_are_ordered_by_its_file():
     outcomes = [
-        check(function(help_text=""), text="C.mm.m"),
+        check(function(help_text=""), text="/C.mm.m"),
         check_class(klass(member(Property, "p"))),
     ]
     assert [str(f.reference) for f in make_report(outcomes).findings] == [
-        "C.m.p",
-        "C.mm.m",
-        "C.mm.m",
+        "/C.m.p",
+        "/C.mm.m",
+        "/C.mm.m",
     ]
 
 
@@ -726,6 +733,19 @@ def test_a_selection(entries, ignore, head):
     }
 
 
+GONE = MissingFolder("matlab_src_search_path", reference("/old name/"))
+
+
+def test_a_listed_folder_that_does_not_exist():
+    report = make_report([], missing_folders=[GONE])
+    assert report.text().splitlines()[0] == (
+        "/old name/: error: the folder does not exist [matlab_src_search_path]"
+    )
+    assert json.loads(report.json())["summary"]["missing_folders"] == [
+        {"folder": "/old name/", "setting": "matlab_src_search_path"}
+    ]
+
+
 @pytest.mark.parametrize(
     ("severities", "unmatched", "ignore", "failed"),
     [
@@ -734,6 +754,7 @@ def test_a_selection(entries, ignore, head):
         pytest.param({"description": "ignore"}, True, False, True, id="unmatched"),
         pytest.param({"description": "ignore"}, True, True, False, id="ignored"),
         pytest.param({"description": "ignore"}, False, False, True, id="unreadable"),
+        pytest.param({"description": "ignore"}, False, False, True, id="missing"),
     ],
 )
 def test_the_exit_rule(request, severities, unmatched, ignore, failed):
@@ -746,7 +767,8 @@ def test_the_exit_rule(request, severities, unmatched, ignore, failed):
     outcomes = [outcome]
     if request.node.callspec.id == "unreadable":
         outcomes.append(rules.UNREADABLE_FOLDER)
-    assert make_report(outcomes, selection, severities).failed is failed
+    gone = [GONE] if request.node.callspec.id == "missing" else []
+    assert make_report(outcomes, selection, severities, gone).failed is failed
 
 
 @pytest.mark.parametrize(

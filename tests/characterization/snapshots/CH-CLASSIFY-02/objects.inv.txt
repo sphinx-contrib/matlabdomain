@@ -1,8 +1,8 @@
-mat:folder ./ 0 mat/ref/index.html -
-mat:function cw_spaced.m 1 mat/ref/cw_spaced.m.html cw_spaced
-mat:script cw_classdefs.m 1 mat/ref/cw_classdefs.m.html cw_classdefs
-mat:script cw_functions.m 1 mat/ref/cw_functions.m.html cw_functions
-mat:script cw_handle.m 1 mat/ref/cw_handle.m.html cw_handle
+mat:folder / 0 mat/ref/index.html -
+mat:function /cw_spaced.m 1 mat/ref/cw_spaced.m.html cw_spaced
+mat:script /cw_classdefs.m 1 mat/ref/cw_classdefs.m.html cw_classdefs
+mat:script /cw_functions.m 1 mat/ref/cw_functions.m.html cw_functions
+mat:script /cw_handle.m 1 mat/ref/cw_handle.m.html cw_handle
 std:doc index -1 index.html Whole words
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

@@ -8,8 +8,8 @@ it links names: those of a "See also" line, the members in the lists of a
 class's help, and with ``"all"`` names anywhere. It also gives an object's
 summary and finds section headings for the API check.
 
-It is pure: no Sphinx, no docutils, no file access. Its warnings and the names
-it looked up are returned as data.
+It is pure: no Sphinx, no docutils, no file access. The names it looked up are
+returned as data.
 """
 
 import difflib
@@ -18,15 +18,13 @@ import unicodedata
 from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from pathlib import Path
 
-from sphinxcontrib.matlab.model import Object, ObjectType, ProjectWarning
-from sphinxcontrib.matlab.naming import PathReference, quote
+from sphinxcontrib.matlab.model import Object, ObjectType
+from sphinxcontrib.matlab.naming import PathReference, is_path
 from sphinxcontrib.matlab.resolution import (
-    ANY_ROLE,
-    Ambiguous,
     Context,
     Found,
+    Members,
     NameTable,
     resolve,
 )
@@ -64,15 +62,12 @@ class Options:
         ``matlab_auto_link``: `None` or one of `AUTO_LINK`.
     parentheses : bool
         Sphinx's ``add_function_parentheses``.
-    link_ambiguous : bool
-        ``matlab_link_shadowed_files_to_chooser_pages``.
     tab_width : int
         The columns of a tab, docutils' ``tab_width``.
     """
 
     auto_link: str | None = None
     parentheses: bool = True
-    link_ambiguous: bool = False
     tab_width: int = 8
 
 
@@ -89,14 +84,44 @@ class HelpContext:
     member : callable or None
         Gives the parsed member with a member reference, or `None`. Without
         it no member is linked.
-    path : Path or None
-        The file the help text is in: the path of the warnings.
+    members : callable or None
+        Gives a lookup the member keys of a file, as `resolution.resolve`
+        takes it.
     """
 
     reference: PathReference
     lookup: Context
     member: Callable[[PathReference], Object | None] | None = None
-    path: Path | None = None
+    members: Members | None = None
+
+
+@dataclass(frozen=True)
+class Used:
+    """A MATLAB name that a help text has, at its first place.
+
+    Attributes
+    ----------
+    name : str
+        The name as written.
+    line : int or None
+        The line of the file.
+    found : Found or None
+        What it finds; `None` for nothing.
+    see_also : bool
+        Whether it is an entry of "See also", which `readings` reads.
+    """
+
+    name: str
+    line: int | None
+    found: Found | None
+    see_also: bool = False
+
+    @property
+    def readings(self) -> tuple[tuple[str, bool], ...]:
+        """The MATLAB names it was looked up as, and whether without letter case."""
+        return tuple(
+            each for each in _tries(self.name, self.see_also) if not is_path(each[0])
+        )
 
 
 @dataclass(frozen=True)
@@ -109,17 +134,18 @@ class Rendered:
         The lines.
     line_of : tuple of int or None
         For each line, the line of the file it came from.
-    looked_up : tuple of str
-        Every text given to `resolution.resolve`, once each, in the order of
-        first use.
-    warnings : tuple of ProjectWarning
-        The ``mat.ambiguous`` warnings, one for each name.
+    looked_up : bool
+        Whether a name was looked up.
+    used : tuple of Used
+        The names that find a file by the search path, and those that find
+        nothing, once each, in the order of the text. The object's own name is
+        none of them.
     """
 
     lines: tuple[str, ...]
     line_of: tuple[int | None, ...]
-    looked_up: tuple[str, ...] = ()
-    warnings: tuple[ProjectWarning, ...] = ()
+    looked_up: bool = False
+    used: tuple[Used, ...] = ()
 
 
 # --- Steps 1 and 2: lines and indentation -----------------------------------
@@ -462,9 +488,58 @@ def _escaped(text: str, characters: str) -> str:
     return text
 
 
-def _role(role: str, text: str, target: str) -> str:
-    """Return a role with an explicit text that reads back as written."""
+def link_role(role: str, text: str, target: str) -> str:
+    """Return a role with an explicit text that reads back as written.
+
+    Parameters
+    ----------
+    role : str
+        The name of a ``mat`` role, without ``mat:``.
+    text : str
+        The text it shows.
+    target : str
+        What it links to: a path reference or a MATLAB name.
+
+    Returns
+    -------
+    str
+        The reST, with what reST would read otherwise escaped.
+    """
     return f":mat:{role}:`{_escaped(text, '`<')} <{_escaped(target, '`')}>`"
+
+
+_CLASS_AND_METHOD = re.compile(r"[\w.]+/\w+")
+
+
+def _readings(text: str) -> tuple[str, ...]:
+    """Return what a page would write for a name of a help text, in order.
+
+    A help text is no page: like MATLAB's ``help``, it names a file without a
+    leading ``/``, from the project root or the file's own folder, and a method
+    as ``Class/method``.
+    """
+    if is_path(text):
+        return (text,)
+    readings = (f"/{text}", f"./{text}", text)
+    if _CLASS_AND_METHOD.fullmatch(text):
+        return (*readings, text.replace("/", "."))
+    return readings
+
+
+def _tries(text: str, see_also: bool) -> tuple[tuple[str, bool], ...]:
+    """Return how a name of a help text is looked up, in order.
+
+    Each is a text, and whether letter case is left out of account. An entry of
+    "See also" may be a path without its start, a method after its class and
+    ``/``, and a name in another letter case.
+    """
+    if not see_also:
+        return ((text, False),)
+    readings = _readings(text)
+    return (
+        *((written, False) for written in readings),
+        *((written, True) for written in readings if not is_path(written)),
+    )
 
 
 @dataclass(frozen=True)
@@ -489,29 +564,53 @@ class _Linker:
         self.names = names
         self.context = context
         self.markup = markup
-        self.looked_up: dict[str, None] = {}
-        self.ambiguous: dict[str, tuple[int, Ambiguous]] = {}
-        self._resolved: dict[str, Found | Ambiguous | None] = {}
+        self.looked_up = False
+        self.used: dict[str, tuple[int, Found | None, bool]] = {}
+        self._resolved: dict[tuple[str, bool], tuple[Found | None, bool]] = {}
 
-    # The three parts of "what a name links to".
+    # What a name links to.
 
-    def _resolve(self, text: str) -> Found | Ambiguous | None:
-        if text not in self._resolved:
-            self.looked_up.setdefault(text)
-            found = resolve(self.names, text, self.context.lookup)
-            self._resolved[text] = (
-                found if isinstance(found, Found | Ambiguous) else None
-            )
-        return self._resolved[text]
+    def _look_up(
+        self, written: str, *, fold: bool = False
+    ) -> tuple[Found | None, bool]:
+        """Return what a text finds, and whether it is an object to link."""
+        self.looked_up = True
+        context = self.context
+        result = resolve(
+            self.names, written, context.lookup, context.members, fold=fold
+        )
+        if isinstance(result, Found):
+            return result, True
+        return result.other, False
 
-    def _object(self, text: str) -> _Target | None:
-        """Part 1: an object of a row."""
-        found = self._resolve(text)
-        if isinstance(found, Found) and found.member is None:
-            object_type = found.entry.object_type
-            if object_type is not None:
-                return _Target(found.reference, object_type)
-        return None
+    def _resolve(self, text: str, *, see_also: bool) -> tuple[Found | None, bool]:
+        """Return what a name of the help text finds, and whether to link it."""
+        key = (text, see_also)
+        if key not in self._resolved:
+            found: tuple[Found | None, bool] = None, False
+            for written, fold in _tries(text, see_also):
+                found = self._look_up(written, fold=fold)
+                if found[0] is not None:
+                    break
+            self._resolved[key] = found
+        return self._resolved[key]
+
+    def _target(self, text: str, index: int, *, see_also: bool) -> _Target | None:
+        """Return the object a name finds, and note the use of the name."""
+        found, linked = self._resolve(text, see_also=see_also)
+        target = None
+        if found is not None and linked:
+            if found.member is None:
+                object_type = found.entry.object_type
+                target = object_type and _Target(found.reference, object_type)
+            else:
+                target = self._member(found.reference)
+        own = target is not None and target.reference == self.context.reference
+        if (found is None or found.by_name) and not own:
+            # "See also" is read first, so its entry stays.
+            first, *_ = kept = self.used.get(text, (index, found, see_also))
+            self.used[text] = (min(first, index), *kept[1:])
+        return target
 
     def _member(self, reference: PathReference) -> _Target | None:
         member = self.context.member
@@ -523,7 +622,7 @@ class _Linker:
         return _Target(reference, parsed.object_type)
 
     def _own_member(self, key: str) -> _Target | None:
-        """Part 2: a member of the current class."""
+        """Return the member of the current class with this key."""
         current_class = self.context.lookup.current_class
         if current_class is None:
             return None
@@ -531,13 +630,6 @@ class _Linker:
         if row is None or not row.member_separator:
             return None
         return self._member(current_class.with_member(key, row.member_separator))
-
-    def _other_member(self, text: str) -> _Target | None:
-        """Part 3: a member of another class."""
-        found = self._resolve(text)
-        if isinstance(found, Found) and found.member is not None:
-            return self._member(found.reference)
-        return None
 
     def _parentheses(self, target: _Target) -> bool:
         return target.object_type.parentheses and self.options.parentheses
@@ -547,18 +639,7 @@ class _Linker:
         if target.reference == self.context.reference:
             return None
         text = f"{name}()" if self._parentheses(target) else name
-        return _role(target.object_type.role, text, quote(str(target.reference)))
-
-    def _ambiguous(self, text: str, index: int) -> str | None:
-        """Note an ambiguous name; return its link to the chooser page or `None`."""
-        found = self._resolved.get(text)
-        if not isinstance(found, Ambiguous):
-            return None
-        if self.options.link_ambiguous:
-            return _role(ANY_ROLE, text, quote(text))
-        first = self.ambiguous.get(text, (index, found))[0]
-        self.ambiguous[text] = (min(first, index), found)
-        return None
+        return link_role(target.object_type.role, text, str(target.reference))
 
     # Step 3: "See also".
 
@@ -611,14 +692,8 @@ class _Linker:
         if markup or "`" in entry or _URL.search(entry):
             return _Piece(entry, _Kind.MARKUP)
         name = entry.removesuffix("()")
-        target = (
-            self._object(name) or self._own_member(name) or self._other_member(name)
-        )
-        link = None
-        if target is not None:
-            link = self._link(target, name)
-        else:
-            link = self._ambiguous(name, index)
+        target = self._target(name, index, see_also=True)
+        link = None if target is None else self._link(target, name)
         return _Piece(link or f"``{entry}``", _Kind.MADE)
 
     # Step 4: the member lists of a class.
@@ -677,20 +752,30 @@ class _Linker:
         yield _Piece(line[done:end], _Kind.TEXT)
 
     def _run_link(self, run: str, called: bool, index: int) -> tuple[str | None, bool]:
-        """Return the link of a run, and whether its text ends in ``()``."""
-        named = bool(self.names.named(run)) or (
-            "." in run and bool(self.names.named(run.rpartition(".")[0]))
+        """Return the link of a run, and whether its text ends in ``()``.
+
+        A word that is a member of the current class is one only where it is
+        called: elsewhere it is a word of the text, and no other object.
+        """
+        own = self._own_member(run)
+        if own is not None:
+            if not (called and own.object_type.parentheses):
+                return None, False
+            return self._link(own, run), self._parentheses(own)
+        target = (
+            self._target(run, index, see_also=False) if self._is_name(run) else None
         )
-        target = self._object(run) if named else None
-        if target is None and called:
-            own = self._own_member(run)
-            if own is not None and own.object_type.parentheses:
-                target = own
-        if target is None and named:
-            target = self._other_member(run)
-        if target is not None:
-            return self._link(target, run), self._parentheses(target)
-        return (self._ambiguous(run, index) if named else None), False
+        if target is None:
+            return None, False
+        return self._link(target, run), self._parentheses(target)
+
+    def _is_name(self, run: str) -> bool:
+        """Whether a file, or one whose member it could be, has the name."""
+        owner = run.rpartition(".")[0]
+        names = [run, *([owner] if owner else [])]
+        if namespace := self.context.lookup.namespace:
+            names += [f"{namespace}.{name}" for name in names]
+        return any(self.names.named(name) for name in names)
 
 
 _SEE_ALSO = re.compile(r"(\s*see also\b:?)(.*)", re.IGNORECASE)
@@ -759,7 +844,7 @@ def render(
     Returns
     -------
     Rendered
-        The lines, their file lines, the texts looked up and the warnings.
+        The lines, their file lines and the names looked up.
     """
     lines, line_of = _prepared(help, options.tab_width)
     if options.auto_link is None or not lines:
@@ -779,18 +864,16 @@ def render(
     out = tuple(
         line if literal[i] else _joined(pieces[i]) for i, line in enumerate(lines)
     )
-    warnings = tuple(
-        ProjectWarning(
-            "ambiguous",
-            f"{name!r} in the docstring of {context.reference} matches several "
-            f"objects: {', '.join(str(f.reference) for f in found.candidates)}; "
-            "use a path reference",
-            context.path,
-            line_of[index],
-        )
-        for name, (index, found) in linker.ambiguous.items()
+    used = sorted(linker.used.items(), key=lambda each: each[1][0])
+    return Rendered(
+        out,
+        tuple(line_of),
+        linker.looked_up,
+        tuple(
+            Used(name, line_of[index], found, see_also)
+            for name, (index, found, see_also) in used
+        ),
     )
-    return Rendered(out, tuple(line_of), tuple(linker.looked_up), warnings)
 
 
 # --- follow -----------------------------------------------------------------

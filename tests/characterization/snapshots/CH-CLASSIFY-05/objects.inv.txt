@@ -1,6 +1,6 @@
-mat:class cn_misnamed.m 1 mat/ref/cn_misnamed.m.html cn_misnamed
-mat:folder ./ 0 mat/ref/index.html -
-mat:function cn_renamed.m 1 mat/ref/cn_renamed.m.html cn_renamed
+mat:class /cn_misnamed.m 1 mat/ref/cn_misnamed.m.html cn_misnamed
+mat:folder / 0 mat/ref/index.html -
+mat:function /cn_renamed.m 1 mat/ref/cn_renamed.m.html cn_renamed
 std:doc index -1 index.html Names
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

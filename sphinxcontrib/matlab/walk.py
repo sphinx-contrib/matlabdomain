@@ -1,7 +1,7 @@
 """``walk``: the walk over the project.
 
 Which folders, project files and sidecar docs are in the project, each with
-its path reference, and the settings and patterns that select them. The walk
+its path reference, and the folders and patterns that select them. The walk
 hides the file system from the modules above: links, link cycles, folders and
 names that cannot be read, names that differ only by Unicode form, and the
 folders Sphinx itself writes. It opens no file, takes the extensions from the
@@ -13,8 +13,8 @@ import os
 import re
 import stat
 import unicodedata
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path, PureWindowsPath
 
 from sphinxcontrib.matlab.filetype import (
@@ -26,20 +26,18 @@ from sphinxcontrib.matlab.filetype import (
 from sphinxcontrib.matlab.model import ProjectWarning
 from sphinxcontrib.matlab.naming import (
     DEFAULT_VERSION,
-    QUOTE,
     ROOT,
+    FolderKind,
     MatlabVersion,
     PathReference,
+    bringing_folder,
     placement,
-    quote,
-    read_quoted,
 )
 from sphinxcontrib.matlab.owned_files import is_link
 
 # --- The settings of a project ----------------------------------------------
 
 SIDECAR_SUFFIXES: tuple[str, ...] = (".md", ".rst")
-DEFAULT_INCLUDE: tuple[str, ...] = ("**/*",)
 DEFAULT_EXCLUDE: tuple[str, ...] = (
     "README.*",
     "CHANGES.*",
@@ -48,7 +46,32 @@ DEFAULT_EXCLUDE: tuple[str, ...] = (
     "CONTRIBUTING.*",
     "CODE_OF_CONDUCT.*",
     "SECURITY.*",
+    "**/node_modules",
 )
+
+SEARCH_PATH_SETTING = "matlab_src_search_path"
+OFF_PATH_SETTING = "matlab_src_off_path_folders"
+CHANGES_SETTING = "matlab_src_search_path_changes"
+
+
+@dataclass(frozen=True)
+class SearchPathChange:
+    """What the code of some files does to the search path.
+
+    One entry of ``matlab_src_search_path_changes``.
+
+    Attributes
+    ----------
+    top, bottom : tuple of PathReference
+        The folders that ``addpath`` puts before the search path, and after it
+        (``addpath(..., "-end")``), each in order.
+    current_folder : PathReference or None
+        The folder that ``cd`` makes current.
+    """
+
+    top: tuple[PathReference, ...] = ()
+    bottom: tuple[PathReference, ...] = ()
+    current_folder: PathReference | None = None
 
 
 @dataclass(frozen=True)
@@ -61,15 +84,23 @@ class ProjectSettings:
     ----------
     root : Path or None
         The absolute project root; `None` when none is configured.
-    include, exclude : tuple of str
-        The patterns, as `normalize_pattern` returns them.
+    search_path : tuple of PathReference
+        The folders of the search path, in MATLAB's order.
+    off_path_folders : tuple of PathReference
+        The folders to document that are not on it.
+    search_path_changes : tuple of (PathReference, SearchPathChange)
+        What the code of a file, or of the files a folder brings, does to the
+        search path.
+    exclude : tuple of str
+        The exclude patterns, as `normalize_pattern` returns them.
     sidecar_suffixes : tuple of str
         The suffixes of sidecar docs, each one of `SIDECAR_SUFFIXES`; empty
         when the project has none.
     source_folder : Path or None
         The Sphinx source folder; for a tool, the folder of ``conf.py``.
-    encoding : str or None
-        The encoding of project files, for `read_settings`.
+    fallback_encoding : str or None
+        The encoding of project files that are not valid UTF-8, for
+        `read_settings`.
     version : MatlabVersion
         The MATLAB version, for `read_settings`.
     own : tuple of (str, object)
@@ -77,11 +108,13 @@ class ProjectSettings:
     """
 
     root: Path | None
-    include: tuple[str, ...] = DEFAULT_INCLUDE
+    search_path: tuple[PathReference, ...] = ()
+    off_path_folders: tuple[PathReference, ...] = ()
+    search_path_changes: tuple[tuple[PathReference, SearchPathChange], ...] = ()
     exclude: tuple[str, ...] = DEFAULT_EXCLUDE
     sidecar_suffixes: tuple[str, ...] = ()
     source_folder: Path | None = None
-    encoding: str | None = None
+    fallback_encoding: str | None = None
     version: MatlabVersion = DEFAULT_VERSION
     own: tuple[tuple[str, object], ...] = ()
 
@@ -96,26 +129,26 @@ class ProjectSettings:
         Returns
         -------
         ReadSettings
-            The encoding, the version, and the values of the settings the
-            file type declares, in their order; a setting without a value
-            gets its default.
+            The fallback encoding, the version, and the values of the
+            settings the file type declares, in their order; a setting
+            without a value gets its default.
         """
         given = dict(self.own)
         own = tuple(
             (setting.name, given.get(setting.name, setting.default))
             for setting in file_type.settings
         )
-        return ReadSettings(self.encoding, self.version, own)
+        return ReadSettings(self.fallback_encoding, self.version, own)
 
 
-# --- The include and exclude patterns ---------------------------------------
+# --- Patterns ---------------------------------------------------------------
 
 _ROOT_SETTING = "matlab_src_code_project_root"
 _WILDCARDS = frozenset("*?[")
 
 
 class PatternError(ValueError):
-    """A value that cannot be an include or exclude pattern."""
+    """A value that cannot be a glob pattern."""
 
 
 def _has_wildcard(segment: str) -> bool:
@@ -134,35 +167,24 @@ def normalize_pattern(pattern: object) -> str:
     -------
     str
         The pattern relative to the project root, in NFC, with ``/``
-        separators, empty and ``.`` segments dropped and each ``..`` resolved
-        against the segment before it. A ``/`` at the end is kept.
+        separators, without one at the start, empty and ``.`` segments dropped
+        and each ``..`` resolved against the segment before it. A ``/`` at the
+        end is kept.
 
     Raises
     ------
     PatternError
-        For a value that is not a non-empty `str` or no glob pattern, starts
-        with `QUOTE` and is no quoted reference that ends there, holds a
-        backslash, starts with ``/`` or a drive, has a ``..`` that goes above
+        For a value that is not a non-empty `str` or no glob pattern, holds a
+        backslash, starts with ``//`` or a drive, has a ``..`` that goes above
         the root or follows a wildcard, or names nothing below the root. The
         caller puts the setting's name in front of the message.
-
-    Notes
-    -----
-    A pattern that starts with `QUOTE` is a quoted reference, read by
-    `naming.read_quoted`: the name between the quotes, white space kept, is
-    the pattern, and ``*``, ``?`` and ``[...]`` keep their meaning in it.
     """
     if not isinstance(pattern, str) or not pattern:
         raise PatternError(f"{pattern!r} is not a glob pattern.")
-    text = pattern
-    if text.startswith(QUOTE):
-        quoted = read_quoted(text)
-        if quoted is None or quoted[1]:
-            raise PatternError(f"{pattern!r} must end with its closing double quote.")
-        text = quoted[0]
-    text = unicodedata.normalize("NFC", text)
+    text = unicodedata.normalize("NFC", pattern)
     if "\\" in text:
         raise PatternError(f"{pattern!r} must use '/' as the separator.")
+    text = text.removeprefix("/")
     if text.startswith("/") or PureWindowsPath(text).drive:
         raise PatternError(f"{pattern!r} must be relative to {_ROOT_SETTING}.")
     segments: list[str] = []
@@ -187,20 +209,12 @@ def normalize_pattern(pattern: object) -> str:
     return normalized
 
 
-def _line_break(char: str) -> bool:
-    """Return whether ``char`` is a line break, as `str.splitlines` tells."""
-    return char.splitlines() != [char]
-
-
 def split_patterns(text: str) -> list[str]:
     """Return the patterns of a text that lists them.
 
-    The text is split at each comma and line break outside double quotes, as
-    ``-D`` gives a list and as ``scmd quickstart`` reads a reply. A quoted
-    pattern is read as `naming.read_quoted` reads it, ``""`` included, so a
-    comma or a line break between its quotes splits nothing. A quote opens
-    only where a part starts, after the white space before it; a ``"``
-    elsewhere is a literal character, as `normalize_pattern` reads it.
+    The text is split at each comma and line break, as ``-D`` gives a list
+    and as ``scmd quickstart`` reads a reply. A name that holds a comma is
+    written with ``?`` in its place.
 
     Parameters
     ----------
@@ -210,35 +224,10 @@ def split_patterns(text: str) -> list[str]:
     Returns
     -------
     list of str
-        Each part without the white space around it, outside its quotes; no
-        empty part. A part whose quote does not close is kept as it is, for
-        `normalize_pattern` to refuse.
+        Each part without the white space around it; no empty part.
     """
-    parts: list[str] = []
-    start = 0
-    quoted = False
-    # only white space so far in this part, so a quote opens here
-    leading = True
-    # where the last quote closed; a quote right after it is ``""``
-    closed = -2
-    for position, char in enumerate(text):
-        if quoted:
-            if char == QUOTE:
-                quoted = False
-                closed = position
-        elif char == QUOTE and (leading or closed == position - 1):
-            quoted = True
-            leading = False
-        elif char == "," or _line_break(char):
-            parts.append(text[start:position].strip())
-            start = position + 1
-            leading = True
-        elif not char.isspace():
-            leading = False
-    rest = text[start:]
-    # the white space at the end of an open quote is inside it
-    parts.append(rest.lstrip() if quoted else rest.strip())
-    return [part for part in parts if part]
+    parts = [part for line in text.splitlines() for part in line.split(",")]
+    return [part.strip() for part in parts if part.strip()]
 
 
 def _translate(pattern: str) -> str:
@@ -295,35 +284,21 @@ def _matcher(patterns: Sequence[str]) -> re.Pattern[str] | None:
     return re.compile("|".join(f"(?:{_translate(p)})" for p in expanded))
 
 
-def _reach(pattern: str) -> tuple[str, bool]:
-    """Return the literal folder a pattern starts with, and whether it goes deeper.
-
-    It goes deeper when a folder segment has a wildcard or the last segment
-    has ``**``.
-    """
-    segments = pattern.rstrip("/").split("/")
-    folder = ""
-    for segment in segments[:-1]:
-        if _has_wildcard(segment):
-            return folder, True
-        folder += f"{segment}/"
-    return folder, "**" in segments[-1]
-
-
 def _text(folder: PathReference) -> str:
-    """Return the text of a folder reference; ``""`` for the root."""
-    return "" if folder == ROOT else str(folder)
+    """Return a folder's path as patterns have it; ``""`` for the root."""
+    return str(folder).removeprefix("/")
 
 
-class Selection:
-    """The include and exclude patterns of a project.
+class Patterns:
+    """Glob patterns that select path references.
 
-    It matches the text of a path reference, with case, on every system, by
-    the rules of Sphinx's ``exclude_patterns``.
+    They match the text of a path reference, without the ``/`` at its start,
+    with case, on every system, by the rules of Sphinx's
+    ``exclude_patterns``.
 
     Parameters
     ----------
-    include, exclude : sequence of str
+    patterns : iterable of str
         The patterns; each is normalized with `normalize_pattern`.
 
     Raises
@@ -332,63 +307,163 @@ class Selection:
         For a value that cannot be a pattern.
     """
 
-    def __init__(self, include: Sequence[str], exclude: Sequence[str]) -> None:
-        include = [normalize_pattern(pattern) for pattern in include]
-        exclude = [normalize_pattern(pattern) for pattern in exclude]
-        self._include = _matcher(include)
-        self._exclude = _matcher(exclude)
-        self._reach = sorted({_reach(pattern) for pattern in include})
-
-    def _excluded(self, text: str) -> bool:
-        return self._exclude is not None and self._exclude.match(text) is not None
-
-    def includes(self, reference: PathReference) -> bool:
-        """Return whether a file with this reference is selected.
-
-        `walks` is true for every folder above it, an include pattern matches
-        the reference and no exclude pattern does. The disk is not looked at.
-        """
-        folder: PathReference | None = reference.folder
-        while folder is not None:
-            if not self.walks(folder):
-                return False
-            folder = folder.parent
-        return self.matches(str(reference))
+    def __init__(self, patterns: Iterable[str]) -> None:
+        self._matcher = _matcher([normalize_pattern(each) for each in patterns])
 
     def matches(self, text: str) -> bool:
-        """Return whether an include pattern matches the text and no exclude does.
+        """Return whether a pattern matches the text of a reference.
 
-        The folders above are not asked about, so the text can be any
-        reference's: a member's or a sidecar doc's.
+        Any reference's: a file's, a member's, a folder's or a sidecar doc's.
         """
-        return (
-            self._include is not None
-            and self._include.match(text) is not None
-            and not self._excluded(text)
-        )
+        text = text.removeprefix("/")
+        return self._matcher is not None and self._matcher.match(text) is not None
+
+
+# --- The folders of a project -----------------------------------------------
+
+
+class Selection:
+    """What the listed folders bring, without what the patterns exclude.
+
+    A listed folder brings its own files and what is in its namespace, class
+    and private folders, at any depth, and never a plain subfolder. The disk
+    is not looked at.
+
+    Parameters
+    ----------
+    settings : ProjectSettings
+        The search path, the off-path folders and the exclude patterns.
+    """
+
+    def __init__(self, settings: ProjectSettings) -> None:
+        self._listed = frozenset((*settings.search_path, *settings.off_path_folders))
+        above: set[PathReference] = {ROOT}
+        for folder in self._listed:
+            parent = folder.parent
+            while parent is not None and parent not in above:
+                above.add(parent)
+                parent = parent.parent
+        self._above = frozenset(above)
+        self._exclude = Patterns(settings.exclude)
+
+    def brings(self, folder: PathReference) -> bool:
+        """Return whether a listed folder brings the files directly in this one."""
+        return bringing_folder(folder) in self._listed
+
+    def excludes(self, reference: PathReference) -> bool:
+        """Return whether a pattern matches a reference or a folder above it.
+
+        A folder is matched with and without its final ``/``.
+        """
+        each: PathReference | None = reference
+        while each is not None:
+            text = _text(each)
+            if self._exclude.matches(text) or (
+                each.is_folder and self._exclude.matches(text[:-1])
+            ):
+                return True
+            each = each.parent
+        return False
 
     def walks(self, folder: PathReference) -> bool:
         """Return whether the walk enters this folder.
 
-        It does not when an exclude pattern matches the folder's reference,
-        with or without its final ``/``, or when no include pattern can match
-        a file in or below it.
+        A listed folder brings it or is below it, and no pattern excludes it.
+        The folders above it are taken as entered.
         """
         text = _text(folder)
-        if self._excluded(text) or self._excluded(text[:-1]):
-            return False
-        return any(
-            literal.startswith(text) or (deep and text.startswith(literal))
-            for literal, deep in self._reach
+        return (self.brings(folder) or folder in self._above) and not (
+            self._exclude.matches(text) or self._exclude.matches(text[:-1])
         )
 
-    @property
-    def literal_folders(self) -> tuple[str, ...]:
-        """The folders the include patterns name before their first wildcard.
+    def takes(self, reference: PathReference) -> bool:
+        """Return whether a file directly in a walked folder is in the project."""
+        return self.brings(reference.folder) and not self._exclude.matches(
+            _text(reference)
+        )
 
-        As texts (``scratch/``; ``""`` for the root), each once, sorted.
+
+# --- Folders on disk ----------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Located:
+    """Where the disk has a path reference.
+
+    Attributes
+    ----------
+    path : Path
+        The path, each name spelled as its folder lists it (a name can have
+        another Unicode form there); from the first name that is not there,
+        as the reference spells it.
+    exists : bool
+        Every name is there.
+    other_case : PathReference or None
+        The reference with the letter case of the disk, when a name is there
+        in another letter case only.
+    """
+
+    path: Path
+    exists: bool
+    other_case: PathReference | None = None
+
+
+class Disk:
+    """What the folders below a project root list, each read once.
+
+    Parameters
+    ----------
+    root : Path
+        The project root.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+        self._listed: dict[Path, Mapping[str, str]] = {}
+
+    def _names(self, folder: Path) -> Mapping[str, str]:
+        """Return the names a folder lists, by their NFC form."""
+        if folder not in self._listed:
+            try:
+                names = sorted(os.listdir(folder))
+            except OSError:
+                names = []
+            self._listed[folder] = {
+                unicodedata.normalize("NFC", name): name for name in reversed(names)
+            }
+        return self._listed[folder]
+
+    def locate(self, reference: PathReference) -> Located:
+        """Return where a folder or a file is, with the letter case it has.
+
+        A folder's reference exists when it is a folder, and a file's when it
+        is a file. A folder that cannot be listed has nothing.
         """
-        return tuple(sorted({literal for literal, _ in self._reach}))
+        path = self._root
+        exists = True
+        spelled: list[str] = []
+        parts = (*reference.folders, *((reference.file,) if reference.file else ()))
+        for part in parts:
+            listed = self._names(path) if exists else {}
+            name = listed.get(part)
+            if name is None:
+                folded = part.casefold()
+                name = next(
+                    (listed[each] for each in listed if each.casefold() == folded),
+                    None,
+                )
+            exists = name is not None
+            spelled.append(part if name is None else unicodedata.normalize("NFC", name))
+            path = path / (part if name is None else name)
+        is_kind = os.path.isfile if reference.file else os.path.isdir
+        exists = exists and is_kind(path)
+        other = None
+        if exists and tuple(spelled) != parts:
+            folders = spelled[:-1] if reference.file else spelled
+            other = PathReference(tuple(folders))
+            if reference.file:
+                other = other.with_file(spelled[-1])
+        return Located(path, exists, other)
 
 
 # --- The walk ---------------------------------------------------------------
@@ -436,13 +511,34 @@ class WalkedSidecar:
 
 
 @dataclass(frozen=True)
+class MissingFolder:
+    """A listed folder that does not exist.
+
+    Attributes
+    ----------
+    setting : str
+        The setting that lists it.
+    folder : PathReference
+        The folder.
+    """
+
+    setting: str
+    folder: PathReference
+
+
+@dataclass(frozen=True)
 class Walked:
-    """What the walk found, each part in walk order."""
+    """What the walk found, each part in walk order.
+
+    `missing` has the listed folders that do not exist, in the order of the
+    settings; `warnings` starts with one for each.
+    """
 
     folders: tuple[WalkedFolder, ...] = ()
     files: tuple[WalkedFile, ...] = ()
     sidecars: tuple[WalkedSidecar, ...] = ()
     warnings: tuple[ProjectWarning, ...] = ()
+    missing: tuple[MissingFolder, ...] = ()
 
 
 def is_within(path: Path, folder: Path) -> bool:
@@ -517,11 +613,6 @@ def _refused(folder: PathReference, name: str) -> str | None:
     return None
 
 
-def _spaced(name: str) -> bool:
-    """Return whether a name has white space at its start or end."""
-    return name[:1].isspace() or name[-1:].isspace()
-
-
 def _reason(error: OSError) -> str:
     return error.strerror or str(error)
 
@@ -574,10 +665,17 @@ class _Entry:
 class _Walk:
     """One walk; it collects the parts of a `Walked`."""
 
-    def __init__(self, settings: ProjectSettings, root: Path, file_types: FileTypes):
+    def __init__(
+        self,
+        settings: ProjectSettings,
+        root: Path,
+        file_types: FileTypes,
+        selection: Selection,
+    ):
         self.settings = settings
         self.file_types = file_types
-        self.selection = Selection(settings.include, settings.exclude)
+        self.selection = selection
+        self.disk = Disk(root)
         self.folder_suffixes = (*file_types.extensions(), *SIDECAR_SUFFIXES)
         self.real_root = Path(os.path.realpath(root))
         self.source = _source_identity(settings.source_folder)
@@ -589,8 +687,10 @@ class _Walk:
         self.files: list[WalkedFile] = []
         self.sidecars: list[WalkedSidecar] = []
         self.warnings: list[ProjectWarning] = []
+        self.missing: list[MissingFolder] = []
 
     def run(self) -> Walked:
+        self.check_settings()
         for path, folder_names, file_names in os.walk(
             self.top, onerror=self.unreadable, followlinks=True
         ):
@@ -601,6 +701,53 @@ class _Walk:
             tuple(self.files),
             tuple(self.sidecars),
             tuple(self.warnings),
+            tuple(self.missing),
+        )
+
+    def check_settings(self) -> None:
+        """Warn of each folder and file of the settings that does not exist.
+
+        An excluded one is not looked for. The folders of an entry of the
+        changes are in one of the lists, which reports them.
+        """
+        settings = self.settings
+        for setting, folders in (
+            (SEARCH_PATH_SETTING, settings.search_path),
+            (OFF_PATH_SETTING, settings.off_path_folders),
+        ):
+            for folder in folders:
+                if self.gone(folder):
+                    self.missing.append(MissingFolder(setting, folder))
+                    self.warnings.append(
+                        ProjectWarning(
+                            "config",
+                            f"{setting}: the folder {folder} does not exist; it "
+                            "brings no files.",
+                        )
+                    )
+                elif any(name.startswith(".") for name in folder.folders):
+                    self.warnings.append(
+                        ProjectWarning(
+                            "config",
+                            f"{setting}: {folder} is a folder whose name starts "
+                            "with '.', or is below one, and such a folder is not "
+                            "documented; it brings no files.",
+                        )
+                    )
+        for key, _ in settings.search_path_changes:
+            if not key.is_folder and self.gone(key):
+                self.warnings.append(
+                    ProjectWarning(
+                        "config",
+                        f"{CHANGES_SETTING}: the file {key} does not exist; its "
+                        "entry has no effect.",
+                    )
+                )
+
+    def gone(self, reference: PathReference) -> bool:
+        """Return whether a reference is not on disk, and not excluded."""
+        return not self.disk.locate(reference).exists and not self.selection.excludes(
+            reference
         )
 
     def warn(self, subtype: str, message: str, path: Path) -> None:
@@ -609,7 +756,6 @@ class _Walk:
     def unreadable(self, error: OSError) -> None:
         folder = self.pending.pop(error.filename)
         self.folders.append(WalkedFolder(folder.path, folder.reference, True))
-        self.folder_spacing(folder)
         self.warn(
             "parse_error",
             f"{folder.reference} cannot be read ({_reason(error)}); its contents "
@@ -621,12 +767,15 @@ class _Walk:
         """Take the entries of an entered folder; return the folders to enter."""
         if folder.reference != ROOT and _sphinx_output(folder.path, names):
             return []
+        brings = self.selection.brings(folder.reference)
         sphinx_project = folder.reference != ROOT and _CONF in names
         self.folders.append(
             WalkedFolder(folder.path, folder.reference, sphinx_project=sphinx_project)
         )
-        self.folder_spacing(folder)
         documentation = folder.documentation or sphinx_project
+        if not brings:
+            # Above a listed folder: only what leads to one is looked at.
+            names = [name for name in names if self.leads(folder.reference, name)]
         entries, denied = self.examine(folder, names)
         files = [
             entry.nfc
@@ -660,22 +809,27 @@ class _Walk:
             )
         return enter
 
+    def leads(self, folder: PathReference, name: str) -> bool:
+        """Return whether a folder of this name is brought or above a listed one."""
+        return self.selection.walks(folder.with_folder(name))
+
     def examine(
         self, folder: _Folder, names: list[str]
     ) -> tuple[list[_Entry | str], list[OSError]]:
         """Return the entries that could be examined, and the permission errors.
 
         A name that rule 1 leaves out is in the entries as the text of its
-        warning, in its place; it is not examined.
+        warning, in its place; a folder that no list brings gets none.
         """
         entries: list[_Entry | str] = []
         denied: list[OSError] = []
         for name in names:
             refused = _refused(folder.reference, name)
-            if refused is not None:
-                entries.append(refused)
-                continue
             path = folder.path / name
+            if refused is not None:
+                if self.leads(folder.reference, name) or not os.path.isdir(path):
+                    entries.append(refused)
+                continue
             try:
                 status = os.lstat(path)
                 link = is_link(status)
@@ -778,34 +932,11 @@ class _Walk:
         seen: dict[PathReference, _Entry],
     ) -> bool:
         """Return whether a file is taken: selected, inside, and no twin."""
-        if not self.selection.includes(reference):
+        if not self.selection.takes(reference):
             return False
         if entry.link and self.leaves(reference, entry, os.path.realpath(entry.path)):
             return False
-        if self.twin(reference, entry, seen):
-            return False
-        self.spacing(reference, entry.nfc, entry.path)
-        return True
-
-    def folder_spacing(self, folder: _Folder) -> None:
-        """Warn of a taken folder with white space at its name's start or end.
-
-        A folder is taken once it is entered and is no Sphinx output folder,
-        so its warning starts its own.
-        """
-        if folder.reference != ROOT:
-            self.spacing(folder.reference, folder.reference.folders[-1], folder.path)
-
-    def spacing(self, reference: PathReference, name: str, path: Path) -> None:
-        """Warn of a taken name with white space at its start or end."""
-        if _spaced(name):
-            self.warn(
-                "name_spacing",
-                f"{reference}: the name {name!a} has white space at its start "
-                "or end; write the reference in double quotes: "
-                f"{quote(str(reference))}.",
-                path,
-            )
+        return not self.twin(reference, entry, seen)
 
     def leaves(self, reference: PathReference, entry: _Entry, real: str) -> bool:
         """Return whether a link leaves the root, with its warning."""
@@ -849,8 +980,8 @@ def walk(settings: ProjectSettings, file_types: FileTypes) -> Walked:
     Parameters
     ----------
     settings : ProjectSettings
-        The project root, the patterns, the sidecar suffixes and the source
-        folder.
+        The project root, the listed folders, the exclude patterns, the
+        sidecar suffixes and the source folder.
     file_types : FileTypes
         The file types; only their extensions are read.
 
@@ -863,4 +994,47 @@ def walk(settings: ProjectSettings, file_types: FileTypes) -> Walked:
     root = settings.root
     if root is None or not os.path.isdir(root):
         return Walked()
-    return _Walk(settings, root, file_types).run()
+    return _Walk(settings, root, file_types, Selection(settings)).run()
+
+
+class _Genpath(Selection):
+    """A selection that brings every folder ``genpath`` gives for the root."""
+
+    def brings(self, folder: PathReference) -> bool:
+        """Return whether only plain folders lead to the one that brings this."""
+        return all(
+            placed.kind is FolderKind.PLAIN and placed.name != "resources"
+            for placed in placement(bringing_folder(folder)).folders
+        )
+
+
+def code_folders(
+    settings: ProjectSettings, file_types: FileTypes
+) -> tuple[PathReference, ...]:
+    """Return the folders that MATLAB's ``genpath`` gives for the project root.
+
+    In its order: a folder, then its subfolders by code point, without
+    those that bring no project file and those the walk leaves out.
+
+    Parameters
+    ----------
+    settings : ProjectSettings
+        The project root, the exclude patterns and the source folder; its
+        lists of folders are not read.
+    file_types : FileTypes
+        The file types; only their extensions are read.
+
+    Returns
+    -------
+    tuple of PathReference
+        The folders; none for a root that is `None` or no folder.
+    """
+    root = settings.root
+    if root is None or not os.path.isdir(root):
+        return ()
+    listless = replace(
+        settings, search_path=(), off_path_folders=(), search_path_changes=()
+    )
+    walked = _Walk(listless, root, file_types, _Genpath(listless)).run()
+    folders = {bringing_folder(found.file.reference) for found in walked.files}
+    return tuple(sorted(folders, key=lambda folder: folder.folders))

@@ -1,5 +1,5 @@
 Lib
 ===
 
-.. mat:autofolder:: lib/
+.. mat:autofolder:: /lib/
    :members:

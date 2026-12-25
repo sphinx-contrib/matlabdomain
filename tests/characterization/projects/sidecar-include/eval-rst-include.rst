@@ -1,4 +1,4 @@
 eval-rst include
 ================
 
-.. mat:autosidecar:: guide/mdguide.md
+.. mat:autosidecar:: /guide/mdguide.md

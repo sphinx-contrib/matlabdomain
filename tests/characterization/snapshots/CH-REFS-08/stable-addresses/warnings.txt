@@ -1,0 +1,1 @@
+<src>/index.rst:7: WARNING: external mat:func reference target not found: demo [ref.func]

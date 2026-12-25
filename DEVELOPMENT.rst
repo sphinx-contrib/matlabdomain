@@ -45,6 +45,25 @@ and so does:
     uv run lint-imports
 
 
+Documentation
+-------------
+
+Build the documentation in ``docs``:
+
+.. code-block:: bash
+
+    # build the pages into docs/_build/html
+    uv run --directory docs make html
+
+    # build them, serve them at http://127.0.0.1:8000 and build again after
+    # each change; stop it with Ctrl+C
+    uv run --directory docs make livehtml
+
+On Windows without ``make``, write ``cmd /c make.bat`` for ``make``. Both put
+the doctrees into ``docs/_build/doctrees``, outside the HTML folder.
+Each pull request also has a preview on Read the Docs, linked in its checks.
+
+
 Testing
 -------
 

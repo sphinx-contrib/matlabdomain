@@ -2,9 +2,9 @@
     <section ids="help-after-the-declaration" names="help\ after\ the\ declaration">
         <title>
             Help after the declaration
-        <index entries="('single',\ 'after_line()\ (function\ in\ ./)',\ 'mat-after_line.m',\ '',\ None)">
+        <index entries="('single',\ 'after_line()\ (function\ in\ /)',\ 'mat-/after_line.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-after_line.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/after_line.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     after_line
                 <desc_parameterlist xml:space="preserve">
@@ -13,9 +13,9 @@
             <desc_content>
                 <paragraph>
                     AFTER_LINE Help on the line after the function line.
-        <index entries="('single',\ 'after_blank()\ (function\ in\ ./)',\ 'mat-after_blank.m',\ '',\ None)">
+        <index entries="('single',\ 'after_blank()\ (function\ in\ /)',\ 'mat-/after_blank.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-after_blank.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/after_blank.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     after_blank
                 <desc_parameterlist xml:space="preserve">
@@ -24,9 +24,9 @@
             <desc_content>
                 <paragraph>
                     AFTER_BLANK Help after two blank lines.
-        <index entries="('single',\ 'after_args()\ (function\ in\ ./)',\ 'mat-after_args.m',\ '',\ None)">
+        <index entries="('single',\ 'after_args()\ (function\ in\ /)',\ 'mat-/after_args.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-after_args.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/after_args.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     after_args
                 <desc_parameterlist xml:space="preserve">
@@ -35,9 +35,9 @@
             <desc_content>
                 <paragraph>
                     AFTER_ARGS Help after an arguments block.
-        <index entries="('single',\ 'after_args_blank()\ (function\ in\ ./)',\ 'mat-after_args_blank.m',\ '',\ None)">
+        <index entries="('single',\ 'after_args_blank()\ (function\ in\ /)',\ 'mat-/after_args_blank.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-after_args_blank.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/after_args_blank.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     after_args_blank
                 <desc_parameterlist xml:space="preserve">

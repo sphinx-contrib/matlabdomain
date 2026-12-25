@@ -1,10 +1,10 @@
 Targets
 =======
 
-.. mat:autofunction:: scale.m
+.. mat:autofunction:: /scale.m
 
-.. mat:autofunction:: +pkg/pump.m
+.. mat:autofunction:: /+pkg/pump.m
 
-.. mat:autoscript:: demo.m
+.. mat:autoscript:: /demo.m
 
-.. mat:autoapplication:: Application.mlapp
+.. mat:autoapplication:: /Application.mlapp

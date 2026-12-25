@@ -11,12 +11,12 @@ The module hides where each value that `rules` asks for comes from: the index, t
 Layer 15, in the package `api_check`, above `api_check.rules` (the contract "api_check: the builder over the rules").
 
 - Imports: `api_check.rules`, `domain`, `index`, `walk`, `config`, `reporting`, `model`, `naming`; also Sphinx's builders (`sphinx.builders`), `sphinx.errors.ConfigError` and `sphinx.util.logging`, for one line at info level. The type hints name `sphinx.application.Sphinx` and `docutils.nodes.document`.
-- `walk` gives `normalize_pattern`, `split_patterns`, `PatternError` and `Selection`. `config` checks the patterns of the check with `walk.normalize_pattern`, so the matching is `walk`'s too, not Sphinx's `Matcher`.
+- `walk` gives `normalize_pattern`, `split_patterns`, `PatternError` and `Patterns`. `config` checks the patterns of the check with `walk.normalize_pattern`, so the matching is `walk`'s too, not Sphinx's `Matcher`.
 - It imports neither `sidecars` nor `embedded`: what a `mat:autosidecar` rendered and which targets are missing reach it through the page records.
 - Called by Sphinx: the builder (`sphinx-build -b matlab-api-check`); `builder-inited`, in every build; `build-finished`.
 - Called by: `extension.setup_with`, which adds `ApiCheckBuilder`, connects `check_config` to `builder-inited` after the callbacks of `config`, `domain` and `html_output`, and connects `set_status` to `build-finished`.
 - Calls at run time what it does not import, all through `domain.of(env)`: the `FileTypes` (`object_types()`, `object_type(name)`); the `PageRecords` (`rendered`, `missing_targets()`); `parse` of a file type, through `ObjectStore.get`.
-- For `ignored` it uses `walk.Selection.matches(text)`, a match on a text: `rules` gives `ignored` the text of a reference, a member's included, and `Selection.includes` takes a `PathReference`.
+- For `ignored` it uses `walk.Patterns.matches(text)`: `rules` gives `ignored` the text of a reference, a member's included.
 - It relies on `sidecars` for this: for every sidecar doc that a `mat:autosidecar` renders on a page it calls `records.note_rendered(page, reference, stamp)`, and `records.note_missing` for each `embedded.Missing` of that rendering.
 
 ## Public interface
@@ -76,16 +76,12 @@ It runs in every build, whatever the builder, after the index stage, so `domain.
 
 **The selection.** It is `None` when `matlab_api_check_files` and `matlab_api_check_files_from` are both `None`: every file is selected. Otherwise it is the entries below, each as `walk.normalize_pattern` returns it, without duplicates, the first of two equal ones kept.
 
-- **`matlab_api_check_files`** gives the items of a list or tuple, with no splitting. A `str`, which is what `-D matlab_api_check_files=a.m,utils/` gives, is split by `walk.split_patterns`: at commas and line breaks outside double quotes, each part without the white space around it, and empty parts dropped.
-- **Then the file that `matlab_api_check_files_from` names** gives one entry per line, each without the white space around it, blank lines dropped. A comma does not separate entries in the file. A line may be a quoted reference, which `walk.normalize_pattern` reads. The file is read as UTF-8, a BOM dropped. A relative path is relative to the working folder, not to the Sphinx source folder, because the value is given on the command line (`-D matlab_api_check_files_from=changed.txt`).
+- **`matlab_api_check_files`** gives the items of a list or tuple, with no splitting. A `str`, which is what `-D matlab_api_check_files=a.m,utils/` gives, is split by `walk.split_patterns`: at commas and line breaks, each part without the white space around it, and empty parts dropped.
+- **Then the file that `matlab_api_check_files_from` names** gives one entry per line, each without the white space around it, blank lines dropped. A comma does not separate entries in the file. The file is read as UTF-8, a BOM dropped. A relative path is relative to the working folder, not to the Sphinx source folder, because the value is given on the command line (`-D matlab_api_check_files_from=changed.txt`).
 
 `[]`, an empty `str` and an empty file give a selection without entries: no file is selected. `-D matlab_api_check_ignore_unmatched=1` arrives as `True`; the config table sees to that.
 
-**A name with a comma** is written in quotes in a `str` value. A list in `conf.py` or a line of the file needs no quotes. On the command line the value is always a `str`, so it must reach Sphinx as `matlab_api_check_files="x,y.m",utils/`: the two entries `x,y.m` and `utils/`. Each shell needs its own form when it calls `sphinx-build` or `python -m sphinx` itself:
-
-- `-D 'matlab_api_check_files="x,y.m",utils/'` in a POSIX shell, and in PowerShell 7.3 or later with `$PSNativeCommandArgumentPassing` `Windows` or `Standard` (the default);
-- `-D 'matlab_api_check_files=\"x,y.m\",utils/'` in Windows PowerShell 5.1, PowerShell 7.0 to 7.2, and 7.3 or later in `Legacy` mode;
-- `-D "matlab_api_check_files=\"x,y.m\",utils/"` in `cmd.exe`.
+**A name with a comma** is written with `?` in place of the comma in a `str` value: `-D matlab_api_check_files=x?y.m,utils/`. The `?` matches any one character other than `/`. A list in `conf.py` and a line of the file hold the comma as it is. A shell needs quotes around a value with `?`, `*` or a space.
 
 The `make.bat` that `sphinx-quickstart` writes passes only its first argument and the variables `SPHINXOPTS` and `O` to Sphinx (8.0 and 9.1 alike), so a `-D` after the target is dropped; there the option goes in `SPHINXOPTS`, as it does with the `make.bat` that `scmd quickstart` writes (quickstart/write.md). Another wrapper passes arguments in its own way.
 
@@ -93,9 +89,9 @@ The `make.bat` that `sphinx-quickstart` writes passes only its first argument an
 
 `project` is `domain.of(self.env)` and `settings` is `rules.settings(self.config)`, which cannot raise here: `check_config` stopped a build with a config message. The steps, in order:
 
-1. **`ignored`.** The patterns of `matlab_api_check_ignore_patterns`, each through `walk.normalize_pattern`, make one `walk.Selection(patterns, ())`. `ignored(text)` is its `matches(text)`.
-2. **The selection.** With `entries` not `None`, each entry makes one `walk.Selection((pattern,), ())`, where the pattern is the entry, with `**` added to an entry that ends in `/`. A file or a sidecar doc is selected when `includes(reference)` is true for one of them. An entry is unmatched when it includes no file and no sidecar doc of the index; whether the file is then hidden, ignored or cannot be read does not matter.
-3. **Files.** For each `FileRecord` of `project.index.files`, in that order, a `rules.Target`: `reference`, `path`, `matlab_name`, `member_separator`, `listed` and `unreadable` are the record's; `object_type` is `project.file_types.object_type(record.object_type)`, or `None` for a record without one; `selected` is step 2's answer, or true without a selection. `rules.before_parse(target, ignored)` gives the outcome, or `None`. For `None`, `loaded = project.objects.get(record.reference)`, and the outcome is `rules.check_file(target, loaded.object, loaded.warnings, settings, ignored, owner, unreadable=loaded.unreadable)`.
+1. **`ignored`.** The patterns of `matlab_api_check_ignore_patterns`, each through `walk.normalize_pattern`, make one `walk.Patterns`. `ignored(text)` is its `matches(text)`.
+2. **The selection.** With `entries` not `None`, each entry makes one `walk.Patterns([pattern])`, where the pattern is the entry, with `**` added to an entry that ends in `/`. A file or a sidecar doc is selected when one of them matches its reference. An entry is unmatched when it matches no file and no sidecar doc of the index; whether the file is then hidden, ignored or cannot be read does not matter.
+3. **Files.** For each `FileRecord` of `project.index.files`, in that order, a `rules.Target`: `reference`, `path`, `matlab_name`, `member_separator`, `listed`, `callable` and `unreadable` are the record's; `object_type` is `project.file_types.object_type(record.object_type)`, or `None` for a record without one; `selected` is step 2's answer, or true without a selection. `rules.before_parse(target, ignored)` gives the outcome, or `None`. For `None`, `loaded = project.objects.get(record.reference)`, and the outcome is `rules.check_file(target, loaded.object, loaded.warnings, settings, ignored, owner, unreadable=loaded.unreadable)`.
 4. **A method file** is a target of its own, as every file of the index is. `get` of its reference gives its own `FunctionObject`. `owner` is `project.objects.get(record.method_of).object` when the record has `method_of`, else `None`: the `ClassObject` of its **class folder**, into which `objects` has put the file as a `Method` with the attributes of its declaration. `rules` reads the access and the class's `Hidden` from it; the builder reads no attribute. `get` of the class parses the class file and every method file of the folder, selected or not.
 5. **Sidecar docs.** For each `SidecarRecord` of `project.index.sidecars`, a `rules.Sidecar` with the record's `reference` and `path`, `selected` as in step 3, and:
    - `pages`: one `rules.SidecarPage` for each page `p` with the reference in `project.records.rendered[p]`, in the order of the page names. `root` is `p == env.config.root_doc`. `in_toctree` is true when `p` is in one of the lists of `env.toctree_includes`. `orphan` is `"orphan" in env.metadata.get(p, {})`.
@@ -110,7 +106,7 @@ The `make.bat` that `sphinx-quickstart` writes passes only its first argument an
    - `Why.FOLDER`: the root joined with the entry's segments is a folder on disk.
    - `Why.NOT_INDEXED`: that path exists.
    - `Why.MISSING`: none of the above.
-8. **The report.** `self.report = rules.report(settings, project.file_types.object_types(), outcomes, selection)`, with `selection` a `rules.Selection(entries, unmatched, config.matlab_api_check_ignore_unmatched)`, the unmatched entries in the order of `entries`, or `None` without a selection.
+8. **The report.** `self.report = rules.report(settings, project.file_types.object_types(), outcomes, selection, project.index.missing)`, with `selection` a `rules.Selection(entries, unmatched, config.matlab_api_check_ignore_unmatched)`, the unmatched entries in the order of `entries`, or `None` without a selection.
 9. **The two files.** `report.text()` is written to `<outdir>/<rules.REPORT_TXT>` and `report.json()` to `<outdir>/<rules.REPORT_JSON>`, as UTF-8 with `\n` line ends on every system; the output folder is made when it does not exist. They are written before anything of step 10, so no warning can keep them from being written.
 10. **The log**, in this order:
     - The parse-stage warnings of each file given to `check_file`: those of `loaded.warnings` whose `path` is the file's own, unless a page holds the file as rendered. `domain` reports those of rendered files at `env-updated`; so each is reported once, and none of a file that is not selected.

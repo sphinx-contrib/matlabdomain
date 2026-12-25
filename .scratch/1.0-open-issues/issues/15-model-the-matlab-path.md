@@ -28,7 +28,7 @@ Points to grill, none answered:
 
 ## Sources
 
-- [MATLAB checks 5](../sources/matlab-checks-5.md), check 1: a superclass is found by MATLAB's current folder, then by path order
+- [MATLAB checks 5](../../../tests/matlab_runs/matlab-checks-5.md), check 1: a superclass is found by MATLAB's current folder, then by path order
 - `sphinxcontrib/matlab/quickstart/detect.md`, "`project_path`"
 - **Precedence** in `GLOSSARY.md`: "The tool does not model it"
 - [The review of the design](../sources/search-path-review.md), with runs in R2024b, R2025b and R2026b

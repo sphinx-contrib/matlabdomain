@@ -1,4 +1,4 @@
-<src>/missing.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder tools/, attribute nosuch [mat.not_found]
-<src>/missing.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder tools/, attribute t_sub [mat.not_found]
-<src>/missing.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder tools/, attribute t_priv [mat.not_found]
+<src>/missing.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder /tools/, attribute nosuch [mat.not_found]
+<src>/missing.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder /tools/, attribute t_sub [mat.not_found]
+<src>/missing.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: folder /tools/, attribute t_priv [mat.not_found]
 <src>/missing.rst:7: WARNING: [sphinxcontrib-matlabdomain] missing attribute mentioned in :members:: namespace solo, attribute nosuch [mat.not_found]

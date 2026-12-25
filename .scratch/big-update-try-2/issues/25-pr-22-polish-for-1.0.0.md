@@ -2,7 +2,7 @@
 
 **What to build:** `1.0-rc` holds only what lasts. Someone who never saw how 1.0 was built reads the code, the specs and the docs and meets nothing that refers to it: no `big-update`, no PR numbers of the series, no link to a planning file. Nothing changes in what the package does.
 
-Blocked by: 22 (PR 21), and every PR of the stack in `.scratch/1.0-stack/` (PRs 23 to 37), which merges into `1.0-rc` before PR 21 and PR 22 are reopened (decided on 2026-12-23). It is the last PR before `1.0-rc` is proposed as 1.0.0. Tickets 23 and 24 are done in that stack.
+Blocked by: 22 (PR 21), and every PR of the stack in `.scratch/1.0-stack/` (PRs 23 to 38), which merges into `1.0-rc` before PR 21 and PR 22 are reopened (decided on 2026-12-23). It is the last PR before `1.0-rc` is proposed as 1.0.0. Tickets 23 and 24 are done in that stack.
 
 Status: ready-for-agent
 

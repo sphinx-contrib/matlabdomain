@@ -15,7 +15,7 @@ Functions
 a.b.ab\_func
 ~~~~~~~~~~~~
 
-.. mat:autofunction:: +a/+b/ab_func.m
+.. mat:autofunction:: /+a/+b/ab_func.m
 
 Classes
 -------
@@ -23,7 +23,7 @@ Classes
 a.b.AbClass
 ~~~~~~~~~~~
 
-.. mat:autoclass:: +a/+b/AbClass.m
+.. mat:autoclass:: /+a/+b/AbClass.m
    :members:
    :undoc-members:
    :show-inheritance:
