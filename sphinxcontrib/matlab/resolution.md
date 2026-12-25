@@ -17,7 +17,7 @@ Layer 5.
 
 ## Public interface
 
-A caller makes a `NameTable` once and calls `resolve(table, text, context, members)` for each text. The `Context` says where the text stands and which object types the caller takes. `resolve` returns `Found` for the object when the caller takes its type. Otherwise it returns `NotFound`, whose `other` is the object that the text means and the caller does not take, and whose `lacking` is the member that the text names of a file that does not have it. `find_file` finds the file of a superclass. `shadowed` and `off_path` give what the two warnings about the search path name. `near_miss` and `near_folder` say what a text that finds nothing almost names, and word that. No function reads a file, logs or raises for any text.
+A caller makes a `NameTable` once and calls `resolve(table, text, context, members)` for each text. The `Context` says where the text stands and which object types the caller takes. `resolve` returns `Found` for the object when the caller takes its type. Otherwise it returns `NotFound`, whose `other` is the object that the text means and the caller does not take, and whose `lacking` is the member that the text names of a file that does not have it. `find_file` finds the file of a superclass. `shadowed`, `off_path` and `off_path_class` give what the two warnings about the search path name. `near_miss` and `near_folder` say what a text that finds nothing almost names, and word that. No function reads a file, logs or raises for any text.
 
 ### The table
 
@@ -176,6 +176,7 @@ def off_path(
     *,
     fold: bool = False,
 ) -> OffPath | None: ...
+def off_path_class(table: NameTable, name: str, context: Context) -> OffPath | None: ...
 
 
 @dataclass(frozen=True)
@@ -196,6 +197,7 @@ def in_full(name: str, namespace: str) -> bool: ...
   - Each file is tried: `OffPath.found` has only those that the name finds with their folder added to the path, sorted by the text of their reference. `OffPath.end` is where to add the folder of the first one, the first of these that works: `bottom` and `top`, each after the folders it has, and `start of top`.
   - The readings of the text are taken in the order of the lookup: the name in the current namespace before the name alone, and the whole name before a member. One without a file that works leaves the next ones.
   - It is `None` when no reading has such a file: the current folder, for one, comes before `top`. It is `None` too for a path, and when two files that differ in case end the lookup. `fold` is as for `resolve`.
+- `off_path_class` is `off_path` for a superclass that `find_file` does not find. Each off-path class of the full name is tried with `find_file`, so the namespace and the private folder play no part, and `end` is always `bottom`. A file that is no class is left out: MATLAB refuses it as a superclass.
 - `row_for` is "the row for" a path, and `in_full` the comparison of step 2, both below.
 
 ### The lookup order
@@ -352,7 +354,7 @@ Both errors are faults of the caller, not of a project:
 | two rows of a `NameTable` have equal references                                                                                           | `ValueError` | `Two rows of a name table have the reference <reference>.` |
 | `Context.current_folder` or `own_folder` is no folder and not the root, or `current_class` is neither a file nor an object without a file | `ValueError` | names the field and the value                              |
 
-The module returns no warning. `domain` words `mat.shadowed`, `mat.off_path` and `mat.undescribed` from what `shadowed` and `off_path` give. The texts for a near miss are `NearMiss.message`'s; every other text for a name that finds nothing is the caller's.
+The module returns no warning. `domain` words `mat.shadowed`, `mat.off_path` and `mat.undescribed` from what `shadowed`, `off_path` and `off_path_class` give. The texts for a near miss are `NearMiss.message`'s; every other text for a name that finds nothing is the caller's.
 
 ## Scenarios
 

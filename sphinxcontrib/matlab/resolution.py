@@ -14,13 +14,14 @@ import unicodedata
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import dataclass, replace
-from functools import cached_property
+from functools import cached_property, partial
 from itertools import takewhile
 
 from sphinxcontrib.matlab.model import (
     CLASS,
     FOLDER,
     NAMESPACE,
+    ClassObject,
     FunctionObject,
     ObjectType,
     ScriptObject,
@@ -879,6 +880,20 @@ class OffPath:
     end: str
 
 
+def _off_path_files(
+    table: NameTable, name: str, context: Context, *, fold: bool
+) -> list[Entry]:
+    """Return the files of a MATLAB name that no searched folder brings."""
+    return [
+        entry
+        for entry in (table.folded(name) if fold else table.named(name))
+        if entry.reference.file is not None
+        and not entry.by_hand
+        and not entry.private
+        and table.place(entry, context) is None
+    ]
+
+
 def _beside(
     table: NameTable, text: str, context: Context, members: Members | None, fold: bool
 ) -> Iterator[list[Found]]:
@@ -888,17 +903,7 @@ def _beside(
     files of the whole name, then the members of the files of each start of it.
     """
     search = _Search(table, context, members, fold)
-
-    def files(name: str) -> list[Entry]:
-        return [
-            entry
-            for entry in (table.folded(name) if fold else table.named(name))
-            if entry.reference.file is not None
-            and not entry.by_hand
-            and not entry.private
-            and table.place(entry, context) is None
-        ]
-
+    files = partial(_off_path_files, table, context=context, fold=fold)
     for name, _ in _names(text, context):
         yield [Found(entry) for entry in files(name)]
         for end in range(len(name) - 1, 0, -1):
@@ -975,6 +980,41 @@ def off_path(
         if placed:
             return OffPath(tuple(each for each, _ in placed), placed[0][1])
     return None
+
+
+def off_path_class(table: NameTable, name: str, context: Context) -> OffPath | None:
+    """Return the classes that a superclass finds once their folder is on the path.
+
+    Each is tried with `find_file`, with its folder at the end of ``bottom``. No
+    other place helps more, since no searched folder has a file of the name.
+
+    Parameters
+    ----------
+    table : NameTable
+        The rows that `find_file` searched.
+    name : str
+        The name, as written after ``<``, which `find_file` does not find.
+    context : Context
+        As for `find_file`.
+
+    Returns
+    -------
+    OffPath or None
+        The classes; `None` without one. A file that is no class is none of
+        them, since MATLAB refuses it as a superclass.
+    """
+    found = []
+    for entry in _off_path_files(table, _lookup_text(name), context, fold=False):
+        object_type = entry.object_type
+        object_class = None if object_type is None else object_type.object_class
+        if not issubclass(object_class or FunctionObject, ClassObject):
+            continue
+        here = replace(context, bottom=(*context.bottom, entry.folder))
+        chosen = find_file(table, name, here)
+        if chosen is not None and chosen.entry == entry:
+            found.append(chosen)
+    found.sort(key=lambda each: str(each.reference))
+    return OffPath(tuple(found), "bottom") if found else None
 
 
 # --- The near misses --------------------------------------------------------

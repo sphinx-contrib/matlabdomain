@@ -113,7 +113,8 @@ itself is left out or not documented.
        a page gives no warning.
    * - ``mat.off_path``
      - A name in help text, or the superclass of a class, is found nowhere on
-       the search path, but a file off it has the name. The name stays text.
+       the search path, but a file off it has the name (for a superclass, a
+       class). The name stays text.
        When the code puts that folder on the path itself, add the entry that
        the warning gives to :confval:`matlab_src_search_path_changes`. A name
        that no entry would link gives no warning.

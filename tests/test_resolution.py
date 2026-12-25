@@ -50,6 +50,7 @@ from sphinxcontrib.matlab.resolution import (
     near_folder,
     near_miss,
     off_path,
+    off_path_class,
     resolve,
     role_accepts,
     shadowed,
@@ -781,6 +782,41 @@ def test_where_the_folder_of_an_off_path_file_must_be_added(text, context, found
     result = off_path(table, text, context, known, fold=fold)
     given = result and ([str(each.reference) for each in result.found], result.end)
     assert given == ((found, end) if end else None)
+
+
+@pytest.mark.parametrize(
+    ("name", "context", "found"),
+    [
+        ("Far", NONE, ["/alt/Far.m", "/off/Far.m"]),
+        # The private folder counts neither with nor without a current folder.
+        ("Far", Context(own_folder=ref("/a/")), ["/alt/Far.m", "/off/Far.m"]),
+        ("Far", Context(current_folder=ref("/a/")), ["/alt/Far.m", "/off/Far.m"]),
+        # A full name: not the one in the namespace, and no member.
+        ("Base", Context(namespace="p"), []),
+        ("p.Base", Context(namespace="p"), ["/off/+p/Base.m"]),
+        ("Far.own", NONE, []),
+        # No class: a function, and a class that a function of its folder hides.
+        ("fun", NONE, []),
+        ("Two", NONE, []),
+        ("nothing", NONE, []),
+    ],
+)
+def test_the_off_path_classes_of_a_superclass(name, context, found):
+    table = files(
+        "/a/private/Far.m",
+        "/off/Far.m",
+        "/alt/Far.m",
+        "/off/+p/Base.m",
+        "/off/fun.m",
+        "/off/@Two/Two.m",
+        path=["/a/"],
+    )
+    hiding = Entry(ref("/off/Two.m"), "Two", FUNCTION)
+    table = NameTable([*table, hiding], SYNTAX, None, [ref("/a/")])
+    result = off_path_class(table, name, context)
+    given = [str(each.reference) for each in result.found] if result else []
+    assert given == found
+    assert result is None or result.end == "bottom"
 
 
 def test_only_a_searched_folder_makes_a_file_shadow_another():

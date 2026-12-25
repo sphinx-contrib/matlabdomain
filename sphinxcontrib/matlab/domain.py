@@ -83,6 +83,7 @@ from sphinxcontrib.matlab.resolution import (
     near_folder,
     near_miss,
     off_path,
+    off_path_class,
     resolve,
     role_accepts,
     shadowed,
@@ -860,6 +861,8 @@ def off_path_message(
     file: PathReference,
     members: Members | None = None,
     readings: Iterable[tuple[str, bool]] | None = None,
+    *,
+    superclass: bool = False,
 ) -> str | None:
     """Return the message of a ``mat.off_path`` warning for a name, or `None`.
 
@@ -878,6 +881,9 @@ def off_path_message(
     readings : iterable of (str, bool), optional
         The names the text was looked up as, each with whether letter case was
         left out of account. The text alone without it.
+    superclass : bool, optional
+        Whether the name is one after ``<``, which finds a class only and no
+        member; ``members`` and ``readings`` play no part then.
 
     Returns
     -------
@@ -887,9 +893,12 @@ def off_path_message(
     """
     project = of(env)
     table = project.index.names(project.file_types)
-    tries = ((text, False),) if readings is None else readings
-    results = (off_path(table, name, here, members, fold=fold) for name, fold in tries)
-    result = next(filter(None, results), None)
+    if superclass:
+        result = off_path_class(table, text, here)
+    else:
+        tries = ((text, False),) if readings is None else readings
+        results = (off_path(table, name, here, members, fold=f) for name, f in tries)
+        result = next(filter(None, results), None)
     if result is None:
         return None
     return _OFF_PATH.format(

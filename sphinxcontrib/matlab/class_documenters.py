@@ -14,7 +14,6 @@ state, and names no file type and no extension.
 """
 
 from collections.abc import Callable, Mapping
-from dataclasses import replace
 from typing import Any, cast
 
 from docutils.parsers.rst import directives
@@ -280,14 +279,11 @@ class ClassDocumenter(MatDocumenter):
     def _warn_superclass(self, file: PathReference, superclass: Superclass) -> bool:
         """Warn for the name of a superclass in a class's file; whether it did."""
         name, found = superclass.name, superclass.found
-        # A full name: neither the namespace nor the private folder counts.
-        here = replace(
-            self.project.index.text_context(file), namespace=None, own_folder=None
-        )
+        here = self.project.index.text_context(file)
         if found is None:
             subtype = "off_path"
             message = domain.off_path_message(
-                self.env, name, here, file, domain.members_of(self.env)
+                self.env, name, here, file, superclass=True
             )
         else:
             subtype = "shadowed"

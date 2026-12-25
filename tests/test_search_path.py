@@ -621,18 +621,40 @@ def test_the_advice_for_an_off_path_file_works(built, files, entry, change, foun
     assert (second.see_also(), second.warnings) == ({entry: found}, [])
 
 
-def test_a_private_folder_does_not_hide_an_off_path_superclass(built):
+@pytest.mark.parametrize("change", [{}, {"current_folder": "/"}])
+@pytest.mark.parametrize("kind", ["class", "function"])
+def test_a_private_folder_does_not_hide_an_off_path_superclass(built, change, kind):
+    """The advice makes it a link; a function gets none, as it is no superclass."""
     code = {
         "Shape.m": "classdef Shape < Base\nend\n",
         "private/Base.m": function("Base"),
-        "old/Base.m": "classdef Base\nend\n",
+        "old/Base.m": "classdef Base\nend\n" if kind == "class" else function("Base"),
     }
-    page = ".. mat:autoclass:: Shape\n   :show-inheritance:\n"
-    assert built(code, page, off=("/old/",)).warnings == [
-        OFF_PATH_WARNING.format(
-            name="Base", file="/Shape.m", found="/old/Base.m", end="bottom"
-        )
-    ]
+    page = (
+        ".. mat:autoclass:: Shape\n   :show-inheritance:\n\n"
+        f".. mat:auto{kind}:: /old/Base.m\n"
+    )
+
+    def build(entry):
+        changes = {"/Shape.m": entry} if entry else {}
+        return built(code, page, off=("/old/",), matlab_src_search_path_changes=changes)
+
+    def bases(result):
+        return [
+            target
+            for text, target in result.links(nodes.paragraph)
+            if text.startswith("Bases:")
+        ]
+
+    first = build(change)
+    warning = OFF_PATH_WARNING.format(
+        name="Base", file="/Shape.m", found="/old/Base.m", end="bottom"
+    )
+    assert first.warnings == ([warning] if kind == "class" else [])
+    assert bases(first) == ["-"]
+    if kind == "class":
+        second = build({**change, "bottom": ["/old/"]})
+        assert (bases(second), second.warnings) == (["/old/Base.m"], [])
 
 
 def test_one_line_of_help_shown_by_several_classes_warns_once(built):
