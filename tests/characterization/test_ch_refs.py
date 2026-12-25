@@ -228,9 +228,9 @@ def test_ch_refs_06_intersphinx(tmp_path, snapshot):
 @scenario(
     "CH-REFS-07",
     fixture="refs-intersphinx",
-    intent="another project's namespace name with x/+p/, y/+p/ and "
-    "z/@C/+p/: its mat.ambiguous lists all three, the library's own warning "
-    "and list page only the first two; :mat:namespace: is ref.namespace",
+    intent="another project's namespace name with x/+p/, y/+p/ and z/@C/+p/, "
+    "each described as a folder and the namespace not: p is the namespace, "
+    "which no page describes, so each role is ref.<role> and no link",
     defects=("G4-u",),
 )
 def test_ch_refs_07_intersphinx_namespace_folders(tmp_path, snapshot):
@@ -244,7 +244,7 @@ def test_ch_refs_07_intersphinx_namespace_folders(tmp_path, snapshot):
             "nsconsumer/pages/index.txt": used.pages()["pages/index.txt"],
             "nsconsumer/warnings.txt": used.warnings(),
             "nslib/objects.inv.txt": lib.inventory(),
-            "nslib/html/mat/name/p.html.txt": lib.html("mat/name/p.html"),
+            "nslib/output.txt": lib.output_files("mat/name/*"),
             "nslib/warnings.txt": lib.warnings(),
         }
     )
@@ -253,23 +253,24 @@ def test_ch_refs_07_intersphinx_namespace_folders(tmp_path, snapshot):
 @scenario(
     "CH-REFS-08",
     fixture="refs-intersphinx",
-    intent="with matlab_link_shadowed_files_to_chooser_pages, :external: and "
-    "plain roles to a library name of two files: silent text under -n when "
-    "the inventory has no chooser entry, a link to mat/name/ when it has one",
+    intent=":external: and plain roles to a library name of two files link the "
+    "one that the library's search path chooses, and a file off that path is "
+    "linked by its path alone, with and without stable addresses in its "
+    "inventory",
     defects=("E2E-F8",),
 )
-def test_ch_refs_08_external_without_chooser_entry(tmp_path, snapshot):
+def test_ch_refs_08_external_shared_name(tmp_path, snapshot):
     """``lib`` is built with ``matlab_stable_urls = False`` and as it is.
 
-    Without stable addresses its inventory has no chooser entry; ``chooser``
+    Its inventory shows one file by the shared name either way; ``shared``
     links to it each time.
     """
     files = {}
-    for variant, stable in (("no-chooser-entry", False), ("chooser-entry", True)):
+    for variant, stable in (("page-addresses", False), ("stable-addresses", True)):
         lib, used = _intersphinx(
             tmp_path / variant,
             "lib",
-            "chooser",
+            "shared",
             library_conf={"matlab_stable_urls": stable},
         )
         if not stable:

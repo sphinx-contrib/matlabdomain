@@ -325,14 +325,20 @@ def test_the_argument_is_a_path(make_app, tmp_path, argument, found, extra):
     ("argument", "found"),
     [("./guide.md", "/a/guide.md"), ("../top.md", "/top.md")],
 )
-@pytest.mark.parametrize("markdown", [False, True], ids=["rst", "myst"])
+@pytest.mark.parametrize("place", ["rst", "myst", "content"])
 def test_a_relative_argument_is_read_from_the_current_folder(
-    make_app, tmp_path, argument, found, markdown
+    make_app, tmp_path, argument, found, place
 ):
-    if markdown:
+    if place == "myst":
         text = (
             "# Page\n\n```{mat:currentfolder} /a/\n```\n\n"
             f"```{{mat:autosidecar}} {argument}\n```\n\n{{mat:sidecar}}`{argument}`\n"
+        )
+    elif place == "content":
+        # The text of a file on the search path, which has no current folder.
+        text = page_of(
+            f".. mat:function:: /a/f.m\n\n   .. mat:autosidecar:: {argument}\n\n"
+            f"   :mat:sidecar:`{argument}`\n"
         )
     else:
         text = page_of(
@@ -345,7 +351,7 @@ def test_a_relative_argument_is_read_from_the_current_folder(
         text,
         files={"a/guide.md": "# Guide\n", "top.md": "# Top\n"},
         extra="nitpicky = True",
-        suffix=".md" if markdown else ".rst",
+        suffix=".md" if place == "myst" else ".rst",
     )
     assert page.lines() == []
     assert [each[0] for each in page.described()] == [found]

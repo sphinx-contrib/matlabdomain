@@ -586,12 +586,6 @@ NO_PATH = (
         (".. mat:autopart:: /box.toy/Nope", NOT_FOUND.format(name="/box.toy/Nope")),
         (".. mat:autopart:: /notes.toy", NOT_FOUND.format(name="/notes.toy")),
         (
-            ".. mat:autofunction:: twin",
-            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'twin' matches "
-            "several objects: /alpha/twin.m, /beta/twin.m; use a path reference "
-            "[mat.ambiguous]",
-        ),
-        (
             ".. mat:autofunction:: runme",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction "
             "cannot document /runme.m, whose object type is script, not function "
@@ -628,11 +622,11 @@ NO_PATH = (
             "nothing: a MATLAB name holds no / and no file extension, and a path "
             "starts with /, ./ or ../; write /greet.m [mat.not_found]",
         ),
-        # The name of a namespace folder is right, and the directive is not.
+        # The name of a namespace is right, and the directive is not.
         (
             ".. mat:autofunction:: pack",
             "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction "
-            "cannot document /+pack/, whose object type is folder, not function "
+            "cannot document /+pack, whose object type is namespace, not function "
             "[mat.directive]",
         ),
         (

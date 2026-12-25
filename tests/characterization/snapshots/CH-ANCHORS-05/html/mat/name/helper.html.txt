@@ -1,10 +1,7 @@
-<div class="body" role="main">
-<section id="objects">
-<h1>helper</h1>
-<p>Several objects are named <code class="docutils literal notranslate"><span class="pre">helper</span></code>:</p>
-<ul class="simple">
-<li><p><a class="reference internal" href="../../index.html#mat-/a/helper.m"><code class="xref mat docutils literal notranslate"><span class="pre">/a/helper.m</span></code></a> (function)</p></li>
-<li><p><a class="reference internal" href="../../index.html#mat-/b/helper.m"><code class="xref mat docutils literal notranslate"><span class="pre">/b/helper.m</span></code></a> (function)</p></li>
-</ul>
-</section>
-          </div>
+<!DOCTYPE html>
+<!-- sphinxcontrib-matlabdomain stable address -->
+<html><head><meta charset="utf-8">
+<title>helper</title>
+<meta http-equiv="refresh" content="0; url=../../index.html#mat-/a/helper.m">
+<script>location.replace("../../index.html#mat-/a/helper.m")</script>
+</head><body><p><a href="../../index.html#mat-/a/helper.m">helper</a></p></body></html>

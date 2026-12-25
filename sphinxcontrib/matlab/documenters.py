@@ -36,7 +36,7 @@ from sphinx.util.docutils import SphinxDirective
 from sphinxcontrib.matlab import domain
 from sphinxcontrib.matlab.domain import ObjectDirective, Project
 from sphinxcontrib.matlab.embedded import Origin, parse_into
-from sphinxcontrib.matlab.help_text import Help, HelpContext, follow, render
+from sphinxcontrib.matlab.help_text import Help, HelpContext, Used, follow, render
 from sphinxcontrib.matlab.help_text import Options as HelpOptions
 from sphinxcontrib.matlab.index import FileRecord
 from sphinxcontrib.matlab.model import (
@@ -47,23 +47,20 @@ from sphinxcontrib.matlab.model import (
     Method,
     Object,
     ObjectType,
+    ProjectWarning,
     ScriptObject,
     access,
 )
 from sphinxcontrib.matlab.naming import (
     PathReference,
     ReferenceSyntax,
-    is_member_key,
     is_path,
     member_name,
 )
-from sphinxcontrib.matlab.reporting import warn, warn_all
+from sphinxcontrib.matlab.reporting import warn
 from sphinxcontrib.matlab.resolution import (
-    Ambiguous,
     Found,
-    NameTable,
     NotFound,
-    advice,
 )
 
 # --- What a documenter declares ---------------------------------------------
@@ -231,7 +228,7 @@ def not_found(directive: SphinxDirective, name: str) -> None:
     """
     env = directive.env
     text = unicodedata.normalize("NFC", name)
-    message = domain.hint(env, text, domain.context(env))
+    message = domain.hint(env, text, domain.context(env)[0])
     if message is None:
         root = domain.of(env).settings.root
         message = _NOT_FOUND if root is not None else _NOT_FOUND_NO_ROOT
@@ -294,26 +291,6 @@ def _unclassified(
     return None
 
 
-def _in_current_class(
-    directive: SphinxDirective, table: NameTable, name: str
-) -> tuple[Found, Object] | None:
-    """Return the member of the current class whose key is ``name``, or `None`.
-
-    The project's table has no rows of members, so `resolve` does not find a
-    key alone; in the content of a class it names that class's member.
-    """
-    current_class = domain.context(directive.env).current_class
-    if current_class is None or not is_member_key(name):
-        return None
-    entry = table.by_reference(current_class)
-    if entry is None or not entry.member_separator:
-        return None
-    found = Found(entry, name)
-    domain.load(directive.env, current_class)
-    member = domain.of(directive.env).objects.member(found.reference)
-    return None if member is None else (found, member)
-
-
 def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | None:
     """Return the object an auto directive's argument names, or warn.
 
@@ -334,21 +311,17 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
     env = directive.env
     project = domain.of(env)
     project.records.note_lookup(env.docname)
-    context = replace(domain.context(env), accepts=frozenset(auto.accepts))
-    table = project.index.names(project.file_types)
-    in_class = _in_current_class(directive, table, name)
-    if in_class is not None and in_class[1].object_type in auto.accepts:
-        return _member_subject(directive, name, auto, in_class[0])
+    here, file = domain.context(env)
+    context = replace(here, accepts=frozenset(auto.accepts))
     result = domain.look_up(env, name, context)
-    if in_class is not None and isinstance(result, NotFound) and result.other is None:
-        # A member of another type, and nothing else of the name.
-        return _member_subject(directive, name, auto, in_class[0])
-    if isinstance(result, Ambiguous):
-        _warn_at(directive, "ambiguous", advice(result))
-        return None
+    found = result if isinstance(result, Found) else result.other
+    if found is not None and (
+        message := domain.shadowed_message(env, name, found, context, file)
+    ):
+        _warn_at(directive, "shadowed", message)
     if isinstance(result, NotFound):
         other = result.other
-        if isinstance(other, Found) and not (
+        if other is not None and not (
             # A class folder: its class is the hint.
             other.entry.is_folder and is_path(name) and domain.hint(env, name, context)
         ):
@@ -854,14 +827,14 @@ class MatDocumenter(Documenter):
         options = HelpOptions(
             auto_link=config.matlab_auto_link,
             parentheses=config.add_function_parentheses,
-            link_ambiguous=config.matlab_link_shadowed_files_to_chooser_pages,
             tab_width=self.directive.state.document.settings.tab_width,
         )
         project = self.project
+        context = self._context()
         rendered = render(
-            help, options, project.index.names(project.file_types), self._context()
+            help, options, project.index.names(project.file_types), context
         )
-        warn_all(rendered.warnings)
+        self._warn_used(rendered.used, context)
         if rendered.looked_up:
             project.records.note_lookup(self.env.docname)
         before = list(rendered.lines)
@@ -870,6 +843,24 @@ class MatDocumenter(Documenter):
         source = origin.source
         for index, line in enumerate(after):
             self.add_line(line, source, origin.line(index) - 1)
+
+    def _warn_used(self, used: Iterable[Used], context: HelpContext) -> None:
+        """Warn for the names that shadow a file, and for those off the path."""
+        record = self._subject().record
+        file, here = record.reference, context.lookup
+        for each in used:
+            if each.found is None:
+                subtype = "off_path"
+                message = domain.off_path_message(
+                    self.env, each.name, here, file, context.members
+                )
+            else:
+                subtype = "shadowed"
+                message = domain.shadowed_message(
+                    self.env, each.name, each.found, here, file
+                )
+            if message is not None:
+                warn(ProjectWarning(subtype, message, record.path, each.line))
 
     def _context(self) -> HelpContext:
         subject = self._subject()
@@ -881,13 +872,9 @@ class MatDocumenter(Documenter):
             current_class = reference
         else:
             current_class = None
-        lookup = domain.context(self.env)
         lookup = replace(
-            lookup,
-            current_folder=subject.record.reference.folder,
-            namespace=None,
+            self.project.index.text_context(subject.record.reference),
             current_class=current_class,
-            role=None,
             accepts=frozenset(self.project.file_types.object_types()),
         )
 
@@ -899,7 +886,7 @@ class MatDocumenter(Documenter):
             reference=reference,
             lookup=lookup,
             member=member,
-            path=subject.record.path,
+            members=domain.members_of(self.env),
         )
 
 

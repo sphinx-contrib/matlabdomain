@@ -1,0 +1,4 @@
+<src>/src/b/helper.m:2: WARNING: [sphinxcontrib-matlabdomain] 'helper' is /a/helper.m, by the order of the search path, which shadows /b/helper.m; write the path reference to name another one [mat.shadowed]
+<src>/src/c/user.m:2: WARNING: [sphinxcontrib-matlabdomain] 'helper' is /a/helper.m, by the order of the search path, which shadows /b/helper.m; write the path reference to name another one [mat.shadowed]
+<src>/index.rst:10: WARNING: [sphinxcontrib-matlabdomain] 'helper' is /a/helper.m, by the order of the search path, which shadows /b/helper.m; write the path reference to name another one [mat.shadowed]
+<src>/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] 'helper' is /a/helper.m, by the order of the search path, which shadows /b/helper.m; write the path reference to name another one [mat.shadowed]

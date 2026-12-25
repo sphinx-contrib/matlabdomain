@@ -69,8 +69,9 @@
             <desc_content>
                 <paragraph>
                     G The public
-                    <literal classes="xref mat mat-obj">
-                        g
+                    <reference internal="1" refid="mat-/c/private/g.m" reftitle="g">
+                        <literal classes="xref mat mat-func">
+                            g()
                      of c/.
         <index entries="('single',\ 'g()\ (function\ in\ /c/private/)',\ 'mat-/c/private/g.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
@@ -90,13 +91,15 @@
             <desc_content>
                 <paragraph>
                     USER_C Calls
-                    <literal classes="xref mat mat-obj">
-                        g
+                    <reference internal="1" refid="mat-/c/private/g.m" reftitle="g">
+                        <literal classes="xref mat mat-func">
+                            g()
                     , which c/g.m and c/private/g.m both define.
                 <paragraph>
                     See also
-                    <literal classes="xref mat mat-obj">
-                        g
+                    <reference internal="1" refid="mat-/c/private/g.m" reftitle="g">
+                        <literal classes="xref mat mat-func">
+                            g()
         <bullet_list bullet="*">
             <list_item>
                 <paragraph>
@@ -104,13 +107,15 @@
                     <literal>
                         c/
                     :
-                    <literal classes="xref mat mat-func">
-                        g()
+                    <reference internal="1" refid="mat-/c/private/g.m" reftitle="g">
+                        <literal classes="xref mat mat-func">
+                            g()
             <list_item>
                 <paragraph>
                     any in
                     <literal>
                         c/
                     :
-                    <literal classes="xref any">
-                        g
+                    <reference internal="1" refid="mat-/c/private/g.m" reftitle="g">
+                        <literal classes="xref any mat mat-func">
+                            g

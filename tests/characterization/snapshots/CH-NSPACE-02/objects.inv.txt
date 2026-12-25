@@ -2,8 +2,7 @@ mat:class /b/+p/Thing.m 1 mat/ref/b/%2Bp/Thing.m.html p.Thing
 mat:function /a/+p/f.m 1 mat/ref/a/%2Bp/f.m.html p.f
 mat:function /a/+p/shared.m 1 mat/ref/a/%2Bp/shared.m.html p.shared
 mat:function /b/+p/g.m 1 mat/ref/b/%2Bp/g.m.html p.g
-mat:function /b/+p/shared.m 1 mat/ref/b/%2Bp/shared.m.html p.shared
-mat:function p.shared -1 mat/name/p.shared.html -
+mat:function /b/+p/shared.m 1 mat/ref/b/%2Bp/shared.m.html -
 mat:namespace /+p 0 mat/ref/%2Bp.html p
 std:doc index -1 index.html A namespace in two folders
 std:label genindex -1 genindex.html Index

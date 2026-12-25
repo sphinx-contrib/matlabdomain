@@ -793,32 +793,6 @@ def folder_namespace(placement: Placement, version: MatlabVersion) -> str | None
     return ".".join(_run(folders, index))
 
 
-def visible_from(reference: PathReference) -> PathReference:
-    """Return the current folder from which the names of a folder are found.
-
-    For a private folder it is the folder above. Otherwise it is the folders
-    above the first class folder, without the namespace folders at their end.
-
-    Parameters
-    ----------
-    reference : PathReference
-        Any reference; its folder counts.
-
-    Returns
-    -------
-    PathReference
-        The project root or a folder.
-    """
-    names = reference.folders
-    if names and names[-1] == "private":
-        return PathReference(names[:-1])
-    kinds = [_placed(name).kind for name in names]
-    end = kinds.index(FolderKind.CLASS) if FolderKind.CLASS in kinds else len(kinds)
-    while end > 0 and kinds[end - 1] is FolderKind.NAMESPACE:
-        end -= 1
-    return PathReference(names[:end])
-
-
 def bringing_folder(reference: PathReference) -> PathReference:
     """Return the folder that brings a folder's files when a list names it.
 

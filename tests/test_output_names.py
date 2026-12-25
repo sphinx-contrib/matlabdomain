@@ -18,7 +18,6 @@ from sphinxcontrib.matlab.output_names import (
     Collision,
     address_uri,
     api_page_names,
-    is_name_address,
     name_addresses,
     namespace_page_names,
     ranged_page_name,
@@ -899,26 +898,6 @@ def test_case_twins_keep_their_names_or_share_one(references, names, folding, ex
 )
 def test_the_uri_of_an_address(address, link_suffix, uri):
     assert address_uri(address, link_suffix=link_suffix) == uri
-
-
-@pytest.mark.parametrize(
-    ("location", "expected"),
-    [
-        ("mat/name/helper.html", True),
-        ("mat/name/helper.html#x", True),
-        ("mat/name/mat/ref.html", True),
-        ("mat/ref/a/helper.m.html", False),
-        ("x.html?to=/mat/name/", False),
-        ("x.html#/mat/name/", False),
-        ("format/name/x.html", False),
-        ("mat/ref/mat/name/f.m.html", False),
-        # A page of a project without stable URLs, and a URL with a target URI.
-        ("api/mat/name/x.html#mat-x", False),
-        ("https://x.org/docs/mat/name/helper.html", False),
-    ],
-)
-def test_a_name_address_is_recognized(location, expected):
-    assert is_name_address(location) is expected
 
 
 # --- The invariants, over random references ---------------------------------

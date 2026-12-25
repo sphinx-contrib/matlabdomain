@@ -96,8 +96,8 @@ def test_ch_anchors_03_stable_urls_off(tmp_path, snapshot):
     )
 
 
-def _chooser_files(result: Build) -> dict[str, str]:
-    """Return the page, the chooser page of ``helper``, the inventory, the warnings."""
+def _shared_name_files(result: Build) -> dict[str, str]:
+    """Return the page, the address file of ``helper``, the inventory, the warnings."""
     return {
         **result.pages(),
         "html/mat/name/helper.html.txt": result.html("mat/name/helper.html"),
@@ -109,51 +109,47 @@ def _chooser_files(result: Build) -> dict[str, str]:
 @scenario(
     "CH-ANCHORS-04",
     fixture="anchors-shadow",
-    intent="matlab_link_shadowed_files_to_chooser_pages = True, one global "
-    'helper.m in two folders: a role, :any: and "See also" by MATLAB name '
-    "link to the chooser page mat/name/helper.html, without a warning; the "
-    "chooser page and its objects.inv entry",
+    intent="matlab_warn_shadowed = True, one global helper.m in two folders: "
+    'a role, :any: and "See also" by MATLAB name link the one that the search '
+    "path chooses, each with mat.shadowed; mat/name/helper.html leads to it "
+    "and only it is shown as helper in objects.inv",
 )
-def test_ch_anchors_04_chooser_pages_on(tmp_path, snapshot):
+def test_ch_anchors_04_shared_names_warned_about(tmp_path, snapshot):
     """Two files named ``helper``, and roles and help text that name it.
 
     ``a/helper.m`` and ``b/helper.m``, a role and ``:any:`` by the name
     ``helper``, and ``c/user.m`` whose help says "See also helper".
     """
-    conf = {"matlab_link_shadowed_files_to_chooser_pages": True}
-    snapshot(_chooser_files(_build("anchors-shadow", tmp_path, conf)))
+    conf = {"matlab_warn_shadowed": True}
+    snapshot(_shared_name_files(_build("anchors-shadow", tmp_path, conf)))
 
 
 @scenario(
     "CH-ANCHORS-05",
     fixture="anchors-shadow",
-    intent="matlab_link_shadowed_files_to_chooser_pages off (default), one "
-    'global helper.m in two folders: role, :any: and "See also" stay text '
-    "with mat.ambiguous; the chooser page and its inventory entry are still "
-    "written",
+    intent="matlab_warn_shadowed off (default), one global helper.m in two "
+    'folders: a role, :any: and "See also" link the one that the search path '
+    "chooses, without a warning",
 )
-def test_ch_anchors_05_chooser_pages_off(tmp_path, snapshot):
+def test_ch_anchors_05_shared_names(tmp_path, snapshot):
     """The ``anchors-shadow`` fixture as it is: the option is off."""
-    snapshot(_chooser_files(_build("anchors-shadow", tmp_path)))
+    snapshot(_shared_name_files(_build("anchors-shadow", tmp_path)))
 
 
 @scenario(
     "CH-ANCHORS-06",
     fixture="anchors-private",
-    intent="chooser pages on, two private h.m in two folders and a public "
-    "plus a private g.m in one folder: no chooser page for either name; "
-    'h from outside is not found, "See also h" in a/ links to '
-    "a/private/h.m, while g in c/ stays text with mat.ambiguous",
+    intent="two private h.m in two folders and a public plus a private g.m in "
+    "one folder: only the public g has the address of its name; h from "
+    'outside is not found, "See also h" in a/ links to a/private/h.m, and g '
+    "from c/ to c/private/g.m",
     defects=("E2E-F1", "CHF-20"),
-    note="E2E-F1 shows with g (a public and a private file in one folder), "
-    "not with the two private h",
 )
 def test_ch_anchors_06_private_files_with_one_name(tmp_path, snapshot):
     """Private files that share a name with another file.
 
     ``a/private/h.m`` and ``b/private/h.m``; ``c/g.m`` and ``c/private/g.m``;
     roles from the page and "See also" in the help of a file next to each.
-    The conf turns chooser pages on.
     """
     result = _build("anchors-private", tmp_path)
     snapshot(

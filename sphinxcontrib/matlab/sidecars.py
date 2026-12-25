@@ -97,7 +97,7 @@ class AutoSidecar(SphinxDirective):
         project = of(self.env)
         project.records.note_lookup(self.env.docname)
         argument = self.arguments[0].strip()
-        folder = context(self.env).current_folder or ROOT
+        folder = context(self.env)[0].folder or ROOT
         text = unicodedata.normalize("NFC", argument)
         path = resolve_relative(text, folder)
         index = project.index

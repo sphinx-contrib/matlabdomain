@@ -151,8 +151,8 @@ The pages
 These values are checked by every build. They shape what the auto
 directives write (:doc:`../user-guide/auto-directives`), and
 :confval:`matlab_add_namespace_names` and
-:confval:`matlab_link_shadowed_files_to_chooser_pages` the directives and
-roles written by hand too.
+:confval:`matlab_warn_shadowed` the directives and roles written by hand
+too.
 
 .. confval:: matlab_show_property_default_value
    :type: ``bool``
@@ -224,13 +224,16 @@ roles written by hand too.
           r"categorical|containers\.Map|dictionary|MException|missing|timeseries",
       ]
 
-.. confval:: matlab_link_shadowed_files_to_chooser_pages
+.. confval:: matlab_warn_shadowed
    :type: ``bool``
    :default: ``False``
 
-   Link a name that several files share to its chooser page, a page that
-   lists them, in the builds that write stable addresses
-   (:confval:`matlab_stable_urls`). See :doc:`/user-guide/stable-addresses`.
+   Give a ``mat.shadowed`` warning for each use of a name that several files
+   on the search path share: in a role, a directive, help text or after ``<``
+   in a ``classdef`` line. It names the file that MATLAB finds and those that it
+   shadows. The code of a file with an entry in
+   :confval:`matlab_src_search_path_changes` gets none, and a name that nothing
+   uses gets none. See :ref:`which-file-a-name-finds`.
 
 The HTML output
 ---------------
@@ -239,8 +242,7 @@ The HTML output
    :type: ``bool``
    :default: ``True``
 
-   Write a stable address for every documented object, and a chooser page
-   for every MATLAB name of several objects: see
+   Write a stable address for every documented object: see
    :doc:`/user-guide/stable-addresses`. Only the ``html`` and ``dirhtml``
    builders write them. The addresses follow ``html_file_suffix`` and
    ``html_link_suffix``. ``False``, and a ``singlehtml`` build, remove
@@ -444,7 +446,7 @@ warning for it, and goes on. Changing one reads no page again.
 Removed values
 --------------
 
-These 0.x values are gone. Each stops the build with an error that says
+These values are gone. Each stops the build with an error that says
 what to do instead.
 
 .. list-table::
@@ -470,3 +472,7 @@ what to do instead.
    * - ``matlab_src_encoding``
      - Set :confval:`matlab_src_fallback_encoding`, which is used only for
        files that are not valid UTF-8.
+   * - ``matlab_link_shadowed_files_to_chooser_pages``
+     - Nothing: a MATLAB name links the file that MATLAB's search path chooses.
+       Link a shadowed file by its path reference, and set
+       :confval:`matlab_warn_shadowed` to be told of each such name.

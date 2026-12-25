@@ -42,7 +42,7 @@ from sphinxcontrib.matlab.index import (
     build,
     changes,
 )
-from sphinxcontrib.matlab.model import CLASS, FOLDER, METHOD, ObjectType
+from sphinxcontrib.matlab.model import CLASS, FOLDER, NAMESPACE, ObjectType
 from sphinxcontrib.matlab.naming import (
     ROOT,
     MatlabVersion,
@@ -50,7 +50,8 @@ from sphinxcontrib.matlab.naming import (
     parse_reference,
     placement,
 )
-from sphinxcontrib.matlab.walk import ProjectSettings
+from sphinxcontrib.matlab.resolution import Context
+from sphinxcontrib.matlab.walk import ProjectSettings, SearchPathChange
 
 
 class Counting(Toy):
@@ -228,7 +229,6 @@ def test_settings_without_a_project_root_give_an_index_without_records(tmp_path,
     assert index.warnings() == ()
 
 
-GADGETS_FOLDER = ref("/gadgets/")
 # Each row: a file, then the fields of its record that are not the default.
 FILES = [
     ("Odd.m", {"object_type": "class", "listed": True, "matlab_name": "Odd"}),
@@ -282,7 +282,6 @@ FILES = [
             "listed": True,
             "matlab_name": "helper",
             "private": True,
-            "visible_from": ref("/@Box/"),
         },
     ),
     (
@@ -303,7 +302,6 @@ FILES = [
             "help_only": True,
             "not_callable_reason": "MATLAB reads a file of this name in this folder "
             "by its name",
-            "visible_from": ref("/b/"),
         },
     ),
     (
@@ -313,7 +311,6 @@ FILES = [
             "object_type": "function",
             "listed": True,
             "matlab_name": "pkg.thing",
-            "visible_from": ref("/b/"),
         },
     ),
     (
@@ -324,7 +321,6 @@ FILES = [
             "object_type": "gadget",
             "listed": True,
             "matlab_name": "thing",
-            "visible_from": ref("/b/"),
         },
     ),
     (
@@ -333,7 +329,6 @@ FILES = [
             "object_type": "gadget",
             "listed": True,
             "matlab_name": "g",
-            "visible_from": GADGETS_FOLDER,
         },
     ),
     (
@@ -343,7 +338,6 @@ FILES = [
             "listed": True,
             "matlab_name": "p",
             "private": True,
-            "visible_from": ref("/tools/"),
         },
     ),
     # Refused by its file type: no MATLAB name, no mat.not_callable.
@@ -352,18 +346,17 @@ FILES = [
         {
             "refused": True,
             "not_callable_reason": "its file type gave it no object type",
-            "visible_from": GADGETS_FOLDER,
         },
     ),
     # Invalid, failed or unreadable: named by the layout alone, no
     # mat.not_callable.
-    ("tools/invalid.m", {"matlab_name": "invalid", "visible_from": ref("/tools/")}),
-    ("gadgets/bad.toy", {"matlab_name": "bad", "visible_from": GADGETS_FOLDER}),
+    ("tools/invalid.m", {"matlab_name": "invalid"}),
+    ("gadgets/bad.toy", {"matlab_name": "bad"}),
     (
         "gadgets/locked.toy",
-        {"unreadable": True, "matlab_name": "locked", "visible_from": GADGETS_FOLDER},
+        {"unreadable": True, "matlab_name": "locked"},
     ),
-    ("gadgets/broken.toy", {"matlab_name": "broken", "visible_from": GADGETS_FOLDER}),
+    ("gadgets/broken.toy", {"matlab_name": "broken"}),
 ]
 
 
@@ -414,20 +407,19 @@ def test_a_record_without_a_classification_gives_none(project):
 FOLDERS = [
     ("/", {}),
     ("@Box/", {"class_file": ref("/@Box/Box.m")}),
-    ("@Box/private/", {"private": True, "visible_from": ref("/@Box/")}),
+    ("@Box/private/", {"private": True}),
     ("@OldStyle/", {}),
-    ("a/", {"visible_from": ref("/a/")}),
-    ("a/+pkg/", {"namespace": "pkg", "visible_from": ref("/a/")}),
+    ("a/", {}),
+    ("a/+pkg/", {"namespace": "pkg"}),
     (
         "b/+pkg/",
         {
             "namespace": "pkg",
-            "visible_from": ref("/b/"),
             "help_file": ref("/b/+pkg/Contents.m"),
         },
     ),
-    ("b/+pkg/+sub/", {"namespace": "pkg.sub", "visible_from": ref("/b/")}),
-    ("tools/private/", {"private": True, "visible_from": ref("/tools/")}),
+    ("b/+pkg/+sub/", {"namespace": "pkg.sub"}),
+    ("tools/private/", {"private": True}),
 ]
 
 
@@ -662,17 +654,21 @@ def test_the_name_table(project):
     table = project.index.names(project.file_types)
     assert [entry.reference for entry in table] == [
         *project.index.folders,
+        *(record.reference for record in project.index.namespaces.values()),
         *project.index.files,
     ]
     assert table.syntax == project.file_types.syntax()
     rows = {str(entry.reference): entry for entry in table}
     assert rows["/b/+pkg/"].matlab_name == "pkg"
     assert rows["/b/+pkg/"].object_type is FOLDER
+    assert rows["/+pkg"].matlab_name == "pkg"
+    assert rows["/+pkg"].object_type is NAMESPACE
     assert rows["/@Box/open.m"].matlab_name is None
     # The path of a method file names the member of its class.
     opened = ref("/@Box/open.m")
     assert str(table.meant(opened)) == "/@Box/Box.m.open"
     assert project.index.methods()[opened] == table.meant(opened)
+    assert project.index.method_files()[table.meant(opened)] == opened
     assert table.meant(ref("/@Box/Box.m")) == ref("/@Box/Box.m")
     # CHF-11: without a class file, a class member is a function by its name.
     assert rows["/@OldStyle/display.m"].matlab_name == "OldStyle.display"
@@ -721,36 +717,89 @@ def test_the_name_table_is_kept_for_its_file_types_and_not_stored(project):
     assert loaded.names(project.file_types) is not table
 
 
-# Each row: the text, the current folder, the object types, the file or None.
-FIND = [
-    ("Box", "/", (CLASS,), "/@Box/Box.m"),
-    ("Box.open", "/", (FUNCTION,), None),  # a method file is found as a member
-    ("OldStyle.display", "/", (FUNCTION,), "/@OldStyle/display.m"),
-    ("pkg.thing", "/", (FUNCTION,), "/b/+pkg/thing.m"),
-    ("p", "tools/", (FUNCTION,), "/tools/private/p.m"),
-    ("p", "/", (FUNCTION,), None),
-    ("Box", "/", (FUNCTION,), None),
-    ("thing", "/", (GADGET,), "/b/+pkg/thing.toy"),
-    ("/b/+pkg/", "/", (FOLDER,), None),  # a folder
-    ("/Odd.m.m", "/", (METHOD, FUNCTION), None),  # CH-ANCHORS-08: the method
-    ("nosuch", "/", (FUNCTION,), None),
-]
+# --- Where the text of a file stands ---------------------------------------
+
+OFF = ref("/off/")
+PATH_CHANGES = (
+    (ref("/lib/"), SearchPathChange(top=(OFF,))),
+    (ref("/lib/own.m"), SearchPathChange(bottom=(OFF,), current_folder=ref("/work/"))),
+    (OFF, SearchPathChange(top=(ref("/work/"),))),
+)
 
 
-@pytest.mark.parametrize(("text", "folder", "accepts", "expected"), FIND)
-def test_find_file(project, text, folder, accepts, expected):
-    found = project.index.find_file(text, ref(folder), accepts, project.file_types)
-    if found is not None:
-        found = str(found.reference)
-    assert found == expected
+@pytest.mark.parametrize(
+    ("file", "key", "context"),
+    [
+        ("/f.m", None, Context(own_folder=ROOT)),
+        ("/+p/@C/f.m", None, Context(own_folder=ref("/+p/@C/"), namespace="p")),
+        (
+            "/+p/private/f.m",
+            None,
+            Context(own_folder=ref("/+p/private/"), namespace="p"),
+        ),
+        # The entry of the folder, also for its + folders, and that of the file.
+        ("/lib/f.m", "/lib/", Context(own_folder=ref("/lib/"), top=(OFF,))),
+        (
+            "/lib/+q/f.m",
+            "/lib/",
+            Context(own_folder=ref("/lib/+q/"), top=(OFF,), namespace="q"),
+        ),
+        (
+            "/lib/own.m",
+            "/lib/own.m",
+            Context(
+                own_folder=ref("/lib/"), bottom=(OFF,), current_folder=ref("/work/")
+            ),
+        ),
+        # An off-path file runs with the folder that brings it as the current one.
+        ("/x/f.m", None, Context(own_folder=ref("/x/"), current_folder=ref("/x/"))),
+        (
+            "/x/@C/f.m",
+            None,
+            Context(own_folder=ref("/x/@C/"), current_folder=ref("/x/")),
+        ),
+        (
+            "/x/private/f.m",
+            None,
+            Context(own_folder=ref("/x/private/"), current_folder=ref("/x/")),
+        ),
+        (
+            "/off/f.m",
+            "/off/",
+            Context(own_folder=OFF, current_folder=OFF, top=(ref("/work/"),)),
+        ),
+    ],
+)
+def test_where_the_text_of_a_file_stands(tmp_path, file, key, context):
+    """matlab-checks-6, section 1, and matlab-checks-22, section 4."""
+    settings = ProjectSettings(
+        tmp_path, search_path=(ROOT, ref("/lib/")), search_path_changes=PATH_CHANGES
+    )
+    index = ProjectIndex(settings, {}, {}, {}, {})
+    assert index.text_context(ref(file)) == context
+    assert index.text_context(ref(file)) is index.text_context(ref(file))
+    found = index.changes_key(ref(file))
+    assert (found and str(found)) == key
 
 
-def test_find_file_finds_nothing_among_several(tmp_path):
-    make(tmp_path, {"a/+p/f.m": FUNCTION_TEXT % b"f", "b/+p/f.m": FUNCTION_TEXT % b"f"})
-    file_types = FileTypes([MFileType()])
-    index = build(whole_project(tmp_path), file_types)
-    assert index.find_file("p.f", ROOT, (FUNCTION,), file_types) is None
-    assert index.find_file("/a/+p/f.m", ROOT, (FUNCTION,), file_types) is not None
+def test_a_plain_folder_below_a_private_one_is_private_only_off_the_path(tmp_path):
+    """``tests/matlab_runs/matlab-checks-19.md``, section 3b."""
+    names = ("x/f.m", "x/+q/f.m", "x/private/f.m", "y/f.m", "f.m")
+    make(tmp_path, {f"private/{name}": FUNCTION_TEXT % b"f" for name in names})
+    settings = ProjectSettings(
+        tmp_path,
+        search_path=(ROOT, ref("/private/x/")),
+        off_path_folders=(ref("/private/y/"),),
+    )
+    index = build(settings, FileTypes([MFileType()]))
+    private = [str(file) for file, record in index.files.items() if record.private]
+    assert sorted(private) == [
+        "/private/f.m",
+        "/private/x/private/f.m",
+        "/private/y/f.m",
+    ]
+    folders = [str(each) for each, record in index.folders.items() if record.private]
+    assert sorted(folders) == ["/private/", "/private/x/private/", "/private/y/"]
 
 
 def test_file_types_without_the_object_type_of_a_record(project):

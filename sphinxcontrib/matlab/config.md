@@ -111,39 +111,40 @@ class Removed:
 REMOVED: Mapping[str, Removed]
 ```
 
-The names 1.0 removed (ADR 0004, in `.agents/adr/`). `advice` is what to do instead, as a clause; `replacement` is the one value that took its place, when there is one. A removed name is not registered with Sphinx and has no alias.
+The names 1.0 removed (in `.agents/adr/`: ADR 0004, and ADR 0006 for `matlab_src_include_patterns` and `matlab_link_shadowed_files_to_chooser_pages`). `advice` is what to do instead, as a clause; `replacement` is the one value that took its place, when there is one. A removed name is not registered with Sphinx and has no alias.
 
-| Name                          | `advice`                                                                                                                                                                | `replacement`                  |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `matlab_src_dir`              | `use matlab_src_code_project_root (relative to the Sphinx source directory) and list the folders to document in matlab_src_search_path and matlab_src_off_path_folders` | `matlab_src_code_project_root` |
-| `matlab_src_include_patterns` | `list the folders of MATLAB's search path in matlab_src_search_path, and the other folders to document in matlab_src_off_path_folders`                                  | none                           |
-| `matlab_keep_package_prefix`  | `objects are referenced by path (which keeps '+') and signatures show MATLAB names (without '+')`                                                                       | none                           |
-| `matlab_short_links`          | `signatures show MATLAB names by default`                                                                                                                               | none                           |
-| `matlab_src_encoding`         | `use matlab_src_fallback_encoding, which is used only for files that are not valid UTF-8`                                                                               | `matlab_src_fallback_encoding` |
+| Name                                          | `advice`                                                                                                                                                                                                                            | `replacement`                  |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `matlab_src_dir`                              | `use matlab_src_code_project_root (relative to the Sphinx source directory) and list the folders to document in matlab_src_search_path and matlab_src_off_path_folders`                                                             | `matlab_src_code_project_root` |
+| `matlab_src_include_patterns`                 | `list the folders of MATLAB's search path in matlab_src_search_path, and the other folders to document in matlab_src_off_path_folders`                                                                                              | none                           |
+| `matlab_keep_package_prefix`                  | `objects are referenced by path (which keeps '+') and signatures show MATLAB names (without '+')`                                                                                                                                   | none                           |
+| `matlab_short_links`                          | `signatures show MATLAB names by default`                                                                                                                                                                                           | none                           |
+| `matlab_src_encoding`                         | `use matlab_src_fallback_encoding, which is used only for files that are not valid UTF-8`                                                                                                                                           | `matlab_src_fallback_encoding` |
+| `matlab_link_shadowed_files_to_chooser_pages` | `a MATLAB name now links the file that MATLAB's search path chooses, and no chooser page lists the files of one name; link a shadowed file by its path reference, and set matlab_warn_shadowed = True to be told of each such name` | none                           |
 
 ### The rows
 
 The core's rows, in table order. All but the last are checked at `config-inited`; `matlab_stable_urls` is checked at `builder-inited`.
 
-| Setting                                       | Default                               | Types           | Rebuild | Runs          | Check                                      |
-| --------------------------------------------- | ------------------------------------- | --------------- | ------- | ------------- | ------------------------------------------ |
-| `matlab_src_code_project_root`                | `None`                                | `()`            | env     | pages, apidoc | a `str` or `None`                          |
-| `matlab_src_search_path`                      | `None`                                | `()`            | env     | pages, apidoc | `None`, or folders                         |
-| `matlab_src_off_path_folders`                 | `[]`                                  | `list`, `tuple` | env     | pages, apidoc | folders                                    |
-| `matlab_src_search_path_changes`              | `{}`                                  | `dict`          | env     | pages, apidoc | changes (below)                            |
-| `matlab_src_exclude_patterns`                 | `walk.DEFAULT_EXCLUDE`                | `list`, `tuple` | env     | pages, apidoc | patterns                                   |
-| `matlab_src_sidecar_suffixes`                 | `[]`                                  | `list`, `tuple` | env     | pages, apidoc | each one of `walk.SIDECAR_SUFFIXES`        |
-| `matlab_src_fallback_encoding`                | `None`                                | `()`            | env     | pages, apidoc | `None` or a text codec Python knows        |
-| `matlab_version`                              | `"R2026b"` (`naming.DEFAULT_VERSION`) | `()`            | env     | pages, apidoc | `MatlabVersion.parse`                      |
-| `matlab_show_property_default_value`          | `True`                                | `bool`          | env     | pages         | exact type                                 |
-| `matlab_show_property_specs`                  | `True`                                | `bool`          | env     | pages         | exact type                                 |
-| `matlab_auto_link`                            | `None`                                | `()`            | env     | pages         | `None`, `"basic"` or `"all"`               |
-| `matlab_class_signature`                      | `False`                               | `bool`          | env     | pages         | exact type                                 |
-| `matlab_add_namespace_names`                  | `True`                                | `bool`          | env     | pages         | exact type                                 |
-| `matlab_inherited_members`                    | `False`                               | `bool`          | env     | pages         | exact type                                 |
-| `matlab_external_names`                       | the five expressions below            | `list`, `tuple` | html    | pages         | a list of `str`, each a regular expression |
-| `matlab_link_shadowed_files_to_chooser_pages` | `False`                               | `bool`          | env     | pages         | exact type                                 |
-| `matlab_stable_urls`                          | `True`                                | `bool`          | html    | html          | exact type                                 |
+| Setting                              | Default                               | Types           | Rebuild | Runs          | Check                                      |
+| ------------------------------------ | ------------------------------------- | --------------- | ------- | ------------- | ------------------------------------------ |
+| `matlab_src_code_project_root`       | `None`                                | `()`            | env     | pages, apidoc | a `str` or `None`                          |
+| `matlab_src_search_path`             | `None`                                | `()`            | env     | pages, apidoc | `None`, or folders                         |
+| `matlab_src_off_path_folders`        | `[]`                                  | `list`, `tuple` | env     | pages, apidoc | folders                                    |
+| `matlab_src_search_path_changes`     | `{}`                                  | `dict`          | env     | pages, apidoc | changes (below)                            |
+| `matlab_src_exclude_patterns`        | `walk.DEFAULT_EXCLUDE`                | `list`, `tuple` | env     | pages, apidoc | patterns                                   |
+| `matlab_src_sidecar_suffixes`        | `[]`                                  | `list`, `tuple` | env     | pages, apidoc | each one of `walk.SIDECAR_SUFFIXES`        |
+| `matlab_src_fallback_encoding`       | `None`                                | `()`            | env     | pages, apidoc | `None` or a text codec Python knows        |
+| `matlab_version`                     | `"R2026b"` (`naming.DEFAULT_VERSION`) | `()`            | env     | pages, apidoc | `MatlabVersion.parse`                      |
+| `matlab_show_property_default_value` | `True`                                | `bool`          | env     | pages         | exact type                                 |
+| `matlab_show_property_specs`         | `True`                                | `bool`          | env     | pages         | exact type                                 |
+| `matlab_auto_link`                   | `None`                                | `()`            | env     | pages         | `None`, `"basic"` or `"all"`               |
+| `matlab_class_signature`             | `False`                               | `bool`          | env     | pages         | exact type                                 |
+| `matlab_add_namespace_names`         | `True`                                | `bool`          | env     | pages         | exact type                                 |
+| `matlab_inherited_members`           | `False`                               | `bool`          | env     | pages         | exact type                                 |
+| `matlab_external_names`              | the five expressions below            | `list`, `tuple` | html    | pages         | a list of `str`, each a regular expression |
+| `matlab_warn_shadowed`               | `False`                               | `bool`          | env     | pages         | exact type                                 |
+| `matlab_stable_urls`                 | `True`                                | `bool`          | html    | html          | exact type                                 |
 
 ```python
 [

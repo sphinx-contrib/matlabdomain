@@ -16,27 +16,52 @@ between the supported releases follows :confval:`matlab_version`.
 Finding an object by its name
 -----------------------------
 
-There is no search path yet
-   Which of several files of one name MATLAB runs depends on its search path,
-   which the extension does not know. So a name that several files share, such
-   as ``scale`` for ``/tools/scale.m`` and ``/old/scale.m``, chooses none of them:
-   it warns ``mat.ambiguous``, or links to a chooser page with
-   :confval:`matlab_link_shadowed_files_to_chooser_pages`. Write the path
-   reference to name one of them. This difference will be gone in 1.0.0: the
-   extension will take the search path as a setting.
+One search path holds for a whole docs build
+   MATLAB's path changes while code runs. Here :confval:`matlab_src_search_path`
+   is one list for every page. :confval:`matlab_src_search_path_changes` adds
+   folders for the code of one folder or file, as ``addpath`` does, but no entry
+   removes a folder, as ``rmpath`` does. A project whose documentation needs
+   two paths needs two docs builds.
 
-A role does not choose between a class and a namespace of one name
-   With ``/Circle.m`` beside ``/+Circle/``, MATLAB takes ``Circle`` as the
-   class, and ``Circle.fit`` as the function ``/+Circle/fit.m`` when the class
-   has a member ``fit`` too. ``:mat:obj:`Circle``` and ``:mat:obj:`Circle.fit```
-   warn ``mat.ambiguous`` instead, because a page describes both objects. Name
-   the kind of object or write its path: :ref:`class-and-namespace`.
+A file that calls ``addpath`` halfway through has one path
+   In MATLAB a name before the ``addpath`` can find another file than the same
+   name after it. The help text of a file has one search path, the one that
+   its entry in :confval:`matlab_src_search_path_changes` gives.
 
-"See also" needs the exact name
-   In help text ``See also LOW`` does not find ``low.m``, and
-   ``geom.Circle/area`` does not find the method ``area``, where ``help`` links
-   both. This difference will be gone in 1.0.0 too. Write the name in the
-   file's letter case, and ``geom.Circle.area``.
+A change of the path does not carry over to called files
+   After ``addpath("/lib")`` in ``run_all.m``, the functions that it calls see
+   ``/lib/`` too. Here an entry holds for the files it names and no others,
+   because who calls a file is only known when the code runs. Give each such
+   file or its folder an entry.
+
+A file that is not documented can be the one MATLAB runs
+   A ``.p``, ``.mlx``, MEX or Simulink file in an earlier folder is what MATLAB
+   runs for its name. The extension documents none of them, so the name finds
+   the next file of the path that it does document.
+
+Before R2026a MATLAB preferred a class folder
+   With ``/tools/f.m``, a function, and ``/lib/@f/f.m``, a class, the first folder
+   of the search path decides here. That is MATLAB since R2026a. Earlier
+   releases took the class in the ``@f`` folder, whatever the order of the
+   path. The lookup is the same for every :confval:`matlab_version`.
+
+A page in a ``+`` or ``@`` folder finds what the folder above has
+   After ``.. mat:currentfolder:: /tools/+geom/`` a name finds the files of
+   ``/tools/``, but not those of ``/tools/private/``. With such a folder as its
+   current folder, MATLAB finds nothing in it and nothing in ``/tools/``. A page
+   that sets it is about the code there, which MATLAB runs from ``/tools/``.
+
+A namespace off the search path is found by its name
+   ``:mat:namespace:`geom``` links the description of a namespace whose
+   folders all lie off the search path, and so does ``:mat:obj:`geom```. MATLAB
+   does not know that name. A namespace has no path that a page could write
+   instead.
+
+"See also" does not choose between two names that differ in letter case
+   ``help`` finds a name without regard to letter case, and so does "See also"
+   when no file has the exact name. When one folder has both ``Low.m`` and
+   ``low.m``, ``LOW`` stays text, where ``help`` links one of the two. Nothing in
+   the text says which one its author meant.
 
 "See also" does not link a namespace
    ``help`` finds a namespace that a "See also" line names, such as ``geom`` or
@@ -65,16 +90,16 @@ A private class hides nothing
    takes the private class first and stops with an error. A page is better
    served by a file that can be called.
 
-An ordinary folder below a private folder is private too
-   A page finds ``/tools/private/extra/fit.m`` by the name ``fit`` only with
-   ``/tools/private/extra/`` as its current folder, and otherwise by its path.
-   ``scmd apidoc`` lists the file only with :confval:`matlab_apidoc_private`. The
-   same holds for the ``+`` and ``@`` folders in ``extra/``. In MATLAB
-   ``extra/`` is an ordinary folder: once it is on the search path, any code can
-   call ``fit``. But ``genpath`` leaves out a ``private`` folder with everything
-   below it, so ``extra/`` is on the path only when someone adds it by itself,
-   and the extension does not know the path yet. In 1.0.0 the setting for the
-   search path will take such a folder, and a name will find its files.
+A folder below a private folder that is not on the search path counts as private
+   In MATLAB ``/tools/private/extra/`` is an ordinary folder. With it in
+   :confval:`matlab_src_search_path`, it is one here too: a name finds
+   ``/tools/private/extra/fit.m``, and ``scmd apidoc`` lists the file. In
+   :confval:`matlab_src_off_path_folders` it differs from other off-path
+   folders: ``scmd apidoc`` lists its files only with
+   :confval:`matlab_apidoc_private`. ``genpath`` leaves out a ``private`` folder
+   with everything below it, so someone who puts such a folder on the path does
+   it on purpose, and in any other case its files are meant for the code around
+   it.
 
 A file MATLAB reads by name is found by its path alone
    ``startup`` finds no ``startup.m`` on a page, though MATLAB also runs it as

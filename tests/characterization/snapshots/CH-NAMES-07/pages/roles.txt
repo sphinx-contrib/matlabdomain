@@ -112,8 +112,9 @@
                     <literal classes="xref mat mat-func">
                         the beta one
                 ,
-                <literal classes="xref mat mat-func">
-                    f()
+                <reference internal="1" refid="mat-/alpha/f.m" reftitle="f">
+                    <literal classes="xref mat mat-func">
+                        f()
                 .
         <section ids="folders" names="folders">
             <title>

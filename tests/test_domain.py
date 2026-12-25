@@ -25,8 +25,7 @@ from toy_file_type import Toy
 from sphinxcontrib.matlab import domain
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
-from sphinxcontrib.matlab.model import FOLDER, NAMESPACE
-from sphinxcontrib.matlab.naming import ROOT, PathReference
+from sphinxcontrib.matlab.naming import ROOT
 from sphinxcontrib.matlab.page_records import Described, PageRecords
 
 FUNCTION = "function {name}\nend\n"
@@ -187,7 +186,7 @@ def bullets(*roles: str) -> str:
 
 def test_the_domain_class_has_a_directive_and_a_role_for_every_object_type():
     made = domain.domain_class(FileTypes([MFileType(), Toy()]))
-    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 41)
+    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 42)
     assert sorted(made.directives) == [
         "attribute",
         "class",
@@ -293,8 +292,9 @@ SIGNATURES = [
     (".. mat:function:: /lead/f.m", ["mat-/lead/f.m f()"]),
     (".. mat:function:: /two sp/g2.m", ["mat-/two~20sp/g2.m g2()"]),
     (".. mat:function:: /two\u00a0sp/g2.m", ["mat-/two\u00a0sp/g2.m g2()"]),
-    # Several: mat.ambiguous, then an object without a file.
-    (".. mat:function:: f", ["mat-f f()"]),
+    # Several files of one name: the first on the search path, which another
+    # directive describes above.
+    (".. mat:function:: f", ["- f()"]),
     # The made-up file type: its members follow "/".
     (
         ".. mat:gadget:: gizmo\n\n   .. mat:part:: Lid\n"
@@ -492,8 +492,6 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
     assert [line for line in warnings_of(app) if "index.rst" in line] == [
         f"SRC/index.rst:19: {prefix} '/tools/written' {NO_FILE}",
         f"SRC/index.rst:21: {prefix} '/a//b' {NO_FILE}",
-        f"SRC/index.rst:33: {prefix} 'f' matches several objects: / lead/f.m, "
-        "/alpha/f.m, /beta/f.m, /lead/f.m; use a path reference [mat.ambiguous]",
         f"SRC/index.rst:56: {prefix} '/a//b' {no_path}",
         f"SRC/index.rst:70: {prefix} '/c/g.m(]' {no_path}",
         f"SRC/index.rst:72: {prefix} '(x)' {no_path}",
@@ -543,6 +541,8 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "[mat.directive]",
         f"SRC/index.rst:11: {prefix} {duplicate} /+geom/Circle.m.area, other instance "
         "in SRC/index.rst:8, use :no-index: for one of them [mat.duplicate]",
+        f"SRC/index.rst:33: {prefix} {duplicate} / lead/f.m, other instance in "
+        "SRC/index.rst:25, use :no-index: for one of them [mat.duplicate]",
         f"SRC/index.rst:39: {prefix} {duplicate} /gizmo.toy/Lid, other instance in "
         "SRC/index.rst:37, use :no-index: for one of them [mat.duplicate]",
         f"SRC/index.rst:41: {prefix} {duplicate} /gizmo.toy/Lid, other instance in "
@@ -573,7 +573,6 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "f() (function in /lead/) -> mat-/lead/f.m",
         "g2() (function in /two sp/) -> mat-/two~20sp/g2.m",
         "g2() (function in /two\u00a0sp/) -> mat-/two\u00a0sp/g2.m",
-        "f() (function) -> mat-f",
         "gizmo (gadget in /) -> mat-/gizmo.toy",
         "Lid (gizmo part) -> mat-/gizmo.toy/Lid",
         "Group/Gain (gizmo part) -> mat-/gizmo.toy/Group/Gain",
@@ -620,8 +619,12 @@ def test_a_page_with_a_member_by_hand_shows_its_file(make_app, tmp_path):
     app = build(make_app, tmp_path / "docs", pages)
     rendered = domain.of(app.env).records.rendered
     shown = {page: [str(file) for file in files] for page, files in rendered.items()}
-    assert sorted(shown) == ["another", "inside", "outside"]
-    assert all(files == ["/+geom/Circle.m"] for files in shown.values())
+    assert shown == {
+        # The advice to write /c/g.m follows its members.
+        "another": ["/+geom/Circle.m", "/c/g.m"],
+        "inside": ["/+geom/Circle.m"],
+        "outside": ["/+geom/Circle.m"],
+    }
     # The class of "another" looks nothing up, and its refused member does.
     assert "another" in domain.of(app.env).records.lookups
 
@@ -739,15 +742,15 @@ ROLES = [
     # CHF-71: a leading dot is an error.
     (":mat:func:`.area`", ".area() -> -"),
     (":any:`.area`", ".area -> -"),
-    # Several: text, with the advice.
-    (":mat:func:`f`", "f() -> -"),
-    (":mat:obj:`thing`", "thing -> -"),
+    # Several: the first on the search path, whatever the type of the role.
+    (":mat:func:`f`", "f() -> #mat-/~20lead/f.m | f"),
+    (":mat:obj:`thing`", "thing -> #mat-/thing.m | thing"),
+    (":any:`f`", "f -> #mat-/~20lead/f.m | f"),
+    (":mat:func:`thing`", "thing() -> #mat-/thing.m | thing"),
+    (":mat:gadget:`thing`", "thing() -> #mat-/thing.m | thing"),
+    # A namespace that no page describes, but its two folders: text.
     (":mat:folder:`multi`", "multi -> -"),
     (":mat:namespace:`multi`", "multi -> -"),
-    (":any:`f`", "f -> -"),
-    # A role picks its own type among several.
-    (":mat:func:`thing`", "thing() -> #mat-/thing.m | thing"),
-    (":mat:gadget:`thing`", "thing -> #mat-/thing.toy | thing"),
     # Nothing: text, silent without -n.
     (":mat:func:`nothing`", "nothing() -> -"),
     # ! makes no link.
@@ -796,7 +799,12 @@ WHERE = [
     ),
     # CHF-20: :any: gets the current folder too.
     (".. mat:currentfolder:: /alpha/", ":any:`f`", "f -> #mat-/alpha/f.m | f"),
-    (".. mat:currentfolder:: /c/", ":mat:func:`g`", "g() -> -"),
+    # The private folder comes before the current one.
+    (
+        ".. mat:currentfolder:: /c/",
+        ":mat:func:`g`",
+        "g() -> #mat-/c/private/g.m | g",
+    ),
     (
         ".. mat:namespace:: geom",
         ":mat:class:`Circle`",
@@ -876,27 +884,6 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         f"SRC/index.rst:62: {prefix} '..' {no_reference}",
         f"SRC/index.rst:79: {prefix} '.area' {no_reference}",
         "SRC/index.rst:80: WARNING: 'any' reference target not found: .area [ref.any]",
-        "SRC/index.rst:81: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
-        "several objects: / lead/f.m, /alpha/f.m, /beta/f.m, /lead/f.m; use a path "
-        "reference [mat.ambiguous]",
-        "SRC/index.rst:82: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches "
-        "several objects: /thing.m, /thing.toy; use a path reference [mat.ambiguous]",
-        # E2E-F7: the advice does not name the role that was written.
-        "SRC/index.rst:83: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
-        "several objects: /x/+multi/, /y/+multi/; use a path reference for one "
-        "folder, or mat:namespace, mat:autonamespace or :mat:namespace: for the "
-        "whole namespace [mat.ambiguous]",
-        "SRC/index.rst:84: WARNING: [sphinxcontrib-matlabdomain] 'multi' matches "
-        "several objects: /x/+multi/, /y/+multi/; use a path reference for one "
-        "folder, or document the namespace with mat:namespace or "
-        "mat:autonamespace [mat.ambiguous]",
-        "SRC/index.rst:85: WARNING: [sphinxcontrib-matlabdomain] 'f' matches "
-        "several objects: / lead/f.m, /alpha/f.m, /beta/f.m, /lead/f.m; use a path "
-        "reference [mat.ambiguous]",
-        # E2E-F1: without chooser pages, a private file's name warns too.
-        "SRC/index.rst:127: WARNING: [sphinxcontrib-matlabdomain] 'g' matches "
-        "several objects: /c/g.m, /c/private/g.m; use a path reference "
-        "[mat.ambiguous]",
     ]
 
 
@@ -1204,14 +1191,14 @@ PLACES = [
         [
             "- namespace Two",
             "mat-/+Two/h.m Two.h()",
+            "mat-/v1/Two.m class Two",
             "mat-/tools/f.m f()",
-            "mat-Two class Two",
+            "- class Two",
         ],
         [
-            "'Two' matches several objects: /v1/Two.m, /v2/Two.m; use a path "
-            "reference [mat.ambiguous]"
-        ]
-        * 2,
+            "duplicate object description of /v1/Two.m, other instance in "
+            "SRC/index.rst:8, use :no-index: for one of them [mat.duplicate]"
+        ],
     ),
     # A near miss is one there too, and a text that is no name is none.
     (
@@ -1654,7 +1641,7 @@ def test_a_signature_without_namespace_names_and_with_flags(make_app, tmp_path):
 def test_a_role_in_help_text_stands_in_the_folder_of_its_file(make_app, tmp_path):
     page = (
         "Title\n=====\n\n.. mat:function:: /alpha/f.m\n.. mat:function:: /beta/f.m\n\n"
-        ".. probe-help:: /alpha/f.m\n\n   * :mat:func:`f`\n   * :any:`f`\n"
+        ".. probe-help:: /alpha/f.m\n\n   * :mat:func:`./f.m`\n   * :any:`./f.m`\n"
         "   * :mat:func:`.f`\n\n   .. mat:function:: inhelp\n\n"
         ".. probe-help:: /c/private/g.m\n\n   * :mat:func:`f`\n"
     )
@@ -1668,7 +1655,7 @@ def test_a_role_in_help_text_stands_in_the_folder_of_its_file(make_app, tmp_path
     assert signatures(app)[2:] == ["mat-inhelp inhelp()"]
     assert items(app) == [
         "f() -> #mat-/alpha/f.m | f",
-        "f -> #mat-/alpha/f.m | f",
+        "./f.m -> #mat-/alpha/f.m | f",
         ".f() -> -",
         "f() -> -",
     ]
@@ -1783,100 +1770,72 @@ def test_a_subclass_of_the_html_builder_writes_no_stable_addresses(make_app, tmp
     assert not domain.writes_stable_addresses(_MyHtml(app, app.env))
 
 
-CHOOSER = """\
+SHARED = """\
 Title
 =====
 
-.. mat:function:: /alpha/f.m
+.. mat:function:: / lead/f.m
 .. mat:function:: /beta/f.m
 .. mat:function:: /c/g.m
 .. mat:function:: /c/private/g.m
-.. mat:function:: /d/g.m
 
 * :mat:func:`f`
 * :any:`f`
-
-.. mat:currentfolder:: /c/
-
 * :mat:func:`g`
 """
 
 
-@pytest.mark.parametrize(
-    ("builder", "conf", "uri"),
-    [
-        ("html", "", "mat/name/f.html"),
-        ("dirhtml", "", "mat/name/f.html"),
-        ("html", "html_file_suffix = '.htm'", "mat/name/f.htm"),
-        ("html", "html_link_suffix = ''", "mat/name/f"),
-    ],
-)
-def test_a_shared_name_links_to_its_chooser_page(
-    make_app, tmp_path, builder, conf, uri
-):
-    conf = f"matlab_link_shadowed_files_to_chooser_pages = True\n{conf}"
-    pages = {"index": CHOOSER, "sub/page": "Sub\n===\n\n* :mat:func:`f`\n"}
+@pytest.mark.parametrize("builder", ["html", "dirhtml", "singlehtml"])
+def test_a_shared_name_links_the_file_that_matlab_runs(make_app, tmp_path, builder):
+    pages = {"index": SHARED, "sub/page": ":orphan:\n\n* :mat:func:`f`\n"}
     (tmp_path / "docs" / "sub").mkdir(parents=True)
-    app = build(make_app, tmp_path / "docs", pages, conf, builder)
-    # E2E-F1: a name without a chooser page warns.
-    assert [line for line in warnings_of(app) if "ambiguous" in line] == [
-        "SRC/index.rst:15: WARNING: [sphinxcontrib-matlabdomain] 'g' matches several "
-        "objects: /c/g.m, /c/private/g.m; use a path reference [mat.ambiguous]",
+    app = build(make_app, tmp_path / "docs", pages, buildername=builder)
+    found = [
+        "f() -> #mat-/~20lead/f.m | f",
+        "f -> #mat-/~20lead/f.m | f",
+        "g() -> #mat-/c/g.m | g",
     ]
-    assert items(app) == [f"f() -> {uri} | f", f"f -> {uri} | f", "g() -> -"]
-    up = "../../" if builder == "dirhtml" else "../"
-    assert items(app, "sub/page") == [f"f() -> {up}{uri} | f"]
-
-
-def test_a_build_without_chooser_pages_keeps_a_shared_name_as_text(make_app, tmp_path):
-    conf = "matlab_link_shadowed_files_to_chooser_pages = True"
-    app = build(make_app, tmp_path / "docs", CHOOSER, conf, "singlehtml")
-    assert [line for line in warnings_of(app) if "ambiguous" in line] == []
-    assert items(app) == ["f() -> -", "f -> -", "g() -> -"]
+    if builder == "singlehtml":
+        found = [each.replace("#", "#document-index#") for each in found]
+    assert [each.replace("#document-index", "") for each in items(app)] == [
+        each.replace("#document-index", "") for each in found
+    ]
+    assert [line for line in warnings_of(app) if ".rst:" in line] == []
 
 
 def described(text: str, name: str | None, object_type: str = "function") -> Described:
     """Return a description of a reference text on the page ``index``."""
+    *folders, name_of_file = text.split("/")
     reference = ROOT
-    parts = text.split("/")
-    for folder in filter(None, parts[:-1]):
+    for folder in filter(None, folders):
         reference = reference.with_folder(folder)
-    if parts[-1]:
-        reference = reference.with_file(parts[-1])
+    reference = reference.with_file(name_of_file)
     return Described(reference, name, object_type, "index", "a", Path("/i.rst"))
 
 
-def test_name_objects_gives_the_names_of_chooser_pages():
-    records = PageRecords()
-    for description in [
-        described("/beta/f.m", "f"),
-        described("/alpha/f.m", "f"),
-        described("/c/private/g.m", "g"),
-        described("/c/g.m", "g"),
-        described("/x/+multi/", "multi", FOLDER.name),
-        described("/y/+multi/", "multi", FOLDER.name),
-        described("/x/+two/", "two", FOLDER.name),
-        described("/y/+two/", "two", FOLDER.name),
-        Described(
-            PathReference(("+two",), namespace=True),
-            "two",
-            NAMESPACE.name,
-            "index",
-            "b",
-            Path("/i.rst"),
-        ),
-        described("/tools/written", None),
-    ]:
-        records.note_described(description)
+def test_name_objects_gives_the_object_that_the_search_path_finds(make_app, tmp_path):
+    page = (
+        "Title\n=====\n\n"
+        ".. mat:function:: /beta/f.m\n"
+        ".. mat:function:: / lead/f.m\n"
+        ".. mat:function:: /c/private/g.m\n"
+        ".. mat:function:: /c/g.m\n"
+        ".. mat:folder:: /x/+multi/\n"
+        ".. mat:folder:: /y/+multi/\n"
+        ".. mat:folder:: /+geom/\n"
+        ".. mat:function:: written\n"
+        ".. mat:namespace:: geom\n"
+    )
+    app = build(make_app, tmp_path / "docs", page)
     found = {
-        name: [str(chosen.reference) for chosen in objects]
-        for name, objects in domain.name_objects(records).items()
+        name: str(chosen.reference)
+        for name, chosen in domain.name_objects(app.env).items()
     }
     assert found == {
-        "f": ["/alpha/f.m", "/beta/f.m"],
-        "g": ["/c/g.m"],
-        "multi": ["/x/+multi/", "/y/+multi/"],
-        "two": ["/+two"],
+        "f": "/ lead/f.m",
+        "g": "/c/g.m",
+        "geom": "/+geom",
+        "written": "written",
     }
 
 
@@ -2237,7 +2196,7 @@ def test_lookup_of_and_any_with_what_the_pages_do_not_describe(make_app, tmp_pat
     mat = app.env.domains["mat"]
     node = addnodes.pending_xref("", refdomain="", reftype="any", reftarget="~nothing")
     lookup = domain.lookup_of(app.env, node)
-    assert (lookup.text, lookup.context.role, lookup.context.accepts) == (
+    assert (lookup.text, lookup.file, lookup.context.accepts) == (
         "nothing",
         None,
         None,

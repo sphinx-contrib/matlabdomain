@@ -370,11 +370,8 @@ def test_a_namespace_lists_all_its_folders_and_their_classes(make_app, tmp_path)
         "function pkg.shared()",
         "function pkg.two()",
     ]
-    assert page.lines() == [
-        "4: WARNING: [sphinxcontrib-matlabdomain] 'pkg.shared' matches several "
-        "objects: /+pkg/shared.m, /lib/+pkg/shared.m; each is documented; link to one "
-        "by its path reference [mat.ambiguous]"
-    ]
+    # Also a file that another one shadows, without a warning.
+    assert page.lines() == []
     # A class in a listing shows its members (Size): the listing hands them on.
 
 

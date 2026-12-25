@@ -1,1 +1,0 @@
-<src>/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] 'p' matches several objects: /a/+p/, /b/+p/; use a path reference for one folder, or :mat:namespace: for the whole namespace [mat.ambiguous]

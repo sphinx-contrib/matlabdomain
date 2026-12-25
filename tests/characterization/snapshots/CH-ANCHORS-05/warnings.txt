@@ -1,3 +1,0 @@
-<src>/src/c/user.m:2: WARNING: [sphinxcontrib-matlabdomain] 'helper' in the docstring of /c/user.m matches several objects: /a/helper.m, /b/helper.m; use a path reference [mat.ambiguous]
-<src>/index.rst:10: WARNING: [sphinxcontrib-matlabdomain] 'helper' matches several objects: /a/helper.m, /b/helper.m; use a path reference [mat.ambiguous]
-<src>/index.rst:11: WARNING: [sphinxcontrib-matlabdomain] 'helper' matches several objects: /a/helper.m, /b/helper.m; use a path reference [mat.ambiguous]

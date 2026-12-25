@@ -92,8 +92,9 @@
                 <literal classes="xref mat mat-class">
                     p.Thing
             ,
-            <literal classes="xref mat mat-func">
-                p.shared()
+            <reference internal="1" refid="mat-/a/+p/shared.m" reftitle="p.shared">
+                <literal classes="xref mat mat-func">
+                    p.shared()
             ,
             <reference internal="1" refid="mat-/a/+p/shared.m" reftitle="p.shared">
                 <literal classes="xref mat mat-func">

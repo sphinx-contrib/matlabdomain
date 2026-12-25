@@ -1,11 +1,12 @@
 """``html_output``: what an HTML build writes or removes besides Sphinx's pages.
 
 Every described object gets a stable address: a small file below ``mat/``
-that leads to the page the object is on now. A MATLAB name of several objects
-gets a chooser page that lists them. The inventory and the "¶" links point to
-these addresses, and a script serves a page address that was kept from an
-earlier build. The module also names the pages to write again because what
-they link to moved, and removes the HTML of an API page whose source is gone.
+that leads to the page the object is on now. Names that differ only in letter
+case share one file where the output folder ignores case: a chooser page that
+lists them. The inventory and the "¶" links point to these addresses, and a
+script serves a page address that was kept from an earlier build. The module
+also names the pages to write again because what they link to moved, and
+removes the HTML of an API page whose source is gone.
 
 It hides the formats of these files, what is kept in the output folder
 between builds, and the rule of ownership: the build writes over and removes
@@ -230,7 +231,6 @@ class _Plan:
     choosers: tuple[_Chooser, ...]
     state: str
     ref_uris: dict[str, tuple[str, str]]
-    name_uris: dict[str, tuple[str, tuple[str, ...]]]
 
     def chooser_path(self, chooser: _Chooser) -> str:
         """Return the path of a chooser page below the output folder."""
@@ -337,18 +337,18 @@ class _Addresses:
     addressed: tuple[Described, ...]
     shown: dict[str, str]
     refs: dict[PathReference, str]
-    names: dict[str, tuple[Described, ...]]
+    names: dict[str, Described]
     by_name: dict[str, str]
 
     def headerlink(self, described: Described) -> str | None:
         """Return the address the "¶" link of a described object leads to.
 
-        `None` for an object without a file whose MATLAB name is not its own:
-        its anchor on the page is all it has.
+        `None` for an object without a file whose MATLAB name finds something
+        else: its anchor on the page is all it has.
         """
-        alone = self.names.get(described.matlab_name or "", ())
-        if len(alone) == 1 and alone[0].reference == described.reference:
-            return self.by_name[cast(str, described.matlab_name)]
+        name = described.matlab_name or ""
+        if self.names.get(name) == described:
+            return self.by_name[name]
         return self.refs.get(described.reference)
 
 
@@ -374,7 +374,7 @@ def _addresses(
         suffix=suffix,
         folds_case=folds_case,
     )
-    names = domain.name_objects(records)
+    names = domain.name_objects(env)
     by_name = output_names.name_addresses(names, suffix=suffix, folds_case=folds_case)
     return _Addresses(addressed, shown, refs, names, by_name)
 
@@ -397,7 +397,7 @@ def _make_plan(
     suffix = html_builder.out_suffix
     link_suffix = html_builder.link_suffix
     found = _addresses(builder, env, folds_case)
-    shown, refs, names, by_name = found.shown, found.refs, found.names, found.by_name
+    shown, refs, names = found.shown, found.refs, found.names
 
     def uri(address: str) -> str:
         return output_names.address_uri(address, link_suffix=link_suffix)
@@ -427,11 +427,10 @@ def _make_plan(
         reference = str(described.reference)
         key = described.anchor.removeprefix(naming.ANCHOR_PREFIX)
         if described.reference.name is not None:
-            # An object without a file always has a MATLAB name.
-            name_address = by_name[cast(str, described.matlab_name)]
-            value = name_address.removeprefix(_NAME_PREFIX)
-            script[key] = "" if value == key else value
-            if len(names[cast(str, described.matlab_name)]) == 1:
+            name_address = found.headerlink(described)
+            if name_address is not None:
+                value = name_address.removeprefix(_NAME_PREFIX)
+                script[key] = "" if value == key else value
                 ref_uris[reference] = (name_address + suffix, uri(name_address))
             continue
         address = refs[described.reference]
@@ -441,22 +440,17 @@ def _make_plan(
         ref_uris[reference] = (address + suffix, uri(address))
     by_address: dict[str, list[str]] = {}
     for name in sorted(names):
-        by_address.setdefault(by_name[name], []).append(name)
+        by_address.setdefault(found.by_name[name], []).append(name)
     themed = _themed(html_builder)
     choosers: list[_Chooser] = []
-    name_uris: dict[str, tuple[str, tuple[str, ...]]] = {}
     for address, group in by_address.items():
-        objects = [described for name in group for described in names[name]]
+        objects = [names[name] for name in group]
         if len(objects) == 1:
             files[address + suffix] = _redirect(
                 group[0], _target(builder, uri(address), objects[0])
             )
             continue
         choosers.append(make_chooser(group, address, objects))
-        for name in group:
-            types = {described.object_type for described in names[name]}
-            if len(names[name]) > 1:
-                name_uris[name] = (address + suffix, tuple(sorted(types)))
     for address, objects in by_ref.items():
         if len(objects) == 1:
             reference = str(objects[0].reference)
@@ -466,9 +460,8 @@ def _make_plan(
             continue
         twins = [str(described.reference) for described in objects]
         choosers.append(make_chooser(twins, address, objects, references=True))
-    merged = [c for c in choosers if c.references or len(c.names) > 1]
-    if merged:
-        listed = "; ".join(f"{c.address}{suffix} ({c.title})" for c in merged)
+    if choosers:
+        listed = "; ".join(f"{c.address}{suffix} ({c.title})" for c in choosers)
         _LOGGER.verbose("%s %s", reporting.PREFIX, _TWINS.format(listed))
     if not themed:
         files.update((c.address + suffix, _plain_chooser(c)) for c in choosers)
@@ -503,7 +496,6 @@ def _make_plan(
         choosers=tuple(choosers),
         state=json.dumps(state, indent=1, sort_keys=True) + "\n",
         ref_uris=ref_uris,
-        name_uris=name_uris,
     )
 
 
@@ -666,24 +658,12 @@ def _inventory(plan: _Plan, failed: set[str]) -> None:
         for reference, (file, address_uri) in plan.ref_uris.items()
         if file not in failed
     }
-    taken: set[tuple[str, str]] = set()
     for number, line in enumerate(lines):
         match = _ITEM.fullmatch(line)
-        if match is None:
-            continue
-        taken.add((match[1], match[2]))
-        if match[1] in uris:
+        if match is not None and match[1] in uris:
             lines[number] = (
                 f"{match[1]} mat:{match[2]} {match[3]} {uris[match[1]]} {match[5]}"
             )
-    for name, (file, types) in sorted(plan.name_uris.items()):
-        address = file.removesuffix(plan.suffix)
-        uri = output_names.address_uri(address, link_suffix=plan.link_suffix)
-        lines.extend(
-            f"{name} mat:{object_type} -1 {uri} -"
-            for object_type in types
-            if file not in failed and (name, object_type) not in taken
-        )
     new = "".join(f"{line}\n" for line in lines)
     if new != text:
         data = b"\n".join([*header, zlib.compress(new.encode("utf-8"), 9)])
@@ -864,8 +844,6 @@ class _Build:
             _remove_gone_api_pages(app, env, output)
         root = []
         if domain.writes_stable_addresses(builder):
-            # The domain links to chooser pages with the same answers.
-            domain.use_folds_case(env, self.folds_case(builder))
             plan = self.plan_of(builder, env)
             writes = plan.writes()
             _check(env, builder, writes, folders=False)

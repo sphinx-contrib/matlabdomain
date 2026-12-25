@@ -36,7 +36,12 @@ def folder(text: str) -> PathReference:
 
 
 def whole_project(root: Path | None, **settings: Any) -> ProjectSettings:
-    """Return settings whose search path is `every_folder` of ``root``."""
+    """Return settings whose search path is `every_folder` of ``root``.
+
+    Or the one among the settings.
+    """
+    if "search_path" in settings:
+        return ProjectSettings(root, **settings)
     # Two names that differ by Unicode form are one reference.
     folders = [] if root is None else map(folder, every_folder(root))
     path = tuple(dict.fromkeys(folders))

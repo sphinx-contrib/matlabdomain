@@ -145,13 +145,7 @@ CORE = [
         "html",
         {"pages"},
     ),
-    (
-        "matlab_link_shadowed_files_to_chooser_pages",
-        False,
-        (bool,),
-        "env",
-        {"pages"},
-    ),
+    ("matlab_warn_shadowed", False, (bool,), "env", {"pages"}),
     ("matlab_stable_urls", True, (bool,), "html", {"html"}),
 ]
 
@@ -243,6 +237,12 @@ def test_the_removed_names():
             "use matlab_src_fallback_encoding, which is used only for files that "
             "are not valid UTF-8",
             "matlab_src_fallback_encoding",
+        ),
+        "matlab_link_shadowed_files_to_chooser_pages": Removed(
+            "a MATLAB name now links the file that MATLAB's search path chooses, and "
+            "no chooser page lists the files of one name; link a shadowed file by its "
+            "path reference, and set matlab_warn_shadowed = True to be told of each "
+            "such name"
         ),
     }
 

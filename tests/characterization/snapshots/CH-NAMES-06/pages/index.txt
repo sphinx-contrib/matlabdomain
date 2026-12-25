@@ -205,8 +205,9 @@
             <title>
                 No folder
             <paragraph>
-                <literal classes="xref mat mat-func">
-                    nm_shared()
+                <reference internal="1" refid="mat-/alpha/nm_shared.m" reftitle="nm_shared">
+                    <literal classes="xref mat mat-func">
+                        nm_shared()
                 ,
                 <literal classes="xref mat mat-func">
                     nm_priv()

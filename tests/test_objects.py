@@ -50,12 +50,13 @@ from sphinxcontrib.matlab.naming import (
     parse_reference,
 )
 from sphinxcontrib.matlab.objects import (
-    Base,
     Inheritance,
     Inherited,
     Loaded,
     ObjectStore,
+    Superclass,
 )
+from sphinxcontrib.matlab.walk import SearchPathChange
 
 DENIED = os.strerror(errno.EACCES)
 WITHOUT_CONTENT = "it is documented without content."
@@ -276,7 +277,8 @@ def project(tmp_path) -> Project:
 
 
 @pytest.mark.parametrize(
-    "value", [Loaded(None), Base("handle"), Inherited(Object(), ROOT), Inheritance()]
+    "value",
+    [Loaded(None), Superclass("handle"), Inherited(Object(), ROOT), Inheritance()],
 )
 def test_a_result_is_frozen_and_compares_by_value(value):
     assert replace(value) == value
@@ -286,7 +288,7 @@ def test_a_result_is_frozen_and_compares_by_value(value):
 
 def test_the_defaults_of_the_results():
     assert Loaded(None) == Loaded(None, (), ())
-    assert Base("handle") == Base("handle", None)
+    assert Superclass("handle") == Superclass("handle", None)
     assert Inheritance() == Inheritance((), ())
 
 
@@ -348,7 +350,7 @@ NO_FILES = [
 
 
 @pytest.mark.parametrize("reference", NO_FILES)
-@pytest.mark.parametrize("method", ["get", "bases", "inherited"])
+@pytest.mark.parametrize("method", ["get", "superclasses", "inherited"])
 def test_a_reference_that_is_no_file_of_the_index_is_a_key_error(
     project, method, reference
 ):
@@ -369,7 +371,7 @@ REQUESTS = [
     lambda project: project.get("/@Box/Box.m"),
     lambda project: project.get("/@Box/open.m"),
     lambda project: project.store.member(ref("/@Box/Box.m").with_member("make", ".")),
-    lambda project: project.store.bases(ref("/Sub.m")),
+    lambda project: project.store.superclasses(ref("/Sub.m")),
     lambda project: project.store.inherited(ref("/Sub.m")),
 ]
 
@@ -821,7 +823,7 @@ def test_a_reference_without_a_member_key_is_a_value_error(project, text):
     assert str(raised.value) == f"{text} names no member."
 
 
-# --- bases and inherited -----------------------------------------------------
+# --- superclasses and inherited ----------------------------------------------
 
 HIERARCHY = {
     "+zoo/Top.m": classdef(
@@ -877,7 +879,7 @@ HIERARCHY = {
     ),
     "Shade.m": classdef("Shade < Colour & missing.Base & handle"),
     "one/Twin.m": classdef("Twin", *properties("t")),
-    "one/UsesNear.m": classdef("UsesNear < Twin"),
+    "two/UsesNear.m": classdef("UsesNear < Twin"),
     "two/Twin.m": classdef("Twin", *properties("t")),
     "UsesTwin.m": classdef("UsesTwin < Twin"),
     "@Box/Box.m": classdef("Box", "methods", "function box = Box()", "end", "end"),
@@ -899,18 +901,18 @@ def hierarchy(tmp_path) -> Project:
     return Project(tmp_path / "project", HIERARCHY)
 
 
-# Each row: a file, and each of its bases with the file that defines it.
-BASES = [
+# Each row: a file, and each of its superclasses with the file that defines it.
+SUPERCLASSES = [
     ("Bottom.m", [("Left", "/Left.m"), ("Right", "/Right.m")]),
     ("Left.m", [("zoo.Top", "+zoo/Top.m")]),
     # CH-CLASS-01: handle is no class of the project.
     ("+zoo/Top.m", [("handle", None)]),
     ("Shade.m", [("Colour", "/Colour.m"), ("missing.Base", None), ("handle", None)]),
     ("S.m", [("S", "/S.m")]),
-    # Two files define Twin; from the folder of one of them, that one is found.
-    ("UsesTwin.m", [("Twin", None)]),
-    ("one/UsesNear.m", [("Twin", "one/Twin.m")]),
-    # Only a class is a base: the function fnbase.m is not found.
+    # Two files define Twin: the first on the search path, also from the other.
+    ("UsesTwin.m", [("Twin", "/one/Twin.m")]),
+    ("two/UsesNear.m", [("Twin", "/one/Twin.m")]),
+    # Only a class is a superclass: fnbase.m is a function.
     ("UsesFunction.m", [("fnbase", None)]),
     ("A.m", []),
     ("f.m", []),
@@ -918,11 +920,48 @@ BASES = [
 ]
 
 
-@pytest.mark.parametrize(("file", "bases"), BASES)
-def test_the_bases_of_a_class_in_order(hierarchy, file, bases):
-    assert hierarchy.store.bases(ref(file)) == tuple(
-        Base(name, None if found is None else ref(found)) for name, found in bases
+@pytest.mark.parametrize(("file", "superclasses"), SUPERCLASSES)
+def test_the_superclasses_of_a_class_in_order(hierarchy, file, superclasses):
+    found = hierarchy.store.superclasses(ref(file))
+    assert [(each.name, each.reference) for each in found] == [
+        (name, None if file is None else ref(file)) for name, file in superclasses
+    ]
+
+
+def test_what_the_name_of_a_superclass_finds_is_there_when_it_is_no_class(hierarchy):
+    """MATLAB refuses it and tries no other file: ``matlab-checks-6.md``, section 2."""
+    function, missing = (
+        hierarchy.store.superclasses(ref(file))[index].found
+        for file, index in (("UsesFunction.m", 0), ("Shade.m", 1))
     )
+    assert function is not None and str(function.reference) == "/fnbase.m"
+    assert missing is None
+
+
+def test_a_superclass_is_found_with_the_changes_of_the_search_path(tmp_path):
+    """And without them on the search path, or beside a file that is off it."""
+    files = {
+        f"{folder}/{name}.m": classdef(name if name == "Near" else f"{name} < Near")
+        for folder, name in [
+            *(("a", "Near"), ("b", "Near"), ("off", "Near")),
+            *(("b", "Uses"), ("off", "Uses"), ("b", "Changed")),
+        ]
+    }
+    changed = SearchPathChange(top=(ref("/off/"),))
+    project = Project(
+        tmp_path,
+        files,
+        search_path=(ref("/a/"), ref("/b/")),
+        off_path_folders=(ref("/off/"),),
+        search_path_changes=((ref("/b/Changed.m"), changed),),
+    )
+    for file, found in [
+        ("/b/Uses.m", "/a/Near.m"),
+        ("/off/Uses.m", "/off/Near.m"),
+        ("/b/Changed.m", "/off/Near.m"),
+    ]:
+        (superclass,) = project.store.superclasses(ref(file))
+        assert str(superclass.reference) == found
 
 
 TOP = [("a", "/+zoo/Top.m"), ("feed", "/+zoo/Top.m"), ("Fed", "/+zoo/Top.m")]
@@ -930,7 +969,7 @@ RIGHT = [("b", "/Right.m"), ("c", "/Right.m"), ("secret", "/Right.m")]
 # Each row: a file, the stop names, the inherited keys with their owners, and
 # the classes walked.
 INHERITED = [
-    # CH-CLASS-07: Left before its base Top, then Right; Top is walked once.
+    # CH-CLASS-07: Left before its superclass Top, then Right; Top is walked once.
     # `shared` is the class's own, `b` is Left's first, and Left's `secret`
     # is private, so Right's is inherited.
     (
@@ -942,7 +981,7 @@ INHERITED = [
     ),
     ("chain", "C.m", (), [("b1", "/B.m"), ("a1", "/A.m")], ["/B.m", "/A.m"]),
     ("cycle", "P.m", (), [("q1", "/Q.m")], ["/Q.m"]),
-    ("its-own-base", "S.m", (), [], []),
+    ("its-own-superclass", "S.m", (), [], []),
     (
         "private-and-enumeration",
         "Shade.m",
@@ -957,7 +996,7 @@ INHERITED = [
     ),
     # Left to right below the first level too: MA before MB.
     (
-        "two-bases-of-a-base",
+        "two-superclasses-of-one",
         "Deep.m",
         (),
         [("mid", "/Mid.m"), ("ma", "/MA.m"), ("mb", "/MB.m")],
@@ -988,10 +1027,9 @@ INHERITED = [
         ["/B.m", "/A.m"],
     ),
     ("stop-one-name", "C.m", "B", [], []),
-    ("two-files-define-the-base", "UsesTwin.m", (), [], []),
-    ("the-near-one", "one/UsesNear.m", (), [("t", "/one/Twin.m")], ["/one/Twin.m"]),
+    ("the-first-twin", "UsesTwin.m", (), [("t", "/one/Twin.m")], ["/one/Twin.m"]),
     ("method-file", "Sub.m", (), [("open", "/@Box/Box.m")], ["/@Box/Box.m"]),
-    ("no-bases", "/A.m", (), [], []),
+    ("no-superclass", "/A.m", (), [], []),
     ("function", "f.m", (), [], []),
     ("no-classification", "none.toy", (), [], []),
 ]

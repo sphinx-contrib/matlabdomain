@@ -1,8 +1,8 @@
-mat:function /a/private/h.m 1 mat/ref/a/private/h.m.html h
+mat:function /a/private/h.m 1 mat/ref/a/private/h.m.html -
 mat:function /a/user_a.m 1 mat/ref/a/user_a.m.html user_a
-mat:function /b/private/h.m 1 mat/ref/b/private/h.m.html h
+mat:function /b/private/h.m 1 mat/ref/b/private/h.m.html -
 mat:function /c/g.m 1 mat/ref/c/g.m.html g
-mat:function /c/private/g.m 1 mat/ref/c/private/g.m.html g
+mat:function /c/private/g.m 1 mat/ref/c/private/g.m.html -
 mat:function /c/user_c.m 1 mat/ref/c/user_c.m.html user_c
 std:doc index -1 index.html Private files with one name
 std:label genindex -1 genindex.html Index

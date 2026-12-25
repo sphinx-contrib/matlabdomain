@@ -449,7 +449,7 @@ def test_description_of_an_object_that_no_page_describes_is_none():
     assert PageRecords().described_objects() == ()
 
 
-def test_names_gives_one_entry_for_each_chosen_description():
+def test_names_gives_one_entry_for_each_chosen_description(tmp_path):
     records = noted(
         described("/f.m", "b"),
         described("/f.m", "a"),
@@ -457,9 +457,14 @@ def test_names_gives_one_entry_for_each_chosen_description():
         described("/Shape.m.area", "a", object_type=METHOD.name),
         described("/old.m", "a", object_type="gone"),
     )
-    syntax = FileTypes([MFileType()]).syntax()
-    table = records.names([FUNCTION, CLASS, METHOD], syntax)
+    (tmp_path / "Shape.m").write_text("classdef Shape\nend\n", encoding="utf-8")
+    file_types = FileTypes([MFileType()])
+    syntax = file_types.syntax()
+    index = build(whole_project(tmp_path), file_types)
+    table = records.names([FUNCTION, CLASS, METHOD], index, syntax)
     assert table.syntax == syntax
+    # The project has no other of these files.
+    assert [str(e.reference) for e in table if e.by_hand] == ["/f.m", "/old.m"]
     assert [
         (str(e.reference), e.matlab_name, e.object_type, e.member_separator)
         for e in table

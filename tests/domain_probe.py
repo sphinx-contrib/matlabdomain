@@ -140,7 +140,7 @@ class Probe(SphinxDirective):
             and project.index is self.env.domaindata["mat"]["index"]
             and project.records is self.env.domaindata["mat"]["records"]
         )
-        here = domain.context(self.env)
+        here = domain.context(self.env)[0]
         text = (
             f"pid={os.getpid()} same={same} folder={here.current_folder} "
             f"namespace={here.namespace} class={here.current_class}"

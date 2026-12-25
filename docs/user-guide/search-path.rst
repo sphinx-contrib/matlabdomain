@@ -86,6 +86,34 @@ itself was not run, but what it rests on was: ``genpath`` has the same order
 there as on Linux, and the path holds each folder in the letter case of the
 disk.
 
+Two files of one name
+---------------------
+
+Keep both. The order of the list decides which one the name links, as it decides
+in MATLAB which one runs; the other is documented too, and is linked by its path.
+:ref:`which-file-a-name-finds` has the whole order. Set
+:confval:`matlab_warn_shadowed` to see every place where such a name is used.
+
+Code that changes the path
+--------------------------
+
+An example or a test often calls ``addpath`` or ``cd`` before it uses other
+files. The build does not run code, so name what changes in
+:confval:`matlab_src_search_path_changes`:
+
+.. code-block:: python
+
+   matlab_src_search_path_changes = {
+       "/examples/": {"top": ["/examples/helpers/"]},
+   }
+
+It holds where the text stands in a file that ``/examples/`` brings: its help
+text, its ``classdef`` line and the content of its description. The other text of a
+page has the listed path. Without the entry, a name that only
+``/examples/helpers/`` has stays text, and its ``mat.off_path`` warning gives
+the entry to add. An entry is for a single folder or file: ``"/examples/"`` says
+nothing about ``/examples/more/``.
+
 A long list
 -----------
 

@@ -4,12 +4,10 @@
 
 `output_names` names what the package writes: the **API pages**, and the **stable addresses** `mat/ref/...` and `mat/name/...` below the HTML output. Both are file names made from **path references** and **MATLAB names**, which may hold any character. So both use one set of rules: an escape for every character a file name cannot hold, rules for names that would collide in one folder, and a cut for names too long for a file system.
 
-Four modules call it. Each gets the same name for the same thing here, so they need not know each other:
+Two modules call it:
 
 - `apidoc.pages` names the API pages it generates, and reports each name collision as a warning.
-- `html_output` writes the address files.
-- `domain` links to the **chooser page** of a MATLAB name, the page that lists every object that has the name.
-- `external` tells another project's chooser items from its objects, with `is_name_address` alone.
+- `html_output` writes the address files, and a **chooser page** where **case twins** share one address.
 
 The module hides the rules. It is pure: it reads no file, keeps nothing between calls and gives the same names on every system. The one thing a file system decides, whether an output folder takes two names that differ only in case as one file, a caller of the address functions answers through `folds_case`. The rules that make a stable address cannot change after 1.0.0, because published links point at the addresses.
 
@@ -19,14 +17,14 @@ Layer 2.
 
 - Imports: `naming`; also the standard library (`hashlib`, `urllib.parse`, `collections.abc`, `dataclasses`, `typing`).
 - Imports no Sphinx and no docutils.
-- Called by: `domain`, `external`, `html_output`, `apidoc.pages`.
-- Calls at run time: the `folds_case` that a caller of `ref_addresses` or `name_addresses` passes; `domain` and `html_output` pass `owned_files.folds_case` for the output folder.
+- Called by: `html_output`, `apidoc.pages`.
+- Calls at run time: the `folds_case` that a caller of `ref_addresses` or `name_addresses` passes; `html_output` passes `owned_files.folds_case` for the output folder.
 
 It takes a parsed `naming.PathReference` and splits no text. It reads the fields `folders`, `file`, `member`, `separator` and `namespace` of one, and `stem` and `extension` of a **sidecar doc**'s, a Markdown or reST file kept next to the code, which gets an API page of its own (see API pages).
 
 ## Public interface
 
-`api_page_names`, `namespace_page_names`, `ref_addresses` and `name_addresses` take the whole set of one call at once, because a name's escaping depends on its siblings. Each gives every input a name, `api_page_names` in `PageNames.names` and the others as a dict: a path with `/` between parts and no suffix, whatever the order of the inputs. `ranged_page_name`, `address_uri` and `is_name_address` work on one name or address. The module raises no exception of its own and gives no warning. A collision comes back as data, a `Collision`, and `apidoc.pages` reports it.
+`api_page_names`, `namespace_page_names`, `ref_addresses` and `name_addresses` take the whole set of one call at once, because a name's escaping depends on its siblings. Each gives every input a name, `api_page_names` in `PageNames.names` and the others as a dict: a path with `/` between parts and no suffix, whatever the order of the inputs. `ranged_page_name` and `address_uri` work on one name or address. The module raises no exception of its own and gives no warning. A collision comes back as data, a `Collision`, and `apidoc.pages` reports it.
 
 ### The rules
 
@@ -199,7 +197,7 @@ The address of each reference and of each MATLAB name: a page name below the HTM
 
 - A reference is `mat/ref/<folders>/<last segment>`. A folder is `mat/ref/<folders>/index`, and the root folder `mat/ref/index`. The own page of every output folder is `index`.
 - A name is `mat/name/<name>`, the name as one segment. The names are siblings in one folder whose own page is `index`.
-- The sibling rules need all references, or all names, of the build at once. So these take the whole set, and every caller passes the same set: the **objects** the pages describe.
+- The sibling rules need all references, or all names, of the build at once. So these take the whole set, and every call in a build passes the same set: the references of the **objects** the pages describe, and the MATLAB names that find one of them. This module does not check that a name finds something; a **shadowed file** has an address by its reference only, because `html_output` does not pass its name for it.
 
 **Case twins.** Rule 5 does not run for addresses, so an address keeps the exact name: `CaseDemo` is `mat/name/CaseDemo` whether or not `casedemo` is documented too. Case twins are the siblings of one output folder whose file-system names are equal in lower case but differ: two names, two references (the members `/Circle.m.area` and `/Circle.m.Area`), or two folders (`Utils/` and `utils/`). Rules 6 and 7 compare in lower case, so a folder and a file, or a sibling and the folder's own page, are never twins: the name `Index` is `mat/name/~49ndex` by rule 7. A long twin is no twin after rule 8, whose hash of the exact name sets it apart.
 
@@ -208,7 +206,7 @@ On a file system that keeps case apart, twins are files or folders of their own.
 - `None`, or an answer of false: the twins keep their exact names.
 - True: the twins share one name, the first of their spellings in Python's sorted order (`CaseDemo` before `casedemo`). Folders are merged first, from the top, so the files of twin folders are compared in the one folder they share: with `mat/ref` taking twins as one, `utils/a.m` is `mat/ref/Utils/a.m` beside `Utils/b.m`.
 
-So a result with a `folds_case` that answers true has no two files and no two folders in one output folder that are equal in lower case, and each address is a spelling of the exact one. `html_output` writes one chooser page at a shared address.
+So a result with a `folds_case` that answers true has no two files and no two folders in one output folder that are equal in lower case, and each address is a spelling of the exact one. `html_output` writes one chooser page at a shared address. No other address has one.
 
 | Reference or name                                                | Address, with the suffix `.html`                       |
 | ---------------------------------------------------------------- | ------------------------------------------------------ |
@@ -227,12 +225,6 @@ def address_uri(address: str, *, link_suffix: str) -> str: ...
 ```
 
 The address as a relative URL, for an inventory and for links, built as Sphinx's `get_target_uri` builds a page's: `urllib.parse.quote(address) + link_suffix`. `link_suffix` is the builder's, which `html_link_suffix` sets and which is `out_suffix` by default. The suffix is not quoted. Of the characters an address can hold, only `+` and `@` change, to `%2B` and `%40`: `mat/ref/%2Bshapes/Circle.m.html` with `.html`, and `mat/name/helper` with `""`.
-
-```python
-def is_name_address(location: str) -> bool: ...
-```
-
-True when the path of `location` starts with `mat/name/`. `location` is an address as an `objects.inv` holds it, relative to the root of the other project's output: intersphinx joins it to the target URI of `intersphinx_mapping`, and `external` takes that URI off again, so where the other project is deployed changes nothing. An inventory entry at such an address stands for a MATLAB name that several objects have. `mat/name/helper.html` and `mat/name/helper.html#x` are; `mat/ref/a/helper.m.html`, `x.html?to=/mat/name/`, `api/mat/name/x.html` (a page of a project without stable URLs) and `mat/ref/mat/name/f.m.html`, the object of a file in a folder `mat/name/` of the project, are not.
 
 ## Invariants
 
@@ -270,19 +262,18 @@ The text of a reference has one form in each place, and the forms are meant to d
 
 ## Scenarios
 
-| Scenario                     | What it shows of this module                                                                                                                                           | Status                                                                                                                                                                       |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CH-ANCHORS-02                | The address files of a build: folders, files, members and a namespace object under `mat/ref/`, MATLAB names under `mat/name/`.                                         | As pinned.                                                                                                                                                                   |
-| CH-ANCHORS-07                | `my folder/` and `données/` in addresses as `~20` and `~C3~A9`; `+shapes/` and `@Box/` in inventory URIs as `%2B` and `%40`.                                           | Stays (CHF-21, wontfix).                                                                                                                                                     |
-| CH-NAMES-08                  | The addresses of folders: `mat/ref/donn~C3~A9es/index.html`.                                                                                                           | As pinned.                                                                                                                                                                   |
-| CH-FAULT-08                  | A file name that is not ASCII: `mat/ref/caf~C3~A9.m.html`.                                                                                                             | As pinned.                                                                                                                                                                   |
-| CH-CONFIG-08                 | Two references that differ only by case, `Manual` and `manual`: `mat/ref/Manual.html` and `mat/ref/manual.html`.                                                       | Changes (ADR 0005): the pinned snapshot has `mat/ref/~4Danual.html`, by rule 5, which no longer runs for addresses. The scenario comes over with PR 9, with the new address. |
-| CH-ANCHORS-04, CH-ANCHORS-05 | The chooser page of the name `helper` is at `mat/name/helper.html`, in the link and in the inventory.                                                                  | As pinned.                                                                                                                                                                   |
-| CH-ANCHORS-08                | A method and a file whose references read the same get one address, `mat/ref/Odd.m.m.html`.                                                                            | An accepted cost (CHF-19): `/Odd.m.m` reads as the member `m` of `/Odd.m`, so the file of that name cannot be written on a page. MATLAB cannot call it either.               |
-| CH-REFS-08                   | `is_name_address`: an inventory entry at `mat/name/...` is another project's chooser page.                                                                             | As pinned.                                                                                                                                                                   |
-| CH-APIDOC-01                 | Namespace grouping: the pages `global`, `a`, `a.b`, `nmpkg`.                                                                                                           | As pinned.                                                                                                                                                                   |
-| CH-APIDOC-02                 | Folder grouping: pages that mirror the folder tree, `donn~C3~A9es/index`, `my~20folder/index`, the root folder's `root`; one page per file, `my~20folder/nm_spaced.m`. | As pinned.                                                                                                                                                                   |
-| CH-APIDOC-05                 | Split pages `global-2` to `global-4`; with `tocfile = "global"` the global namespace's page is `~67lobal`.                                                             | As pinned.                                                                                                                                                                   |
+| Scenario                     | What it shows of this module                                                                                                                                                   | Status                                                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-ANCHORS-02                | The address files of a build: folders, files, members and a namespace object under `mat/ref/`, MATLAB names under `mat/name/`.                                                 | As pinned.                                                                                                                                                                   |
+| CH-ANCHORS-07                | `my folder/` and `données/` in addresses as `~20` and `~C3~A9`; `+shapes/` and `@Box/` in inventory URIs as `%2B` and `%40`.                                                   | Stays (CHF-21, wontfix).                                                                                                                                                     |
+| CH-NAMES-08                  | The addresses of folders: `mat/ref/donn~C3~A9es/index.html`.                                                                                                                   | As pinned.                                                                                                                                                                   |
+| CH-FAULT-08                  | A file name that is not ASCII: `mat/ref/caf~C3~A9.m.html`.                                                                                                                     | As pinned.                                                                                                                                                                   |
+| CH-CONFIG-08                 | Two references that differ only by case, `Manual` and `manual`: `mat/ref/Manual.html` and `mat/ref/manual.html`.                                                               | Changes (ADR 0005): the pinned snapshot has `mat/ref/~4Danual.html`, by rule 5, which no longer runs for addresses. The scenario comes over with PR 9, with the new address. |
+| CH-ANCHORS-04, CH-ANCHORS-05 | The address of the name `helper` of two files is `mat/name/helper.html`, a redirect file to the one that the search path chooses; both files have an address under `mat/ref/`. | The address is as pinned. What is written there changes with ADR 0006 (`html_output`).                                                                                       |
+| CH-ANCHORS-08                | A method and a file whose references read the same get one address, `mat/ref/Odd.m.m.html`.                                                                                    | An accepted cost (CHF-19): `/Odd.m.m` reads as the member `m` of `/Odd.m`, so the file of that name cannot be written on a page. MATLAB cannot call it either.               |
+| CH-APIDOC-01                 | Namespace grouping: the pages `global`, `a`, `a.b`, `nmpkg`.                                                                                                                   | As pinned.                                                                                                                                                                   |
+| CH-APIDOC-02                 | Folder grouping: pages that mirror the folder tree, `donn~C3~A9es/index`, `my~20folder/index`, the root folder's `root`; one page per file, `my~20folder/nm_spaced.m`.         | As pinned.                                                                                                                                                                   |
+| CH-APIDOC-05                 | Split pages `global-2` to `global-4`; with `tocfile = "global"` the global namespace's page is `~67lobal`.                                                                     | As pinned.                                                                                                                                                                   |
 
 No scenario covers device names, a leading `_`, a folder named like a page's file, a collision with a folder's own page or a split page of it, a `tocfile` that ends in `-` and a number, a member key with `/`, or `taken`. A unit-test table of names covers each rule, and a property test over random references checks the first four invariants. The table also has the rows that the agent review of #380 asked for:
 

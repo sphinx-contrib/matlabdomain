@@ -104,14 +104,28 @@ itself is left out or not documented.
    * - ``mat.outside_root``
      - A link below a listed folder that leads outside
        :confval:`matlab_src_code_project_root`. It is left out.
+   * - ``mat.undescribed``
+     - The file that MATLAB finds by a name is on no page, and a page describes
+       a file of the same name that it shadows. The name stays text, because a
+       link would show the wrong file. Describe the file that the warning
+       names, or write the path reference of the other. A private file without
+       a page gives no warning.
+   * - ``mat.off_path``
+     - A name in help text, or the superclass of a class, is found nowhere on
+       the search path, but a file off it has the name. The name stays text.
+       When the code puts that folder on the path itself, add the entry that
+       the warning gives to :confval:`matlab_src_search_path_changes`.
+   * - ``mat.shadowed``
+     - Only with ``matlab_warn_shadowed = True``
+       (:confval:`matlab_warn_shadowed`). A name is used that several files on
+       the search path share. The warning names the file that MATLAB finds and
+       those that it shadows. Write a path reference to name another one.
    * - ``mat.ambiguous``
-     - A role, a hand-written signature, the argument of
-       an auto directive or a name in help text names several objects. The warning lists them and says what to write instead,
-       usually a path reference. The role stays text; the directive
-       describes an object without a file, and the auto directive describes
-       nothing. Also files of one name in
-       two folders of a namespace listing: each is listed. See
-       :doc:`../user-guide/directives-and-roles`.
+     - A name matches objects in the docs of several other projects, and none in
+       this one. The role stays text. The warning lists them as
+       ``<inventory>:<path reference>``, which a role can name
+       (:ref:`links-into-other-projects`). A name of this project never gives
+       this warning.
    * - ``mat.sidecar``
      - ``mat:autosidecar`` names no sidecar doc: its argument does not start with
        ``/``, ``./`` or ``../`` (for ``docs/notes.md`` the warning says to
@@ -155,11 +169,12 @@ itself is left out or not documented.
          have, or, in a listing's ``:members:``, a file the folder does not
          have;
        * a role whose text starts with a dot, such as ``.area``;
-       * under ``-n``, a role with a name written almost right.
+       * under ``-n``, a role with a name written almost right. That of a file
+         off the search path is one: the warning gives its path.
 
-       A file that the include and exclude patterns leave out, and a project
-       without :confval:`matlab_src_code_project_root`, are named as the
-       reason.
+       A file that the exclude patterns leave out or that no listed folder
+       brings, and a project without :confval:`matlab_src_code_project_root`,
+       are named as the reason.
    * - ``mat.duplicate``
      - An object is described twice, on one page or on two. Only the first
        description on a page gets an anchor, and links go to one of them.

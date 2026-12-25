@@ -1,7 +1,7 @@
 mat:folder /tools/ 0 mat/ref/tools/index.html -
 mat:folder /tools/private/ 0 mat/ref/tools/private/index.html -
 mat:folder /tools/sub/ 0 mat/ref/tools/sub/index.html -
-mat:function /tools/private/t_priv.m 1 mat/ref/tools/private/t_priv.m.html t_priv
+mat:function /tools/private/t_priv.m 1 mat/ref/tools/private/t_priv.m.html -
 mat:function /tools/t_one.m 1 mat/ref/tools/t_one.m.html t_one
 mat:script /tools/t_script.m 1 mat/ref/tools/t_script.m.html t_script
 std:doc listing -1 listing.html Folder listings

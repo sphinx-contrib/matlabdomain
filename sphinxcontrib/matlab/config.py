@@ -240,9 +240,16 @@ REMOVED: Mapping[str, Removed] = MappingProxyType(
             f"use {_ENCODING}, which is used only for files that are not valid UTF-8",
             _ENCODING,
         ),
+        "matlab_link_shadowed_files_to_chooser_pages": Removed(
+            "a MATLAB name now links the file that MATLAB's search path chooses, and "
+            "no chooser page lists the files of one name; link a shadowed file by its "
+            "path reference, and set matlab_warn_shadowed = True to be told of each "
+            "such name"
+        ),
     }
 )
-"""The names 1.0 removed (ADR 0004, and ADR 0006 for the include patterns).
+"""The names 1.0 removed (ADR 0004, and ADR 0006 for the include patterns and the
+chooser pages of a shared name).
 
 None is registered with Sphinx."""
 
@@ -667,7 +674,7 @@ _CORE_ROWS: tuple[Row, ...] = (
         _PAGES,
         _check_external_names,
     ),
-    _off("matlab_link_shadowed_files_to_chooser_pages"),
+    _off("matlab_warn_shadowed"),
     _flag("matlab_stable_urls", "html", _HTML),
 )
 
