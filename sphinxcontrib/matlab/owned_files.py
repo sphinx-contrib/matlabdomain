@@ -431,10 +431,9 @@ def _identity(path: Path) -> tuple[int, int] | str:
     try:
         status = path.stat()
     except OSError:
-        pass
-    else:
-        if status.st_ino:
-            return (status.st_dev, status.st_ino)
+        status = None
+    if status is not None and status.st_ino:
+        return (status.st_dev, status.st_ino)
     return os.path.normcase(os.path.abspath(path))
 
 
