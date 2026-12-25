@@ -661,7 +661,9 @@ def test_two_spellings_of_a_folder_are_looked_at_apart(tmp_path, monkeypatch):
     monkeypatch.setattr(
         owned_files, "_is_link_at", lambda path: str(path) == str(linked)
     )
-    paths = [linked / "f.html", AnyCase(tmp_path / "out" / "a" / "f.html")]
+    plain = AnyCase(tmp_path / "out" / "a")
+    assert len({linked, plain}) == 1
+    paths = [linked / "f.html", plain / "f.html"]
     for each in (paths, paths[::-1]):
         removed = remove_owned(each, ANYWHERE, root=tmp_path / "out", dry_run=True)
         assert [str(path) for path in removed] == [str(paths[1])]
