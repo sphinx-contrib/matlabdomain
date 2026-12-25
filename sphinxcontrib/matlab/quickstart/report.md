@@ -4,7 +4,7 @@
 
 `quickstart.report` turns what a run of `scmd quickstart` found and did into the lines of its report. `quickstart.command` prints them on stdout near the end of a run, before its summary line. The report has four parts, each under its title:
 
-- `Project:` the facts of the **project**: the MATLAB releases its files name, the MATLAB version, uv, how this package is installed, the git submodules, the MATLAB project path and the sidecar docs;
+- `Project:` the facts of the **project**: the MATLAB releases its files name, the MATLAB version, uv, how this package is installed, the git submodules, the search path and the sidecar docs;
 - `Inventory:` the files of the index, counted by **object type**, and the lists to look at: duplicate names, files that are not callable or not UTF-8, and the HTML theme for a large project;
 - `Help headings:` the headings of the **help text** and what napoleon can do with them, then the copyright blocks that run into help;
 - `Next steps:` what to do now, numbered, with the commands to type.
@@ -36,7 +36,7 @@ class Report:
     index: ProjectIndex
     survey: Survey
     headings: Headings
-    suggestions: tuple[str, ...]
+    search_path: SearchPath
     candidates: int
     matlab_version: str
     theme: str
@@ -55,7 +55,7 @@ def section_lines(headings: Headings) -> tuple[str, ...]: ...
 
 `Report` is everything the report shows:
 
-- `facts`, `survey`, `headings` and `suggestions` are what `quickstart.detect` found; `index` is the built index.
+- `facts`, `survey`, `headings` and `search_path` are what `quickstart.detect` found; `index` is the built index.
 - `candidates` is the number of Markdown files next to the code.
 - `matlab_version`, `theme`, `markdown`, `sidecars`, `make` and `api_pages` are the answers of those names.
 - `docs` is the docs folder relative to the **project root**, with `/`.
@@ -88,18 +88,18 @@ A count is `<n> <word>`.
 
 ### `Project:`
 
-| Row                                                                                        | When                                                                                                      |
-| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `<release> is named in <file> (<n>), <file> (<n>)`                                         | one for each of `facts.releases`, in their order                                                          |
-| `No MATLAB release is named in the CI files, matlab.toml or a README.`                     | no release is named                                                                                       |
-| `matlab_version: <matlab_version><note>`                                                   | always. `<note>` is ` (<facts.version_note>)` when there is a note and the answer is the detected version |
-| `uv project: yes, <facts.uv>` or `uv project: no`                                          | always                                                                                                    |
-| `matlabdomain is installed as: <requirement> (<form>)`                                     | always, from `facts.install`                                                                              |
-| `Git submodules, left out: <list>`                                                         | there are submodules                                                                                      |
-| `MATLAB project path (<source>): <n> folder(s)`                                            | there is a project path                                                                                   |
-| `Not on it, commented out in conf.py: <list>`                                              | there is a project path and there are suggestions                                                         |
-| `MATLAB project path: none read (matlab.toml, resources/project); no exclusions suggested` | there is no project path                                                                                  |
-| `Sidecar docs on: <n> Markdown file(s) next to the code`, or `off` for `on`                | `markdown` is true; `on` when `sidecars` is true                                                          |
+| Row                                                                                                                                                                                     | When                                                                                                      |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `<release> is named in <file> (<n>), <file> (<n>)`                                                                                                                                      | one for each of `facts.releases`, in their order                                                          |
+| `No MATLAB release is named in the CI files, matlab.toml or a README.`                                                                                                                  | no release is named                                                                                       |
+| `matlab_version: <matlab_version><note>`                                                                                                                                                | always. `<note>` is ` (<facts.version_note>)` when there is a note and the answer is the detected version |
+| `uv project: yes, <facts.uv>` or `uv project: no`                                                                                                                                       | always                                                                                                    |
+| `matlabdomain is installed as: <requirement> (<form>)`                                                                                                                                  | always, from `facts.install`                                                                              |
+| `Git submodules, left out: <list>`                                                                                                                                                      | there are submodules                                                                                      |
+| `Search path: <n> folder(s), from <source>`                                                                                                                                             | there is a project path, or the answers file has `search_path`                                            |
+| `In <source>, and excluded or not a folder MATLAB finds: <list>`                                                                                                                        | `search_path.left_out` is not empty                                                                       |
+| `Search path: <n> folder(s) in the order of genpath, which is a guess: no project path was read (matlab.toml, resources/project). conf.py says how to export the real one from MATLAB.` | otherwise                                                                                                 |
+| `Sidecar docs on: <n> Markdown file(s) next to the code`, or `off` for `on`                                                                                                             | `markdown` is true; `on` when `sidecars` is true                                                          |
 
 ### `Inventory:`
 
@@ -115,7 +115,7 @@ Inventory:
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `<n> file(s) indexed<counts><unreadable><left out>; <n> namespace(s)`                                                                                                        | always                                                                                                            |
 | `<n> sidecar doc(s)`                                                                                                                                                         | the index has sidecar docs                                                                                        |
-| `Duplicate MATLAB names (<n>; exclude a copy, or keep both, listed by path):`                                                                                                | there are duplicates                                                                                              |
+| `Duplicate MATLAB names (<n>; the name finds the first on the search path, the others are linked by path):`                                                                  | there are duplicates                                                                                              |
 | `<name>: <reference>, <reference>`                                                                                                                                           | one for each of the first `LIMIT` duplicates, indented by four spaces and then six; every file of a name is shown |
 | `and <n> more`                                                                                                                                                               | more than `LIMIT` duplicates; indented by four spaces                                                             |
 | `Not callable (<n>; on no API page, document by path): <list>`                                                                                                               | there are such files                                                                                              |
@@ -197,7 +197,7 @@ The scenarios pass with `quickstart.command` (PR 19).
 
 | Scenario     | What it shows of this module                                                                                                                                                                                                                                        | Status                                                                                                                                                                                                            |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CH-QSTART-01 | The whole report for a project with two named releases, a submodule, a project path with suggestions, sidecar docs on, `13 functions, 1 class, 2 scripts; 1 namespace`, `1 sidecar doc`, all four heading rows, one copyright block, and six next steps without uv. | Changes: step 4 says how to make the strict build on Windows, as step 3 does, since `make.bat` runs only its first target. The rest as pinned.                                                                    |
+| CH-QSTART-01 | The whole report for a project with two named releases, a submodule, a search path from `matlab.toml`, sidecar docs on, `13 functions, 1 class, 1 script; 1 namespace`, `1 sidecar doc`, all four heading rows, one copyright block, and six next steps without uv. | Changes: step 4 says how to make the strict build on Windows, as step 3 does, since `make.bat` runs only its first target. The rest as pinned.                                                                    |
 | CH-QSTART-02 | The same report in a dry run: the step `Run again without -n to write the files.` comes first, seven steps.                                                                                                                                                         | Changes: step 4 says how to make the strict build on Windows, as step 3 does, since `make.bat` runs only its first target. The rest as pinned.                                                                    |
 | CH-QSTART-03 | The same report after `--force`.                                                                                                                                                                                                                                    | Changes: step 4 says how to make the strict build on Windows, as step 3 does, since `make.bat` runs only its first target. The rest as pinned.                                                                    |
 | CH-QSTART-04 | No release named, the note after `matlab_version`, no project path, `Sidecar docs off`, the nouns `functions`, `classes`, `script`, `apps`, `namespaces`, two duplicate names, `Help headings:` with `none`.                                                        | Changes with CHF-45 (ready): the file that is no zip container is not an app; the row reads `10 files indexed: 4 functions, 2 classes, 1 script, 2 apps, 1 left out; 2 namespaces`. The duplicates are as pinned. |

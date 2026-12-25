@@ -31,11 +31,12 @@ in the project root unless a step says otherwise; on Windows PowerShell use
 - Pages per namespace (the default) or per folder (answer `group`).
 - Which folders are not documented: tests, data, scripts, vendored code,
   old copies of code. Git submodules are left out by the command.
-- Duplicate MATLAB names (two files of one name): exclude a copy, or keep
-  both, listed by path.
+- MATLAB's search path: the folders on it and their order, printed by MATLAB
+  after the project's start-up code has run (step 2), and which folders off it
+  are documented (examples, tests).
 - Whether the help comments in the code may be edited (comment-only
   changes, step 4), and by whom.
-- Base classes of other projects or toolboxes: plain text
+- Superclasses of other projects or toolboxes: plain text
   (`matlab_external_names`) or links to their docs (intersphinx).
 - The MATLAB release the code targets (R2024a to R2026b; it sets the naming
   rules), and where it is written down.
@@ -85,8 +86,8 @@ The report has four parts:
 
 - `Project:` the MATLAB releases named in CI files, `matlab.toml` or a
   README; uv; how sphinxcontrib-matlabdomain is installed; the submodules
-  it leaves out; the MATLAB project path and the folders not on it, which
-  `conf.py` gets as commented-out exclusions.
+  it leaves out; the search path and where it was read, or that it is a
+  guess; the folders of the project file that it left out.
 - `Inventory:` the files by object type, the namespaces, files left out or
   unreadable, duplicate MATLAB names, files that are not callable, files
   that are not UTF-8, and advice on the theme of a large project.
@@ -98,16 +99,23 @@ At the end it offers to save the answers, by default to
 `scmd-quickstart.toml` in the project root. Edit that file with the
 decisions of step 0. Its keys: `project`, `author`, `matlab_version`,
 `group`, `theme`, `exclude`, `markdown`, `sidecars`, `make`, `guide`,
-`api_pages`, `napoleon_custom_sections`. The docs folder is no key: give
+`api_pages`, `napoleon_custom_sections`, and, both optional, `search_path`
+and `off_path_folders`. The docs folder is no key: give
 `-o` again.
 
 Also check what the command cannot know:
 
-- The MATLAB path beyond the project file: a `startup.m` (`addpath`,
-  `genpath`) or start-up scripts. `genpath` skips `+`, `@` and `private`
-  folders and all below them. Folders not on the path are usually not
-  documented.
-- Referenced MATLAB projects and toolboxes (base classes).
+- The search path. A build needs it in `matlab_src_search_path`, in MATLAB's
+  order, because where two files share a name the first folder decides which one
+  a link shows. The command reads it from the MATLAB project file, or guesses the
+  order of `genpath` and says so in `conf.py`. Neither knows what a `startup.m`
+  or a start-up script adds. Where MATLAB is at hand, print the real list: open
+  the project in MATLAB, run its start-up code, then run the code that is in a
+  comment above the setting, and in "The search path"
+  (`docs/user-guide/search-path.rst`). Without MATLAB, ask for the list.
+- The folders off the path. Those to document (examples, tests) go into
+  `matlab_src_off_path_folders`. A folder in neither list is not documented.
+- Referenced MATLAB projects and toolboxes (superclasses).
 - The help style. A copyright block that the report lists runs into the
   comment above it: check that this comment is help.
 - The existing docs, build scripts and CI steps.
@@ -142,10 +150,10 @@ uv sync --group docs
 
 Elsewhere, install the docs dependencies the command printed.
 
-Review `conf.py`: uncomment the exclusions that are not the project's API,
-add the folders of step 0, and uncomment `smartquotes = False` if the help
+Review `conf.py`: check `matlab_src_search_path` and its order against MATLAB,
+add the folders of step 0 to `matlab_src_off_path_folders`, and uncomment `smartquotes = False` if the help
 quotes code (`'name'`) in prose and the straight quotes should stay. After
-a change to the exclusions, `make apidoc` in `<docs>` writes the API pages
+a change to these lists or the exclusions, `make apidoc` in `<docs>` writes the API pages
 again.
 
 ## 4. Help text
@@ -182,10 +190,14 @@ too).
 
 - `<docs>/index.rst`: write a short introduction under the title; keep the
   text of old docs that still holds.
-- A duplicate MATLAB name (two files of one name) is in the report and in a
-  warning of `scmd apidoc` (`is defined by several files`); both files are
-  listed by path on their page. If MATLAB runs only one of them, exclude
-  the other with a comment in `conf.py` that says why. Ask which one.
+- Two files of one name are in the report and in a warning of `scmd apidoc`
+  (`is defined by several files`); both are listed by path on their page. Keep
+  both: the name links the one that MATLAB runs, by `matlab_src_search_path`, and
+  the path links the other. Check that the list has the two folders in MATLAB's
+  order. `matlab_warn_shadowed = True` lists each use of such a name.
+- A new folder of MATLAB code is documented once it is in one of the two lists.
+  A build and `scmd apidoc` say nothing about a folder in neither list, unless a
+  page names a file in it.
 - With `api_pages = "commit"`, commit `<docs>/API`. `make apidoc-check`
   then exits with 1 when a page is out of date: after files are added,
   moved, renamed or deleted, run `make apidoc` and commit.
@@ -219,14 +231,17 @@ warning comes.
 
 | Warning                                                                                                   | Usual fix                                                                                                                                                                          |
 | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "reference target not found" for a base class of another project (submodule, referenced project, toolbox) | find the project with the namespace folder (`+name`), then its names in `matlab_external_names` (commented out in `conf.py`); later `sphinx.ext.intersphinx` to its published docs |
-| "reference target not found" for a class of the project                                                   | its file is excluded, or the name is wrong in the help                                                                                                                             |
+| "reference target not found" for a superclass of another project (submodule, referenced project, toolbox) | find the project with the namespace folder (`+name`), then its names in `matlab_external_names` (commented out in `conf.py`); later `sphinx.ext.intersphinx` to its published docs |
+| "reference target not found" for a class of the project                                                   | its folder is in neither list, its file is excluded, or the name is wrong in the help                                                                                              |
 | a docutils warning in help                                                                                | step 4                                                                                                                                                                             |
 | `mat.encoding`                                                                                            | save the file as UTF-8, or set `matlab_src_fallback_encoding` to its encoding, `"windows-1252"` when curly quotes or dashes are missing                                            |
 | `mat.not_callable`                                                                                        | the message says why; rename or move the file, exclude it, or document it by path: no listing and no API page has it                                                               |
 | `mat.parse_error`, `mat.invalid_matlab`                                                                   | a file that cannot be read or is no MATLAB code: fix it, or exclude it                                                                                                             |
-| `mat.ambiguous`                                                                                           | write the path reference the warning gives, or exclude a copy (step 5)                                                                                                             |
-| `mat.not_found`                                                                                           | write what the warning says; where it names nothing to write, the object is excluded or misspelled                                                                                 |
+| `mat.undescribed`                                                                                         | the file that MATLAB finds by the name is on no page: document it (`make apidoc`), or write the path of the other file                                                             |
+| `mat.off_path`                                                                                            | the code adds a folder to the path itself: add the entry that the warning gives to `matlab_src_search_path_changes`                                                                |
+| `mat.shadowed`                                                                                            | only with `matlab_warn_shadowed = True`: the name is that of several files; write the path of the other one if it is meant                                                         |
+| `mat.config` about a folder                                                                               | correct the folder in `matlab_src_search_path` or `matlab_src_off_path_folders`                                                                                                    |
+| `mat.not_found`                                                                                           | write what the warning says; where it names nothing to write, the object is in no listed folder, excluded or misspelled                                                            |
 | `toc.not_included`                                                                                        | add the page to a toctree                                                                                                                                                          |
 
 The goal: `-n -W` with no warning, or each type of warning left explained.
@@ -265,7 +280,8 @@ the project's choice. Raise a rule to `"error"` once the help passes it.
 ## Checklist
 
 - [ ] the decisions of step 0 recorded, with who made them
-- [ ] the report read: namespaces, duplicates, MATLAB path, submodules, help headings, copyright blocks
+- [ ] `matlab_src_search_path` checked against the list that MATLAB prints
+- [ ] the report read: namespaces, shared names, search path, submodules, help headings, copyright blocks
 - [ ] in a uv project, `.python-version` committed and `uv sync --locked --group docs` works in a fresh clone; elsewhere, the printed install lines work in a fresh environment
 - [ ] sphinxcontrib-matlabdomain pinned to a release or a commit
 - [ ] `scmd quickstart` run with the answers file; `conf.py` reviewed

@@ -13,6 +13,8 @@ import zipfile
 from collections.abc import Mapping
 from pathlib import Path
 
+from project_folders import every_folder
+
 from characterization.charsnap import PROJECTS, Build, build, copy_project, scenario
 
 APP = (PROJECTS / "test_data" / "Application.mlapp").read_bytes()
@@ -67,9 +69,11 @@ def _mlapp_build(tmp_path: Path, page: str, files: Mapping[str, str | bytes]) ->
     for name in _MLAPP_PAGES:
         if name != page:
             (source / f"{name}.rst").unlink()
-    return build(
-        source, tmp_path, conf={"root_doc": page}, nitpicky=True, pages=(page,)
-    )
+    conf = {
+        "root_doc": page,
+        "matlab_src_search_path": every_folder(source / "src"),
+    }
+    return build(source, tmp_path, conf=conf, nitpicky=True, pages=(page,))
 
 
 def _snapshot_files(result: Build, prefix: str = "") -> dict[str, str]:

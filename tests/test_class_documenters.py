@@ -31,7 +31,9 @@ from sphinxcontrib.matlab.model import ATTRIBUTE, METHOD, STATIC_METHOD
 
 CONF = (
     "extensions = ['sphinxcontrib.matlab']\n"
+    "from project_folders import every_folder\n"
     "matlab_src_code_project_root = 'src'\n"
+    "matlab_src_search_path = every_folder('src')\n"
     "primary_domain = 'mat'\n"
     "autodoc_member_order = 'bysource'\n"
 )
@@ -191,7 +193,7 @@ def test_a_base_class_in_a_folder_with_a_backtick(make_app, tmp_path):
     assert "mat-/a~60/Base.m" in targets
 
 
-def test_the_line_of_base_classes(make_app, tmp_path):
+def test_the_line_of_superclasses(make_app, tmp_path):
     rst = ".. mat:autoclass:: C\n   :show-inheritance:\n"
     page = build(make_app, tmp_path, BASES, rst)
     assert "Bases: handle, Base, pkg.Other, Twin C A class." in page.text()
@@ -200,18 +202,18 @@ def test_the_line_of_base_classes(make_app, tmp_path):
         for reference in page.tree.findall(nodes.reference)
         if reference.get("internal")
     ]
-    # Base and pkg.Other link, handle is no class of the project and Twin is
-    # several: they stay text, as a role a person writes would.
+    # handle is no class of the project; of two files the first on the search
+    # path is Twin, as for a role that a person writes.
     assert page.text().index("Bases:") < page.text().index("C A class.")
-    assert targets == []  # the bases are not described on the page
+    assert targets == []  # the superclasses are not described on the page
     pending = [
         node["reftarget"]
         for node in page.app.env.get_doctree("index").findall(addnodes.pending_xref)
     ]
-    assert pending == ["handle", "/Base.m", "/+pkg/Other.m", "Twin"]
+    assert pending == ["handle", "/Base.m", "/+pkg/Other.m", "/a/Twin.m"]
 
 
-def test_the_line_of_base_classes_links_a_described_base(make_app, tmp_path):
+def test_the_line_of_superclasses_links_a_described_one(make_app, tmp_path):
     rst = (
         ".. mat:autoclass:: C\n   :show-inheritance:\n\n"
         ".. mat:autoclass:: Base\n\n.. mat:autoclass:: pkg.Other\n"
@@ -231,9 +233,9 @@ def test_the_line_of_base_classes_links_a_described_base(make_app, tmp_path):
         (BASES, ""),
         ({"C.m": classdef("")}, "   :show-inheritance:\n"),
     ],
-    ids=["without-the-option", "without-bases"],
+    ids=["without-the-option", "without-superclasses"],
 )
-def test_no_line_of_base_classes(make_app, tmp_path, files, options):
+def test_no_line_of_superclasses(make_app, tmp_path, files, options):
     page = build(make_app, tmp_path, files, f".. mat:autoclass:: C\n{options}")
     assert "Bases" not in page.text()
 
@@ -668,8 +670,8 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
         # A key that is no member of the class is looked up as anywhere else.
         ("class:: C\n\n   .. mat:automethod:: C.plain", "method", "plain(a, b)"),
         ("class:: Nofile\n\n   .. mat:automethod:: C.se", "method", "sealed se()"),
-        # A member does not hide a file of its name from the file's directive.
-        ("class:: C\n\n   .. mat:autofunction:: plain", "function", "plain(x)"),
+        # A member shadows a file of its name, which its path gives.
+        ("class:: C\n\n   .. mat:autofunction:: /plain.m", "function", "plain(x)"),
     ],
 )
 def test_the_auto_directive_of_a_method(make_app, tmp_path, directive, kind, text):

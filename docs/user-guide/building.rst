@@ -15,9 +15,12 @@ Add the extension to ``conf.py`` and name the folder of the MATLAB code:
 
    extensions = ["sphinxcontrib.matlab"]
    matlab_src_code_project_root = "../src"
+   matlab_src_search_path = ["/"]
 
 A relative path is relative to the Sphinx source folder, the folder of
-``conf.py``. :doc:`../reference/configuration` lists every setting. Loading
+``conf.py``. ``matlab_src_search_path`` has the folders of the code, as on
+MATLAB's search path; ``"/"`` is the project root itself, and each subfolder with
+code needs an entry too (:doc:`search-path`). :doc:`../reference/configuration` lists every setting. Loading
 the extension also loads ``sphinx.ext.autodoc``.
 
 Build as usual, with the doctrees in a folder of their own, outside the
@@ -31,9 +34,9 @@ What a build does
 -----------------
 
 #. It checks every ``matlab_*`` name and value (below).
-#. It walks the project root and takes the files that
-   :confval:`matlab_src_include_patterns` and
-   :confval:`matlab_src_exclude_patterns` select.
+#. It takes the files that the folders of :confval:`matlab_src_search_path` and
+   :confval:`matlab_src_off_path_folders` bring, without those that
+   :confval:`matlab_src_exclude_patterns` leaves out.
 #. It reads each ``.m`` file far enough to classify it as a function, a
    class or a script, and gives it its MATLAB name, by the rules of
    :confval:`matlab_version`.
@@ -55,15 +58,15 @@ A wrong ``matlab_*`` name or value stops the build with exit status 2 and a
 ``ConfigError`` that says what to change, for example::
 
    matlab_src_dir was removed: use matlab_src_code_project_root (relative to
-   the Sphinx source directory) and, to select files,
-   matlab_src_include_patterns and matlab_src_exclude_patterns. Remove it
-   from conf.py.
+   the Sphinx source directory) and list the folders to document in
+   matlab_src_search_path and matlab_src_off_path_folders. Remove it from
+   conf.py.
 
 Sphinx 8.0 and 8.1 print it in two lines, ``Configuration error:`` and the
 message. Sphinx 8.2 and later print it inside the report they print for
 every error that stops a build, their own configuration errors included:
 ``Configuration error!``, the sections Versions, Last Messages, Loaded
 Extensions and Traceback, and a request to report the error to Sphinx. The
-message is the last line of the Traceback section, after
-``sphinx.errors.ConfigError:``. It is not a crash of the extension: correct
+message ends the Traceback section, after ``sphinx.errors.ConfigError:``, and
+can have several lines. It is not a crash of the extension: correct
 the setting and build again.

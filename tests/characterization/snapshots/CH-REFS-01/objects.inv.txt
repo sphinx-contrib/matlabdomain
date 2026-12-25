@@ -8,7 +8,7 @@ mat:data /scripts/params.m 1 mat/ref/scripts/params.m.html params
 mat:event /+geom/Circle.m.Changed 1 mat/ref/%2Bgeom/Circle.m.Changed.html geom.Circle.Changed
 mat:folder /util/ 0 mat/ref/util/index.html -
 mat:function /+geom/+io/read.m 1 mat/ref/%2Bgeom/%2Bio/read.m.html geom.io.read
-mat:function /util/private/check.m 1 mat/ref/util/private/check.m.html check
+mat:function /util/private/check.m 1 mat/ref/util/private/check.m.html -
 mat:function /util/scale.m 1 mat/ref/util/scale.m.html scale
 mat:method /+geom/Circle.m.area 1 mat/ref/%2Bgeom/Circle.m.area.html geom.Circle.area
 mat:namespace /+geom 0 mat/ref/%2Bgeom.html geom

@@ -28,14 +28,17 @@
             <list_item>
                 <paragraph>
                     by MATLAB name:
-                    <literal classes="xref mat mat-func">
-                        helper()
+                    <reference internal="1" refid="mat-/examples/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
                     ,
-                    <literal classes="xref mat mat-obj">
-                        helper
+                    <reference internal="1" refid="mat-/examples/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-obj">
+                            helper
                     ,
-                    <literal classes="xref mat mat-func">
-                        helper()
+                    <reference internal="1" refid="mat-/examples/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
             <list_item>
                 <paragraph>
                     by path:

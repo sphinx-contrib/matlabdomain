@@ -1,6 +1,6 @@
 # Review of the search-path design
 
-Reviewed on 2026-12-23: [the search path](../search-path.md), draft of the same day, against [the lookup rules](../lookup-rules.md), `GLOSSARY.md`, [ticket 05](../issues/05-rows-c.md), [MATLAB checks 5](matlab-checks-5.md) and the module specs. The design is not implemented, so nothing of it could be built or run; the MATLAB facts were run, and the tool's side was read from the specs.
+Reviewed on 2026-12-23: [the search path](../search-path.md), draft of the same day, against [the lookup rules](../lookup-rules.md), `GLOSSARY.md`, [ticket 05](../issues/05-rows-c.md), [MATLAB checks 5](../../../tests/matlab_runs/matlab-checks-5.md) and the module specs. The design is not implemented, so nothing of it could be built or run; the MATLAB facts were run, and the tool's side was read from the specs.
 
 The design says "hidden file"; the glossary says the chosen file **shadows** the others. This review says "shadowed file" (see F17).
 

@@ -19,7 +19,11 @@
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
-                    HELPER The helper in b/.
+                    HELPER The
+                    <reference internal="1" refid="mat-/a/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
+                     in b/.
         <index entries="('single',\ 'user()\ (function\ in\ /c/)',\ 'mat-/c/user.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/c/user.m">
@@ -29,26 +33,26 @@
             <desc_content>
                 <paragraph>
                     USER Calls
-                    <reference internal="1" reftitle="helper" refuri="mat/name/helper.html">
-                        <literal classes="xref mat mat-obj">
-                            helper
+                    <reference internal="1" refid="mat-/a/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
                     .
                 <paragraph>
                     See also
-                    <reference internal="1" reftitle="helper" refuri="mat/name/helper.html">
-                        <literal classes="xref mat mat-obj">
-                            helper
+                    <reference internal="1" refid="mat-/a/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
         <bullet_list bullet="*">
             <list_item>
                 <paragraph>
                     role:
-                    <reference internal="1" reftitle="helper" refuri="mat/name/helper.html">
+                    <reference internal="1" refid="mat-/a/helper.m" reftitle="helper">
                         <literal classes="xref mat mat-func">
                             helper()
             <list_item>
                 <paragraph>
                     any:
-                    <reference internal="1" reftitle="helper" refuri="mat/name/helper.html">
+                    <reference internal="1" refid="mat-/a/helper.m" reftitle="helper">
                         <literal classes="xref any mat mat-func">
                             helper
             <list_item>

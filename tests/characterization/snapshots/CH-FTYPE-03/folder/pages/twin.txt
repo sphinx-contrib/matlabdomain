@@ -33,12 +33,13 @@
                     Description of app
         <paragraph>
             Roles:
-            <literal classes="xref mat mat-obj">
-                thing
+            <reference internal="1" refid="mat-/twin/thing.mlapp" reftitle="thing">
+                <literal classes="xref mat mat-obj">
+                    thing
             ,
-            <reference internal="1" refid="mat-/twin/thing.m" reftitle="thing">
+            <reference internal="1" refid="mat-/twin/thing.mlapp" reftitle="thing">
                 <literal classes="xref mat mat-func">
-                    thing()
+                    thing
             ,
             <reference internal="1" refid="mat-/twin/thing.mlapp" reftitle="thing">
                 <literal classes="xref mat mat-app">

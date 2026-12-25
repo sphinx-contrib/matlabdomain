@@ -1,7 +1,7 @@
 """``class_documenters``: the documenters of a class and of its members.
 
 A class page shows more than a file's help text: the attribute words, the line
-of base classes, the class signature, the members in summary sections, the
+of superclasses, the class signature, the members in summary sections, the
 members a class inherits, and what stands after a property's name. This module
 writes those, against `documenters` as a file type's page module is: each
 documenter sets the class attributes and overrides `format_args`, `flags`,
@@ -14,7 +14,7 @@ state, and names no file type and no extension.
 """
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, cast
 
 from docutils.parsers.rst import directives
 from sphinx import addnodes
@@ -54,7 +54,9 @@ from sphinxcontrib.matlab.model import (
     Property,
 )
 from sphinxcontrib.matlab.naming import PathReference
+from sphinxcontrib.matlab.objects import Superclass
 from sphinxcontrib.matlab.reporting import warn
+from sphinxcontrib.matlab.resolution import Found
 
 # --- The hand-written directives with their flags ---------------------------
 
@@ -240,19 +242,66 @@ class ClassDocumenter(MatDocumenter):
         )
 
     def lead(self) -> tuple[str, ...]:
-        """Return the line of base classes, with ``show-inheritance``."""
-        if not self.options.get("show-inheritance"):
+        """Return the line of superclasses, with ``show-inheritance``.
+
+        The page looks superclasses up with ``inherited-members`` too, so both
+        give the warnings of their names.
+        """
+        shown = self.options.get("show-inheritance")
+        if not shown and "inherited-members" not in self.options:
             return ()
-        bases = self.project.objects.bases(self._subject().reference)
-        if not bases:
+        reference = self._subject().reference
+        objects = self.project.objects
+        links = [self._superclass(each) for each in objects.superclasses(reference)]
+        if "inherited-members" in self.options:
+            stop = self.options["inherited-members"]
+            for above in objects.inherited(reference, stop).classes:
+                for superclass in objects.superclasses(above):
+                    self._warn_superclass(above, superclass)
+        if not shown or not links:
             return ()
-        links = [
-            _class_link(self, base.name, base.reference)
-            if base.reference is not None
-            else f":mat:class:`{base.name}`"
-            for base in bases
-        ]
         return (f"{_('Bases:')} {', '.join(links)}", "")
+
+    def _superclass(self, superclass: Superclass) -> str:
+        """Return the link to a superclass, and warn for its name.
+
+        A name that finds nothing may be a class of another project. One that
+        finds a file that is no class is no link: MATLAB refuses it.
+        """
+        name = superclass.name
+        warned = self._warn_superclass(self._subject().reference, superclass)
+        if superclass.reference is not None:
+            return _class_link(self, name, superclass.reference)
+        project = superclass.found is not None or warned
+        project = project or self._found_otherwise(name)
+        return f":mat:class:`{'!' if project else ''}{name}`"
+
+    def _warn_superclass(self, file: PathReference, superclass: Superclass) -> bool:
+        """Warn for the name of a superclass in a class's file; whether it did."""
+        name, found = superclass.name, superclass.found
+        here = self.project.index.text_context(file)
+        if found is None:
+            subtype = "off_path"
+            message = domain.off_path_message(
+                self.env, name, here, file, superclass=True
+            )
+        else:
+            subtype = "shadowed"
+            message = domain.shadowed_message(self.env, name, found, here, file)
+        if message is None:
+            return False
+        made = cast(Object, domain.load(self.env, file).object)  # it has superclasses
+        domain.note_text_warning(self.env, subtype, message, file, made.line)
+        return True
+
+    def _found_otherwise(self, name: str) -> bool:
+        """Whether a role would find a name that is no superclass.
+
+        Such as a class of the same namespace, or a member of the class.
+        """
+        context = self._context().lookup
+        result = domain.look_up(self.env, name, context)
+        return isinstance(result, Found) or result.other is not None
 
     def help(self) -> tuple[Help, ...]:
         """Return the help texts by Sphinx's ``autoclass_content``."""
@@ -285,8 +334,8 @@ class ClassDocumenter(MatDocumenter):
             return candidates
         stop = self.options["inherited-members"]
         inheritance = self.project.objects.inherited(reference, stop)
-        for base in inheritance.classes:
-            domain.load(self.env, base)
+        for superclass in inheritance.classes:
+            domain.load(self.env, superclass)
         for inherited in inheritance.members:
             member, owner = inherited.member, inherited.owner
             candidates.append(

@@ -73,8 +73,10 @@ from sphinxcontrib.matlab import extension
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
 import embedded_probe
+from project_folders import every_folder
 extensions = ['myst_parser']
 matlab_src_code_project_root = 'code'
+matlab_src_search_path = every_folder('code')
 matlab_src_sidecar_suffixes = ['.md', '.rst']
 exclude_patterns = ['code/**']
 {extra}

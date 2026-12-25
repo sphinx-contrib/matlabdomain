@@ -3,7 +3,8 @@ mat:class /+geom/Circle.m 1 index.html#mat-/+geom/Circle.m geom.Circle
 mat:folder /util/ 0 index.html#mat-/util/ -
 mat:function /+geom/+io/read.m 1 index.html#mat-/+geom/+io/read.m geom.io.read
 mat:function /examples/helper.m 1 index.html#mat-/examples/helper.m helper
-mat:function /toolbox/helper.m 1 index.html#mat-/toolbox/helper.m helper
+mat:function /old/demo.m 1 index.html#mat-/old/demo.m -
+mat:function /toolbox/helper.m 1 index.html#mat-/toolbox/helper.m -
 mat:function /util/scale.m 1 index.html#mat-/util/scale.m scale
 mat:method /+geom/Circle.m.area 1 index.html#mat-/+geom/Circle.m.area geom.Circle.area
 mat:namespace /+geom 0 index.html#mat-/+geom geom

@@ -126,7 +126,7 @@ def test_ch_config_04_removed_short_links(tmp_path, snapshot):
     defects=("CHF-01",),
 )
 def test_ch_config_05_wrong_types(tmp_path, snapshot):
-    """``matlab_show_property_specs`` and ``matlab_src_include_patterns``.
+    """``matlab_show_property_specs`` and ``matlab_src_exclude_patterns``.
 
     The first as ``"yes"``, ``0`` and ``-D ...=yes``; the second as a str.
     """
@@ -140,7 +140,7 @@ def test_ch_config_05_wrong_types(tmp_path, snapshot):
                 tmp_path, "bool-override", argv=("-D", "matlab_show_property_specs=yes")
             ),
             **_sphinx_build(
-                tmp_path, "list-str", ("matlab_src_include_patterns = '**/*.m'",)
+                tmp_path, "list-str", ("matlab_src_exclude_patterns = '**/*.m'",)
             ),
         }
     )
@@ -274,13 +274,14 @@ Roles: :mat:func:`greet`, :mat:func:`/scratch/idea.m`,
 @scenario(
     "CH-CONFIG-09",
     fixture="config-min",
-    intent="include ['*.m', 'scratch/**'] and exclude ['scratch/draft.m']: the "
-    "root files and scratch/idea.m are documented; folder listings, the folder "
-    "index and roles to the excluded and not-included files",
+    intent="the root on the search path, scratch/ off it, tests/ in no list, and "
+    "exclude ['scratch/draft.m']: the root files and scratch/idea.m are documented; "
+    "folder listings, the folder index and roles to the excluded file and to the "
+    "one no folder brings",
     defects=("CHF-05",),
 )
-def test_ch_config_09_include_exclude(tmp_path, snapshot):
-    """``tests/`` is not included and ``scratch/draft.m`` is excluded.
+def test_ch_config_09_search_path_exclude(tmp_path, snapshot):
+    """``tests/`` is in no list and ``scratch/draft.m`` is excluded.
 
     The page lists the root, ``scratch/`` and ``tests/`` folders with
     ``:members:``.
@@ -290,7 +291,8 @@ def test_ch_config_09_include_exclude(tmp_path, snapshot):
         source,
         tmp_path,
         conf={
-            "matlab_src_include_patterns": ["*.m", "scratch/**"],
+            "matlab_src_search_path": ["/"],
+            "matlab_src_off_path_folders": ["/scratch/"],
             "matlab_src_exclude_patterns": ["scratch/draft.m"],
         },
         nitpicky=True,

@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from project_folders import whole_project
 from sphinx.util.template import ReSTRenderer
 from toy_file_type import Toy
 
@@ -32,14 +33,18 @@ from sphinxcontrib.matlab.file_type_list import file_types
 from sphinxcontrib.matlab.filetype import FileTypes, Setting
 from sphinxcontrib.matlab.index import build
 from sphinxcontrib.matlab.owned_files import API_PAGE_MARKER, CaseRenames
-from sphinxcontrib.matlab.walk import ProjectSettings
 
 CODE = {
     "code/a.m": "function a\n% A help.\nend\n",
     "code/+pk/b.m": "function b\n% B help.\nend\n",
     "code/+pk/+in/c.m": "function c\n% C help.\nend\n",
 }
-CONF = 'matlab_src_code_project_root = "../code"\nmatlab_apidoc_output_dir = "api"\n'
+CONF = (
+    "from project_folders import every_folder\n"
+    'matlab_src_code_project_root = "../code"\n'
+    'matlab_src_search_path = every_folder("../code")\n'
+    'matlab_apidoc_output_dir = "api"\n'
+)
 PAGES = ["global", "index", "pk", "pk.in"]
 
 
@@ -59,13 +64,14 @@ def unmeasured() -> dict[str, str]:
     """Return the environment of a child process that measures nothing.
 
     Its coverage data would lack the branch setting of this checkout and break
-    the combined report.
+    the combined report. Its ``conf.py`` finds `project_folders`.
     """
-    return {
+    kept = {
         name: value
         for name, value in os.environ.items()
         if not name.startswith(("COV_CORE", "COVERAGE"))
     }
+    return {**kept, "PYTHONPATH": str(Path(__file__).parent)}
 
 
 def project(tmp_path: Path, conf: str = CONF, files: dict[str, str] | None = None):
@@ -232,7 +238,7 @@ ERRORS = [
         id="no-root",
     ),
     pytest.param(
-        'matlab_src_code_project_root = "../code"\n',
+        'matlab_src_code_project_root = "../code"\nmatlab_src_search_path = ["/"]\n',
         "matlab_apidoc_output_dir is required in conf.py.",
         id="no-output-dir",
     ),
@@ -541,7 +547,7 @@ def test_a_page_that_cannot_be_written_is_exit_code_1_with_the_path(tmp_path, ca
 def test_a_failed_rename_is_an_oserror_with_the_path_and_the_reason(
     tmp_path, monkeypatch
 ):
-    settings = ProjectSettings(root=tmp_path, source_folder=tmp_path)
+    settings = whole_project(tmp_path, source_folder=tmp_path)
     index = build(settings, file_types())
     monkeypatch.setattr(
         command,
@@ -574,9 +580,7 @@ def test_a_dry_run_gives_the_result_of_the_run_without_it(tmp_path):
         tmp_path,
         files={"docs/api/pk.rst": "Mine\n", "docs/api/old.rst": f"{mark}\n"},
     )
-    index = build(
-        ProjectSettings(root=tmp_path / "code", source_folder=docs), file_types()
-    )
+    index = build(whole_project(tmp_path / "code", source_folder=docs), file_types())
     api = docs / "api"
     dry = generate(index, file_types(), ApidocOptions(), api, dry_run=True)
     assert sorted(p.name for p in api.iterdir()) == ["old.rst", "pk.rst"]
@@ -812,9 +816,7 @@ def test_a_dry_run_names_old_pages_below_a_renamed_folder_as_the_run_does(
     docs = project(tmp_path, files=files)
     api = docs / "api"
     needs_case_rename(api, monkeypatch)
-    index = build(
-        ProjectSettings(root=tmp_path / "code", source_folder=docs), file_types()
-    )
+    index = build(whole_project(tmp_path / "code", source_folder=docs), file_types())
     options = ApidocOptions(group="folder")
     dry = generate(index, file_types(), options, api, dry_run=True)
     real = generate(index, file_types(), options, api)
@@ -842,7 +844,7 @@ def test_a_long_path_on_windows_is_a_warning_and_the_page_is_still_written(
     tmp_path, monkeypatch, capsys
 ):
     monkeypatch.setattr(command, "_WINDOWS", True)
-    index = build(ProjectSettings(root=tmp_path, source_folder=tmp_path), file_types())
+    index = build(whole_project(tmp_path, source_folder=tmp_path), file_types())
     output = tmp_path / ("x" * 150) / ("y" * 150)
     with count_warnings() as counter:
         result = generate(index, file_types(), ApidocOptions(), output, dry_run=True)
@@ -860,7 +862,7 @@ def test_the_limit_of_a_path_on_windows_is_259_characters(
     tmp_path, monkeypatch, capsys, length, warned
 ):
     monkeypatch.setattr(command, "_WINDOWS", True)
-    index = build(ProjectSettings(root=tmp_path, source_folder=tmp_path), file_types())
+    index = build(whole_project(tmp_path, source_folder=tmp_path), file_types())
     folder = length - len("/index.rst") - len(tmp_path.as_posix()) - 1
     output = tmp_path / ("x" * folder)
     with count_warnings() as counter:
@@ -872,7 +874,7 @@ def test_the_limit_of_a_path_on_windows_is_259_characters(
 
 def test_on_another_system_a_long_path_is_no_warning(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(command, "_WINDOWS", False)
-    index = build(ProjectSettings(root=tmp_path, source_folder=tmp_path), file_types())
+    index = build(whole_project(tmp_path, source_folder=tmp_path), file_types())
     output = tmp_path / ("x" * 150) / ("y" * 150)
     generate(index, file_types(), ApidocOptions(), output, dry_run=True)
     assert "characters" not in capsys.readouterr().err

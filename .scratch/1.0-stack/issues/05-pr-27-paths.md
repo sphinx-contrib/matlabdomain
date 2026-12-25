@@ -6,7 +6,7 @@ Blocked by: 01 (PR 23): the baseline of the gauntlet; 04 (PR 26): which files ha
 
 In the stack it follows PR 26, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-27-paths`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -95,3 +95,4 @@ For every PR of the stack:
   - A relative link to a folder in a sidecar doc leads to its description, or to the class of a class folder: rule 2 took away the step of the lookup that did this for some. One that no page describes gives `ref.obj`.
   - A comma in a pattern of `-D matlab_api_check_files=` is written as `?`, since quotes are gone.
 - 2026-12-24, until PR 28: a hand-written path that names no file is still described, without a MATLAB name. `mat:function:: f.m` without a `/` is the member `m` of an object `f` without a file.
+- 2026-12-24: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/417.

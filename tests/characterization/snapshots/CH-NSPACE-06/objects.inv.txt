@@ -1,4 +1,4 @@
-mat:folder /+geo/ 0 mat/ref/%2Bgeo/index.html geo
+mat:folder /+geo/ 0 mat/ref/%2Bgeo/index.html -
 mat:folder /lib/ 0 mat/ref/lib/index.html -
 mat:namespace /+geo 0 mat/ref/%2Bgeo.html geo
 std:doc contents -1 contents.html Contents.m as help

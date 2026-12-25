@@ -19,7 +19,7 @@ Loaded Extensions
 Traceback
 =========
 
-sphinx.errors.ConfigError: matlab_src_dir was removed: use matlab_src_code_project_root (relative to the Sphinx source directory) and, to select files, matlab_src_include_patterns and matlab_src_exclude_patterns. Remove it from conf.py.
+sphinx.errors.ConfigError: matlab_src_dir was removed: use matlab_src_code_project_root (relative to the Sphinx source directory) and list the folders to document in matlab_src_search_path and matlab_src_off_path_folders. Remove it from conf.py.
 
 
 The full traceback has been saved in:

@@ -66,6 +66,8 @@ class MlappFileType(FileType):
     """
 
     extensions = (".mlapp",)
+    # An app before a file of the same name: tests/matlab_runs/matlab-checks-9.md.
+    precedence = 1
     object_types = (APPLICATION,)
     # An app has no members; the contract wants a separator all the same.
     member_separator = "."

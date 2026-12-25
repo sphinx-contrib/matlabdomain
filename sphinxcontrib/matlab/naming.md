@@ -261,7 +261,7 @@ class Placement:
 
 def placement(reference: PathReference) -> Placement: ...
 def folder_namespace(placement: Placement, version: MatlabVersion) -> str | None: ...
-def visible_from(reference: PathReference) -> PathReference: ...
+def bringing_folder(reference: PathReference) -> PathReference: ...
 ```
 
 - `placement`: the folders of a reference, from the project root to the folder of its file, each with its kind. The kind comes from the name, compared exactly:
@@ -272,16 +272,14 @@ def visible_from(reference: PathReference) -> PathReference: ...
 - `PlacedFolder.name` is the name without its `+` or `@`; `text` is the name as it is on disk.
 - `last`: the file's own folder; `None` at the root. `private`: one of the folders is a private folder.
 - `folder_namespace`: the MATLAB name of the namespace that the last folder is a folder of (`a.b` for `/x/+a/+b/`). `None` when it is no namespace folder or gives no names (below).
-- `visible_from`: the folder that must be the **current folder** for the MATLAB names of the reference's folder to be found where it stands. It looks at the folders of the reference:
-  - when the last of them is a private folder, it is the folder above it;
-  - otherwise, take the folders up to the first class folder, not counting it, or all of them when there is no class folder; then drop the namespace folders at the end of what is left.
+- `bringing_folder`: the plain folder that brings the files of the reference's folder when it is on the **search path**, or is the current folder. It is the folder without the namespace, class and private folders at its end: MATLAB's search path holds plain folders only, and each brings what is in the `+`, `@` and `private` folders below it.
 
-| Folder                                                | `visible_from`    |
-| ----------------------------------------------------- | ----------------- |
-| `/a/private/`, `/a/+p/+q/`, `/a/+p/@C/`, `/a/@C/sub/` | `/a/`             |
-| `/a/@C/private/`                                      | `/a/@C/`          |
-| `/a/+p/private/`                                      | `/a/+p/`          |
-| `/private/mcode/`                                     | `/private/mcode/` |
+| Folder                                                           | `bringing_folder` |
+| ---------------------------------------------------------------- | ----------------- |
+| `/a/`, `/a/private/`, `/a/+p/+q/`, `/a/+p/@C/`, `/a/@C/private/` | `/a/`             |
+| `/a/@C/sub/`                                                     | `/a/@C/sub/`      |
+| `/+p/`, `/private/`                                              | `/`               |
+| `/private/mcode/`, `/private/mcode/+q/`                          | `/private/mcode/` |
 
 ### Names
 
@@ -437,7 +435,7 @@ The caller of `parse` puts the setting's name and a space in front: `matlab_vers
 | CH-NAMES-01                 | Files at the root: the MATLAB name is the stem and the path reference is the file's name.                                                | As pinned.                                                                                                                                                                            |
 | CH-NAMES-02, CH-NSPACE-07   | Namespace folders, also nested and with class folders in them: `nmpkg.sub.sub_fn`, `a.b.Cls`.                                            | As pinned.                                                                                                                                                                            |
 | CH-NAMES-04, CH-CLASS-06    | Class folders: the class has the folder's name, and another file is the class's name, `.` and its stem.                                  | As pinned.                                                                                                                                                                            |
-| CH-NAMES-05                 | Private folders, also in a class folder: the name is the stem, the file is private, and it is seen from the folder above.                | As pinned.                                                                                                                                                                            |
+| CH-NAMES-05                 | Private folders, also in a class folder: the name is the stem, and the file is private.                                                  | As pinned.                                                                                                                                                                            |
 | CH-NAMES-06                 | Namespace, class, plain, private and keyword-named folders and a folder with a space, on one page.                                       | As pinned.                                                                                                                                                                            |
 | CH-NAMES-07                 | The forms of a path in roles: files, folders, members, from the root and from the current folder; a backslash is no separator.           | As pinned.                                                                                                                                                                            |
 | CH-NAMES-08                 | The reasons of `bad-name.m`, `/+for/nm_kw.m`, `/@Bad/Other.m` and `/@NmBox/sub/nm_legacy.m`.                                             | As pinned.                                                                                                                                                                            |
@@ -450,4 +448,4 @@ The caller of `parse` puts the setting's name and a space in front: `matlab_vers
 | CH-ANCHORS-07               | `~20` for a space; a character that is not ASCII is kept in the anchor.                                                                  | Stays (CHF-21, wontfix).                                                                                                                                                              |
 | CH-ANCHORS-08               | The file `/Odd.m.m` and the method `m` of `/Odd.m` have one text and one anchor.                                                         | As pinned (CHF-19): an accepted cost of the shortest start. The file is never found by its text and only its `mat.not_callable` (stem `Odd.m`) shows. MATLAB cannot call such a file. |
 
-No scenario covers `split_path` on its own, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, the keyword rules but for a keyword folder, `is_keyword` and `visible_from` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec, the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.
+No scenario covers `split_path` on its own, a separator other than `.`, a key with `/`, a `../` above the project root, the rows of private folders that give no name, the keyword rules but for a keyword folder, `is_keyword` and `bringing_folder` on their own, or the escape of every ASCII character. Unit tests do, from the tables of this spec, the layouts checked against MATLAB, and the made-up file type of the test suite (module-map notes, "The proof"), whose separator is `/`.

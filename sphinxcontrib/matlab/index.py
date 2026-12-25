@@ -12,7 +12,7 @@ The module hides what is kept from the last build and when a file is read
 again.
 """
 
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, TypeVar
@@ -29,6 +29,7 @@ from sphinxcontrib.matlab.filetype import (
 )
 from sphinxcontrib.matlab.model import (
     FOLDER,
+    NAMESPACE,
     ClassObject,
     FunctionObject,
     Object,
@@ -39,6 +40,7 @@ from sphinxcontrib.matlab.naming import (
     ROOT,
     FolderKind,
     PathReference,
+    bringing_folder,
     folder_namespace,
     is_member_key,
     matlab_name,
@@ -46,17 +48,12 @@ from sphinxcontrib.matlab.naming import (
     not_callable_reason,
     parse_reference,
     placement,
-    visible_from,
 )
-from sphinxcontrib.matlab.resolution import (
-    Context,
-    Entry,
-    Found,
-    NameTable,
-    resolve,
-)
+from sphinxcontrib.matlab.resolution import Context, Entry, NameTable
 from sphinxcontrib.matlab.walk import (
+    MissingFolder,
     ProjectSettings,
+    SearchPathChange,
     Selection,
     WalkedFile,
     WalkedFolder,
@@ -129,9 +126,8 @@ class FileRecord:
         `None` when its own name is wrong. The method file of a class that is
         not callable because of a folder above it keeps its class.
     private : bool
-        A folder above the file is a private folder.
-    visible_from : PathReference
-        The current folder from which its name is found.
+        A folder above the file is a private folder, and no plain folder between
+        the two is on the search path.
     reads_as_member : bool
         The text of its reference is that of a member of another file.
     name_warnings : tuple of ProjectWarning
@@ -156,7 +152,6 @@ class FileRecord:
     class_member: bool = False
     method_of: PathReference | None = None
     private: bool = False
-    visible_from: PathReference = ROOT
     reads_as_member: bool = False
     name_warnings: tuple[ProjectWarning, ...] = ()
 
@@ -211,9 +206,7 @@ class FolderRecord:
     namespace : str or None
         The MATLAB name of the namespace it is a folder of.
     private : bool
-        It is a private folder or below one.
-    visible_from : PathReference
-        The current folder from which the names of its files are found.
+        It is a private folder or below one, as in `FileRecord`.
     unreadable : bool
         Its entries could not be listed.
     sphinx_project : bool
@@ -229,7 +222,6 @@ class FolderRecord:
     path: Path
     namespace: str | None = None
     private: bool = False
-    visible_from: PathReference = ROOT
     unreadable: bool = False
     sphinx_project: bool = False
     class_file: PathReference | None = None
@@ -316,6 +308,8 @@ class ProjectIndex:
         The sidecar docs.
     walk_warnings : tuple of ProjectWarning
         The warnings of the walk, in walk order.
+    missing : tuple of MissingFolder
+        The listed folders that do not exist.
     """
 
     settings: ProjectSettings
@@ -324,6 +318,7 @@ class ProjectIndex:
     namespaces: Mapping[str, NamespaceRecord]
     sidecars: Mapping[PathReference, SidecarRecord]
     walk_warnings: tuple[ProjectWarning, ...] = ()
+    missing: tuple[MissingFolder, ...] = ()
 
     def __getstate__(self) -> dict[str, Any]:
         """Return what is pickled: the fields, without what is kept aside."""
@@ -369,16 +364,9 @@ class ProjectIndex:
         record = self.files.get(reference) or self.sidecars.get(reference)
         return None if record is None else record.stamp
 
-    def excluded(self, reference: PathReference) -> bool:
-        """Return whether the patterns leave out a file with this reference.
-
-        It does not look at the disk.
-        """
-        selection = self._kept(
-            "_kept_selection",
-            lambda: Selection(self.settings.include, self.settings.exclude),
-        )
-        return not selection.includes(reference)
+    def selection(self) -> Selection:
+        """Return what the listed folders bring, without what the patterns exclude."""
+        return self._kept("_kept_selection", lambda: Selection(self.settings))
 
     def warnings(self) -> tuple[ProjectWarning, ...]:
         """Return every warning of the index stage.
@@ -394,14 +382,15 @@ class ProjectIndex:
         )
 
     def names(self, file_types: FileTypes) -> NameTable:
-        """Return the name table for `resolution`.
+        """Return the name table for `resolution`, with the search path.
 
-        One row for each folder of the project, then one for each file, in
-        walk order. A folder without a file or a sidecar doc in or below it
-        is none of the project, unless it is the root or cannot be read. The
-        row of a method file has no MATLAB name: it is found by its reference,
-        and as a member through its class. A file without a classification
-        has no object type. The table is kept for these file types.
+        One row for each folder of the project, then one for each namespace
+        and one for each file, in walk order. A folder without a file or a
+        sidecar doc in or below it is none of the project, unless it is the
+        root or cannot be read. The row of a method file has no MATLAB name:
+        it is found by its reference, and as a member through its class. A
+        file without a classification has no object type. The table is kept
+        for these file types.
 
         Parameters
         ----------
@@ -432,6 +421,15 @@ class ProjectIndex:
             for record in self.folders.values()
             if record.unreadable or record.reference in held
         )
+        namespaces = (
+            Entry(record.reference, record.matlab_name, NAMESPACE)
+            for record in self.namespaces.values()
+        )
+        precedences = {
+            extension: file_type.precedence
+            for file_type in file_types
+            for extension in file_type.extensions
+        }
         files = (
             Entry(
                 record.reference,
@@ -440,10 +438,16 @@ class ProjectIndex:
                 if record.object_type is None
                 else file_types.object_type(record.object_type),
                 record.member_separator,
+                precedences[record.reference.extension or ""],
             )
             for record in self.files.values()
         )
-        table = NameTable((*folders, *files), file_types.syntax(), self.methods())
+        table = NameTable(
+            (*folders, *namespaces, *files),
+            file_types.syntax(),
+            self.methods(),
+            self.settings.search_path,
+        )
         object.__setattr__(self, "_kept_names", (file_types, table))
         return table
 
@@ -465,37 +469,75 @@ class ProjectIndex:
             if record.method_of is not None and is_member_key(reference.stem or "")
         }
 
-    def find_file(
-        self,
-        text: str,
-        current_folder: PathReference,
-        accepts: Collection[ObjectType],
-        file_types: FileTypes,
-    ) -> FileRecord | None:
-        """Return the file that ``resolution.resolve`` finds for a text.
+    def method_files(self) -> dict[PathReference, PathReference]:
+        """Return the method file of each method that has one: `methods`, turned."""
+        return self._kept(
+            "_kept_method_files",
+            lambda: {method: file for file, method in self.methods().items()},
+        )
+
+    def changes_key(self, file: PathReference) -> PathReference | None:
+        """Return the key of the entry of the search path's changes for a file.
 
         Parameters
         ----------
-        text : str
-            The text as written.
-        current_folder : PathReference
-            The current folder, the project root included.
-        accepts : collection of ObjectType
-            The object types the file may have.
-        file_types : FileTypes
-            The file types the index was built with.
+        file : PathReference
+            The path reference of a file.
 
         Returns
         -------
-        FileRecord or None
-            `None` when the lookup finds nothing, several objects, a folder or
-            a member.
+        PathReference or None
+            The file, or the folder that brings it: the file's own entry
+            replaces that of the folder. `None` without an entry.
         """
-        context = Context(current_folder=current_folder, accepts=frozenset(accepts))
-        found = resolve(self.names(file_types), text, context)
-        if not isinstance(found, Found) or found.member is not None:
-            return None
-        return self.files.get(found.entry.reference)
+        keys = (file, bringing_folder(file))
+        return next((key for key in keys if key in self._changes), None)
+
+    @property
+    def _changes(self) -> dict[PathReference, SearchPathChange]:
+        return dict(self.settings.search_path_changes)
+
+    def text_context(self, file: PathReference) -> Context:
+        """Return where the text of a file stands: its help text and its content.
+
+        Parameters
+        ----------
+        file : PathReference
+            The path reference of a file.
+
+        Returns
+        -------
+        Context
+            With the file's own folder, its namespace, and the folders that
+            its entry in ``matlab_src_search_path_changes`` gives. A file on
+            the search path has only the current folder of its entry; for an
+            off-path file without one it is the folder that brings it, from
+            which MATLAB runs such a file
+            (``tests/matlab_runs/matlab-checks-6.md``, check 1).
+        """
+        contexts: dict[PathReference, Context] = self._kept("_kept_contexts", dict)
+        if file not in contexts:
+            contexts[file] = self._text_context(file)
+        return contexts[file]
+
+    def _text_context(self, file: PathReference) -> Context:
+        change = self._changes.get(self.changes_key(file) or file, SearchPathChange())
+        current = change.current_folder
+        home = bringing_folder(file)
+        if current is None and home not in self.settings.search_path:
+            current = home
+        folder = file.folder
+        while folder.folders and folder.folders[-1] == "private":
+            folder = folder.parent or ROOT
+        if folder.folders and folder.folders[-1].startswith("@"):
+            folder = folder.parent or ROOT
+        return Context(
+            current_folder=current,
+            own_folder=file.folder,
+            top=change.top,
+            bottom=change.bottom,
+            namespace=folder_namespace(placement(folder), self.settings.version),
+        )
 
 
 # --- Building ---------------------------------------------------------------
@@ -669,12 +711,25 @@ class _Build:
             reason,
             class_member,
             None,
-            file.placement.private,
-            visible_from(reference),
+            self.private(reference),
             parse_reference(str(reference), self.syntax) != reference,
             name_warnings,
         )
         return record, object_type
+
+    def private(self, reference: PathReference) -> bool:
+        """Whether it is in a private folder, for MATLAB.
+
+        A plain folder below a private folder that the search path lists is an
+        ordinary folder.
+        """
+        if not placement(reference).private:
+            return False
+        folder = bringing_folder(reference)
+        return (
+            folder not in self.settings.search_path
+            or "private" in reference.folders[len(folder.folders) :]
+        )
 
     def folder(
         self,
@@ -703,8 +758,7 @@ class _Build:
             reference,
             walked.path,
             folder_namespace(placed, self.settings.version),
-            placed.private,
-            visible_from(reference),
+            self.private(reference),
             walked.unreadable,
             walked.sphinx_project,
             class_file,
@@ -762,6 +816,7 @@ class _Build:
                 for sidecar in walked.sidecars
             },
             walked.warnings,
+            walked.missing,
         )
 
 

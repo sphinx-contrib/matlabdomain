@@ -1,1 +1,1 @@
-<src>/twin.rst:8: WARNING: [sphinxcontrib-matlabdomain] 'thing' matches several objects: /twin/thing.m, /twin/thing.mlapp; use a path reference [mat.ambiguous]
+<src>/twin.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction cannot document /twin/thing.mlapp, whose object type is application, not function [mat.directive]

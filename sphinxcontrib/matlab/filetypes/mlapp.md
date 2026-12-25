@@ -45,6 +45,7 @@ So the core derives `mat:application`, `mat:autoapplication` and `:mat:app:` fro
 class MlappFileType(FileType):
     extensions = (".mlapp",)
     object_types = (APPLICATION,)
+    precedence = 1
     member_separator = "."
     settings = ()
 
@@ -58,6 +59,8 @@ class MlappFileType(FileType):
 ```
 
 An app has no **members**. `member_separator` is `.` only because the contract wants one: no reference to an app goes on after the file.
+
+`precedence` is 1, above the 0 of a `.m` file: of `thing.mlapp` and `thing.m` in one folder MATLAB runs the app (`tests/matlab_runs/matlab-checks-9.md`), so the name `thing` finds the app and the `.m` file is a **shadowed file**.
 
 `settings`, the encoding and the classification do not change what `classify` and `parse` read.
 
@@ -155,7 +158,7 @@ The reasons are `container`'s words, and each warning names the file (CHF-22, re
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CH-FTYPE-01                              | An app by path reference and by MATLAB name: help text is the summary, then the description; the inventory item is `mat:application`; the signature has no `()`. | Changes with CHF-12 (ready): `:mat:func:` to an app shows `Application`, not `Application()`, because `APPLICATION.parentheses` is false.                                                                                                                                                                                             |
 | CH-FTYPE-02                              | Apps in folder listings: `listed` is true for every app; an app whose two descriptions are empty has no help text.                                               | As pinned.                                                                                                                                                                                                                                                                                                                            |
-| CH-FTYPE-03                              | `thing.m` and `thing.mlapp` both have the MATLAB name `thing`.                                                                                                   | Changes with FT1-R8 and FT1-R10 (ready): the name stays shared, `mat:autofunction:: thing` finds the function and `mat:autoapplication:: thing` the app (`resolution`), and the folder listing shows both.                                                                                                                            |
+| CH-FTYPE-03                              | `thing.m` and `thing.mlapp` in one folder both have the MATLAB name `thing`, and the name finds the app.                                                         | Changes with ADR 0006: the app shadows `thing.m` by its `precedence`, so `:mat:obj:`, `:mat:func:` and `:mat:app:` with `thing` link the app, `mat:autofunction:: thing` warns that it is an application, and `/twin/thing.m` is documented and linked by its path reference. The folder listing shows both.                          |
 | CH-FTYPE-04                              | An app given to `mat:autofunction` and `mat:autoclass`, a function given to `mat:autoapplication`.                                                               | Changes with FT1-R8 (ready): the classification is `application`, and a directive of another object type warns (`documenters`).                                                                                                                                                                                                       |
 | CH-FTYPE-05                              | Five malformed files. The file without `matlab/document.xml` gives no warning.                                                                                   | Changes with CHF-22 and CHF-45 (ready): the texts of the table above, each with the file as location. The file that is no zip and the empty file have no classification: the warning comes from `classify`, in every build, and they have no MATLAB name, so `:mat:app:` by name finds neither (round 1 of the agent review of #394). |
 | CH-FTYPE-06                              | `/+pkg/App.mlapp` is `pkg.App`, `/plain/App.mlapp` is `App`.                                                                                                     | As pinned.                                                                                                                                                                                                                                                                                                                            |

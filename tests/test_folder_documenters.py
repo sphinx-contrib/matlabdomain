@@ -52,7 +52,11 @@ def setup(app):
     return result
 """
 
-ROOT_SET = "matlab_src_code_project_root = 'src'"
+ROOT_SET = """\
+from project_folders import every_folder
+matlab_src_code_project_root = 'src'
+matlab_src_search_path = every_folder('src')
+"""
 TESTS = str(Path(__file__).resolve().parent)
 
 SKIPPED: list[tuple[str, str, str, bool]] = []
@@ -366,11 +370,8 @@ def test_a_namespace_lists_all_its_folders_and_their_classes(make_app, tmp_path)
         "function pkg.shared()",
         "function pkg.two()",
     ]
-    assert page.lines() == [
-        "4: WARNING: [sphinxcontrib-matlabdomain] 'pkg.shared' matches several "
-        "objects: /+pkg/shared.m, /lib/+pkg/shared.m; each is documented; link to one "
-        "by its path reference [mat.ambiguous]"
-    ]
+    # Also a file that another one shadows, without a warning.
+    assert page.lines() == []
     # A class in a listing shows its members (Size): the listing hands them on.
 
 

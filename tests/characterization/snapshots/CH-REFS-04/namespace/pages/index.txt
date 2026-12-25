@@ -54,8 +54,9 @@
             <list_item>
                 <paragraph>
                     folder:
-                    <literal classes="xref mat mat-folder">
-                        p
+                    <reference internal="1" refid="mat-/+p" reftitle="p">
+                        <literal classes="xref mat mat-folder">
+                            p
                     , by path
                     <reference internal="1" refid="mat-/a/+p/" reftitle="/a/+p/">
                         <literal classes="xref mat mat-folder">

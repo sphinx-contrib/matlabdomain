@@ -84,6 +84,23 @@ _GITMODULES = os.path.join(os.path.dirname(__file__), {{ (root ~ "/.gitmodules")
 {% endif %}
 
 matlab_src_code_project_root = {{ root | py }}
+# The folders of MATLAB's search path, in its order: of two files of one name, the
+# first is found. A folder brings its files and its +, @ and private folders, not
+# its other subfolders: a new folder must be added here.
+{% if path_source == answers_file %}
+{% elif path_source %}
+# Read from {{ path_source | one_line }}; start-up code may add folders or change the order.
+{% else %}
+# This order is a guess, the one of genpath. To print the real list, open the
+# project in MATLAB, run its start-up code, then run this with the root filled in:
+#
+{% for line in export %}
+#     {{ line }}
+{% endfor %}
+{% endif %}
+matlab_src_search_path = {{ search_path | folders }}
+# The folders to document that are not on the search path, such as "/examples/".
+matlab_src_off_path_folders = {{ off_path_folders | folders }}
 matlab_src_exclude_patterns = [
     # The default list, which a project list replaces.
 {% for pattern in default_exclude %}
@@ -93,13 +110,6 @@ matlab_src_exclude_patterns = [
     # Not documented.
 {% for pattern in exclude %}
     {{ pattern | py }},
-{% endfor %}
-{% endif %}
-{% if suggestions %}
-    # Not on the MATLAB project path ({{ path_source | one_line }}); start-up files may
-    # add more. Uncomment what is not the project's API:
-{% for pattern in suggestions %}
-    # {{ pattern | py }},
 {% endfor %}
 {% endif %}
 {% if submodules %}

@@ -191,12 +191,12 @@ CONF_ERRORS = [
         id="config-error",
     ),
     pytest.param(
-        "matlab_srcdir = 'src'\nmatlab_nope = 1\n",
-        "matlab_nope is not a configuration value (did you mean matlab_version?); "
+        "matlab_srcdir = 'src'\nmatlab_versoin = 1\n",
         "matlab_srcdir is not a configuration value (did you mean "
-        "matlab_src_code_project_root, which replaces matlab_src_dir?). Correct or "
-        "delete these names in conf.py (a helper variable must not start with "
-        "matlab_).",
+        "matlab_src_code_project_root, which replaces matlab_src_dir?); "
+        "matlab_versoin is not a configuration value (did you mean "
+        "matlab_version?). Correct or delete these names in conf.py (a helper "
+        "variable must not start with matlab_).",
         id="unknown-names",
     ),
     pytest.param(

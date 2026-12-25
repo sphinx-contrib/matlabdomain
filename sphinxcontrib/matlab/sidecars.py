@@ -15,6 +15,7 @@ the module is imported, so only a project with Markdown sidecar docs needs it.
 import os
 import unicodedata
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, cast
 
@@ -50,13 +51,21 @@ from sphinxcontrib.matlab.model import SIDECAR, ProjectWarning
 from sphinxcontrib.matlab.naming import (
     ROOT,
     PathReference,
+    bringing_folder,
     is_path,
     resolve_relative,
     sidecar_anchor,
 )
 from sphinxcontrib.matlab.page_records import Described, MissingTarget
 from sphinxcontrib.matlab.reporting import warn
-from sphinxcontrib.matlab.walk import SIDECAR_SUFFIXES, Selection, is_within, walk
+from sphinxcontrib.matlab.walk import (
+    OFF_PATH_SETTING,
+    SEARCH_PATH_SETTING,
+    SIDECAR_SUFFIXES,
+    Selection,
+    is_within,
+    walk,
+)
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
@@ -65,7 +74,6 @@ if TYPE_CHECKING:
 
 _SUFFIXES = "matlab_src_sidecar_suffixes"
 _ROOT = "matlab_src_code_project_root"
-_INCLUDE = "matlab_src_include_patterns"
 _EXCLUDE = "matlab_src_exclude_patterns"
 _MARKDOWN, _REST = SIDECAR_SUFFIXES
 # The heading slugs of the Markdown sidecar docs a page rendered, by the path
@@ -89,7 +97,7 @@ class AutoSidecar(SphinxDirective):
         project = of(self.env)
         project.records.note_lookup(self.env.docname)
         argument = self.arguments[0].strip()
-        folder = context(self.env).current_folder or ROOT
+        folder = context(self.env)[0].folder or ROOT
         text = unicodedata.normalize("NFC", argument)
         path = resolve_relative(text, folder)
         index = project.index
@@ -144,16 +152,18 @@ def _not_found(
     if PurePosixPath(path).suffix not in settings.sidecar_suffixes:
         return f"{argument} is not a sidecar doc (see {_SUFFIXES})."
     reference = _reference_of(path)
-    if reference is not None and not Selection(settings.include, ()).includes(
-        reference
-    ):
-        return f"{argument} is not a sidecar doc: no pattern of {_INCLUDE} selects it."
+    if reference is None:
+        return nothing
+    if not Selection(settings).brings(reference.folder):
+        return (
+            f"{argument} is not a sidecar doc: {bringing_folder(reference)} is in "
+            f"neither {SEARCH_PATH_SETTING} nor {OFF_PATH_SETTING}."
+        )
     pattern = next(
         (
             pattern
             for pattern in settings.exclude
-            if reference is not None
-            and not Selection(settings.include, (pattern,)).includes(reference)
+            if Selection(replace(settings, exclude=(pattern,))).excludes(reference)
         ),
         None,
     )

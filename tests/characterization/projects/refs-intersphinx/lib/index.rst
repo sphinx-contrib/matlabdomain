@@ -13,4 +13,6 @@ lib
 
 .. mat:autofunction:: /examples/helper.m
 
+.. mat:autofunction:: /old/demo.m
+
 .. mat:namespace:: geom

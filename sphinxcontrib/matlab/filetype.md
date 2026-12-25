@@ -30,6 +30,7 @@ class FileType(ABC):
     extensions: tuple[str, ...]
     object_types: tuple[ObjectType, ...]
     member_separator: str
+    precedence: int = 0
     settings: tuple[Setting, ...] = ()
 
     @abstractmethod
@@ -49,6 +50,7 @@ class FileType(ABC):
 - `extensions`: the file names it takes, each a dot and lower-case letters or digits, such as `(".slx", ".mdl")`. A file is of this type when its name ends with one of them, compared exactly; `Foo.M` is no project file.
 - `object_types`: every **object type** its files and the **members** in them can have. It may use the core's (`model.FUNCTION`, `model.CLASS`, `model.SCRIPT`) or declare its own.
 - `member_separator`: what follows the file's name before a member, in a **path reference** and in a **MATLAB name**: `.` for `.m`. What comes after it is one member key.
+- `precedence`: which of two files of one MATLAB name in one folder MATLAB runs: the one of the file type with the higher number. It is 0 for `.m` and 1 for `.mlapp`. `index` reads it when it makes the name table.
 - `settings`: its own config values.
 - `classify`: the cheap stage. It is called for every new and changed file before any page is read, so it does no more than the classification needs. For a file that is not of its type after all, it returns no object type, with a warning that says why: `index` then gives the file no MATLAB name. For a file of its type that is not valid it returns no object type and `invalid`, with a warning, and the file keeps the name. A file type may give no warning for a file that it never warns about.
 - `name`: the file's names. It reads no file. The shared rules are functions of `naming`.

@@ -24,6 +24,7 @@ from typing import Any, cast
 
 import pytest
 import sphinx
+from project_folders import every_folder
 from sphinx.application import Sphinx
 from sphinx.errors import ConfigError, SphinxWarning
 from sphinx.util.docutils import docutils_namespace, patch_docutils
@@ -47,7 +48,9 @@ CODE = {
 
 CONF = (
     "extensions = ['sphinxcontrib.matlab']\n"
+    "from project_folders import every_folder\n"
     "matlab_src_code_project_root = 'code'\n"
+    "matlab_src_search_path = every_folder('code')\n"
     "exclude_patterns = ['code']\n"
 )
 
@@ -281,6 +284,21 @@ def test_the_reason_of_an_unmatched_entry(tmp_path, entry, why):
     ]
     assert f"selection entry {entry!r} matches no" in warnings
     assert app.statuscode == 1
+
+
+def test_a_listed_folder_that_does_not_exist_fails_the_check(tmp_path):
+    values = {
+        "matlab_src_search_path": ["/", "/sub/", "/old/"],
+        "matlab_src_off_path_folders": ["/sub/gone/"],
+        "matlab_api_check_rules": dict.fromkeys(rules.RULES, "ignore"),
+    }
+    app, _, warnings = run(project(tmp_path), tmp_path / "out", values)
+    assert app.statuscode == 1
+    assert report(tmp_path / "out")["summary"]["missing_folders"] == [
+        {"folder": "/old/", "setting": "matlab_src_search_path"},
+        {"folder": "/sub/gone/", "setting": "matlab_src_off_path_folders"},
+    ]
+    assert warnings.count("[mat.config]") == 2
 
 
 def test_without_a_project_root_every_entry_is_unmatched(tmp_path):
@@ -569,6 +587,7 @@ def comma_project(root: Path) -> Path:
     conf = (
         "extensions = ['sphinxcontrib.matlab']\n"
         "matlab_src_code_project_root = '../src'\n"
+        f"matlab_src_search_path = {every_folder(root / 'src')}\n"
     )
     (root / "docs" / "conf.py").write_text(conf, encoding="utf-8")
     return root / "docs"

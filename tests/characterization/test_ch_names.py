@@ -14,6 +14,8 @@ app.
 from collections.abc import Mapping
 from pathlib import Path
 
+from project_folders import every_folder
+
 from characterization.charsnap import Build, build, copy_project, scenario
 
 # The pages of ``projects/names-edge``: each scenario builds one alone.
@@ -38,7 +40,11 @@ def _edge_build(
     return build(
         source,
         tmp_path,
-        conf={"root_doc": page, **(conf or {})},
+        conf={
+            "root_doc": page,
+            "matlab_src_search_path": every_folder(source),
+            **(conf or {}),
+        },
         nitpicky=True,
         pages=(page,),
     )

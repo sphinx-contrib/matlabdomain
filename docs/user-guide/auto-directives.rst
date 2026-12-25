@@ -79,11 +79,11 @@ file of another type warns ``mat.directive`` and documents nothing:
    index.rst:4: WARNING: [sphinxcontrib-matlabdomain] mat:autofunction cannot document /examples/setup_path.m, whose object type is script, not function [mat.directive]
 
 A file that cannot be read is documented without help text, as the
-directive's own type. A name that finds nothing, or several files, warns
-``mat.not_found`` or ``mat.ambiguous`` and documents nothing. For a name
-written almost right, such as ``tools/scale.m``, the warning says what to write
-(:ref:`almost-right`). See
-:doc:`../reference/warnings`.
+directive's own type. When several files have the name, the directive takes the
+one that MATLAB runs, whatever its type (:ref:`which-file-a-name-finds`). A
+name that finds nothing warns ``mat.not_found`` and documents nothing. For a
+name written almost right, such as ``tools/scale.m``, the warning says what to
+write (:ref:`almost-right`). See :doc:`../reference/warnings`.
 
 .. _function-class-or-script:
 
@@ -203,8 +203,8 @@ apply.
 
 The class line shows the flags ``abstract`` and ``sealed`` when the class's
 ``Abstract`` and ``Sealed`` attributes are true; no other class attribute
-is shown. ``:show-inheritance:`` writes a line ``Bases:`` with the base
-classes in the order of the ``classdef`` line. A base class of the project
+is shown. ``:show-inheritance:`` writes a line ``Bases:`` with the
+superclasses in the order of the ``classdef`` line. One of the project
 links to its description; another, such as ``handle``, is written as a role
 a person writes, so it links when a page or intersphinx describes it.
 
@@ -276,7 +276,7 @@ class does not have warns ``mat.not_found``:
 An inherited member is described under the class that inherits it
 (``geom.Circle.area`` for a method of ``Shape``), with a line "Inherited
 from" that links to the class it comes from; its help text keeps the file
-and lines of that class. A class inherits what the first base, depth-first,
+and lines of that class. A class inherits what the first superclass, depth-first,
 declares; the constructor, enumeration members and private members are not
 inherited. ``:inherited-members:`` in ``autodoc_default_options`` while
 :confval:`matlab_inherited_members` is off warns once for the build. The
@@ -379,9 +379,8 @@ What is listed:
   ``groupwise`` by the documenter's group (scripts and files of other
   types, then classes, then functions) and then by name; ``bysource`` by the path
   reference, which for a namespace puts its folders one after the other.
-* When files of two folders of a namespace have one name, each is listed,
-  with one ``mat.ambiguous`` warning that names them; link to one by its
-  path reference.
+* When files of two folders of a namespace have one name, each is listed. The
+  name links the one that MATLAB runs; link to the other by its path reference.
 
 The member options written at the listing reach every file it lists:
 ``:undoc-members:``, ``:exclude-members:``, ``:member-order:``, the access
@@ -416,10 +415,9 @@ it by its path reference, ``/tools/private/Dialog.mlapp``
 (:ref:`files-matlab-cannot-call`).
 
 An app and a function file of the same name in one folder are both listed
-and both documented. A directive or a role of one kind finds the file of
-its kind: ``.. mat:autofunction:: thing`` the function and
-``:mat:app:`thing``` the app, while ``:mat:obj:`thing``` warns
-``mat.ambiguous``.
+and both documented. MATLAB runs the app, so ``thing`` is the app for every role
+and directive, and ``.. mat:autofunction:: thing`` warns that it is one. Write
+the function by its path: ``/apps/thing.m``.
 
 A ``.mlapp`` file that is no zip container is no app: it warns
 ``mat.parse_error`` in every build and is left out of listings. It has no
