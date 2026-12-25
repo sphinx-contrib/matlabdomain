@@ -63,6 +63,7 @@ class ObjectStore:
     def __init__(self, index: ProjectIndex, file_types: FileTypes) -> None: ...
     def get(self, reference: PathReference) -> Loaded: ...
     def member(self, reference: PathReference) -> Object | None: ...
+    def reference_of(self, file: PathReference, member: Object) -> PathReference: ...
     def superclasses(
         self, class_reference: PathReference
     ) -> tuple[Superclass, ...]: ...
@@ -95,7 +96,7 @@ The object of a project file. `reference` is the reference of a `FileRecord` of 
 What `get` does depends on the file:
 
 - **A file without a classification** is not parsed. The result is `Loaded(None, (), (reference,))`: the index stage has reported the file, and the directive that names it documents the empty object of its own object type.
-- **Any other file** is parsed on the first request. The store calls `filetype.parse_file` with the file type of the file's name, `record.project_file()`, `record.classified(file_types)` and the read settings.
+- **Any other file** is parsed on the first request. The store calls `filetype.parse_file` with the file type of the file's name, `record.project_file()`, `record.classified(file_types)` and the read settings. For a class that the index has parsed for its properties, it takes that result (`ProjectIndex.parsed`).
   - A `ParsedFile` gives its object and its warnings.
   - A `Failed` gives `classified.object_type.empty()`, the object of the file's object type without content, and its one warning, a `mat.parse_error`. `Loaded.unreadable` is that of the `Failed`.
 - **Later requests** for the same reference return the same `Loaded` and read nothing.
@@ -112,7 +113,7 @@ A class folder can hold methods in files of their own. When the record is its fo
 
 The result is a new `ClassObject`. A method whose key no member of the class has follows the members of the `classdef` file. Its `files` are the class file and then the method files, and its `warnings` are those of all of them.
 
-`get` of a method file returns that file's own object, a `FunctionObject`, as its classification says. An object is always of the object class of its file's classification and knows no owner (`model.md`). The method is a member of the class: its reference is `record.method_of.with_member(stem, separator)`.
+`get` of a method file returns that file's own object, a `FunctionObject`, as its classification says. An object is always of the object class of its file's classification and knows no owner (`model.md`). The method is a member of the class: its reference is `record.method_of.with_member(stem, separator)`, or that of the method file beside a property of its name.
 
 For example, take this class folder:
 
@@ -134,7 +135,8 @@ For example, take this class folder:
 
 The rules for the cases beside the plain one:
 
-- **A method file with the key of a member of the `classdef` file.** The member stays, and the method file joins no class (below). So does MATLAB, checked in R2026b: it runs a method with a body in the `classdef` file instead of the file, keeps an abstract signature abstract, and keeps a property beside the method of the file. A model object has one member for a key (`model.md`), so the class documents the property, and the method is the function of its own file. MATLAB refuses a class with an event or an enumeration member of that key, and then the class gets one `mat.invalid_matlab` warning (see Errors and warnings).
+- **A method file beside a property of its name.** The class has both members, as in MATLAB (`tests/matlab_runs/matlab-checks-24.md`, section 1): `o.area` is the property and `area(o)` the method. The property is `/@Box/Box.m.area` and the method `/@Box/area.m`. The class gets one `mat.property_and_method` warning; when a `methods` block declares the method too, MATLAB refuses the class (section 3 there), and the warning is a `mat.invalid_matlab`.
+- **A method file with the key of another member of the `classdef` file.** The member stays, and the method file joins no class (below). So does MATLAB, checked in R2026b: it runs a method with a body in the `classdef` file instead of the file, and keeps an abstract signature abstract. MATLAB refuses a class with an event or an enumeration member of that key, and then the class gets one `mat.invalid_matlab` warning (see Errors and warnings).
 - **A class whose parse failed** is the empty `ClassObject`, and gets its method files too.
 - **A method file whose parse failed** gives a method without content, with the attributes of its declaration.
 
@@ -142,19 +144,21 @@ Three method files are put into no class. Each stays the function that `get` giv
 
 - A file whose stem is no member key (`naming.is_member_key`), such as one that ends with a space. No reference can name it as a member. Only a file type that calls such a file a class member gives one: a `.m` file of that name has no `class_member`, so it has no `method_of`.
 - The second of two method files with one stem, which two file types can give (`run.m` and `run.toy`). The first in walk order is the method.
-- A file with the key of a member of the `classdef` file, as above. Of two such files with one stem, the first in walk order gets the warning.
+- A file with the key of a member of the `classdef` file that is no property, as above. Of two such files with one stem, the first in walk order gets the warning.
 
 A record with `method_of` whose object is no `FunctionObject` is left out of the class too. `index` gives `method_of` only to a function, so only an index made by hand has such a record; the store does not rely on the index for it.
 
 ### `member`
 
-The member that a member reference names: the member of `get(reference.parent).object` whose `key` is `reference.member`, compared exactly.
+The member that a member reference names: the member of `get(reference.parent).object` whose `key` is `reference.member`, compared exactly. The reference of a method file beside a property of its name gives the method.
 
-It returns `None` when the index has no such file, the file has no classification, or the object has no member with that key. It raises `ValueError` for a reference without a member key.
+It returns `None` when the index has no such file, the file has no classification, or the object has no member with that key. It raises `ValueError` for a reference that names no member (`ProjectIndex.member_of`).
 
 It works on any object class, a file type's own included, because it reads only `Object.members` and `Object.key`. One loop finds the member; members are one level deep.
 
 The caller gets the warnings and the files with `get(reference.parent)`, which reads nothing again.
+
+`reference_of` is the other way: the reference of a member that `get` gives for a file. It is `file.with_member(key, separator)`, and for the method beside a property of its name that of its method file.
 
 ### `superclasses` and `inherited`
 
@@ -170,7 +174,7 @@ Both take the reference of a file record of the index, and raise the `KeyError` 
 
 - **Order.** The superclasses are walked depth-first, left to right as the class lists them: one superclass, then its own, then the next. The walk uses an explicit stack.
 - **Once.** Each class is walked once, the class itself included, so a diamond and a cycle of superclasses end.
-- **The first owner wins.** The keys of the class's own members are taken first; none of them is inherited. A superclass gives its members whose key is not yet taken, in their order.
+- **The first owner wins.** The keys of the class's own members are taken first; none of them is inherited. A superclass gives its members whose key is not yet taken, in their order. So of a property and a method of one name in a superclass the property is inherited, unless it is private: the class has one reference for the key, `/Sub.m.area`. MATLAB inherits both (`tests/matlab_runs/matlab-checks-24.md`, section 4), and the method stays documented with the superclass.
 - **Not inherited:** the constructor (the member whose key is the stem of the superclass's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`. Such a member does not take its key: a later superclass's member of that key is inherited.
 - **Not walked:** a superclass, and its own through it, when `stop` holds the stem of its file or its MATLAB name (`FileRecord.matlab_name`), or when its reference is `None`. A `stop` that is one `str` is one name.
 - `Inheritance.classes`: the superclasses that were walked, in order. The caller notes the files of each as rendered (`get(c).files`), so the page is read again when a superclass changes.
@@ -186,10 +190,10 @@ The class documenter calls `inherited` only with `:inherited-members:` and `matl
 ## Invariants
 
 - No module but `filetype` calls `parse` of a file type, and this module calls `filetype.parse_file` only. It never classifies or names a file.
-- A store parses a file at most once, however it is reached: directly, as a method file of its class, or through `member`, `superclasses` or `inherited`.
+- A store parses a file at most once, and one that its index parsed not again, however it is reached: directly, as a method file of its class, or through `member`, `superclasses` or `inherited`.
 - The module reads no file itself, writes nothing and gives nothing to a logger. A file that cannot be read or parsed raises nothing; it gives a warning and the object without content.
 - `Loaded.object` is `None` exactly when the file has no classification. Otherwise it is an instance of the object class of the record's object type.
-- Every object a store returns keeps the invariants of `model`: no two members have one key, a member has no members, and a `Method` whose `Static` attribute is true has the object type `STATIC_METHOD`.
+- Every object a store returns keeps the invariants of `model`: no two members have one key but a property and the method of a method file, a member has no members, and a `Method` whose `Static` attribute is true has the object type `STATIC_METHOD`.
 - A `Method` with a `file` is found only among the members of the class of that file's folder, and that file's record has `method_of` equal to the class file.
 - A class folder without a `class_file` puts no file into any object (CHF-11).
 - `inherited` returns no key twice and no key of the class's own members, and ends for every project.
@@ -204,15 +208,17 @@ The module raises for a caller's mistake:
 | -------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
 | `get`, `superclasses` or `inherited` of a reference that is no file of the index | `KeyError`   | the text of the reference                                                                             |
 | `get` of a file with a classification that no file type of the store takes       | `ValueError` | `No file type of the store takes <reference>; a store needs the file types its index was built with.` |
-| `member` of a reference that has no member key                                   | `ValueError` | `<reference> names no member.`                                                                        |
+| `member` of a reference that names no member                                     | `ValueError` | `<reference> names no member.`                                                                        |
 
 A store that was given other file types than its index was built with also raises the `KeyError` of `FileRecord.classified`, for an object type that none of them declares. A `get` that raises keeps nothing: the next request for the reference raises again.
 
-Warnings are data, a `model.ProjectWarning` in `Loaded.warnings`; the module reports none itself. One warning is the module's own, in the warnings of the class:
+Warnings are data, a `model.ProjectWarning` in `Loaded.warnings`; the module reports none itself. Three warnings are the module's own, in the warnings of the class:
 
-| Condition                                                                                   | Subtype              | Message                                                                                                                                                    | Location                                 |
-| ------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| a method file has the key of an event or an enumeration member the `classdef` file declares | `mat.invalid_matlab` | `<class reference> declares '<key>' at line <n> and has the method file <file reference>, which MATLAB refuses; the method file is left out of the class.` | the class file, line `<n>` of the member |
+| Condition                                                                                   | Subtype                   | Message                                                                                                                                                                                                                                                                                           | Location                                 |
+| ------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| a method file has the key of an event or an enumeration member the `classdef` file declares | `mat.invalid_matlab`      | `<class reference> declares '<key>' at line <n> and has the method file <file reference>, which MATLAB refuses; the method file is left out of the class.`                                                                                                                                        | the class file, line `<n>` of the member |
+| a method file has the key of a property the `classdef` file declares                        | `mat.property_and_method` | `<class reference> declares the property '<key>' at line <n> and has the method file <file reference>. MATLAB has both: write <property reference> for the property and <file reference> for the method. Rename one of them, or add 'mat.property_and_method' to suppress_warnings to keep both.` | the same                                 |
+| the same, and a `methods` block declares the method too                                     | `mat.invalid_matlab`      | `<class reference> declares the property '<key>' at line <n> and has the method file <file reference>, whose method it declares too, which MATLAB refuses; rename the property or the method.`                                                                                                    | the same                                 |
 
 A member without a line gives the message without ` at line <n>`, and a warning without a line. A key declared twice in one file is another case: MATLAB refuses it, and the parser documents the last declaration (`filetypes/m/parser.md`).
 

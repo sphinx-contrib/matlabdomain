@@ -44,9 +44,12 @@ from sphinxcontrib.matlab import config
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.index import Changes, ProjectIndex, build, changes
 from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
     FOLDER,
+    METHOD,
     NAMESPACE,
     SIDECAR,
+    STATIC_METHOD,
     Object,
     ObjectType,
     ProjectWarning,
@@ -97,7 +100,7 @@ from sphinxcontrib.matlab.walk import (
     is_within,
 )
 
-DATA_VERSION: int = 43
+DATA_VERSION: int = 44
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -645,9 +648,11 @@ def find_member(env: BuildEnvironment, reference: PathReference) -> Object | Non
         The member, an inherited one as its own class declares it. `None` too
         for a member of an object without a file.
     """
-    project, file = of(env), reference.parent
-    if file is None or file not in project.index.files:
+    project = of(env)
+    named = project.index.member_of(reference)
+    if named is None or named[0] not in project.index.files:
         return None
+    file, key = named
     load(env, file)
     found = project.objects.member(reference)
     if found is not None or not env.config.matlab_inherited_members:
@@ -656,7 +661,7 @@ def find_member(env: BuildEnvironment, reference: PathReference) -> Object | Non
     for base in inheritance.classes:
         load(env, base)
     members = (each.member for each in inheritance.members)
-    return next((each for each in members if each.key == reference.member), None)
+    return next((each for each in members if each.key == key), None)
 
 
 def has_member(env: BuildEnvironment, reference: PathReference) -> bool:
@@ -1645,9 +1650,10 @@ class ObjectDirective(_Description):
             if owner == _NO_OWNER and self._of_refused(reference):
                 raise ValueError(signature.name)
             name = None if is_path(signature.name) else signature.name
-            if owner is None or owner == _NO_OWNER or reference.member is None:
+            member = self._project().index.member_of(reference)
+            if owner is None or owner == _NO_OWNER or member is None:
                 return _Object(reference, reference.name or name)
-            return _Object(reference, name, owner, reference.member)
+            return _Object(reference, name, owner, member[1])
         if owner == _NO_OWNER:
             # The refused class has the one warning.
             raise ValueError(signature.name)
@@ -1687,8 +1693,19 @@ class ObjectDirective(_Description):
             self._location()[0],
             project.index,
             project.file_types.syntax(),
-            accepts=frozenset(project.file_types.object_types()),
+            accepts=self._accepts(),
         )
+
+    def _accepts(self) -> frozenset[ObjectType]:
+        """Return what a name may find: what the project's file types declare.
+
+        For ``mat:attribute`` no method, so that of a property and a method
+        file of one name it finds the property.
+        """
+        accepts = frozenset(self._project().file_types.object_types())
+        if self._type() == ATTRIBUTE:
+            return accepts - {METHOD, STATIC_METHOD}
+        return accepts
 
     def _given_reference(self, given: str) -> PathReference:
         syntax = self._project().file_types.syntax()
@@ -1706,10 +1723,10 @@ class ObjectDirective(_Description):
         text = key = signature.name
         if is_path(text):
             project.records.note_lookup(self.env.docname)
-            reference = self._member_at(text, owner)
-            if reference is None or reference.member is None:
+            found = self._member_at(text, owner)
+            if found is None:
                 self._refuse_member(text, owner)
-            return self._member_of(owner, reference, reference.member)
+            return self._member_of(owner, *found)
         if owner.matlab_name is not None:
             name = f"{owner.matlab_name}{owner.separator}"
             namespace = self.env.ref_context.get(_NAMESPACE) or ""
@@ -1731,10 +1748,14 @@ class ObjectDirective(_Description):
             )
         ):
             self._refuse_member(text, owner)
+        if self._type() != ATTRIBUTE:
+            reference = project.index.beside_properties().get(reference, reference)
         return self._member_of(owner, reference, key)
 
-    def _member_at(self, text: str, owner: _Owner) -> PathReference | None:
-        """Return the member of the owner that a path names, `None` for another.
+    def _member_at(self, text: str, owner: _Owner) -> tuple[PathReference, str] | None:
+        """Return the reference and the key of the member of the owner at a path.
+
+        `None` for a path that names something else.
 
         The file of the owner need not have it.
         """
@@ -1745,12 +1766,10 @@ class ObjectDirective(_Description):
         if reference is None:
             return None
         reference = project.index.names(project.file_types).meant(reference)
-        key = reference.member
-        if key is None or reference != owner.reference.with_member(
-            key, owner.separator
-        ):
+        named = project.index.member_of(reference)
+        if named is None or named[0] != owner.reference:
             return None
-        return reference
+        return reference, named[1]
 
     def _refuse_member(self, text: str, owner: _Owner) -> NoReturn:
         """Warn that a text names no member of the owner, and say what to write.
@@ -1881,16 +1900,14 @@ class ObjectDirective(_Description):
         found = self._found[reference]
         object_type = self._type()
         text = str(_(object_type.index_text)) if object_type.index_text else ""
-        if reference.member is not None:
-            parent = reference.parent or ROOT
+        project = self._project()
+        if member := project.index.member_of(reference):
+            parent, key = member
             owner_name = found.matlab_name
-            key = reference.member
+            end = f"{_separator(parent, project.file_types)}{key}"
             owner = (
-                owner_name[: -len(key) - len(reference.separator)]
-                if (
-                    owner_name is not None
-                    and owner_name.endswith(f"{reference.separator}{key}")
-                )
+                owner_name[: -len(end)]
+                if owner_name is not None and owner_name.endswith(end)
                 else str(parent)
             )
             values = (key, owner)
@@ -2326,6 +2343,7 @@ class _MatlabDomain(Domain):
                     syntax,
                     index.methods(),
                     index.settings.search_path,
+                    index.beside_properties(),
                 )
             self._made = described, project
             self._chosen = {
@@ -2333,9 +2351,8 @@ class _MatlabDomain(Domain):
             }
             self._members = {}
             for entry in described:
-                file, member = entry.reference.parent, entry.reference.member
-                if file is not None and member is not None:
-                    self._members.setdefault(file, set()).add(member)
+                if member := index.member_of(entry.reference):
+                    self._members.setdefault(member[0], set()).add(member[1])
         return self._made
 
     def _members_of(self, file: PathReference) -> Set[str]:

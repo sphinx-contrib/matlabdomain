@@ -6,7 +6,7 @@ The index stage. `build` walks the **project** and makes a record for every file
 
 The module promises three things:
 
-- **No objects.** It asks each file's **file type** only through the guard of `filetype`, for the classification and the names, and never for a parsed object. A file type may parse a file to classify it; the `.m` file type does so only where the first line of code cannot settle it (see `filetypes/m/file_type.md`).
+- **No objects.** It asks each file's **file type** only through the guard of `filetype`, for the classification and the names, and stores no parsed object. It parses one kind of file, a class with method files, for the keys of its properties ("The properties of a class", below). A file type may parse a file to classify it; the `.m` file type does so only where the first line of code cannot settle it (see `filetypes/m/file_type.md`).
 - **Plain data.** `ProjectIndex` is plain data for `env.domaindata["mat"]`. It holds an object type by its name, never an `ObjectType`, and no text and no parsed object, so stored data loads whatever the file types are.
 - **Kept work.** A file keeps its classification from the last build, and is not read again, while its stamp, its siblings and its read settings are unchanged and it could be read last time ("What is kept", below). The module hides what is kept from the last build and when a file is read again.
 
@@ -17,7 +17,7 @@ Layer 6.
 - Imports: `walk`, `resolution`, `filetype`, `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `pathlib`, `typing`).
 - Imports no Sphinx and no docutils.
 - Called by: `domain` (`build` and `changes` at `builder-inited`), `objects`, `page_records` (`Changes`, the stamps), `documenters`, `class_documenters`, `folder_documenters`, `sidecars`, `api_check.builder`, `apidoc`, `quickstart`.
-- Calls at run time: `walk.walk`; `naming.bringing_folder`; `classify` and `name` of each file type, only through `filetype.classify_file` and `filetype.name_file`.
+- Calls at run time: `walk.walk`; `naming.bringing_folder`; `classify` and `name` of each file type, only through `filetype.classify_file` and `filetype.name_file`; `parse`, only through `filetype.parse_file`.
 
 ## Public interface
 
@@ -79,6 +79,7 @@ class FileRecord:
 - `private`: a folder above the file is a **private folder**. But a plain folder below a private folder that the search path lists is an ordinary folder, as MATLAB takes it (`tests/matlab_runs/matlab-checks-19.md`, section 3b): with `/private/x/` in `matlab_src_search_path`, `/private/x/ax.m` is not private, and `/private/x/private/p.m` is. A folder that only `matlab_src_off_path_folders` lists keeps its files private.
 - `reads_as_member`: the text of the reference is that of a member of another file (CHF-19, below).
 - `name_warnings`: those of `FileName` (`mat.not_callable`).
+- `properties`: for the class of a class folder with method files, the keys of the properties its file declares, in their order. `None` for every other file, and when the parse failed.
 - `project_file()`, `classified(file_types)`: the two arguments `filetype.parse_file` needs. `classified` takes the `ObjectType` from `file_types` by name.
 
 ```python
@@ -166,6 +167,11 @@ class ProjectIndex:
     def names(self, file_types: FileTypes) -> NameTable: ...
     def methods(self) -> dict[PathReference, PathReference]: ...
     def method_files(self) -> dict[PathReference, PathReference]: ...
+    def beside_properties(self) -> dict[PathReference, PathReference]: ...
+    def member_of(
+        self, reference: PathReference
+    ) -> tuple[PathReference, str] | None: ...
+    def parsed(self, reference: PathReference) -> ParsedFile | Failed | None: ...
     def changes_key(self, file: PathReference) -> PathReference | None: ...
     def text_context(self, file: PathReference) -> Context: ...
 ```
@@ -189,8 +195,11 @@ The mappings are in walk order. `namespaces` is keyed by MATLAB name and sorted 
   - A namespace's entry is its **namespace object**: the reference and the name of its `NamespaceRecord`, with the type `model.NAMESPACE`. Its folders may be on the search path or not.
   - Sidecar docs have no entry; they are found in `sidecars`.
   - The table holds `ObjectType` values, so it is not stored. It is kept on the instance for the `FileTypes` it was made with, and left out of the pickle and of comparison.
-- `methods`: for each method file whose stem can be a member key, the reference of its method: `/@Box/open.m` gives `/@Box/Box.m.open`. `names` gives it to the name table, and `domain` to the table of the described objects.
+- `methods`: for each method file whose stem can be a member key, the reference of its method: `/@Box/open.m` gives `/@Box/Box.m.open`. Beside a property of its name the method keeps the reference of its file, so `/@Box/area.m` gives itself (`beside_properties`). `names` gives it to the name table, and `domain` to the table of the described objects.
 - `method_files`: `methods`, turned round: the method file of each method that has one.
+- `beside_properties`: for each property that has a method file of its name beside it, that file: `/@Box/Box.m.area` gives `/@Box/area.m`. MATLAB has both members (`tests/matlab_runs/matlab-checks-24.md`, section 1), so each has a path reference of its own: the property the member's, the method that of its file. Of two method files with one stem it is the first in walk order.
+- `member_of`: the file and the key of the member that a reference names: `/@Box/Box.m.area` and `/@Box/area.m` both give `/@Box/Box.m` and `area` when both members are there. `None` for a reference that names no member; the path of any other method file is one, which `methods` turns into the member's first. For a member reference it does not say whether the file has the member.
+- `parsed`: what the parse of a class gave when `build` needed its properties, so that `objects` does not parse the file again. `None` for every other file, and in another process.
 - `changes_key`: the key of the entry in `matlab_src_search_path_changes` for the text of a file, or `None` without one. It is the file itself, else the folder that brings it (`naming.bringing_folder`): the file's own entry replaces that of its folder, and the two are not put together.
 - `text_context`: the `resolution.Context` of a file's text, for its help text and for the content of its description:
   - `own_folder` is the file's folder, `namespace` its namespace. A file in a private folder has the namespace of the folder above, and one in a class folder that of its class.
@@ -199,7 +208,7 @@ The mappings are in walk order. `namespaces` is keyed by MATLAB name and sorted 
 
   The caller adds the current class and the object types. A file that this file calls has its own context: an entry does not carry over.
 
-`methods`, `method_files` and the contexts are worked out once for an index, and are left out of the pickle and of comparison.
+`methods`, `method_files`, `beside_properties` and the contexts are worked out once for an index. They and what `parsed` gives are left out of the pickle and of comparison.
 
 ### Building and comparing
 
@@ -232,7 +241,7 @@ def changes(previous: ProjectIndex | None, current: ProjectIndex) -> Changes: ..
 
 `build` runs in every build. It walks the project, classifies each file, names each file, and makes the records. Settings without a project root give an index without records.
 
-**What is kept.** A file takes its classification from `previous` (`object_type`, `listed`, `folder_help`, `help_only`, `unreadable`, `refused`, `warnings`), and is not read, when all of these hold; otherwise `classify_file` is called:
+**What is kept.** A file takes its classification from `previous` (`object_type`, `listed`, `folder_help`, `help_only`, `unreadable`, `refused`, `warnings`, `properties`), and is not read, when all of these hold; otherwise `classify_file` is called:
 
 - `previous` was built for the same project root and has a record with the same reference and path (a file whose name changed only in Unicode form keeps its reference, not its path);
 - the stamp and the siblings are the same;
@@ -241,6 +250,8 @@ def changes(previous: ProjectIndex | None, current: ProjectIndex) -> Changes: ..
 - the object type it names, if any, is one of the file type's `object_types`.
 
 These are the things `classify` is given. For example, `area.m` beside `area.mexa64` has the sibling `area.mexa64`. Delete the `.mexa64` file, and `area.m` is classified again, though its stamp is the same.
+
+**The properties of a class.** The file that defines the class of a class folder is parsed when the folder has a method file, and the record gets its `properties`. A class whose record of the last build has them is not parsed again. So a method file that is added later finds them, or has the class parsed then. No other class is parsed. After a `Failed` the record has none, each build asks again, and the method files have their members' references; the parse stage reports the failure.
 
 **What is computed again.** Every name: `name_file` is called for every file with a classification, in every build; it reads no file. Also `method_of`, the folder and namespace records, and every warning of the walk and of naming.
 
@@ -251,14 +262,14 @@ These are the things `classify` is given. For example, `area.m` beside `area.mex
 
 `changes` compares two indexes, for `page_records.outdated(changes, index)`.
 
-- `files_added`, `files_removed`: references only one of them has. `files_changed`: in both, with another stamp. `files_retyped`: in both, with another `object_type`; having none counts as one, so a file that became readable is here.
+- `files_added`, `files_removed`: references only one of them has. `files_changed`: in both, with another stamp. `files_retyped`: in both, with another `object_type`; having none counts as one, so a file that became readable is here. So does a method file whose method has another reference, since its class has a new property of its name or lost it.
 - `folders_added`, `folders_removed`, `sidecars_added`, `sidecars_removed`, `sidecars_changed`: the same for folders and sidecar docs.
 - `affects_lookups`: something was added or removed, or a file was retyped. Then a name can resolve differently, and every page that looked a name up is read again. A changed stamp alone does not count: only the pages that rendered that file are read again, which `page_records` finds from its own stamps and `stamp()`.
 - With `previous` of `None`, or built for another project root, everything of `current` is added and everything of `previous` removed.
 
 ## Invariants
 
-- `build` calls a file type only through `classify_file` and `name_file`, never through `parse_file`. It gives nothing to a logger and raises nothing for what is on disk.
+- `build` calls a file type only through `classify_file`, `name_file` and `parse_file`, the last only for a class with method files. It gives nothing to a logger and raises nothing for what is on disk.
 - A build with an unchanged project, the same settings and the last index as `previous` calls `classify_file` for no file that could be read last time, and returns an index equal to `previous`.
 - An index pickles and loads without any file type's module: it holds `str`, `int`, `bool`, `Path`, config values and the dataclasses of `naming`, `model.ProjectWarning`, `walk` and this module.
 - Every stored class is a frozen dataclass with exactly the fields above; `domain` keeps them beside `DATA_VERSION`.

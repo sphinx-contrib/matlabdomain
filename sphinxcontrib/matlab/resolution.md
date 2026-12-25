@@ -59,6 +59,7 @@ class NameTable:
         syntax: ReferenceSyntax,
         methods: Mapping[PathReference, PathReference] | None = None,
         search_path: Sequence[PathReference] | None = None,
+        beside: Mapping[PathReference, PathReference] | None = None,
     ) -> None: ...
     @property
     def syntax(self) -> ReferenceSyntax: ...
@@ -66,6 +67,8 @@ class NameTable:
     def __len__(self) -> int: ...
     def by_reference(self, reference: PathReference) -> Entry | None: ...
     def meant(self, reference: PathReference) -> PathReference: ...
+    def method_beside(self, reference: PathReference) -> PathReference | None: ...
+    def as_member(self, reference: PathReference) -> PathReference: ...
     def by_text(self, text: str) -> tuple[Entry, ...]: ...
     def named(self, matlab_name: str) -> tuple[Entry, ...]: ...
     def folded(self, matlab_name: str) -> tuple[Entry, ...]: ...
@@ -74,6 +77,8 @@ class NameTable:
 ```
 
 The rows a lookup searches, in the order given, with the reference syntax of the project's file types. It is made once and never changed. `by_text` gives the rows whose reference has that text, and `named` the rows with that MATLAB name, both in table order; `folded` gives those with that MATLAB name in any letter case. `ending` gives the rows of files with that name or stem and of folders with that name, worked out at the first call. `methods` has, for each **method file**, the reference of its method, a member of the class's file; `meant` gives that method for the path of a method file, and any other reference as it is. A table of another project's inventory has none.
+
+`beside` has the method file beside each property of its name (`index.ProjectIndex.beside_properties`): MATLAB has both members, and such a method keeps the reference of its file, `/@C/area.m`, which `meant` leaves as it is. `method_beside` gives the method file of such a property. `as_member` gives the class's file and the key in one reference, `/@C/C.m.area`, for the path of any method file; for such a method that is the reference of the property.
 
 `search_path` has the folders of the search path in their order. `None` is for a table whose names are chosen already: there every file with a MATLAB name is found by it. `place` says where a name finds a row, and the smallest place comes first: the current folder, then `top`, the search path and `bottom`, each in its order. It is `None` for a row that none of these folders brings, and for one of a private folder.
 
@@ -137,6 +142,7 @@ class Found:
     member: str | None = None
 
     by_name: bool = False
+    method_file: PathReference | None = None
 
     @property
     def reference(self) -> PathReference: ...
@@ -151,7 +157,7 @@ class NotFound:
 Members = Callable[[PathReference], Collection[str] | None]
 ```
 
-- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself. `reference` is then the member's reference, made with the row's separator. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder.
+- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself. `reference` is then the member's reference, made with the row's separator. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder. `method_file` is set for the method of a method file beside a property of its name; `reference` is then that file's. `entry` and `member` are the class's row and the key, as for the property.
 - `NotFound.other`: the object that the text means, of a type that `accepts` does not have. `None` when there is no object, or when `accepts` is `None`.
 - `NotFound.lacking`: when there is no object, the member that the text names of a chosen file that does not have it.
 - `Members`: gives the member keys of a file, or `None` when nobody knows them.
@@ -265,7 +271,7 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 
 **"The row for" a path** is the first of these that exists:
 
-1. the row whose reference is `table.meant(naming.parse_reference(path, table.syntax))`. So `/@C/run.m` and `/@C/C.m.run` name the same method;
+1. the row whose reference is `table.meant(naming.parse_reference(path, table.syntax))`. So `/@C/run.m` and `/@C/C.m.run` name the same method. For a method file beside a property of its name it is the class's row with the key as `member` and the file as `method_file`;
 2. when that is a member reference, the row of its file, if that row's `member_separator` is the reference's separator: `Found(row, member=key)`;
 3. the first row of `by_text(path)`. This finds a reference that was not made by parsing: a file of a file type that only the other project has, in the table of its inventory, or the file `/Odd.m.m` when no `/Odd.m` is in the table.
 
@@ -276,6 +282,7 @@ A path that parses as a namespace (`/+geom`) has no row: a **namespace object** 
 - A row whose object type is not in `accepts` is `other`. So with `/v1/thing.m` a class and `/v2/thing.m` a function, `thing` for the role `func` is `NotFound(other=/v1/thing.m)`.
 - A row without an object type is `Found` only with `accepts=None`.
 - A member key is `Found` when `accepts` is `None` or holds an object type that is a member (`ObjectType.member`). The table does not know a member's object type, so the caller checks it when it has the parsed object.
+- Of a property and a method file of one name in a class, a name or a key finds the method, as MATLAB's `help` does. It finds the property when `accepts` holds `ATTRIBUTE` and not `METHOD`: this one choice is by the object types, since the name means both. A function of the namespace with the same name comes before both. A path always finds the member it names.
 - A parsed reference whose row, or whose file's row with its separator, exists ends "the row for" even when `accepts` rejects it, and the third way (`by_text`) is not tried. This keeps the text `/Odd.m.m` off the file `/Odd.m.m` (CHF-19).
 
 The caller decides what `other` is worth:

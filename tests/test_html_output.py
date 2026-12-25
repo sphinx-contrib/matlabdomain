@@ -594,6 +594,44 @@ def test_a_link_by_the_path_of_a_method_file_follows_the_file(tmp_path):
     assert link not in text(out, "links.html")
 
 
+@pytest.mark.parametrize("matlab_file", ["@K/size.m", "@K/K.m"])
+def test_a_method_file_gets_or_loses_a_property_of_its_name(tmp_path, matlab_file):
+    """The page ``role`` only links; the last build is as the first."""
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   api\n   role\n",
+        "api": "API\n===\n\n.. mat:autoclass:: K\n   :members:\n",
+        "role": "Role\n====\n\n* :mat:attr:`K.size`\n* :mat:meth:`K.size`\n",
+    }
+    other = {"@K/size.m": "", "@K/K.m": "classdef K\nend\n"}
+    code = {
+        "@K/K.m": "classdef K\nproperties\nsize % SIZE The property.\nend\nend\n",
+        "@K/size.m": "function size(k)\n% SIZE The method.\nend\n",
+    }
+    source = project(tmp_path, pages, code=code)
+    out = tmp_path / "out"
+    file = source / "code" / matlab_file
+    steps = [(code[matlab_file], True), (other[matlab_file], False)]
+    for number, (content, beside) in enumerate([*steps, steps[0]]):
+        file.write_text(content, encoding="utf-8")
+        if not content:
+            file.unlink()
+        _, warnings = run(source, out)
+        clean = tmp_path / f"clean{number}"
+        _, expected = run(source, clean)
+        for page in ("api.html", "role.html"):
+            assert text(out, page) == text(clean, page)
+        assert marked(out) == marked(clean)
+        assert (out / "objects.inv").read_bytes() == (
+            clean / "objects.inv"
+        ).read_bytes()
+        for each in (warnings, expected):
+            assert ("[mat.property_and_method]" in each) is beside
+        assert "mat/ref/@K/K.m.size.html" in marked(out)
+        assert ("mat/ref/@K/size.m.html" in marked(out)) is beside
+        anchor = "/@K/size.m" if beside else "/@K/K.m.size"
+        assert f"#mat-{anchor}" in text(out, "mat/name/K.size.html")
+
+
 def test_chooser_pages_that_are_current_are_not_written_again(tmp_path):
     source = project(tmp_path)
     out = tmp_path / "out"

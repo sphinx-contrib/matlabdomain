@@ -54,6 +54,9 @@ PROJECT = {
     "Cls.m.md": "# About Cls\n",
     "@C/C.m": CLASS.format(name="C"),
     "@C/run.m": METHOD.format(name="run"),
+    # A property and a method file of one name.
+    "@P/P.m": CLASS.format(name="P").replace("area", "go"),
+    "@P/Size.m": METHOD.format(name="Size"),
 }
 
 
@@ -156,6 +159,8 @@ DIRECTIVES = [
     ("autoclass", "/Cls.m", [], ["mat-/Cls.m class Cls"]),
     ("automethod", "/Cls.m.area", [], ["mat-/Cls.m.area Cls.area()"]),
     ("automethod", "/@C/run.m", [], ["mat-/@C/C.m.run C.run()"]),
+    ("automethod", "/@P/Size.m", [], ["mat-/@P/Size.m P.Size()"]),
+    ("autoattribute", "/@P/P.m.Size", [], ["mat-/@P/P.m.Size P.Size = 1"]),
     # In a listing, a name without its extension, or a file name.
     (
         "autofolder",
@@ -209,6 +214,11 @@ ROLES = [
     ("meth", "/Cls.m.area", "Cls.area() #mat-/Cls.m.area"),
     ("meth", "/@C/run.m", "C.run() #mat-/@C/C.m.run"),
     ("meth", "/@C/C.m.run", "C.run() #mat-/@C/C.m.run"),
+    ("attr", "P.Size", "P.Size #mat-/@P/P.m.Size"),
+    ("attr", "/@P/P.m.Size", "P.Size #mat-/@P/P.m.Size"),
+    ("meth", "P.Size", "P.Size() #mat-/@P/Size.m"),
+    ("meth", "/@P/Size.m", "P.Size() #mat-/@P/Size.m"),
+    ("obj", "P.Size", "P.Size #mat-/@P/Size.m"),
     ("namespace", "a.b", "a.b #mat-/+a/+b"),
     # A plain folder has no MATLAB name, and a path starts with a slash.
     ("folder", "tools", "tools -"),
@@ -225,6 +235,12 @@ NOT_CALLABLE = (
     " is not callable in MATLAB R2026b (its name '{0}' is not a valid MATLAB "
     "identifier); it is left out of folder listings and API pages, and a page can "
     "document it by its path reference. [mat.not_callable]"
+)
+BOTH = (
+    "/@P/P.m declares the property 'Size' at line 4 and has the method file "
+    "/@P/Size.m. MATLAB has both: write /@P/P.m.Size for the property and /@P/Size.m "
+    "for the method. Rename one of them, or add 'mat.property_and_method' to "
+    "suppress_warnings to keep both. [mat.property_and_method]"
 )
 NO_NAME = (
     "finds nothing: a MATLAB name holds no / and no file extension, and a path starts "
@@ -261,6 +277,7 @@ def test_the_rules_are_the_same_in_both_markups(
         FOLDER,
         "don't know which object to document for '\"/top.m\"' (use a path reference, a "
         'MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]',
+        BOTH,
         "mat:func reference target not found: ../../../top.m [ref.func]",
         "mat:folder reference target not found: tools [ref.folder]",
         f"'tools/scale.m' {NO_NAME}; write /tools/scale.m [mat.not_found]",
@@ -284,6 +301,7 @@ WHOLE = "".join(
         rest("autofolder", "/+a/+b/", ":members:"),
         rest("autonamespace", "a.b"),
         rest("autoclass", "/@C/C.m", ":members:", ":undoc-members:"),
+        rest("autoclass", "/@P/P.m", ":members:", ":undoc-members:"),
         rest("autofunction", "/tools/run-analysis.m"),
         rest("autofunction", "/tools/caf\u00e9.m"),
     ]
@@ -299,6 +317,10 @@ ALL_OBJECTS = {
     "/@C/C.m.Size": "attribute",
     "/@C/C.m.area": "method",
     "/@C/C.m.run": "method",
+    "/@P/P.m": "class",
+    "/@P/P.m.Size": "attribute",
+    "/@P/P.m.go": "method",
+    "/@P/Size.m": "method",
     "/Cls.m": "class",
     "/Cls.m.Size": "attribute",
     "/Cls.m.area": "method",
@@ -362,7 +384,7 @@ def test_an_object_has_one_text(make_app, tmp_path):
     }
     left = [line for line in warnings if "duplicate" not in line]
     left = [line for line in left if "mat.not_callable" not in line]
-    assert left == ["document isn't included in any toctree"] * 2
+    assert left == [BOTH, *["document isn't included in any toctree"] * 2]
     anchors = [line.partition(" ")[0] for line in signatures(app)]
     assert len(set(anchors)) == len(ALL_OBJECTS)
     linked = [item.partition("#")[2] for item in items(app, "roles")]

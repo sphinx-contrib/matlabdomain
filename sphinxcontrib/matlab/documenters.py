@@ -192,8 +192,8 @@ class Subject:
     @property
     def names(self) -> tuple[str, ...]:
         """The texts that name it in the member options; the first sorts it."""
-        if self.reference.member is not None:
-            return (self.reference.member,)
+        if self.owner is not None:
+            return (self.object.key,)
         file = self.reference.file or ""
         stem = self.reference.stem or file
         return (stem, file)

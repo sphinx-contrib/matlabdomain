@@ -127,7 +127,7 @@ An entry of "See also" (step 3) may be written in more ways, as in MATLAB's `hel
 3. for `Class/method`, `Class.method`;
 4. the texts of 2 and 3 that are no path once more, without regard to letter case (`fold`), as `help` finds `SCALE`. In step 5 letter case counts, since a word in capitals is often no name.
 
-Step 4 uses the members of the current class only: `lookup.current_class` is set and `context.member` gives a member of that class with the key `text`. Its reference is made with the `member_separator` of the class's row; a class without a row, or whose row has no separator, has no member found here. Step 5 asks for such a member before it looks a run up.
+Step 4 uses the members of the current class only: `lookup.current_class` is set and `context.member` gives a member of that class with the key `text`. Its reference is made with the `member_separator` of the class's row; a class without a row, or whose row has no separator, has no member found here. Step 5 asks for such a member before it looks a run up. Of a property and a method file of one name (`NameTable.method_beside`) it is the property below ` Properties:`, and the method below ` Methods:` and where `()` follows the word.
 
 The link is `` :mat:<role>:`<text> <<reference>>` ``:
 

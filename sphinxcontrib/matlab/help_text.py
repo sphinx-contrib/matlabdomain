@@ -621,15 +621,21 @@ class _Linker:
             return None
         return _Target(reference, parsed.object_type)
 
-    def _own_member(self, key: str) -> _Target | None:
-        """Return the member of the current class with this key."""
+    def _own_member(self, key: str, *, method: bool) -> _Target | None:
+        """Return the member of the current class with this key.
+
+        Of a property and a method file of one name it is the method when
+        ``method``.
+        """
         current_class = self.context.lookup.current_class
         if current_class is None:
             return None
         row = self.names.by_reference(current_class)
         if row is None or not row.member_separator:
             return None
-        return self._member(current_class.with_member(key, row.member_separator))
+        reference = current_class.with_member(key, row.member_separator)
+        beside = self.names.method_beside(reference) if method else None
+        return self._member(beside or reference)
 
     def _parentheses(self, target: _Target) -> bool:
         return target.object_type.parentheses and self.options.parentheses
@@ -699,15 +705,16 @@ class _Linker:
     # Step 4: the member lists of a class.
 
     def member_lists(self, lines: list[list[_Piece]], plain: Sequence[str]) -> None:
-        going = False
+        going = methods = False
         for index, line in enumerate(plain):
-            if not line.strip() or not lines[index]:
+            heading = line.rstrip().lower()
+            if not heading or not lines[index]:
                 going = False
-            elif line.rstrip().lower().endswith(_LIST_HEADINGS):
-                going = True
+            elif heading.endswith(_LIST_HEADINGS):
+                going, methods = True, heading.endswith(_LIST_HEADINGS[1])
             elif going and (item := _LIST_ITEM.match(line)):
                 word = item["word"]
-                target = self._own_member(word)
+                target = self._own_member(word, method=methods)
                 link = None if target is None else self._link(target, word)
                 end = item.end()
                 rest = [(a - end, b - end) for a, b in self.markup[index] if b > end]
@@ -757,7 +764,7 @@ class _Linker:
         A word that is a member of the current class is one only where it is
         called: elsewhere it is a word of the text, and no other object.
         """
-        own = self._own_member(run)
+        own = self._own_member(run, method=called)
         if own is not None:
             if not (called and own.object_type.parentheses):
                 return None, False

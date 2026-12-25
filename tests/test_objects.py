@@ -186,7 +186,13 @@ class Project:
         self.parsed: list[str] = []
         self.m = CountingM(self.parsed)
         self.file_types = FileTypes([self.m, Kit(self.parsed)])
-        self.index = build(whole_project(root, **settings), self.file_types)
+        settings = whole_project(root, **settings)
+        # The first index of a project parses the classes that have method files;
+        # one made from it parses nothing.
+        self.first_index = build(settings, self.file_types)
+        self.index = build(settings, self.file_types, self.first_index)
+        self.parsed_by_index = [*self.parsed]
+        self.parsed.clear()
         self.store = ObjectStore(self.index, self.file_types)
 
     def get(self, text: str) -> Loaded:
@@ -453,6 +459,18 @@ def test_a_store_needs_the_file_types_of_its_index(
         assert str(raised.value) == message
 
 
+def test_a_store_takes_what_its_index_parsed(project):
+    """The first index parsed the classes with method files; no store does again."""
+    classes = ["/+for/@Cup/Cup.m", BOX_FILES[0], "/@Duo/Duo.m", "/@Mix/Mix.m"]
+    assert sorted(project.parsed_by_index) == sorted([*classes, "/@Kit/Kit.toy"])
+    store = ObjectStore(project.first_index, project.file_types)
+    for file in project.first_index.files:
+        assert store.get(file) == project.store.get(file)
+    parsed = [*project.parsed]
+    for text in project.parsed_by_index:
+        assert parsed.count(text) == 1
+
+
 def test_two_stores_share_nothing(project):
     other = ObjectStore(project.index, project.file_types)
     first, second = project.get("f.m"), other.get(ref("/f.m"))
@@ -593,7 +611,7 @@ def test_a_record_named_as_a_method_file_that_is_no_function_is_left_out(project
     index = replace(project.index, files={**project.index.files, part: record})
     loaded = ObjectStore(index, project.file_types).get(ref("/@Kit/Kit.toy"))
     assert loaded == project.get("/@Kit/Kit.toy")
-    assert texts(loaded.files) == ["/@Kit/Kit.toy"]
+    assert texts(loaded.files) == ["/@Kit/Kit.toy", "/@Kit/open.toy"]
 
 
 def clash(key: str, line: int | None, class_file: str, method_file: str) -> str:
@@ -606,8 +624,8 @@ def clash(key: str, line: int | None, class_file: str, method_file: str) -> str:
 
 # Each row: the blocks of the classdef file, the keys of the class in order,
 # the class of the member `open` that stays, and the line of the warning, if
-# MATLAB refuses the class (R2026b). MATLAB keeps a property beside the method
-# file, and runs the classdef file's method instead of the file.
+# MATLAB refuses the class (R2026b). MATLAB runs the classdef file's method
+# instead of the file.
 CLASHES = [
     (
         "method-with-a-body",
@@ -621,13 +639,6 @@ CLASHES = [
         ("methods (Abstract)", "open(box)", "end", *properties("z")),
         ["open", "z", "extra"],
         Method,
-        None,
-    ),
-    (
-        "property",
-        properties("a", "open", "z"),
-        ["a", "open", "z", "extra"],
-        Property,
         None,
     ),
     ("event", ("events", "open", "end"), ["open", "extra"], Event, 3),
@@ -681,14 +692,82 @@ def test_a_member_of_the_classdef_file_stays_beside_a_method_file_with_its_key(
     assert loaded.warnings == expected
 
 
-def test_a_member_of_another_file_type_stays_beside_a_method_file(project):
-    loaded = project.get("@Kit/Kit.toy")
-    assert keys(loaded) == ["open", "size"]
-    assert texts(loaded.files) == ["/@Kit/Kit.toy"]
-    assert project.member_of("/@Kit/Kit.toy", "open") == Property(
-        object_type=ATTRIBUTE, key="open"
+BESIDE = (
+    "/{0} declares the property 'open'{1} and has the method file /{2}. MATLAB has "
+    "both: write {3} for the property and /{2} for the method. Rename one of them, or "
+    "add 'mat.property_and_method' to suppress_warnings to keep both."
+)
+REFUSED = (
+    "/{0} declares the property 'open'{1} and has the method file /{2}, whose method "
+    "it declares too, which MATLAB refuses; rename the property or the method."
+)
+
+
+@pytest.mark.parametrize(
+    ("class_file", "text", "method_file", "at", "subtype", "message"),
+    [
+        pytest.param(
+            "@Box/Box.m",
+            classdef("Box", *properties("a", "open", "z")),
+            "@Box/open.m",
+            4,
+            "property_and_method",
+            BESIDE,
+            id="a-property",
+        ),
+        # MATLAB:class:PropertyInUse.
+        pytest.param(
+            "@Box/Box.m",
+            classdef("Box", *properties("a", "open", "z"), "methods", "open(b)", "end"),
+            "@Box/open.m",
+            4,
+            "invalid_matlab",
+            REFUSED,
+            id="and-a-declared-method",
+        ),
+        pytest.param(
+            "@Kit/Kit.toy",
+            "class\n-a\n-open\n-z\n",
+            "@Kit/open.toy",
+            None,
+            "property_and_method",
+            BESIDE,
+            id="another-file-type",
+        ),
+    ],
+)
+def test_a_property_and_a_method_file_of_one_name_are_both_members(
+    tmp_path, class_file, text, method_file, at, subtype, message
+):
+    """As in MATLAB: tests/matlab_runs/matlab-checks-24.md, sections 1 and 3."""
+    extension = Path(method_file).suffix
+    files = {
+        class_file: text,
+        method_file: PROJECT[f"@Box/open{extension}"]
+        if extension == ".m"
+        else "function\n",
+    }
+    project = Project(tmp_path, files)
+    loaded = project.get(class_file)
+    assert loaded.object is not None
+    found = [m for m in loaded.object.members if m.key == "open"]
+    assert keys(loaded) == ["a", "open", "z", "open"]
+    beside, method = found
+    assert isinstance(beside, Property)
+    assert isinstance(method, Method)
+    assert (method.file, method.object_type) == (ref(method_file), METHOD)
+    assert texts(loaded.files) == [f"/{class_file}", f"/{method_file}"]
+    # Each has its own path reference, by which the store gives it.
+    separator = project.index.files[ref(class_file)].member_separator
+    member = ref(class_file).with_member("open", separator)
+    for reference, wanted in ((member, beside), (ref(method_file), method)):
+        assert project.store.member(reference) == wanted
+        assert project.store.reference_of(ref(class_file), wanted) == reference
+    where = "" if at is None else f" at line {at}"
+    expected = message.format(class_file, where, method_file, member)
+    assert loaded.warnings == (
+        ProjectWarning(subtype, expected, tmp_path / class_file, at),
     )
-    assert loaded.warnings == ()
 
 
 def test_a_member_without_a_line_gives_a_warning_without_a_line(tmp_path):

@@ -65,15 +65,26 @@ OTHERS = [
     Entry(ref("/geom/Disk.m"), "Disk", CLASS, "."),
     Entry(ref("/a/+Disk/Turn.m"), "Disk.Turn", FUNCTION),
     Entry(ref("/a/+Disk/turn.m"), "Disk.turn", FUNCTION),
+    Entry(ref("/geom/@Pair/Pair.m"), "Pair", CLASS, "."),
 ]
 PATH = [ref(f"/{name}/") for name in ("tools", "geom", "a", "b")]
 PATH += [ref(folder) for folder in ("/we`ird/", "/back\\slash/", "/two  sp/", "/a<b/")]
-NAMES = NameTable([*ROWS, *OTHERS], SYNTAX, None, PATH)
+PAIR = ref("/geom/@Pair/Pair.m")
+PAIR_FILE = ref("/geom/@Pair/size.m")
+NAMES = NameTable(
+    [*ROWS, *OTHERS],
+    SYNTAX,
+    {PAIR_FILE: PAIR_FILE},
+    PATH,
+    {PAIR.with_member("size", "."): PAIR_FILE},
+)
 CIRCLE = ref("/geom/Circle.m")
 MEMBERS = {
     CIRCLE.with_member("area", "."): Method(object_type=METHOD, key="area"),
     CIRCLE.with_member("r", "."): AttributeMember(object_type=ATTRIBUTE, key="r"),
     ref("/geom/Disk.m.turn"): Method(object_type=METHOD, key="turn"),
+    PAIR.with_member("size", "."): AttributeMember(object_type=ATTRIBUTE, key="size"),
+    PAIR_FILE: Method(object_type=METHOD, key="size", file=PAIR_FILE),
 }
 
 
@@ -393,6 +404,20 @@ def test_what_the_names_find_is_given_once_each_with_the_first_line():
             ["C.", "Circle methods:  ", f"  * {AREA}   - the area"],
         ),
         (
+            "P.\nPair Methods:\n  size - a\nPair Properties:\n  size - b\n\n"
+            "Call size() or size.",
+            class_context(PAIR, PAIR),
+            [
+                "P.",
+                "Pair Methods:",
+                "  * :mat:meth:`size() </geom/@Pair/size.m>` - a",
+                "Pair Properties:",
+                "  * :mat:attr:`size </geom/@Pair/Pair.m.size>` - b",
+                "",
+                "Call size() or size.",
+            ],
+        ),
+        (
             "C.\nProperties:\n  r - the radius",
             class_context(),
             ["C.", "Properties:", "  r - the radius"],
@@ -421,6 +446,7 @@ def test_what_the_names_find_is_given_once_each_with_the_first_line():
     ids=[
         "properties",
         "methods-star",
+        "a-property-and-a-method-of-one-name",
         "no-class-name",
         "not-the-class",
         "no-member-callable",

@@ -27,6 +27,7 @@ from sphinxcontrib.matlab.model import (
     Method,
     Object,
     ProjectWarning,
+    Property,
     access,
 )
 from sphinxcontrib.matlab.naming import PathReference, is_member_key
@@ -175,7 +176,8 @@ class ObjectStore:
         Parameters
         ----------
         reference : PathReference
-            A member reference.
+            A member reference, or that of a method file beside a property of
+            its name.
 
         Returns
         -------
@@ -187,16 +189,39 @@ class ObjectStore:
         Raises
         ------
         ValueError
-            When the reference has no member key.
+            When the reference names no member.
         """
-        key, file = reference.member, reference.parent
-        if key is None or file is None:
+        named = self._index.member_of(reference)
+        if named is None:
             raise ValueError(f"{reference} names no member.")
+        file, key = named
         if file not in self._index.files:
             return None
+        same = (member for member in self._members(file) if member.key == key)
         return next(
-            (member for member in self._members(file) if member.key == key), None
+            (each for each in same if self.reference_of(file, each) == reference), None
         )
+
+    def reference_of(self, file: PathReference, member: Object) -> PathReference:
+        """Return the path reference of a member where it is declared.
+
+        Parameters
+        ----------
+        file : PathReference
+            The file of the class or other object that declares it.
+        member : Object
+            One of the members that `get` gives for that file.
+
+        Returns
+        -------
+        PathReference
+            The member reference, ``/@Box/Box.m.open``; for the method of a
+            method file beside a property of its name, that of the method
+            file, ``/@Box/area.m``.
+        """
+        if isinstance(member, Method) and member.file is not None:
+            return self._index.methods()[member.file]
+        return file.with_member(member.key, self._index.files[file].member_separator)
 
     def superclasses(self, class_reference: PathReference) -> tuple[Superclass, ...]:
         """Return the superclasses of a class, in the order it names them.
@@ -328,7 +353,7 @@ class ObjectStore:
                 f"No file type of the store takes {reference}; a store needs the "
                 "file types its index was built with."
             )
-        result = parse_file(
+        result = self._index.parsed(reference) or parse_file(
             file_type,
             record.project_file(),
             record.classified(self._file_types),
@@ -347,17 +372,20 @@ class ObjectStore:
     ) -> Loaded:
         """Return the class of a class folder with its method files put in.
 
-        A method file follows the members of the ``classdef`` file. One with
-        the key of such a member joins no class: the member stays, and an
-        event or an enumeration member gets one warning, as MATLAB refuses
-        that class.
+        A method file follows the members of the ``classdef`` file. One beside
+        a property of its key is a member too, as in MATLAB, with one warning.
+        One with the key of another such member joins no class: the member
+        stays, and an event or an enumeration member gets one warning, as
+        MATLAB refuses that class.
         """
         reference = record.reference
         declared = {
             declaration.name: declaration.attributes
             for declaration in parsed.declarations
         }
-        members: dict[str, Object] = {member.key: member for member in parsed.members}
+        members = {member.key: member for member in parsed.members}
+        beside = set(self._index.beside_properties().values())
+        methods: list[Object] = []
         files = [reference]
         parse_warnings = [*own.warnings]
         clashes: list[ProjectWarning] = []
@@ -374,21 +402,25 @@ class ObjectStore:
             ):
                 continue
             declared_member = members.get(key)
-            if declared_member is not None:
-                stems.add(key)
-                # MATLAB keeps a property beside a method file of its name, and
-                # runs a method of the classdef file instead of the file.
-                if isinstance(declared_member, Event | EnumerationMember):
-                    clashes.append(
-                        _clash(record, declared_member, method_record.reference)
+            file = method_record.reference
+            if isinstance(declared_member, Property) and file in beside:
+                clashes.append(
+                    _property_and_method(
+                        record, declared_member, file, refused=key in declared
                     )
+                )
+            elif declared_member is not None:
+                stems.add(key)
+                # MATLAB runs a method of the classdef file instead of the file.
+                if isinstance(declared_member, Event | EnumerationMember):
+                    clashes.append(_clash(record, declared_member, file))
                 continue
             loaded = self._method_file(method_record)
             function = loaded.object
             if not isinstance(function, FunctionObject):
                 continue
             attributes = declared.get(key, Attributes())
-            members[key] = Method(
+            method = Method(
                 object_type=(
                     STATIC_METHOD if attributes.get("Static") is True else METHOD
                 ),
@@ -398,13 +430,14 @@ class ObjectStore:
                 line=function.line,
                 signature=function.signature,
                 attributes=attributes,
-                file=method_record.reference,
+                file=file,
             )
+            methods.append(method)
             stems.add(key)
-            files.append(method_record.reference)
+            files.append(file)
             parse_warnings.extend(loaded.warnings)
         return Loaded(
-            replace(parsed, members=tuple(members.values())),
+            replace(parsed, members=(*members.values(), *methods)),
             (*parse_warnings, *clashes),
             tuple(files),
             own.unreadable,
@@ -422,3 +455,29 @@ def _clash(
         "the class."
     )
     return ProjectWarning("invalid_matlab", message, record.path, member.line)
+
+
+def _property_and_method(
+    record: FileRecord, member: Property, method_file: PathReference, *, refused: bool
+) -> ProjectWarning:
+    """Return the warning of a property and a method file of one name.
+
+    MATLAB has both, but refuses the class when a ``methods`` block declares
+    the method too (``tests/matlab_runs/matlab-checks-24.md``, sections 1 and 3).
+    """
+    file, key = record.reference, member.key
+    at = "" if member.line is None else f" at line {member.line}"
+    message = f"{file} declares the property '{key}'{at} and has the method file "
+    if refused:
+        message += (
+            f"{method_file}, whose method it declares too, which MATLAB refuses; "
+            "rename the property or the method."
+        )
+        return ProjectWarning("invalid_matlab", message, record.path, member.line)
+    written = file.with_member(key, record.member_separator)
+    message += (
+        f"{method_file}. MATLAB has both: write {written} for the property and "
+        f"{method_file} for the method. Rename one of them, or add "
+        "'mat.property_and_method' to suppress_warnings to keep both."
+    )
+    return ProjectWarning("property_and_method", message, record.path, member.line)

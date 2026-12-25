@@ -686,9 +686,19 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
 )
 def test_the_auto_directive_of_a_method(make_app, tmp_path, directive, kind, text):
     files = {"C.m": METHODS, "plain.m": "function plain(x)\n% PLAIN the file.\nend\n"}
-    page = build(make_app, tmp_path, files, f".. mat:{directive}\n")
+    conf = (
+        "def setup(app):\n"
+        "    app.seen = seen = []\n"
+        "    for name in ('signature', 'docstring'):\n"
+        "        app.connect(f'autodoc-process-{name}', "
+        "lambda _app, what, *_: seen.append(what))\n"
+    )
+    page = build(make_app, tmp_path, files, f".. mat:{directive}\n", conf)
     *_, desc = page.tree.findall(addnodes.desc)
     assert desc["desctype"] == kind
+    # Sphinx's own name for a static method in the two events.
+    expected = "method" if kind == "staticmethod" else kind
+    assert page.app.seen[-2:] == [expected] * 2
     assert list(page.signatures().values())[-1] == text
     assert page.warnings == ""
 
@@ -912,6 +922,107 @@ def test_a_method_file_has_its_own_lines_after_the_class_file(make_app, tmp_path
     assert page.sections() == [[("Method Summary", methods)]]
     method_file = (tmp_path / "src" / "@C" / "m1.m").as_posix()
     assert f"{method_file}:docstring of /@C/C.m.m1:4:" in page.warnings
+
+
+# --- A property and a method file of one name --------------------------------
+
+PAIR = {
+    "@C/C.m": (
+        "classdef C\n% C help\n%\n% C Properties:\n%   area - the size\n%\n"
+        "% C Methods:\n%   area - counts it\n"
+        "properties\n    area = 1 % PROP help\n    other % OTHER help\nend\nend\n"
+    ),
+    "@C/area.m": "function n = area(obj, k)\n% AREA help\nend\n",
+    "D.m": "classdef D < C\n% D help\nend\n",
+}
+BOTH = {"mat-/@C/C.m.area": "area = 1", "mat-/@C/area.m": "n = area(k)"}
+ROLES = "\n".join(f"* :mat:{role}:`C.area`" for role in ("attr", "meth", "obj"))
+
+
+@pytest.mark.parametrize(
+    ("files", "rst", "signatures", "links"),
+    [
+        pytest.param(
+            {},
+            f".. mat:autoclass:: C\n   :members:\n\n{ROLES}\n",
+            {"mat-/@C/C.m": "class C", **BOTH, "mat-/@C/C.m.other": "other"},
+            [*BOTH, "mat-/@C/C.m.area", *["mat-/@C/area.m"] * 2],
+            id="the-class",
+        ),
+        pytest.param(
+            {},
+            ".. mat:autoclass:: C\n   :members: area\n",
+            {"mat-/@C/C.m": "class C", **BOTH},
+            [*BOTH],
+            id="both-by-one-name",
+        ),
+        # The class that inherits both has one path for the name: the property.
+        pytest.param(
+            {},
+            ".. mat:autoclass:: D\n   :members: area\n   :inherited-members:\n",
+            {"mat-/D.m": "class D", "mat-/D.m.area": "area = 1"},
+            [],
+            id="inherited",
+        ),
+        # A directive takes the member of its own type.
+        pytest.param(
+            {},
+            ".. mat:class:: C\n\n   .. mat:attribute:: area\n\n"
+            f"   .. mat:method:: area(obj)\n\n{ROLES}\n",
+            {
+                "mat-/@C/C.m": "class C",
+                "mat-/@C/C.m.area": "area",
+                "mat-/@C/area.m": "area(obj)",
+            },
+            ["mat-/@C/C.m.area", *["mat-/@C/area.m"] * 2],
+            id="by-hand",
+        ),
+        pytest.param(
+            {},
+            ".. mat:class:: C\n\n   .. mat:attribute:: /@C/C.m.area\n\n"
+            "   .. mat:method:: /@C/area.m(obj)\n",
+            {
+                "mat-/@C/C.m": "class C",
+                "mat-/@C/C.m.area": "area",
+                "mat-/@C/area.m": "area(obj)",
+            },
+            [],
+            id="by-hand-with-paths",
+        ),
+        pytest.param(
+            {},
+            ".. mat:autoattribute:: C.area\n\n.. mat:automethod:: C.area\n",
+            {
+                "mat-/@C/C.m.area": "C.area = 1",
+                "mat-/@C/area.m": "n = C.area(k)",
+            },
+            [],
+            id="alone",
+        ),
+        # The function of the namespace has the name; the paths find the others.
+        pytest.param(
+            {"+C/area.m": "function area\n% IN the namespace\nend\n"},
+            ".. mat:autoclass:: C\n   :members: area\n\n"
+            f".. mat:autofunction:: C.area\n\n{ROLES}\n"
+            "* :mat:attr:`/@C/C.m.area`\n* :mat:meth:`/@C/area.m`\n",
+            {"mat-/@C/C.m": "class C", **BOTH, "mat-/+C/area.m": "C.area()"},
+            [*BOTH, *["mat-/+C/area.m"] * 3, *BOTH],
+            id="beside-a-namespace-function",
+        ),
+    ],
+)
+def test_a_property_and_a_method_file_of_one_name(
+    make_app, tmp_path, files, rst, signatures, links
+):
+    """tests/matlab_runs/matlab-checks-24.md, sections 1, 2 and 4."""
+    conf = (
+        "matlab_inherited_members = True\nmatlab_auto_link = 'basic'\n"
+        "suppress_warnings = ['mat.property_and_method']\n"
+    )
+    page = build(make_app, tmp_path, {**PAIR, **files}, rst, conf)
+    assert page.signatures() == signatures
+    found = [node.get("refid") for node in page.tree.findall(nodes.reference)]
+    assert found == links
 
 
 # --- Inherited members -------------------------------------------------------

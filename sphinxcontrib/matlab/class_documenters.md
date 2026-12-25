@@ -4,7 +4,7 @@
 
 `class_documenters` writes the page of a MATLAB class: `mat:autoclass` and the auto directives of one **member** (`mat:automethod`, `mat:autoattribute`, `mat:autoenum`, `mat:autoevent`). A class page shows more than a file's help text, and this module hides what that is: the attribute words, the line of superclasses, the class signature, the members in summary sections, the members a class inherits, and what stands after a property's name.
 
-It is the core's second page part. It is written against `documenters` as a file type's page module is: each documenter sets the class attributes and overrides `format_args`, `flags`, `annotation`, `lead`, `help` and `document_members`, and nothing else. Which members a page shows is not decided here: the access rule is `model.access` and the filter is `documenters.select_members`.
+It is the core's second page part. It is written against `documenters` as a file type's page module is: each documenter sets the class attributes and overrides `format_args`, `format_outputs`, `flags`, `annotation`, `lead`, `help` and `document_members`, and nothing else. Which members a page shows is not decided here: the access rule is `model.access` and the filter is `documenters.select_members`.
 
 ## Layer and imports
 
@@ -126,7 +126,7 @@ With `autodoc_docstring_signature` the constructor's help is without its signatu
 
 **Members.** `document_members` does this:
 
-1. The candidates are the class's own `members`, in the order `objects` gives them: those of the `classdef` file in its order, then the method files of a class folder in walk order, also those the `classdef` file declares. So `bysource` follows the class file and then the names of the method files. Each is a `Subject` with the reference `class.with_member(key, separator)`, the class file as `owner`, and as `record` the class file's, or the method file's for a `Method` with `file`.
+1. The candidates are the class's own `members`, in the order `objects` gives them: those of the `classdef` file in its order, then the method files of a class folder in walk order, also those the `classdef` file declares. So `bysource` follows the class file and then the names of the method files. Each is a `Subject` with the reference `objects.reference_of` gives, `class.with_member(key, separator)` or, for a method beside a property of its name, that of its method file, the class file as `owner`, and as `record` the class file's, or the method file's for a `Method` with `file`.
 2. With `inherited-members` set, the members of `objects.inherited(class, stop)` are added after them, where `stop` are the option's names. Each is a `Subject` with the reference and the record of the member in its owning class, that class as `owner`, and `described` as `class.with_member(key, separator)`. Each of `Inheritance.classes` is read with `domain.load`, so the page is read again when a superclass changes. Which members are inherited is `objects`' rule (decision 25).
 3. `documenters.select_members` chooses among the candidates and orders them. A candidate counts as documented when its help text is not blank or it is an `EnumerationMember`, so an enumeration member is listed without help. The group for `groupwise` is 49 for a static method, and else the `member_order` of the member's documenter. Each name of `Selected.missing` gives the `mat.not_found` warning below.
 4. The selected members are written in five sections, in this order: `Constructor Summary` (the constructor), `Property Summary` (each `Property`), `Enumeration Values` (each `EnumerationMember`), `Method Summary` (every other `Method`) and `Event Summary` (each `Event`). Within a section they keep the order `select_members` gave, so inherited and own members mix unless the order is `bysource`. A section without a member is not written (CHF-39, ready). With `autoclass_content` `both` or `init` the constructor's section is not written.
@@ -150,6 +150,7 @@ In every row the member must also have help text, unless `:undoc-members:` is gi
 **A method.** `help_signature` is on, so with `autodoc_docstring_signature` and no signature written in the directive, a first help line that is the method's signature gives it, as for a function.
 
 - `format_args` gives the names of the inputs, joined by `, `, in parentheses, and `None` for a method without inputs; the domain then shows `()`, since a method's object type has `parentheses`.
+- `format_outputs` gives the outputs, as for a function: `obj = C(a)` for a constructor. The class's own signature (`matlab_class_signature`) shows arguments only.
 - A first input named `obj` or `self` is left out, unless the method is the constructor or its type is `STATIC_METHOD`.
 - The flags are `abstract` and `sealed`, from `Abstract` and `Sealed` of its `methods` block.
 - A method with `file` has that file's record, so its help lines have the method file as their source and its lines.

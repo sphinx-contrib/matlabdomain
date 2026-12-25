@@ -322,10 +322,10 @@ class ClassDocumenter(MatDocumenter):
         subject = self._subject()
         reference = subject.reference
         separator = subject.record.member_separator
-        files = self.project.index.files
+        files, objects = self.project.index.files, self.project.objects
         candidates = [
             Subject(
-                reference.with_member(member.key, separator),
+                objects.reference_of(reference, member),
                 member,
                 files[_lines_in(member, reference)],
                 owner=reference,
@@ -335,14 +335,14 @@ class ClassDocumenter(MatDocumenter):
         if "inherited-members" not in self.options:
             return candidates
         stop = self.options["inherited-members"]
-        inheritance = self.project.objects.inherited(reference, stop)
+        inheritance = objects.inherited(reference, stop)
         for superclass in inheritance.classes:
             domain.load(self.env, superclass)
         for inherited in inheritance.members:
             member, owner = inherited.member, inherited.owner
             candidates.append(
                 Subject(
-                    owner.with_member(member.key, files[owner].member_separator),
+                    objects.reference_of(owner, member),
                     member,
                     files[_lines_in(member, owner)],
                     owner=owner,
