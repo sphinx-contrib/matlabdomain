@@ -100,6 +100,9 @@ FILES = [
     ("/+Box/", "Box", FOLDER),
     ("/+Box/Lid.m", "Box.Lid", CLASS),
     ("/lib/", None, FOLDER),
+    # A + folder in a private folder is no folder of a namespace.
+    ("/lib/private/", None, FOLDER),
+    ("/lib/private/+pkg/", None, FOLDER),
     ("/lib/+pkg/", "pkg", FOLDER),
     ("/lib/+pkg/tool.m", "pkg.tool", FUNCTION),
     ("/@EdgeBox/", None, FOLDER),
@@ -390,6 +393,11 @@ NEAR_MISSES = [
     ("/+pkg/", NONE, None, ()),
     # The namespace of a folder that is no row.
     ("/x/+pkg/", NONE, IS_NAMESPACE, ("pkg",)),
+    # A + folder of no namespace: its own path, and nothing when it is no row.
+    ("/lib/private/+pkg", NONE, IS_FOLDER, ("/lib/private/+pkg/",)),
+    ("/x/private/+pkg", NONE, None, ()),
+    ("/@EdgeBox/+pkg", NONE, None, ()),
+    ("/@EdgeBox/x/+pkg/", NONE, None, ()),
     # A class folder without a class, where the pages have no such folder.
     ("/@Bare/", NONE, NO_CLASS_FILE, ()),
     ("/@Bare", NONE, NO_CLASS_FILE, ()),

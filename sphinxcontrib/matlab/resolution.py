@@ -665,10 +665,19 @@ def _namespace_of(
     """Return the MATLAB name to write for a namespace folder, or `None`.
 
     `None` too for a role that would find something else by the name, or
-    several folders of the namespace.
+    several folders of the namespace, and for a ``+`` folder that is no folder
+    of a namespace, such as one in a private folder. The row of the folder says
+    so; without one, the folders above it do.
     """
     run = [*takewhile(lambda name: name.startswith("+"), reversed(folder.folders))]
     name = ".".join(part[1:] for part in reversed(run))
+    row = table.by_reference(folder)
+    above = [each.kind for each in placement(folder).folders[: -len(run) or None]]
+    if row is None:
+        if FolderKind.CLASS in above or above[-1:] == [FolderKind.PRIVATE]:
+            return None
+    elif row.matlab_name != name:
+        return None
     rows = [row for row in table.named(name) if row.object_type in {FOLDER, NAMESPACE}]
     if not rows:
         return None

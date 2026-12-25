@@ -255,6 +255,8 @@ A **near miss** is a text that finds nothing and is almost the text of a row. A 
 | the name of a folder of the current folder or of the root                                         | `tools`                                 | `/tools/`; for a class folder or a namespace folder as above                                                                                                                                                     | as above                                                                                                                               |
 
 - With `accepts` of folders only, as for `:mat:folder:`, the last row comes before the stems.
+- A file with a final `/` is one that the path without it finds, as `resolve` finds it: also a member, `/C.m.run/`, and the file of a method, `/@C/run.m/`.
+- A `+` folder that is no folder of a namespace, such as `/tools/private/+pkg/`, is another folder: `/tools/private/+pkg` gives its path, and never the name of a namespace elsewhere. The MATLAB name of its row decides; a folder without a row is none when it is directly in a private folder, or in a class folder.
 - A path that names nothing and is none of the first four rows gives `None`: what a caller does with it is its own rule.
 - A member after its file is kept: `tools/C.m.run` gives `/tools/C.m.run`.
 - A **method file** counts among the stems only when its class does: a page names its method.
