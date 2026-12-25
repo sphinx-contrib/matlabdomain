@@ -84,7 +84,7 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-25 at the commit `93cecef9`, the package code of PR 30. Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-25 at the commit `77ee0b07`, the package code of PR 30 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
 Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
@@ -93,13 +93,8 @@ What it holds, for all 15 projects:
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 to 8 with `conf`, often only `mp-3.html` and `mp-5.html`, and 2 to 9 with `all`, among them `global-<number>.html`.
 
-Against the baseline before it, a run at `e4efe871` with tree-sitter-matlab
-1.3.5, one thing changes: fieldtrip has 5 `mat.invalid_matlab` in each build, no
-longer 6. `test/test_convert_event.m` has a tab after the name of a command, which
-1.3.5 read as a syntax error. The numbers and bytes of the pages are the same.
-
-Against the baseline before it, a run at `e4efe871` after PR 29, it holds the
-changes of PR 30:
+Against the baseline before it, a run at `54e33389` after PR 29 with the same
+versions, it holds the changes of PR 30:
 
 - Every project has more bytes of HTML: a signature shows the outputs, about
   19,800 signatures in the 15 projects.
@@ -111,10 +106,14 @@ changes of PR 30:
   no longer as functions, with 1 finding fewer in chebfun and 2 in mtex, since the
   object of a method needs no description.
 
+The variant `inherited` is not in the baseline. With it, chebfun has 2 and mtex 21
+more inherited members, each a method or property whose class has another member of
+its name, such as `/S1Fun/S1KernelFunctions/S1Kernel.m.even@S1FunHarmonic`.
+
 `summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
 `54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424), as
-for Linux. Each warning type has the same count as in `linux.json`, but for the
-`-j` builds of matpower. It holds:
+for Linux. Each warning type has the same count as in the Linux baseline of that commit, but
+for the `-j` builds of matpower. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
