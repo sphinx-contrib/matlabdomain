@@ -2,9 +2,9 @@
     <section ids="private-files" names="private\ files">
         <title>
             Private files
-        <index entries="('single',\ 'EdgeBox\ (class\ in\ @EdgeBox/)',\ 'mat-@EdgeBox/EdgeBox.m',\ '',\ None)">
+        <index entries="('single',\ 'EdgeBox\ (class\ in\ /@EdgeBox/)',\ 'mat-/@EdgeBox/EdgeBox.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="EdgeBox" _toc_parts="('EdgeBox',)" classes="sig sig-object mat" ids="mat-@EdgeBox/EdgeBox.m">
+            <desc_signature _toc_name="EdgeBox" _toc_parts="('EdgeBox',)" classes="sig sig-object mat" ids="mat-/@EdgeBox/EdgeBox.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -19,9 +19,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'open()\ (EdgeBox\ method)',\ 'mat-@EdgeBox/EdgeBox.m.open',\ '',\ None)">
+                                <index entries="('single',\ 'open()\ (EdgeBox\ method)',\ 'mat-/@EdgeBox/EdgeBox.m.open',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@EdgeBox/EdgeBox.m.open">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@EdgeBox/EdgeBox.m.open">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             open
                                         <desc_parameterlist xml:space="preserve">
@@ -30,24 +30,24 @@
                                             OPEN A method in its own file.
                                         <paragraph>
                                             See also
-                                            <reference internal="1" refid="mat-@EdgeBox/private/box_helper.m" reftitle="box_helper">
+                                            <reference internal="1" refid="mat-/@EdgeBox/private/box_helper.m" reftitle="box_helper">
                                                 <literal classes="xref mat mat-func">
                                                     box_helper()
                                             ,
                                             <literal>
                                                 edge_priv
-        <index entries="('single',\ 'edge_priv()\ (function\ in\ private/)',\ 'mat-private/edge_priv.m',\ '',\ None)">
+        <index entries="('single',\ 'edge_priv()\ (function\ in\ /private/)',\ 'mat-/private/edge_priv.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-private/edge_priv.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/private/edge_priv.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     edge_priv
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     EDGE_PRIV A private function of the root folder.
-        <index entries="('single',\ 'box_helper()\ (function\ in\ @EdgeBox/private/)',\ 'mat-@EdgeBox/private/box_helper.m',\ '',\ None)">
+        <index entries="('single',\ 'box_helper()\ (function\ in\ /@EdgeBox/private/)',\ 'mat-/@EdgeBox/private/box_helper.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@EdgeBox/private/box_helper.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@EdgeBox/private/box_helper.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     box_helper
                 <desc_parameterlist xml:space="preserve">
@@ -61,21 +61,21 @@
                 <literal classes="xref mat mat-func">
                     edge_priv()
                 ,
-                <reference internal="1" refid="mat-private/edge_priv.m" reftitle="edge_priv">
+                <reference internal="1" refid="mat-/private/edge_priv.m" reftitle="edge_priv">
                     <literal classes="xref mat mat-func">
-                        private/edge_priv.m()
+                        edge_priv()
                 ,
                 <literal classes="xref mat mat-func">
                     box_helper()
                 ,
-                <reference internal="1" refid="mat-@EdgeBox/private/box_helper.m" reftitle="box_helper">
+                <reference internal="1" refid="mat-/@EdgeBox/private/box_helper.m" reftitle="box_helper">
                     <literal classes="xref mat mat-func">
-                        @EdgeBox/private/box_helper.m()
+                        box_helper()
                 ,
                 <literal classes="xref mat mat-meth">
                     EdgeBox.box_helper()
                 ,
-                <reference internal="1" refid="mat-@EdgeBox/EdgeBox.m.open" reftitle="EdgeBox.open">
+                <reference internal="1" refid="mat-/@EdgeBox/EdgeBox.m.open" reftitle="EdgeBox.open">
                     <literal classes="xref mat mat-meth">
                         EdgeBox.open()
                 .
@@ -83,7 +83,7 @@
             <title>
                 Root folder
             <paragraph>
-                <reference internal="1" refid="mat-private/edge_priv.m" reftitle="edge_priv">
+                <reference internal="1" refid="mat-/private/edge_priv.m" reftitle="edge_priv">
                     <literal classes="xref mat mat-func">
                         edge_priv()
                 ,

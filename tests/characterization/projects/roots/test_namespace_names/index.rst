@@ -1,11 +1,11 @@
 
 This is a :func:`package.func`.
 
-.. autofolder:: +package
-.. autofunction:: func.m
+.. autofolder:: /+package/
+.. autofunction:: /func.m
 
-.. autofolder:: +package/+subpkg
-.. autofunction:: func.m
+.. autofolder:: /+package/+subpkg/
+.. autofunction:: /func.m
 
 This is a :func:`~package.subpkg.func`.
 

@@ -139,11 +139,11 @@ NEEDS_FORMS = pytest.mark.skipif(
 
 
 def ref(text: str) -> PathReference:
-    """Return the reference of a folder (``a/``) or file (``a/b.m``) text."""
-    if text == "./":
+    """Return the reference of a folder (``/a/``) or file (``/a/b.m``) text."""
+    if text == "/":
         return ROOT
     reference = ROOT
-    *folders, last = text.split("/")
+    *folders, last = text.removeprefix("/").split("/")
     for name in folders:
         reference = reference.with_folder(name)
     return reference.with_file(last) if last else reference
@@ -227,7 +227,7 @@ def test_settings_without_a_project_root_give_an_index_without_records(tmp_path,
     assert index.warnings() == ()
 
 
-GADGETS_FOLDER = ref("gadgets/")
+GADGETS_FOLDER = ref("/gadgets/")
 # Each row: a file, then the fields of its record that are not the default.
 FILES = [
     ("Odd.m", {"object_type": "class", "listed": True, "matlab_name": "Odd"}),
@@ -259,7 +259,7 @@ FILES = [
             "listed": True,
             "matlab_name": "Box.if",
             "class_member": True,
-            "method_of": ref("@Box/Box.m"),
+            "method_of": ref("/@Box/Box.m"),
         },
     ),
     (
@@ -269,7 +269,7 @@ FILES = [
             "listed": True,
             "matlab_name": "Box.open",
             "class_member": True,
-            "method_of": ref("@Box/Box.m"),
+            "method_of": ref("/@Box/Box.m"),
         },
     ),
     (
@@ -281,7 +281,7 @@ FILES = [
             "listed": True,
             "matlab_name": "helper",
             "private": True,
-            "visible_from": ref("@Box/"),
+            "visible_from": ref("/@Box/"),
         },
     ),
     (
@@ -302,7 +302,7 @@ FILES = [
             "help_only": True,
             "not_callable_reason": "MATLAB reads a file of this name in this folder "
             "by its name",
-            "visible_from": ref("b/"),
+            "visible_from": ref("/b/"),
         },
     ),
     (
@@ -312,7 +312,7 @@ FILES = [
             "object_type": "function",
             "listed": True,
             "matlab_name": "pkg.thing",
-            "visible_from": ref("b/"),
+            "visible_from": ref("/b/"),
         },
     ),
     (
@@ -323,7 +323,7 @@ FILES = [
             "object_type": "gadget",
             "listed": True,
             "matlab_name": "thing",
-            "visible_from": ref("b/"),
+            "visible_from": ref("/b/"),
         },
     ),
     (
@@ -342,7 +342,7 @@ FILES = [
             "listed": True,
             "matlab_name": "p",
             "private": True,
-            "visible_from": ref("tools/"),
+            "visible_from": ref("/tools/"),
         },
     ),
     # Refused by its file type: no MATLAB name, no mat.not_callable.
@@ -356,7 +356,7 @@ FILES = [
     ),
     # Invalid, failed or unreadable: named by the layout alone, no
     # mat.not_callable.
-    ("tools/invalid.m", {"matlab_name": "invalid", "visible_from": ref("tools/")}),
+    ("tools/invalid.m", {"matlab_name": "invalid", "visible_from": ref("/tools/")}),
     ("gadgets/bad.toy", {"matlab_name": "bad", "visible_from": GADGETS_FOLDER}),
     (
         "gadgets/locked.toy",
@@ -393,40 +393,40 @@ def test_reads_as_member_is_exactly_a_reference_that_parses_otherwise(project):
 
 
 def test_a_file_record_gives_what_parse_file_needs(project):
-    record = project.index.files[ref("@Box/Box.m")]
+    record = project.index.files[ref("/@Box/Box.m")]
     file = record.project_file()
-    assert file == ProjectFile(record.path, record.reference, placement(ref("@Box/")))
+    assert file == ProjectFile(record.path, record.reference, placement(ref("/@Box/")))
     assert record.classified(project.file_types) == Classified(CLASS)
-    sibling = project.index.files[ref("b/+pkg/thing.m")].project_file()
+    sibling = project.index.files[ref("/b/+pkg/thing.m")].project_file()
     assert sibling.siblings == ("thing.toy",)
 
 
 def test_a_record_without_a_classification_gives_none(project):
-    record = project.index.files[ref("gadgets/none.toy")]
+    record = project.index.files[ref("/gadgets/none.toy")]
     with pytest.raises(
-        ValueError, match=r"^gadgets/none\.toy has no classification\.$"
+        ValueError, match=r"^/gadgets/none\.toy has no classification\.$"
     ):
         record.classified(project.file_types)
 
 
 # Each row: a folder, then the fields of its record that are not the default.
 FOLDERS = [
-    ("./", {}),
-    ("@Box/", {"class_file": ref("@Box/Box.m")}),
-    ("@Box/private/", {"private": True, "visible_from": ref("@Box/")}),
+    ("/", {}),
+    ("@Box/", {"class_file": ref("/@Box/Box.m")}),
+    ("@Box/private/", {"private": True, "visible_from": ref("/@Box/")}),
     ("@OldStyle/", {}),
-    ("a/", {"visible_from": ref("a/")}),
-    ("a/+pkg/", {"namespace": "pkg", "visible_from": ref("a/")}),
+    ("a/", {"visible_from": ref("/a/")}),
+    ("a/+pkg/", {"namespace": "pkg", "visible_from": ref("/a/")}),
     (
         "b/+pkg/",
         {
             "namespace": "pkg",
-            "visible_from": ref("b/"),
-            "help_file": ref("b/+pkg/Contents.m"),
+            "visible_from": ref("/b/"),
+            "help_file": ref("/b/+pkg/Contents.m"),
         },
     ),
-    ("b/+pkg/+sub/", {"namespace": "pkg.sub", "visible_from": ref("b/")}),
-    ("tools/private/", {"private": True, "visible_from": ref("tools/")}),
+    ("b/+pkg/+sub/", {"namespace": "pkg.sub", "visible_from": ref("/b/")}),
+    ("tools/private/", {"private": True, "visible_from": ref("/tools/")}),
 ]
 
 
@@ -434,7 +434,7 @@ FOLDERS = [
 def test_a_folder_record(project, text, fields):
     reference = ref(text)
     record = project.index.folders[reference]
-    path = project.root / text if text != "./" else project.root
+    path = project.root / text if text != "/" else project.root
     assert record == FolderRecord(reference, path, **fields)
 
 
@@ -442,15 +442,15 @@ def test_a_class_folder_without_a_class_file(tmp_path):
     """A file of the folder's stem defines no class, or has no classification."""
     make(tmp_path, {"@Gizmo/Gizmo.toy": GADGET_TEXT, "@Thing/Thing.toy": b"no\n"})
     index = build(ProjectSettings(tmp_path), FileTypes([MFileType(), Toy()]))
-    assert index.folders[ref("@Gizmo/")].class_file is None
-    assert index.folders[ref("@Thing/")].class_file is None
-    assert index.files[ref("@Gizmo/Gizmo.toy")].object_type == "gadget"
+    assert index.folders[ref("/@Gizmo/")].class_file is None
+    assert index.folders[ref("/@Thing/")].class_file is None
+    assert index.files[ref("/@Gizmo/Gizmo.toy")].object_type == "gadget"
 
 
 def test_sphinx_project_is_the_walks(tmp_path):
     make(tmp_path, {"docs/conf.py": b"", "docs/f.m": FUNCTION_TEXT % b"f"})
     index = build(ProjectSettings(tmp_path), FileTypes([MFileType()]))
-    assert index.folders[ref("docs/")].sphinx_project
+    assert index.folders[ref("/docs/")].sphinx_project
     assert not index.folders[ROOT].sphinx_project
 
 
@@ -467,14 +467,14 @@ def test_unreadable_is_the_walks(tmp_path):
         index = build(ProjectSettings(tmp_path), FileTypes([MFileType()]))
     finally:
         locked.chmod(mode)
-    assert index.folders[ref("a/locked/")].unreadable
-    assert not index.folders[ref("a/")].unreadable
-    assert ref("a/locked/f.m") not in index.files
+    assert index.folders[ref("/a/locked/")].unreadable
+    assert not index.folders[ref("/a/")].unreadable
+    assert ref("/a/locked/f.m") not in index.files
     reason = os.strerror(errno.EACCES)
     assert [(w.subtype, w.message, w.path) for w in index.warnings()] == [
         (
             "parse_error",
-            f"a/locked/ cannot be read ({reason}); its contents are not documented.",
+            f"/a/locked/ cannot be read ({reason}); its contents are not documented.",
             locked,
         )
     ]
@@ -483,12 +483,13 @@ def test_unreadable_is_the_walks(tmp_path):
 def test_the_records_are_in_walk_order_and_keyed_by_reference(project):
     index = project.index
     assert texts(index.folders) == [
-        "./", "@Box/", "@Box/private/", "@OldStyle/", "a/", "a/+pkg/",
-        "b/", "b/+pkg/", "b/+pkg/+sub/", "gadgets/", "tools/", "tools/private/",
-        "tools/private/+hid/",
+        "/", "/@Box/", "/@Box/private/", "/@OldStyle/", "/a/", "/a/+pkg/",
+        "/b/", "/b/+pkg/", "/b/+pkg/+sub/", "/gadgets/", "/tools/", "/tools/private/",
+        "/tools/private/+hid/",
     ]  # fmt: skip
     assert texts(index.files)[:6] == [
-        "Odd.m", "Odd.m.m", "@Box/Box.m", "@Box/a-b.m", "@Box/if.m", "@Box/open.m",
+        "/Odd.m", "/Odd.m.m", "/@Box/Box.m", "/@Box/a-b.m", "/@Box/if.m",
+        "/@Box/open.m",
     ]  # fmt: skip
     for records in (index.files, index.folders, index.sidecars):
         assert all(key == record.reference for key, record in records.items())
@@ -507,44 +508,45 @@ def test_namespaces(project):
     assert namespaces["pkg"] == NamespaceRecord(
         PathReference(("+pkg",), namespace=True),
         "pkg",
-        (ref("a/+pkg/"), ref("b/+pkg/")),
+        (ref("/a/+pkg/"), ref("/b/+pkg/")),
     )
-    assert namespaces["pkg.sub"].folders == (ref("b/+pkg/+sub/"),)
+    assert namespaces["pkg.sub"].folders == (ref("/b/+pkg/+sub/"),)
 
 
 def test_sidecar_docs_and_stamps(project):
     index = project.index
-    notes = ref("tools/notes.md")
+    notes = ref("/tools/notes.md")
     status = (project.root / "tools/notes.md").stat()
     stamp = Stamp(status.st_mtime_ns, status.st_size)
     assert index.sidecars == {
         notes: SidecarRecord(notes, project.root / "tools/notes.md", stamp)
     }
     assert index.stamp(notes) == stamp
-    assert index.stamp(ref("Odd.m")) == index.files[ref("Odd.m")].stamp
-    assert index.stamp(ref("tools/")) is None
-    assert index.stamp(ref("nosuch.m")) is None
+    assert index.stamp(ref("/Odd.m")) == index.files[ref("/Odd.m")].stamp
+    assert index.stamp(ref("/tools/")) is None
+    assert index.stamp(ref("/nosuch.m")) is None
 
 
 # Each row: a folder, then what is directly in it: files, folders, sidecars.
 CONTENTS = [
-    ("./", ["Odd.m", "Odd.m.m"], ["@Box/", "@OldStyle/", "a/", "b/"], []),
+    ("/", ["/Odd.m", "/Odd.m.m"], ["/@Box/", "/@OldStyle/", "/a/", "/b/"], []),
     # FT1-R10: both files of one stem.
-    ("b/+pkg/", ["b/+pkg/Contents.m", "b/+pkg/thing.m", "b/+pkg/thing.toy"],
-     ["b/+pkg/+sub/"], []),
-    ("tools/", ["tools/2bad.m", "tools/invalid.m"],
-     ["tools/private/"], ["tools/notes.md"]),
-    ("gadgets/", [f"gadgets/{n}.toy" for n in ("bad", "broken", "g", "locked", "none")],
+    ("/b/+pkg/", ["/b/+pkg/Contents.m", "/b/+pkg/thing.m", "/b/+pkg/thing.toy"],
+     ["/b/+pkg/+sub/"], []),
+    ("/tools/", ["/tools/2bad.m", "/tools/invalid.m"],
+     ["/tools/private/"], ["/tools/notes.md"]),
+    ("/gadgets/",
+     [f"/gadgets/{n}.toy" for n in ["bad", "broken", "g", "locked", "none"]],
      [], []),
-    ("nosuch/", [], [], []),
+    ("/nosuch/", [], [], []),
 ]  # fmt: skip
 
 
 @pytest.mark.parametrize(("folder", "files", "folders", "sidecars"), CONTENTS)
 def test_what_is_directly_in_a_folder(project, folder, files, folders, sidecars):
     index = project.index
-    if folder == "./":
-        folders = [*folders, "gadgets/", "tools/"]
+    if folder == "/":
+        folders = [*folders, "/gadgets/", "/tools/"]
     assert texts(r.reference for r in index.files_in(ref(folder))) == files
     assert texts(r.reference for r in index.folders_in(ref(folder))) == folders
     assert texts(r.reference for r in index.sidecars_in(ref(folder))) == sidecars
@@ -584,62 +586,64 @@ def test_the_warnings_in_their_order(project):
     ] == [
         (
             "folder_name",
-            "x.m/: a folder must not be named like a .m file; its contents are "
+            "/x.m/: a folder must not be named like a .m file; its contents are "
             "not documented.",
             project.root / "x.m",
             None,
         ),
         (
             "parse_error",
-            f"gadgets/bad.toy cannot be parsed ({DECODE_ERROR}); {LEFT_OUT}",
+            f"/gadgets/bad.toy cannot be parsed ({DECODE_ERROR}); {LEFT_OUT}",
             project.root / "gadgets/bad.toy",
             None,
         ),
         (
             "parse_error",
-            f"gadgets/broken.toy cannot be parsed (RuntimeError: no name); {LEFT_OUT}",
+            f"/gadgets/broken.toy cannot be parsed (RuntimeError: no name); {LEFT_OUT}",
             project.root / "gadgets/broken.toy",
             None,
         ),
         (
             "parse_error",
-            f"gadgets/locked.toy cannot be read ({strerror}); {LEFT_OUT}",
+            f"/gadgets/locked.toy cannot be read ({strerror}); {LEFT_OUT}",
             project.root / "gadgets/locked.toy",
             None,
         ),
         (
             "toy",
-            "gadgets/none.toy is no gadget",
+            "/gadgets/none.toy is no gadget",
             project.root / "gadgets/none.toy",
             1,
         ),
         (
             "invalid_matlab",
-            project.index.files[ref("tools/invalid.m")].warnings[0].message,
+            project.index.files[ref("/tools/invalid.m")].warnings[0].message,
             project.root / "tools/invalid.m",
             1,
         ),
         (
             "not_callable",
-            project.index.files[ref("Odd.m.m")].name_warnings[0].message,
+            project.index.files[ref("/Odd.m.m")].name_warnings[0].message,
             project.root / "Odd.m.m",
             None,
         ),
         (
             "not_callable",
-            project.index.files[ref("@Box/a-b.m")].name_warnings[0].message,
+            project.index.files[ref("/@Box/a-b.m")].name_warnings[0].message,
             project.root / "@Box/a-b.m",
             None,
         ),
         (
             "not_callable",
-            project.index.files[ref("tools/2bad.m")].name_warnings[0].message,
+            project.index.files[ref("/tools/2bad.m")].name_warnings[0].message,
             project.root / "tools/2bad.m",
             None,
         ),
         (
             "not_callable",
-            project.index.files[ref("tools/private/+hid/f.m")].name_warnings[0].message,
+            project.index.files[ref("/tools/private/+hid/f.m")]
+            .name_warnings[0]
+            .message,
             project.root / "tools/private/+hid/f.m",
             None,
         ),
@@ -663,16 +667,21 @@ def test_the_name_table(project):
     ]
     assert table.syntax == project.file_types.syntax()
     rows = {str(entry.reference): entry for entry in table}
-    assert rows["b/+pkg/"].matlab_name == "pkg"
-    assert rows["b/+pkg/"].object_type is FOLDER
-    assert rows["@Box/open.m"].matlab_name is None
+    assert rows["/b/+pkg/"].matlab_name == "pkg"
+    assert rows["/b/+pkg/"].object_type is FOLDER
+    assert rows["/@Box/open.m"].matlab_name is None
+    # The path of a method file names the member of its class.
+    opened = ref("/@Box/open.m")
+    assert str(table.meant(opened)) == "/@Box/Box.m.open"
+    assert project.index.methods()[opened] == table.meant(opened)
+    assert table.meant(ref("/@Box/Box.m")) == ref("/@Box/Box.m")
     # CHF-11: without a class file, a class member is a function by its name.
-    assert rows["@OldStyle/display.m"].matlab_name == "OldStyle.display"
-    assert rows["@Box/Box.m"].object_type == CLASS
-    assert rows["gadgets/g.toy"].object_type == GADGET
-    assert rows["gadgets/g.toy"].member_separator == "/"
-    assert rows["gadgets/none.toy"].object_type is None
-    assert rows["gadgets/none.toy"].matlab_name is None
+    assert rows["/@OldStyle/display.m"].matlab_name == "OldStyle.display"
+    assert rows["/@Box/Box.m"].object_type == CLASS
+    assert rows["/gadgets/g.toy"].object_type == GADGET
+    assert rows["/gadgets/g.toy"].member_separator == "/"
+    assert rows["/gadgets/none.toy"].object_type is None
+    assert rows["/gadgets/none.toy"].matlab_name is None
 
 
 def test_the_name_table_is_kept_for_its_file_types_and_not_stored(project):
@@ -688,17 +697,17 @@ def test_the_name_table_is_kept_for_its_file_types_and_not_stored(project):
 
 # Each row: the text, the current folder, the object types, the file or None.
 FIND = [
-    ("Box", "./", (CLASS,), "@Box/Box.m"),
-    ("Box.open", "./", (FUNCTION,), None),  # a method file is found as a member
-    ("OldStyle.display", "./", (FUNCTION,), "@OldStyle/display.m"),
-    ("pkg.thing", "./", (FUNCTION,), "b/+pkg/thing.m"),
-    ("p", "tools/", (FUNCTION,), "tools/private/p.m"),
-    ("p", "./", (FUNCTION,), None),
-    ("Box", "./", (FUNCTION,), None),
-    ("thing", "./", (GADGET,), "b/+pkg/thing.toy"),
-    ("b/+pkg/", "./", (FOLDER,), None),  # a folder
-    ("Odd.m.m", "./", (METHOD, FUNCTION), None),  # CH-ANCHORS-08: the method
-    ("nosuch", "./", (FUNCTION,), None),
+    ("Box", "/", (CLASS,), "/@Box/Box.m"),
+    ("Box.open", "/", (FUNCTION,), None),  # a method file is found as a member
+    ("OldStyle.display", "/", (FUNCTION,), "/@OldStyle/display.m"),
+    ("pkg.thing", "/", (FUNCTION,), "/b/+pkg/thing.m"),
+    ("p", "tools/", (FUNCTION,), "/tools/private/p.m"),
+    ("p", "/", (FUNCTION,), None),
+    ("Box", "/", (FUNCTION,), None),
+    ("thing", "/", (GADGET,), "/b/+pkg/thing.toy"),
+    ("/b/+pkg/", "/", (FOLDER,), None),  # a folder
+    ("/Odd.m.m", "/", (METHOD, FUNCTION), None),  # CH-ANCHORS-08: the method
+    ("nosuch", "/", (FUNCTION,), None),
 ]
 
 
@@ -715,14 +724,14 @@ def test_find_file_finds_nothing_among_several(tmp_path):
     file_types = FileTypes([MFileType()])
     index = build(ProjectSettings(tmp_path), file_types)
     assert index.find_file("p.f", ROOT, (FUNCTION,), file_types) is None
-    assert index.find_file("a/+p/f.m", ROOT, (FUNCTION,), file_types) is not None
+    assert index.find_file("/a/+p/f.m", ROOT, (FUNCTION,), file_types) is not None
 
 
 def test_file_types_without_the_object_type_of_a_record(project):
     """The errors row: no `ObjectType` of the record's name gives `KeyError`."""
     m_only = FileTypes([MFileType()])
     with pytest.raises(KeyError):
-        project.index.files[ref("gadgets/g.toy")].classified(m_only)
+        project.index.files[ref("/gadgets/g.toy")].classified(m_only)
     with pytest.raises(KeyError):
         project.index.names(m_only)
 
@@ -730,12 +739,12 @@ def test_file_types_without_the_object_type_of_a_record(project):
 # --- What is kept between builds --------------------------------------------
 
 GADGETS = [
-    "b/+pkg/thing.toy",
-    "gadgets/bad.toy",
-    "gadgets/broken.toy",
-    "gadgets/g.toy",
-    "gadgets/locked.toy",
-    "gadgets/none.toy",
+    "/b/+pkg/thing.toy",
+    "/gadgets/bad.toy",
+    "/gadgets/broken.toy",
+    "/gadgets/g.toy",
+    "/gadgets/locked.toy",
+    "/gadgets/none.toy",
 ]
 
 
@@ -743,7 +752,7 @@ def test_an_unchanged_project_is_read_again_only_where_it_could_not_be(project):
     """Only the unreadable file is classified again, and the index is equal."""
     assert project.toy.classified == GADGETS
     again = project.again(project.index)
-    assert project.toy.classified == ["gadgets/locked.toy"]
+    assert project.toy.classified == ["/gadgets/locked.toy"]
     assert again == project.index
 
 
@@ -764,9 +773,9 @@ def _retouch(root: Path) -> None:
 # Each row: what changes, then the gadget files classified again besides the
 # unreadable one.
 KEPT: list[tuple[str, Callable[[Path], None] | None, dict, list[str]]] = [
-    ("a new stamp", _touch, {}, ["gadgets/g.toy"]),
-    ("a new mtime", _retouch, {}, ["gadgets/g.toy"]),
-    ("a new sibling", _sibling, {}, ["gadgets/g.toy"]),
+    ("a new stamp", _touch, {}, ["/gadgets/g.toy"]),
+    ("a new mtime", _retouch, {}, ["/gadgets/g.toy"]),
+    ("a new sibling", _sibling, {}, ["/gadgets/g.toy"]),
     ("its own setting", None, {"own": ((COLOUR.name, "blue"),)}, GADGETS),
     ("the encoding", None, {"fallback_encoding": "latin-1"}, GADGETS),
     ("the version", None, {"version": MatlabVersion(2025, "b")}, GADGETS),
@@ -783,7 +792,7 @@ def test_what_makes_a_file_classified_again(project, change, settings, classifie
     if change is not None:
         change(project.root)
     project.again(project.index, **settings)
-    expected = sorted({*classified, "gadgets/locked.toy"})
+    expected = sorted({*classified, "/gadgets/locked.toy"})
     assert sorted(project.toy.classified) == expected
 
 
@@ -804,10 +813,10 @@ def test_another_path_keeps_nothing(project):
     previous = project.again(project.index)
     (project.root / f"gadgets/{NFD}.toy").rename(project.root / f"gadgets/{NFC}.toy")
     current = project.again(previous)
-    reference = ref(f"gadgets/{NFC}.toy")
+    reference = ref(f"/gadgets/{NFC}.toy")
     assert current.files[reference].stamp == previous.files[reference].stamp
     assert current.files[reference].path != previous.files[reference].path
-    assert project.toy.classified == [f"gadgets/{NFC}.toy", "gadgets/locked.toy"]
+    assert project.toy.classified == [f"/gadgets/{NFC}.toy", "/gadgets/locked.toy"]
 
 
 def test_an_object_type_no_longer_declared_is_classified_again(project):
@@ -820,11 +829,11 @@ def test_an_object_type_no_longer_declared_is_classified_again(project):
     project.toy.classified.clear()
     index = build(settings_of(project.root), file_types, project.index)
     assert project.toy.classified == [
-        "b/+pkg/thing.toy",
-        "gadgets/g.toy",
-        "gadgets/locked.toy",
+        "/b/+pkg/thing.toy",
+        "/gadgets/g.toy",
+        "/gadgets/locked.toy",
     ]
-    assert index.files[ref("gadgets/g.toy")].object_type == "function"
+    assert index.files[ref("/gadgets/g.toy")].object_type == "function"
 
 
 def test_a_kept_failure_keeps_its_warning(project):
@@ -911,7 +920,7 @@ def test_changes(project, change, fields):
 def test_a_file_that_became_readable_is_retyped(project):
     project.toy.locked.clear()
     current = project.again(project.index)
-    locked = ref("gadgets/locked.toy")
+    locked = ref("/gadgets/locked.toy")
     assert current.files[locked].object_type == GADGET.name
     assert not current.files[locked].unreadable
     found = changes(project.index, current)

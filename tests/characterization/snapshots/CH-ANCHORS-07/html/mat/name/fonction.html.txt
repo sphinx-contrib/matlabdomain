@@ -2,6 +2,6 @@
 <!-- sphinxcontrib-matlabdomain stable address -->
 <html><head><meta charset="utf-8">
 <title>fonction</title>
-<meta http-equiv="refresh" content="0; url=../../names.html#mat-donn%C3%A9es/fonction.m">
-<script>location.replace("../../names.html#mat-donn%C3%A9es/fonction.m")</script>
-</head><body><p><a href="../../names.html#mat-donn%C3%A9es/fonction.m">fonction</a></p></body></html>
+<meta http-equiv="refresh" content="0; url=../../names.html#mat-/donn%C3%A9es/fonction.m">
+<script>location.replace("../../names.html#mat-/donn%C3%A9es/fonction.m")</script>
+</head><body><p><a href="../../names.html#mat-/donn%C3%A9es/fonction.m">fonction</a></p></body></html>

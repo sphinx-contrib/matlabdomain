@@ -2,25 +2,25 @@
     <section ids="contents-m-as-help" names="contents.m\ as\ help">
         <title>
             Contents.m as help
-        <index entries="('single',\ 'lib/\ (folder)',\ 'mat-lib/',\ '',\ None)">
+        <index entries="('single',\ '/lib/\ (folder)',\ 'mat-/lib/',\ '',\ None)">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-lib/">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/lib/">
                 <desc_annotation xml:space="preserve">
                     folder
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    lib/
+                    /lib/
             <desc_content>
-        <index entries="('single',\ 'geo\ (namespace)',\ 'mat-+geo',\ '',\ None)">
+        <index entries="('single',\ 'geo\ (namespace)',\ 'mat-/+geo',\ '',\ None)">
         <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+geo">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+geo">
                 <desc_annotation xml:space="preserve">
                     namespace
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     geo
             <desc_content>
-        <index entries="('single',\ '+geo/\ (folder)',\ 'mat-+geo/',\ '',\ None)">
+        <index entries="('single',\ '/+geo/\ (folder)',\ 'mat-/+geo/',\ '',\ None)">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+geo/">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+geo/">
                 <desc_annotation xml:space="preserve">
                     namespace
                 <desc_name classes="sig-name descname" xml:space="preserve">

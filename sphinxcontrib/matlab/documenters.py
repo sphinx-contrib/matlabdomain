@@ -52,19 +52,16 @@ from sphinxcontrib.matlab.model import (
     access,
 )
 from sphinxcontrib.matlab.naming import (
-    QUOTE,
-    ROOT,
     PathReference,
+    ReferenceSyntax,
     is_member_key,
     member_name,
-    quote,
-    written_reference,
 )
-from sphinxcontrib.matlab.naming import read_quoted as _read_quoted
 from sphinxcontrib.matlab.objects import Loaded
 from sphinxcontrib.matlab.reporting import warn, warn_all
 from sphinxcontrib.matlab.resolution import (
     Ambiguous,
+    Context,
     Found,
     NameTable,
     NotFound,
@@ -269,19 +266,17 @@ def not_found(directive: SphinxDirective, name: str, advice: str = _ADVICE) -> N
     _warn_at(directive, "not_found", text.format(argument=name, advice=advice))
 
 
-def _no_path(name: str, folder: PathReference) -> bool:
-    """Whether a name that finds nothing cannot be the path of an object either.
+def _no_path(name: str, context: Context, syntax: ReferenceSyntax) -> bool:
+    """Whether a name that finds nothing can name no object either.
 
     As for a directive written by hand: a name that is no name and signature
-    (an unclosed ``(``), and a path such as ``a//b``.
+    (an unclosed ``(``), and a text such as ``/a//b.m`` or ``tools/f.m``.
     """
-    split = domain.split_signature(name)
+    split = domain.split_signature(name, syntax)
     if split is None:
         return True
-    text = split[0]
-    if text.startswith(QUOTE):
-        text = cast(tuple[str, str], _read_quoted(text))[0]
-    return written_reference(unicodedata.normalize("NFC", text), folder) is None
+    text = unicodedata.normalize("NFC", split[0])
+    return domain.written_reference(text, context, syntax) is None
 
 
 def _cannot_document(
@@ -367,8 +362,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
     directive : SphinxDirective
         The auto directive a person wrote.
     name : str
-        The argument without a signature; a quoted reference keeps its
-        quotes.
+        The argument without a signature.
     auto : Auto
         The auto directive: the object types it accepts.
 
@@ -396,7 +390,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
         other = result.other
         if isinstance(other, Found):
             return _unclassified(directive, name, auto, other)
-        if _no_path(name, context.current_folder or ROOT):
+        if _no_path(name, context, project.file_types.syntax()):
             _warn_at(directive, "directive", domain.NO_PATH.format(name=name))
         else:
             not_found(directive, name)
@@ -521,23 +515,26 @@ def read_options(
     return options
 
 
-def split_argument(argument: str) -> tuple[str, str | None, str | None]:
+def split_argument(
+    argument: str, syntax: ReferenceSyntax
+) -> tuple[str, str | None, str | None]:
     """Split an auto directive's argument into a name and a signature.
 
     Parameters
     ----------
     argument : str
-        A name or a quoted reference, then optionally ``(arguments)``, whose
+        A path or a MATLAB name, then optionally ``(arguments)``, whose
         parentheses pair up, then optionally ``->`` and a text.
+    syntax : ReferenceSyntax
+        The reference syntax of the project's file types.
 
     Returns
     -------
     tuple
-        The name, a quoted reference with its quotes; the arguments, or
-        `None`; the text after ``->``, or `None`. An argument that does not
-        have that form is all name.
+        The name; the arguments, or `None`; the text after ``->``, or `None`.
+        An argument that does not have that form is all name.
     """
-    return domain.split_signature(argument) or (argument.strip(), None, None)
+    return domain.split_signature(argument, syntax) or (argument.strip(), None, None)
 
 
 _OPTION_ERROR = "An option to {directive} is either unknown or has an invalid value: "
@@ -813,7 +810,7 @@ class MatDocumenter(Documenter):
                 if owner is None
                 else member_name(owner, reference.member, separator)
             )
-        return name if name is not None else quote(str(reference))
+        return name if name is not None else str(under)
 
     def format_signature(self, **kwargs: Any) -> str:  # noqa: ARG002 - Sphinx's
         """Return the signature, after ``autodoc-process-signature``.
@@ -845,7 +842,7 @@ class MatDocumenter(Documenter):
         if self.options.get("no-index") or self.options.get("noindex"):
             self.add_line("   :no-index:", source)
         described = subject.described or subject.reference
-        self.add_line(f"   :reference: {quote(str(described))}", source)
+        self.add_line(f"   :reference: {described}", source)
         for flag in self.flags():
             self.add_line(f"   :{flag}:", source)
         annotation = self.annotation()
@@ -1163,7 +1160,8 @@ class AutoDirective(SphinxDirective):
 
     def run(self) -> list[Node]:
         """Find the object, write it and parse what was written."""
-        name, args, retann = split_argument(self.arguments[0])
+        syntax = domain.of(self.env).file_types.syntax()
+        name, args, retann = split_argument(self.arguments[0], syntax)
         options = directive_options(self, self.documenter)
         if options is None:
             return []

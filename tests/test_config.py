@@ -419,7 +419,7 @@ BAD_VALUES = [
     (INCLUDE, [""], f"{INCLUDE}: '' is not a glob pattern."),
     (INCLUDE, ["[z-a]"], f"{INCLUDE}: '[z-a]' is not a glob pattern."),
     (INCLUDE, ["a\\b"], f"{INCLUDE}: 'a\\\\b' must use '/' as the separator."),
-    (INCLUDE, ["/a"], f"{INCLUDE}: '/a' must be relative to {ROOT}."),
+    (INCLUDE, ["//a"], f"{INCLUDE}: '//a' must be relative to {ROOT}."),
     (INCLUDE, [".."], f"{INCLUDE}: '..' leaves {ROOT}."),
     (INCLUDE, ["."], f"{INCLUDE}: '.' names nothing below {ROOT}."),
     (
@@ -1224,9 +1224,8 @@ def test_one_warning_for_a_value_the_build_ignores(make_app, tmp_path, value):
         ),
         pytest.param(
             "matlab_api_check_files",
-            ["/a.m"],
-            "matlab_api_check_files: '/a.m' must be relative to "
-            "matlab_src_code_project_root.",
+            ["../a.m"],
+            "matlab_api_check_files: '../a.m' leaves matlab_src_code_project_root.",
             id="files-entry-of-a-list",
         ),
         pytest.param(

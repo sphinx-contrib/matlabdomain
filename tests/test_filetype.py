@@ -309,7 +309,7 @@ def test_the_guard_returns_what_the_file_type_returns(tmp_path):
 
 def test_the_guard_returns_the_file_types_own_warnings_unchanged(tmp_path):
     file = written(tmp_path, "not a gadget\n")
-    warning = ProjectWarning("toy", "+tools/Pump.toy is no gadget", file.path, 1)
+    warning = ProjectWarning("toy", "/+tools/Pump.toy is no gadget", file.path, 1)
     assert classify_file(toy(), file, SETTINGS) == Classified(warnings=(warning,))
 
 
@@ -631,7 +631,7 @@ def test_a_failure_of_a_file_type_is_one_parse_error(
 ):
     file = written(tmp_path)
     results = guarded_calls(Scripted(method, behaviour), file)
-    message = f"+tools/Pump.toy {problem}; {FOLLOWS[method]}"
+    message = f"/+tools/Pump.toy {problem}; {FOLLOWS[method]}"
     warning = ProjectWarning("parse_error", message, file.path)
     assert results.pop(method) == Failed(warning, unreadable)
     assert not any(isinstance(result, Failed) for result in results.values())
@@ -644,7 +644,7 @@ def test_a_file_that_cannot_be_read_is_one_parse_error(tmp_path, method):
         file.path.read_text(encoding="utf-8")
     result = guarded_calls(toy(), file)[method]
     message = (
-        f"+tools/Pump.toy cannot be read ({raised.value.strerror}); {FOLLOWS[method]}"
+        f"/+tools/Pump.toy cannot be read ({raised.value.strerror}); {FOLLOWS[method]}"
     )
     assert result == Failed(ProjectWarning("parse_error", message, file.path), True)
 

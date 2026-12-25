@@ -2,27 +2,27 @@
     <section ids="names-with-special-characters" names="names\ with\ special\ characters">
         <title>
             Names with special characters
-        <index entries="('single',\ 'spaced()\ (function\ in\ my\ folder/)',\ 'mat-my~20folder/spaced.m',\ '',\ None)">
+        <index entries="('single',\ 'spaced()\ (function\ in\ /my\ folder/)',\ 'mat-/my~20folder/spaced.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-my~20folder/spaced.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/my~20folder/spaced.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     spaced
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     SPACED A function in a folder with a space.
-        <index entries="('single',\ 'fonction()\ (function\ in\ données/)',\ 'mat-données/fonction.m',\ '',\ None)">
+        <index entries="('single',\ 'fonction()\ (function\ in\ /données/)',\ 'mat-/données/fonction.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-données/fonction.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/données/fonction.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     fonction
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     FONCTION A function in a folder with a non-ASCII name.
-        <index entries="('single',\ 'Box\ (class\ in\ @Box/)',\ 'mat-@Box/Box.m',\ '',\ None)">
+        <index entries="('single',\ 'Box\ (class\ in\ /@Box/)',\ 'mat-/@Box/Box.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Box" _toc_parts="('Box',)" classes="sig sig-object mat" ids="mat-@Box/Box.m">
+            <desc_signature _toc_name="Box" _toc_parts="('Box',)" classes="sig sig-object mat" ids="mat-/@Box/Box.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -37,9 +37,9 @@
                                 Constructor Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Box()\ (Box\ method)',\ 'mat-@Box/Box.m.Box',\ '',\ None)">
+                                <index entries="('single',\ 'Box()\ (Box\ method)',\ 'mat-/@Box/Box.m.Box',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@Box/Box.m.Box">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Box/Box.m.Box">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Box
                                         <desc_parameterlist xml:space="preserve">
@@ -51,9 +51,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'open()\ (Box\ method)',\ 'mat-@Box/Box.m.open',\ '',\ None)">
+                                <index entries="('single',\ 'open()\ (Box\ method)',\ 'mat-/@Box/Box.m.open',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@Box/Box.m.open">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Box/Box.m.open">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             open
                                         <desc_parameterlist xml:space="preserve">
@@ -63,31 +63,31 @@
         <bullet_list bullet="*">
             <list_item>
                 <paragraph>
-                    <reference internal="1" refid="mat-my~20folder/spaced.m" reftitle="spaced">
+                    <reference internal="1" refid="mat-/my~20folder/spaced.m" reftitle="spaced">
                         <literal classes="xref mat mat-func">
                             spaced()
                     ,
-                    <reference internal="1" refid="mat-données/fonction.m" reftitle="fonction">
+                    <reference internal="1" refid="mat-/données/fonction.m" reftitle="fonction">
                         <literal classes="xref mat mat-func">
                             fonction()
                     ,
-                    <reference internal="1" refid="mat-@Box/Box.m" reftitle="Box">
+                    <reference internal="1" refid="mat-/@Box/Box.m" reftitle="Box">
                         <literal classes="xref mat mat-class">
                             Box
                     ,
-                    <reference internal="1" refid="mat-@Box/Box.m.open" reftitle="Box.open">
+                    <reference internal="1" refid="mat-/@Box/Box.m.open" reftitle="Box.open">
                         <literal classes="xref mat mat-meth">
                             Box.open()
             <list_item>
                 <paragraph>
-                    <reference internal="1" refid="mat-my~20folder/spaced.m" reftitle="spaced">
+                    <reference internal="1" refid="mat-/my~20folder/spaced.m" reftitle="spaced">
                         <literal classes="xref mat mat-func">
-                            my folder/spaced.m()
+                            spaced()
                     ,
-                    <reference internal="1" refid="mat-données/fonction.m" reftitle="fonction">
+                    <reference internal="1" refid="mat-/données/fonction.m" reftitle="fonction">
                         <literal classes="xref mat mat-func">
-                            données/fonction.m()
+                            fonction()
                     ,
-                    <reference internal="1" refid="mat-@Box/Box.m" reftitle="Box">
+                    <reference internal="1" refid="mat-/@Box/Box.m" reftitle="Box">
                         <literal classes="xref mat mat-class">
-                            @Box/Box.m
+                            Box

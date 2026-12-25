@@ -151,14 +151,14 @@ _TWIN_BY_PATH = """\
 Same name, two files
 ====================
 
-.. mat:autofunction:: twin/thing.m
+.. mat:autofunction:: /twin/thing.m
 
-.. mat:autoapplication:: twin/thing.mlapp
+.. mat:autoapplication:: /twin/thing.mlapp
 
-.. mat:autoapplication:: twin/thing
+.. mat:autoapplication:: /twin/thing
 
 Roles: :mat:obj:`thing`, :mat:func:`thing`, :mat:app:`thing`,
-:mat:obj:`twin/thing`.
+:mat:obj:`/twin/thing`.
 """
 
 

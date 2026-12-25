@@ -2,9 +2,9 @@
     <section ids="help-text" names="help\ text">
         <title>
             Help text
-        <index entries="('single',\ 'tool()\ (function\ in\ ./)',\ 'mat-tool.m',\ '',\ None)">
+        <index entries="('single',\ 'tool()\ (function\ in\ /)',\ 'mat-/tool.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tool.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tool.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     tool
                 <desc_parameterlist xml:space="preserve">
@@ -14,50 +14,50 @@
                 <paragraph>
                     tool Run the tool.
                     It draws a
-                    <reference internal="1" refid="mat-Shape.m" reftitle="Shape">
+                    <reference internal="1" refid="mat-/Shape.m" reftitle="Shape">
                         <literal classes="xref mat mat-class">
                             Shape
                     , calls
-                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-scale.m">
+                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-/scale.m">
                         <literal classes="xref mat mat-func">
                             scale()
                      and
-                    <reference internal="1" reftitle="pkg.pump" refuri="targets.html#mat-+pkg/pump.m">
+                    <reference internal="1" reftitle="pkg.pump" refuri="targets.html#mat-/+pkg/pump.m">
                         <literal classes="xref mat mat-func">
                             pkg.pump()
                     , opens
-                    <reference internal="1" reftitle="Application" refuri="targets.html#mat-Application.mlapp">
+                    <reference internal="1" reftitle="Application" refuri="targets.html#mat-/Application.mlapp">
                         <literal classes="xref mat mat-app">
                             Application
                      and
                     runs
-                    <reference internal="1" reftitle="demo" refuri="targets.html#mat-demo.m">
+                    <reference internal="1" reftitle="demo" refuri="targets.html#mat-/demo.m">
                         <literal classes="xref mat mat-scpt">
                             demo
                     .
-                    <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                    <reference internal="1" refid="mat-/Shape.m.area" reftitle="Shape.area">
                         <literal classes="xref mat mat-meth">
                             Shape.area()
                      and area() are named too.
                 <paragraph>
                     See also
-                    <reference internal="1" refid="mat-Shape.m" reftitle="Shape">
+                    <reference internal="1" refid="mat-/Shape.m" reftitle="Shape">
                         <literal classes="xref mat mat-class">
                             Shape
                     ,
-                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-scale.m">
+                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-/scale.m">
                         <literal classes="xref mat mat-func">
                             scale()
                     ,
-                    <reference internal="1" reftitle="pkg.pump" refuri="targets.html#mat-+pkg/pump.m">
+                    <reference internal="1" reftitle="pkg.pump" refuri="targets.html#mat-/+pkg/pump.m">
                         <literal classes="xref mat mat-func">
                             pkg.pump()
                     ,
-                    <reference internal="1" reftitle="demo" refuri="targets.html#mat-demo.m">
+                    <reference internal="1" reftitle="demo" refuri="targets.html#mat-/demo.m">
                         <literal classes="xref mat mat-scpt">
                             demo
                     ,
-                    <reference internal="1" reftitle="Application" refuri="targets.html#mat-Application.mlapp">
+                    <reference internal="1" reftitle="Application" refuri="targets.html#mat-/Application.mlapp">
                         <literal classes="xref mat mat-app">
                             Application
                     ,
@@ -66,9 +66,9 @@
                     ,
                     <literal>
                         nowhere
-        <index entries="('single',\ 'Shape\ (class\ in\ ./)',\ 'mat-Shape.m',\ '',\ None)">
+        <index entries="('single',\ 'Shape\ (class\ in\ /)',\ 'mat-/Shape.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Shape" _toc_parts="('Shape',)" classes="sig sig-object mat" ids="mat-Shape.m">
+            <desc_signature _toc_name="Shape" _toc_parts="('Shape',)" classes="sig sig-object mat" ids="mat-/Shape.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -77,11 +77,11 @@
                 <paragraph>
                     Shape A shape.
                     Its area is computed by
-                    <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                    <reference internal="1" refid="mat-/Shape.m.area" reftitle="Shape.area">
                         <literal classes="xref mat mat-meth">
                             area()
                     ;
-                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-scale.m">
+                    <reference internal="1" reftitle="scale" refuri="targets.html#mat-/scale.m">
                         <literal classes="xref mat mat-func">
                             scale()
                      changes it.
@@ -93,7 +93,7 @@
                             <bullet_list bullet="*">
                                 <list_item>
                                     <paragraph>
-                                        <reference internal="1" refid="mat-Shape.m.Width" reftitle="Shape.Width">
+                                        <reference internal="1" refid="mat-/Shape.m.Width" reftitle="Shape.Width">
                                             <literal classes="xref mat mat-attr">
                                                 Width
                                          - The width.
@@ -104,21 +104,21 @@
                             <bullet_list bullet="*">
                                 <list_item>
                                     <paragraph>
-                                        <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                                        <reference internal="1" refid="mat-/Shape.m.area" reftitle="Shape.area">
                                             <literal classes="xref mat mat-meth">
                                                 area()
                                          - The area.
                 <paragraph>
                     See also
-                    <reference internal="1" refid="mat-tool.m" reftitle="tool">
+                    <reference internal="1" refid="mat-/tool.m" reftitle="tool">
                         <literal classes="xref mat mat-func">
                             tool()
                     ,
-                    <reference internal="1" refid="mat-Shape.m.area" reftitle="Shape.area">
+                    <reference internal="1" refid="mat-/Shape.m.area" reftitle="Shape.area">
                         <literal classes="xref mat mat-meth">
                             area()
                     ,
-                    <reference internal="1" refid="mat-Shape.m.Width" reftitle="Shape.Width">
+                    <reference internal="1" refid="mat-/Shape.m.Width" reftitle="Shape.Width">
                         <literal classes="xref mat mat-attr">
                             Width
                 <container classes="members">
@@ -128,9 +128,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Width\ (Shape\ attribute)',\ 'mat-Shape.m.Width',\ '',\ None)">
+                                <index entries="('single',\ 'Width\ (Shape\ attribute)',\ 'mat-/Shape.m.Width',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Shape.m.Width">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Shape.m.Width">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Width
                                         <desc_annotation xml:space="preserve">
@@ -143,9 +143,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'area()\ (Shape\ method)',\ 'mat-Shape.m.area',\ '',\ None)">
+                                <index entries="('single',\ 'area()\ (Shape\ method)',\ 'mat-/Shape.m.area',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Shape.m.area">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Shape.m.area">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             area
                                         <desc_parameterlist xml:space="preserve">

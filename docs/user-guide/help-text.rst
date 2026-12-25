@@ -62,7 +62,8 @@ from ``geom.Shape``, ``area()`` and ``See also area`` in its help link to
 
 Every kind of object links, scripts and the objects of other file types too.
 A name is looked up as a role looks it up, from the folder of the file the
-help text is in. These are never linked:
+help text is in. A "See also" line may also name a file by a path without a
+leading ``/``, as in MATLAB: ``tools/scale.m``. These are never linked:
 
 * the object's own name, in its own help text;
 * a folder or a namespace;
@@ -94,19 +95,20 @@ path from the folder of the file it is written in, on every page that shows
 it. That holds for an image or a figure, ``.. include::``,
 ``.. literalinclude::``, ``:download:`` and a link such as
 ```the guide <guide.md>`_``. So ``.. image:: img/plot.png`` in the help of
-``tools/scale.m`` shows ``tools/img/plot.png``. A path that starts with
-``/`` is a path from the Sphinx source folder, as on a page.
+``/tools/scale.m`` shows the project's ``/tools/img/plot.png``. A path of an
+image, a file or a link that starts with ``/`` is a path from the Sphinx source
+folder, as on a page.
 
 A link to a file of the project becomes a link to the page that describes
 it; a link to another file that exists becomes a download. A link to a file
 that does not exist stays as written, without a warning.
 
 A warning about help text names the MATLAB file and the line in it, also in
-an included file and after one: ``tools/scale.m:docstring of
-tools/scale.m:12`` for a warning of docutils or Sphinx, ``tools/scale.m:12``
+an included file and after one: ``<src>/tools/scale.m:docstring of
+/tools/scale.m:12`` for a warning of docutils or Sphinx, ``<src>/tools/scale.m:12``
 for a warning of the extension.
 
 A help text that shows itself, through a directive in it that comes round to
 its own object, is shown once. The second time warns ``mat.directive``: *the
-help text of tools/scale.m is already being rendered here and cannot be
+help text of /tools/scale.m is already being rendered here and cannot be
 rendered inside itself*.

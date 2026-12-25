@@ -1,4 +1,4 @@
-<src>/src/broken.m:docstring of broken.m:4: WARNING: Inline emphasis start-string without end-string. [docutils]
-<src>/src/+geo/Shape.m:docstring of +geo/Shape.m:4: WARNING: Inline emphasis start-string without end-string. [docutils]
-<src>/src/+geo/Shape.m:docstring of +geo/Shape.m.grow:9: WARNING: Inline emphasis start-string without end-string. [docutils]
-<src>/src/+geo/area.m:docstring of +geo/area.m:5: WARNING: Block quote ends without a blank line; unexpected unindent. [docutils]
+<src>/src/broken.m:docstring of /broken.m:4: WARNING: Inline emphasis start-string without end-string. [docutils]
+<src>/src/+geo/Shape.m:docstring of /+geo/Shape.m:4: WARNING: Inline emphasis start-string without end-string. [docutils]
+<src>/src/+geo/Shape.m:docstring of /+geo/Shape.m.grow:9: WARNING: Inline emphasis start-string without end-string. [docutils]
+<src>/src/+geo/area.m:docstring of /+geo/area.m:5: WARNING: Block quote ends without a blank line; unexpected unindent. [docutils]

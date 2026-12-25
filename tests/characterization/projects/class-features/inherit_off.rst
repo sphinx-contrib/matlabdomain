@@ -10,7 +10,7 @@ Inherited members while matlab_inherited_members is off
    :inherited-members: zoo.Top
    :no-index:
 
-.. mat:autofolder:: .
+.. mat:autofolder:: /
    :members: Left
    :inherited-members:
    :no-index:

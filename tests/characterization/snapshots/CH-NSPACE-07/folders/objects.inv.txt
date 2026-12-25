@@ -1,9 +1,9 @@
-mat:folder +a/ 0 mat/ref/%2Ba/index.html a
-mat:folder +a/+b/ 0 mat/ref/%2Ba/%2Bb/index.html a.b
-mat:folder +a/+b/+c/ 0 mat/ref/%2Ba/%2Bb/%2Bc/index.html a.b.c
-mat:function +a/+b/+c/c_fn.m 1 mat/ref/%2Ba/%2Bb/%2Bc/c_fn.m.html a.b.c.c_fn
-mat:function +a/+b/b_fn.m 1 mat/ref/%2Ba/%2Bb/b_fn.m.html a.b.b_fn
-mat:function +a/a_fn.m 1 mat/ref/%2Ba/a_fn.m.html a.a_fn
+mat:folder /+a/ 0 mat/ref/%2Ba/index.html a
+mat:folder /+a/+b/ 0 mat/ref/%2Ba/%2Bb/index.html a.b
+mat:folder /+a/+b/+c/ 0 mat/ref/%2Ba/%2Bb/%2Bc/index.html a.b.c
+mat:function /+a/+b/+c/c_fn.m 1 mat/ref/%2Ba/%2Bb/%2Bc/c_fn.m.html a.b.c.c_fn
+mat:function /+a/+b/b_fn.m 1 mat/ref/%2Ba/%2Bb/b_fn.m.html a.b.b_fn
+mat:function /+a/a_fn.m 1 mat/ref/%2Ba/a_fn.m.html a.a_fn
 std:doc folders -1 folders.html Nested namespace folders
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

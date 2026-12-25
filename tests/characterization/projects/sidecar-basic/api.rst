@@ -1,8 +1,8 @@
 API
 ===
 
-.. mat:autofolder:: util/
+.. mat:autofolder:: /util/
 
 .. mat:autofunction:: scale
 
-.. mat:autosidecar:: util/notes.rst
+.. mat:autosidecar:: /util/notes.rst

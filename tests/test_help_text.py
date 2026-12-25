@@ -42,28 +42,28 @@ def ref(text: str):
 
 
 ROWS = [
-    Entry(ref("tools/scale.m"), "scale", FUNCTION),
-    Entry(ref("tools/run.m"), "run", SCRIPT),
-    Entry(ref("tools/raw.m"), "raw", None),
-    Entry(ref("geom/Circle.m"), "Circle", CLASS, "."),
-    Entry(ref("geom/Rows.m"), "Rows", CLASS),
-    Entry(ref("a/h.m"), "h", FUNCTION),
-    Entry(ref("b/h.m"), "h", FUNCTION),
-    Entry(ref("we`ird/odd.m"), "odd", FUNCTION),
-    Entry(ref("back\\slash/sl.m"), "sl", FUNCTION),
-    Entry(ref("two  sp/sp.m"), "sp", FUNCTION),
-    Entry(ref("a<b/lt.m"), "lt", FUNCTION),
-    Entry(ref("tools/v.m"), "v", FUNCTION),
+    Entry(ref("/tools/scale.m"), "scale", FUNCTION),
+    Entry(ref("/tools/run.m"), "run", SCRIPT),
+    Entry(ref("/tools/raw.m"), "raw", None),
+    Entry(ref("/geom/Circle.m"), "Circle", CLASS, "."),
+    Entry(ref("/geom/Rows.m"), "Rows", CLASS),
+    Entry(ref("/a/h.m"), "h", FUNCTION),
+    Entry(ref("/b/h.m"), "h", FUNCTION),
+    Entry(ref("/we`ird/odd.m"), "odd", FUNCTION),
+    Entry(ref("/back\\slash/sl.m"), "sl", FUNCTION),
+    Entry(ref("/two  sp/sp.m"), "sp", FUNCTION),
+    Entry(ref("/a<b/lt.m"), "lt", FUNCTION),
+    Entry(ref("/tools/v.m"), "v", FUNCTION),
 ]
 NAMES = NameTable(ROWS, SYNTAX)
-CIRCLE = ref("geom/Circle.m")
+CIRCLE = ref("/geom/Circle.m")
 MEMBERS = {
     CIRCLE.with_member("area", "."): Method(object_type=METHOD, key="area"),
     CIRCLE.with_member("r", "."): AttributeMember(object_type=ATTRIBUTE, key="r"),
 }
 
 
-def function_context(reference: str = "tools/other.m", **kwargs) -> HelpContext:
+def function_context(reference: str = "/tools/other.m", **kwargs) -> HelpContext:
     reference_ = ref(reference)
     lookup = Context(current_folder=reference_.folder)
     return HelpContext(
@@ -86,11 +86,11 @@ def lines(text, auto_link="basic", context=None, **options):
     return list(rendered.lines[:-1])
 
 
-SCALE = ":mat:func:`scale() <tools/scale.m>`"
-RUN = ":mat:scpt:`run <tools/run.m>`"
-AREA = ":mat:meth:`area() <geom/Circle.m.area>`"
-R = ":mat:attr:`r <geom/Circle.m.r>`"
-V = ":mat:func:`v() <tools/v.m>`"
+SCALE = ":mat:func:`scale() </tools/scale.m>`"
+RUN = ":mat:scpt:`run </tools/run.m>`"
+AREA = ":mat:meth:`area() </geom/Circle.m.area>`"
+R = ":mat:attr:`r </geom/Circle.m.r>`"
+V = ":mat:func:`v() </tools/v.m>`"
 
 # --- Steps 1 and 2 ----------------------------------------------------------
 
@@ -186,8 +186,26 @@ def test_without_auto_link_nothing_is_looked_up():
         ("See also Circle.area", [f"See also {AREA.replace('`area', '`Circle.area')}"]),
         ("See also Circle.nothing", ["See also ``Circle.nothing``"]),
         (
-            'See also "two  sp/sp.m"',
-            ['See also :mat:func:`"two  sp/sp.m"() <"two  sp/sp.m">`'],
+            "See also /two  sp/sp.m",
+            ["See also :mat:func:`/two  sp/sp.m() </two  sp/sp.m>`"],
+        ),
+        # As MATLAB's help does, "See also" also takes a path without the
+        # leading /, from the project root or from the folder of the file.
+        (
+            "See also tools/scale.m, ../tools/scale.m, ./scale.m, scale.m",
+            [
+                "See also :mat:func:`tools/scale.m() </tools/scale.m>`, "
+                ":mat:func:`../tools/scale.m() </tools/scale.m>`, "
+                ":mat:func:`./scale.m() </tools/scale.m>`, "
+                ":mat:func:`scale.m() </tools/scale.m>`"
+            ],
+        ),
+        (
+            "See also geom/Circle.m.area, ../../scale.m, a//h.m",
+            [
+                "See also :mat:meth:`geom/Circle.m.area() </geom/Circle.m.area>`, "
+                "``../../scale.m``, ``a//h.m``"
+            ],
         ),
         (
             "F.\n\nExample::\n\n  See also scale\n\nSee also run",
@@ -237,7 +255,9 @@ def test_without_auto_link_nothing_is_looked_up():
         "no-entries",
         "member-of-another-class",
         "unknown-member",
-        "quoted-path",
+        "path-with-white-space",
+        "path-without-a-leading-slash",
+        "path-of-a-member-and-of-nothing",
         "literal-block",
         "comma-in-a-role",
         "hyperlink-reference",
@@ -255,7 +275,7 @@ def test_see_also(text, expected):
 
 def test_see_also_without_function_parentheses():
     assert lines("See also scale()", parentheses=False) == [
-        "See also :mat:func:`scale <tools/scale.m>`"
+        "See also :mat:func:`scale </tools/scale.m>`"
     ]
 
 
@@ -267,7 +287,7 @@ def test_see_also_in_a_class_links_its_members():
 
 def test_an_object_s_own_name_is_not_linked():
     """CHF-15: in the help of tools/scale.m and of the method area."""
-    assert lines("See also scale", context=function_context("tools/scale.m")) == [
+    assert lines("See also scale", context=function_context("/tools/scale.m")) == [
         "See also ``scale``"
     ]
     method = class_context(reference=CIRCLE.with_member("area", "."))
@@ -284,8 +304,8 @@ def test_an_ambiguous_name_warns_once_at_its_first_line():
     (warning,) = rendered.warnings
     assert warning.subtype == "ambiguous"
     assert warning.message == (
-        "'h' in the docstring of tools/other.m matches several objects: a/h.m, "
-        "b/h.m; use a path reference"
+        "'h' in the docstring of /tools/other.m matches several objects: /a/h.m, "
+        "/b/h.m; use a path reference"
     )
     assert (warning.path, warning.line) == (Path("/p/f.m"), 7)
 
@@ -348,12 +368,12 @@ def test_with_chooser_pages_an_ambiguous_name_links_to_its_name():
         ),
         (
             "C.\nRows Properties:\n  r - the radius",
-            class_context(ref("geom/Rows.m"), ref("geom/Rows.m")),
+            class_context(ref("/geom/Rows.m"), ref("/geom/Rows.m")),
             ["C.", "Rows Properties:", "  * r - the radius"],
         ),
         (
             "C.\nX Properties:\n  r - the radius",
-            class_context(ref("geom/Gone.m"), ref("geom/Gone.m")),
+            class_context(ref("/geom/Gone.m"), ref("/geom/Gone.m")),
             ["C.", "X Properties:", "  * r - the radius"],
         ),
     ],
@@ -388,7 +408,7 @@ def test_member_lists(text, context, expected):
             "Circle.area and Circle.r",
             [
                 f"{AREA.replace('`area', '`Circle.area')} and "
-                ":mat:attr:`Circle.r <geom/Circle.m.r>`"
+                ":mat:attr:`Circle.r </geom/Circle.m.r>`"
             ],
         ),
         ("Circle Properties: and Circle methods:", None),
@@ -412,11 +432,11 @@ def test_member_lists(text, context, expected):
         (
             "odd and sl",
             [
-                ":mat:func:`odd() <we\\`ird/odd.m>` and "
-                ":mat:func:`sl() <back\\\\slash/sl.m>`"
+                ":mat:func:`odd() </we\\`ird/odd.m>` and "
+                ":mat:func:`sl() </back\\\\slash/sl.m>`"
             ],
         ),
-        ("sp here", [':mat:func:`sp() <"two  sp/sp.m">` here']),
+        ("sp here", [":mat:func:`sp() </two  sp/sp.m>` here"]),
         (
             "F.\n\n.. code-block:: matlab\n\n   y = scale(2);\n\nscale",
             ["F.", "", ".. code-block:: matlab", "", "   y = scale(2);", "", SCALE],
@@ -568,7 +588,7 @@ def test_names_anywhere(text, expected):
 
 def test_names_anywhere_without_function_parentheses():
     assert lines("Use scale() here.", "all", parentheses=False) == [
-        "Use :mat:func:`scale <tools/scale.m>`\\ () here."
+        "Use :mat:func:`scale </tools/scale.m>`\\ () here."
     ]
 
 
@@ -694,11 +714,9 @@ def test_linking_keeps_the_rest_structure(text):
 
 
 @pytest.mark.parametrize(
-    ("entry", "reference"),
-    [('"a<b/lt.m"', "a<b/lt.m"), ('"back\\slash/sl.m"', "back\\slash/sl.m")],
-    ids=["less-than", "backslash"],
+    "entry", ["/a<b/lt.m", "/back\\slash/sl.m"], ids=["less-than", "backslash"]
 )
-def test_an_entry_with_markup_characters_reads_back_as_its_text(entry, reference):
+def test_an_entry_with_markup_characters_reads_back_as_its_text(entry):
     seen = []
 
     def role(name, rawtext, text, lineno, inliner, options=None, content=None):
@@ -712,7 +730,7 @@ def test_an_entry_with_markup_characters_reads_back_as_its_text(entry, reference
         Help(f"See also {entry}", 1), Options("basic"), NAMES, function_context()
     )
     publish_doctree(rendered.lines[0], settings_overrides={"report_level": 4})
-    assert seen == [(f"{entry}()", f'"{reference}"' if "<" in reference else reference)]
+    assert seen == [(f"{entry}()", entry)]
 
 
 # --- The invariants ----------------------------------------------------------

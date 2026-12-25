@@ -1,2 +1,2 @@
-<src>/index_first.rst:9: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of target/FirstClass.m.a, other instance in <src>/index_first.rst:4, use :no-index: for one of them [mat.duplicate]
-<src>/index_first.rst:10: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of target/FirstClass.m.b, other instance in <src>/index_first.rst:4, use :no-index: for one of them [mat.duplicate]
+<src>/index_first.rst:9: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of /target/FirstClass.m.a, other instance in <src>/index_first.rst:4, use :no-index: for one of them [mat.duplicate]
+<src>/index_first.rst:10: WARNING: [sphinxcontrib-matlabdomain] duplicate object description of /target/FirstClass.m.b, other instance in <src>/index_first.rst:4, use :no-index: for one of them [mat.duplicate]

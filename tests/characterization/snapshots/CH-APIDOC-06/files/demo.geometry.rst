@@ -15,7 +15,7 @@ Functions
 demo.geometry.distance
 ~~~~~~~~~~~~~~~~~~~~~~
 
-.. mat:autofunction:: +demo/+geometry/distance.m
+.. mat:autofunction:: /+demo/+geometry/distance.m
 
 Classes
 -------
@@ -23,6 +23,6 @@ Classes
 demo.geometry.Point
 ~~~~~~~~~~~~~~~~~~~
 
-.. mat:autoclass:: +demo/+geometry/Point.m
+.. mat:autoclass:: /+demo/+geometry/Point.m
    :members:
    :show-inheritance:

@@ -22,9 +22,9 @@ Below the output folder, besides Sphinx's own pages:
 
    * - File
      - What it is
-   * - ``mat/ref/<path reference>.html``
+   * - ``mat/ref<path reference>.html``
      - The address of one object, by its path reference:
-       ``mat/ref/util/scale.m.html``. A folder's is
+       ``/util/scale.m`` is ``mat/ref/util/scale.m.html``. A folder's is
        ``mat/ref/<folder>/index.html``.
    * - ``mat/name/<MATLAB name>.html``
      - The address of a MATLAB name: ``mat/name/geom.Circle.html``. For a
@@ -44,21 +44,23 @@ Below the output folder, besides Sphinx's own pages:
 
 A name in a file name is written with ``~`` and two hex digits for a
 character that a file name may not hold, as the API pages are:
-``my folder/`` is ``mat/ref/my~20folder/``.
+``/my folder/`` is ``mat/ref/my~20folder/``.
 
 The other links of the site point to these addresses:
 
 - The "¶" link of an object leads to the address of its MATLAB name when
   the name is the object's alone, and to its own address otherwise.
 - The ``mat`` items of ``objects.inv`` lead to the objects' own addresses,
-  so another project that links with intersphinx follows an object to its
-  new page, also with an old copy of the inventory. A name of several
-  objects gets an item for its chooser page, which a search leaves out.
+  or for an object without a file to the address of its MATLAB name when no
+  other object has the name, so another project that links with intersphinx
+  follows an object to its new page, also with an old copy of the inventory.
+  A name of several objects gets an item for its chooser page, which a
+  search leaves out.
 - A link to a name of several files leads to the chooser page, with
   :confval:`matlab_link_shadowed_files_to_chooser_pages`.
 
 The script serves an address that was kept from an earlier build, such as
-``api/global.html#mat-util/scale.m`` after ``scale.m`` moved to another page:
+``api/global.html#mat-/util/scale.m`` after ``scale.m`` moved to another page:
 when the page has no such anchor, it opens the object's stable address. On
 the ``404.html`` page it does the same for a page that is gone, and it points
 the page's start link to the site's root.
@@ -68,8 +70,8 @@ Names that differ only in letter case
 
 An address keeps the exact name. ``CaseDemo`` is
 ``mat/name/CaseDemo.html``, and ``casedemo`` is ``mat/name/casedemo.html``.
-The same holds for path references: the members ``Circle.m.area`` and
-``Circle.m.Area`` have an address each. So the address of ``CaseDemo`` stays
+The same holds for path references: the members ``/Circle.m.area`` and
+``/Circle.m.Area`` have an address each. So the address of ``CaseDemo`` stays
 the same when ``casedemo`` is documented too.
 
 A file system that ignores case, as on Windows and on macOS by default,

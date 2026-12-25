@@ -6,7 +6,7 @@ Blocked by: 02 (PR 24): R2026b in the texts of `mat.not_callable`, and its devia
 
 In the stack it follows PR 25, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-26-callable`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -105,3 +105,4 @@ For every PR of the stack:
 - 2026-12-24, noted at the maintainer's request: a script directly in a class folder keeps its name `C.x`, though MATLAB runs none ([matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md), section 2b). The 15 projects of the gauntlet have 12 such files. Nine of them hold comments alone: seven `Contents.m`, and `@chebfun/eigs.m` and `@chebfun/expm.m`, each the help of a method. Were such scripts not callable, that help would be on no API page.
 - 2026-12-24, decided by the maintainer: every file that is not callable gets the warning, below a private folder too. Before, `+for/private/y.m`, `private/x/+for/f.m` and, from R2026a, `@C/sub/private/z.m` had none. Q40 says that a private file is never warned about for being private, and that stays; this ticket had shortened it to "never". So the `.m` file type has no exception left. `private/private/z.m` and `private/+q/private/f.m` get the warning too, with a reason that names the folder in place of "MATLAB cannot form a name for it"; section 3b of [matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md) has two more runs for it, and section 3c runs the private folders of a namespace folder, of a class folder and of a plain folder. It also shows that `feval` reaches a file of `+for/`, and through it one of `+for/private/`: code cannot write such a name, so the rule stays, and the docs say it. With the exception gone, a wrong folder is the reason before a wrong name of the file's own below a private folder too, as everywhere else: `+for/private/a-b.m` names `for`.
 - 2026-12-24, decided by the maintainer: the page of deviations gets one more entry that the list above does not have, "An ordinary folder below a private folder is private too". The code does not change. The ticket of [PR 29](07-pr-29-search-path.md) has the rule for such a folder on the search path.
+- 2026-12-24: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/414.

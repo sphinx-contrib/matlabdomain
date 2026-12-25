@@ -80,7 +80,7 @@
   },
   "findings": [
     {
-      "reference": "+demo/+geometry/Point.m",
+      "reference": "/+demo/+geometry/Point.m",
       "name": "demo.geometry.Point",
       "kind": "class",
       "rule": "example",
@@ -89,7 +89,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "+demo/+geometry/distance.m",
+      "reference": "/+demo/+geometry/distance.m",
       "name": "demo.geometry.distance",
       "kind": "function",
       "rule": "example",
@@ -98,7 +98,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "+demo/+geometry/distance.m",
+      "reference": "/+demo/+geometry/distance.m",
       "name": "demo.geometry.distance",
       "kind": "function",
       "rule": "inputs",
@@ -107,7 +107,7 @@
       "message": "has no inputs section in its help (such as \"Inputs:\"), and these inputs have no arguments-block comment: p, q"
     },
     {
-      "reference": "+demo/+geometry/distance.m",
+      "reference": "/+demo/+geometry/distance.m",
       "name": "demo.geometry.distance",
       "kind": "function",
       "rule": "outputs",
@@ -116,7 +116,7 @@
       "message": "has no outputs section in its help (such as \"Outputs:\"), and these outputs have no arguments-block comment: d"
     },
     {
-      "reference": "+demo/@Shape/Shape.m",
+      "reference": "/+demo/@Shape/Shape.m",
       "name": "demo.Shape",
       "kind": "class",
       "rule": "example",
@@ -125,7 +125,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "+demo/@Shape/Shape.m.Shape",
+      "reference": "/+demo/@Shape/Shape.m.Shape",
       "name": "demo.Shape.Shape",
       "kind": "method",
       "rule": "inputs",
@@ -134,7 +134,7 @@
       "message": "has no inputs section in its help (such as \"Inputs:\"), and these inputs have no arguments-block comment: name, size"
     },
     {
-      "reference": "+demo/@Shape/area.m",
+      "reference": "/+demo/@Shape/area.m",
       "name": "demo.Shape.area",
       "kind": "method",
       "rule": "method-example",
@@ -143,7 +143,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "+demo/@Shape/area.m",
+      "reference": "/+demo/@Shape/area.m",
       "name": "demo.Shape.area",
       "kind": "method",
       "rule": "outputs",
@@ -152,7 +152,7 @@
       "message": "has no outputs section in its help (such as \"Outputs:\"), and these outputs have no arguments-block comment: a"
     },
     {
-      "reference": "+demo/@Shape/scale.m",
+      "reference": "/+demo/@Shape/scale.m",
       "name": "demo.Shape.scale",
       "kind": "method",
       "rule": "method-example",
@@ -161,7 +161,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "+demo/@Shape/scale.m",
+      "reference": "/+demo/@Shape/scale.m",
       "name": "demo.Shape.scale",
       "kind": "method",
       "rule": "inputs",
@@ -170,7 +170,7 @@
       "message": "has no inputs section in its help (such as \"Inputs:\"), and these inputs have no arguments-block comment: factor"
     },
     {
-      "reference": "+demo/@Shape/scale.m",
+      "reference": "/+demo/@Shape/scale.m",
       "name": "demo.Shape.scale",
       "kind": "method",
       "rule": "outputs",
@@ -179,7 +179,7 @@
       "message": "has no outputs section in its help (such as \"Outputs:\"), and these outputs have no arguments-block comment: obj"
     },
     {
-      "reference": "run_demo.m",
+      "reference": "/run_demo.m",
       "name": "run_demo",
       "kind": "script",
       "rule": "example",
@@ -188,7 +188,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "utils/lerp.m",
+      "reference": "/utils/lerp.m",
       "name": "lerp",
       "kind": "function",
       "rule": "example",
@@ -197,7 +197,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "utils/lerp.m",
+      "reference": "/utils/lerp.m",
       "name": "lerp",
       "kind": "function",
       "rule": "inputs",
@@ -206,7 +206,7 @@
       "message": "has no inputs section in its help (such as \"Inputs:\"), and these inputs have no arguments-block comment: a, b, t"
     },
     {
-      "reference": "utils/lerp.m",
+      "reference": "/utils/lerp.m",
       "name": "lerp",
       "kind": "function",
       "rule": "outputs",
@@ -215,7 +215,7 @@
       "message": "has no outputs section in its help (such as \"Outputs:\"), and these outputs have no arguments-block comment: y"
     },
     {
-      "reference": "utils/private/check_range.m",
+      "reference": "/utils/private/check_range.m",
       "name": "check_range",
       "kind": "function",
       "rule": "example",
@@ -224,7 +224,7 @@
       "message": "has no example section in its help (such as \"Example:\")"
     },
     {
-      "reference": "utils/private/check_range.m",
+      "reference": "/utils/private/check_range.m",
       "name": "check_range",
       "kind": "function",
       "rule": "inputs",

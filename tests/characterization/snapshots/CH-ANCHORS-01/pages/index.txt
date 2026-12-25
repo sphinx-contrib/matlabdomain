@@ -12,22 +12,22 @@
                         <bullet_list>
                             <list_item classes="toctree-l2">
                                 <compact_paragraph classes="toctree-l2" skip_section_number="1">
-                                    <reference anchorname="#mat-@Box/Box.m" internal="1" refuri="names.html#mat-@Box/Box.m">
+                                    <reference anchorname="#mat-/@Box/Box.m" internal="1" refuri="names.html#mat-/@Box/Box.m">
                                         <literal>
                                             Box
         <paragraph>
             Namespace and its members:
-        <index entries="('single',\ 'shapes\ (namespace)',\ 'mat-+shapes',\ '',\ None)">
+        <index entries="('single',\ 'shapes\ (namespace)',\ 'mat-/+shapes',\ '',\ None)">
         <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+shapes">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes">
                 <desc_annotation xml:space="preserve">
                     namespace
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     shapes
             <desc_content>
-        <index entries="('single',\ 'shapes.Circle\ (class\ in\ +shapes/)',\ 'mat-+shapes/Circle.m',\ '',\ None)">
+        <index entries="('single',\ 'shapes.Circle\ (class\ in\ /+shapes/)',\ 'mat-/+shapes/Circle.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Circle" _toc_parts="('shapes', 'Circle')" classes="sig sig-object mat" ids="mat-+shapes/Circle.m">
+            <desc_signature _toc_name="Circle" _toc_parts="('shapes', 'Circle')" classes="sig sig-object mat" ids="mat-/+shapes/Circle.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
@@ -44,9 +44,9 @@
                                 Constructor Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Circle()\ (shapes.Circle\ method)',\ 'mat-+shapes/Circle.m.Circle',\ '',\ None)">
+                                <index entries="('single',\ 'Circle()\ (shapes.Circle\ method)',\ 'mat-/+shapes/Circle.m.Circle',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+shapes/Circle.m.Circle">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes/Circle.m.Circle">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Circle
                                         <desc_parameterlist xml:space="preserve">
@@ -60,9 +60,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'radius\ (shapes.Circle\ attribute)',\ 'mat-+shapes/Circle.m.radius',\ '',\ None)">
+                                <index entries="('single',\ 'radius\ (shapes.Circle\ attribute)',\ 'mat-/+shapes/Circle.m.radius',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+shapes/Circle.m.radius">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes/Circle.m.radius">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             radius
                                         <desc_annotation xml:space="preserve">
@@ -75,9 +75,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'area()\ (shapes.Circle\ method)',\ 'mat-+shapes/Circle.m.area',\ '',\ None)">
+                                <index entries="('single',\ 'area()\ (shapes.Circle\ method)',\ 'mat-/+shapes/Circle.m.area',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+shapes/Circle.m.area">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes/Circle.m.area">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             area
                                         <desc_parameterlist xml:space="preserve">
@@ -89,17 +89,17 @@
                                 Event Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Changed\ (shapes.Circle\ event)',\ 'mat-+shapes/Circle.m.Changed',\ '',\ None)">
+                                <index entries="('single',\ 'Changed\ (shapes.Circle\ event)',\ 'mat-/+shapes/Circle.m.Changed',\ '',\ None)">
                                 <desc classes="mat event" desctype="event" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="event">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+shapes/Circle.m.Changed">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes/Circle.m.Changed">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Changed
                                     <desc_content>
                                         <paragraph>
                                             Changed is sent when the radius changes.
-        <index entries="('single',\ 'shapes.Color\ (class\ in\ +shapes/)',\ 'mat-+shapes/Color.m',\ '',\ None)">
+        <index entries="('single',\ 'shapes.Color\ (class\ in\ /+shapes/)',\ 'mat-/+shapes/Color.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Color" _toc_parts="('shapes', 'Color')" classes="sig sig-object mat" ids="mat-+shapes/Color.m">
+            <desc_signature _toc_name="Color" _toc_parts="('shapes', 'Color')" classes="sig sig-object mat" ids="mat-/+shapes/Color.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
@@ -116,17 +116,17 @@
                                 Enumeration Values
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'blue\ (shapes.Color\ attribute)',\ 'mat-+shapes/Color.m.blue',\ '',\ None)">
+                                <index entries="('single',\ 'blue\ (shapes.Color\ attribute)',\ 'mat-/+shapes/Color.m.blue',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+shapes/Color.m.blue">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes/Color.m.blue">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             blue
                                     <desc_content>
                                         <paragraph>
                                             Blue color.
-                                <index entries="('single',\ 'red\ (shapes.Color\ attribute)',\ 'mat-+shapes/Color.m.red',\ '',\ None)">
+                                <index entries="('single',\ 'red\ (shapes.Color\ attribute)',\ 'mat-/+shapes/Color.m.red',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+shapes/Color.m.red">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+shapes/Color.m.red">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             red
                                     <desc_content>
@@ -134,17 +134,17 @@
                                             Red color.
         <paragraph>
             A folder and its members:
-        <index entries="('single',\ 'tools/\ (folder)',\ 'mat-tools/',\ '',\ None)">
+        <index entries="('single',\ '/tools/\ (folder)',\ 'mat-/tools/',\ '',\ None)">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tools/">
                 <desc_annotation xml:space="preserve">
                     folder
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    tools/
+                    /tools/
             <desc_content>
-        <index entries="('single',\ 'scale()\ (function\ in\ tools/)',\ 'mat-tools/scale.m',\ '',\ None)">
+        <index entries="('single',\ 'scale()\ (function\ in\ /tools/)',\ 'mat-/tools/scale.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/scale.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tools/scale.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     scale
                 <desc_parameterlist xml:space="preserve">
@@ -159,15 +159,15 @@
                     See also shapes.Circle
         <index entries="">
         <desc classes="mat script" desctype="script" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="script">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/run_demo.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tools/run_demo.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     run_demo
             <desc_content>
                 <paragraph>
                     RUN_DEMO Run the demo.
-        <index entries="('single',\ 'Application\ (application\ in\ tools/)',\ 'mat-tools/Application.mlapp',\ '',\ None)">
+        <index entries="('single',\ 'Application\ (application\ in\ /tools/)',\ 'mat-/tools/Application.mlapp',\ '',\ None)">
         <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-tools/Application.mlapp">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/tools/Application.mlapp">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     Application
             <desc_content>
@@ -175,12 +175,12 @@
                     Summary of app
                 <paragraph>
                     Description of app
-        <section ids="tools-guide" names="tools\ guide">
+        <section ids="tools-guide mat-sidecar-/tools/guide.rst" names="tools\ guide">
             <title>
                 Tools guide
             <paragraph>
                 How to use
-                <reference internal="1" refid="mat-tools/scale.m" reftitle="scale">
+                <reference internal="1" refid="mat-/tools/scale.m" reftitle="scale">
                     <literal classes="xref mat mat-func">
                         scale()
                 .
@@ -189,48 +189,48 @@
         <bullet_list bullet="*">
             <list_item>
                 <paragraph>
-                    <reference internal="1" refid="mat-+shapes/Circle.m" reftitle="shapes.Circle">
+                    <reference internal="1" refid="mat-/+shapes/Circle.m" reftitle="shapes.Circle">
                         <literal classes="xref mat mat-class">
                             shapes.Circle
                     ,
-                    <reference internal="1" refid="mat-+shapes/Circle.m.area" reftitle="shapes.Circle.area">
+                    <reference internal="1" refid="mat-/+shapes/Circle.m.area" reftitle="shapes.Circle.area">
                         <literal classes="xref mat mat-meth">
                             shapes.Circle.area()
                     ,
-                    <reference internal="1" refid="mat-+shapes/Circle.m.radius" reftitle="shapes.Circle.radius">
+                    <reference internal="1" refid="mat-/+shapes/Circle.m.radius" reftitle="shapes.Circle.radius">
                         <literal classes="xref mat mat-attr">
                             shapes.Circle.radius
             <list_item>
                 <paragraph>
-                    <reference internal="1" refid="mat-+shapes/Circle.m.Changed" reftitle="shapes.Circle.Changed">
+                    <reference internal="1" refid="mat-/+shapes/Circle.m.Changed" reftitle="shapes.Circle.Changed">
                         <literal classes="xref mat mat-event">
                             shapes.Circle.Changed
                     ,
-                    <reference internal="1" refid="mat-+shapes/Color.m.red" reftitle="shapes.Color.red">
+                    <reference internal="1" refid="mat-/+shapes/Color.m.red" reftitle="shapes.Color.red">
                         <literal classes="xref mat mat-attr">
                             shapes.Color.red
             <list_item>
                 <paragraph>
-                    <reference internal="1" refid="mat-tools/scale.m" reftitle="scale">
+                    <reference internal="1" refid="mat-/tools/scale.m" reftitle="scale">
                         <literal classes="xref mat mat-func">
                             scale()
                     ,
-                    <reference internal="1" refid="mat-tools/run_demo.m" reftitle="run_demo">
+                    <reference internal="1" refid="mat-/tools/run_demo.m" reftitle="run_demo">
                         <literal classes="xref mat mat-scpt">
                             run_demo
                     ,
-                    <reference internal="1" refid="mat-tools/Application.mlapp" reftitle="Application">
+                    <reference internal="1" refid="mat-/tools/Application.mlapp" reftitle="Application">
                         <literal classes="xref mat mat-app">
                             Application
                     ,
-                    <reference internal="1" refid="mat-tools/" reftitle="tools/">
+                    <reference internal="1" refid="mat-/tools/" reftitle="/tools/">
                         <literal classes="xref mat mat-folder">
-                            tools/
+                            /tools/
                     ,
-                    <reference internal="1" refid="mat-+shapes" reftitle="shapes">
+                    <reference internal="1" refid="mat-/+shapes" reftitle="shapes">
                         <literal classes="xref mat mat-namespace">
                             shapes
                     ,
-                    <reference internal="1" refid="tools-guide">
+                    <reference internal="1" refid="mat-sidecar-/tools/guide.rst">
                         <inline classes="xref mat mat-sidecar">
                             Tools guide

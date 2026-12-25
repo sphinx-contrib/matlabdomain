@@ -2,17 +2,17 @@
     <section ids="fault-files" names="fault\ files">
         <title>
             Fault files
-        <index entries="('single',\ './\ (folder)',\ 'mat-./',\ '',\ None)">
+        <index entries="('single',\ '/\ (folder)',\ 'mat-/',\ '',\ None)">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-./">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/">
                 <desc_annotation xml:space="preserve">
                     folder
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    ./
+                    /
             <desc_content>
-        <index entries="('single',\ 'ft_ok()\ (function\ in\ ./)',\ 'mat-ft_ok.m',\ '',\ None)">
+        <index entries="('single',\ 'ft_ok()\ (function\ in\ /)',\ 'mat-/ft_ok.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-ft_ok.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_ok.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_ok
                 <desc_parameterlist xml:space="preserve">

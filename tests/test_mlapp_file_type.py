@@ -159,7 +159,7 @@ def test_classify_takes_every_zip_container(tmp_path, content, reason):
         text = f"{reason}; it is left out of folder listings and API pages."
         assert result == Classified(None, warnings=(parse_error(file, text),))
         assert result.warnings[0].message == (
-            "broken/Viewer.mlapp is not a zip container; it is left out of folder "
+            "/broken/Viewer.mlapp is not a zip container; it is left out of folder "
             "listings and API pages."
         )
 

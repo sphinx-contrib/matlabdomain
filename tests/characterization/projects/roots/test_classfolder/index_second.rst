@@ -1,7 +1,7 @@
 Second
 ------
 
-.. currentfolder:: src
+.. currentfolder:: /src/
 
 .. autoclass:: Second
     :show-inheritance:

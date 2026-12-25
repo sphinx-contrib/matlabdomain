@@ -1,17 +1,17 @@
-mat:attribute Color.m.B 1 mat/ref/Color.m.B.html Color.B
-mat:attribute Color.m.Black 1 mat/ref/Color.m.Black.html Color.Black
-mat:attribute Color.m.G 1 mat/ref/Color.m.G.html Color.G
-mat:attribute Color.m.Gray 1 mat/ref/Color.m.Gray.html Color.Gray
-mat:attribute Color.m.R 1 mat/ref/Color.m.R.html Color.R
-mat:attribute Color.m.Red 1 mat/ref/Color.m.Red.html Color.Red
-mat:attribute Level.m.High 1 mat/ref/Level.m.High.html Level.High
-mat:attribute Level.m.Low 1 mat/ref/Level.m.Low.html Level.Low
-mat:class Color.m 1 mat/ref/Color.m.html Color
-mat:class Level.m 1 mat/ref/Level.m.html Level
-mat:class Signal.m 1 mat/ref/Signal.m.html Signal
-mat:event Signal.m.Changed 1 mat/ref/Signal.m.Changed.html Signal.Changed
-mat:event Signal.m.Sent 1 mat/ref/Signal.m.Sent.html Signal.Sent
-mat:method Color.m.Color 1 mat/ref/Color.m.Color.html Color.Color
+mat:attribute /Color.m.B 1 mat/ref/Color.m.B.html Color.B
+mat:attribute /Color.m.Black 1 mat/ref/Color.m.Black.html Color.Black
+mat:attribute /Color.m.G 1 mat/ref/Color.m.G.html Color.G
+mat:attribute /Color.m.Gray 1 mat/ref/Color.m.Gray.html Color.Gray
+mat:attribute /Color.m.R 1 mat/ref/Color.m.R.html Color.R
+mat:attribute /Color.m.Red 1 mat/ref/Color.m.Red.html Color.Red
+mat:attribute /Level.m.High 1 mat/ref/Level.m.High.html Level.High
+mat:attribute /Level.m.Low 1 mat/ref/Level.m.Low.html Level.Low
+mat:class /Color.m 1 mat/ref/Color.m.html Color
+mat:class /Level.m 1 mat/ref/Level.m.html Level
+mat:class /Signal.m 1 mat/ref/Signal.m.html Signal
+mat:event /Signal.m.Changed 1 mat/ref/Signal.m.Changed.html Signal.Changed
+mat:event /Signal.m.Sent 1 mat/ref/Signal.m.Sent.html Signal.Sent
+mat:method /Color.m.Color 1 mat/ref/Color.m.Color.html Color.Color
 std:doc events -1 events.html Events and enumerations
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

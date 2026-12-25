@@ -13,12 +13,12 @@ Functions
 clamp
 ~~~~~
 
-.. mat:autofunction:: utils/clamp.m
+.. mat:autofunction:: /utils/clamp.m
 
 lerp
 ~~~~
 
-.. mat:autofunction:: utils/lerp.m
+.. mat:autofunction:: /utils/lerp.m
 
 Scripts
 -------
@@ -26,7 +26,7 @@ Scripts
 run\_demo
 ~~~~~~~~~
 
-.. mat:autoscript:: run_demo.m
+.. mat:autoscript:: /run_demo.m
 
 Apps
 ----
@@ -34,9 +34,9 @@ Apps
 DemoApp
 ~~~~~~~
 
-.. mat:autoapplication:: DemoApp.mlapp
+.. mat:autoapplication:: /DemoApp.mlapp
 
 Sidecar docs
 ------------
 
-.. mat:autosidecar:: utils/notes.rst
+.. mat:autosidecar:: /utils/notes.rst

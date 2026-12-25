@@ -153,7 +153,7 @@ def test_issue_147_reading_and_writing_in_parallel_is_safe(make_app, tmp_path):
     assert app.extensions["sphinxcontrib.matlab"].parallel_write_safe is True
     assert app.warning.getvalue() == ""
     page = (app.outdir / "index.html").read_text(encoding="utf-8")
-    assert links(page) == ["one.html#mat-a.m"]
+    assert links(page) == ["one.html#mat-/a.m"]
 
 
 @pytest.mark.parametrize(
@@ -218,7 +218,7 @@ def test_issue_149_apidoc_documents_a_folder_recursively(
         "sub/d.m",
         "sub/deeper/f.m",
     ):
-        assert f'id="mat-{reference}"' in built
+        assert f'id="mat-/{reference}"' in built
 
 
 def test_issue_180_and_pr_346_inherited_members(make_app, tmp_path):
@@ -235,7 +235,7 @@ def test_issue_180_and_pr_346_inherited_members(make_app, tmp_path):
     warnings, text, page = build(make_app, tmp_path / "docs", files, rst, conf)
     assert warnings == ""
     assert "Method Summary hello ( ) ¶ Inherited from Base . HELLO help" in text
-    assert 'id="mat-Sub.m.hello"' in page
+    assert 'id="mat-/Sub.m.hello"' in page
 
 
 def test_issue_184_member_links_need_no_class_name(make_app, tmp_path):
@@ -251,9 +251,9 @@ def test_issue_184_member_links_need_no_class_name(make_app, tmp_path):
     rst = ".. mat:autoclass:: MyClass\n   :members:\n"
     warnings, _, page = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
-    assert links(page).count("#mat-MyClass.m.my_method") == 2
-    assert links(page).count("#mat-MyClass.m.Prop") == 2
-    assert "#mat-MyClass.m.other" in links(page)
+    assert links(page).count("#mat-/MyClass.m.my_method") == 2
+    assert links(page).count("#mat-/MyClass.m.Prop") == 2
+    assert "#mat-/MyClass.m.other" in links(page)
 
 
 def test_issue_222_abstract_methods_are_documented(make_app, tmp_path):
@@ -274,13 +274,13 @@ def test_issue_243_function_named_like_its_folder_links(make_app, tmp_path):
     # folder. Both the short name and the path reference find the function.
     files = {"foo/foo.m": "function foo\n% FOO help\nend\n"}
     rst = (
-        ".. mat:autofunction:: foo/foo.m\n\n"
-        "See :mat:func:`foo` and :mat:func:`foo/foo.m`.\n"
+        ".. mat:autofunction:: /foo/foo.m\n\n"
+        "See :mat:func:`foo` and :mat:func:`/foo/foo.m`.\n"
     )
     warnings, text, page = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
     assert "FOO help" in text
-    assert links(page) == ["#mat-foo/foo.m", "#mat-foo/foo.m"]
+    assert links(page) == ["#mat-/foo/foo.m", "#mat-/foo/foo.m"]
 
 
 def test_issue_246_reference_beside_a_section_of_the_same_name(make_app, tmp_path):
@@ -297,7 +297,7 @@ def test_issue_246_reference_beside_a_section_of_the_same_name(make_app, tmp_pat
     )
     warnings, _, page = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
-    assert links(page) == ["#mat-myfunction.m", "#mat-myclass.m"]
+    assert links(page) == ["#mat-/myfunction.m", "#mat-/myclass.m"]
 
 
 def test_issue_247_class_folder_below_the_current_folder(make_app, tmp_path):
@@ -309,7 +309,7 @@ def test_issue_247_class_folder_below_the_current_folder(make_app, tmp_path):
         "target/@ClassFolder/m1.m": "function m1(obj)\n% M1 help\nend\n",
     }
     rst = (
-        ".. mat:currentfolder:: target\n\n"
+        ".. mat:currentfolder:: /target/\n\n"
         ".. mat:autoclass:: ClassFolder\n   :members:\n"
     )
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
@@ -345,12 +345,12 @@ def test_issue_271_excluded_files_are_left_out(make_app, tmp_path):
         "a.m": "function a\n% A help\nend\n",
         "tests/t.m": "function t\n% T help\nend\n",
     }
-    rst = ".. mat:autofunction:: a\n\n.. mat:autofunction:: tests/t.m\n"
+    rst = ".. mat:autofunction:: a\n\n.. mat:autofunction:: /tests/t.m\n"
     conf = "matlab_src_exclude_patterns = ['tests/**']\n"
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst, conf)
     assert "A help" in text
     assert "T help" not in text
-    assert "don't know which object to document for 'tests/t.m'" in warnings
+    assert "don't know which object to document for '/tests/t.m'" in warnings
     assert warnings.count("WARNING") == 1
 
 
@@ -358,12 +358,12 @@ def test_issue_272_missing_folder_is_a_warning(make_app, tmp_path):
     # #272: a folder that does not exist stopped the build with an exception.
     files = {"a.m": "function a\n% A\nend\n"}
     rst = (
-        ".. mat:autofolder:: mech/nothere/\n   :members:\n\n"
+        ".. mat:autofolder:: /mech/nothere/\n   :members:\n\n"
         ".. mat:autofunction:: nothere\n"
     )
     warnings, _, _ = build(make_app, tmp_path, files, rst)
     assert warnings.count("[mat.not_found]") == 2
-    assert "don't know which object to document for 'mech/nothere/'" in warnings
+    assert "don't know which object to document for '/mech/nothere/'" in warnings
 
 
 def test_issue_273_all_help_lines_are_rendered(make_app, tmp_path):
@@ -557,13 +557,13 @@ def test_issue_337_folder_starting_with_an_underscore(make_app, tmp_path):
     files = {"src/scooby/doo/_where/are/you.m": "function you\n% you help\nend\n"}
     rst = (
         ".. mat:autofunction:: you\n\n"
-        "See :mat:func:`src/scooby/doo/_where/are/you.m`.\n"
+        "See :mat:func:`/src/scooby/doo/_where/are/you.m`.\n"
     )
     warnings, text, page = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
     assert "you help" in text
-    assert 'id="mat-src/scooby/doo/_where/are/you.m"' in page
-    assert links(page) == ["#mat-src/scooby/doo/_where/are/you.m"]
+    assert 'id="mat-/src/scooby/doo/_where/are/you.m"' in page
+    assert links(page) == ["#mat-/src/scooby/doo/_where/are/you.m"]
 
 
 def test_issue_339_no_deprecation_warning_of_sphinx(make_app, tmp_path):

@@ -2,9 +2,9 @@
     <section ids="first-class" names="first\ class">
         <title>
             First Class
-        <index entries="('single',\ 'FirstClass\ (class\ in\ target/)',\ 'mat-target/FirstClass.m',\ '',\ None)">
+        <index entries="('single',\ 'FirstClass\ (class\ in\ /target/)',\ 'mat-/target/FirstClass.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="FirstClass" _toc_parts="('FirstClass',)" classes="sig sig-object mat" ids="mat-target/FirstClass.m">
+            <desc_signature _toc_name="FirstClass" _toc_parts="('FirstClass',)" classes="sig sig-object mat" ids="mat-/target/FirstClass.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -19,17 +19,17 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'a\ (FirstClass\ attribute)',\ 'mat-target/FirstClass.m.a',\ '',\ None)">
+                                <index entries="('single',\ 'a\ (FirstClass\ attribute)',\ 'mat-/target/FirstClass.m.a',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-target/FirstClass.m.a">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/target/FirstClass.m.a">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             a
                                     <desc_content>
                                         <paragraph>
                                             The a property
-                                <index entries="('single',\ 'b\ (FirstClass\ attribute)',\ 'mat-target/FirstClass.m.b',\ '',\ None)">
+                                <index entries="('single',\ 'b\ (FirstClass\ attribute)',\ 'mat-/target/FirstClass.m.b',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-target/FirstClass.m.b">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/target/FirstClass.m.b">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             b
                                     <desc_content>

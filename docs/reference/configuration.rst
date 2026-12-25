@@ -37,7 +37,7 @@ These values say which files are the project and how they are read.
 
    Glob patterns, relative to :confval:`matlab_src_code_project_root`, of
    the files of the project. A file is in the project when one of them
-   matches its path. Patterns use ``/`` on every system and match by the
+   matches its path. A pattern may start with ``/``, which changes nothing. Patterns use ``/`` on every system and match by the
    rules of Sphinx's ``exclude_patterns``: ``*`` matches within one name,
    ``**`` across folders, and a pattern that starts with ``**/`` also
    matches without it. They match with case on every system. A pattern
@@ -356,7 +356,7 @@ warning for it, and goes on. Changing one reads no page again.
    :default: ``[]``
 
    Glob patterns of path references not to check, such as
-   ``+pkg/Cls.m.helper``, with the rules of
+   ``/+pkg/Cls.m.helper``, with the rules of
    :confval:`matlab_src_exclude_patterns`.
 
 .. confval:: matlab_api_check_files
@@ -366,10 +366,9 @@ warning for it, and goes on. Changing one reads no page again.
    The files to check, as paths or glob patterns below the project root, with
    the rules of :confval:`matlab_src_exclude_patterns`: ``/`` separates
    folders, also on Windows. ``None`` for every file. A folder ends with ``/``
-   and takes every file below it. In a list, a name with a comma needs no
-   quotes. A ``str`` is a list separated by commas or line breaks, as ``-D
-   matlab_api_check_files=a.m,b.m`` gives it; a comma between double quotes
-   separates nothing. Each shell has its own form for those quotes:
+   and takes every file below it. A ``str`` is a list
+   separated by commas or line breaks, as ``-D matlab_api_check_files=a.m,b.m``
+   gives it. There a name with a comma is written with ``?`` in its place:
    :ref:`api-check-command-line`.
 
 .. confval:: matlab_api_check_files_from

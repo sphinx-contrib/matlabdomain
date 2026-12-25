@@ -1,5 +1,5 @@
-mat:function ft_ok.m 1 mat/ref/ft_ok.m.html ft_ok
-mat:script ft_zero.m 1 mat/ref/ft_zero.m.html ft_zero
+mat:function /ft_ok.m 1 mat/ref/ft_ok.m.html ft_ok
+mat:script /ft_zero.m 1 mat/ref/ft_zero.m.html ft_zero
 std:doc index -1 index.html Fault files
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

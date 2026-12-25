@@ -5,4 +5,4 @@ Line ends
    :members:
    :undoc-members:
 
-.. mat:autofunction:: +lepkg/le_mixed.m
+.. mat:autofunction:: /+lepkg/le_mixed.m

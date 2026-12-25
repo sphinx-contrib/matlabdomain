@@ -533,7 +533,7 @@ def test_the_warnings_of_classify(tmp_path, path, content, encoding, warnings):
 def test_the_message_of_an_encoding_warning_says_utf_8_in_capitals(tmp_path):
     file = written(tmp_path, UTF8_MARK_INVALID, "+pkg/demo.m")
     (warning,) = M.classify(file, SETTINGS).warnings
-    assert warning.message.startswith("+pkg/demo.m is not valid UTF-8 (line 2: ")
+    assert warning.message.startswith("/+pkg/demo.m is not valid UTF-8 (line 2: ")
 
 
 # --- name ---------------------------------------------------------------------
@@ -889,7 +889,7 @@ def test_the_line_ends_do_not_change_the_result(tmp_path, end):
     parsed = M.parse(file, classification, SETTINGS)
     assert classification.object_type is CLASS
     assert [(w.message, w.line) for w in parsed.warnings] == [
-        (f"demo.m{syntax_error(7)}", 7)
+        (f"/demo.m{syntax_error(7)}", 7)
     ]
 
 

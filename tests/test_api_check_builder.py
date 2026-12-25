@@ -51,7 +51,7 @@ CONF = (
     "exclude_patterns = ['code']\n"
 )
 
-INDEX = "Title\n=====\n\n.. mat:autofunction:: shown.m\n"
+INDEX = "Title\n=====\n\n.. mat:autofunction:: /shown.m\n"
 
 
 def project(
@@ -149,20 +149,22 @@ def parsed(monkeypatch) -> list[str]:
     [
         pytest.param(
             None,
-            ["@Box/Box.m", "@Box/open.m", "hidden.m", "shown.m", "sub/deep.m"],
+            ["/@Box/Box.m", "/@Box/open.m", "/hidden.m", "/shown.m", "/sub/deep.m"],
             (3, 1, 1),
             id="all",
         ),
-        pytest.param(["hidden.m"], ["hidden.m", "shown.m"], (1, 0, 0), id="one-file"),
+        pytest.param(
+            ["/hidden.m"], ["/hidden.m", "/shown.m"], (1, 0, 0), id="one-file"
+        ),
         # A method file selected, its class file not: the class is parsed with
         # every method file of its folder, and only the method is checked.
         pytest.param(
-            ["@Box/open.m"],
-            ["@Box/Box.m", "@Box/open.m", "shown.m"],
+            ["/@Box/open.m"],
+            ["/@Box/Box.m", "/@Box/open.m", "/shown.m"],
             (0, 0, 1),
             id="method-file",
         ),
-        pytest.param([], ["shown.m"], (0, 0, 0), id="none"),
+        pytest.param([], ["/shown.m"], (0, 0, 0), id="none"),
     ],
 )
 def test_each_file_is_parsed_once_in_a_serial_build(
@@ -197,7 +199,7 @@ def test_a_parallel_build_parses_in_the_main_process_and_reports_the_same(
         "index": INDEX + "\n.. toctree::\n\n" + "".join(f"   {n}\n" for n in names)
     }
     pages.update({n: f"{n}\n=====\n\nText.\n" for n in names})
-    pages["page0"] += "\n.. mat:autofunction:: hidden.m\n"
+    pages["page0"] += "\n.. mat:autofunction:: /hidden.m\n"
     source = project(tmp_path, pages=pages)
 
     def parses() -> tuple[list[str], list[str]]:
@@ -212,7 +214,7 @@ def test_a_parallel_build_parses_in_the_main_process_and_reports_the_same(
     main, workers = parses()
     # The workers parse what their pages render; no object comes back, so the
     # main process parses every file the check takes, those of pages too.
-    assert set(workers) == {"hidden.m", "shown.m"}
+    assert set(workers) == {"/hidden.m", "/shown.m"}
     assert main == serial
     for name in (rules.REPORT_TXT, rules.REPORT_JSON):
         assert (tmp_path / "parallel" / name).read_bytes() == (
@@ -300,15 +302,16 @@ def entries_of(app: Sphinx) -> tuple[str, ...] | None:
         pytest.param([], None, (), id="empty-list"),
         pytest.param("", None, (), id="empty-str"),
         pytest.param(None, "", (), id="empty-file"),
-        # What -D matlab_api_check_files="x,y.m",utils/ gives.
-        pytest.param('"x,y.m",utils/', None, ("x,y.m", "utils/"), id="quoted-comma"),
+        # What -D "matlab_api_check_files=x?y.m,utils/" gives.
+        pytest.param("x?y.m,utils/", None, ("x?y.m", "utils/"), id="commas"),
+        pytest.param("/a.m, /utils/", None, ("a.m", "utils/"), id="leading-slash"),
         pytest.param("a.m,\nb.m , ,", None, ("a.m", "b.m"), id="commas-and-lines"),
         pytest.param(
             ("a.m", "./a.m", "b/../b.m"), None, ("a.m", "b.m"), id="duplicates"
         ),
         pytest.param(
             ["a.m"],
-            '﻿  b.m  \n\n"x,y.m"\nc.m,d.m\na.m\r\n',
+            "﻿  b.m  \n\nx,y.m\nc.m,d.m\n/a.m\r\n",
             ("a.m", "b.m", "x,y.m", "c.m,d.m"),
             id="list-then-file",
         ),
@@ -333,9 +336,8 @@ def test_the_selection_as_read(tmp_path, monkeypatch, files, listing, expected):
         pytest.param(
             b"a.m\n\xff\n", "cannot read 'changed.txt': 'utf-8' codec", id="not-utf8"
         ),
-        pytest.param(b"a.m\n/abs.m\n", "'/abs.m' must be relative to", id="bad-line"),
         pytest.param(
-            b'"a.m\n', "must end with its closing double quote", id="open-quote"
+            b"a.m\nC:/abs.m\n", "'C:/abs.m' must be relative to", id="bad-line"
         ),
     ],
 )
@@ -373,7 +375,7 @@ def test_a_config_message_stops_the_check_and_warns_in_another_build(tmp_path):
 def test_the_pages_of_a_sidecar_doc(tmp_path, monkeypatch):
     """``root``, ``in_toctree`` and ``orphan`` of each page that renders it."""
     code = {"guide.rst": "Guide\n=====\n\nText.\n"}
-    side = ".. mat:autosidecar:: guide.rst\n"
+    side = ".. mat:autosidecar:: /guide.rst\n"
     pages = {
         "index": "Title\n=====\n\n" + side + "\n.. toctree::\n\n   listed\n",
         "listed": "Listed\n======\n\n" + side,
@@ -609,53 +611,45 @@ def run_shell(arguments: list[str], cwd: Path) -> None:
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a POSIX shell")
-def test_the_posix_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
+def test_the_command_of_the_guide_selects_a_name_with_a_comma(tmp_path):
     docs = comma_project(tmp_path)
-    (command,) = guide_commands("POSIX shell, PowerShell 7.3 or later")
+    (command,) = guide_commands("Any shell")
     run_shell(["sh", "-c", command], tmp_path)
-    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
+    assert selection_of(docs)["entries"] == ["x?y.m", "utils/"]
     assert selection_of(docs)["unmatched"] == []
 
 
-WINDOWS_FORMS = [
-    pytest.param(
-        "powershell",
-        "Windows PowerShell 5.1, PowerShell 7.0 to 7.2, Legacy mode",
-        "",
-        id="powershell-5.1",
-    ),
-    pytest.param("pwsh", "POSIX shell, PowerShell 7.3 or later", "", id="pwsh"),
-    pytest.param(
-        "pwsh",
-        "Windows PowerShell 5.1, PowerShell 7.0 to 7.2, Legacy mode",
-        "$PSNativeCommandArgumentPassing = 'Legacy'\n",
-        id="pwsh-legacy",
-    ),
-]
-
-
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows' shells")
-@pytest.mark.parametrize(("program", "caption", "before"), WINDOWS_FORMS)
-def test_the_powershell_forms_of_the_guide_select_a_name_with_a_comma(
-    tmp_path, program, caption, before
-):
+@pytest.mark.parametrize(
+    ("program", "before"),
+    [
+        pytest.param("powershell", "", id="powershell-5.1"),
+        pytest.param("pwsh", "", id="pwsh"),
+        pytest.param(
+            "pwsh",
+            "$PSNativeCommandArgumentPassing = 'Legacy'\n",
+            id="pwsh-legacy",
+        ),
+    ],
+)
+def test_the_command_of_the_guide_in_powershell(tmp_path, program, before):
     docs = comma_project(tmp_path)
-    (command,) = guide_commands(caption)
+    (command,) = guide_commands("Any shell")
     # Windows PowerShell 5.1 counts a native program's stderr as an error,
     # so the status is the program's own.
     run_shell(
         powershell(program, before + command + "\nexit $LASTEXITCODE\n"), tmp_path
     )
-    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
+    assert selection_of(docs)["entries"] == ["x?y.m", "utils/"]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe")
-def test_the_cmd_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
+def test_the_command_of_the_guide_in_cmd(tmp_path):
     docs = comma_project(tmp_path)
-    (command,) = guide_commands("cmd.exe")
+    (command,) = guide_commands("Any shell")
     (tmp_path / "run.bat").write_text(f"@{command}\n", encoding="ascii")
     run_shell(["cmd", "/d", "/c", ".\\run.bat"], tmp_path)
-    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
+    assert selection_of(docs)["entries"] == ["x?y.m", "utils/"]
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
@@ -670,4 +664,4 @@ def test_the_make_bat_form_of_the_guide_selects_a_name_with_a_comma(tmp_path):
         "".join(f"@{line}\n" for line in lines), encoding="ascii"
     )
     run_shell(["cmd", "/d", "/c", ".\\run.bat"], docs)
-    assert selection_of(docs)["entries"] == ["x,y.m", "utils/"]
+    assert selection_of(docs)["entries"] == ["x?y.m", "utils/"]

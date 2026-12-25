@@ -2,38 +2,40 @@
     <section ids="release-dependent-names" names="release-dependent\ names">
         <title>
             Release-dependent names
-        <index entries="('single',\ 'name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx()\ (function\ in\ ./)',\ 'mat-name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m',\ '',\ None)">
+        <index entries="('single',\ 'name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx()\ (function\ in\ /)',\ 'mat-/name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     A function name of 63 characters.
-        <index entries="('single',\ 'name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m()\ (function\ in\ ./)',\ 'mat-name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m',\ '',\ None)">
+        <index entries="('single',\ '/name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m()\ (function\ in\ /)',\ 'mat-/name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m">
+                <desc_addname classes="sig-prename descclassname" xml:space="preserve">
+                    /
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     name_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     A function name of 64 characters.
-        <index entries="('single',\ '+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m()\ (function\ in\ +ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/)',\ 'mat-+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m',\ '',\ None)">
+        <index entries="('single',\ '/+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m()\ (function\ in\ /+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/)',\ 'mat-/+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ns_fn.m">
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
-                    +ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/
+                    /+ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ns_fn.m
                 <desc_parameterlist xml:space="preserve">
             <desc_content>
                 <paragraph>
                     A function in a namespace folder of 64 characters.
-        <index entries="('single',\ 'rel_legacy()\ (function\ in\ @RelBox/sub/)',\ 'mat-@RelBox/sub/rel_legacy.m',\ '',\ None)">
+        <index entries="('single',\ 'rel_legacy()\ (function\ in\ /@RelBox/sub/)',\ 'mat-/@RelBox/sub/rel_legacy.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-@RelBox/sub/rel_legacy.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@RelBox/sub/rel_legacy.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     rel_legacy
                 <desc_parameterlist xml:space="preserve">
@@ -44,7 +46,7 @@
             <title>
                 By MATLAB name
             <paragraph>
-                <reference internal="1" refid="mat-name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m" reftitle="name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
+                <reference internal="1" refid="mat-/name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.m" reftitle="name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">
                     <literal classes="xref mat mat-func">
                         name_of_63_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx()
                 ,
@@ -54,7 +56,7 @@
                 <literal classes="xref mat mat-func">
                     ns_of_64_chars_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.ns_fn()
                 ,
-                <reference internal="1" refid="mat-@RelBox/sub/rel_legacy.m" reftitle="rel_legacy">
+                <reference internal="1" refid="mat-/@RelBox/sub/rel_legacy.m" reftitle="rel_legacy">
                     <literal classes="xref mat mat-func">
                         rel_legacy()
                 .

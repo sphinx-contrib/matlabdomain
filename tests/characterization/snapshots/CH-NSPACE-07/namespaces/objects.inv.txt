@@ -1,13 +1,13 @@
-mat:class +a/+b/@Cls/Cls.m 1 mat/ref/%2Ba/%2Bb/%40Cls/Cls.m.html a.b.Cls
-mat:class +a/@Top/Top.m 1 mat/ref/%2Ba/%40Top/Top.m.html a.Top
-mat:function +a/+b/+c/c_fn.m 1 mat/ref/%2Ba/%2Bb/%2Bc/c_fn.m.html a.b.c.c_fn
-mat:function +a/+b/b_fn.m 1 mat/ref/%2Ba/%2Bb/b_fn.m.html a.b.b_fn
-mat:function +a/a_fn.m 1 mat/ref/%2Ba/a_fn.m.html a.a_fn
-mat:method +a/+b/@Cls/Cls.m.extra 1 mat/ref/%2Ba/%2Bb/%40Cls/Cls.m.extra.html a.b.Cls.extra
-mat:method +a/+b/@Cls/Cls.m.inline 1 mat/ref/%2Ba/%2Bb/%40Cls/Cls.m.inline.html a.b.Cls.inline
-mat:namespace +a 0 mat/ref/%2Ba.html a
-mat:namespace +a/+b 0 mat/ref/%2Ba/%2Bb.html a.b
-mat:namespace +a/+b/+c 0 mat/ref/%2Ba/%2Bb/%2Bc.html a.b.c
+mat:class /+a/+b/@Cls/Cls.m 1 mat/ref/%2Ba/%2Bb/%40Cls/Cls.m.html a.b.Cls
+mat:class /+a/@Top/Top.m 1 mat/ref/%2Ba/%40Top/Top.m.html a.Top
+mat:function /+a/+b/+c/c_fn.m 1 mat/ref/%2Ba/%2Bb/%2Bc/c_fn.m.html a.b.c.c_fn
+mat:function /+a/+b/b_fn.m 1 mat/ref/%2Ba/%2Bb/b_fn.m.html a.b.b_fn
+mat:function /+a/a_fn.m 1 mat/ref/%2Ba/a_fn.m.html a.a_fn
+mat:method /+a/+b/@Cls/Cls.m.extra 1 mat/ref/%2Ba/%2Bb/%40Cls/Cls.m.extra.html a.b.Cls.extra
+mat:method /+a/+b/@Cls/Cls.m.inline 1 mat/ref/%2Ba/%2Bb/%40Cls/Cls.m.inline.html a.b.Cls.inline
+mat:namespace /+a 0 mat/ref/%2Ba.html a
+mat:namespace /+a/+b 0 mat/ref/%2Ba/%2Bb.html a.b
+mat:namespace /+a/+b/+c 0 mat/ref/%2Ba/%2Bb/%2Bc.html a.b.c
 std:doc namespaces -1 namespaces.html Nested namespaces
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

@@ -1649,7 +1649,7 @@ def test_the_object_of_code_that_does_not_read_as_its_type(object_type, text, ex
 
 def invalid(message: str, line: int | None) -> ProjectWarning:
     """Return a mat.invalid_matlab warning about the file."""
-    return ProjectWarning("invalid_matlab", f"+pkg/demo.m {message}", PATH, line)
+    return ProjectWarning("invalid_matlab", f"/+pkg/demo.m {message}", PATH, line)
 
 
 WARNINGS = [

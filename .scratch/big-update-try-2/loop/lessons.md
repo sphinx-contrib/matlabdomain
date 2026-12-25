@@ -201,3 +201,18 @@ PR 25 (#413) had no review when PR 26 was opened.
 ## From PR 25 (#413), user pass of the first round
 
 - A PR that follows a decided difference from MATLAB says so where a user meets it: on the docs page that promises MATLAB's behaviour (`help-text.rst`) and in `CHANGES.rst`, with what disappears from the pages. A table row alone reads as a mistake.
+
+## From PR 26 (#414), first round
+
+- A naming rule on a file's own name is run in MATLAB with files that declare another name than the file has. Runs of `+demo/switch.m` that declares `switch` missed that the same file, declaring another name, is callable.
+- A spec sentence that says a function gives `None` for "a file that is not callable" is tried on each reason: a method file that only a folder above makes not callable keeps its class.
+
+## From PR 27 (#417), before the first round
+
+- When the form of a printed text changes, read the tests that are skipped on this system (`skipif` with `win32`) and change them by hand: the local suite cannot fail on them. The push then costs a whole CI run.
+- A new test that compares Sphinx's own warnings is run with the oldest Sphinx before the push: the type at the end of a warning (`[toc.not_included]`) can be missing there.
+
+## From PR 27 (#417), first round
+
+- After a sweep that gives every path a new form, read each example whose point is that the text is _not_ such a path (rows with `None`, `NotFound()` or "finds nothing"): the sweep turns them into the opposite. Running the rows of the spec's tables against the code finds them at once.
+- A number that a spec repeats from the code (`DATA_VERSION`) is held by a test, or it stays behind when the code's rises.

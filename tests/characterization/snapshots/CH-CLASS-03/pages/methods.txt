@@ -4,9 +4,9 @@
             Method attributes
         <paragraph>
             Every access:
-        <index entries="('single',\ 'Worker\ (class\ in\ ./)',\ 'mat-Worker.m',\ '',\ None)">
+        <index entries="('single',\ 'Worker\ (class\ in\ /)',\ 'mat-/Worker.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Worker" _toc_parts="('Worker',)" classes="sig sig-object mat" ids="mat-Worker.m">
+            <desc_signature _toc_name="Worker" _toc_parts="('Worker',)" classes="sig sig-object mat" ids="mat-/Worker.m">
                 <desc_annotation xml:space="preserve">
                     abstract class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -21,9 +21,9 @@
                                 Constructor Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Worker()\ (Worker\ method)',\ 'mat-Worker.m.Worker',\ '',\ None)">
+                                <index entries="('single',\ 'Worker()\ (Worker\ method)',\ 'mat-/Worker.m.Worker',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.Worker">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.Worker">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Worker
                                         <desc_parameterlist xml:space="preserve">
@@ -39,9 +39,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'count()\ (Worker\ static\ method)',\ 'mat-Worker.m.count',\ '',\ None)">
+                                <index entries="('single',\ 'count()\ (Worker\ static\ method)',\ 'mat-/Worker.m.count',\ '',\ None)">
                                 <desc classes="mat staticmethod" desctype="staticmethod" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="staticmethod">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.count">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.count">
                                         <desc_annotation xml:space="preserve">
                                             static
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -50,9 +50,9 @@
                                     <desc_content>
                                         <paragraph>
                                             COUNT A protected static method.
-                                <index entries="('single',\ 'make()\ (Worker\ static\ method)',\ 'mat-Worker.m.make',\ '',\ None)">
+                                <index entries="('single',\ 'make()\ (Worker\ static\ method)',\ 'mat-/Worker.m.make',\ '',\ None)">
                                 <desc classes="mat staticmethod" desctype="staticmethod" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="staticmethod">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.make">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.make">
                                         <desc_annotation xml:space="preserve">
                                             static
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -63,9 +63,9 @@
                                     <desc_content>
                                         <paragraph>
                                             MAKE A static method.
-                                <index entries="('single',\ 'plan()\ (Worker\ method)',\ 'mat-Worker.m.plan',\ '',\ None)">
+                                <index entries="('single',\ 'plan()\ (Worker\ method)',\ 'mat-/Worker.m.plan',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.plan">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.plan">
                                         <desc_annotation xml:space="preserve">
                                             abstract
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -76,18 +76,18 @@
                                     <desc_content>
                                         <paragraph>
                                             PLAN An abstract method, help above.
-                                <index entries="('single',\ 'poke()\ (Worker\ method)',\ 'mat-Worker.m.poke',\ '',\ None)">
+                                <index entries="('single',\ 'poke()\ (Worker\ method)',\ 'mat-/Worker.m.poke',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.poke">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.poke">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             poke
                                         <desc_parameterlist xml:space="preserve">
                                     <desc_content>
                                         <paragraph>
                                             POKE A hidden method.
-                                <index entries="('single',\ 'rest()\ (Worker\ method)',\ 'mat-Worker.m.rest',\ '',\ None)">
+                                <index entries="('single',\ 'rest()\ (Worker\ method)',\ 'mat-/Worker.m.rest',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.rest">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.rest">
                                         <desc_annotation xml:space="preserve">
                                             abstract
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -96,9 +96,9 @@
                                     <desc_content>
                                         <paragraph>
                                             REST An abstract method, help after.
-                                <index entries="('single',\ 'run()\ (Worker\ method)',\ 'mat-Worker.m.run',\ '',\ None)">
+                                <index entries="('single',\ 'run()\ (Worker\ method)',\ 'mat-/Worker.m.run',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.run">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.run">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             run
                                         <desc_parameterlist xml:space="preserve">
@@ -107,18 +107,18 @@
                                     <desc_content>
                                         <paragraph>
                                             RUN A public method.
-                                <index entries="('single',\ 'step()\ (Worker\ method)',\ 'mat-Worker.m.step',\ '',\ None)">
+                                <index entries="('single',\ 'step()\ (Worker\ method)',\ 'mat-/Worker.m.step',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.step">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.step">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             step
                                         <desc_parameterlist xml:space="preserve">
                                     <desc_content>
                                         <paragraph>
                                             STEP A protected method.
-                                <index entries="('single',\ 'stop()\ (Worker\ method)',\ 'mat-Worker.m.stop',\ '',\ None)">
+                                <index entries="('single',\ 'stop()\ (Worker\ method)',\ 'mat-/Worker.m.stop',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.stop">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.stop">
                                         <desc_annotation xml:space="preserve">
                                             sealed
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -127,9 +127,9 @@
                                     <desc_content>
                                         <paragraph>
                                             STOP A sealed method.
-                                <index entries="('single',\ 'tidy()\ (Worker\ method)',\ 'mat-Worker.m.tidy',\ '',\ None)">
+                                <index entries="('single',\ 'tidy()\ (Worker\ method)',\ 'mat-/Worker.m.tidy',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Worker.m.tidy">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Worker.m.tidy">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             tidy
                                         <desc_parameterlist xml:space="preserve">

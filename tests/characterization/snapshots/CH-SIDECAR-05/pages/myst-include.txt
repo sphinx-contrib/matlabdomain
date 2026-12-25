@@ -2,7 +2,7 @@
     <section ids="myst-include" names="myst\ include">
         <title>
             MyST include
-        <section ids="markdown-include" names="markdown\ include">
+        <section ids="markdown-include mat-sidecar-/guide/mdinc.md" names="markdown\ include">
             <title>
                 Markdown include
             <paragraph>

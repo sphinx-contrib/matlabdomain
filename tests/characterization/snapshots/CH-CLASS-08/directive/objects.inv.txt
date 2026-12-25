@@ -1,7 +1,7 @@
-mat:attribute Bottom.m.bottomProp 1 mat/ref/Bottom.m.bottomProp.html Bottom.bottomProp
-mat:class Bottom.m 1 mat/ref/Bottom.m.html Bottom
-mat:method Bottom.m.Bottom 1 mat/ref/Bottom.m.Bottom.html Bottom.Bottom
-mat:method Bottom.m.jump 1 mat/ref/Bottom.m.jump.html Bottom.jump
+mat:attribute /Bottom.m.bottomProp 1 mat/ref/Bottom.m.bottomProp.html Bottom.bottomProp
+mat:class /Bottom.m 1 mat/ref/Bottom.m.html Bottom
+mat:method /Bottom.m.Bottom 1 mat/ref/Bottom.m.Bottom.html Bottom.Bottom
+mat:method /Bottom.m.jump 1 mat/ref/Bottom.m.jump.html Bottom.jump
 std:doc inherit_off -1 inherit_off.html Inherited members while matlab_inherited_members is off
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

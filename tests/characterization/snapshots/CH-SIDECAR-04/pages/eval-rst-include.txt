@@ -2,7 +2,7 @@
     <section ids="eval-rst-include" names="eval-rst\ include">
         <title>
             eval-rst include
-        <section ids="markdown-guide" names="markdown\ guide">
+        <section ids="markdown-guide mat-sidecar-/guide/mdguide.md" names="markdown\ guide">
             <title>
                 Markdown guide
             <paragraph>
