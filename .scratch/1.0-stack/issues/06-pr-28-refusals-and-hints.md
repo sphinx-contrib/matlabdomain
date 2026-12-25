@@ -34,7 +34,7 @@ The hint for a path that the exclude patterns leave out comes with PR 27. Two mo
 - A hand-written path that names no file in the index, and a hand-written `mat:folder` of a folder the project does not have.
 - A name that is a near miss of the table. Any other name that finds nothing is an object without a file and is described, also one no MATLAB name could be: `.. mat:function:: my-tool` describes a command-line tool when no `my-tool.m` is in the index. After `mat:namespace:: geom`, `.. mat:function:: fastarea` describes `geom.fastarea`; a current folder adds nothing.
 - A hand-written member that its file does not have, outside the class's content: `.. mat:method:: /@C/C.m.extra` and `.. mat:method:: C.extra`, with the hint to write `extra` inside the class's content. There it is allowed, and is a described object with its path reference (`/@C/C.m.extra`), found by that path and by `C.extra`. This is how a page documents what no `.m` file declares, such as a method in a MEX file or a member inherited from `handle`.
-- Inside a class's content, a name that starts with `/`, with the hint to write it outside the class.
+- Inside a class's content, a path that names no member of that class, such as `/tools/f.m`, with the hint to write it outside the class. A path that names one is accepted: `.. mat:method:: /@C/C.m.run` in the content of `/@C/C.m`, also when the file does not have the member. Changed on 2026-12-24, see the comments; before, every name that starts with `/` was refused there.
 - **Folder arguments.** `mat:currentfolder` takes a folder written as a path (`/tools/`, `./sub/`, `../`, `/`) or the bare word `None`, which resets it. Anything else is not found, with a hint: `tools` gives `/tools/`, `.` gives `./`. `mat:autofolder:: geom` is refused with the hint `/+geom/`, and `mat:autosidecar:: docs/notes.md` with `/docs/notes.md`.
 - **`mat:currentfolder` of a folder the project does not have (C5)** gives `mat.not_found` and changes nothing. A folder that is left out, or that has no file of a known file type, is one the project does not have.
 
@@ -49,7 +49,7 @@ The hint for a path that the exclude patterns leave out comes with PR 27. Two mo
 - [ ] Each row of the table and each refusal has a test for the directive and, where a role can write it, for the role. Text pasted from the hint into the page finds the object.
 - [ ] A refused description leaves no anchor, no address and no entry in `objects.inv`.
 - [ ] `.. mat:function:: my-tool` and, in a namespace, `.. mat:function:: fastarea` still describe objects without a file.
-- [ ] A member that no file declares is described in the class's content and linked by its path and by its MATLAB name.
+- [ ] A member that no file declares is described in the class's content, by its key, its MATLAB name or its path, and linked by its path and by its MATLAB name. There, the path of anything but a member of that class is refused with the hint to write it outside.
 - [ ] After a wrong `mat:currentfolder`, the names below it are looked up as if the line were not there.
 - [ ] After an edit of the class file that adds or removes a member, an incremental build gives the page and the warnings of a full build for a page that describes the member by hand.
 - [ ] `docs/user-guide/directives-and-roles.rst`, `docs/user-guide/auto-directives.rst` and `docs/reference/warnings.rst` say what is refused and what to write.
@@ -67,5 +67,19 @@ For every PR of the stack:
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
 
 ## Comments
+
+- 2026-12-24, decided by the maintainer: the rule for a path in the content of a class is changed. PR 27 accepts there a path that names a member of that same class, and PR 28 keeps it: a page may write the path reference the build prints. Any other path stays refused with `mat.directive`, now with the path to write outside the content. The rules in [lookup-rules.md](../../1.0-open-issues/lookup-rules.md) (section 6, rule 13) are changed the same way.
+- 2026-12-24: `.. mat:method:: /@C/C.m.extra` in the content of `/@C/C.m`, where the file has no `extra`, is accepted and described: this ticket and the code agree, and a row of `tests/test_domain.py` holds it.
+- 2026-12-24, built. How points that the ticket leaves open were read, for the maintainer to check:
+  - A bare folder name (`tools`) is a near miss when the folder is directly in the project root or in the current folder. A folder deeper down is not, so `sub` may still name an object without a file. A folder argument, which can be nothing else, also gets a folder found by the end of its path.
+  - A dotted name whose last part is the stem of a file MATLAB cannot call (`pkg.bad-name`, `for.nm_kw`) is no row of the table: a directive describes it, and a role gives `ref.func`.
+  - A path without its extension (`/tools/f`) is refused without a specific hint.
+  - A folder argument takes a path only, so `/+a/+b` gives `/+a/+b/` there, and `a.b` in a role or a directive that takes a name.
+  - Roles warn under `-n` only, as Sphinx's do, and get a hint only toward a described object. So CH-REFS-04 and 05 and CH-NSPACE-02 did not change.
+  - `mat:autosidecar` keeps its subtype `mat.sidecar`.
+  - A folder with sidecar docs alone is one the project does not have, by the rule for C5.
+  - In the content of a class that was refused, members describe nothing and give no warning of their own.
+  - A page that describes a member by hand reads the class file, so it also reports the parse-stage warnings of that file.
+  - `:reference:` written by a person is not checked against the file, as before.
 
 - 2026-12-24: branch `1.0-pr-28-refusals-and-hints`, from PR 27. Only this file is changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 05 (PR 27), which is not built and waits for the maintainer. Every hint here prints a path with a leading `/`, and what is refused follows from how PR 27 tells a path from a MATLAB name. The branch of PR 27 also lacks the code of PR 25 and PR 26, which the hints for a file MATLAB reads by name and for a not-callable file need. The tickets of the merged PRs are `done` on `1.0-rc` already, and reach this branch when it is merged in. PR 27 had no review, so there is no lesson to add.
