@@ -328,6 +328,36 @@ lists them, in the builds that write stable addresses (``html`` and
 ``singlehtml`` and LaTeX, show the text without a warning. A name without a
 chooser page, such as the name of a private file, still warns.
 
+.. _class-and-namespace:
+
+A class and a namespace of one name
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+MATLAB allows a class ``/Circle.m`` beside a namespace ``/+Circle/``, and so
+does the extension. ``scmd apidoc`` lists both, and each part has its own
+description and address. The kind of object says which one a page means:
+
+=================================  ==========================================
+Object                             Written
+=================================  ==========================================
+the class                          ``:mat:class:`Circle```
+the namespace                      ``:mat:namespace:`Circle```
+a function of the namespace        ``:mat:func:`Circle.fit```
+a class of the namespace           ``:mat:class:`Circle.Options```
+a member of the class              ``:mat:meth:`Circle.area```,
+                                   ``:mat:attr:`Circle.r```
+=================================  ==========================================
+
+``:mat:obj:`` takes the names that only one of the two has. For ``Circle``,
+and for a ``Circle.fit`` that both have, it warns ``mat.ambiguous``. A path
+always works: ``/Circle.m.fit`` is the member and ``/+Circle/fit.m`` the
+function.
+
+An auto directive and "See also" take what MATLAB runs: ``Circle`` is the class,
+and of a member and a function ``Circle.fit`` the function. So write the member
+as ``.. mat:automethod:: /Circle.m.fit``. The names mean the same after
+``.. mat:namespace:: Circle``, where ``fit`` and ``area`` alone work too.
+
 .. _almost-right:
 
 A name written almost right

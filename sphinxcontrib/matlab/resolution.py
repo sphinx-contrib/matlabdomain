@@ -385,18 +385,18 @@ def _class_member(
 
 
 def _by_name(
-    table: NameTable, name: str, keep: _Keep, accepts: _Accepts, namespace: str = ""
+    table: NameTable, name: str, keep: _Keep, accepts: _Accepts
 ) -> list[Found]:
     """Return the rows of a step with a MATLAB name, or that it splits into.
 
     The name is split only when no row of the step has it, whatever `accepts`
-    allows, and never inside the current namespace that it starts with.
+    allows.
     """
     rows = [entry for entry in table.named(name) if keep(entry)]
     if rows or not _members_accepted(accepts):
         return _rows(rows, accepts)
     found: list[Found] = []
-    for end in range(len(name) - 1, max(len(namespace), 1) - 1, -1):
+    for end in range(len(name) - 1, 0, -1):
         for entry in filter(keep, table.named(name[:end])):
             separator = entry.member_separator
             key = name[end + len(separator) :]
@@ -447,8 +447,7 @@ def _steps(
         yield _class_member(table, text, context.current_class, accepts), None
     if context.namespace is not None:
         name = f"{context.namespace}.{text}"
-        found = _by_name(table, name, _public_object, accepts, context.namespace)
-        yield found, name
+        yield _by_name(table, name, _public_object, accepts), name
     if folder is not None:
         yield _by_name(table, text, _seen_from(folder), accepts), text
     yield (

@@ -25,6 +25,13 @@ There is no search path yet
    reference to name one of them. This difference will be gone in 1.0.0: the
    extension will take the search path as a setting.
 
+A role does not choose between a class and a namespace of one name
+   With ``/Circle.m`` beside ``/+Circle/``, MATLAB takes ``Circle`` as the
+   class, and ``Circle.fit`` as the function ``/+Circle/fit.m`` when the class
+   has a member ``fit`` too. ``:mat:obj:`Circle``` and ``:mat:obj:`Circle.fit```
+   warn ``mat.ambiguous`` instead, because a page describes both objects. Name
+   the kind of object or write its path: :ref:`class-and-namespace`.
+
 "See also" needs the exact name
    In help text ``See also LOW`` does not find ``low.m``, and
    ``geom.Circle/area`` does not find the method ``area``, where ``help`` links

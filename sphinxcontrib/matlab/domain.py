@@ -619,6 +619,70 @@ def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
     return loaded
 
 
+def has_member(env: BuildEnvironment, reference: PathReference) -> bool:
+    """Whether the file of a member has it. The file is noted as `load` does.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A member reference.
+
+    Returns
+    -------
+    bool
+        `False` too for a member of an object without a file.
+    """
+    project, file = of(env), reference.parent
+    if file is None or file not in project.index.files:
+        return False
+    load(env, file)
+    return project.objects.member(reference) is not None
+
+
+def look_up(
+    env: BuildEnvironment, text: str, here: Context
+) -> Found | Ambiguous | NotFound:
+    """Return what the argument of a directive finds in the project.
+
+    `resolution.resolve` does not know which members a file has. With a class
+    ``/Cls.m`` beside its namespace ``/+Cls/``, and that namespace current,
+    ``f`` could be a member of the class. When the class has no such member,
+    the text is looked up without the current namespace, as MATLAB reads
+    ``Cls`` and ``Cls.f`` in the code of that namespace
+    (``tests/matlab_runs/matlab-checks-20.md``, section 1).
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    text : str
+        The text as written.
+    here : Context
+        Where the directive stands, and which object types it takes.
+
+    Returns
+    -------
+    Found or Ambiguous or NotFound
+        As `resolution.resolve` gives it on the names of the project.
+    """
+    project = of(env)
+    table = project.index.names(project.file_types)
+    result = resolve(table, text, here)
+    found = result.other if isinstance(result, NotFound) else result
+    each = found.candidates if isinstance(found, Ambiguous) else (found,)
+    if here.namespace is not None and all(
+        one is not None
+        and one.member is not None
+        and f"{here.namespace}.".startswith(f"{one.entry.matlab_name}.")
+        and not has_member(env, one.reference)
+        for one in each
+    ):
+        return resolve(table, text, replace(here, namespace=None))
+    return result
+
+
 # --- What finds nothing -----------------------------------------------------
 
 
@@ -1293,7 +1357,7 @@ class ObjectDirective(_Description):
             # A file's name with its extension, and no key that the file has.
             or (
                 (written is not None and written.file is not None)
-                and not self._has_member(reference)
+                and not has_member(self.env, reference)
             )
         ):
             self._refuse_member(text, owner)
@@ -1318,14 +1382,6 @@ class ObjectDirective(_Description):
             return None
         return reference
 
-    def _has_member(self, reference: PathReference) -> bool:
-        """Whether the file of a member has it; no file has one of a name."""
-        file = reference.parent
-        if file is None or file not in self._project().index.files:
-            return False
-        load(self.env, file)
-        return self._project().objects.member(reference) is not None
-
     def _refuse_member(self, text: str, owner: _Owner) -> NoReturn:
         """Warn that a text names no member of the owner, and say what to write.
 
@@ -1335,10 +1391,10 @@ class ObjectDirective(_Description):
         project.records.note_lookup(self.env.docname)
         table, here = project.index.names(project.file_types), self._here()
         message = _NO_MEMBER.format(name=text, owner=owner.reference)
-        found = resolve(table, text, here)
+        found = look_up(self.env, text, here)
         instead: tuple[str, ...] = ()
         if isinstance(found, Found) and (
-            found.member is None or self._has_member(found.reference)
+            found.member is None or has_member(self.env, found.reference)
         ):
             instead = (str(found.reference),)
         elif near := near_miss(table, text, here):
@@ -1368,7 +1424,7 @@ class ObjectDirective(_Description):
         text = signature.name
         here = self._here()
         project.records.note_lookup(self.env.docname)
-        result = resolve(project.index.names(project.file_types), text, here)
+        result = look_up(self.env, text, here)
         if (
             isinstance(result, NotFound)
             and isinstance(result.other, Found)
@@ -1402,8 +1458,8 @@ class ObjectDirective(_Description):
 
         A file and a namespace may share a MATLAB name: ``/geom.m`` and
         ``/+geom/``. The text is then a name in the namespace when an object of
-        the file's type has no members, and when the current namespace gave
-        the text that start or the text starts with it.
+        the file's type has no members, and when the text starts with the
+        current namespace.
         """
         name, object_type = entry.matlab_name, entry.object_type
         current = here.namespace
@@ -1411,8 +1467,7 @@ class ObjectDirective(_Description):
             not is_path(text)
             and name in self._project().index.namespaces
             and (
-                not text.startswith(f"{name}{entry.member_separator}")
-                or (current is not None and text.startswith(f"{current}."))
+                (current is not None and text.startswith(f"{current}."))
                 or (object_type is not None and not object_type.has_members)
             )
         )

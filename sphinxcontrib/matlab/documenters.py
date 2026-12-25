@@ -64,7 +64,6 @@ from sphinxcontrib.matlab.resolution import (
     NameTable,
     NotFound,
     advice,
-    resolve,
 )
 
 # --- What a documenter declares ---------------------------------------------
@@ -340,7 +339,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
     in_class = _in_current_class(directive, table, name)
     if in_class is not None and in_class[1].object_type in auto.accepts:
         return _member_subject(directive, name, auto, in_class[0])
-    result = resolve(table, name, context)
+    result = domain.look_up(env, name, context)
     if in_class is not None and isinstance(result, NotFound) and result.other is None:
         # A member of another type, and nothing else of the name.
         return _member_subject(directive, name, auto, in_class[0])

@@ -991,6 +991,7 @@ TWINS = {
     # A file and a namespace of one name.
     "geom.m": FUNCTION.format(name="geom"),
     "+geom/g.m": FUNCTION.format(name="g"),
+    "+geom/Cls.m": "classdef Cls\nend\n",
     "Cls.m": "classdef Cls\nmethods\nfunction run(obj)\nend\nend\nend\n",
     "+Cls/Sub.m": "classdef Sub\nmethods\nfunction run(obj)\nend\nend\nend\n",
     "@C/C.m": "classdef C\nmethods\nfunction a(obj)\nend\nend\nend\n",
@@ -1000,6 +1001,10 @@ TWINS = {
     "tools/f.m": FUNCTION.format(name="f"),
     "tools/bad-name.m": FUNCTION.format(name="bad"),
     "+Cls/+sub/k.m": FUNCTION.format(name="k"),
+    # Two files of one class, beside its namespace.
+    "v1/Two.m": "classdef Two\nend\n",
+    "v2/Two.m": "classdef Two\nend\n",
+    "+Two/h.m": FUNCTION.format(name="h"),
 }
 _WRITE_IT = "; to describe a member that the file does not declare, write"
 _IN_C = "is no member of /@C/C.m, in whose content it stands; write one of its members"
@@ -1031,6 +1036,75 @@ PLACES = [
         [
             f"'Cls.mex3' finds nothing: /Cls.m has no member mex3{_WRITE_IT} mex3 in "
             "the content of its class [mat.not_found]"
+        ],
+    ),
+    # In the namespace of a class, or one below it, a name means what it means in
+    # MATLAB code there: tests/matlab_runs/matlab-checks-20.md, section 1.
+    (
+        ".. mat:namespace:: Cls\n   :no-index:\n\n.. mat:class:: Cls\n"
+        ".. mat:automethod:: Cls.run\n.. mat:class:: Cls.Sub\n"
+        ".. mat:function:: Cls.sub.k\n.. mat:function:: geom.g\n"
+        ".. mat:function:: f\n",
+        [
+            "- namespace Cls",
+            "mat-/Cls.m class Cls",
+            "mat-/Cls.m.run Cls.run()",
+            "mat-/+Cls/Sub.m class Cls.Sub",
+            "mat-/+Cls/+sub/k.m Cls.sub.k()",
+            "mat-/+geom/g.m geom.g()",
+            "mat-/tools/f.m f()",
+        ],
+        [],
+    ),
+    (
+        ".. mat:namespace:: Cls.sub\n   :no-index:\n\n.. mat:class:: Cls\n"
+        ".. mat:automethod:: Cls.run\n.. mat:class:: Cls.Sub\n"
+        ".. mat:function:: Cls.sub.k\n",
+        [
+            "- namespace Cls.sub",
+            "mat-/Cls.m class Cls",
+            "mat-/Cls.m.run Cls.run()",
+            "mat-/+Cls/Sub.m class Cls.Sub",
+            "mat-/+Cls/+sub/k.m Cls.sub.k()",
+        ],
+        [],
+    ),
+    # The short name of a member of the class is no MATLAB code, and finds it.
+    (
+        ".. mat:namespace:: Cls\n   :no-index:\n\n.. mat:method:: run\n",
+        ["- namespace Cls", "mat-/Cls.m.run Cls.run()"],
+        [],
+    ),
+    (
+        ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:function:: geom\n"
+        ".. mat:function:: geom.g\n",
+        ["- namespace geom", "mat-/geom.m geom()", "mat-/+geom/g.m geom.g()"],
+        [],
+    ),
+    # A class in the current namespace still comes before one outside.
+    (
+        ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:method:: Cls.run\n",
+        ["- namespace geom", "- Cls.run"],
+        [
+            f"'Cls.run' finds nothing: /+geom/Cls.m has no member run{_WRITE_IT} run "
+            "in the content of its class [mat.not_found]"
+        ],
+    ),
+    (
+        ".. mat:namespace:: Cls\n   :no-index:\n\n.. mat:autofunction:: Cls.run\n",
+        ["- namespace Cls"],
+        [
+            "mat:autofunction cannot document /Cls.m.run, whose object type is "
+            "method, not function [mat.directive]"
+        ],
+    ),
+    (
+        ".. mat:namespace:: Two\n   :no-index:\n\n.. mat:function:: Two.h\n"
+        ".. mat:autoclass:: Two\n",
+        ["- namespace Two", "mat-/+Two/h.m Two.h()"],
+        [
+            "'Two' matches several objects: /v1/Two.m, /v2/Two.m; use a path "
+            "reference [mat.ambiguous]"
         ],
     ),
     # A near miss is one there too, and a text that is no name is none.

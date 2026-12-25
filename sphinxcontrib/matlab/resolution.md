@@ -163,7 +163,7 @@ Every other text is a **MATLAB name**. The steps:
 
 1. **Where the text stands.** Each part runs only when the context has what it needs.
    1. The row that is the member of `current_class` with the text as its key, made with the separator of the class's file type, or `.` for a class without a file. A table whose members are no rows has none.
-   2. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders. It is not split inside `<namespace>`: with a class `Cls` and a namespace `Cls.sub`, `run` is no member `sub.run` of the class.
+   2. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders.
    3. The MATLAB name `text`, among the files, and members of files, that the current folder sees: those with `naming.visible_from(reference) == current_folder`, which includes the files of its private folder, and, when the current folder is itself a **private folder**, the files directly in it (CHF-20, ready). A folder, a namespace object and an object without a file are not seen: from the root, `p` is the file `/private/p.m` and not the namespace object `p`.
 2. **A MATLAB name.** The name `text` among the rows that are not private and are no folders; when there is none, among the folders that are not private.
 

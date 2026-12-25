@@ -256,9 +256,6 @@ LOOKUPS = [
     ("run", Context(current_class=WRITTEN), "-", "written.run"),
     # Step 1.2: names in the namespace, before the current folder.
     ("App", IN_PKG, "/+pkg/App.m", "/+pkg/App.m"),
-    # The current namespace is not split: C.m has no member below.area.
-    ("area", Context(namespace="C.below"), "-", "-"),
-    ("C.area", Context(namespace="C.below"), "/C.m [area]", "/C.m.area"),
     (
         "App",
         Context(current_folder=ROOT, namespace="pkg"),

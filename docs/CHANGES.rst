@@ -156,6 +156,10 @@ through the inventories of intersphinx
   member that no file declares is described in the content of its class. Any
   other name that finds nothing, such as ``Manual`` or ``my-tool``, is
   described as before.
+* With a class ``/Circle.m`` beside a namespace ``/+Circle/``, a directive after
+  ``.. mat:namespace:: Circle``, or a namespace below it, finds what MATLAB
+  finds by ``Circle``, ``Circle.area`` and ``Circle.fit``. Before, it looked for
+  a member ``Circle.Circle`` of the class. See :ref:`class-and-namespace`.
 * ``mat:folder``, ``mat:currentfolder`` and ``mat:autofolder`` take the path of
   a folder that has files or sidecar docs of the project, in it or below it. Any
   other argument
