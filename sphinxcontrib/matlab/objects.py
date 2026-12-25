@@ -4,7 +4,7 @@ A file's parsed object, on first request. An `ObjectStore` asks the file's
 file type to parse it, through the guard of `filetype`, and keeps the result
 for the build, in this process. It also does what needs more than one file:
 it puts the method files of a class folder into their class, finds a member
-by its path reference, and finds the base classes of a class and the members
+by its path reference, and finds the superclasses of a class and the members
 the class inherits from them.
 
 The module hides when a file is parsed and how often. It reads no file
@@ -30,6 +30,7 @@ from sphinxcontrib.matlab.model import (
     access,
 )
 from sphinxcontrib.matlab.naming import PathReference, is_member_key
+from sphinxcontrib.matlab.resolution import Found, find_file
 
 
 @dataclass(frozen=True)
@@ -56,8 +57,8 @@ class Loaded:
 
 
 @dataclass(frozen=True)
-class Base:
-    """One base class of a class.
+class Superclass:
+    """One superclass of a class.
 
     Attributes
     ----------
@@ -65,11 +66,14 @@ class Base:
         The name after ``<``, as written.
     reference : PathReference or None
         The file of the project that defines the class; `None` when the
-        lookup of the name finds no class of the project, or several.
+        lookup of the name finds no file, or one that is no class.
+    found : Found or None
+        What the lookup of the name finds, a class or not.
     """
 
     name: str
     reference: PathReference | None = None
+    found: Found | None = None
 
 
 @dataclass(frozen=True)
@@ -90,14 +94,14 @@ class Inherited:
 
 @dataclass(frozen=True)
 class Inheritance:
-    """What a class inherits from the project classes among its bases.
+    """What a class inherits from the project classes among its superclasses.
 
     Attributes
     ----------
     members : tuple of Inherited
-        The inherited members, in the order the bases were walked.
+        The inherited members, in the order the superclasses were walked.
     classes : tuple of PathReference
-        The files of the base classes that were walked, in order.
+        The files of the superclasses that were walked, in order.
     """
 
     members: tuple[Inherited, ...] = ()
@@ -122,12 +126,6 @@ class ObjectStore:
         self._index = index
         self._file_types = file_types
         self._loaded: dict[PathReference, Loaded] = {}
-        self._class_types = tuple(
-            object_type
-            for object_type in file_types.object_types()
-            if object_type.object_class is not None
-            and issubclass(object_type.object_class, ClassObject)
-        )
 
     def get(self, reference: PathReference) -> Loaded:
         """Return the object of a project file, parsing it on first request.
@@ -200,8 +198,8 @@ class ObjectStore:
             (member for member in self._members(file) if member.key == key), None
         )
 
-    def bases(self, class_reference: PathReference) -> tuple[Base, ...]:
-        """Return the base classes of a class, in the order it names them.
+    def superclasses(self, class_reference: PathReference) -> tuple[Superclass, ...]:
+        """Return the superclasses of a class, in the order it names them.
 
         Parameters
         ----------
@@ -210,10 +208,12 @@ class ObjectStore:
 
         Returns
         -------
-        tuple of Base
+        tuple of Superclass
             One for each name after ``<``; none for an object that is no
-            class. A base has the file that the name finds from the folder of
-            the class, among the object types of classes.
+            class. The name is a full MATLAB name: it is looked up on the
+            search path that the class's file has, with its current folder,
+            and not in the class's namespace or its private folder
+            (``tests/matlab_runs/matlab-checks-5.md``).
 
         Raises
         ------
@@ -223,23 +223,29 @@ class ObjectStore:
         parsed = self.get(class_reference).object
         if not isinstance(parsed, ClassObject):
             return ()
-        folder = class_reference.folder
-        found = (
-            self._index.find_file(name, folder, self._class_types, self._file_types)
+        here = self._index.text_context(class_reference)
+        table = self._index.names(self._file_types)
+        return tuple(
+            self._superclass(name, find_file(table, name, here))
             for name in parsed.superclasses
         )
-        return tuple(
-            Base(name, None if record is None else record.reference)
-            for name, record in zip(parsed.superclasses, found, strict=True)
-        )
+
+    @staticmethod
+    def _superclass(name: str, found: Found | None) -> Superclass:
+        """Return a superclass from what the lookup of its name gives."""
+        object_type = None if found is None else found.entry.object_type
+        object_class = None if object_type is None else object_type.object_class
+        if found is None or not issubclass(object_class or Object, ClassObject):
+            return Superclass(name, None, found)
+        return Superclass(name, found.reference, found)
 
     def inherited(
         self, class_reference: PathReference, stop: Collection[str] = ()
     ) -> Inheritance:
         """Return the members a class inherits from the project's classes.
 
-        The bases are walked depth-first, left to right: a base, then its
-        bases, then the next base. Each class is walked once. A base gives its
+        The superclasses are walked depth-first, left to right: one, then its
+        superclasses, then the next one. Each class is walked once. One gives its
         members whose key is not yet taken, so the first owner of a key wins;
         the keys of the class's own members are taken first. A constructor, an
         enumeration member and a private member are not inherited.
@@ -249,14 +255,14 @@ class ObjectStore:
         class_reference : PathReference
             The reference of a file record of the index.
         stop : collection of str
-            A base whose file's stem or whose MATLAB name is among these is
-            not walked, nor its bases through it. One `str` is one name.
+            A superclass whose file's stem or whose MATLAB name is among these
+            is not walked, nor its superclasses through it. One `str` is one name.
 
         Returns
         -------
         Inheritance
             The inherited members, each with the file of the class that
-            declares it, and the base classes that were walked.
+            declares it, and the superclasses that were walked.
 
         Raises
         ------
@@ -269,7 +275,7 @@ class ObjectStore:
         walked = {class_reference}
         members: list[Inherited] = []
         classes: list[PathReference] = []
-        stack = [*reversed(self.bases(class_reference))]
+        stack = [*reversed(self.superclasses(class_reference))]
         while stack:
             reference = stack.pop().reference
             if (
@@ -290,7 +296,7 @@ class ObjectStore:
                     continue
                 taken.add(member.key)
                 members.append(Inherited(member, reference))
-            stack.extend(reversed(self.bases(reference)))
+            stack.extend(reversed(self.superclasses(reference)))
         return Inheritance(tuple(members), tuple(classes))
 
     def _members(self, reference: PathReference) -> tuple[Object, ...]:

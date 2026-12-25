@@ -34,7 +34,7 @@ Done on 2026-12-23. [The lookup rules](../lookup-rules.md) hold one set of rules
 - **Q64, names of no file.** A namespace object is found by its name wherever its folders are, and it and an object without a file keep their `mat/name/` address.
 - **Q65, a folder above a listed one** is a folder of the project, without files of its own.
 
-**Settled by MATLAB** ([MATLAB checks 6](../sources/matlab-checks-6.md), R2026b), under P1:
+**Settled by MATLAB** ([MATLAB checks 6](../../../tests/matlab_runs/matlab-checks-6.md), R2026b), under P1:
 
 - An off-path file in a `+` or `@` folder has the plain folder above as its current folder: MATLAB runs a test there from it.
 - A superclass whose chosen file is no class is not found; the next file of that name is not tried.

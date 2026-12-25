@@ -2,9 +2,9 @@
     <section ids="inherited-members-while-matlab-inherited-members-is-off" names="inherited\ members\ while\ matlab_inherited_members\ is\ off">
         <title>
             Inherited members while matlab_inherited_members is off
-        <index entries="('single',\ 'Bottom\ (class\ in\ ./)',\ 'mat-Bottom.m',\ '',\ None)">
+        <index entries="('single',\ 'Bottom\ (class\ in\ /)',\ 'mat-/Bottom.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Bottom" _toc_parts="('Bottom',)" classes="sig sig-object mat" ids="mat-Bottom.m">
+            <desc_signature _toc_name="Bottom" _toc_parts="('Bottom',)" classes="sig sig-object mat" ids="mat-/Bottom.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -19,9 +19,9 @@
                                 Constructor Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Bottom()\ (Bottom\ method)',\ 'mat-Bottom.m.Bottom',\ '',\ None)">
+                                <index entries="('single',\ 'Bottom()\ (Bottom\ method)',\ 'mat-/Bottom.m.Bottom',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Bottom.m.Bottom">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Bottom.m.Bottom">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Bottom
                                         <desc_parameterlist xml:space="preserve">
@@ -33,9 +33,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'bottomProp\ (Bottom\ attribute)',\ 'mat-Bottom.m.bottomProp',\ '',\ None)">
+                                <index entries="('single',\ 'bottomProp\ (Bottom\ attribute)',\ 'mat-/Bottom.m.bottomProp',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Bottom.m.bottomProp">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Bottom.m.bottomProp">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             bottomProp
                                     <desc_content>
@@ -46,9 +46,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'jump()\ (Bottom\ method)',\ 'mat-Bottom.m.jump',\ '',\ None)">
+                                <index entries="('single',\ 'jump()\ (Bottom\ method)',\ 'mat-/Bottom.m.jump',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Bottom.m.jump">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Bottom.m.jump">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             jump
                                         <desc_parameterlist xml:space="preserve">
@@ -105,7 +105,7 @@
                 <desc_annotation xml:space="preserve">
                     folder
                 <desc_name classes="sig-name descname" xml:space="preserve">
-                    ./
+                    /
             <desc_content>
         <index entries="">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="class">

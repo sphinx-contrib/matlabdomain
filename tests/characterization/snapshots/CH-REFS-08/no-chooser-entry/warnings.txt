@@ -1,3 +1,0 @@
-<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'helper' matches several objects: examples/helper.m, toolbox/helper.m; use a path reference [mat.ambiguous]
-<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] 'helper' matches several objects: examples/helper.m, toolbox/helper.m; use a path reference [mat.ambiguous]
-<src>/index.rst:5: WARNING: [sphinxcontrib-matlabdomain] 'helper' matches several objects: examples/helper.m, toolbox/helper.m; use a path reference [mat.ambiguous]

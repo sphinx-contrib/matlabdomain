@@ -43,12 +43,16 @@ make clean html SPHINXOPTS="-n -W"
 - **New, moved, renamed or deleted files:** nothing to do; `make` writes
   the API pages in `docs/API` before each build (they are not
   committed).
+- **A new folder:** add it to `matlab_src_search_path` in `docs/conf.py`, at
+  its place in MATLAB's search path, or to `matlab_src_off_path_folders` when it is
+  not on that path. A file in a folder of neither list is not documented. A `+`, `@`
+  or `private` folder comes with the folder it is in.
 - **Help text:** write it in Google style (`Args:`, `Returns:`,
   `Examples:`). Put a blank line before a list, and indent a code example
   under a line ending in `::`.
 - **Copyright block:** keep it after a blank line, so it is not part of the
   help.
-- **Base classes from other projects** are shown as text, not links, once
+- **Superclasses from other projects** are shown as text, not links, once
   they are in `matlab_external_names` in `docs/conf.py`.
 
 ## Layout

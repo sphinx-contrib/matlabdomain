@@ -12,9 +12,9 @@ with status 1 when the check fails, so it can guard the help text in CI.
 
    $ sphinx-build -M matlab-api-check docs docs/_build
    ...
-   /home/me/project/src/lerp.m:1: WARNING: [sphinxcontrib-matlabdomain] lerp.m (lerp): has no example section in its help (such as "Example:") [example] [mat.api_check]
-   /home/me/project/src/lerp.m:1: ERROR: [sphinxcontrib-matlabdomain] lerp.m (lerp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: a, b, t [inputs] [mat.api_check]
-   /home/me/project/src/lerp.m:1: ERROR: [sphinxcontrib-matlabdomain] lerp.m (lerp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs] [mat.api_check]
+   /home/me/project/src/lerp.m:1: WARNING: [sphinxcontrib-matlabdomain] /lerp.m (lerp): has no example section in its help (such as "Example:") [example] [mat.api_check]
+   /home/me/project/src/lerp.m:1: ERROR: [sphinxcontrib-matlabdomain] /lerp.m (lerp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: a, b, t [inputs] [mat.api_check]
+   /home/me/project/src/lerp.m:1: ERROR: [sphinxcontrib-matlabdomain] /lerp.m (lerp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs] [mat.api_check]
    build finished with problems, 3 warnings.
 
 It writes no pages. ``-M`` puts the reports in ``docs/_build/matlab-api-check``
@@ -51,14 +51,20 @@ one set to ``"warning"`` is logged and reported, and the check still passes.
 Some files are counted but not checked:
 
 * files that :confval:`matlab_api_check_ignore_patterns` matches, and the
-  members it matches, such as ``+pkg/Cls.m.helper``;
-* hidden files: those no folder listing shows, such as ``Contents.m``, and
-  classes with the ``Hidden`` attribute;
+  members it matches, such as ``/+pkg/Cls.m.helper``;
+* hidden files: those ``:members:`` alone does not list, which are the files
+  MATLAB reads by name, such as ``Contents.m``, and the
+  :ref:`files MATLAB cannot call <files-matlab-cannot-call>`, and classes with
+  the ``Hidden`` attribute;
 * files that cannot be parsed, such as an app that is no zip container;
 * files that cannot be read, and folders that cannot be read. These fail the
   check: what the check could not see may be missing its help.
 
-A method file of a class folder, such as ``@Shape/area.m``, is checked as the
+A folder of :confval:`matlab_src_search_path` or
+:confval:`matlab_src_off_path_folders` that does not exist fails the check too, and
+the reports name it.
+
+A method file of a class folder, such as ``/@Shape/area.m``, is checked as the
 method it is, with the attributes that the class gives it.
 
 The exit status
@@ -119,9 +125,9 @@ The output folder holds two files, in UTF-8 with LF line ends:
 
 .. code-block:: text
 
-   /home/me/project/src/lerp.m:1: warning: lerp.m (lerp): has no example section in its help (such as "Example:") [example]
-   /home/me/project/src/lerp.m:1: error: lerp.m (lerp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: a, b, t [inputs]
-   /home/me/project/src/lerp.m:1: error: lerp.m (lerp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs]
+   /home/me/project/src/lerp.m:1: warning: /lerp.m (lerp): has no example section in its help (such as "Example:") [example]
+   /home/me/project/src/lerp.m:1: error: /lerp.m (lerp): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: a, b, t [inputs]
+   /home/me/project/src/lerp.m:1: error: /lerp.m (lerp): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: y [outputs]
 
    Checked: 2 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars
    Not checked: 0 ignored, 0 hidden, 0 unreadable, 0 not parsed
@@ -134,12 +140,12 @@ Checking some files
 
 To check only some files, such as those a change touched, list them in
 ``conf.py`` or in a file, as paths or glob patterns below
-:confval:`matlab_src_code_project_root`. A folder ends with ``/`` and takes
-every file below it:
+:confval:`matlab_src_code_project_root`, with or without a leading ``/``. A
+folder ends with ``/`` and takes every file below it:
 
 .. code-block:: python
 
-   matlab_api_check_files = ["utils/", "+demo/area.m", "x,y.m"]
+   matlab_api_check_files = ["/utils/", "/+demo/area.m", "/x,y.m"]
 
 In a list, a name with a comma needs nothing more. So does a line of the file
 that :confval:`matlab_api_check_files_from` names, with one entry on each
@@ -170,30 +176,14 @@ On the command line
 ~~~~~~~~~~~~~~~~~~~
 
 ``-D matlab_api_check_files=a.m,utils/`` gives the entries separated by
-commas. A name with a comma is written in double quotes, and those quotes must
-reach Sphinx: ``matlab_api_check_files="x,y.m",utils/``. Each shell needs its
-own form for that. In a POSIX shell, and in PowerShell 7.3 or later (unless
-``$PSNativeCommandArgumentPassing`` is ``Legacy``):
+commas. In a name with a comma, write ``?`` for it, which stands for any one
+character. In double quotes the option reaches Sphinx as it is written in every
+shell: a POSIX shell, PowerShell and ``cmd.exe``.
 
 .. code-block:: console
-   :caption: POSIX shell, PowerShell 7.3 or later
+   :caption: Any shell
 
-   $ sphinx-build -M matlab-api-check docs docs/_build -D 'matlab_api_check_files="x,y.m",utils/'
-
-In Windows PowerShell 5.1, PowerShell 7.0 to 7.2, and 7.3 or later in
-``Legacy`` mode:
-
-.. code-block:: ps1con
-   :caption: Windows PowerShell 5.1, PowerShell 7.0 to 7.2, Legacy mode
-
-   PS> sphinx-build -M matlab-api-check docs docs/_build -D 'matlab_api_check_files=\"x,y.m\",utils/'
-
-In ``cmd.exe``:
-
-.. code-block:: doscon
-   :caption: cmd.exe
-
-   > sphinx-build -M matlab-api-check docs docs\_build -D "matlab_api_check_files=\"x,y.m\",utils/"
+   $ sphinx-build -M matlab-api-check docs docs/_build -D "matlab_api_check_files=x?y.m,utils/"
 
 The ``make.bat`` that ``sphinx-quickstart`` writes passes on only its first
 argument and the variables ``SPHINXOPTS`` and ``O``: a ``-D`` after the
@@ -202,7 +192,7 @@ target is lost. Give the option in ``SPHINXOPTS``:
 .. code-block:: doscon
    :caption: make.bat, from cmd.exe
 
-   > set SPHINXOPTS=-D "matlab_api_check_files=\"x,y.m\",utils/"
+   > set SPHINXOPTS=-D "matlab_api_check_files=x?y.m,utils/"
    > .\make.bat matlab-api-check
 
 Another wrapper passes arguments in its own way. A list in ``conf.py``, or the

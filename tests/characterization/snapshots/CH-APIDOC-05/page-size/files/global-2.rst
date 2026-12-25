@@ -10,22 +10,28 @@ Global \(5\-8\)
 Functions
 ---------
 
-Bad.bad\_fn
-~~~~~~~~~~~
-
-.. mat:autofunction:: @Bad/bad_fn.m
-
-beta\/nm\_shared.m
-~~~~~~~~~~~~~~~~~~
-
-.. mat:autofunction:: beta/nm_shared.m
-
-donnees\_fn
-~~~~~~~~~~~
-
-.. mat:autofunction:: données/donnees_fn.m
-
 nm\_spaced
 ~~~~~~~~~~
 
-.. mat:autofunction:: my folder/nm_spaced.m
+.. mat:autofunction:: /my folder/nm_spaced.m
+
+OldStyle
+~~~~~~~~
+
+.. mat:autofunction:: /@OldStyle/OldStyle.m
+
+OldStyle.display
+~~~~~~~~~~~~~~~~
+
+.. mat:autofunction:: /@OldStyle/display.m
+
+Classes
+-------
+
+ApCls
+~~~~~
+
+.. mat:autoclass:: /@ApCls/ApCls.m
+   :members:
+   :undoc-members:
+   :show-inheritance:

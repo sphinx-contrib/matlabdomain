@@ -22,6 +22,7 @@ directives that read the help text of MATLAB files.
 
    user-guide/quickstart
    user-guide/building
+   user-guide/search-path
    user-guide/directives-and-roles
    user-guide/auto-directives
    user-guide/help-text
@@ -30,6 +31,7 @@ directives that read the help text of MATLAB files.
    user-guide/apidoc
    user-guide/api-check
    user-guide/skills
+   user-guide/differences-from-matlab
 
 .. toctree::
    :maxdepth: 2

@@ -2,9 +2,9 @@
     <section ids="property-defaults-specs-and-attributes" names="property\ defaults,\ specs\ and\ attributes">
         <title>
             Property defaults, specs and attributes
-        <index entries="('single',\ 'Props\ (class\ in\ ./)',\ 'mat-Props.m',\ '',\ None)">
+        <index entries="('single',\ 'Props\ (class\ in\ /)',\ 'mat-/Props.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
-            <desc_signature _toc_name="Props" _toc_parts="('Props',)" classes="sig sig-object mat" ids="mat-Props.m">
+            <desc_signature _toc_name="Props" _toc_parts="('Props',)" classes="sig sig-object mat" ids="mat-/Props.m">
                 <desc_annotation xml:space="preserve">
                     class
                 <desc_name classes="sig-name descname" xml:space="preserve">
@@ -19,9 +19,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'Area\ (Props\ attribute)',\ 'mat-Props.m.Area',\ '',\ None)">
+                                <index entries="('single',\ 'Area\ (Props\ attribute)',\ 'mat-/Props.m.Area',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Area">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Area">
                                         <desc_annotation xml:space="preserve">
                                             dependent
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -29,9 +29,9 @@
                                     <desc_content>
                                         <paragraph>
                                             AREA A dependent property.
-                                <index entries="('single',\ 'Born\ (Props\ attribute)',\ 'mat-Props.m.Born',\ '',\ None)">
+                                <index entries="('single',\ 'Born\ (Props\ attribute)',\ 'mat-/Props.m.Born',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Born">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Born">
                                         <desc_annotation xml:space="preserve">
                                             read-only
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -39,9 +39,9 @@
                                     <desc_content>
                                         <paragraph>
                                             BORN Set once.
-                                <index entries="('single',\ 'Count\ (Props\ attribute)',\ 'mat-Props.m.Count',\ '',\ None)">
+                                <index entries="('single',\ 'Count\ (Props\ attribute)',\ 'mat-/Props.m.Count',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Count">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Count">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Count
                                         <desc_annotation xml:space="preserve">
@@ -49,9 +49,9 @@
                                     <desc_content>
                                         <paragraph>
                                             COUNT Size, class, validators and a default.
-                                <index entries="('single',\ 'Grid\ (Props\ attribute)',\ 'mat-Props.m.Grid',\ '',\ None)">
+                                <index entries="('single',\ 'Grid\ (Props\ attribute)',\ 'mat-/Props.m.Grid',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Grid">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Grid">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Grid
                                         <desc_annotation xml:space="preserve">
@@ -59,17 +59,17 @@
                                     <desc_content>
                                         <paragraph>
                                             GRID A size only.
-                                <index entries="('single',\ 'Hush\ (Props\ attribute)',\ 'mat-Props.m.Hush',\ '',\ None)">
+                                <index entries="('single',\ 'Hush\ (Props\ attribute)',\ 'mat-/Props.m.Hush',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Hush">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Hush">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Hush
                                     <desc_content>
                                         <paragraph>
                                             HUSH Not readable outside.
-                                <index entries="('single',\ 'Id\ (Props\ attribute)',\ 'mat-Props.m.Id',\ '',\ None)">
+                                <index entries="('single',\ 'Id\ (Props\ attribute)',\ 'mat-/Props.m.Id',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Id">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Id">
                                         <desc_annotation xml:space="preserve">
                                             read-only
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -79,17 +79,17 @@
                                     <desc_content>
                                         <paragraph>
                                             ID Read-only outside the class.
-                                <index entries="('single',\ 'Inner\ (Props\ attribute)',\ 'mat-Props.m.Inner',\ '',\ None)">
+                                <index entries="('single',\ 'Inner\ (Props\ attribute)',\ 'mat-/Props.m.Inner',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Inner">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Inner">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Inner
                                     <desc_content>
                                         <paragraph>
                                             INNER Protected.
-                                <index entries="('single',\ 'Label\ (Props\ attribute)',\ 'mat-Props.m.Label',\ '',\ None)">
+                                <index entries="('single',\ 'Label\ (Props\ attribute)',\ 'mat-/Props.m.Label',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Label">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Label">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Label
                                         <desc_annotation xml:space="preserve">
@@ -97,9 +97,9 @@
                                     <desc_content>
                                         <paragraph>
                                             LABEL A class and a default.
-                                <index entries="('single',\ 'Max\ (Props\ attribute)',\ 'mat-Props.m.Max',\ '',\ None)">
+                                <index entries="('single',\ 'Max\ (Props\ attribute)',\ 'mat-/Props.m.Max',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Max">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Max">
                                         <desc_annotation xml:space="preserve">
                                             constant
                                         <desc_name classes="sig-name descname" xml:space="preserve">
@@ -109,25 +109,25 @@
                                     <desc_content>
                                         <paragraph>
                                             MAX A constant.
-                                <index entries="('single',\ 'Plain\ (Props\ attribute)',\ 'mat-Props.m.Plain',\ '',\ None)">
+                                <index entries="('single',\ 'Plain\ (Props\ attribute)',\ 'mat-/Props.m.Plain',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Plain">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Plain">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Plain
                                     <desc_content>
                                         <paragraph>
                                             PLAIN No default, no specs.
-                                <index entries="('single',\ 'Secret\ (Props\ attribute)',\ 'mat-Props.m.Secret',\ '',\ None)">
+                                <index entries="('single',\ 'Secret\ (Props\ attribute)',\ 'mat-/Props.m.Secret',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Secret">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Secret">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Secret
                                     <desc_content>
                                         <paragraph>
                                             SECRET Private.
-                                <index entries="('single',\ 'Shadow\ (Props\ attribute)',\ 'mat-Props.m.Shadow',\ '',\ None)">
+                                <index entries="('single',\ 'Shadow\ (Props\ attribute)',\ 'mat-/Props.m.Shadow',\ '',\ None)">
                                 <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-Props.m.Shadow">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Props.m.Shadow">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Shadow
                                     <desc_content>

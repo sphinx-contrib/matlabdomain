@@ -1,6 +1,6 @@
 Media
 =====
 
-.. mat:autosidecar:: media/tour.rst
+.. mat:autosidecar:: /media/tour.rst
 
-.. mat:autosidecar:: media/walk.md
+.. mat:autosidecar:: /media/walk.md

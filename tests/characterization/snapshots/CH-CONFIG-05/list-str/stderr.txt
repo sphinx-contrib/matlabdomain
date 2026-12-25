@@ -19,7 +19,7 @@ Loaded Extensions
 Traceback
 =========
 
-sphinx.errors.ConfigError: matlab_src_include_patterns must be a list of glob patterns.
+sphinx.errors.ConfigError: matlab_src_exclude_patterns must be a list of glob patterns.
 
 
 The full traceback has been saved in:

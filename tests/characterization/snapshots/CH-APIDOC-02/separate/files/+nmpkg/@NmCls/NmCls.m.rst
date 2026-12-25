@@ -3,7 +3,7 @@
 nmpkg.NmCls
 ===========
 
-.. mat:autoclass:: +nmpkg/@NmCls/NmCls.m
+.. mat:autoclass:: /+nmpkg/@NmCls/NmCls.m
    :members:
    :undoc-members:
    :show-inheritance:

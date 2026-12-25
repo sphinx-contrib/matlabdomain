@@ -1,16 +1,14 @@
-mat:class +nmpkg/@NmCls/NmCls.m 1 mat/ref/%2Bnmpkg/%40NmCls/NmCls.m.html nmpkg.NmCls
-mat:folder +nmpkg/ 0 mat/ref/%2Bnmpkg/index.html nmpkg
-mat:folder alpha/ 0 mat/ref/alpha/index.html -
-mat:function +for/nm_kw.m 1 mat/ref/%2Bfor/nm_kw.m.html -
-mat:function +nmpkg/nm_func.m 1 mat/ref/%2Bnmpkg/nm_func.m.html nmpkg.nm_func
-mat:function @NmBox/sub/nm_legacy.m 1 mat/ref/%40NmBox/sub/nm_legacy.m.html -
-mat:function alpha/nm_shared.m 1 mat/ref/alpha/nm_shared.m.html nm_shared
-mat:function beta/nm_shared.m 1 mat/ref/beta/nm_shared.m.html nm_shared
-mat:function my folder/nm_spaced.m 1 mat/ref/my~20folder/nm_spaced.m.html nm_spaced
-mat:function nm_shared -1 mat/name/nm_shared.html -
-mat:function private/nm_priv.m 1 mat/ref/private/nm_priv.m.html nm_priv
-mat:method +nmpkg/@NmCls/NmCls.m.NmCls 1 mat/ref/%2Bnmpkg/%40NmCls/NmCls.m.NmCls.html nmpkg.NmCls.NmCls
-mat:method +nmpkg/@NmCls/NmCls.m.nm_helper 1 mat/ref/%2Bnmpkg/%40NmCls/NmCls.m.nm_helper.html nmpkg.NmCls.nm_helper
+mat:class /+nmpkg/@NmCls/NmCls.m 1 mat/ref/%2Bnmpkg/%40NmCls/NmCls.m.html nmpkg.NmCls
+mat:folder /alpha/ 0 mat/ref/alpha/index.html -
+mat:function /+for/nm_kw.m 1 mat/ref/%2Bfor/nm_kw.m.html -
+mat:function /+nmpkg/nm_func.m 1 mat/ref/%2Bnmpkg/nm_func.m.html nmpkg.nm_func
+mat:function /@NmBox/sub/nm_legacy.m 1 mat/ref/%40NmBox/sub/nm_legacy.m.html -
+mat:function /alpha/nm_shared.m 1 mat/ref/alpha/nm_shared.m.html nm_shared
+mat:function /beta/nm_shared.m 1 mat/ref/beta/nm_shared.m.html -
+mat:function /my folder/nm_spaced.m 1 mat/ref/my~20folder/nm_spaced.m.html nm_spaced
+mat:function /private/nm_priv.m 1 mat/ref/private/nm_priv.m.html -
+mat:method /+nmpkg/@NmCls/NmCls.m.NmCls 1 mat/ref/%2Bnmpkg/%40NmCls/NmCls.m.NmCls.html nmpkg.NmCls.NmCls
+mat:method /+nmpkg/@NmCls/NmCls.m.nm_helper 1 mat/ref/%2Bnmpkg/%40NmCls/NmCls.m.nm_helper.html nmpkg.NmCls.nm_helper
 std:doc index -1 index.html Naming
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

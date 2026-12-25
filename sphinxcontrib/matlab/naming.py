@@ -1,15 +1,16 @@
 """``naming``: every naming rule of the package, written once.
 
-The syntax of a path reference and of a quoted reference, how the folder
-layout gives a file its MATLAB name, when a file is not callable and why,
-identifiers and keywords, what changes with the MATLAB version, and the anchor
-of a reference. It is pure functions and frozen dataclasses over text: it reads
+The syntax of a path reference, where a path in a signature ends, how the
+folder layout gives a file its MATLAB name, when a file is not callable and
+why, identifiers and keywords, what changes with the MATLAB version, and the
+anchor of a reference. It is pure functions and frozen dataclasses over text: it reads
 no file, knows no project and names no file type. The extensions and their
 member separators arrive as a `ReferenceSyntax`.
 """
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import Enum
 from typing import Self
@@ -195,10 +196,11 @@ def is_member_key(key: str) -> bool:
 class PathReference:
     """The identity of an object: its path from the project root.
 
-    A reference is the project root, a folder, a file, a member of a file or a
-    namespace. Other modules make one with `parse_reference`,
-    `namespace_reference`, `ROOT` and the ``with_`` methods, which normalize
-    the text to NFC, and never with the constructor.
+    A reference is the project root, a folder, a file, a member of a file, a
+    namespace or an object without a file. Other modules make one with
+    `parse_reference`, `namespace_reference`, `name_reference`, `ROOT` and the
+    ``with_`` methods, which normalize the text to NFC, and never with the
+    constructor.
 
     Attributes
     ----------
@@ -213,6 +215,8 @@ class PathReference:
     namespace : bool
         Whether this is a namespace reference: the ``+`` folder names of the
         namespace's MATLAB name.
+    name : str or None
+        The MATLAB name of an object without a file, which has no path.
     """
 
     folders: tuple[str, ...] = ()
@@ -220,22 +224,26 @@ class PathReference:
     member: str | None = None
     separator: str = ""
     namespace: bool = False
+    name: str | None = None
 
     def __str__(self) -> str:
         """Return the text of the reference, the identity of the object."""
+        if self.name is not None:
+            return self.name
         if self.namespace:
-            return "/".join(self.folders)
+            return "/" + "/".join(self.folders)
+        folder = "".join(f"/{name}" for name in self.folders) + "/"
         if self.file is None:
-            return "".join(f"{name}/" for name in self.folders) or "./"
-        text = "/".join((*self.folders, self.file))
+            return folder
+        text = folder + self.file
         if self.member is None:
             return text
         return f"{text}{self.separator}{self.member}"
 
     @property
-    def _is_folder(self) -> bool:
+    def is_folder(self) -> bool:
         """Whether this is the project root or a folder."""
-        return self.file is None and not self.namespace
+        return self.file is None and not self.namespace and self.name is None
 
     @property
     def folder(self) -> Self:
@@ -246,15 +254,16 @@ class PathReference:
 
     @property
     def parent(self) -> Self | None:
-        """One step up; `None` for the project root and a namespace reference.
+        """One step up: a member's file, a file's folder, the folder above.
 
-        The file of a member, the folder of a file, the folder above a folder.
+        `None` for the project root, a namespace reference and an object
+        without a file.
         """
         if self.member is not None:
             return type(self)(self.folders, self.file)
         if self.file is not None:
             return type(self)(self.folders)
-        if self.namespace or not self.folders:
+        if not self.is_folder or not self.folders:
             return None
         return type(self)(self.folders[:-1])
 
@@ -302,8 +311,7 @@ class PathReference:
         """Return the file of this name in this folder.
 
         It parses nothing and checks no extension, so a sidecar doc gets a
-        reference too. A hand-written object without a file gets its reference
-        from `written_reference`.
+        reference too.
 
         Parameters
         ----------
@@ -325,7 +333,7 @@ class PathReference:
         return type(self)(self.folders, name)
 
     def _checked_name(self, method: str, name: str) -> str:
-        if not self._is_folder:
+        if not self.is_folder:
             raise ValueError(f"{method}: {str(self)!r} is not a folder or the root")
         name = _nfc(name)
         if _bad_name(name):
@@ -333,59 +341,93 @@ class PathReference:
         return name
 
     def with_member(self, key: str, separator: str) -> Self:
-        """Return the member of this file.
+        """Return the member of this file or of this object without a file.
 
         Parameters
         ----------
         key : str
             The member key: one line, without white space at either end and
-        without ``/`` at its end.
+            without ``/`` at its end.
         separator : str
             The member separator of the file's file type; not empty.
 
         Returns
         -------
         PathReference
-            The member reference, in NFC.
+            The member reference, in NFC. A member of an object without a
+            file is one too: its name is that object's, the separator and the
+            key.
 
         Raises
         ------
         ValueError
-            When this is no file, the separator is empty, or the key is empty,
+            When this is neither, the separator is empty, or the key is empty,
             has white space at either end or a line break, or ends with ``/``.
         """
-        if self.file is None or self.member is not None:
+        if self.name is None and (self.file is None or self.member is not None):
             raise ValueError(f"with_member: {str(self)!r} is not a file")
         if not separator:
             raise ValueError("with_member: the separator is empty")
         key = _nfc(key)
         if not is_member_key(key):
             raise ValueError(f"with_member: {key!r} is not a member key")
-        return type(self)(self.folders, self.file, key, _nfc(separator))
+        separator = _nfc(separator)
+        if self.name is not None:
+            return type(self)(name=f"{self.name}{separator}{key}")
+        return type(self)(self.folders, self.file, key, separator)
 
 
 ROOT = PathReference()
-"""The reference of the project root, ``./``."""
+"""The reference of the project root, ``/``."""
+
+_PATH_STARTS = ("/", "./", "../")
+
+
+def is_path(text: str) -> bool:
+    """Return whether a page writes a path with ``text``, and no MATLAB name.
+
+    Parameters
+    ----------
+    text : str
+        The text of a role or a directive.
+
+    Returns
+    -------
+    bool
+        Whether it starts with ``/``, ``./`` or ``../``. A MATLAB name never
+        does.
+    """
+    return text.startswith(_PATH_STARTS)
+
+
+def _file_parts(text: str, syntax: ReferenceSyntax) -> Iterator[tuple[int, str]]:
+    """Yield the end and the member separator of each start that ends in an extension.
+
+    From the left. At least one character of the file's name stands before the
+    extension.
+    """
+    for place in range(1, len(text)):
+        if text[place - 1] == "/":
+            continue
+        for extension, separator in syntax.separators:
+            if text.startswith(extension, place):
+                yield place + len(extension), separator
 
 
 def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
-    """Return the reference that ``text`` is, or `None`.
+    """Return the reference that ``text`` is as a whole, or `None`.
 
     A rule about the text alone: it does not know which files exist. The text
-    is split at ``/``; the first of these that applies decides:
+    starts with ``/``. The first of these that applies decides:
 
-    1. ``./`` is the root.
-    2. A segment is the file's name, the first such from the left: the last
-       segment, when an extension stands in it after at least one character
-       and is followed by the end of the text, or by its separator and more;
-       an earlier segment, when it ends with an extension, after at least one
-       character, and the text after it starts with that extension's
-       separator and goes on. The rest after the separator is the member key.
-       A key does not end with ``/``, so step 2 does not apply to a text that
-       ends with ``/``.
-    3. A text that ends with ``/`` is a folder.
-    4. A text whose segments each start with ``+``, are longer than one
-       character and hold no ``.`` is a namespace reference.
+    1. A text that ends with ``/`` is a folder; ``/`` is the root.
+    2. The file is the shortest start of the text that ends in an extension,
+       after at least one character of the file's name, and is followed by the
+       end of the text, or by the extension's separator and a member key to
+       the end. The key holds no ``/``, no ``(`` and no white space; after a
+       separator that starts with ``/`` it is any member key.
+    3. A text whose names between ``/`` each start with ``+``, are longer than
+       one character and hold no ``.`` is a namespace reference.
 
     Parameters
     ----------
@@ -397,110 +439,132 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
     Returns
     -------
     PathReference or None
-        `None` when no step applies, a folder name is empty, ``.`` or ``..``,
-        or the member key has white space at either end or a line break.
+        `None` when no step applies, and when a name of a folder is empty,
+        ``.`` or ``..``.
     """
     text = _nfc(text)
-    if text == "./":
+    if not text.startswith("/"):
+        return None
+    if text == "/":
         return ROOT
-    segments = text.split("/")
-    # A member key does not end with "/", so such a text is no file or member.
-    found = None if text.endswith("/") else _find_file(text, segments, syntax)
-    if found is not None:
-        reference = found
-    elif text.endswith("/"):
-        reference = PathReference(tuple(segments[:-1]))
-    elif all(len(name) > 1 and name[0] == "+" and "." not in name for name in segments):
-        return PathReference(tuple(segments), namespace=True)
-    else:
-        return None
-    if any(_bad_name(name) for name in reference.folders):
-        return None
-    if reference.member is not None and not is_member_key(reference.member):
-        return None
-    return reference
-
-
-def _find_file(
-    text: str, segments: list[str], syntax: ReferenceSyntax
-) -> PathReference | None:
-    """Find the file of a reference's text: step 2 of `parse_reference`.
-
-    The folder names and the member key are not checked here.
-    """
-    start = 0
-    for index, segment in enumerate(segments[:-1]):
-        rest = text[start + len(segment) :]
-        for extension, separator in syntax.separators:
-            if (
-                len(segment) > len(extension)
-                and segment.endswith(extension)
-                and len(rest) > len(separator)
-                and rest.startswith(separator)
-            ):
-                key = rest[len(separator) :]
-                return PathReference(tuple(segments[:index]), segment, key, separator)
-        start += len(segment) + 1
-    last = segments[-1]
-    folders = tuple(segments[:-1])
-    for place in range(1, len(last)):
-        for extension, separator in syntax.separators:
-            if not last.startswith(extension, place):
-                continue
-            end = place + len(extension)
-            rest = last[end:]
-            if not rest:
-                return PathReference(folders, last)
-            if len(rest) > len(separator) and rest.startswith(separator):
-                key = rest[len(separator) :]
-                return PathReference(folders, last[:end], key, separator)
+    if text.endswith("/"):
+        return _checked(PathReference(tuple(text[1:-1].split("/"))))
+    for end, separator in _file_parts(text, syntax):
+        *folders, file = text[1:end].split("/")
+        if end == len(text):
+            return _checked(PathReference(tuple(folders), file))
+        key = _whole_key(text[end:], separator)
+        if key is not None:
+            return _checked(PathReference(tuple(folders), file, key, separator))
+    names = tuple(text[1:].split("/"))
+    if all(len(name) > 1 and name[0] == "+" and "." not in name for name in names):
+        return PathReference(names, namespace=True)
     return None
 
 
-def resolve_relative(text: str, current_folder: PathReference) -> str | None:
-    """Return the text of the reference that ``text`` means from a folder.
+def _checked(reference: PathReference) -> PathReference | None:
+    """Return the reference; `None` when a folder name is none."""
+    return None if any(_bad_name(name) for name in reference.folders) else reference
 
-    Each ``./`` at the start is dropped, and each ``../`` at the start drops
-    the last folder of ``current_folder``. The rest is appended as it is.
-    ``.`` and ``..`` alone are read as ``./`` and ``../``.
+
+_KEY = re.compile(r"[^(/\s]+")
+
+
+def _whole_key(rest: str, separator: str) -> str | None:
+    """Return the member key when ``rest`` is the separator and a key."""
+    if not rest.startswith(separator):
+        return None
+    key = rest[len(separator) :]
+    if separator.startswith("/"):
+        return key if is_member_key(key) else None
+    return key if _KEY.fullmatch(key) else None
+
+
+_AFTER_PATH = re.compile(r"\s*\Z|\(|\s+(?:\(|->)")
+"""What follows a path in a signature: the end, arguments or a result."""
+
+
+def split_path(text: str, syntax: ReferenceSyntax) -> tuple[str, str] | None:
+    """Split a signature that starts with the path of a file or a member.
+
+    ``/tools/f.m(x) -> y`` gives ``/tools/f.m`` and ``(x) -> y``. The path is
+    the shortest start of the text that ends in an extension, after at least
+    one character of the file's name, or in the extension's separator and a
+    member key, and that is followed by the end, by ``(``, or by white space
+    and then ``(`` or ``->``. Other white space belongs to a name:
+    ``/a.m old/f.m`` is one path.
 
     Parameters
     ----------
     text : str
-        The text of a reference, maybe relative.
+        A text for which `is_path` is true.
+    syntax : ReferenceSyntax
+        The extensions and their member separators.
+
+    Returns
+    -------
+    tuple of (str, str) or None
+        The path, and the rest with its white space. `None` when the text has
+        no such start: the path of a folder or a namespace, or no path.
+    """
+    for end, separator in _file_parts(text, syntax):
+        if _AFTER_PATH.match(text, end):
+            return text[:end], text[end:]
+        if not text.startswith(separator, end):
+            continue
+        start = end + len(separator)
+        if separator.startswith("/"):
+            ends = range(start + 1, len(text) + 1)
+        else:
+            key = _KEY.match(text, start)
+            ends = range(0) if key is None else range(key.end(), key.end() + 1)
+        for place in ends:
+            if _AFTER_PATH.match(text, place) and is_member_key(text[start:place]):
+                return text[:place], text[place:]
+    return None
+
+
+def resolve_relative(text: str, current_folder: PathReference) -> str | None:
+    """Return the path from the project root that a page means with ``text``.
+
+    A path that starts with ``/`` is returned as it is. Each ``./`` at the
+    start of another is dropped, each ``../`` at its start drops the last
+    folder of ``current_folder``, and the rest is appended as it is.
+
+    Parameters
+    ----------
+    text : str
+        The text a page writes.
     current_folder : PathReference
         The project root or a folder.
 
     Returns
     -------
     str or None
-        The text from the project root; `None` for an empty text and when a
-        ``../`` goes above the project root.
+        The path, which starts with ``/``. `None` when the text is no path
+        (`is_path`), and when a ``../`` goes above the project root.
 
     Raises
     ------
     ValueError
         When ``current_folder`` is no folder.
     """
-    if not current_folder._is_folder:
+    if not current_folder.is_folder:
         raise ValueError(f"resolve_relative: {str(current_folder)!r} is not a folder")
-    if not text:
+    if text.startswith("/"):
+        return text
+    if not is_path(text):
         return None
-    if text in (".", ".."):
-        text += "/"
-    folders = list(current_folder.folders)
-    while text.startswith(("./", "../")):
+    folder: PathReference | None = current_folder
+    while folder is not None and text.startswith(_PATH_STARTS[1:]):
         if text.startswith("../"):
-            if not folders:
-                return None
-            folders.pop()
+            folder = folder.parent
         text = text.partition("/")[2]
-    prefix = "".join(f"{name}/" for name in folders)
-    return prefix + text or "./"
+    return None if folder is None else f"{folder}{text}"
 
 
 def namespace_reference(matlab_name: str) -> PathReference | None:
-    """Return the reference of a namespace: ``a.b`` gives ``+a/+b``.
+    """Return the reference of a namespace: ``a.b`` gives ``/+a/+b``.
 
     Parameters
     ----------
@@ -519,7 +583,7 @@ def namespace_reference(matlab_name: str) -> PathReference | None:
 
 
 def namespace_name(reference: PathReference) -> str | None:
-    """Return the MATLAB name of a namespace reference: ``+a/+b`` gives ``a.b``.
+    """Return the MATLAB name of a namespace reference: ``/+a/+b`` gives ``a.b``.
 
     Parameters
     ----------
@@ -536,123 +600,24 @@ def namespace_name(reference: PathReference) -> str | None:
     return ".".join(name[1:] for name in reference.folders)
 
 
-def written_reference(text: str, folder: PathReference) -> PathReference | None:
-    """Return the reference of a hand-written object the project does not have.
-
-    `resolve_relative` reads the ``./`` and ``../`` of ``text`` from
-    ``folder``. The result is split at ``/``: each segment but the last is a
-    folder and the last is the file. No extension is checked, since the object
-    has no file.
+def name_reference(matlab_name: str) -> PathReference | None:
+    """Return the reference of an object without a file: its MATLAB name.
 
     Parameters
     ----------
-    text : str
-        The name as the directive gives it, a quoted reference already read by
-        `read_quoted`, in NFC.
-    folder : PathReference
-        The project root or a folder.
+    matlab_name : str
+        The name, normalized to NFC first. Its identifiers are not checked.
 
     Returns
     -------
     PathReference or None
-        `None` when `resolve_relative` gives `None`, when the result ends with
-        ``/``, and when a segment is empty, ``.`` or ``..``.
-
-    Raises
-    ------
-    ValueError
-        When ``folder`` is no folder.
+        `None` for a text that is empty, starts with ``.``, holds ``/`` or a
+        line break, or has white space at either end.
     """
-    resolved = resolve_relative(text, folder)
-    if resolved is None or resolved.endswith("/"):
+    name = _nfc(matlab_name)
+    if name.startswith(".") or "/" in name or not is_member_key(name):
         return None
-    *folders, file = resolved.split("/")
-    if any(_bad_name(name) for name in (*folders, file)):
-        return None
-    reference = ROOT
-    for name in folders:
-        reference = reference.with_folder(name)
-    return reference.with_file(file)
-
-
-# --- Quoted references ------------------------------------------------------
-
-QUOTE = '"'
-"""The mark that starts and ends a quoted reference."""
-
-_QUOTED = re.compile(r'"((?:""|[^"])*+)"')
-_QUOTED_FIRST = ("!", "~", ".")
-_QUOTED_ANYWHERE = frozenset('"()<>,')
-
-
-def _needs_quotes(text: str) -> bool:
-    """Whether a page that writes ``text`` as it is would read another text."""
-    if not text or text == "./":
-        return False
-    if text.startswith(_QUOTED_FIRST):
-        return True
-    if any(name[:1].isspace() or name[-1:].isspace() for name in text.split("/")):
-        return True
-    if any(char.isspace() and char != " " for char in text):
-        return True
-    if "  " in text:
-        return True
-    return not _QUOTED_ANYWHERE.isdisjoint(text)
-
-
-def quote(text: str) -> str:
-    """Return ``text`` as a page writes it: as it is, or in double quotes.
-
-    It quotes when a name in the text, a part between ``/``, has white space
-    at its start or end; when the text has two white-space characters in a
-    row or a white-space character other than U+0020 SPACE; or when it starts
-    with ``!``, ``~`` or ``.``, or holds ``"``, ``(``, ``)``, ``<``, ``>`` or
-    ``,``. ``./`` is never quoted. White
-    space is every character for which `str.isspace` is true.
-
-    Parameters
-    ----------
-    text : str
-        The text of a reference.
-
-    Returns
-    -------
-    str
-        ``text``, or `QUOTE`, the text with each ``"`` written ``""``, and
-        `QUOTE`.
-    """
-    if not _needs_quotes(text):
-        return text
-    escaped = text.replace(QUOTE, QUOTE * 2)
-    return f"{QUOTE}{escaped}{QUOTE}"
-
-
-def read_quoted(text: str) -> tuple[str, str] | None:
-    """Read the quoted reference at the start of ``text``.
-
-    The name is taken exactly: no white space is stripped, and no ``./``,
-    ``../`` or ``()`` is read. The caller puts it in NFC.
-
-    Parameters
-    ----------
-    text : str
-        A text that may start with `QUOTE`.
-
-    Returns
-    -------
-    tuple of (str, str) or None
-        The name between the quotes, with each ``""`` read as one ``"``, and
-        the text after the closing quote. `None` when the text does not start
-        with `QUOTE`, the closing quote is missing, a line break comes before
-        it or the name is empty.
-    """
-    match = _QUOTED.match(text)
-    if match is None:
-        return None
-    name = match[1].replace(QUOTE * 2, QUOTE)
-    if not name or name.splitlines() != [name]:
-        return None
-    return name, text[match.end() :]
+    return PathReference(name=name)
 
 
 # --- The folder layout ------------------------------------------------------
@@ -714,6 +679,19 @@ class Placement:
     def private(self) -> bool:
         """Whether one of the folders is a private folder."""
         return any(folder.kind is FolderKind.PRIVATE for folder in self.folders)
+
+
+def _in_private(folders: tuple[PlacedFolder, ...], index: int) -> bool:
+    """Whether the ``+`` or ``@`` folder at ``index`` is in a private folder.
+
+    The row of ``+`` and ``@`` folders that ends with it stands directly in a
+    private folder. An ordinary folder in between ends the row: it can be on
+    the search path. False for a folder of another kind and for ``-1``, the root.
+    """
+    above = index
+    while above >= 0 and folders[above].kind in _PREFIXES:
+        above -= 1
+    return 0 <= above < index and folders[above].kind is FolderKind.PRIVATE
 
 
 def _placed(name: str) -> PlacedFolder:
@@ -779,6 +757,9 @@ def _gives_names(
         return not class_above or version.class_subfolders_callable
     if folder.kind is FolderKind.PRIVATE or class_above:
         return False
+    if _in_private(folders, index):
+        # MATLAB: tests/matlab_runs/matlab-checks-19.md, sections 3 to 3c.
+        return False
     run = _run(folders, index)
     if folder.kind is FolderKind.CLASS and not _plain_identifier(folder.name, version):
         return False
@@ -788,7 +769,7 @@ def _gives_names(
 def folder_namespace(placement: Placement, version: MatlabVersion) -> str | None:
     """Return the namespace that the last folder is a folder of.
 
-    ``x/+a/+b/`` gives ``a.b``.
+    ``/x/+a/+b/`` gives ``a.b``.
 
     Parameters
     ----------
@@ -812,11 +793,12 @@ def folder_namespace(placement: Placement, version: MatlabVersion) -> str | None
     return ".".join(_run(folders, index))
 
 
-def visible_from(reference: PathReference) -> PathReference:
-    """Return the current folder from which the names of a folder are found.
+def bringing_folder(reference: PathReference) -> PathReference:
+    """Return the folder that brings a folder's files when a list names it.
 
-    For a private folder it is the folder above. Otherwise it is the folders
-    above the first class folder, without the namespace folders at their end.
+    It is the folder without the namespace, class and private folders at its
+    end: MATLAB's search path holds plain folders only, and each of them
+    brings what is in the ``+``, ``@`` and ``private`` folders below it.
 
     Parameters
     ----------
@@ -826,14 +808,11 @@ def visible_from(reference: PathReference) -> PathReference:
     Returns
     -------
     PathReference
-        The project root or a folder.
+        The project root or a plain folder.
     """
     names = reference.folders
-    if names and names[-1] == "private":
-        return PathReference(names[:-1])
-    kinds = [_placed(name).kind for name in names]
-    end = kinds.index(FolderKind.CLASS) if FolderKind.CLASS in kinds else len(kinds)
-    while end > 0 and kinds[end - 1] is FolderKind.NAMESPACE:
+    end = len(names)
+    while end > 0 and _placed(names[end - 1]).kind is not FolderKind.PLAIN:
         end -= 1
     return PathReference(names[:end])
 
@@ -900,13 +879,31 @@ def _plain_identifier(name: str, version: MatlabVersion) -> bool:
     return is_identifier(name, version) and not is_keyword(name, version)
 
 
-def matlab_name(
-    placement: Placement, stem: str, version: MatlabVersion, *, is_class: bool = False
-) -> str | None:
-    """Return the MATLAB name of a file, or `None` when it is not callable.
+class Definition(Enum):
+    """What a file defines, as far as a naming rule depends on it.
 
-    The name comes from the layout alone. It does not know whether a class
-    folder holds a ``classdef``.
+    A file type gives it from the file's classification. It gives `None` for a
+    file whose object type is none of these.
+    """
+
+    FUNCTION = "function"
+    CLASS = "class"
+    SCRIPT = "script"
+
+
+def valid_stem(
+    placement: Placement,
+    stem: str,
+    version: MatlabVersion,
+    *,
+    defines: Definition | None = None,
+) -> bool:
+    """Whether MATLAB can call a file's own name, whatever the folders above it.
+
+    The stem is an identifier. A keyword is accepted only for a function or a
+    script directly in a namespace folder or a class folder, where a dot comes
+    before the name. Whether the code declares that name, which MATLAB cannot
+    parse, plays no part.
 
     Parameters
     ----------
@@ -916,69 +913,77 @@ def matlab_name(
         The file's name without its extension.
     version : MatlabVersion
         The MATLAB version whose rules apply.
-    is_class : bool, optional
-        Whether the file defines a class.
+    defines : Definition or None, optional
+        What the file defines.
+
+    Returns
+    -------
+    bool
+        Whether the name is valid there.
+    """
+    if not is_identifier(stem, version):
+        return False
+    if not is_keyword(stem, version):
+        return True
+    return (
+        defines in (Definition.FUNCTION, Definition.SCRIPT)
+        and placement.last is not None
+        and placement.last.kind in _PREFIXES
+    )
+
+
+def matlab_name(
+    placement: Placement,
+    stem: str,
+    version: MatlabVersion,
+    *,
+    defines: Definition | None = None,
+) -> str | None:
+    """Return the MATLAB name of a file, or `None` when it is not callable.
+
+    The name comes from the layout and from what the file defines. It does not
+    know whether a class folder holds a ``classdef``.
+
+    Parameters
+    ----------
+    placement : Placement
+        The folders of the file.
+    stem : str
+        The file's name without its extension.
+    version : MatlabVersion
+        The MATLAB version whose rules apply.
+    defines : Definition or None, optional
+        What the file defines.
 
     Returns
     -------
     str or None
         The MATLAB name.
     """
+    if not valid_stem(placement, stem, version, defines=defines):
+        return None
     folders = placement.folders
     index = len(folders) - 1
     last = placement.last
+    is_class = defines is Definition.CLASS
     if last is not None and last.kind is FolderKind.PRIVATE:
-        return _private_name(folders, stem, version, is_class=is_class)
+        # The folder above decides, as for the files directly in it.
+        named = not is_class and _gives_names(folders, index - 1, version)
+        return stem if named else None
     if not _gives_names(folders, index, version):
-        return None
-    if last is not None and last.kind is FolderKind.CLASS:
-        return _class_folder_name(folders, stem, version, is_class=is_class)
-    if not _plain_identifier(stem, version):
         return None
     if last is None or last.kind is FolderKind.PLAIN:
         class_above = any(above.kind is FolderKind.CLASS for above in folders)
         return None if is_class and class_above else stem
-    return ".".join((*_run(folders, index), stem))
-
-
-def _class_folder_name(
-    folders: tuple[PlacedFolder, ...],
-    stem: str,
-    version: MatlabVersion,
-    *,
-    is_class: bool,
-) -> str | None:
-    """`matlab_name` of a file in a class folder that gives names."""
-    run = _run(folders, len(folders) - 1)
-    class_name = folders[-1].name
-    qualified = ".".join((*run, class_name))
+    run = _run(folders, index)
+    if last.kind is FolderKind.NAMESPACE:
+        return ".".join((*run, stem))
+    qualified = ".".join((*run, last.name))
     if is_class:
-        return qualified if stem == class_name else None
-    if not is_identifier(stem, version):
-        return None
-    if stem == class_name and not run:
+        return qualified if stem == last.name else None
+    if stem == last.name and not run:
         return stem
     return f"{qualified}.{stem}"
-
-
-def _private_name(
-    folders: tuple[PlacedFolder, ...],
-    stem: str,
-    version: MatlabVersion,
-    *,
-    is_class: bool,
-) -> str | None:
-    """`matlab_name` of a file in a private folder."""
-    if is_class or not _plain_identifier(stem, version):
-        return None
-    above = len(folders) - 2
-    if above >= 0 and folders[above].kind is FolderKind.PLAIN:
-        # A plain folder below a class folder does not count at any version.
-        if any(folder.kind is FolderKind.CLASS for folder in folders[:above]):
-            return None
-    elif above >= 0 and folders[above].kind is FolderKind.PRIVATE:
-        return None
-    return stem if _gives_names(folders, above, version) else None
 
 
 def _problem(name: str, version: MatlabVersion) -> str:
@@ -991,7 +996,11 @@ def _problem(name: str, version: MatlabVersion) -> str:
 
 
 def not_callable_reason(
-    placement: Placement, stem: str, version: MatlabVersion, *, is_class: bool = False
+    placement: Placement,
+    stem: str,
+    version: MatlabVersion,
+    *,
+    defines: Definition | None = None,
 ) -> str | None:
     """Say why a file has no MATLAB name, in words for a warning.
 
@@ -1003,29 +1012,54 @@ def not_callable_reason(
         The file's name without its extension.
     version : MatlabVersion
         The MATLAB version whose rules apply.
-    is_class : bool, optional
-        Whether the file defines a class.
+    defines : Definition or None, optional
+        What the file defines.
 
     Returns
     -------
     str or None
         The reason; `None` when the file is callable.
     """
-    if matlab_name(placement, stem, version, is_class=is_class) is not None:
+    if matlab_name(placement, stem, version, defines=defines) is not None:
         return None
-    folders = placement.folders
-    reason = _folder_reason(folders, version, is_class=is_class)
+    last = placement.last
+    is_class = defines is Definition.CLASS
+    if is_class and last is not None and last.kind is FolderKind.PRIVATE:
+        return "MATLAB allows no class in a private folder"
+    reason = _hidden_reason(placement.folders) or _folder_reason(
+        placement.folders, version, is_class=is_class
+    )
     if reason is not None:
         return reason
-    last = placement.last
-    in_class_folder = last is not None and last.kind is FolderKind.CLASS
-    if is_class and last is not None and in_class_folder and stem != last.name:
-        return f"a class in {last.text} must be named {last.name}"
-    if not is_identifier(stem, version) or (
-        is_keyword(stem, version) and not in_class_folder
+    if (
+        is_class
+        and last is not None
+        and last.kind is FolderKind.CLASS
+        and stem != last.name
     ):
-        return f"its name {stem!r} {_problem(stem, version)}"
-    return "MATLAB cannot form a name for it"
+        return f"a class in {last.text} must be named {last.name}"
+    # Every place that gives no name has a reason above.
+    return f"its name {stem!r} {_problem(stem, version)}"
+
+
+def _hidden_reason(folders: tuple[PlacedFolder, ...]) -> str | None:
+    """Say which folder MATLAB does not find because it is in a private folder.
+
+    It is the file's own folder, or for a file of a private folder the folder
+    above: tests/matlab_runs/matlab-checks-19.md, sections 3 to 3c.
+    """
+    index = len(folders) - 1
+    if index > 0 and folders[index].kind is FolderKind.PRIVATE:
+        index -= 1
+        if folders[index].kind is FolderKind.PRIVATE:
+            return "MATLAB finds no private folder in a private folder"
+    if not _in_private(folders, index):
+        return None
+    folder = folders[index]
+    return (
+        f"{folder.kind.value} folder {folder.text} is in a private folder, where "
+        "MATLAB finds none"
+    )
 
 
 def _folder_reason(
@@ -1100,11 +1134,22 @@ def member_name(matlab_name: str, key: str, separator: str) -> str:
 ANCHOR_PREFIX = "mat-"
 """What every anchor starts with."""
 
+_SIDECAR_PREFIX = f"{ANCHOR_PREFIX}sidecar-"
+
 _ANCHOR_KEPT = "-._!$&'()*+,;=:@/"
 
 
+def _escaped(reference: PathReference) -> str:
+    return "".join(
+        f"~{ord(char):02X}"
+        if char.isascii() and not (char.isalnum() or char in _ANCHOR_KEPT)
+        else char
+        for char in str(reference)
+    )
+
+
 def anchor(reference: PathReference) -> str:
-    """Return the anchor of a reference.
+    """Return the anchor of an object.
 
     `ANCHOR_PREFIX` and the text of the reference, in which every ASCII
     character other than letters, digits and ``- . _ ! $ & ' ( ) * + , ; = :
@@ -1115,16 +1160,31 @@ def anchor(reference: PathReference) -> str:
     Parameters
     ----------
     reference : PathReference
-        Any reference.
+        Any reference of an object.
 
     Returns
     -------
     str
-        The anchor: ``my folder/f.m`` gives ``mat-my~20folder/f.m``.
+        The anchor: ``/my folder/f.m`` gives ``mat-/my~20folder/f.m``.
     """
-    return ANCHOR_PREFIX + "".join(
-        f"~{ord(char):02X}"
-        if char.isascii() and not (char.isalnum() or char in _ANCHOR_KEPT)
-        else char
-        for char in str(reference)
-    )
+    return ANCHOR_PREFIX + _escaped(reference)
+
+
+def sidecar_anchor(reference: PathReference) -> str:
+    """Return the anchor of a sidecar doc.
+
+    It is not `anchor`: the sidecar doc ``/Cls.m.md`` and the member ``md`` of
+    ``/Cls.m`` have one text and can stand on one page.
+
+    Parameters
+    ----------
+    reference : PathReference
+        The reference of the sidecar doc.
+
+    Returns
+    -------
+    str
+        ``mat-sidecar-`` and the text, escaped as `anchor` does:
+        ``/util/notes.md`` gives ``mat-sidecar-/util/notes.md``.
+    """
+    return _SIDECAR_PREFIX + _escaped(reference)

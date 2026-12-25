@@ -2,9 +2,9 @@
     <section ids="refs-shadow" names="refs-shadow">
         <title>
             refs-shadow
-        <index entries="('single',\ 'helper()\ (function\ in\ toolbox/)',\ 'mat-toolbox/helper.m',\ '',\ None)">
+        <index entries="('single',\ 'helper()\ (function\ in\ /toolbox/)',\ 'mat-/toolbox/helper.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-toolbox/helper.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/toolbox/helper.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     helper
                 <desc_parameterlist xml:space="preserve">
@@ -13,9 +13,9 @@
             <desc_content>
                 <paragraph>
                     helper The toolbox helper.
-        <index entries="('single',\ 'helper()\ (function\ in\ examples/)',\ 'mat-examples/helper.m',\ '',\ None)">
+        <index entries="('single',\ 'helper()\ (function\ in\ /examples/)',\ 'mat-/examples/helper.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-examples/helper.m">
+            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/examples/helper.m">
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     helper
                 <desc_parameterlist xml:space="preserve">
@@ -28,21 +28,24 @@
             <list_item>
                 <paragraph>
                     by MATLAB name:
-                    <literal classes="xref mat mat-func">
-                        helper()
+                    <reference internal="1" refid="mat-/examples/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
                     ,
-                    <literal classes="xref mat mat-obj">
-                        helper
+                    <reference internal="1" refid="mat-/examples/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-obj">
+                            helper
                     ,
-                    <literal classes="xref mat mat-func">
-                        helper()
+                    <reference internal="1" refid="mat-/examples/helper.m" reftitle="helper">
+                        <literal classes="xref mat mat-func">
+                            helper()
             <list_item>
                 <paragraph>
                     by path:
-                    <reference internal="1" refid="mat-toolbox/helper.m" reftitle="helper">
+                    <reference internal="1" refid="mat-/toolbox/helper.m" reftitle="helper">
                         <literal classes="xref mat mat-func">
-                            toolbox/helper.m()
+                            helper()
                     ,
-                    <reference internal="1" refid="mat-examples/helper.m" reftitle="helper">
+                    <reference internal="1" refid="mat-/examples/helper.m" reftitle="helper">
                         <literal classes="xref mat mat-func">
-                            examples/helper.m()
+                            helper()

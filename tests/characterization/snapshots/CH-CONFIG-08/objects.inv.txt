@@ -1,5 +1,5 @@
-mat:class Manual 1 mat/ref/Manual.html -
-mat:function manual 1 mat/ref/Manual.html -
+mat:class Manual 1 mat/name/Manual.html -
+mat:function manual 1 mat/name/Manual.html -
 std:doc index -1 index.html No project root
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

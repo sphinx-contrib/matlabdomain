@@ -10,11 +10,10 @@ Project:
   uv project: no
   matlabdomain is installed as: <install>
   Git submodules, left out: ext/lib
-  MATLAB project path (matlab.toml): 1 folder
-  Not on it, commented out in conf.py: data, src/startup_hook.m
+  Search path: 2 folders, from matlab.toml
   Sidecar docs on: 1 Markdown file next to the code
 Inventory:
-  16 files indexed: 13 functions, 1 class, 2 scripts; 1 namespace
+  15 files indexed: 13 functions, 1 class, 1 script; 1 namespace
   1 sidecar doc
 Help headings:
   In napoleon_custom_sections: Description (12), Outputs (12), Inputs (10),
@@ -24,7 +23,7 @@ Help headings:
   In fewer than 10 files, not used: Remarks (3)
 Copyright blocks that run into help (1; a blank line, not %, before such a
   block ends the help there):
-  src/legal.m:4
+  /src/legal.m:4
 Next steps:
   1. Install the docs dependencies (above).
   2. Write an introduction in docs/index.rst.
@@ -40,4 +39,4 @@ Next steps:
        make apidoc-check
   6. The help-text audit; every rule is a warning at first:
        make matlab-api-check
-1 file in docs, 3 API pages; 16 files indexed, 0 warnings, <time> s.
+1 file in docs, 3 API pages; 15 files indexed, 0 warnings, <time> s.

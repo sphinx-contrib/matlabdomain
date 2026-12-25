@@ -2,13 +2,13 @@ gone.m: error: matches no indexed file or sidecar doc: no such file below the pr
 notes.txt: error: matches no indexed file or sidecar doc: the project does not index it (excluded, not a MATLAB file or sidecar doc, or another letter case) [selection]
 +nothere/: error: matches no indexed file or sidecar doc: no indexed file matches it [selection]
 src/good.m: error: matches no indexed file or sidecar doc: no such file below the project root [selection]
-<src>/src/@Shape/Shape.m:1: warning: @Shape/Shape.m (Shape): has no example section in its help (such as "Example:") [example]
-<src>/src/@Shape/Shape.m:4: error: @Shape/Shape.m.Shape (Shape.Shape): has no description: its help is empty or starts with a blank line [method-description]
-<src>/src/@Shape/area.m:1: warning: @Shape/area.m (Shape.area): has no example section in its help (such as "Example:") [method-example]
-<src>/src/@Shape/area.m:1: error: @Shape/area.m (Shape.area): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: a [outputs]
-<src>/src/varargs.m:1: warning: varargs.m (varargs): has no example section in its help (such as "Example:") [example]
-<src>/src/varargs.m:1: error: varargs.m (varargs): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: varargin [inputs]
-<src>/src/varargs.m:1: error: varargs.m (varargs): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: varargout [outputs]
+<src>/src/@Shape/Shape.m:1: warning: /@Shape/Shape.m (Shape): has no example section in its help (such as "Example:") [example]
+<src>/src/@Shape/Shape.m:4: error: /@Shape/Shape.m.Shape (Shape.Shape): has no description: its help is empty or starts with a blank line [method-description]
+<src>/src/@Shape/area.m:1: warning: /@Shape/area.m (Shape.area): has no example section in its help (such as "Example:") [method-example]
+<src>/src/@Shape/area.m:1: error: /@Shape/area.m (Shape.area): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: a [outputs]
+<src>/src/varargs.m:1: warning: /varargs.m (varargs): has no example section in its help (such as "Example:") [example]
+<src>/src/varargs.m:1: error: /varargs.m (varargs): has no inputs section in its help (such as "Inputs:"), and these inputs have no arguments-block comment: varargin [inputs]
+<src>/src/varargs.m:1: error: /varargs.m (varargs): has no outputs section in its help (such as "Outputs:"), and these outputs have no arguments-block comment: varargout [outputs]
 
 Selected: 5 of 19 files by 8 entries, 4 matching no file
 Checked: 1 functions, 1 classes, 2 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars

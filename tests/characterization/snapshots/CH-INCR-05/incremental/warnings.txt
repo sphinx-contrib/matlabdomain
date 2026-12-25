@@ -1,1 +1,1 @@
-<src>/notes.rst:4: WARNING: [sphinxcontrib-matlabdomain] old/notes.rst is not a sidecar doc: old/ has a conf.py, so its files are the pages of another Sphinx project. [mat.sidecar]
+<src>/notes.rst:4: WARNING: [sphinxcontrib-matlabdomain] /old/notes.rst is not a sidecar doc: /old/ has a conf.py, so its files are the pages of another Sphinx project. [mat.sidecar]

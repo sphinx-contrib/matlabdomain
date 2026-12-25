@@ -3,12 +3,12 @@ Folders with apps
 
 With ``:members:``:
 
-.. mat:autofolder:: lista/
+.. mat:autofolder:: /lista/
    :members:
 
 With ``:members:`` and ``:undoc-members:``:
 
-.. mat:autofolder:: listb/
+.. mat:autofolder:: /listb/
    :members:
    :undoc-members:
 

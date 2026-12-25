@@ -1,6 +1,6 @@
 First
 -----
-.. currentfolder:: .
+.. currentfolder:: /
 
 .. autoclass:: First
     :show-inheritance:

@@ -454,7 +454,8 @@ def test_ch_apicheck_06_unreadable(tmp_path, snapshot):
     try:
         for path in locked:
             path.chmod(0)
-        result = build(src, tmp_path, builder=BUILDER, pages=())
+        conf = {"matlab_src_search_path": ["/", "/closed/"]}
+        result = build(src, tmp_path, builder=BUILDER, conf=conf, pages=())
     finally:
         for path in locked:
             path.chmod(0o755 if path.is_dir() else 0o644)

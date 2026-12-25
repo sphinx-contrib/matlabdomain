@@ -45,6 +45,7 @@ So the core derives `mat:application`, `mat:autoapplication` and `:mat:app:` fro
 class MlappFileType(FileType):
     extensions = (".mlapp",)
     object_types = (APPLICATION,)
+    precedence = 1
     member_separator = "."
     settings = ()
 
@@ -58,6 +59,8 @@ class MlappFileType(FileType):
 ```
 
 An app has no **members**. `member_separator` is `.` only because the contract wants one: no reference to an app goes on after the file.
+
+`precedence` is 1, above the 0 of a `.m` file: of `thing.mlapp` and `thing.m` in one folder MATLAB runs the app (`tests/matlab_runs/matlab-checks-9.md`), so the name `thing` finds the app and the `.m` file is a **shadowed file**.
 
 `settings`, the encoding and the classification do not change what `classify` and `parse` read.
 
@@ -77,22 +80,23 @@ Every app is listed: folder listings and **API pages** show it. Whether an app w
 
 `name` names an app by MATLAB's rules for an app, not by those of a `.m` file (FT1-R8, ready). It reads no file. An app defines a class, wherever it is, so it is named as a class. Let `stem` be the file's name without `.mlapp`:
 
-- `matlab_name`: `naming.matlab_name(file.placement, stem, version, is_class=True)`.
+- `matlab_name`: `naming.matlab_name(file.placement, stem, version, defines=Definition.CLASS)`.
 - `callable`: that name is not `None`. `not_callable_reason`: `naming.not_callable_reason(...)` with the same arguments, or `""`.
 - `class_member`: always false. An app is never a method of the class of its class folder.
-- `warnings`: one `mat.not_callable` for an app that is not **callable**, unless `file.placement.private` is true.
+- `warnings`: one `mat.not_callable` for an app that is not **callable**, below a **private folder** too.
 
-| The app's folder                                     | MATLAB name                                                                        |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| a **plain folder**: `apps/Viewer.mlapp`              | `Viewer`                                                                           |
-| a **namespace folder**: `+pkg/App.mlapp`             | `pkg.App`                                                                          |
-| a class folder of its own name: `@Panel/Panel.mlapp` | `Panel`                                                                            |
-| another class folder: `@Cls/Panel.mlapp`             | none: `a class in @Cls must be named Cls`                                          |
-| a subfolder of a class folder: `@Cls/sub/App.mlapp`  | none, at every version: `classes in subfolders of a class folder are not callable` |
-| a **private folder**: `tools/private/Dialog.mlapp`   | none: `MATLAB cannot form a name for it`, and no warning                           |
-| a stem that is no identifier: `My App.mlapp`         | none: `its name 'My App' is not a valid MATLAB identifier`                         |
+| The app's folder                                      | MATLAB name                                                                        |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| a **plain folder**: `/apps/Viewer.mlapp`              | `Viewer`                                                                           |
+| a **namespace folder**: `/+pkg/App.mlapp`             | `pkg.App`                                                                          |
+| a class folder of its own name: `/@Panel/Panel.mlapp` | `Panel`                                                                            |
+| another class folder: `/@Cls/Panel.mlapp`             | none: `a class in @Cls must be named Cls`                                          |
+| a subfolder of a class folder: `/@Cls/sub/App.mlapp`  | none, at every version: `classes in subfolders of a class folder are not callable` |
+| a **private folder**: `/tools/private/Dialog.mlapp`   | none: `MATLAB allows no class in a private folder`                                 |
+| in a private folder: `/private/+pkg/App.mlapp`        | none: `namespace folder +pkg is in a private folder, where MATLAB finds none`      |
+| a stem that is no identifier: `My App.mlapp`          | none: `its name 'My App' is not a valid MATLAB identifier`                         |
 
-MATLAB R2026b calls an app in each of the first three rows, and finds no `Cls.Panel`: an app in a class folder is no method of the class. It finds an app below a private folder with `which`, but calling it from a function of the folder above fails with `MATLAB:m_mcos_private`, "Class definition files cannot be contained in a private directory": an app is documented there by its path reference, as a `classdef` file is. A function file in a subfolder of a class folder is callable before R2026a; an app there is a class, and is not.
+MATLAB R2026b calls an app in each of the first three rows, and finds no `Cls.Panel`: an app in a class folder is no method of the class. It finds an app below a private folder with `which`, but calling it from a function of the folder above fails with `MATLAB:m_mcos_private`, "Class definition files cannot be contained in a private directory": an app there is not callable, as a `classdef` file is not, and a page can document it by its path reference. A function file in a subfolder of a class folder is callable before R2026a; an app there is a class, and is not.
 
 ### `parse`: the help text of an app
 
@@ -132,11 +136,11 @@ The module raises nothing of its own.
 
 It returns three warnings as data. `<reference>` is the file's **path reference**, `<reason>` is `ContainerError.reason`.
 
-| Returned by | Condition                                | Subtype            | Message                                                                                                         | Location |
-| ----------- | ---------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- | -------- |
-| `classify`  | `container` refuses the file             | `mat.parse_error`  | `<reference> <reason>; it is left out of folder listings and API pages.`                                        | the file |
-| `parse`     | `container` refuses a metadata part      | `mat.parse_error`  | `<reference> <reason>; it has no help text.`                                                                    | the file |
-| `name`      | not callable, not below a private folder | `mat.not_callable` | `<reference> is not callable in MATLAB <version> (<reason of naming>); it is documented by its path reference.` | the file |
+| Returned by | Condition                           | Subtype            | Message                                                                                                                                                                    | Location |
+| ----------- | ----------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| `classify`  | `container` refuses the file        | `mat.parse_error`  | `<reference> <reason>; it is left out of folder listings and API pages.`                                                                                                   | the file |
+| `parse`     | `container` refuses a metadata part | `mat.parse_error`  | `<reference> <reason>; it has no help text.`                                                                                                                               | the file |
+| `name`      | not callable                        | `mat.not_callable` | `<reference> is not callable in MATLAB <version> (<reason of naming>); it is left out of folder listings and API pages, and a page can document it by its path reference.` | the file |
 
 Where each is reported follows the stage: a warning of `classify` and of `name` at `builder-inited` in every build, a warning of `parse` in every build while a page documents the app or a folder listing reads its help text. The words of `parse` say only that the app has no help text: a listing without `:undoc-members:` leaves it out, and a directive documents it without content.
 
@@ -154,10 +158,10 @@ The reasons are `container`'s words, and each warning names the file (CHF-22, re
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CH-FTYPE-01                              | An app by path reference and by MATLAB name: help text is the summary, then the description; the inventory item is `mat:application`; the signature has no `()`. | Changes with CHF-12 (ready): `:mat:func:` to an app shows `Application`, not `Application()`, because `APPLICATION.parentheses` is false.                                                                                                                                                                                             |
 | CH-FTYPE-02                              | Apps in folder listings: `listed` is true for every app; an app whose two descriptions are empty has no help text.                                               | As pinned.                                                                                                                                                                                                                                                                                                                            |
-| CH-FTYPE-03                              | `thing.m` and `thing.mlapp` both have the MATLAB name `thing`.                                                                                                   | Changes with FT1-R8 and FT1-R10 (ready): the name stays shared, `mat:autofunction:: thing` finds the function and `mat:autoapplication:: thing` the app (`resolution`), and the folder listing shows both.                                                                                                                            |
+| CH-FTYPE-03                              | `thing.m` and `thing.mlapp` in one folder both have the MATLAB name `thing`, and the name finds the app.                                                         | Changes with ADR 0006: the app shadows `thing.m` by its `precedence`, so `:mat:obj:`, `:mat:func:` and `:mat:app:` with `thing` link the app, `mat:autofunction:: thing` warns that it is an application, and `/twin/thing.m` is documented and linked by its path reference. The folder listing shows both.                          |
 | CH-FTYPE-04                              | An app given to `mat:autofunction` and `mat:autoclass`, a function given to `mat:autoapplication`.                                                               | Changes with FT1-R8 (ready): the classification is `application`, and a directive of another object type warns (`documenters`).                                                                                                                                                                                                       |
 | CH-FTYPE-05                              | Five malformed files. The file without `matlab/document.xml` gives no warning.                                                                                   | Changes with CHF-22 and CHF-45 (ready): the texts of the table above, each with the file as location. The file that is no zip and the empty file have no classification: the warning comes from `classify`, in every build, and they have no MATLAB name, so `:mat:app:` by name finds neither (round 1 of the agent review of #394). |
-| CH-FTYPE-06                              | `+pkg/App.mlapp` is `pkg.App`, `plain/App.mlapp` is `App`.                                                                                                       | As pinned.                                                                                                                                                                                                                                                                                                                            |
+| CH-FTYPE-06                              | `/+pkg/App.mlapp` is `pkg.App`, `/plain/App.mlapp` is `App`.                                                                                                     | As pinned.                                                                                                                                                                                                                                                                                                                            |
 | CH-FAULT-01, CH-ANCHORS-01, CH-APIDOC-01 | An app at the project root among `.m` files: its name, anchor and API page section come from `name` and `APPLICATION`.                                           | As pinned.                                                                                                                                                                                                                                                                                                                            |
 | CH-REFS-09                               | An app named in "See also" and in help text, with `matlab_auto_link` "basic" and "all".                                                                          | Changes with FT1-R11 (ready): the app links to its description, as every documented kind does.                                                                                                                                                                                                                                        |
 | CH-APICHECK-04                           | A file that is no zip and one with broken XML are counted as not parsed.                                                                                         | Changes with CHF-22 (ready): the texts and the location. The file that is no zip is reported at the index stage.                                                                                                                                                                                                                      |

@@ -1,6 +1,5 @@
 Creating file <src>/api/+a/+b/index.rst.
 Creating file <src>/api/+a/index.rst.
-Creating file <src>/api/+for/index.rst.
 Creating file <src>/api/+nmpkg/index.rst.
 Creating file <src>/api/alpha/index.rst.
 Creating file <src>/api/beta/index.rst.
@@ -8,4 +7,4 @@ Creating file <src>/api/donn~C3~A9es/index.rst.
 Creating file <src>/api/index.rst.
 Creating file <src>/api/my~20folder/index.rst.
 Creating file <src>/api/root.rst.
-10 pages: 10 created, 0 updated, 0 unchanged, 0 removed; 27 files indexed, 4 warnings, <time> s.
+9 pages: 9 created, 0 updated, 0 unchanged, 0 removed; 27 files indexed, 4 warnings, <time> s.

@@ -9,7 +9,6 @@ API reference
    global
    global-2
    global-3
-   global-4
    a
    a.b
    nmpkg

@@ -17,7 +17,7 @@ It checks parsed **objects** by their object class, and **sidecar docs** by what
 
 Layer 15, in the package `api_check`, below `api_check.builder` (the contract "api_check: the builder over the rules", which arrives with the builder).
 
-- Imports: `help_text`, `model`, `naming`; also only the standard library (`re`, `json`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
+- Imports: `help_text`, `model`, `naming`, `walk` (the type `MissingFolder`); also only the standard library (`re`, `json`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
 - Imports no Sphinx and no docutils (the contract "The project model does not import Sphinx or docutils").
 - Called by: `api_check.builder` (everything below); `quickstart.command` (`RULES`, for the `conf.py` it writes).
 - Calls at run time what it does not import: `ignored`, a callable the builder passes in. It tells whether a `matlab_api_check_ignore_patterns` pattern matches the text of a **path reference**.
@@ -29,9 +29,9 @@ The builder uses the module in four steps. Each step returns data, and the modul
 1. **Config.** `config_messages(config)` says what is wrong with two values, beyond what the config table checks. `settings(config)` gives the rules in effect.
 2. **One file.** `before_parse(target, ignored)` gives the **outcome** of a file that is not checked, or `None`. After `None`, the builder parses the file and calls `check_file`.
 3. **One sidecar doc.** `check_sidecar(sidecar, settings, ignored)` gives its outcome.
-4. **The report.** `report(settings, object_types, outcomes, selection)` puts all outcomes together, in any order. The `Report` says whether the check `failed` and gives the text and JSON reports.
+4. **The report.** `report(settings, object_types, outcomes, selection)` puts all outcomes together, in any order. The builder adds the listed folders that do not exist. The `Report` says whether the check `failed` and gives the text and JSON reports.
 
-The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), or when a selected file or any folder could not be read. It does not depend on `-W`.
+The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), when a selected file or any folder could not be read, or when a folder of `matlab_src_search_path` or `matlab_src_off_path_folders` does not exist. It does not depend on `-W`.
 
 ### Rules, severities and sections
 
@@ -141,11 +141,12 @@ class Target:
     matlab_name: str | None = None
     member_separator: str = ""
     listed: bool = True
+    callable: bool = True
     unreadable: bool = False
     selected: bool = True
 ```
 
-`Target` is one project file, from its record in the index: its reference, absolute path, **classification** (`None` for none), **MATLAB name**, member separator, and the record's `listed` and `unreadable`. `selected` is false when `matlab_api_check_files` or `matlab_api_check_files_from` is set and no entry selects the file. Whether an entry selects a file is the builder's to decide.
+`Target` is one project file, from its record in the index: its reference, absolute path, **classification** (`None` for none), **MATLAB name**, member separator, and the record's `listed`, `callable` and `unreadable`. `selected` is false when `matlab_api_check_files` or `matlab_api_check_files_from` is set and no entry selects the file. Whether an entry selects a file is the builder's to decide.
 
 ```python
 @dataclass(frozen=True)
@@ -274,12 +275,12 @@ Decides, without the parsed object, whether a file is checked. The first of thes
 
 1. `target.selected` is false: one `NOT_SELECTED`.
 2. `target.unreadable`: one `UNREADABLE`.
-3. The file has a classification and is not `listed` (`Contents.m` and the other files MATLAB reads by name): one `HIDDEN`.
+3. The file has a classification, and is not `listed` (`Contents.m` and the other files MATLAB reads by name) or not **callable** (`bad-name.m`): one `HIDDEN`. No folder listing shows such a file.
 4. `ignored(str(target.reference))`: one `IGNORED`.
 5. The file has no classification: one `NOT_PARSED`.
 6. The object class of its object type is none of `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject`, nor derived from one: `without_rules` is the object type.
 
-Files in a **private folder** and files that are not **callable** are checked like any other.
+Callable files in a **private folder** are checked like any other.
 
 #### `check_file`
 
@@ -356,6 +357,7 @@ class Report:
     not_checked: tuple[tuple[str, str, int], ...]  # key, words, count
     selection: Selection | None = None
     selected: int = 0
+    missing_folders: tuple[MissingFolder, ...] = ()
 
     def text(self) -> str: ...
     def json(self) -> str: ...
@@ -366,6 +368,7 @@ def report(
     object_types: Sequence[ObjectType],
     outcomes: Iterable[Outcome],
     selection: Selection | None = None,
+    missing_folders: Sequence[MissingFolder] = (),
 ) -> Report: ...
 ```
 
@@ -377,7 +380,8 @@ def report(
 
 - a finding has the severity `error`;
 - an entry is unmatched and `ignore_unmatched` is false;
-- or something is counted as `UNREADABLE` (CHF-44).
+- something is counted as `UNREADABLE` (CHF-44);
+- or a listed folder does not exist. Its files would else leave the check without a word, for instance after a rename.
 
 The builder sets the exit status 1 exactly when it is true.
 
@@ -398,6 +402,7 @@ A column is there also with the count 0.
 `text()` is the content of `REPORT_TXT`:
 
 ```text
+<folder>: error: the folder does not exist [<setting>]
 <entry>: <error|ignored>: matches no indexed file or sidecar doc: <reason> [selection]
 <path>:<line>: <severity>: <reference> (<MATLAB name>): <message> [<rule>]
 
@@ -409,6 +414,7 @@ Findings: <n> errors, <n> warnings
   <rule> (<severity in effect>): <n> errors, <n> warnings
 ```
 
+- One line for each listed folder that does not exist, in the order of the settings.
 - One line for each unmatched entry, with `ignored` when `ignore_unmatched` is true.
 - One line for each finding, without `:<line>` when it has none.
 - Then an empty line when there was any line.
@@ -428,6 +434,7 @@ Findings: <n> errors, <n> warnings
 | `summary.not_checked`                | reason to count                                                                                                 | the five constants; `ObjectType.name` for an object type without rules                    |
 | `summary.findings`                   | rule to `{"error": n, "warning": n}`                                                                            | `RULES`                                                                                   |
 | `summary.errors`, `summary.warnings` | the totals                                                                                                      |                                                                                           |
+| `summary.missing_folders`            | only when there is one: a list of `{"folder", "setting"}`                                                       | `walk.MissingFolder`                                                                      |
 | `summary.selection`                  | only with a selection: `entries`, `selected`, `unmatched` (a list of `{"entry", "reason"}`), `ignore_unmatched` | `Selection`                                                                               |
 | `findings`                           | a list of `{"reference", "name", "kind", "rule", "severity", "line", "message"}`                                | `Finding`: `kind` is `group`, `name` the MATLAB name or `null`, `line` a number or `null` |
 
@@ -437,7 +444,7 @@ Findings: <n> errors, <n> warnings
 
 - `DEFAULT_SEVERITIES` has exactly the names of `RULES`, and each value is in `SEVERITIES`. `Settings.severities` and both `findings` summaries have every rule, in the order of `RULES`.
 - Rules are chosen by `isinstance` on the object classes of `model`, and for a file before its parse by `ObjectType.object_class`. No rule reads an object type's name or an extension, and the module names no file type.
-- Every file of the index gives exactly one outcome, from `before_parse` or from `check_file`. `before_parse` returns `None` only for a file that is selected, readable, classified, listed, not ignored and of an object class with rules, so the check asks for the object of no other file. The class of a method file is parsed for its declaration, with the other method files of its folder (`objects`).
+- Every file of the index gives exactly one outcome, from `before_parse` or from `check_file`. `before_parse` returns `None` only for a file that is selected, readable, classified, listed, callable, not ignored and of an object class with rules, so the check asks for the object of no other file. The class of a method file is parsed for its declaration, with the other method files of its folder (`objects`).
 - A finding's severity is `error` or `warning`, never `ignore`, and is `settings.severity(rule)`.
 - `Report.errors` and `Report.warnings` are the numbers of findings of each severity, and equal the sums of `summary.findings`.
 - `failed` depends on nothing but the report: not on `-W`, not on the order of the outcomes.

@@ -1,8 +1,8 @@
 Contents.m as help
 ==================
 
-.. mat:autofolder:: lib/
+.. mat:autofolder:: /lib/
 
 .. mat:autonamespace:: geo
 
-.. mat:autofolder:: +geo/
+.. mat:autofolder:: /+geo/

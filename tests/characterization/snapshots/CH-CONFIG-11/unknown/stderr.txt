@@ -19,7 +19,7 @@ Loaded Extensions
 Traceback
 =========
 
-sphinx.errors.ConfigError: matlab_src_encoding 'no-such-codec' is not a known text encoding.
+sphinx.errors.ConfigError: matlab_src_fallback_encoding 'no-such-codec' is not a known text encoding.
 
 
 The full traceback has been saved in:

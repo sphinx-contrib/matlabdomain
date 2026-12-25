@@ -59,15 +59,16 @@ class ReadSettings:
 
     Attributes
     ----------
-    encoding : str or None
-        The encoding of project files; `None` when none is configured.
+    fallback_encoding : str or None
+        The encoding of project files that are not valid UTF-8; `None` when
+        none is configured.
     version : MatlabVersion
         The MATLAB version.
     own : tuple of (str, object)
         The values of the file type's own settings, by name.
     """
 
-    encoding: str | None
+    fallback_encoding: str | None
     version: MatlabVersion
     own: tuple[tuple[str, object], ...] = ()
 
@@ -125,13 +126,17 @@ class Classified:
     Attributes
     ----------
     object_type : ObjectType or None
-        `None` when the file is not of this file type after all.
+        `None` when the file is not of this file type after all, or when it
+        is ``invalid``.
     listed : bool
         Folder listings and API pages show the file.
     folder_help : bool
         The file holds the help text of its folder.
     help_only : bool
         The file is a help-only file.
+    invalid : bool
+        The file is of this file type and what it holds is not valid: it has
+        no object type, and keeps the MATLAB name that its place gives it.
     warnings : tuple of ProjectWarning
         What the stage found wrong.
     """
@@ -140,6 +145,7 @@ class Classified:
     listed: bool = True
     folder_help: bool = False
     help_only: bool = False
+    invalid: bool = False
     warnings: tuple[ProjectWarning, ...] = ()
 
 
@@ -220,6 +226,9 @@ class FileType(ABC):
         Every object type its files and their members can have.
     member_separator : str
         What follows the file's name before a member key.
+    precedence : int
+        Which of two files of one MATLAB name in one folder MATLAB runs: the one
+        of the file type with the higher number.
     settings : tuple of Setting
         Its own config values.
     """
@@ -227,11 +236,15 @@ class FileType(ABC):
     extensions: tuple[str, ...]
     object_types: tuple[ObjectType, ...]
     member_separator: str
+    precedence: int = 0
     settings: tuple[Setting, ...] = ()
 
     @abstractmethod
     def classify(self, file: ProjectFile, settings: ReadSettings) -> Classified:
-        """Return the classification of a file, without parsing it.
+        """Return the classification of a file.
+
+        It is called for every new and changed file before any page is read,
+        so it does no more than the classification needs.
 
         Parameters
         ----------
@@ -243,8 +256,9 @@ class FileType(ABC):
         Returns
         -------
         Classified
-            No object type, with a warning that says why, for a file that is
-            not of this type after all.
+            No object type for a file that is not of this type after all or
+            is not valid, with a warning that says why, unless the file type
+            never warns about the file.
         """
 
     @abstractmethod

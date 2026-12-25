@@ -32,7 +32,8 @@
       if (Date.now() - last < 10000) { sessionStorage.removeItem(guard); return; }
       sessionStorage.setItem(guard, String(Date.now()));
     } catch (e) {}
-    location.replace(root + "mat/ref/" + (refs[key] || key) + suffix);
+    var folder = key.charAt(0) === "/" ? "mat/ref" : "mat/name/";
+    location.replace(root + folder + (refs[key] || key) + suffix);
   }
   function find(list) {
     if (!list.length) { return; }

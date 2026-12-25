@@ -38,14 +38,18 @@ CODE = {
     "b/helper.m": "function helper\nend\n",
     "c/g.m": "function g\nend\n",
     "c/private/g.m": "function g\nend\n",
+    # The case twin of the two others, for a chooser page.
+    "c/Helper.m": "function Helper\nend\n",
     "café/tally.m": "function tally\nend\n",
     "d/scale.m": "function scale\nend\n",
 }
 
 CONF = (
     "extensions = ['sphinxcontrib.matlab']\n"
+    "from project_folders import every_folder\n"
     "matlab_src_code_project_root = 'code'\n"
-    "matlab_link_shadowed_files_to_chooser_pages = True\n"
+    "FOLDERS = every_folder('code')\n"
+    "matlab_src_search_path = sorted(FOLDERS, key=lambda each: each != '/tools/')\n"
 )
 
 INDEX = "Title\n=====\n\n.. toctree::\n\n   api\n\n* :mat:func:`scale`\n"
@@ -54,14 +58,15 @@ API = """\
 API
 ===
 
-.. mat:folder:: tools
+.. mat:folder:: /tools/
 
-.. mat:function:: tools/scale.m
-.. mat:function:: a/helper.m
-.. mat:function:: b/helper.m
-.. mat:function:: c/g.m
-.. mat:function:: c/private/g.m
-.. mat:function:: café/tally.m
+.. mat:function:: /tools/scale.m
+.. mat:function:: /a/helper.m
+.. mat:function:: /b/helper.m
+.. mat:function:: /c/Helper.m
+.. mat:function:: /c/g.m
+.. mat:function:: /c/private/g.m
+.. mat:function:: /café/tally.m
 """
 
 PAGES = {"index": INDEX, "api": API}
@@ -69,10 +74,11 @@ PAGES = {"index": INDEX, "api": API}
 ADDRESS_FILES = [
     "mat/name/tally.html",
     "mat/name/g.html",
-    "mat/name/helper.html",
+    "mat/name/Helper.html",
     "mat/name/scale.html",
     "mat/ref/a/helper.m.html",
     "mat/ref/b/helper.m.html",
+    "mat/ref/c/Helper.m.html",
     "mat/ref/c/g.m.html",
     "mat/ref/c/private/g.m.html",
     "mat/ref/caf~C3~A9/tally.m.html",
@@ -89,6 +95,15 @@ ALL_FILES = sorted(
         *ADDRESS_FILES,
     ]
 )
+
+
+REAL_FOLDS_CASE = owned_files.folds_case
+
+
+@pytest.fixture(autouse=True)
+def _one_address_for_case_twins(monkeypatch):
+    """Let every output folder fold case, as on Windows: there are chooser pages."""
+    monkeypatch.setattr(owned_files, "folds_case", lambda *_: True)
 
 
 def project(root: Path, pages=None, conf: str = "", code=None) -> Path:
@@ -217,25 +232,26 @@ def test_an_html_build_writes_every_file_of_the_stable_addresses(tmp_path):
         '<html><head><meta charset="utf-8">\n'
         "<title>scale</title>\n"
         '<meta http-equiv="refresh" '
-        'content="0; url=../../../api.html#mat-tools/scale.m">\n'
-        '<script>location.replace("../../../api.html#mat-tools/scale.m")</script>\n'
-        '</head><body><p><a href="../../../api.html#mat-tools/scale.m">scale</a></p>'
+        'content="0; url=../../../api.html#mat-/tools/scale.m">\n'
+        '<script>location.replace("../../../api.html#mat-/tools/scale.m")</script>\n'
+        '</head><body><p><a href="../../../api.html#mat-/tools/scale.m">scale</a></p>'
         "</body></html>\n"
     )
     # A name of one object leads to it; the private g.m has no name address.
-    assert "url=../../api.html#mat-c/g.m" in text(out, "mat/name/g.html")
-    assert "url=../../../api.html#mat-tools/" in text(out, "mat/ref/tools/index.html")
+    assert "url=../../api.html#mat-/c/g.m" in text(out, "mat/name/g.html")
+    assert "url=../../../api.html#mat-/tools/" in text(out, "mat/ref/tools/index.html")
     assert text(out, "mat/refs.js") == (
         "/* sphinxcontrib-matlabdomain stable address */\n"
-        'window.matStableRefs = {"a/helper.m": "", "b/helper.m": "", "c/g.m": "", '
-        '"c/private/g.m": "", "caf\\u00e9/tally.m": "caf~C3~A9/tally.m", '
-        '"tools/": "tools/index", "tools/scale.m": ""};\n'
+        'window.matStableRefs = {"/a/helper.m": "", "/b/helper.m": "", '
+        '"/c/Helper.m": "", "/c/g.m": "", "/c/private/g.m": "", '
+        '"/caf\\u00e9/tally.m": "/caf~C3~A9/tally.m", '
+        '"/tools/": "/tools/index", "/tools/scale.m": ""};\n'
     )
-    chooser = text(out, "mat/name/helper.html")
+    chooser = text(out, "mat/name/Helper.html")
     assert (
-        '<li><p><a class="reference internal" href="../../api.html#mat-a/helper.m">'
+        '<li><p><a class="reference internal" href="../../api.html#mat-/a/helper.m">'
         '<code class="xref mat docutils literal notranslate"><span class="pre">'
-        "a/helper.m</span></code></a> (function)</p></li>"
+        "/a/helper.m</span></code></a> (function)</p></li>"
     ) in chooser
     assert "Several objects are named" in chooser
     assert '<link rel="stylesheet"' in chooser  # in the site's theme
@@ -260,22 +276,24 @@ def test_an_html_build_writes_every_file_of_the_stable_addresses(tmp_path):
     assert script.startswith("/* sphinxcontrib-matlabdomain stable address */\n")
     assert "mat_urls.js?v=" in text(out, "index.html")
     assert inventory(out) == [
-        "a/helper.m mat:function 1 mat/ref/a/helper.m.html helper",
-        "b/helper.m mat:function 1 mat/ref/b/helper.m.html helper",
-        "c/g.m mat:function 1 mat/ref/c/g.m.html g",
-        "c/private/g.m mat:function 1 mat/ref/c/private/g.m.html g",
-        "café/tally.m mat:function 1 mat/ref/caf~C3~A9/tally.m.html tally",
-        "tools/ mat:folder 0 mat/ref/tools/index.html -",
-        "tools/scale.m mat:function 1 mat/ref/tools/scale.m.html scale",
-        "helper mat:function -1 mat/name/helper.html -",
+        "/a/helper.m mat:function 1 mat/ref/a/helper.m.html helper",
+        # What the search path does not find by its name shows its path.
+        "/b/helper.m mat:function 1 mat/ref/b/helper.m.html -",
+        "/c/Helper.m mat:function 1 mat/ref/c/Helper.m.html Helper",
+        "/c/g.m mat:function 1 mat/ref/c/g.m.html g",
+        "/c/private/g.m mat:function 1 mat/ref/c/private/g.m.html -",
+        "/café/tally.m mat:function 1 mat/ref/caf~C3~A9/tally.m.html tally",
+        "/tools/ mat:folder 0 mat/ref/tools/index.html -",
+        "/tools/scale.m mat:function 1 mat/ref/tools/scale.m.html scale",
     ]
     links = re.findall(r'<a class="headerlink" href="([^"]*)"', text(out, "api.html"))
     assert links == [
         "#api",
         "mat/ref/tools/index.html",
         "mat/name/scale.html",
-        "mat/ref/a/helper.m.html",
+        "mat/name/Helper.html",
         "mat/ref/b/helper.m.html",
+        "mat/name/Helper.html",
         "mat/name/g.html",
         "mat/ref/c/private/g.m.html",
         "mat/name/tally.html",
@@ -288,11 +306,11 @@ def test_a_dirhtml_build_writes_plain_chooser_pages(tmp_path):
     _, warnings = run(source, out, "dirhtml")
     assert warnings == ""
     assert marked(out) == [path for path in ALL_FILES if path != "mat/choosers.json"]
-    chooser = text(out, "mat/name/helper.html")
+    chooser = text(out, "mat/name/Helper.html")
     assert chooser.startswith("<!DOCTYPE html>\n<!-- sphinxcontrib-matlabdomain")
     assert '<meta name="viewport"' in chooser
-    assert 'href="../../api/#mat-a/helper.m"' in chooser
-    assert "url=../../../api/#mat-tools/scale.m" in text(
+    assert 'href="../../api/#mat-/a/helper.m"' in chooser
+    assert "url=../../../api/#mat-/tools/scale.m" in text(
         out, "mat/ref/tools/scale.m.html"
     )
     assert "<link" not in chooser
@@ -307,14 +325,14 @@ ESCAPED = {
 
 
 def test_html_text_in_addresses_is_escaped(tmp_path):
-    pages = {"index": "Title\n=====\n\n.. mat:function:: a/x&y.m\n"}
+    pages = {"index": "Title\n=====\n\n.. mat:function:: /a/x&y.m\n"}
     source = project(tmp_path, pages, code=ESCAPED)
     out = tmp_path / "out"
     run(source, out)
     redirect = text(out, "mat/ref/a/x~26y.m.html")
     # No MATLAB name: the shown name is the reference. The anchor is quoted.
-    assert "<title>a/x&amp;y.m</title>" in redirect
-    assert 'href="../../../index.html#mat-a/x%26y.m">a/x&amp;y.m</a>' in redirect
+    assert "<title>/a/x&amp;y.m</title>" in redirect
+    assert 'href="../../../index.html#mat-/a/x%26y.m">/a/x&amp;y.m</a>' in redirect
 
 
 # --- Which build does what ----------------------------------------------------
@@ -372,9 +390,9 @@ def test_a_build_without_stable_addresses_keeps_what_is_not_marked(tmp_path):
     assert marked(out) == []
     assert [p.name for p in (out / "mat").rglob("*")] == ["mine.html"]
     assert text(out, "404.html") == "own"
-    assert 'href="#mat-tools/scale.m"' in text(out, "api.html")
+    assert 'href="#mat-/tools/scale.m"' in text(out, "api.html")
     assert "mat_urls.js" not in text(out, "index.html")
-    assert "tools/scale.m mat:function 1 api.html#mat-$ scale" in inventory(out)
+    assert "/tools/scale.m mat:function 1 api.html#mat-$ scale" in inventory(out)
 
 
 def test_html_file_suffix_and_html_link_suffix(tmp_path):
@@ -395,11 +413,10 @@ def test_html_file_suffix_and_html_link_suffix(tmp_path):
         ]
     )
     assert marked(out) == expected
-    assert "url=../../../api#mat-tools/scale.m" in text(
+    assert "url=../../../api#mat-/tools/scale.m" in text(
         out, "mat/ref/tools/scale.m.htm"
     )
-    assert "helper mat:function -1 mat/name/helper -" in inventory(out)
-    assert "tools/ mat:folder 0 mat/ref/tools/index -" in inventory(out)
+    assert "/tools/ mat:folder 0 mat/ref/tools/index -" in inventory(out)
     assert 'var suffix = "";' in text(out, "_static/mat_urls.js")
     assert 'href="mat/name/scale"' in text(out, "api.htm")
     clean = tmp_path / "clean"
@@ -417,11 +434,11 @@ def test_two_builds_that_differ_in_the_link_suffix(tmp_path):
     assert marked(out) == STABLE
     assert files_of(out, STABLE) == files_of(clean, STABLE)
     # The redirect file is served at mat/ref/tools/scale.m/: one folder deeper.
-    assert "url=../../../../api/#mat-tools/scale.m" in text(
+    assert "url=../../../../api/#mat-/tools/scale.m" in text(
         out, "mat/ref/tools/scale.m.html"
     )
     assert 'var suffix = "/";' in text(out, "_static/mat_urls.js")
-    assert 'href="../../../api/#mat-a/helper.m"' in text(out, "mat/name/helper.html")
+    assert 'href="../../../api/#mat-/a/helper.m"' in text(out, "mat/name/Helper.html")
 
 
 def test_a_suffix_that_cannot_name_an_address_file_gives_a_warning(tmp_path):
@@ -450,24 +467,28 @@ def test_an_incremental_build_writes_what_a_clean_build_writes(tmp_path):
     """A page that only describes, ``solo``, is not read again in any step."""
     pages = {
         "index": INDEX.replace("   api\n", "   api\n   solo\n"),
-        "api": API.replace(".. mat:function:: tools/scale.m\n", ""),
-        "solo": "Solo\n====\n\n.. mat:function:: tools/scale.m\n",
+        "api": API.replace(".. mat:function:: /tools/scale.m\n", ""),
+        "solo": "Solo\n====\n\n.. mat:function:: /tools/scale.m\n",
     }
-    source = project(tmp_path, pages)
+    source = project(tmp_path, pages, "matlab_src_search_path = sorted(FOLDERS)\n")
     out = tmp_path / "out"
-    run(source, out)
-    stamps = {path: (out / path).stat().st_mtime_ns for path in STABLE}
+    _, warnings = run(source, out)
+    (warned,) = warnings.splitlines()
+    assert "'scale' is /d/scale.m here, which no " in warned
+    stable = [path for path in STABLE if path != "mat/name/scale.html"]
+    assert marked(out) == stable
+    stamps = {path: (out / path).stat().st_mtime_ns for path in stable}
     # Nothing changed: no file of the module is written.
     run(source, out)
-    assert {path: (out / path).stat().st_mtime_ns for path in STABLE} == stamps
-    # helper of b/ moves to another page, and a second scale is described:
-    # the files follow, as in a clean build. The "¶" link of tools/scale.m
-    # leads to its own address now, also on solo, which is not read again.
+    assert {path: (out / path).stat().st_mtime_ns for path in stable} == stamps
+    # helper of b/ moves to another page, and the scale that MATLAB runs is
+    # described: the files follow, as in a clean build. The "¶" link of
+    # tools/scale.m leads to its reference, also on solo, which is not read again.
     (source / "api.rst").write_text(
-        pages["api"].replace(".. mat:function:: b/helper.m\n", ""), encoding="utf-8"
+        pages["api"].replace(".. mat:function:: /b/helper.m\n", ""), encoding="utf-8"
     )
     (source / "more.rst").write_text(
-        "More\n====\n\n.. mat:function:: b/helper.m\n.. mat:function:: d/scale.m\n",
+        "More\n====\n\n.. mat:function:: /b/helper.m\n.. mat:function:: /d/scale.m\n",
         encoding="utf-8",
     )
     (source / "index.rst").write_text(
@@ -482,7 +503,7 @@ def test_an_incremental_build_writes_what_a_clean_build_writes(tmp_path):
     assert marked(out) == marked(clean) == moved
     assert files_of(out, moved) == files_of(clean, moved)
     assert (out / "objects.inv").read_bytes() == (clean / "objects.inv").read_bytes()
-    assert "url=../../../more.html#mat-b/helper.m" in text(
+    assert "url=../../../more.html#mat-/b/helper.m" in text(
         out, "mat/ref/b/helper.m.html"
     )
     for page in ("api.html", "more.html", "solo.html"):
@@ -490,32 +511,94 @@ def test_an_incremental_build_writes_what_a_clean_build_writes(tmp_path):
     assert headerlinks(out, "solo.html") == ["#solo", "mat/ref/tools/scale.m.html"]
 
 
+@pytest.mark.parametrize("changed", ["Cls.m", "Base.m"])
+def test_a_class_gets_a_member_with_the_name_of_a_namespace(tmp_path, changed):
+    """``Cls.sub`` is then the static method, also an inherited one, and back.
+
+    The page ``names`` only describes the namespace, and ``role`` only links.
+    """
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   names\n   role\n",
+        "names": "Names\n=====\n\n.. mat:autonamespace:: Cls.sub\n",
+        "role": "Role\n====\n\n* :mat:obj:`Cls.sub`\n* :mat:obj:`/+Cls/+sub/`\n",
+    }
+    code = {
+        "Cls.m": "classdef Cls < Base\nend\n",
+        "Base.m": "classdef Base\nend\n",
+        "+Cls/+sub/x.m": "function x\nend\n",
+    }
+    settings = "matlab_inherited_members = True\nnitpicky = True\n"
+    source = project(tmp_path, pages, settings, code)
+    out = tmp_path / "out"
+    run(source, out)
+    method = "\nmethods (Static)\nfunction sub()\nend\nend\nend\n"
+    steps = {
+        code[changed].replace("\nend\n", method): (
+            "mat/ref/%2BCls/%2Bsub.html",
+            "write :mat:namespace:`Cls.sub` ",
+        ),
+        code[changed]: ("mat/name/Cls.sub.html", "write Cls.sub "),
+    }
+    for number, (written, (address, hint)) in enumerate(steps.items()):
+        (source / "code" / changed).write_text(written, encoding="utf-8")
+        _, warnings = run(source, out)
+        clean = tmp_path / f"clean{number}"
+        _, expected = run(source, clean)
+        assert hint in warnings
+        assert hint in expected
+        for page in ("names.html", "role.html"):
+            assert text(out, page) == text(clean, page)
+        assert headerlinks(out, "names.html") == ["#names", address]
+
+
 def test_a_page_that_links_is_written_again_when_its_target_moves(tmp_path):
     """The paragraph "What is read again" of the user guide is gone with this."""
     pages = {
         "index": "Title\n=====\n\n.. toctree::\n\n   api\n   more\n   links\n",
-        "api": "API\n===\n\n.. mat:function:: tools/scale.m\n",
+        "api": "API\n===\n\n.. mat:function:: /tools/scale.m\n",
         "more": "More\n====\n",
         "links": "Links\n=====\n\n* :mat:func:`scale`\n",
     }
     source = project(tmp_path, pages, conf="matlab_stable_urls = False\n")
     out = tmp_path / "out"
     run(source, out)
-    assert 'href="api.html#mat-tools/scale.m"' in text(out, "links.html")
+    assert 'href="api.html#mat-/tools/scale.m"' in text(out, "links.html")
     (source / "api.rst").write_text("API\n===\n", encoding="utf-8")
     (source / "more.rst").write_text(
-        "More\n====\n\n.. mat:function:: tools/scale.m\n", encoding="utf-8"
+        "More\n====\n\n.. mat:function:: /tools/scale.m\n", encoding="utf-8"
     )
     _, warnings = run(source, out, conf={"nitpicky": True})
     assert warnings == ""
-    assert 'href="more.html#mat-tools/scale.m"' in text(out, "links.html")
+    assert 'href="more.html#mat-/tools/scale.m"' in text(out, "links.html")
+
+
+def test_a_link_by_the_path_of_a_method_file_follows_the_file(tmp_path):
+    """No page is read again: ``api`` and ``links`` are written by hand."""
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   api\n   links\n",
+        "api": "API\n===\n\n.. mat:class:: K\n\n   .. mat:method:: run\n",
+        "links": "Links\n=====\n\n* :mat:meth:`/@K/run.m`\n",
+    }
+    code = {"@K/K.m": "classdef K\nend\n"}
+    source = project(tmp_path, pages, code=code)
+    out = tmp_path / "out"
+    link = 'href="api.html#mat-/&#64;K/K.m.run"'
+    run(source, out)
+    assert link not in text(out, "links.html")
+    method = source / "code" / "@K" / "run.m"
+    method.write_text("function run(k)\nend\n", encoding="utf-8")
+    run(source, out)
+    assert link in text(out, "links.html")
+    method.unlink()
+    run(source, out)
+    assert link not in text(out, "links.html")
 
 
 def test_chooser_pages_that_are_current_are_not_written_again(tmp_path):
     source = project(tmp_path)
     out = tmp_path / "out"
     run(source, out)
-    chooser = out / "mat" / "name" / "helper.html"
+    chooser = out / "mat" / "name" / "Helper.html"
     stamp = chooser.stat().st_mtime_ns
     run(source, out)
     assert chooser.stat().st_mtime_ns == stamp
@@ -528,7 +611,7 @@ def test_chooser_pages_that_are_current_are_not_written_again(tmp_path):
         "genindex",
         "index",
         "mat-folderindex",
-        "mat/name/helper",
+        "mat/name/Helper",
         "search",
     ]
     assert marked(out) == STABLE
@@ -557,7 +640,7 @@ def test_finished_without_collected_pages_keeps_them_when_current(tmp_path):
     source = project(tmp_path)
     out = tmp_path / "out"
     app, _ = run(source, out)
-    chooser = out / "mat" / "name" / "helper.html"
+    chooser = out / "mat" / "name" / "Helper.html"
     themed = chooser.read_text(encoding="utf-8")
     callbacks_after(app).finished(app, None)
     assert chooser.read_text(encoding="utf-8") == themed
@@ -586,13 +669,13 @@ def test_page_context_works_out_the_addresses_when_needed(tmp_path):
     app, _ = run(source, out)
     found = html_output.callbacks()
     context = {
-        "body": '<a class="headerlink" href="#mat-a/helper.m">x</a>'
-        '<a class="headerlink" href="#mat-unknown.m">y</a>'
+        "body": '<a class="headerlink" href="#mat-/a/helper.m">x</a>'
+        '<a class="headerlink" href="#mat-/unknown.m">y</a>'
     }
     found.page_context(app, "sub/page", "page.html", context, None)
     assert context["body"] == (
-        '<a class="headerlink" href="../mat/ref/a/helper.m.html">x</a>'
-        '<a class="headerlink" href="#mat-unknown.m">y</a>'
+        '<a class="headerlink" href="../mat/name/Helper.html">x</a>'
+        '<a class="headerlink" href="#mat-/unknown.m">y</a>'
     )
     empty: dict[str, object] = {}
     found.page_context(app, "index", "page.html", empty, None)
@@ -617,23 +700,25 @@ def test_a_parallel_build_writes_what_a_serial_build_writes(tmp_path):
 # --- Case twins ---------------------------------------------------------------
 
 # Names and member references that differ only in case. `helper` is a name of
-# two files, so a link to it leads to a chooser page; `Helper` is its twin.
+# two files, and its address that of the first; `Helper` is its twin.
 TWIN_CODE = {
     "src/CaseDemo.m": "function CaseDemo\nend\n",
     "fork/casedemo.m": "function casedemo\nend\n",
     "a/helper.m": "function helper\nend\n",
     "b/helper.m": "function helper\nend\n",
     "c/Helper.m": "function Helper\nend\n",
+    # A file without a MATLAB name: what is in its content has none either.
+    "geom/Circle-2.m": "function Circle\nend\n",
 }
 TWIN_PAGE = """\
 Title
 =====
 
-.. mat:function:: src/CaseDemo.m
-.. mat:function:: a/helper.m
-.. mat:function:: b/helper.m
-.. mat:function:: c/Helper.m
-.. mat:class:: geom/Circle.m
+.. mat:function:: /src/CaseDemo.m
+.. mat:function:: /a/helper.m
+.. mat:function:: /b/helper.m
+.. mat:function:: /c/Helper.m
+.. mat:class:: /geom/Circle-2.m
 
    .. mat:attribute:: Area
    .. mat:method:: area
@@ -642,19 +727,20 @@ Title
 TWIN_FILES = [
     "mat/name/CaseDemo.html",
     "mat/name/Helper.html",
-    "mat/ref/geom/Circle.m.Area.html",
-    "mat/ref/geom/Circle.m.html",
+    "mat/ref/geom/Circle-2.m.Area.html",
+    "mat/ref/geom/Circle-2.m.html",
     "mat/name/casedemo.html",
     "mat/name/helper.html",
-    "mat/ref/geom/Circle.m.area.html",
+    "mat/ref/geom/Circle-2.m.area.html",
 ]
 
 
 def twin_project(root: Path, *, fork: bool) -> Path:
     """Write the twins' project; ``fork`` adds ``fork/casedemo.m``."""
-    page = TWIN_PAGE + ".. mat:function:: fork/casedemo.m\n\n" * fork
+    page = TWIN_PAGE + ".. mat:function:: /fork/casedemo.m\n\n" * fork
     page += "* :mat:func:`helper`\n"
-    return project(root, {"index": page}, code=TWIN_CODE)
+    conf = "suppress_warnings = ['mat.not_callable']\n"
+    return project(root, {"index": page}, conf, code=TWIN_CODE)
 
 
 @pytest.mark.parametrize("folds", [False, True], ids=["case-kept-apart", "folds"])
@@ -664,9 +750,8 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
     Folding is simulated where the file system keeps case apart; keeping case
     apart cannot be simulated where it folds case, so that case is skipped.
     """
-    if not folds and owned_files.folds_case(tmp_path, ""):  # pragma: no cover
+    if not folds and REAL_FOLDS_CASE(tmp_path, ""):  # pragma: no cover
         pytest.skip("the file system folds case")
-    real = owned_files.folds_case
     asked: list[str] = []
 
     def folds_case(_root: Path, folder: str, *_marker) -> bool:
@@ -677,7 +762,7 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
     out = tmp_path / "out"
     run(twin_project(tmp_path / "one", fork=False), out)
     first = text(out, "mat/name/CaseDemo.html")
-    assert "url=../../index.html#mat-src/CaseDemo.m" in first
+    assert "url=../../index.html#mat-/src/CaseDemo.m" in first
     # What the module logs, at each level; Sphinx shows VERBOSE with -v.
     records = logging.handlers.BufferingHandler(100)
     logger = logging.getLogger(f"sphinx.{html_output.__name__}")
@@ -698,32 +783,30 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
         "[sphinxcontrib-matlabdomain] case twins share one stable address, as the "
         "output folder takes names that differ only in case as one: "
         "mat/name/CaseDemo.html (CaseDemo, casedemo); mat/name/Helper.html "
-        "(Helper, helper); mat/ref/geom/Circle.m.Area.html "
-        "(geom/Circle.m.Area, geom/Circle.m.area)"
+        "(Helper, helper); mat/ref/geom/Circle-2.m.Area.html "
+        "(/geom/Circle-2.m.Area, /geom/Circle-2.m.area)"
     )
-    # Only `helper`, a name of two objects, has a chooser item: the names of
-    # one object that share a chooser page with it or with each other do not.
-    area, helper = ("Area", "Helper") if folds else ("area", "helper")
+    # The names that share a chooser page have no items of their own.
+    area = "Area" if folds else "area"
     assert inventory(out) == [
-        "a/helper.m mat:function 1 mat/ref/a/helper.m.html helper",
-        "b/helper.m mat:function 1 mat/ref/b/helper.m.html helper",
-        "c/Helper.m mat:function 1 mat/ref/c/Helper.m.html Helper",
-        "fork/casedemo.m mat:function 1 mat/ref/fork/casedemo.m.html casedemo",
-        "geom/Circle.m mat:class 1 mat/ref/geom/Circle.m.html -",
-        "geom/Circle.m.Area mat:attribute 1 mat/ref/geom/Circle.m.Area.html -",
-        f"geom/Circle.m.area mat:method 1 mat/ref/geom/Circle.m.{area}.html -",
-        "src/CaseDemo.m mat:function 1 mat/ref/src/CaseDemo.m.html CaseDemo",
-        f"helper mat:function -1 mat/name/{helper}.html -",
+        "/a/helper.m mat:function 1 mat/ref/a/helper.m.html helper",
+        "/b/helper.m mat:function 1 mat/ref/b/helper.m.html -",
+        "/c/Helper.m mat:function 1 mat/ref/c/Helper.m.html Helper",
+        "/fork/casedemo.m mat:function 1 mat/ref/fork/casedemo.m.html casedemo",
+        "/geom/Circle-2.m mat:class 1 mat/ref/geom/Circle-2.m.html -",
+        "/geom/Circle-2.m.Area mat:attribute 1 mat/ref/geom/Circle-2.m.Area.html -",
+        f"/geom/Circle-2.m.area mat:method 1 mat/ref/geom/Circle-2.m.{area}.html -",
+        "/src/CaseDemo.m mat:function 1 mat/ref/src/CaseDemo.m.html CaseDemo",
     ]
     if not folds:
         # The address of CaseDemo is as it was before casedemo came.
         assert text(out, "mat/name/CaseDemo.html") == first
-        assert "url=../../index.html#mat-fork/casedemo.m" in text(
+        assert "url=../../index.html#mat-/fork/casedemo.m" in text(
             out, "mat/name/casedemo.html"
         )
         assert "mat/name/casedemo.html" in links
         assert logged == []
-        assert real(tmp_path, "") is False
+        assert REAL_FOLDS_CASE(tmp_path, "") is False
         return
     chooser = text(out, "mat/name/CaseDemo.html")
     assert "<title>CaseDemo, casedemo" in chooser
@@ -732,13 +815,15 @@ def test_case_twins_keep_their_addresses_or_share_one(tmp_path, monkeypatch, fol
         '<span class="pre">CaseDemo</span></code> or <code class="docutils '
         'literal notranslate"><span class="pre">casedemo</span></code>:'
     ) in chooser
-    assert 'href="../../index.html#mat-fork/casedemo.m"' in chooser
-    member = text(out, "mat/ref/geom/Circle.m.Area.html")
+    assert 'href="../../index.html#mat-/fork/casedemo.m"' in chooser
+    member = text(out, "mat/ref/geom/Circle-2.m.Area.html")
     assert "Several objects have the reference" in member
-    assert 'href="../../../index.html#mat-geom/Circle.m.area"' in member
+    assert 'href="../../../index.html#mat-/geom/Circle-2.m.area"' in member
     assert links.count("mat/name/CaseDemo.html") == 2
-    assert "mat/ref/geom/Circle.m.Area.html" in links
-    assert '"geom/Circle.m.area": "geom/Circle.m.Area"' in text(out, "mat/refs.js")
+    assert "mat/ref/geom/Circle-2.m.Area.html" in links
+    assert '"/geom/Circle-2.m.area": "/geom/Circle-2.m.Area"' in text(
+        out, "mat/refs.js"
+    )
     assert 'href="mat/name/Helper.html"' in text(out, "index.html")
     assert logged == [(VERBOSE, message)]
     # A clean build, in parallel where it can be, writes the same.
@@ -760,22 +845,25 @@ NAMESPACE_CODE = {
 }
 
 
-def test_no_chooser_item_where_an_item_of_that_name_and_type_exists(tmp_path):
+def test_a_name_address_is_that_of_the_file_the_search_path_chooses(tmp_path):
+    """An object without a file of the same name keeps the address of its page."""
     pages = {
         "index": (
-            "Title\n=====\n\n.. mat:function:: a.m\n.. mat:function:: x/+a/m.m\n"
-            ".. mat:function:: y/+a/m.m\n"
+            "Title\n=====\n\n.. mat:function:: a.m\n   :reference: a.m\n\n"
+            ".. mat:function:: /x/+a/m.m\n"
+            ".. mat:function:: /y/+a/m.m\n"
         )
     }
     source = project(tmp_path, pages, code=NAMESPACE_CODE)
     out = tmp_path / "out"
     run(source, out)
     assert inventory(out) == [
-        "a.m mat:function 1 mat/ref/a.m.html a",
-        "x/+a/m.m mat:function 1 mat/ref/x/%2Ba/m.m.html a.m",
-        "y/+a/m.m mat:function 1 mat/ref/y/%2Ba/m.m.html a.m",
+        "/x/+a/m.m mat:function 1 mat/ref/x/%2Ba/m.m.html a.m",
+        "/y/+a/m.m mat:function 1 mat/ref/y/%2Ba/m.m.html -",
+        "a.m mat:function 1 index.html#mat-$ -",
     ]
-    assert (out / "mat" / "name" / "a.m.html").is_file()
+    target = "url=../../index.html#mat-/x/+a/m.m"
+    assert target in text(out, "mat/name/a.m.html").replace("%2B", "+")
 
 
 def test_an_address_that_could_not_be_written_keeps_the_page_address(
@@ -797,25 +885,25 @@ def test_an_address_that_could_not_be_written_keeps_the_page_address(
         f"WARNING: [sphinxcontrib-matlabdomain] cannot write {failed}: "
         "No space left on device [mat.stable_url]"
     ]
-    assert "tools/scale.m mat:function 1 api.html#mat-$ scale" in inventory(out)
-    assert "helper mat:function -1 mat/name/helper.html -" in inventory(out)
+    assert "/tools/scale.m mat:function 1 api.html#mat-$ scale" in inventory(out)
 
 
-def test_a_chooser_page_that_could_not_be_renamed_has_no_item(tmp_path, monkeypatch):
+def test_a_chooser_page_that_could_not_be_renamed_gives_a_warning(
+    tmp_path, monkeypatch
+):
     source = project(tmp_path)
     out = tmp_path / "out"
 
     def rename_case(root, paths, marker=None):
-        return CaseRenames(failed=(("mat/name/helper.html", "Access is denied"),))
+        return CaseRenames(failed=(("mat/name/Helper.html", "Access is denied"),))
 
     monkeypatch.setattr(owned_files, "rename_case", rename_case)
     _, warnings = run(source, out)
     assert warnings.splitlines() == [
         "WARNING: [sphinxcontrib-matlabdomain] cannot write "
-        f"{(out / 'mat/name/helper.html').as_posix()}: Access is denied "
+        f"{(out / 'mat/name/Helper.html').as_posix()}: Access is denied "
         "[mat.stable_url]"
     ]
-    assert not [line for line in inventory(out) if line.startswith("helper ")]
 
 
 def test_a_script_that_cannot_be_written_gives_a_warning(tmp_path, monkeypatch):
@@ -877,7 +965,7 @@ def in_the_way(path: Path) -> str:
         pytest.param("mat/refs.js/x", "mine", id="refs-is-a-folder"),
         pytest.param("mat/ref/tools/scale.m.html", "mine", id="address-at-updated"),
         pytest.param("mat/ref", "mine", id="file-where-a-folder-goes"),
-        pytest.param("mat/name/helper.html/x", "mine", id="chooser-at-collect"),
+        pytest.param("mat/name/Helper.html/x", "mine", id="chooser-at-collect"),
         pytest.param("static:mat_urls.js", "mine", id="script-of-html-static-path"),
     ],
 )
@@ -905,12 +993,12 @@ def test_a_file_in_the_way_is_an_error_and_nothing_is_written_over(
 def test_a_folder_in_the_way_of_a_plain_chooser_page_is_an_error(tmp_path):
     source = project(tmp_path)
     out = tmp_path / "out"
-    target = out / "mat" / "name" / "helper.html" / "x"
+    target = out / "mat" / "name" / "Helper.html" / "x"
     target.parent.mkdir(parents=True)
     target.write_text("mine", encoding="utf-8")
     with pytest.raises(ConfigError) as error:
         run(source, out, "dirhtml")
-    assert str(error.value) == in_the_way(out / "mat/name/helper.html")
+    assert str(error.value) == in_the_way(out / "mat/name/Helper.html")
     assert target.read_text(encoding="utf-8") == "mine"
 
 
@@ -954,8 +1042,13 @@ def test_a_404_page_that_is_a_link_stays_and_is_not_opened(tmp_path):
 # --- Clearing and links -------------------------------------------------------
 
 
-def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(tmp_path):
+def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(owned_files, "folds_case", REAL_FOLDS_CASE)
     source = project(tmp_path)
+    run(source, tmp_path / "clean")
+    stable = marked(tmp_path / "clean")
     out = tmp_path / "out"
     stale = out / "mat" / "ref" / "tools" / "scale.m.html" / "old.html"
     stale.parent.mkdir(parents=True)
@@ -964,6 +1057,12 @@ def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(tmp_p
     kept = out / "mat" / "ref" / "kept" / "mine.html"
     kept.parent.mkdir(parents=True)
     kept.write_text("mine")
+    # Chooser pages of an earlier version, of a name that two files share and of
+    # one that finds nothing now.
+    for name in ("helper", "check"):
+        shared = out / "mat" / "name" / f"{name}.html"
+        shared.parent.mkdir(exist_ok=True)
+        shared.write_text("<!-- sphinxcontrib-matlabdomain stable address -->old")
     # A file of the module where this build needs the folder c/.
     (out / "mat" / "ref" / "c").write_text(
         "<!-- sphinxcontrib-matlabdomain stable address -->"
@@ -981,7 +1080,9 @@ def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(tmp_p
     assert not stale.exists()
     _, warnings = run(source, out)
     assert warnings == ""
-    assert marked(out) == STABLE
+    assert marked(out) == stable
+    assert not (out / "mat" / "name" / "check.html").exists()
+    assert files_of(out, stable) == files_of(tmp_path / "clean", stable)
     assert not probe.exists()
     assert not (out / "mat" / "ref" / "EMPTY").exists()
     assert kept.read_text() == "mine"
@@ -994,7 +1095,7 @@ def test_stale_files_and_empty_folders_are_cleared_before_the_build_writes(tmp_p
     pages: list[str] = []
     run(source, out, before=on_page(pages))
     assert [page for page in pages if page in ("index", "api")] == []
-    assert marked(out) == STABLE
+    assert marked(out) == stable
     assert not stale.parent.with_name("OLD").exists()
 
 

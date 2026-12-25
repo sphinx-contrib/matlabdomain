@@ -2,7 +2,7 @@
 
 Each table reads MATLAB text with `parse` and compares what it returns: one
 table of help positions, one of member help, one of declarations, one of
-attribute values, one of broken files with their ``found``, ``syntax_error``
+attribute values, one of broken files with what they read as, their ``syntax_error``
 and ``error_line``, and one of warnings. The rows marked "MATLAB" follow what
 ``help`` shows in MATLAB R2026b; the issues of ``.scratch/characterization``
 record each check.
@@ -16,7 +16,7 @@ from typing import TypeVar
 
 import pytest
 
-from sphinxcontrib.matlab.filetypes.m.parser import Parsed, parse
+from sphinxcontrib.matlab.filetypes.m.parser import Parsed, parse, reads_as
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
     CLASS,
@@ -308,6 +308,100 @@ FILE_HELP = [
         "Lead.",
         1,
     ),
+    # MATLAB: help text goes by the lines between LFs, so a form feed does not
+    # take a comment off the line of code (tests/matlab_runs/matlab-checks-14.md).
+    *(
+        (f"{name}-{place}", object_type, text, help_text, help_line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, object_type, text, help_text, help_line in (
+            (
+                "on-the-declaration-line",
+                FUNCTION,
+                m(f"function f{end}% Note.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+            (
+                "on-the-declaration-line-alone",
+                FUNCTION,
+                m(f"function f{end}% Note.", "x = 1;", "end"),
+                "",
+                None,
+            ),
+            (
+                "twice-on-the-declaration-line",
+                FUNCTION,
+                m(f"function f{end}% Note.{end}{end}% Two.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+            (
+                "before-a-block-comment",
+                FUNCTION,
+                m(f"function f{end}%{{", "Text.", "%}", "% After.", "end"),
+                "",
+                None,
+            ),
+            (
+                "on-the-classdef-line",
+                CLASS,
+                m(f"classdef demo{end}% Note.", "% After.", "end"),
+                "After.",
+                2,
+            ),
+            # The text of a comment goes on to the LF
+            # (tests/matlab_runs/matlab-checks-16.md).
+            (
+                "two-comments-on-a-line-of-the-lead-block",
+                FUNCTION,
+                m(f"% One.{end}{end}% Two.", "% Three.", "function f", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                1,
+            ),
+            (
+                "the-function-on-the-line-of-the-lead-block",
+                FUNCTION,
+                m(f"% One.{end}function f", "end"),
+                f"One.{end}function f",
+                1,
+            ),
+            (
+                "two-comments-on-a-line-of-the-block-after",
+                FUNCTION,
+                m("function f", f"% One.{end}{end}% Two.", "% Three.", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                2,
+            ),
+            (
+                "code-on-the-last-line-of-the-block-after",
+                FUNCTION,
+                m("function f", "% One.", f"% Two.{end}x = 1;", "end"),
+                f"One.\nTwo.{end}x = 1;",
+                2,
+            ),
+            (
+                "two-comments-on-a-line-of-a-class",
+                CLASS,
+                m("classdef demo", f"% One.{end}{end}% Two.", "% Three.", "end"),
+                f"One.{end}{end}% Two.\nThree.",
+                2,
+            ),
+            (
+                "two-comments-on-a-line-of-a-script",
+                SCRIPT,
+                m(f"% One.{end}{end}% Two.", "% Three.", "x = 1;"),
+                f"One.{end}{end}% Two.\nThree.",
+                1,
+            ),
+            (
+                "code-on-the-line-of-a-script",
+                SCRIPT,
+                f"% One.\n% Two.{end}x = 1;",
+                f"One.\nTwo.{end}x = 1;",
+                1,
+            ),
+        )
+    ),
 ]
 
 
@@ -542,12 +636,244 @@ MEMBER_HELP = [
         "Above.",
         4,
     ),
+    # The property below a %{ that follows code is one, and the text of the
+    # comment is the file's (tests/matlab_runs/matlab-checks-11.md).
+    (
+        "below-an-inline-opener",
+        a_class("properties", "  A = 1; %{", "  B % Own.", "end"),
+        "B",
+        "Own.",
+        4,
+    ),
+    (
+        "an-inline-opener",
+        a_class("properties", "  A = 1; %{", "  B % Own.", "end"),
+        "A",
+        "{",
+        3,
+    ),
     (
         "abstract-signature",
         a_class("methods (Abstract)", "  r = area(obj) % Own.", "end"),
         "area",
         "Own.",
         3,
+    ),
+    # A form feed ends a line of code; the lines are those between LFs.
+    (
+        "form-feed-after-the-block-above",
+        a_class("properties", "  % Above.\f", "  % More.\f", "  A", "end"),
+        "A",
+        "Above.\nMore.",
+        3,
+    ),
+    (
+        "form-feed-in-the-block-above",
+        a_class("properties", "  % Above.\f% More.", "  A", "end"),
+        "A",
+        "Above.\f% More.",
+        3,
+    ),
+    (
+        "form-feed-in-a-block-comment",
+        a_class("properties", "  %{\f", "  Above.", "\f", "  %}\f", "  A", "end"),
+        "A",
+        "{\f\n  Above.\n\f\n}",
+        3,
+    ),
+    # The comment is on the line of B, so it is B's help and not A's
+    # (tests/matlab_runs/matlab-checks-14.md).
+    (
+        "form-feed-before-the-comment",
+        a_class("properties", "  B = 1;\f  % Of B.", "  A", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "form-feed-before-the-members-own-comment",
+        a_class("properties", "  B = 1;\f  % Of B.", "  A", "end"),
+        "B",
+        "Of B.",
+        3,
+    ),
+    (
+        "form-feed-after-the-keyword-of-the-block",
+        a_class("properties\f% No one's.", "  A", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "form-feeds-between-two-comments-of-a-line",
+        a_class("properties", "  A = 1 % Own.\f\f% More.", "end"),
+        "A",
+        "Own.\f\f% More.",
+        3,
+    ),
+    (
+        "form-feed-after-a-block-comment",
+        a_class("properties", "  %{", "  Text.", "  %}\f% Above.", "  A", "end"),
+        "A",
+        "Above.",
+        5,
+    ),
+    # MATLAB: a member with anything before it on its line has no help, and the
+    # first comment of the line is the first member's, also when it stands inside
+    # a member (tests/matlab_runs/matlab-checks-15.md).
+    (
+        "block-above-two-members-the-first",
+        a_class("properties", "  % Above.", "  B = 1; A = 1 % Own.", "end"),
+        "B",
+        "Above.",
+        3,
+    ),
+    (
+        "block-above-two-members-the-second",
+        a_class("properties", "  % Above.", "  B = 1; A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "after-the-keyword-of-the-block",
+        a_class("properties, A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    (
+        "inside-the-second-member",
+        a_class("properties", "  A = 1; B = [1 % Inside.", "  2];", "end"),
+        "A",
+        "Inside.",
+        3,
+    ),
+    (
+        "after-a-member-over-two-lines",
+        a_class("properties", "  B = [1", "  2]; A = 1 % Own.", "end"),
+        "A",
+        "",
+        None,
+    ),
+    *(
+        (f"{name}-{place}", a_class(*lines, "end"), key, help_text, help_line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, lines, key, help_text, help_line in (
+            (
+                "keyword-note-member",
+                (f"properties{end}% Note.{end}A = 1 % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "note-member",
+                ("properties", "  % Above.", f"  % Note.{end}A = 1 % Own."),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "member-note-member",
+                ("properties", f"  B = 1 % Note.{end}A = 1 % Own."),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "member-note-member-the-first",
+                ("properties", f"  B = 1 % Note.{end}A = 1 % Own."),
+                "B",
+                f"Note.{end}A = 1 % Own.",
+                3,
+            ),
+            (
+                "enumeration-keyword-note-member",
+                (f"enumeration{end}% Note.{end}A % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "events-keyword-note-member",
+                (f"events{end}% Note.{end}A % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "abstract-keyword-note-member",
+                (f"methods (Abstract){end}% Note.{end}A(x) % Own.",),
+                "A",
+                "",
+                None,
+            ),
+            (
+                "inside-the-member-and-after-it",
+                ("properties", f"  A = [1 % Inside.{end}2]; % Own."),
+                "A",
+                f"Inside.{end}2]; % Own.",
+                3,
+            ),
+            # The text of a comment goes on to the LF
+            # (tests/matlab_runs/matlab-checks-16.md).
+            (
+                "two-comments-end-the-block-above",
+                ("properties", "  % One.", f"  % Two.{end}{end}% Three.", "  A"),
+                "A",
+                f"One.\nTwo.{end}{end}% Three.",
+                3,
+            ),
+            (
+                "two-comments-start-the-block-above",
+                ("properties", f"  % One.{end}{end}% Two.", "  % Three.", "  A"),
+                "A",
+                f"One.{end}{end}% Two.\nThree.",
+                3,
+            ),
+            (
+                "three-comments-above",
+                ("properties", f"  % One.{end}{end}% Two.{end}{end}% Three.", "  A"),
+                "A",
+                f"One.{end}{end}% Two.{end}{end}% Three.",
+                3,
+            ),
+            (
+                "blanks-between-two-comments-above",
+                ("properties", "  % One.", f"  % Two.{end}  {end}  % Three.", "  A"),
+                "A",
+                f"One.\nTwo.{end}  {end}  % Three.",
+                3,
+            ),
+            (
+                "comment-and-member-above",
+                ("properties", f"  % Above.{end}B = 1 % Of B.", "  A"),
+                "A",
+                f"Above.{end}B = 1 % Of B.",
+                3,
+            ),
+            (
+                "two-comments-one-apart-after-the-member",
+                ("properties", f"  A = 1 % One.{end}% Two."),
+                "A",
+                f"One.{end}% Two.",
+                3,
+            ),
+            (
+                "two-comments-after-a-block-comment",
+                (
+                    "properties",
+                    "  %{",
+                    "  Text.",
+                    f"  %}}{end}% One.{end}{end}% Two.",
+                    "  A",
+                ),
+                "A",
+                f"One.{end}{end}% Two.",
+                5,
+            ),
+        )
     ),
 ]
 
@@ -837,7 +1163,6 @@ def test_a_class_reads_its_declaration_and_members_in_file_order():
                 MethodDeclaration("area", abstract),
             ),
         ),
-        CLASS,
     )
 
 
@@ -916,8 +1241,8 @@ BROKEN = [
         True,
         1,
     ),
-    ("function-assigned", FUNCTION, m("function = 1;"), SCRIPT, True, 1),
-    ("classdef-assigned", CLASS, m("% Help.", "classdef = 3;"), SCRIPT, True, 2),
+    ("function-assigned", FUNCTION, m("function = 1;"), None, True, 1),
+    ("classdef-assigned", CLASS, m("% Help.", "classdef = 3;"), None, True, 2),
     (
         "garbage-in-methods",
         CLASS,
@@ -953,6 +1278,144 @@ BROKEN = [
         True,
         3,
     ),
+    # MATLAB: a %{ after code is a comment to the end of its line
+    # (tests/matlab_runs/matlab-checks-11.md).
+    (
+        "inline-opener",
+        SCRIPT,
+        m("% Help.", "x = 1; %{", "x = 2;"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    ("inline-opener-and-blanks", SCRIPT, m("x = 1 %{ \t", "y"), SCRIPT, False, None),
+    ("inline-opener-in-a-matrix", SCRIPT, m("x = [1 %{", "2];"), SCRIPT, False, None),
+    (
+        "inline-opener-after-a-keyword",
+        SCRIPT,
+        m("if true %{", "x = 2;", "end"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    ("inline-opener-hides-no-error", SCRIPT, m("x = 1; %{", "y = (;"), SCRIPT, True, 2),
+    (
+        "inline-opener-then-a-block",
+        SCRIPT,
+        m("x = 1; %{", "x = 2;", "%{", "Text.", "%}"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    (
+        "inline-opener-then-an-open-block",
+        SCRIPT,
+        m("x = 1; %{", "  %{", "Text."),
+        SCRIPT,
+        True,
+        4,
+    ),
+    (
+        "inline-opener-in-a-block",
+        SCRIPT,
+        m("%{", "Text %{", "%}", "x = 1;"),
+        SCRIPT,
+        False,
+        None,
+    ),
+    # MATLAB: in a block, a mark after a % is text, which the grammar takes for a
+    # mark (tests/matlab_runs/matlab-checks-23.md, section 4).
+    *(
+        (
+            f"{name}-in-a-block",
+            SCRIPT,
+            m("%{", line, ")", "%}", "y"),
+            SCRIPT,
+            False,
+            None,
+        )
+        for name, line in (
+            ("closer-after-a-percent", "% %}"),
+            ("closer-after-percents", "%%}"),
+            ("opener-after-a-percent", "% %{"),
+            ("opener-after-percents", "%%{"),
+        )
+    ),
+    # MATLAB: a form feed and a vertical tab end a line, and only spaces and tabs
+    # may stand beside a mark (tests/matlab_runs/matlab-checks-12.md). The
+    # grammar takes a no-break space for a blank on Windows, an em space on Linux.
+    *(
+        (f"{name}-{place}", SCRIPT, text, SCRIPT, line is not None, line)
+        for name, blank, ends_line in (
+            ("form-feed", "\f", True),
+            ("vertical-tab", "\v", True),
+            ("no-break-space", "\xa0", False),
+            ("em-space", "\u2003", False),
+        )
+        for place, text, line in (
+            ("after-an-inline-opener", m(f"x = 1; %{{{blank}", "x = 2;"), None),
+            (
+                "before-an-opener",
+                m("x = 1;", f"{blank}%{{", ")", "%}"),
+                None,
+            ),
+            (
+                "after-an-opener",
+                m("x = 1;", f"%{{{blank}", ")", "%}"),
+                None if ends_line else 3,
+            ),
+            (
+                "before-a-closer",
+                m("x = 1;", "%{", ")", f"{blank}%}}"),
+                None if ends_line else 5,
+            ),
+            (
+                "after-a-closer",
+                m("x = 1;", "%{", ")", f"%}}{blank}"),
+                None if ends_line else 5,
+            ),
+        )
+        # The grammar takes this blank for code on one system and not on another,
+        # so the line of the error differs.
+        if ends_line or place != "before-an-opener"
+    ),
+    # The line end counts for the code, not for the number of a line
+    # (tests/matlab_runs/matlab-checks-13.md).
+    *(
+        (f"{name}-{place}", SCRIPT, text, SCRIPT, line is not None, line)
+        for name, end in (("form-feed", "\f"), ("vertical-tab", "\v"))
+        for place, text, line in (
+            (
+                "between-a-closer-and-code",
+                m("x = 1;", "%{", ")", f"%}}{end}x = x + 1;"),
+                None,
+            ),
+            (
+                "between-a-closer-and-an-error",
+                m("x = 1;", "%{", ")", f"%}}{end}x = (;"),
+                4,
+            ),
+            ("for-every-line-end", f"x = 1;{end}%{{{end}){end}%}}{end}x = 2;", None),
+            (
+                "in-nested-blocks",
+                m(f"%{{{end}%{{", f"){end}%}}", ")", f"%}}{end}x = 2;"),
+                None,
+            ),
+            ("before-an-error", m(f"x = 1;{end}x = 2;", "x = (;"), 2),
+            ("in-a-comment-before-an-error", m(f"% Text.{end}x = (;"), 1),
+            ("in-a-matrix", m(f"x = [1{end}2];"), None),
+            ("after-three-dots", m(f"x = 1 + ...{end}1;"), None),
+            ("in-a-text", m(f"x = 'a{end}b';"), 1),
+        )
+    ),
+    (
+        "marks-in-a-text",
+        SCRIPT,
+        m("x = '%{';", 'y = "%}";', "z = ["),
+        SCRIPT,
+        True,
+        3,
+    ),
     (
         "dotted-abstract-signature",
         CLASS,
@@ -961,16 +1424,83 @@ BROKEN = [
         False,
         None,
     ),
+    # MATLAB runs each of these (tests/matlab_runs/matlab-checks-23.md, sections 1
+    # to 3).
+    *(
+        (name, SCRIPT, text, SCRIPT, False, None)
+        for name, text in (
+            ("tab-after-a-command", m("if false", "  edit\tf.m", "end")),
+            ("transposed-end", m("y = 1:2;", "x = y(end');")),
+            ("statement-after-a-functions-end", m("function f", "end x = 2;")),
+            ("ctrl-z", m("x = 2;", "\x1a")),
+            ("ctrl-z-then-text", m("x = 2;", "\x1ax = (", "x = 3;")),
+            ("ctrl-z-after-code", m("x = 2; \x1a x = (", "x = 3;")),
+        )
+    ),
     # The error node spans the file from the classdef to its end.
     (
         "classdef-without-end",
         CLASS,
         m("% Help.", "classdef demo", "  properties", "    A", "  end"),
-        SCRIPT,
+        CLASS,
         True,
         None,
     ),
 ]
+# What a declaration is that did not parse; the object type is the one read.
+DECLARATIONS = [
+    # (id, text, what it reads as)
+    ("function-alone", m("function"), None),
+    ("function-then-a-line", m("function", "f(x)"), None),
+    ("function-indexed", m("function(1) = 3;"), None),
+    ("classdef-indexed", m("classdef(1) = 3;"), None),
+    ("function-with-outputs", m("function [a] =", "x = 1;"), FUNCTION),
+    ("function-named-for", m("function for()", "x = 1;", "end"), FUNCTION),
+    ("class-named-for", m("classdef for", "end"), CLASS),
+    ("attributes", m("classdef (Sealed) demo", "properties", "A", "end"), CLASS),
+    (
+        "attributes-and-a-continuation",
+        m("classdef (Sealed) ... Note.", "demo < handle", "methods", "end"),
+        CLASS,
+    ),
+    ("after-separators", m(";", "classdef demo", "properties", "A", "end"), CLASS),
+    # The root of the tree is the error node, with no named node but the comment.
+    ("two-names-then-a-comment", m("", "classdef x y", "", "%}"), CLASS),
+    # The error node starts at the separators above the declaration.
+    ("broken-after-a-blank-line", '\nclassdef (,?"', None),
+    ("garbage-first", m("@@@", "classdef demo", "end"), SCRIPT),
+    # The root of the tree is the error node.
+    ("some-functions-without-end", m("function a", "function b", "end", "x"), FUNCTION),
+    # MATLAB: a script (tests/matlab_runs/matlab-checks-17.md, section 2).
+    ("local-function-then-code", m("function f", "end", "f"), SCRIPT),
+    (
+        "local-functions-then-code",
+        m("function f", "end", "function g", "end", "f"),
+        SCRIPT,
+    ),
+    (
+        "code-between-functions",
+        m("function f", "end", "f", "function g", "end"),
+        SCRIPT,
+    ),
+    # MATLAB: a function (the same section).
+    ("function-then-a-comment", m("function f", "end", "% A."), FUNCTION),
+    ("function-then-separators", m("function f", "end;", ";,"), FUNCTION),
+    # MATLAB: neither parses, so the first line decides (the same section).
+    ("one-end-too-many", m("function f", "end", "end"), FUNCTION),
+    ("broken-code-after", m("function f", "end", "disp(f("), FUNCTION),
+    ("class-then-code", m("classdef demo", "end", "x = 1;"), CLASS),
+    ("class-then-a-function", m("classdef demo", "end", "function f", "end"), CLASS),
+    ("two-functions-without-end", m("function f", "x", "function g", "y"), FUNCTION),
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [pytest.param(*row[1:], id=row[0]) for row in DECLARATIONS],
+)
+def test_what_a_declaration_reads_as(text, found):
+    assert reads_as(text) is found
 
 
 @pytest.mark.parametrize(
@@ -981,11 +1511,8 @@ def test_what_the_code_reads_as_and_its_first_error(
     object_type, text, found, syntax_error, error_line
 ):
     parsed = read(text, object_type)
-    assert (parsed.found, parsed.syntax_error, parsed.error_line) == (
-        found,
-        syntax_error,
-        error_line,
-    )
+    assert reads_as(text) is found
+    assert (parsed.syntax_error, parsed.error_line) == (syntax_error, error_line)
 
 
 def test_a_classdef_without_its_end_keeps_its_help_and_members():
@@ -1153,7 +1680,7 @@ def test_the_object_of_code_that_does_not_read_as_its_type(object_type, text, ex
 
 def invalid(message: str, line: int | None) -> ProjectWarning:
     """Return a mat.invalid_matlab warning about the file."""
-    return ProjectWarning("invalid_matlab", f"+pkg/demo.m {message}", PATH, line)
+    return ProjectWarning("invalid_matlab", f"/+pkg/demo.m {message}", PATH, line)
 
 
 WARNINGS = [
@@ -1397,13 +1924,15 @@ def test_strange_text_parses():
     for text in ("﻿% Help.\nx = 1;", "\ud800 = 1;", "\0\0\0", "%{\n%{\n", "..."):
         for object_type in (FUNCTION, CLASS, SCRIPT):
             check_invariants(text, object_type)
+        assert reads_as(text) in (None, SCRIPT)
 
 
 def test_code_nested_deeper_than_the_recursion_limit_parses():
     depth = sys.getrecursionlimit() * 3
     text = m("function f", "x = " + "(" * depth + "1" + ")" * (depth - 1) + ";", "end")
     parsed = read(text)
-    assert (parsed.found, parsed.syntax_error, parsed.error_line) == (FUNCTION, True, 2)
+    assert (parsed.syntax_error, parsed.error_line) == (True, 2)
+    assert reads_as(text) is FUNCTION
 
 
 FIRST_CALL = """

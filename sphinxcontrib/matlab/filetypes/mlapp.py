@@ -18,6 +18,7 @@ from sphinxcontrib.matlab.filetype import (
 )
 from sphinxcontrib.matlab.model import FileObject, ObjectType, ProjectWarning
 from sphinxcontrib.matlab.naming import (
+    Definition,
     MatlabVersion,
     matlab_name,
     not_callable_reason,
@@ -65,6 +66,8 @@ class MlappFileType(FileType):
     """
 
     extensions = (".mlapp",)
+    # An app before a file of the same name: tests/matlab_runs/matlab-checks-9.md.
+    precedence = 1
     object_types = (APPLICATION,)
     # An app has no members; the contract wants a separator all the same.
     member_separator = "."
@@ -115,7 +118,7 @@ class MlappFileType(FileType):
 
         It reads no file. An app defines a class, so it is named as a class
         wherever it is: in a class folder only with the folder's name, never
-        as a method, and not at all below a private folder.
+        as a method, and not at all in a private folder.
 
         Parameters
         ----------
@@ -130,17 +133,18 @@ class MlappFileType(FileType):
         -------
         FileName
             Its names, with ``mat.not_callable`` for an app that is not
-            callable and is not below a private folder.
+            callable.
         """
         stem = _stem(file)
         placement = file.placement
-        name = matlab_name(placement, stem, version, is_class=True)
-        reason = not_callable_reason(placement, stem, version, is_class=True)
+        name = matlab_name(placement, stem, version, defines=Definition.CLASS)
+        reason = not_callable_reason(placement, stem, version, defines=Definition.CLASS)
         warnings: tuple[ProjectWarning, ...] = ()
-        if reason is not None and not placement.private:
+        if reason is not None:
             text = (
-                f" is not callable in MATLAB {version} ({reason}); it is documented "
-                "by its path reference."
+                f" is not callable in MATLAB {version} ({reason}); it is left out of "
+                "folder listings and API pages, and a page can document it by its "
+                "path reference."
             )
             warnings = (_warning(file, _NOT_CALLABLE, text),)
         return FileName(

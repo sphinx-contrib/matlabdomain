@@ -1,7 +1,7 @@
 # Demo guide
 
-Run it with {mat:func}`demo.run`, by path {mat:func}`+demo/run.m`;
-this guide: {mat:sidecar}`+demo/guide.md`.
+Run it with {mat:func}`demo.run`, by path {mat:func}`/+demo/run.m`;
+this guide: {mat:sidecar}`/+demo/guide.md`.
 
 ## Details
 
@@ -9,7 +9,7 @@ this guide: {mat:sidecar}`+demo/guide.md`.
 .. note::
 
    Inside eval-rst: :mat:func:`demo.run` and
-   :mat:sidecar:`this guide <+demo/guide.md>`.
+   :mat:sidecar:`this guide </+demo/guide.md>`.
 ```
 
 An undocumented name: {mat:func}`demo.nothing`.

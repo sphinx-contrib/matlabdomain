@@ -210,7 +210,7 @@ def setup_with(
     app.connect("html-collect-pages", html.collect_pages)
     app.connect("build-finished", html.finished)
     app.connect("build-finished", api_check.set_status)
-    app.connect("warn-missing-reference", domain.excluded_target)
+    app.connect("warn-missing-reference", domain.missing_hint)
     links = external.resolvers()
     app.connect("missing-reference", links.resolve_missing, priority=400)
     app.connect("missing-reference", links.keep_quiet, priority=900)

@@ -3,4 +3,4 @@
 Application
 ===========
 
-.. mat:autoapplication:: Application.mlapp
+.. mat:autoapplication:: /Application.mlapp

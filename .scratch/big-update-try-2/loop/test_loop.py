@@ -3,7 +3,7 @@ reaches GitHub.
 
 Usage: uv run --no-project --with pytest pytest test_loop.py
 """
-# ruff: noqa: ARG002, D102, D103, PLR2004
+# ruff: noqa: D102, D103, PLR2004
 
 import datetime as dt
 import json
@@ -106,18 +106,23 @@ def test_a_follow_up_with_new_findings_counts_as_a_round():
 
 
 def test_request_text_is_what_the_prompt_file_shows():
-    out = Path("/tmp/out")
-    user = loop.request_text(("user", 1), pull(), out, "/data/project")
+    folder = Path("/tmp/pr381-r1")
+    places = (
+        f"Head checkout: {folder / 'src'}\n"
+        f"Base checkout: {folder / 'base'}\n"
+        f"Output folder: {folder / 'user'}\n"
+    )
+    user = loop.request_text(("user", 1), pull(), folder, "/data/project")
     assert user == (
         "Read .scratch/big-update-try-2/review-prompt.md. "
         "Do the USER pass on PR 381, round 1.\n"
-        "MATLAB project to document: /data/project\n"
-        f"Output folder: {out}\n"
+        "MATLAB project to document: /data/project\n" + places
     )
-    contract = loop.request_text(("contract", 1), pull(), out, "/data/project")
+    contract = loop.request_text(("contract", 1), pull(), folder, "/data/project")
     assert "CONTRACT pass on PR 381, round 1." in contract
     assert "MATLAB project" not in contract
-    follow = loop.request_text(("follow-up", 2), pull(reviews=ROUND_1), out, "")
+    assert f"Output folder: {folder / 'contract'}\n" in contract
+    follow = loop.request_text(("follow-up", 2), pull(reviews=ROUND_1), folder, "")
     assert "Do the FOLLOW-UP on PR 381, round 2.\n" in follow
     assert "Last round's commit: aaa1111\n" in follow
 
@@ -126,6 +131,8 @@ def test_the_prompt_file_shows_the_same_requests():
     text = (Path(loop.__file__).parent.parent / "review-prompt.md").read_text("utf-8")
     for kind in ("USER pass", "CONTRACT pass", "FOLLOW-UP"):
         assert f"Do the {kind} on PR <number>, round" in text
+    for line in ("Head checkout: <", "Base checkout: <", "Output folder: <"):
+        assert text.count(line) == 3
 
 
 # ---- placing findings on the diff ----
@@ -545,22 +552,38 @@ def test_run_agent_raises_on_a_failed_or_a_slow_agent(tmp_path):
 
 
 class FakeGitHub:
-    """Stands in for GitHub: one pull request, and what was posted to it."""
+    """Stands in for GitHub: one pull request, and what was posted to it. Git
+    is faked too, unless `real_git`: then a round checks out and tidies for real.
+    """
 
-    def __init__(self, monkeypatch: pytest.MonkeyPatch, start: loop.Pull) -> None:
+    def __init__(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        start: loop.Pull,
+        *,
+        real_git: bool = False,
+    ) -> None:
         self.pull = start
         self.posted: list[str] = []
+        self.real_git = real_git
+        self.real_run = loop.run
         monkeypatch.setattr(loop, "load_pull", lambda _number: self.pull)
         monkeypatch.setattr(loop, "series_pulls", lambda: [self.pull])
+        monkeypatch.setattr(loop, "list_numbers", lambda _state: [])
         monkeypatch.setattr(loop, "shown_lines", lambda _number: {"a.py": [3]})
         monkeypatch.setattr(loop, "set_label", self.set_label)
         monkeypatch.setattr(loop, "post_comment", self.comment)
         monkeypatch.setattr(loop, "post_reply", self.reply)
         monkeypatch.setattr(loop, "resolve_thread", self.resolve)
-        monkeypatch.setattr(
-            loop, "checkout", lambda _c, _p, src: src.mkdir(parents=True)
-        )
+        if not real_git:
+            monkeypatch.setattr(loop, "tidy_rounds", lambda _config: [])
+            monkeypatch.setattr(loop, "checkout", self.checkout)
         monkeypatch.setattr(loop, "run", self.run)
+
+    @staticmethod
+    def checkout(_config: loop.Config, _pull: loop.Pull, src: Path, base: Path) -> None:
+        src.mkdir(parents=True)
+        base.mkdir()
 
     def set_label(self, _pull: loop.Pull, label: str) -> None:
         self.pull.labels = [label] if label else []
@@ -579,6 +602,8 @@ class FakeGitHub:
         next(t for t in self.pull.threads if t.id == thread_id).resolved = True
 
     def run(self, *argv: str, cwd: Path | None = None, stdin: str | None = None) -> str:
+        if argv[0] == "git" and self.real_git:
+            return self.real_run(*argv, cwd=cwd, stdin=stdin)
         if "reviews" in argv[2]:
             review = json.loads(stdin or "")
             self.pull.reviews.append((review["body"], review["commit_id"]))
@@ -630,6 +655,8 @@ def test_round_1_posts_both_passes_and_leaves_findings(tmp_path, monkeypatch, ca
         "review.json",
         "threads.json",
     ]
+    assert not list(tmp_path.glob("pr381-r1-*/src"))
+    assert not list(tmp_path.glob("pr381-r1-*/base"))
     assert not (tmp_path / "reviewer.lock").exists()
 
 
@@ -831,14 +858,11 @@ LEFT = {
 }
 
 
-@pytest.fixture
-def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Make a clone with a branch for each row of LEFT, its remote, and a
-    checkout for the loop. Return the main checkout.
+def isolate_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep out everything of the system that runs the tests: its git
+    settings, the repository of a git hook that runs them, and the state of
+    its own loop, which is under the home folder.
     """
-    # Nothing of the system that runs the tests: not its git settings, not the
-    # repository of a git hook that runs them, and not the state of its own
-    # loop, which is under the home folder.
     for name in ("HOME", "USERPROFILE"):
         monkeypatch.setenv(name, str(tmp_path / "home"))
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
@@ -849,6 +873,14 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         monkeypatch.setenv(f"{name}_NAME", "A Test")
         monkeypatch.setenv(f"{name}_EMAIL", "test@example.test")
     monkeypatch.setattr(loop, "TOOL_ENV", None)
+
+
+@pytest.fixture
+def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Make a clone with a branch for each row of LEFT, its remote, and a
+    checkout for the loop. Return the main checkout.
+    """
+    isolate_git(tmp_path, monkeypatch)
     remote = tmp_path / "sphinx-contrib" / "matlabdomain"
     remote.mkdir(parents=True)
     git(remote, "init", "-q", "--bare", "-b", "1.0-rc")
@@ -1028,3 +1060,144 @@ def test_tidy_drops_the_claims_that_are_too_old_to_hold(tmp_path, monkeypatch):
     assert (work / "state.json").read_text() == state
     assert loop.main(["--config", str(settings), "tidy"]) == 0
     assert list(json.loads((work / "state.json").read_text())["claims"]) == ["start:3"]
+
+
+# ---- what a round leaves on the reviewer's system ----
+
+
+def link_folder(link: Path, target: Path) -> None:
+    """Make a link to a folder: a junction on Windows, else a symlink."""
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        link.symlink_to(target, target_is_directory=True)
+
+
+@pytest.mark.parametrize(("fails", "why"), [(2, ""), (3, "held")])
+def test_remove_tries_again_while_a_file_is_held(tmp_path, monkeypatch, fails, why):
+    monkeypatch.setattr(loop, "REMOVE_WAITS", (0, 0))
+    real, left = loop.shutil.rmtree, [fails]
+
+    def rmtree(path: Path) -> None:
+        if left[0]:
+            left[0] -= 1
+            raise PermissionError("held")
+        real(path)
+
+    monkeypatch.setattr(loop.shutil, "rmtree", rmtree)
+    folder = tmp_path / "src"
+    (folder / "sub").mkdir(parents=True)
+    assert loop.remove(folder) == why
+    assert folder.exists() == bool(why)
+
+
+def test_remove_does_not_follow_a_link(tmp_path):
+    target = tmp_path / "target"
+    target.mkdir()
+    (target / "keep.txt").write_text("mine")
+    folder = tmp_path / "src"
+    (folder / "deep").mkdir(parents=True)
+    link_folder(folder / "deep" / "link", target)
+    (folder / "read-only.txt").write_text("x")
+    (folder / "read-only.txt").chmod(0o444)
+    assert loop.remove(folder) == ""
+    assert not folder.exists()
+    assert (target / "keep.txt").read_text() == "mine"
+
+
+def test_a_checkout_that_stays_is_logged_and_the_round_goes_on(tmp_path, monkeypatch):
+    github = FakeGitHub(monkeypatch, pull(labels=[loop.REQUESTED]))
+    removed = []
+
+    def remove(path: Path, _repo: Path | None = None) -> str:
+        removed.append(path.name)
+        return "held" if path.name == "base" else ""
+
+    monkeypatch.setattr(loop, "remove", remove)
+    agent = agent_that_writes({"CONTRACT": {"review.json": review_json()}})
+    loop.cmd_reviewer(config(tmp_path, agent=agent, repo_dir=tmp_path), None)
+    assert removed == ["src", "base"]
+    assert github.posted[-1] == f"label {loop.FINDINGS}"
+    assert "base stays: held" in (tmp_path / "reviewer.log").read_text()
+
+
+def test_reviewer_tidies_what_ended_rounds_left_though_nothing_waits(
+    tmp_path, monkeypatch, capsys
+):
+    isolate_git(tmp_path, monkeypatch)
+    remote = tmp_path / "sphinx-contrib" / "matlabdomain"
+    remote.mkdir(parents=True)
+    git(remote, "init", "-q", "--bare", "-b", "1.0-rc")
+    main, work = tmp_path / "main", tmp_path / "work"
+    main.mkdir()
+    git(main, "init", "-q", "-b", "1.0-rc")
+    commit(main, "start")
+    git(main, "remote", "add", "upstream", remote.as_posix())
+    git(main, "push", "-q", "upstream", "1.0-rc")
+    for name in ("in-rc", "set-aside", "extra", "outside"):
+        git(main, "branch", name)
+    merged, closed, opened, held = (
+        work / f"pr{number}-r1-20261220-120000" for number in (1, 2, 3, 4)
+    )
+    trees = {
+        merged / "src": "",
+        closed / "src": "",
+        # Made by an agent in its output folder, as agents did.
+        opened / "user" / "made": "in-rc",
+        opened / "user" / "aside": "set-aside",
+        opened / "user" / "extra": "extra",
+        held / "src": "",
+        tmp_path / "outside": "outside",
+    }
+    for path, branch in trees.items():
+        if branch:
+            git(main, "worktree", "add", "-q", str(path), branch)
+        else:
+            git(main, "worktree", "add", "-q", "--detach", str(path))
+    commit(opened / "user" / "extra", "more")
+    git(main, "worktree", "lock", str(held / "src"))
+    target = tmp_path / "target"
+    target.mkdir()
+    (target / "keep.txt").write_text("mine")
+    (merged / "user").mkdir()
+    link_folder(merged / "user" / "link", target)
+    (work / "check-agent-20261220-120000").mkdir()
+    (work / "state.json").write_text("{}")
+    heads = {1: "1.0-pr-01-a", 2: "set-aside", 3: "1.0-pr-03-c", 4: "1.0-pr-04-d"}
+    states = {"merged": [1, 4], "closed": [1, 2, 4], "open": [3]}
+    monkeypatch.setattr(
+        loop, "list_numbers", lambda state: [(n, heads[n]) for n in states[state]]
+    )
+    monkeypatch.setattr(loop, "series_pulls", list)
+
+    loop.cmd_reviewer(config(work, repo_dir=main), None)
+    said = capsys.readouterr().out.splitlines()
+    assert said[-1] == "nothing waits for the reviewer"
+    for line in (
+        "tidy: removed: the branch in-rc",
+        "tidy: kept: the branch extra: it has commits that are not in 1.0-rc",
+        "tidy: kept: the branch set-aside: its PR was closed without a merge",
+        f"tidy: kept: the worktree {held / 'src'}: it is locked",
+        f"tidy: kept: {held.name}: a worktree in it stays",
+        f"tidy: removed: {merged.name}",
+    ):
+        assert line in said, (line, said)
+    listed = git(main, "worktree", "list", "--porcelain")
+    assert listed.count("worktree ") == 3
+    assert "branch refs/heads/outside" in listed
+    branches = git(main, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+    assert sorted(branches.split()) == ["1.0-rc", "extra", "outside", "set-aside"]
+    assert sorted(path.name for path in work.iterdir()) == [
+        "check-agent-20261220-120000",
+        closed.name,
+        opened.name,
+        held.name,
+        "reviewer.log",
+        "state.json",
+    ]
+    assert not (closed / "src").exists()
+    assert list((opened / "user").iterdir()) == []
+    assert (target / "keep.txt").read_text() == "mine"
+    assert "it is locked" in (work / "reviewer.log").read_text()

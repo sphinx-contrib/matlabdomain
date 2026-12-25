@@ -1,4 +1,4 @@
-<src>/src/+demo/scale.m:1: warning: +demo/scale.m (demo.scale): has no example section in its help (such as "Example:") [example]
+<src>/src/+demo/scale.m:1: warning: /+demo/scale.m (demo.scale): has no example section in its help (such as "Example:") [example]
 
 Checked: 1 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars
 Not checked: 0 ignored, 0 hidden, 0 unreadable, 0 not parsed

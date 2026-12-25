@@ -1,3 +1,3 @@
-<cwd>/src/thing.m:1: WARNING: [sphinxcontrib-matlabdomain] src/thing.m cannot be read (Permission denied); it is left out of folder listings and API pages. [mat.parse_error]
-<cwd>/src/+pkg/viewer.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] src/+pkg/viewer.mlapp cannot be read (Permission denied); it is left out of folder listings and API pages. [mat.parse_error]
-WARNING: [scmd apidoc] helper is defined by several files in Global: src/a/helper.m, src/b/helper.m; they are listed by path. [mat.apidoc]
+<cwd>/src/thing.m:1: WARNING: [sphinxcontrib-matlabdomain] /src/thing.m cannot be read (Permission denied); it is left out of folder listings and API pages. [mat.parse_error]
+<cwd>/src/+pkg/viewer.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] /src/+pkg/viewer.mlapp cannot be read (Permission denied); it is left out of folder listings and API pages. [mat.parse_error]
+WARNING: [scmd apidoc] helper is defined by several files in Global: /src/a/helper.m, /src/b/helper.m; they are listed by path. [mat.apidoc]

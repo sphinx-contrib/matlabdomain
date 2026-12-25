@@ -1,7 +1,7 @@
-mat:class @EdgeBox/EdgeBox.m 1 mat/ref/%40EdgeBox/EdgeBox.m.html EdgeBox
-mat:function @EdgeBox/private/box_helper.m 1 mat/ref/%40EdgeBox/private/box_helper.m.html box_helper
-mat:function private/edge_priv.m 1 mat/ref/private/edge_priv.m.html edge_priv
-mat:method @EdgeBox/EdgeBox.m.open 1 mat/ref/%40EdgeBox/EdgeBox.m.open.html EdgeBox.open
+mat:class /@EdgeBox/EdgeBox.m 1 mat/ref/%40EdgeBox/EdgeBox.m.html EdgeBox
+mat:function /@EdgeBox/private/box_helper.m 1 mat/ref/%40EdgeBox/private/box_helper.m.html -
+mat:function /private/edge_priv.m 1 mat/ref/private/edge_priv.m.html -
+mat:method /@EdgeBox/EdgeBox.m.open 1 mat/ref/%40EdgeBox/EdgeBox.m.open.html EdgeBox.open
 std:doc private -1 private.html Private files
 std:label genindex -1 genindex.html Index
 std:label mat-folderindex -1 mat-folderindex.html MATLAB Folder Index

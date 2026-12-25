@@ -1,4 +1,4 @@
 sidecar-links
 =============
 
-.. mat:autosidecar:: guide/guide.rst
+.. mat:autosidecar:: /guide/guide.rst

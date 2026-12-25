@@ -2,7 +2,7 @@
     <section ids="media" names="media">
         <title>
             Media
-        <section ids="tour-in-rest" names="tour\ in\ rest">
+        <section ids="tour-in-rest mat-sidecar-/media/tour.rst" names="tour\ in\ rest">
             <title>
                 Tour in reST
             <image candidates="{'*': 'src/media/img/plot.svg'}" original_uri="/src/media/img/plot.svg" uri="src/media/img/plot.svg">
@@ -18,7 +18,7 @@
                         the notes
                 <target ids="the-notes" names="the\ notes" refuri="../util/notes.rst">
                 ,
-                <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                <reference internal="1" reftitle="scale" refuri="api.html#mat-/util/scale.m">
                     <literal classes="xref mat mat-obj">
                         the function
                 <target ids="the-function" names="the\ function" refuri="../util/scale.m">
@@ -36,7 +36,7 @@
                     gone
                 <target ids="gone" names="gone" refuri="gone.rst">
                 .
-        <section ids="walk-in-markdown" names="walk\ in\ markdown">
+        <section ids="walk-in-markdown mat-sidecar-/media/walk.md" names="walk\ in\ markdown">
             <title>
                 Walk in Markdown
             <paragraph>
@@ -54,7 +54,7 @@
                         Scale notes
                 ,
 
-                <reference internal="1" reftitle="scale" refuri="api.html#mat-util/scale.m">
+                <reference internal="1" reftitle="scale" refuri="api.html#mat-/util/scale.m">
                     <literal classes="xref mat mat-obj">
                         scale
                 ,

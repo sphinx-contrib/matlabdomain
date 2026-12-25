@@ -28,7 +28,7 @@ matlab_warn_shadowed = False
 5. **A file in no list** is left out, and the build does not report it. A path reference to it is `mat.not_found`, with the hint to list its folder. A folder above a listed one is still a folder of the project, without files of its own (Q65).
 6. **How an entry is written**: as a path reference, with a leading `/`; a missing final `/` is accepted. The root is `/`.
 7. **A folder or file that does not exist** gives a `mat.config` warning, in all three settings, and brings nothing. An excluded folder is not checked. A folder of `matlab_src_search_path` or `matlab_src_off_path_folders` that does not exist also fails the API check ([ticket 09](issues/09-choices-frozen-at-1.0.md), K5).
-8. **A config error**, in all three settings: a `+`, `@`, `private` or `resources` folder (`addpath` refuses each) as a folder, a folder outside the root, wrong letter case, the same folder twice in one list or in both `top` and `bottom`, a folder in both the search path and the off-path folders, and an entry of `matlab_src_search_path_changes` that names something in neither list. A plain folder inside a `+`, `@` or `private` folder is allowed, as in MATLAB. These are checked before rule 7: a folder that exists in another letter case is an error, not missing, and so is one in `top` or `bottom` that is in neither list.
+8. **A config error**, in all three settings: a `+`, `@`, `private` or `resources` folder (`addpath` refuses each) as a folder, a folder outside the root, wrong letter case, the same folder twice in one list or in both `top` and `bottom`, a folder in both the search path and the off-path folders, and an entry of `matlab_src_search_path_changes` that names something in neither list. A plain folder inside a `+`, `@` or `private` folder is allowed, as in MATLAB. One below a private folder that the search path lists counts as an ordinary folder: its files and those of its `+` and `@` folders are found by name, and apidoc lists them without `matlab_apidoc_private` (decided on 2026-12-24). These are checked before rule 7: a folder that exists in another letter case is an error, not missing, and so is one in `top` or `bottom` that is in neither list.
 9. **Excludes win**, and apply before the path chooses: an excluded file is treated as if it did not exist, so the next file of that name is found.
 10. **Sidecar docs**: the folder of a sidecar doc must be in one of the two lists too.
 
@@ -43,20 +43,20 @@ For a name in a file's help text or in the content of its description, after mem
 5. `bottom`
 
 - **A superclass** skips the current class, the current namespace and step 1: MATLAB refuses a private superclass and never tries the class's namespace.
-- **An off-path file** has its own folder as `current_folder`, unless its entry sets `current_folder`. For a file in a `+`, `@` or `private` folder that is the plain folder above, from which MATLAB runs a test there ([MATLAB checks 6](sources/matlab-checks-6.md), check 1). An entry with only `top` or `bottom` keeps that default. This is what MATLAB's `run` does.
+- **An off-path file** has its own folder as `current_folder`, unless its entry sets `current_folder`. For a file in a `+`, `@` or `private` folder that is the plain folder above, from which MATLAB runs a test there ([MATLAB checks 6](../../tests/matlab_runs/matlab-checks-6.md), check 1). An entry with only `top` or `bottom` keeps that default. This is what MATLAB's `run` does.
 - **A file on the search path** has no current folder unless its entry gives one. MATLAB gives a file's own folder no precedence.
 - **On a page**, `mat:currentfolder` is the current folder and comes before the search path. It does not take the folder's entry in `matlab_src_search_path_changes`. The content of a file's description uses that file's lookup.
 - **A relative path** (`./f.m`) in a file's text is read from the file's own folder, also when the file has no current folder for names.
 - **A name in a namespace** (`pkg.f`) that several listed folders have goes by the same order. The contents of a namespace's folders are merged.
 - **An off-path file is found by its bare name** only through a current folder or an entry. A path reference always finds it. A namespace object is no file: its name finds it wherever its folders are (Q64).
-- **Two files of one name in one folder**: MATLAB's fixed order: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m` ([MATLAB checks 9](sources/matlab-checks-9.md)).
+- **Two files of one name in one folder**: MATLAB's fixed order: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m` ([MATLAB checks 9](../../tests/matlab_runs/matlab-checks-9.md)).
 - **The type a role or directive names does not choose**: the path chooses the file, then the type is checked (Q62).
 - So two files of the project never tie, and `mat.ambiguous_superclass` (ticket 05, not written yet) is dropped.
 
 ## 3. What stays documented
 
 - A shadowed file is documented and listed like any other, and is reached by its path reference.
-- An off-path file is documented and listed by apidoc like any other. It gets no `mat.not_callable` for being off the path; a bad name still does.
+- An off-path file is documented and listed by apidoc like any other. One below a private folder still needs `matlab_apidoc_private`. It gets no `mat.not_callable` for being off the path; a bad name still does.
 - **Stable addresses.** A name has an address (`mat/name/Near`) only when the search path chooses a file for it and a page describes that file. A namespace object and an object without a file keep theirs (Q64). Every object keeps its `mat/ref/` address. There is no chooser page for a shared name, and `matlab_link_shadowed_files_to_chooser_pages` goes. Chooser pages stay for case twins.
 - **`objects.inv` follows the same rule**, so another project that writes `Near` gets the file this project's search path chooses, and never an off-path file. How the inventory says so is in [the lookup rules](lookup-rules.md), section 9.
 

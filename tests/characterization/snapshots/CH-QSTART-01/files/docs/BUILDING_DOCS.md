@@ -44,13 +44,17 @@ make clean html SPHINXOPTS="-n -W"
 - **New, moved, renamed or deleted files:** run `make apidoc` and commit the
   changes in `docs/API`. `make apidoc-check` tells you whether this is
   needed. Edits inside an existing file need no new API pages.
+- **A new folder:** add it to `matlab_src_search_path` in `docs/conf.py`, at
+  its place in MATLAB's search path, or to `matlab_src_off_path_folders` when it is
+  not on that path. A file in a folder of neither list is not documented. A `+`, `@`
+  or `private` folder comes with the folder it is in.
 - **Help text:** write it in Google style. Besides `Args:` and `Returns:`,
   the project's own headings work: `Description:`, `Outputs:`, `Inputs:`, `Input:`
   (`napoleon_custom_sections` in `docs/conf.py`). Put a blank line
   before a list, and indent a code example under a line ending in `::`.
 - **Copyright block:** keep it after a blank line, so it is not part of the
   help.
-- **Base classes from other projects** are shown as text, not links, once
+- **Superclasses from other projects** are shown as text, not links, once
   they are in `matlab_external_names` in `docs/conf.py`.
 - **Notes in Markdown:** a `.md` file next to the MATLAB code becomes part
   of the API pages after `make apidoc`.

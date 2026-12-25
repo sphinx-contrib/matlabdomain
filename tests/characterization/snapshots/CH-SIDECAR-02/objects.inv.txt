@@ -1,4 +1,4 @@
-mat:function +demo/run.m 1 mat/ref/%2Bdemo/run.m.html demo.run
+mat:function /+demo/run.m 1 mat/ref/%2Bdemo/run.m.html demo.run
 std:doc demo -1 demo.html Demo
 std:doc index -1 index.html sidecar-basic
 std:label genindex -1 genindex.html Index

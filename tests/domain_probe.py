@@ -45,7 +45,7 @@ class HelpText(SphinxDirective):
     def run(self) -> list[nodes.Node]:
         project = domain.of(self.env)
         reference = ROOT
-        for name in self.arguments[0].split("/")[:-1]:
+        for name in filter(None, self.arguments[0].split("/")[:-1]):
             reference = reference.with_folder(name)
         reference = reference.with_file(self.arguments[0].split("/")[-1])
         assert project.settings.root is not None
@@ -83,7 +83,7 @@ class Sidecar(SphinxDirective):
     def run(self) -> list[nodes.Node]:
         parts = self.arguments[0].split("/")
         sidecar = ROOT
-        for name in parts[:-1]:
+        for name in filter(None, parts[:-1]):
             sidecar = sidecar.with_folder(name)
         sidecar = sidecar.with_file(parts[-1])
         section_id = f"section-{parts[-1].replace('.', '-')}"
@@ -140,7 +140,7 @@ class Probe(SphinxDirective):
             and project.index is self.env.domaindata["mat"]["index"]
             and project.records is self.env.domaindata["mat"]["records"]
         )
-        here = domain.context(self.env)
+        here = domain.context(self.env)[0]
         text = (
             f"pid={os.getpid()} same={same} folder={here.current_folder} "
             f"namespace={here.namespace} class={here.current_class}"
