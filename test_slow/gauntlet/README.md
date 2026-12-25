@@ -18,6 +18,8 @@ uv run python test_slow/gauntlet/gauntlet.py --fetch --jobs
 uv run python test_slow/gauntlet/compare.py test_slow/gauntlet/summaries/linux.json test_slow/gauntlet/runs/latest
 ```
 
+On Windows, compare with `summaries/windows.json`.
+
 `--fetch` clones the missing projects and moves each checkout to its commit; later runs can leave it out. `--jobs` also builds each project with `-j auto` and compares the two builds; on Windows, `-j` builds serially (no fork). The output goes to `runs/latest`, or to the folder that `--out` names. Git ignores `test_slow/repos/` (the checkouts) and `test_slow/gauntlet/runs/`, so a run leaves `git status` clean as long as `--out` stays in `runs/`. Name a folder directly in `runs/`: a page shows the path of an image that is missing as seen from the output folder, so in a deeper folder the size of the HTML files differs.
 
 A name keeps the projects whose name contains it, in the same letter case. A name that no project has is an error:
@@ -63,15 +65,15 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The files
 
-| File                 | Purpose                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `gauntlet.py`        | Runs the gauntlet, and writes `results.json` (the summary) and `manifest.json` (the hash of each generated page).      |
-| `compare.py`         | Compares two runs, or a run and a baseline.                                                                            |
-| `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                  |
-| `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                     |
-| `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones. |
-| `projects.py`        | Reads the two lists, for the scripts.                                                                                  |
-| `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There is one for Linux, `linux.json`.     |
+| File                 | Purpose                                                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `gauntlet.py`        | Runs the gauntlet, and writes `results.json` (the summary) and `manifest.json` (the hash of each generated page).       |
+| `compare.py`         | Compares two runs, or a run and a baseline.                                                                             |
+| `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                   |
+| `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                      |
+| `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones.  |
+| `projects.py`        | Reads the two lists, for the scripts.                                                                                   |
+| `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There are `linux.json` and `windows.json`. |
 
 ## The commits of the projects
 
@@ -89,6 +91,11 @@ What it holds, for all 15 projects:
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): 2 HTML files differ (`mp-3.html` and `mp-5.html`), and 39 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning.
 
-There is no baseline for Windows yet. On Windows, a file that is not valid UTF-8 is read in another encoding than on Linux, so its warnings can differ from `linux.json`.
+`summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
+`c3d46e7e`. It holds 0 problems across all 15 projects. Every repeated run of
+`scmd apidoc` changes nothing, the expected build exit codes hold (`api` is 1
+when it has error findings), and every `-j auto` build is identical to its
+serial build. On Windows, a file that is not valid UTF-8 is read in another
+encoding than on Linux, so warnings and HTML can differ from `linux.json`.
 
 To replace the baseline after a change that is explained, copy `results.json` of a full run with `--jobs` to `summaries/<system>.json` (`linux`, `windows` or `macos`).
