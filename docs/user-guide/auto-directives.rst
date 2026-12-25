@@ -281,7 +281,8 @@ An inherited member is described under the class that inherits it
 from" that links to the class it comes from; its help text keeps the file
 and lines of that class. A class inherits what the first superclass, depth-first,
 declares; the constructor, enumeration members and private members are not
-inherited. ``:inherited-members:`` in ``autodoc_default_options`` while
+inherited. A property and a method of one name are both inherited
+(:ref:`property-and-method-file`). ``:inherited-members:`` in ``autodoc_default_options`` while
 :confval:`matlab_inherited_members` is off warns once for the build. The
 ``Bases:`` line and the "Inherited from" line link to a class of the
 project as a role does: under ``-n``, a class that no page describes warns

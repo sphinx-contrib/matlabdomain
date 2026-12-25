@@ -127,7 +127,7 @@ With `autodoc_docstring_signature` the constructor's help is without its signatu
 **Members.** `document_members` does this:
 
 1. The candidates are the class's own `members`, in the order `objects` gives them: those of the `classdef` file in its order, then the method files of a class folder in walk order, also those the `classdef` file declares. So `bysource` follows the class file and then the names of the method files. Each is a `Subject` with the reference `objects.reference_of` gives, `class.with_member(key, separator)` or, for a method beside a property of its name, that of its method file, the class file as `owner`, and as `record` the class file's, or the method file's for a `Method` with `file`.
-2. With `inherited-members` set, the members of `objects.inherited(class, stop)` are added after them, where `stop` are the option's names. Each is a `Subject` with the reference and the record of the member in its owning class, that class as `owner`, and `described` as `class.with_member(key, separator)`. Each of `Inheritance.classes` is read with `domain.load`, so the page is read again when a superclass changes. Which members are inherited is `objects`' rule (decision 25).
+2. With `inherited-members` set, the members of `objects.inherited(class, stop)` are added after them, where `stop` are the option's names. Each is a `Subject` with the reference and the record of the member in its owning class, that class as `owner`, and `described` as `Inherited.reference`: `class.with_member(key, separator)`, or with the owning class after an `@` where the class has a property and a method of the key. Each of `Inheritance.classes` is read with `domain.load`, so the page is read again when a superclass changes. Which members are inherited is `objects`' rule (decision 25).
 3. `documenters.select_members` chooses among the candidates and orders them. A candidate counts as documented when its help text is not blank or it is an `EnumerationMember`, so an enumeration member is listed without help. The group for `groupwise` is 49 for a static method, and else the `member_order` of the member's documenter. Each name of `Selected.missing` gives the `mat.not_found` warning below.
 4. The selected members are written in five sections, in this order: `Constructor Summary` (the constructor), `Property Summary` (each `Property`), `Enumeration Values` (each `EnumerationMember`), `Method Summary` (every other `Method`) and `Event Summary` (each `Event`). Within a section they keep the order `select_members` gave, so inherited and own members mix unless the order is `bysource`. A section without a member is not written (CHF-39, ready). With `autoclass_content` `both` or `init` the constructor's section is not written.
 5. The sections are one definition list in a `container` directive with the class `members`, in the content of the class. A section's title is the term and its members are the definition, which starts with an empty comment (`..`), so it is there before the first member. Without a member in any section nothing is written.
@@ -175,7 +175,7 @@ Text values are compared as `Attributes.word` gives them, and a list of classes 
 
 **An event.** No signature, no flags, no annotation.
 
-**An inherited member.** `lead()` of a member with `described` gives `Inherited from <link>.` and an empty line, where the link is to the owning class, made as a superclass's link. The member is described under the inheriting class (`Sub.baseMethod`), and its help text has the source and lines of the superclass's file.
+**An inherited member.** `lead()` of a member with `described` gives `Inherited from <link>.` and an empty line, where the link is to the owning class, made as a superclass's link. The member is described under the inheriting class (`Sub.baseMethod`), also when the class has a property and a method of that name: both have the name, and each its own path. Its help text has the source and lines of the superclass's file.
 
 ### The callback
 
@@ -183,7 +183,7 @@ Text values are compared as `Attributes.word` gives them, and a list of classes 
 
 ## Invariants
 
-- A member is keyed by its path reference, `class.with_member(key, separator)`; a name in an option is compared with the key and nothing is looked up in a name table. So a member and a file of one name never mix (FT1-R10, ready).
+- A member is keyed by its path reference; a name in an option is compared with the key and nothing is looked up in a name table. So a member and a file of one name never mix (FT1-R10, ready).
 - A member is in exactly one section, and a title is never written over nothing.
 - An inherited member has two references: the one it is defined at, which its help text and its `Inherited from` link use, and the one it is described under.
 - Every file whose content a class page shows is noted: the class file and its method files by `domain.load` of the class, each superclass of an inherited member by the same.

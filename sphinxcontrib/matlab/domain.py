@@ -53,6 +53,7 @@ from sphinxcontrib.matlab.model import (
     Object,
     ObjectType,
     ProjectWarning,
+    Property,
 )
 from sphinxcontrib.matlab.naming import (
     ROOT,
@@ -79,10 +80,12 @@ from sphinxcontrib.matlab.resolution import (
     Context,
     Entry,
     Found,
+    MemberKeys,
     Members,
     NameTable,
     NotFound,
     in_full,
+    member_place,
     near_folder,
     near_miss,
     off_path,
@@ -100,7 +103,7 @@ from sphinxcontrib.matlab.walk import (
     is_within,
 )
 
-DATA_VERSION: int = 44
+DATA_VERSION: int = 45
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -652,7 +655,7 @@ def find_member(env: BuildEnvironment, reference: PathReference) -> Object | Non
     named = project.index.member_of(reference)
     if named is None or named[0] not in project.index.files:
         return None
-    file, key = named
+    file, _ = named
     load(env, file)
     found = project.objects.member(reference)
     if found is not None or not env.config.matlab_inherited_members:
@@ -660,8 +663,10 @@ def find_member(env: BuildEnvironment, reference: PathReference) -> Object | Non
     inheritance = project.objects.inherited(file)
     for base in inheritance.classes:
         load(env, base)
-    members = (each.member for each in inheritance.members)
-    return next((each for each in members if each.key == key), None)
+    return next(
+        (each.member for each in inheritance.members if each.reference == reference),
+        None,
+    )
 
 
 def has_member(env: BuildEnvironment, reference: PathReference) -> bool:
@@ -686,18 +691,34 @@ def _member_keys(
     env: BuildEnvironment,
     file: PathReference,
     read: Callable[[PathReference], Loaded],
-) -> frozenset[str] | None:
+) -> MemberKeys | None:
     """Return the member keys of a file, those its class inherits included."""
     found = read(file).object
     if found is None:
         return None
-    members = [member.key for member in found.members]
+    members = [(member, None) for member in found.members]
     if env.config.matlab_inherited_members:
         inheritance = of(env).objects.inherited(file)
         for superclass in inheritance.classes:
             read(superclass)
-        members += [each.member.key for each in inheritance.members]
-    return frozenset(members)
+        members += [
+            (each.member, each.reference.declared_by) for each in inheritance.members
+        ]
+    return _keys(
+        (member.key, declared_by, isinstance(member, Property))
+        for member, declared_by in members
+    )
+
+
+def _keys(members: Iterable[tuple[str, str | None, bool]]) -> MemberKeys:
+    """Return the keys of members: each key, who declares it, whether a property."""
+    keys: set[str] = set()
+    others: tuple[dict[str, str], dict[str, str]] = {}, {}
+    for key, declared_by, is_property in members:
+        keys.add(key)
+        if declared_by is not None:
+            others[0 if is_property else 1][key] = declared_by
+    return MemberKeys(frozenset(keys), *others)
 
 
 def members_of(env: BuildEnvironment) -> Members:
@@ -715,9 +736,9 @@ def members_of(env: BuildEnvironment) -> Members:
         in `find_member`; `None` for a file without an object. Each file that is
         read is noted as `load` does.
     """
-    kept: dict[PathReference, frozenset[str] | None] = {}
+    kept: dict[PathReference, MemberKeys | None] = {}
 
-    def members(file: PathReference) -> frozenset[str] | None:
+    def members(file: PathReference) -> MemberKeys | None:
         if file not in kept:
             kept[file] = _member_keys(env, file, partial(load, env))
         return kept[file]
@@ -1739,8 +1760,9 @@ class ObjectDirective(_Description):
         shown = str(reference)
         written = parse_reference(f"/{text}", syntax)
         if (
-            # No page could write it.
-            reference != (parse_reference(shown, syntax) or name_reference(shown))
+            # No page could write it, or only as the path of an inherited member.
+            reference.declared_by is not None
+            or reference != (parse_reference(shown, syntax) or name_reference(shown))
             # A file's name with its extension, and no key that the file has.
             or (
                 (written is not None and written.file is not None)
@@ -1748,8 +1770,14 @@ class ObjectDirective(_Description):
             )
         ):
             self._refuse_member(text, owner)
-        if self._type() != ATTRIBUTE:
-            reference = project.index.beside_properties().get(reference, reference)
+        known = (
+            members_of(self.env)(owner.reference)
+            if owner.reference in project.index.files
+            else None
+        )
+        table = project.index.names(project.file_types)
+        method = self._type() != ATTRIBUTE
+        reference = member_place(table, reference, known, method=method)
         return self._member_of(owner, reference, key)
 
     def _member_at(self, text: str, owner: _Owner) -> tuple[PathReference, str] | None:
@@ -2281,7 +2309,7 @@ class _MatlabDomain(Domain):
         self.stage: _Stage | None = None
         self._made: tuple[NameTable, NameTable] | None = None
         self._chosen: dict[PathReference, Described] = {}
-        self._members: dict[PathReference, set[str]] = {}
+        self._members: dict[PathReference, MemberKeys] = {}
         self._names: dict[str, Described] | None = None
 
     @property
@@ -2349,13 +2377,21 @@ class _MatlabDomain(Domain):
             self._chosen = {
                 each.reference: each for each in self.records.described_objects()
             }
-            self._members = {}
+            members: dict[PathReference, list[tuple[str, str | None, bool]]] = {}
             for entry in described:
-                if member := index.member_of(entry.reference):
-                    self._members.setdefault(member[0], set()).add(member[1])
+                reference = entry.reference
+                if member := index.member_of(reference):
+                    members.setdefault(member[0], []).append(
+                        (
+                            member[1],
+                            reference.declared_by,
+                            entry.object_type == ATTRIBUTE,
+                        )
+                    )
+            self._members = {file: _keys(each) for file, each in members.items()}
         return self._made
 
-    def _members_of(self, file: PathReference) -> Set[str]:
+    def _members_of(self, file: PathReference) -> MemberKeys:
         """Return the member keys of a file that a role knows.
 
         They are those of the described members. Of a class beside a namespace
@@ -2363,7 +2399,13 @@ class _MatlabDomain(Domain):
         before the namespace ``+Cls/+sub/``, described or not, and an address
         must not change with a description. `index_stage` read those.
         """
-        return self._members.get(file, set()) | self.data["members"].get(file, set())
+        described = self._members.get(file, MemberKeys())
+        read: MemberKeys = self.data["members"].get(file, MemberKeys())
+        return MemberKeys(
+            described.keys | read.keys,
+            {**described.properties, **read.properties},
+            {**described.methods, **read.methods},
+        )
 
     def _look_up(self, text: str, here: Context) -> Found | NotFound:
         return resolve(self._tables()[1], text, here, self._members_of)
@@ -2765,7 +2807,7 @@ def index_stage(app: Sphinx) -> None:
     # Of a class beside a namespace of its name, a role finds every member.
     members = {
         record.reference: _member_keys(env, record.reference, project.objects.get)
-        or frozenset()
+        or MemberKeys()
         for record in current.files.values()
         if record.matlab_name in current.namespaces
     }

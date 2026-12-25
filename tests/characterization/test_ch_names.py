@@ -360,7 +360,8 @@ def test_ch_names_12_file_like_folders_suppressed(tmp_path, snapshot):
     intent="a class folder with a property and a method file of one name, alone, "
     "beside a namespace function of that name, and with the method declared too: "
     "both are described, each role finds its own, and the warnings; and a method "
-    "beside a private property, which a subclass inherits under its own name",
+    "beside a private property, which a subclass inherits under its own name; and "
+    "subclasses that have both: from one class, from two, and one of their own",
 )
 def test_ch_names_13_property_and_method_file(tmp_path, snapshot):
     """What MATLAB does with them: ``tests/matlab_runs/matlab-checks-24.md``."""

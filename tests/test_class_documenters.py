@@ -936,6 +936,7 @@ PAIR = {
     "D.m": "classdef D < C\n% D help\nend\n",
 }
 BOTH = {"mat-/@C/C.m.area": "area = 1", "mat-/@C/area.m": "n = area(k)"}
+INHERITED = {"mat-/D.m.area": "area = 1", "mat-/D.m.area@C": "n = area(k)"}
 ROLES = "\n".join(f"* :mat:{role}:`C.area`" for role in ("attr", "meth", "obj"))
 
 
@@ -956,13 +957,67 @@ ROLES = "\n".join(f"* :mat:{role}:`C.area`" for role in ("attr", "meth", "obj"))
             [*BOTH],
             id="both-by-one-name",
         ),
-        # The class that inherits both has one path for the name: the property.
+        # A class that inherits both: section 4.
+        pytest.param(
+            {
+                "D.m": "classdef D < C\n% D help\n%\n% D Properties:\n%   area - it\n"
+                "%\n% D Methods:\n%   area - counts it\nend\n"
+            },
+            ".. mat:autoclass:: D\n   :members: area\n   :inherited-members:\n\n"
+            f"{ROLES.replace('C.', 'D.')}\n* :mat:attr:`/D.m.area@C`\n",
+            {"mat-/D.m": "class D", **INHERITED},
+            [
+                *INHERITED,
+                *["mat-/D.m.area"],
+                *["mat-/D.m.area@C"] * 3,
+            ],
+            id="inherited",
+        ),
+        # One of the class's own and one that it inherits: section 5.
+        pytest.param(
+            {"D.m": "classdef D < C\nproperties\n    area = 2 % OWN help\nend\nend\n"},
+            ".. mat:autoclass:: D\n   :members: area\n   :inherited-members:\n",
+            {
+                "mat-/D.m": "class D",
+                "mat-/D.m.area": "area = 2",
+                "mat-/D.m.area@C": "n = area(k)",
+            },
+            [],
+            id="own-property",
+        ),
+        pytest.param(
+            {
+                "D.m": "classdef D < C\nmethods\n    function area(obj)\n"
+                "    % OWN help\n    end\nend\nend\n"
+            },
+            ".. mat:autoclass:: D\n   :members: area\n   :inherited-members:\n\n"
+            f"{ROLES.replace('C.', 'D.')}\n",
+            {
+                "mat-/D.m": "class D",
+                "mat-/D.m.area@C": "area = 1",
+                "mat-/D.m.area": "area()",
+            },
+            ["mat-/D.m.area@C", *["mat-/D.m.area"] * 2],
+            id="own-method",
+        ),
         pytest.param(
             {},
-            ".. mat:autoclass:: D\n   :members: area\n   :inherited-members:\n",
-            {"mat-/D.m": "class D", "mat-/D.m.area": "area = 1"},
+            ".. mat:class:: D\n\n   .. mat:attribute:: area\n\n"
+            "   .. mat:method:: area(obj)\n",
+            {
+                "mat-/D.m": "class D",
+                "mat-/D.m.area": "area",
+                "mat-/D.m.area@C": "area(obj)",
+            },
             [],
-            id="inherited",
+            id="inherited-by-hand",
+        ),
+        pytest.param(
+            {},
+            ".. mat:class:: D\n\n   .. mat:method:: /D.m.area@C(obj)\n",
+            {"mat-/D.m": "class D", "mat-/D.m.area@C": "area(obj)"},
+            [],
+            id="inherited-by-hand-with-a-path",
         ),
         # A directive takes the member of its own type.
         pytest.param(
@@ -1014,7 +1069,7 @@ ROLES = "\n".join(f"* :mat:{role}:`C.area`" for role in ("attr", "meth", "obj"))
 def test_a_property_and_a_method_file_of_one_name(
     make_app, tmp_path, files, rst, signatures, links
 ):
-    """tests/matlab_runs/matlab-checks-24.md, sections 1, 2 and 4."""
+    """tests/matlab_runs/matlab-checks-24.md, sections 1, 2, 4 and 5."""
     conf = (
         "matlab_inherited_members = True\nmatlab_auto_link = 'basic'\n"
         "suppress_warnings = ['mat.property_and_method']\n"

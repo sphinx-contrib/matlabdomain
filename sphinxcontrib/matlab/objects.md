@@ -51,6 +51,7 @@ class Superclass:
 class Inherited:
     member: Object
     owner: PathReference
+    reference: PathReference
 
 
 @dataclass(frozen=True)
@@ -170,11 +171,12 @@ Both take the reference of a file record of the index, and raise the `KeyError` 
 - `reference` is the reference of that file when its object type has the object class `model.ClassObject` or one derived from it, and else `None`: when the file that MATLAB would choose is no class, MATLAB refuses the class, and no later file of the name is taken.
 - A reference whose object is no `ClassObject` has no superclasses.
 
-`inherited` gives the members a class inherits from the project classes among its superclasses, each with the reference of the class that declares it (decision 25).
+`inherited` gives the members a class inherits from the project classes among its superclasses, each with the reference of the class that declares it (decision 25) and its own path reference in the class that inherits it.
 
 - **Order.** The superclasses are walked depth-first, left to right as the class lists them: one superclass, then its own, then the next. The walk uses an explicit stack.
 - **Once.** Each class is walked once, the class itself included, so a diamond and a cycle of superclasses end.
-- **The first owner wins.** The keys of the class's own members are taken first; none of them is inherited. A superclass gives its members whose key is not yet taken, in their order. So of a property and a method of one name in a superclass the property is inherited, unless it is private: the class has one reference for the key, `/Sub.m.area`. MATLAB inherits both (`tests/matlab_runs/matlab-checks-24.md`, section 4), and the method stays documented with the superclass.
+- **The first owner wins.** The keys of the class's own members are taken first; none of them is inherited. A superclass gives its members whose key is not yet taken, in their order. A property and a method of one key do not take each other's place, whichever classes they come from: the class has both, as in MATLAB (`tests/matlab_runs/matlab-checks-24.md`, sections 4, 5 and 8). Any other member takes both places.
+- **The path reference.** `Inherited.reference` is `/Sub.m.area`. Where the class has both, one member has that path: its own, else the property. The other is always inherited, and has the class that declares it after an `@`: `/Sub.m.area@Base` (`naming.PathReference.declared_by`). So no address of a class's own member depends on its superclasses or on a setting. The path does not depend on `stop` either: it is worked out without it.
 - **Not inherited:** the constructor (the member whose key is the stem of the superclass's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`. Such a member does not take its key: a later superclass's member of that key is inherited.
 - **Not walked:** a superclass, and its own through it, when `stop` holds the stem of its file or its MATLAB name (`FileRecord.matlab_name`), or when its reference is `None`. A `stop` that is one `str` is one name.
 - `Inheritance.classes`: the superclasses that were walked, in order. The caller notes the files of each as rendered (`get(c).files`), so the page is read again when a superclass changes.
@@ -196,7 +198,7 @@ The class documenter calls `inherited` only with `:inherited-members:` and `matl
 - Every object a store returns keeps the invariants of `model`: no two members have one key but a property and the method of a method file, a member has no members, and a `Method` whose `Static` attribute is true has the object type `STATIC_METHOD`.
 - A `Method` with a `file` is found only among the members of the class of that file's folder, and that file's record has `method_of` equal to the class file.
 - A class folder without a `class_file` puts no file into any object (CHF-11).
-- `inherited` returns no key twice and no key of the class's own members, and ends for every project.
+- `inherited` returns no path reference twice and none of the class's own members, a key twice only for a property and a method, and ends for every project.
 - Two stores share nothing, and the module holds no state of its own. Nothing a store holds is stored between builds or sent between processes.
 - The module names no file type and no extension, and nothing in it is recursive.
 

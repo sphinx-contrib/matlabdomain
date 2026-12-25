@@ -252,6 +252,7 @@ PROJECT = {
     "@Duo/run.m": m("function run(duo)", "end"),
     "@Duo/run.toy": "function\n",
     "@Duo/trail .toy": "function\n",
+    "@Duo/odd@Base.toy": "function\n",
     "@Kit/Kit.toy": "class\n-open\n-size\n",
     "@Mix/Mix.m": classdef("Mix"),
     "@Mix/run.toy": "function\n",
@@ -284,7 +285,12 @@ def project(tmp_path) -> Project:
 
 @pytest.mark.parametrize(
     "value",
-    [Loaded(None), Superclass("handle"), Inherited(Object(), ROOT), Inheritance()],
+    [
+        Loaded(None),
+        Superclass("handle"),
+        Inherited(Object(), ROOT, ROOT),
+        Inheritance(),
+    ],
 )
 def test_a_result_is_frozen_and_compares_by_value(value):
     assert replace(value) == value
@@ -561,6 +567,8 @@ NOT_PUT_IN = [
     # A stem with white space at an end is no member key.
     # The toy file type calls every file callable.
     ("stem-is-no-member-key", "@Duo/trail .toy", FUNCTION, "@Duo/Duo.m"),
+    # Its path would be that of an inherited ``odd``.
+    ("stem-with-an-at", "@Duo/odd@Base.toy", FUNCTION, "@Duo/Duo.m"),
     ("not-callable", "@Box/bad-name.m", FUNCTION, "@Box/Box.m"),
     ("private-folder", "@Box/private/helper.m", FUNCTION, "@Box/Box.m"),
     # CHF-11, CH-NAMES-08, CH-FAULT-01: a class folder without a classdef.
@@ -1180,6 +1188,65 @@ def test_the_inherited_members_with_their_owners(
     for inherited in inheritance.members:
         owner = str(inherited.owner)
         assert inherited.member is hierarchy.member_of(owner, inherited.member.key)
+
+
+LEVEL_PROPERTY = "properties\n    level\nend\n"
+LEVEL_METHOD = "methods\n    function level(obj)\n    end\nend\n"
+LEVEL_EVENT = "events\n    level\nend\n"
+LEVEL_PRIVATE = LEVEL_PROPERTY.replace("properties", "properties (Access = private)")
+LEVEL_FILE = "function level(obj)\nend\n"
+#: Classes that declare ``level``, and ``Sub``, which each row writes.
+LEVELS = {
+    "Prop.m": classdef("Prop", LEVEL_PROPERTY),
+    "Other.m": classdef("Other", LEVEL_PROPERTY),
+    "Hidden.m": classdef("Hidden", LEVEL_PRIVATE),
+    "Meth.m": classdef("Meth", LEVEL_METHOD),
+    "+geom/@Shape/Shape.m": classdef("Shape"),
+    "+geom/@Shape/level.m": LEVEL_FILE,
+    "@Both/Both.m": classdef("Both", LEVEL_PROPERTY),
+    "@Both/level.m": LEVEL_FILE,
+    "@Secret/Secret.m": classdef("Secret", LEVEL_PRIVATE),
+    "@Secret/level.m": LEVEL_FILE,
+    "Happens.m": classdef("Happens", LEVEL_EVENT),
+    "Middle.m": classdef("Middle < Both"),
+}
+
+
+@pytest.mark.parametrize(
+    ("superclasses", "own", "stop", "inherited"),
+    [
+        # tests/matlab_runs/matlab-checks-24.md, section 4: both from one class.
+        ("Both", "", (), ["/Sub.m.level", "/Sub.m.level@Both"]),
+        ("Middle", "", (), ["/Sub.m.level", "/Sub.m.level@Both"]),
+        # Section 5: from two classes, in either order.
+        ("Prop & geom.Shape", "", (), ["/Sub.m.level", "/Sub.m.level@geom.Shape"]),
+        ("Meth & Prop", "", (), ["/Sub.m.level@Meth", "/Sub.m.level"]),
+        # The class's own member keeps the plain path.
+        ("geom.Shape", LEVEL_PROPERTY, (), ["/Sub.m.level@geom.Shape"]),
+        ("Meth", LEVEL_PRIVATE, (), ["/Sub.m.level@Meth"]),
+        ("Prop", LEVEL_METHOD, (), ["/Sub.m.level@Prop"]),
+        ("Both", LEVEL_PROPERTY, (), ["/Sub.m.level@Both"]),
+        # Two of one kind: the first owner.
+        ("Prop & Both", "", (), ["/Sub.m.level", "/Sub.m.level@Both"]),
+        ("Prop", LEVEL_PROPERTY, (), []),
+        # A private property is not inherited, so there is one member.
+        ("Secret", "", (), ["/Sub.m.level"]),
+        ("Hidden & Meth", "", (), ["/Sub.m.level"]),
+        # MATLAB refuses an event of the name of either.
+        ("Both", LEVEL_EVENT, (), []),
+        ("Happens & Both", "", (), ["/Sub.m.level"]),
+        # The path does not depend on where the caller stops.
+        ("Prop & geom.Shape", "", ["Prop"], ["/Sub.m.level@geom.Shape"]),
+    ],
+)
+def test_a_class_inherits_a_property_and_a_method_of_one_name(
+    tmp_path, superclasses, own, stop, inherited
+):
+    files = {**LEVELS, "Sub.m": classdef(f"Sub < {superclasses}", own)}
+    project = Project(tmp_path, files)
+    found = project.store.inherited(ref("/Sub.m"), stop).members
+    assert [str(each.reference) for each in found] == inherited
+    assert {each.member.key for each in found} <= {"level"}
 
 
 def test_stop_defaults_to_nothing(hierarchy):

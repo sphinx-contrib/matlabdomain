@@ -44,6 +44,7 @@ from sphinxcontrib.matlab.resolution import (
     Context,
     Entry,
     Found,
+    MemberKeys,
     NameTable,
     NotFound,
     find_file,
@@ -262,8 +263,8 @@ def outcome(result):
     The method of a method file beside a property is ``row [member: method file]``.
     """
     if isinstance(result, Found):
-        if result.method_file is not None:
-            assert result.reference == result.method_file
+        if result.placed is not None:
+            assert result.reference == result.placed
             return f"{result.entry.reference} [{result.member}: {result.reference}]"
         text = str(result.entry.reference)
         return text if result.member is None else f"{text} [{result.member}]"
@@ -278,6 +279,65 @@ def members(file):
 
 def accepts(role):
     return role_accepts(role, OBJECT_TYPES)
+
+
+#: ``Sub`` inherits the property and the method; ``Own`` has one itself.
+BOTH = {
+    "/Sub.m": MemberKeys(frozenset({"level"}), methods={"level": "geom.Base"}),
+    "/Own.m": MemberKeys(frozenset({"level"}), properties={"level": "Base"}),
+    "/Plain.m": MemberKeys(frozenset({"level"})),
+    "/Set.m": {"level"},
+}
+
+
+@pytest.mark.parametrize(
+    ("text", "role", "finds"),
+    [
+        ("Sub.level", "attr", "/Sub.m [level]"),
+        ("Sub.level", "meth", "/Sub.m [level: /Sub.m.level@geom.Base]"),
+        ("Sub.level", None, "/Sub.m [level: /Sub.m.level@geom.Base]"),
+        ("Own.level", "attr", "/Own.m [level: /Own.m.level@Base]"),
+        ("Own.level", "meth", "/Own.m [level]"),
+        ("Plain.level", None, "/Plain.m [level]"),
+        # The path finds what it says, whatever the role.
+        ("/Sub.m.level", "meth", "/Sub.m [level]"),
+        (
+            "/Sub.m.level@geom.Base",
+            "attr",
+            "/Sub.m [level: /Sub.m.level@geom.Base]",
+        ),
+        ("/Own.m.level@Base", None, "/Own.m [level: /Own.m.level@Base]"),
+        ("/Sub.m.level@Base", None, "-"),
+        ("/Plain.m.level@Base", None, "-"),
+        ("/Set.m.level@Base", None, "-"),
+        # Nobody knows its members.
+        ("/Unknown.m.level@Base", None, "/Unknown.m [level: /Unknown.m.level@Base]"),
+    ],
+)
+def test_a_property_and_a_method_of_one_name_from_two_classes(text, role, finds):
+    """tests/matlab_runs/matlab-checks-24.md, sections 4 and 5."""
+    names = ("Sub", "Own", "Plain", "Set", "Unknown")
+    table = NameTable(
+        [_entry(f"/{name}.m", name, CLASS) for name in names], SYNTAX, None, [ROOT]
+    )
+    context = Context(accepts=None if role is None else accepts(role))
+    result = resolve(table, text, context, lambda file: BOTH.get(str(file)))
+    assert outcome(result) == finds
+    if role is None:
+        # Without members, only a path tells the two apart.
+        assert outcome(resolve(table, "/Sub.m.level@x", context)) == (
+            "/Sub.m [level: /Sub.m.level@x]"
+        )
+
+
+def test_the_member_keys_are_a_collection_of_the_keys():
+    keys = MemberKeys(frozenset({"level"}), methods={"level": "Base"})
+    assert ("level" in keys, "Base" in keys, [*keys], len(keys)) == (
+        True,
+        False,
+        ["level"],
+        1,
+    )
 
 
 NONE = Context()

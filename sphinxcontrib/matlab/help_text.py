@@ -26,6 +26,7 @@ from sphinxcontrib.matlab.resolution import (
     Found,
     Members,
     NameTable,
+    member_place,
     resolve,
 )
 
@@ -624,7 +625,7 @@ class _Linker:
     def _own_member(self, key: str, *, method: bool) -> _Target | None:
         """Return the member of the current class with this key.
 
-        Of a property and a method file of one name it is the method when
+        Of a property and a method of one name it is the method when
         ``method``.
         """
         current_class = self.context.lookup.current_class
@@ -634,8 +635,9 @@ class _Linker:
         if row is None or not row.member_separator:
             return None
         reference = current_class.with_member(key, row.member_separator)
-        beside = self.names.method_beside(reference) if method else None
-        return self._member(beside or reference)
+        members = self.context.members
+        known = None if members is None else members(current_class)
+        return self._member(member_place(self.names, reference, known, method=method))
 
     def _parentheses(self, target: _Target) -> bool:
         return target.object_type.parentheses and self.options.parentheses

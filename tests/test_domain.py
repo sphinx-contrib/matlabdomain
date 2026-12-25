@@ -188,7 +188,7 @@ def bullets(*roles: str) -> str:
 
 def test_the_domain_class_has_a_directive_and_a_role_for_every_object_type():
     made = domain.domain_class(FileTypes([MFileType(), Toy()]))
-    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 44)
+    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 45)
     assert sorted(made.directives) == [
         "attribute",
         "class",

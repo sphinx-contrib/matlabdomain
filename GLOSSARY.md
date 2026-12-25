@@ -120,7 +120,7 @@ A class that another class names after `<` in its `classdef` line, by its full *
 _Avoid_: super class, base class, base, parent class
 
 **Inherited member**:
-A **member** that a class takes from a class among its **superclasses**. One from a class of the project is listed on the class's page with `:inherited-members:`; it is described under the class that inherits it (`/Sub.m.run`) and keeps the help text, file and lines of the class that declares it. One from a MATLAB class, such as `delete` from `handle`, is described by hand in the class's content.
+A **member** that a class takes from a class among its **superclasses**. One from a class of the project is listed on the class's page with `:inherited-members:`; it is described under the class that inherits it (`/Sub.m.run`) and keeps the help text, file and lines of the class that declares it. When the class also has a property or a method of the same name, of the other kind, that one has the path, its own before an inherited one and a property before a method, and the other has the declaring class after an `@`: `/Sub.m.level@Base`. One from a MATLAB class, such as `delete` from `handle`, is described by hand in the class's content.
 
 **Object without content**:
 The **object** that `ObjectType.empty()` makes: its **object type**, every other field at its default, so no **help text**, no line and no **members**. A file whose parse fails, or that has no **classification** and that an **auto directive** names, is documented as one.

@@ -13,7 +13,7 @@ pure: no Sphinx, no file access, no state.
 import unicodedata
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import cached_property, partial
 from itertools import takewhile
 
@@ -383,8 +383,84 @@ def _is_private(folder: PathReference) -> bool:
     return folder.folders[-1:] == ("private",)
 
 
+@dataclass(frozen=True)
+class MemberKeys(Collection[str]):
+    """The member keys of a class, with those that name two members.
+
+    A class may have a property and a method of one name from two classes. Its
+    own has the plain path, ``/Sub.m.level``, else the property; the other is
+    inherited, and its path holds the class that declares it,
+    ``/Sub.m.level@Base``.
+
+    Attributes
+    ----------
+    keys : frozenset of str
+        Every member key.
+    properties, methods : mapping of str to str
+        For each key whose property, or whose method, is that other one: the
+        MATLAB name of the class that declares it.
+    """
+
+    keys: frozenset[str] = frozenset()
+    properties: Mapping[str, str] = field(default_factory=dict[str, str])
+    methods: Mapping[str, str] = field(default_factory=dict[str, str])
+
+    def __contains__(self, key: object) -> bool:
+        """Return whether the class has a member of this key."""
+        return key in self.keys
+
+    def __iter__(self) -> Iterator[str]:
+        """Iterate over the keys."""
+        return iter(self.keys)
+
+    def __len__(self) -> int:
+        """Return the number of keys."""
+        return len(self.keys)
+
+
 Members = Callable[[PathReference], Collection[str] | None]
-"""Gives the member keys of a file; `None` when nobody knows them."""
+"""Gives the member keys of a file; `None` when nobody knows them.
+
+`MemberKeys` also tell the property from the method of one key; any other
+collection has no two members of one key.
+"""
+
+
+def member_place(
+    table: "NameTable",
+    reference: PathReference,
+    known: Collection[str] | None,
+    *,
+    method: bool,
+) -> PathReference:
+    """Return the path of the member that a key names in a class.
+
+    Parameters
+    ----------
+    table : NameTable
+        The rows of the project.
+    reference : PathReference
+        The class's file with the key: ``/Sub.m.level``.
+    known : collection of str or None
+        What `Members` gives for the class.
+    method : bool
+        Of a property and a method of the key, return the method.
+
+    Returns
+    -------
+    PathReference
+        ``reference``, the method file beside a property of its name, or the
+        path of the inherited one of the two, ``/Sub.m.level@Base``.
+    """
+    if isinstance(known, MemberKeys) and reference.member is not None:
+        others = known.methods if method else known.properties
+        declared_by = others.get(reference.member)
+        if declared_by is not None and reference.parent is not None:
+            return reference.parent.with_member(
+                reference.member, reference.separator, declared_by
+            )
+    beside = table.method_beside(reference) if method else None
+    return beside or reference
 
 
 # --- The result -------------------------------------------------------------
@@ -404,21 +480,21 @@ class Found:
     by_name : bool
         A folder that is searched for names has the file: not when a path, the
         current class or a private folder gave it.
-    method_file : PathReference or None
-        For the method of a method file beside a property of its name, that
-        file: its reference is the method's.
+    placed : PathReference or None
+        For the one of a property and a method of one name whose path is not
+        the row's with the key, its path (`member_place`).
     """
 
     entry: Entry
     member: str | None = None
     by_name: bool = False
-    method_file: PathReference | None = None
+    placed: PathReference | None = None
 
     @property
     def reference(self) -> PathReference:
         """The object's reference; a member's is made with the row's separator."""
-        if self.method_file is not None:
-            return self.method_file
+        if self.placed is not None:
+            return self.placed
         if self.member is None:
             return self.entry.reference
         return self.entry.reference.with_member(
@@ -562,16 +638,16 @@ class _Search:
     def member(self, entry: Entry, key: str, *, by_name: bool = False) -> Found:
         """Return the member of a file with this key.
 
-        Of a property and a method file of one name it is the method, as for
+        Of a property and a method of one name it is the method, as for
         MATLAB's ``help``, but for a caller that takes properties and no
-        methods (``tests/matlab_runs/matlab-checks-24.md``, section 1).
+        methods (``tests/matlab_runs/matlab-checks-24.md``, sections 1 and 4).
         """
         accepts = self.context.accepts
-        file = None
-        if accepts is None or ATTRIBUTE not in accepts or METHOD in accepts:
-            reference = entry.reference.with_member(key, entry.member_separator)
-            file = self.table.method_beside(reference)
-        return Found(entry, key, by_name, file)
+        method = accepts is None or ATTRIBUTE not in accepts or METHOD in accepts
+        reference = entry.reference.with_member(key, entry.member_separator)
+        known = None if self.members is None else self.members(entry.reference)
+        placed = member_place(self.table, reference, known, method=method)
+        return Found(entry, key, by_name, None if placed == reference else placed)
 
     # The steps.
 
@@ -581,7 +657,23 @@ class _Search:
         found = None if path is None else row_for(self.table, path)
         if found is None or found.member is None:
             return found
-        return None if self.with_key(found.entry, found.member) is None else found
+        if self.with_key(found.entry, found.member) is None:
+            return None
+        return found if self._declared(found) else None
+
+    def _declared(self, found: Found) -> bool:
+        """Whether a path of an inherited member names the class that declares it."""
+        reference = found.reference
+        if reference.declared_by is None or self.members is None:
+            return True
+        known = self.members(found.entry.reference)
+        if isinstance(known, MemberKeys):
+            others = (known.properties, known.methods)
+            return any(
+                each.get(reference.member or "") == reference.declared_by
+                for each in others
+            )
+        return known is None
 
     def in_class(self, text: str) -> Found | None:
         """Return the member of the current class with this key.
@@ -783,7 +875,7 @@ def row_for(table: NameTable, path: str) -> Found | None:
         if member != reference and member.parent is not None:
             entry = table.by_reference(member.parent)
             if entry is not None and entry.member_separator:
-                return Found(entry, member.member, method_file=reference)
+                return Found(entry, member.member, placed=reference)
         entry = table.by_reference(reference)
         if entry is not None:
             return Found(entry)
@@ -791,7 +883,8 @@ def row_for(table: NameTable, path: str) -> Found | None:
         if reference.member is not None and file is not None:
             entry = table.by_reference(file)
             if entry is not None and entry.member_separator == reference.separator:
-                return Found(entry, reference.member)
+                placed = None if reference.declared_by is None else reference
+                return Found(entry, reference.member, placed=placed)
     return next(map(Found, table.by_text(path)), None)
 
 
@@ -1186,7 +1279,7 @@ def _paths_ending(table: NameTable, text: str) -> list[str]:
     member = ""
     whole = parse_reference(f"/{text}", table.syntax)
     if whole is not None and whole.member is not None and whole.parent is not None:
-        member = f"{whole.separator}{whole.member}"
+        member = whole.member_text
         text = str(whole.parent)[1:]
     end = f"/{text.rstrip('/')}"
     found = []

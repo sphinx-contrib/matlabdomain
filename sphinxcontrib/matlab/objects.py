@@ -30,7 +30,7 @@ from sphinxcontrib.matlab.model import (
     Property,
     access,
 )
-from sphinxcontrib.matlab.naming import PathReference, is_member_key
+from sphinxcontrib.matlab.naming import PathReference, is_method_file_key
 from sphinxcontrib.matlab.resolution import Found, find_file
 
 
@@ -87,10 +87,15 @@ class Inherited:
         The member, as its own class declares it.
     owner : PathReference
         The file of the class that declares it.
+    reference : PathReference
+        Its path reference in the class that inherits it: ``/Sub.m.area``, or
+        ``/Sub.m.area@Base`` where the class has ``/Sub.m.area`` too, a
+        property for a method and a method for a property.
     """
 
     member: Object
     owner: PathReference
+    reference: PathReference
 
 
 @dataclass(frozen=True)
@@ -272,8 +277,11 @@ class ObjectStore:
         The superclasses are walked depth-first, left to right: one, then its
         superclasses, then the next one. Each class is walked once. One gives its
         members whose key is not yet taken, so the first owner of a key wins;
-        the keys of the class's own members are taken first. A constructor, an
-        enumeration member and a private member are not inherited.
+        the keys of the class's own members are taken first. A property and a
+        method of one key leave each other's place free: MATLAB has both, from
+        whichever classes they come (``tests/matlab_runs/matlab-checks-24.md``,
+        sections 4 and 5). A constructor, an enumeration member and a private
+        member are not inherited.
 
         Parameters
         ----------
@@ -296,9 +304,36 @@ class ObjectStore:
         """
         if isinstance(stop, str):
             stop = (stop,)
-        taken = {member.key for member in self._members(class_reference)}
+        members, classes = self._walked(class_reference, stop)
+        # The path of a member does not depend on where the caller stops.
+        whole = self._walked(class_reference, ())[0] if stop else members
+        own = {member.key for member in self._members(class_reference)}
+        properties = {member.key for member, _ in whole if isinstance(member, Property)}
+        methods = {member.key for member, _ in whole if isinstance(member, Method)}
+        separator = self._index.files[class_reference].member_separator
+
+        def placed(member: Object, owner: PathReference) -> Inherited:
+            key = member.key
+            second = key in own or (
+                isinstance(member, Method) and key in properties & methods
+            )
+            by = self._index.files[owner].matlab_name if second else None
+            reference = class_reference.with_member(key, separator, by)
+            return Inherited(member, owner, reference)
+
+        return Inheritance(tuple(placed(*each) for each in members), tuple(classes))
+
+    def _walked(
+        self, class_reference: PathReference, stop: Collection[str]
+    ) -> tuple[list[tuple[Object, PathReference]], list[PathReference]]:
+        """Return the inherited members with their owners, and the superclasses."""
+        taken = {
+            place
+            for member in self._members(class_reference)
+            for place in _places(member)
+        }
         walked = {class_reference}
-        members: list[Inherited] = []
+        members: list[tuple[Object, PathReference]] = []
         classes: list[PathReference] = []
         stack = [*reversed(self.superclasses(class_reference))]
         while stack:
@@ -312,17 +347,18 @@ class ObjectStore:
             walked.add(reference)
             classes.append(reference)
             for member in self._members(reference):
+                places = _places(member)
                 if (
-                    member.key in taken
+                    not taken.isdisjoint(places)
                     or member.key == reference.stem
                     or isinstance(member, EnumerationMember)
                     or access(member).level == "private"
                 ):
                     continue
-                taken.add(member.key)
-                members.append(Inherited(member, reference))
+                taken.update(places)
+                members.append((member, reference))
             stack.extend(reversed(self.superclasses(reference)))
-        return Inheritance(tuple(members), tuple(classes))
+        return members, classes
 
     def _members(self, reference: PathReference) -> tuple[Object, ...]:
         """Return the members of a file's object; none without an object."""
@@ -392,12 +428,12 @@ class ObjectStore:
         stems: set[str] = set()
         for method_record in self._index.files_in(reference.folder):
             key = method_record.reference.stem or ""
-            # A stem with white space at an end is no member key, so the file
+            # A stem with white space at an end or an "@" is no key, so the file
             # cannot be a member: it stays the function of its own reference.
             # Of two method files with one stem, the first is the method.
             if (
                 method_record.method_of != reference
-                or not is_member_key(key)
+                or not is_method_file_key(key)
                 or key in stems
             ):
                 continue
@@ -445,6 +481,17 @@ class ObjectStore:
             tuple(files),
             own.unreadable,
         )
+
+
+def _places(member: Object) -> tuple[tuple[str, type[Object]], ...]:
+    """Return what a member takes in a class: its key as a property or a method.
+
+    Any other member takes both.
+    """
+    for kind in (Property, Method):
+        if isinstance(member, kind):
+            return ((member.key, kind),)
+    return (member.key, Property), (member.key, Method)
 
 
 def _clash(

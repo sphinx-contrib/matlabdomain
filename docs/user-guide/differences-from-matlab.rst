@@ -183,13 +183,6 @@ A constant property and a method file of one name
    ``:mat:attr:`` (:ref:`property-and-method-file`). A page is read as help, and
    one rule holds for every property.
 
-An inherited property and method of one name
-   A class can inherit both, or the property from one class and the method
-   from another, or have one itself and inherit the other. In MATLAB it has
-   both. Here it shows one, because both would have the one path
-   ``/Sub.m.level``: its own, else the first that it inherits, and the
-   property when one class has both. The other is described with its own class.
-
 A method in a P-file or a MEX file
    A method that has only a ``.p`` file or a MEX file in the class folder is not
    listed with the class. MATLAB's ``methods`` lists it. Such a file holds

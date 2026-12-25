@@ -302,6 +302,14 @@ def test_a_member_key_is_one_line_without_outer_space_or_final_slash(key, expect
     assert is_member_key(unicodedata.normalize("NFC", key)) is expected
 
 
+def test_an_inherited_member_reads_back_with_the_class_that_declares_it():
+    member = FILE.with_member("e\u0301", ".", "geom.\u212b")
+    assert (member.member, member.declared_by) == ("\u00e9", "geom.\u00c5")
+    assert ref(str(member)) == member
+    # As a key it is read as the text is.
+    assert FILE.with_member("\u00e9@geom.\u00c5", ".") == member
+
+
 @pytest.mark.parametrize(("key", "expected"), MEMBER_KEYS)
 def test_with_member_takes_exactly_the_member_keys(key, expected):
     if expected:
@@ -381,6 +389,12 @@ PARSE = [
     ("/App.mlapp.m", ((), "App.mlapp", "m", ".")),
     ("/Cls.m.md", ((), "Cls.m", "md", ".")),
     ("/F.m.x/y", None),
+    # The inherited one of a property and a method of one name.
+    ("/Sub.m.level@geom.Shape", ((), "Sub.m", "level", ".", "geom.Shape")),
+    ("/F.m.x@m", ((), "F.m", "x", ".", "m")),
+    ("/F.m.x@", ((), "F.m", "x@", ".")),
+    ("/F.m.@x", ((), "F.m", "@x", ".")),
+    ("/lib.slx/a@b", ((), "lib.slx", "a@b", "/")),
     ("/lib.slx/Group/Gain", ((), "lib.slx", "Group/Gain", "/")),
     ("/x/lib.slx/a.m", (("x",), "lib.slx", "a.m", "/")),
     ("/lib.slx", ((), "lib.slx", None, "")),

@@ -233,6 +233,33 @@
                                     <desc_content>
                                         <paragraph>
                                             LEVEL The method of the vat.
+        <index entries="('single',\ 'Gauge\ (class\ in\ /)',\ 'mat-/Gauge.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Gauge" _toc_parts="('Gauge',)" classes="sig sig-object mat" ids="mat-/Gauge.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Gauge
+            <desc_content>
+                <paragraph>
+                    GAUGE A gauge with the property alone.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level\ (Gauge\ attribute)',\ 'mat-/Gauge.m.level',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Gauge.m.level">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The level of the gauge.
         <index entries="('single',\ 'Keg\ (class\ in\ /)',\ 'mat-/Keg.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
             <desc_signature _toc_name="Keg" _toc_parts="('Keg',)" classes="sig sig-object mat" ids="mat-/Keg.m">
@@ -253,6 +280,240 @@
                                 <index entries="('single',\ 'level()\ (Keg\ method)',\ 'mat-/Keg.m.level',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Keg.m.level">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            value
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from
+                                            <reference internal="1" refid="mat-/@Vat/Vat.m" reftitle="Vat">
+                                                <literal classes="xref mat mat-class">
+                                                    Vat
+                                            .
+                                        <paragraph>
+                                            LEVEL The method of the vat.
+        <index entries="('single',\ 'Urn\ (class\ in\ /)',\ 'mat-/Urn.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Urn" _toc_parts="('Urn',)" classes="sig sig-object mat" ids="mat-/Urn.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Urn
+            <desc_content>
+                <paragraph>
+                    URN An urn, which inherits both from one class.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level\ (Urn\ attribute)',\ 'mat-/Urn.m.level',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Urn.m.level">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from
+                                            <reference internal="1" refid="mat-/@Tank/Tank.m" reftitle="Tank">
+                                                <literal classes="xref mat mat-class">
+                                                    Tank
+                                            .
+                                        <paragraph>
+                                            LEVEL The level now, in metres.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Urn\ method)',\ 'mat-/Urn.m.level@Tank',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Urn.m.level@Tank">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            [value, time]
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
+                                                time
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from
+                                            <reference internal="1" refid="mat-/@Tank/Tank.m" reftitle="Tank">
+                                                <literal classes="xref mat mat-class">
+                                                    Tank
+                                            .
+                                        <paragraph>
+                                            LEVEL The level after some time.
+        <index entries="('single',\ 'Jug\ (class\ in\ /)',\ 'mat-/Jug.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Jug" _toc_parts="('Jug',)" classes="sig sig-object mat" ids="mat-/Jug.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Jug
+            <desc_content>
+                <paragraph>
+                    JUG A jug with a property, which inherits the method.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level\ (Jug\ attribute)',\ 'mat-/Jug.m.level',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Jug.m.level">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The level of the jug.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Jug\ method)',\ 'mat-/Jug.m.level@Vat',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Jug.m.level@Vat">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            value
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from
+                                            <reference internal="1" refid="mat-/@Vat/Vat.m" reftitle="Vat">
+                                                <literal classes="xref mat mat-class">
+                                                    Vat
+                                            .
+                                        <paragraph>
+                                            LEVEL The method of the vat.
+        <index entries="('single',\ 'Pot\ (class\ in\ /@Pot/)',\ 'mat-/@Pot/Pot.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Pot" _toc_parts="('Pot',)" classes="sig sig-object mat" ids="mat-/@Pot/Pot.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Pot
+            <desc_content>
+                <paragraph>
+                    POT A pot with a method file, which inherits the property.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level\ (Pot\ attribute)',\ 'mat-/@Pot/Pot.m.level@Gauge',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Pot/Pot.m.level@Gauge">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from
+                                            <reference internal="1" refid="mat-/Gauge.m" reftitle="Gauge">
+                                                <literal classes="xref mat mat-class">
+                                                    Gauge
+                                            .
+                                        <paragraph>
+                                            LEVEL The level of the gauge.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Pot\ method)',\ 'mat-/@Pot/Pot.m.level',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Pot/Pot.m.level">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            value
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            LEVEL The method of the pot.
+        <index entries="('single',\ 'Duet\ (class\ in\ /)',\ 'mat-/Duet.m',\ '',\ None)">
+        <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
+            <desc_signature _toc_name="Duet" _toc_parts="('Duet',)" classes="sig sig-object mat" ids="mat-/Duet.m">
+                <desc_annotation xml:space="preserve">
+                    class
+                <desc_name classes="sig-name descname" xml:space="preserve">
+                    Duet
+            <desc_content>
+                <paragraph>
+                    DUET A class that inherits each from another class.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Property Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level\ (Duet\ attribute)',\ 'mat-/Duet.m.level',\ '',\ None)">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Duet.m.level">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            level
+                                        <desc_annotation xml:space="preserve">
+                                             = 1
+                                    <desc_content>
+                                        <paragraph>
+                                            Inherited from
+                                            <reference internal="1" refid="mat-/Gauge.m" reftitle="Gauge">
+                                                <literal classes="xref mat mat-class">
+                                                    Gauge
+                                            .
+                                        <paragraph>
+                                            LEVEL The level of the gauge.
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'level()\ (Duet\ method)',\ 'mat-/Duet.m.level@Vat',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Duet.m.level@Vat">
                                         <desc_type support_smartquotes="0" xml:space="preserve">
                                             value
                                         <desc_sig_space classes="w">
@@ -332,3 +593,51 @@
                     <reference internal="1" refid="mat-/Keg.m.level" reftitle="Keg.level">
                         <literal classes="xref mat mat-meth">
                             Keg.level()
+            <list_item>
+                <paragraph>
+                    Inherited from one class:
+                    <reference internal="1" refid="mat-/Urn.m.level" reftitle="Urn.level">
+                        <literal classes="xref mat mat-attr">
+                            Urn.level
+                    ,
+                    <reference internal="1" refid="mat-/Urn.m.level@Tank" reftitle="Urn.level">
+                        <literal classes="xref mat mat-meth">
+                            Urn.level()
+                    ,
+                    <reference internal="1" refid="mat-/Urn.m.level@Tank" reftitle="Urn.level">
+                        <literal classes="xref mat mat-meth">
+                            Urn.level()
+            <list_item>
+                <paragraph>
+                    A property of its own:
+                    <reference internal="1" refid="mat-/Jug.m.level" reftitle="Jug.level">
+                        <literal classes="xref mat mat-attr">
+                            Jug.level
+                    ,
+                    <reference internal="1" refid="mat-/Jug.m.level@Vat" reftitle="Jug.level">
+                        <literal classes="xref mat mat-meth">
+                            Jug.level()
+            <list_item>
+                <paragraph>
+                    A method of its own:
+                    <reference internal="1" refid="mat-/@Pot/Pot.m.level@Gauge" reftitle="Pot.level">
+                        <literal classes="xref mat mat-attr">
+                            Pot.level
+                    ,
+                    <reference internal="1" refid="mat-/@Pot/Pot.m.level" reftitle="Pot.level">
+                        <literal classes="xref mat mat-meth">
+                            Pot.level()
+                    ,
+                    <reference internal="1" refid="mat-/@Pot/Pot.m.level@Gauge" reftitle="Pot.level">
+                        <literal classes="xref mat mat-attr">
+                            Pot.level
+            <list_item>
+                <paragraph>
+                    From two classes:
+                    <reference internal="1" refid="mat-/Duet.m.level" reftitle="Duet.level">
+                        <literal classes="xref mat mat-attr">
+                            Duet.level
+                    ,
+                    <reference internal="1" refid="mat-/Duet.m.level@Vat" reftitle="Duet.level">
+                        <literal classes="xref mat mat-meth">
+                            Duet.level()

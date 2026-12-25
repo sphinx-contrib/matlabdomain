@@ -321,7 +321,6 @@ class ClassDocumenter(MatDocumenter):
         """Return the class's own members, then those it inherits."""
         subject = self._subject()
         reference = subject.reference
-        separator = subject.record.member_separator
         files, objects = self.project.index.files, self.project.objects
         candidates = [
             Subject(
@@ -346,7 +345,7 @@ class ClassDocumenter(MatDocumenter):
                     member,
                     files[_lines_in(member, owner)],
                     owner=owner,
-                    described=reference.with_member(member.key, separator),
+                    described=inherited.reference,
                 )
             )
         return candidates

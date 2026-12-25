@@ -191,9 +191,12 @@ def test_a_property_and_a_method_file_of_one_name_are_both_checked(tmp_path):
     code = {
         "@Box/Box.m": "classdef Box\n% BOX A box.\nproperties\nopen\nend\nend\n",
         "@Box/open.m": "function open(box)\nend\n",
+        # A class that inherits both has nothing of its own to check.
+        "Sub.m": "classdef Sub < Box\n% SUB A box.\nend\n",
     }
     source = project(tmp_path, code, {"index": "Title\n=====\n"})
-    _, _, warnings = run(source, tmp_path / "out")
+    conf = {"matlab_inherited_members": True}
+    _, _, warnings = run(source, tmp_path / "out", conf)
     assert warnings.count("[mat.property_and_method]") == 1
     found = {
         (each["reference"], each["name"], each["rule"])

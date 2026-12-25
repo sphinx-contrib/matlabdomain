@@ -45,7 +45,7 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     bringing_folder,
     folder_namespace,
-    is_member_key,
+    is_method_file_key,
     matlab_name,
     namespace_reference,
     not_callable_reason,
@@ -492,11 +492,12 @@ class ProjectIndex:
     def _keyed(self) -> Iterator[tuple[PathReference, PathReference]]:
         """Yield each method file with the member of its class that has its stem."""
         for reference, record in self.files.items():
-            if record.method_of is not None and is_member_key(reference.stem or ""):
+            stem = reference.stem or ""
+            if record.method_of is not None and is_method_file_key(stem):
                 separator = self.files[record.method_of].member_separator
                 yield (
                     reference,
-                    record.method_of.with_member(reference.stem or "", separator),
+                    record.method_of.with_member(stem, separator),
                 )
 
     def beside_properties(self) -> dict[PathReference, PathReference]:

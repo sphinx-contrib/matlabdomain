@@ -250,7 +250,8 @@ through the inventories of intersphinx
 * A property and a method file of one name, ``/@Tank/Tank.m`` with ``level`` and
   ``/@Tank/level.m``, are both documented. ``:mat:attr:`Tank.level``` links the
   property and every other role the method; the warning
-  ``mat.property_and_method`` gives the path of each. See
+  ``mat.property_and_method`` gives the path of each. A class that inherits
+  them has both too: ``/Sub.m.level`` and ``/Sub.m.level@Tank``. See
   :ref:`property-and-method-file`.
 * An ``html`` or ``dirhtml`` build writes ``mat/``, ``404.html`` and
   ``_static/mat_urls.js`` into the output folder, and the ``mat`` items of

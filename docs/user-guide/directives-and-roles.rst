@@ -455,8 +455,27 @@ to misread. Rename one of the two, or keep both and add
 ``"mat.property_and_method"`` to ``suppress_warnings``. A private property gives
 no warning: outside the class, MATLAB finds the method alone.
 
-A class that inherits both, ``Sub``, shows the inherited property as
-``Sub.level``. The method is described with ``Tank``.
+The same holds for a class that has both through its superclasses, with
+:confval:`matlab_inherited_members`: it inherits both, from one class or from
+two, or has one itself and inherits the other. Its page describes both.
+``Sub.level`` finds the property for ``:mat:attr:`` and the method for every other
+role. One of the two has the path ``/Sub.m.level``: the class's own, else the
+property. The other is written with the class that declares it, as MATLAB code
+writes the method of a superclass:
+
+======================================  =============================================
+Written                                 Finds, when ``Sub`` inherits both from ``Tank``
+======================================  =============================================
+``:mat:attr:`Sub.level```               the property
+``:mat:meth:`Sub.level```               the method, as ``help Sub.level`` does
+``/Sub.m.level``                        the property, in every role
+``/Sub.m.level@Tank``                   the method, in every role
+======================================  =============================================
+
+When ``Sub`` has a method ``level`` itself, ``/Sub.m.level`` is that method, and the
+inherited property is ``/Sub.m.level@Tank``. ``mat.property_and_method`` is given
+for the class that has the method file beside the property, and not again for a
+class that inherits them.
 
 .. _almost-right:
 

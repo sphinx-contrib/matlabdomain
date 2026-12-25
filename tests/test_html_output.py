@@ -599,15 +599,19 @@ def test_a_method_file_gets_or_loses_a_property_of_its_name(tmp_path, matlab_fil
     """The page ``role`` only links; the last build is as the first."""
     pages = {
         "index": "Title\n=====\n\n.. toctree::\n\n   api\n   role\n",
-        "api": "API\n===\n\n.. mat:autoclass:: K\n   :members:\n",
-        "role": "Role\n====\n\n* :mat:attr:`K.size`\n* :mat:meth:`K.size`\n",
+        "api": "API\n===\n\n.. mat:autoclass:: K\n   :members:\n\n"
+        ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n",
+        "role": "Role\n====\n\n* :mat:attr:`K.size`\n* :mat:meth:`K.size`\n"
+        "* :mat:attr:`Sub.size`\n* :mat:meth:`Sub.size`\n",
     }
     other = {"@K/size.m": "", "@K/K.m": "classdef K\nend\n"}
     code = {
         "@K/K.m": "classdef K\nproperties\nsize % SIZE The property.\nend\nend\n",
         "@K/size.m": "function size(k)\n% SIZE The method.\nend\n",
+        "Sub.m": "classdef Sub < K\nend\n",
     }
-    source = project(tmp_path, pages, code=code)
+    conf = "matlab_inherited_members = True\n"
+    source = project(tmp_path, pages, code=code, conf=conf)
     out = tmp_path / "out"
     file = source / "code" / matlab_file
     steps = [(code[matlab_file], True), (other[matlab_file], False)]
@@ -630,6 +634,11 @@ def test_a_method_file_gets_or_loses_a_property_of_its_name(tmp_path, matlab_fil
         assert ("mat/ref/@K/size.m.html" in marked(out)) is beside
         anchor = "/@K/size.m" if beside else "/@K/K.m.size"
         assert f"#mat-{anchor}" in text(out, "mat/name/K.size.html")
+        # The class that inherits them.
+        assert "mat/ref/Sub.m.size.html" in marked(out)
+        assert ("mat/ref/Sub.m.size@K.html" in marked(out)) is beside
+        anchor = "/Sub.m.size@K" if beside else "/Sub.m.size"
+        assert f'#mat-{anchor}"' in text(out, "mat/name/Sub.size.html")
 
 
 def test_chooser_pages_that_are_current_are_not_written_again(tmp_path):

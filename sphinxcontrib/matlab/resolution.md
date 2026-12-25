@@ -142,7 +142,7 @@ class Found:
     member: str | None = None
 
     by_name: bool = False
-    method_file: PathReference | None = None
+    placed: PathReference | None = None
 
     @property
     def reference(self) -> PathReference: ...
@@ -154,13 +154,30 @@ class NotFound:
     lacking: Found | None = None
 
 
+@dataclass(frozen=True)
+class MemberKeys(Collection[str]):
+    keys: frozenset[str] = frozenset()
+    properties: Mapping[str, str] = {}
+    methods: Mapping[str, str] = {}
+
+
 Members = Callable[[PathReference], Collection[str] | None]
+
+
+def member_place(
+    table: NameTable,
+    reference: PathReference,
+    known: Collection[str] | None,
+    *,
+    method: bool,
+) -> PathReference: ...
 ```
 
-- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself. `reference` is then the member's reference, made with the row's separator. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder. `method_file` is set for the method of a method file beside a property of its name; `reference` is then that file's. `entry` and `member` are the class's row and the key, as for the property.
+- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself. `reference` is then the member's reference, made with the row's separator. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder. `placed` is set for the one of a property and a method of one name whose path is not the row's with the key, and `reference` is then that path: the method file beside a property of its name (`/@C/area.m`), or the inherited member with the class that declares it (`/Sub.m.area@Base`). `entry` and `member` are the class's row and the key, as for the other one.
 - `NotFound.other`: the object that the text means, of a type that `accepts` does not have. `None` when there is no object, or when `accepts` is `None`.
 - `NotFound.lacking`: when there is no object, the member that the text names of a chosen file that does not have it.
-- `Members`: gives the member keys of a file, or `None` when nobody knows them.
+- `Members`: gives the member keys of a file, or `None` when nobody knows them. `MemberKeys` also tells which keys name two members through a superclass: `properties` and `methods` have the inherited one that is not at the plain path, with the MATLAB name of the class that declares it. Any other collection has no such key.
+- `member_place`: the path that a key names in a class, given the plain path: of a property and a method of one key the method when `method` is true, else the property. The lookup, a directive in the content of a class and the lists of a help text all ask here.
 
 ```python
 def resolve(
@@ -271,8 +288,8 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 
 **"The row for" a path** is the first of these that exists:
 
-1. the row whose reference is `table.meant(naming.parse_reference(path, table.syntax))`. So `/@C/run.m` and `/@C/C.m.run` name the same method. For a method file beside a property of its name it is the class's row with the key as `member` and the file as `method_file`;
-2. when that is a member reference, the row of its file, if that row's `member_separator` is the reference's separator: `Found(row, member=key)`;
+1. the row whose reference is `table.meant(naming.parse_reference(path, table.syntax))`. So `/@C/run.m` and `/@C/C.m.run` name the same method. For a method file beside a property of its name it is the class's row with the key as `member` and the file as `placed`;
+2. when that is a member reference, the row of its file, if that row's `member_separator` is the reference's separator: `Found(row, member=key)`. A path with a declaring class (`/Sub.m.area@Base`) is `placed`, and is found only when `Members` has that class for the key, or does not know the file;
 3. the first row of `by_text(path)`. This finds a reference that was not made by parsing: a file of a file type that only the other project has, in the table of its inventory, or the file `/Odd.m.m` when no `/Odd.m` is in the table.
 
 A path that parses as a namespace (`/+geom`) has no row: a **namespace object** is written by its MATLAB name only, and `/+geom/` is the folder. The text `/+geom` stays its identity: `objects.inv`, its anchor and its address have it.

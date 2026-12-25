@@ -67,6 +67,14 @@ LIB = (
     ("/@Tank/Tank.m", "mat:class", "mat/ref/%40Tank/Tank.m.html", "Tank"),
     ("/@Tank/Tank.m.level", "mat:attribute", "mat/ref/%40Tank/Tank.m.level.html", "-"),
     ("/@Tank/level.m", "mat:method", "mat/ref/%40Tank/level.m.html", "Tank.level"),
+    # A class that inherits both.
+    ("/Urn.m.level", "mat:attribute", "mat/ref/Urn.m.level.html", "-"),
+    (
+        "/Urn.m.level@Tank",
+        "mat:method",
+        "mat/ref/Urn.m.level%40Tank.html",
+        "Urn.level",
+    ),
     # Found by its text, were the suffix form looked up.
     (".area", "mat:method", "api.html#.area", "-"),
     ("/private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "-"),
@@ -305,15 +313,21 @@ def built(make_app, tmp_path):
             "func", "inner()", "mat/name/inner.html", "inner()", id="beside-a-private"
         ),
         *(
-            pytest.param(
-                role, text, f"mat/ref/%40Tank/{path}.html", shown, id=f"{role}-{text}"
-            )
+            pytest.param(role, text, f"mat/ref/{path}.html", shown, id=f"{role}-{text}")
             for role, text, path, shown in (
-                ("attr", "Tank.level", "level.m", "Tank.level()"),
-                ("meth", "Tank.level", "level.m", "Tank.level()"),
-                ("obj", "Tank.level", "level.m", "Tank.level"),
-                ("meth", "/@Tank/level.m", "level.m", "Tank.level()"),
-                ("attr", "/@Tank/Tank.m.level", "Tank.m.level", "/@Tank/Tank.m.level"),
+                ("attr", "Tank.level", "%40Tank/level.m", "Tank.level()"),
+                ("meth", "Tank.level", "%40Tank/level.m", "Tank.level()"),
+                ("obj", "Tank.level", "%40Tank/level.m", "Tank.level"),
+                ("meth", "/@Tank/level.m", "%40Tank/level.m", "Tank.level()"),
+                (
+                    "attr",
+                    "/@Tank/Tank.m.level",
+                    "%40Tank/Tank.m.level",
+                    "/@Tank/Tank.m.level",
+                ),
+                ("meth", "Urn.level", "Urn.m.level%40Tank", "Urn.level()"),
+                ("meth", "/Urn.m.level@Tank", "Urn.m.level%40Tank", "Urn.level()"),
+                ("attr", "/Urn.m.level", "Urn.m.level", "/Urn.m.level"),
             )
         ),
         # A row of a type this project does not have.
