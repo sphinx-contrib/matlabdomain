@@ -180,7 +180,7 @@ def row_for(table: NameTable, path: str) -> Found | None: ...
 def in_full(name: str, namespace: str) -> bool: ...
 ```
 
-- `resolve` follows the lookup order below. Without `members`, or where it gives `None`, a file with a member separator is taken to have every member. With `fold` a MATLAB name is looked up without regard to letter case, through the same steps. Two names that differ in case in the folder that comes first choose nothing.
+- `resolve` follows the lookup order below. Without `members`, or where it gives `None`, a file with a member separator is taken to have every member. With `fold` a MATLAB name is looked up without regard to letter case, through the same steps. Two names that differ in case in the folder that comes first choose nothing, and the lookup ends there with `NotFound()`: no member, no later step and no other reading of the text is tried.
 - `find_file` finds the file of a **superclass**, which is a full MATLAB name: steps 4 to 7 only. It gives a file of any type, and no member and no namespace object.
 - `folder_order` is the sort key of the files of one name in one folder: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m`.
 - `shadowed` gives the other files of the found file's MATLAB name in the folders that are searched, in their order. It is empty for a `Found` that is not `by_name`.
@@ -219,7 +219,7 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 
 **One file of several.** The first folder that has a file of the name gives it. In one folder the order is `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m`: a file before one of its class folder, then the higher `precedence`. The object types play no part.
 
-**A file, then its member.** A file that has the whole name comes before every member, whichever folder each lies in. When no file has it, the name is split at each separator, the longest start first. The first start that is the MATLAB name of a file chooses that file, and the rest is the key of its member. When the file does not have the member, the lookup of this name through steps 4 to 7 ends there, and the member is what `NotFound.lacking` has. No file further down the path is tried.
+**A file, then its member.** A file that has the whole name comes before every member, whichever folder each lies in. When no file has it, the name is split at each separator, the longest start first. The first start that is the MATLAB name of a file chooses that file, and the rest is the key of its member. When the file does not have the member, the lookup of this name through steps 4 to 7 ends there, and the member is what `NotFound.lacking` has. No file further down the path is tried. With `fold`, a start may be the name of two files that differ in case: the lookup ends with `NotFound()` when one of them has the member, and goes on as for one file without the member when none has it.
 
 **A class and a namespace of one name**, `/Cls.m` beside `/+Cls/`, follow from these rules (`matlab-checks-20.md`, sections 1 and 2):
 

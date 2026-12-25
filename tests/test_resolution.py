@@ -616,6 +616,11 @@ def test_the_file_is_chosen_before_its_member():
         # Two of one folder, one of which has the exact name.
         ("twin", "-"),
         ("q.F", "/a/+q/f.m"),
+        # Two such files end the lookup: no member of a class, no later step.
+        ("c.LOW", "-"),
+        ("pair.OWN", "-"),
+        ("pair.nope", "-? /a/Pair.m [nope]"),
+        ("HID", "-"),
     ],
 )
 def test_a_name_without_regard_to_case(text, finds):
@@ -626,10 +631,19 @@ def test_a_name_without_regard_to_case(text, finds):
         "/b/Scale.m",
         "/c/scale.m",
         "/a/+q/f.m",
+        "/a/C.m",
+        "/a/+C/Low.m",
+        "/a/+C/low.m",
+        "/a/Pair.m",
+        "/a/pair.m",
+        "/a/private/Hid.m",
+        "/a/private/hid.m",
+        "/b/hid.m",
         path=["/a/", "/b/", "/c/"],
     )
-    known = {"own", "two", "Two"}
-    found = resolve(table, text, NONE, lambda _: known, fold=True)
+    known = {"own", "two", "Two", "low"}
+    context = Context(own_folder=ref("/a/"))
+    found = resolve(table, text, context, lambda _: known, fold=True)
     assert outcome(found) == finds
 
 

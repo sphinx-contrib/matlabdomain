@@ -477,6 +477,10 @@ class _Lacks(Exception):
         self.found = found
 
 
+class _Ambiguous(Exception):
+    """Names that differ in letter case have the text: the lookup ends."""
+
+
 class _Search:
     """One lookup: a table, a context and what is known of members."""
 
@@ -494,31 +498,23 @@ class _Search:
     def _rows(self, name: str) -> tuple[Entry, ...]:
         return self.table.folded(name) if self.fold else self.table.named(name)
 
-    def _first(self, rows: Iterable[tuple[tuple[int, int], Entry]]) -> Entry | None:
-        """Return the file that MATLAB chooses among the files of one name.
+    def files_of(self, name: str) -> list[Entry]:
+        """Return the files of a MATLAB name on the search path (2.4 to 2.7).
 
         The first folder wins. In one folder a file comes before one of its
-        class folder, and then the precedence of the file types decides. Two
-        names of one folder that differ in letter case choose none.
+        class folder, and then the precedence of the file types decides. There
+        is one file for each spelling of the name in that folder: more than one
+        only without regard to letter case.
         """
-        placed = list(rows)
-        if not placed:
-            return None
-        first = min(place for place, _ in placed)
-        in_folder = [entry for place, entry in placed if place == first]
-        if len({entry.matlab_name for entry in in_folder}) > 1:
-            return None
-        return min(in_folder, key=folder_order)
-
-    def file_of(self, name: str) -> Entry | None:
-        """Return the file of a MATLAB name on the search path (2.4 to 2.7)."""
-        return self._first(
+        placed = [
             (place, entry)
             for entry in self._rows(name)
             if entry.reference.file is not None
             and not entry.by_hand
             and (place := self.table.place(entry, self.context)) is not None
-        )
+        ]
+        first = min((place for place, _ in placed), default=None)
+        return _one_for_each_name(entry for place, entry in placed if place == first)
 
     def with_key(self, entry: Entry, key: str, *, by_name: bool = False) -> str | None:
         """Return a member key as the file has it, or `None`."""
@@ -579,12 +575,11 @@ class _Search:
         if not _is_private(folder):
             folder = folder.with_folder("private")
         rows = (
-            ((0, 0), entry)
+            entry
             for entry in self._rows(text)
             if entry.reference.file is not None and entry.reference.folder == folder
         )
-        entry = self._first(rows)
-        return None if entry is None else Found(entry)
+        return _only([Found(entry) for entry in _one_for_each_name(rows)])
 
     def file(self, name: str) -> Found | None:
         """Return the file of a name, or the member of a file.
@@ -594,17 +589,26 @@ class _Search:
         ``Cls`` (``tests/matlab_runs/matlab-checks-20.md``, section 2). The
         file is chosen first, then its member.
         """
-        entry = self.file_of(name)
-        if entry is not None:
-            return Found(entry, by_name=True)
+        whole = [Found(entry, by_name=True) for entry in self.files_of(name)]
+        if whole:
+            return _only(whole)
         for end in range(len(name) - 1, 0, -1):
-            entry = self.file_of(name[:end])
-            if entry is None or not entry.member_separator:
-                continue
-            if name.startswith(entry.member_separator, end):
+            files = self.files_of(name[:end])
+            owners = [
+                entry
+                for entry in files
+                if entry.member_separator
+                and name.startswith(entry.member_separator, end)
+            ]
+            for entry in owners:
                 rest = name[end + len(entry.member_separator) :]
                 key = self.with_key(entry, rest, by_name=True)
-                return None if key is None else Found(entry, key, by_name=True)
+                if key is not None:
+                    if len(files) > 1:
+                        raise _Ambiguous
+                    return Found(entry, key, by_name=True)
+            if owners:
+                return None
         return None
 
     def _in_namespace(self, name: str, text: str) -> Found | None:
@@ -673,6 +677,21 @@ class _Search:
             or self.namespace(text)
             or self.by_hand(text)
         )
+
+
+def _one_for_each_name(entries: Iterable[Entry]) -> list[Entry]:
+    """Return the file that MATLAB chooses for each MATLAB name of one folder."""
+    chosen: dict[str | None, Entry] = {}
+    for entry in sorted(entries, key=folder_order):
+        chosen.setdefault(entry.matlab_name, entry)
+    return list(chosen.values())
+
+
+def _only(found: list[Found]) -> Found | None:
+    """Return the one object, or `None` without one; several end the lookup."""
+    if len(found) > 1:
+        raise _Ambiguous
+    return found[0] if found else None
 
 
 def folder_order(entry: Entry) -> tuple[bool, int, str]:
@@ -775,6 +794,8 @@ def resolve(
         found = search.path(text) if is_path(text) else search.name(text)
     except _Lacks as lacks:
         return NotFound(lacking=lacks.found)
+    except _Ambiguous:
+        return NotFound()
     if found is None:
         return NotFound(lacking=search.lacking)
     return found if _accepted(found, context.accepts) else NotFound(found)
@@ -798,8 +819,8 @@ def find_file(table: NameTable, name: str, context: Context) -> Found | None:
     Found or None
         The file, of any type; no member and no namespace object.
     """
-    entry = _Search(table, context, None, fold=False).file_of(_lookup_text(name))
-    return None if entry is None else Found(entry, by_name=True)
+    files = _Search(table, context, None, fold=False).files_of(_lookup_text(name))
+    return _only([Found(entry, by_name=True) for entry in files])
 
 
 # --- What the search path chose, and what it does not have ------------------

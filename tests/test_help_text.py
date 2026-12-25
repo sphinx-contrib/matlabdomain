@@ -62,6 +62,9 @@ OTHERS = [
     Entry(ref("/off/demo.m"), "demo", FUNCTION),
     Entry(ref("/a/twin.m"), "twin", FUNCTION),
     Entry(ref("/a/TWIN.m"), "TWIN", FUNCTION),
+    Entry(ref("/geom/Disk.m"), "Disk", CLASS, "."),
+    Entry(ref("/a/+Disk/Turn.m"), "Disk.Turn", FUNCTION),
+    Entry(ref("/a/+Disk/turn.m"), "Disk.turn", FUNCTION),
 ]
 PATH = [ref(f"/{name}/") for name in ("tools", "geom", "a", "b")]
 PATH += [ref(folder) for folder in ("/we`ird/", "/back\\slash/", "/two  sp/", "/a<b/")]
@@ -70,6 +73,7 @@ CIRCLE = ref("/geom/Circle.m")
 MEMBERS = {
     CIRCLE.with_member("area", "."): Method(object_type=METHOD, key="area"),
     CIRCLE.with_member("r", "."): AttributeMember(object_type=ATTRIBUTE, key="r"),
+    ref("/geom/Disk.m.turn"): Method(object_type=METHOD, key="turn"),
 }
 
 
@@ -211,6 +215,8 @@ def test_without_auto_link_nothing_is_looked_up():
         ("See also SCALE", [f"See also {SCALE.replace('`scale', '`SCALE')}"]),
         ("See also CIRCLE.AREA", [f"See also {AREA.replace('`area', '`CIRCLE.AREA')}"]),
         ("See also Twin", ["See also ``Twin``"]),
+        # Two functions of the namespace, and a method of the class of its name.
+        ("See also DISK.TURN", ["See also ``DISK.TURN``"]),
         # The first folder of the path, the private folder beside, off the path.
         ("See also h", ["See also :mat:func:`h() </a/h.m>`"]),
         ("See also fit", ["See also :mat:func:`fit() </tools/private/fit.m>`"]),
@@ -289,6 +295,7 @@ def test_without_auto_link_nothing_is_looked_up():
         "case",
         "case-of-a-member",
         "case-of-two-files",
+        "case-of-two-files-and-a-member",
         "two-folders",
         "private",
         "off-path",
