@@ -779,7 +779,8 @@ def test_pages_that_another_page_size_leaves_are_removed(tmp_path, capsys, group
 
 #: Files whose directives need care: a name that two folders share, one off the
 #: search path, private files, one of them with the name of a file beside its
-#: folder, and a file and a namespace of one name.
+#: folder, and a file and a namespace of one name. A sidecar doc and a help text
+#: set another current folder, whose private file has the name of the file after it.
 FOUND = {
     "+geom/+deep/k.m": "function k\nend\n",
     "+geom/scale.m": "function scale\nend\n",
@@ -788,7 +789,10 @@ FOUND = {
     "geom.m": "function geom\nend\n",
     "off/lost.m": "function lost\nend\n",
     "other/scale.m": "function scale\nend\n",
-    "tools/hid.m": "function hid\nend\n",
+    "tools/README.rst": "About\n=====\n\n.. mat:currentfolder:: /@Box/\n",
+    "tools/hid.m": "function hid\n% HID Text.\n%\n% .. mat:currentfolder:: /@Box/\n"
+    "end\n",
+    "tools/inner.m": "function inner\nend\n",
     "tools/private/hid.m": "function hid\nend\n",
     "tools/scale.m": "function scale\nend\n",
 }
@@ -812,6 +816,7 @@ def test_each_directive_describes_the_file_it_stands_for(
         "matlab_src_code_project_root = '../src'\n"
         "matlab_src_search_path = ['/', '/other/', '/tools/']\n"
         "matlab_src_off_path_folders = ['/off/']\n"
+        "matlab_src_sidecar_suffixes = ['.rst']\n"
         "matlab_apidoc_output_dir = 'api'\nmatlab_apidoc_private = True\n"
         f"matlab_apidoc_group = {group!r}\nmatlab_apidoc_separate = {separate}\n"
         f"matlab_apidoc_page_size = {page_size}\n"
@@ -840,7 +845,7 @@ def test_each_directive_describes_the_file_it_stands_for(
         described.update(dict(zip(objects, directives, strict=True)))
         if separate and objects:
             assert objects == [page.removeprefix("api/")]
-    assert sorted(described) == sorted(FOUND)
+    assert sorted(described) == sorted(name for name in FOUND if name.endswith(".m"))
     by_path = {name for name, ref in described.items() if ref == f"/{name}"}
     # On the page of /tools/ the name hid finds the private file.
     twin = {"tools/hid.m"} if group == "folder" else set()

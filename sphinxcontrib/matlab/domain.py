@@ -292,6 +292,13 @@ def _file_of(reference: PathReference, index: ProjectIndex) -> PathReference:
     return index.method_files().get(reference) or reference.parent or ROOT
 
 
+def _page_context(values: Mapping[str, Any]) -> Context:
+    """Return where text of the page stands: in its current folder or namespace."""
+    folder = values.get(_CURRENT_FOLDER)
+    namespace = values.get(_NAMESPACE) if folder is None else None
+    return Context(current_folder=folder, namespace=namespace)
+
+
 def _context(
     values: Mapping[str, Any],
     source: str | None,
@@ -311,9 +318,7 @@ def _context(
     if file is not None:
         found = index.text_context(file)
     else:
-        folder = values.get(_CURRENT_FOLDER) if here is None else here
-        namespace = values.get(_NAMESPACE) if folder is None else None
-        found = Context(current_folder=folder, namespace=namespace)
+        found = _page_context(values) if here is None else Context(current_folder=here)
     current_class = values.get(_CLASS)
     return replace(found, current_class=current_class, accepts=accepts), file
 
@@ -1342,8 +1347,25 @@ def _warn_at(subtype: str, message: str, location: tuple[str | None, int | None]
     warn(warning_at(subtype, message, *location))
 
 
+def _restore(values: dict[str, Any], saved: Mapping[str, Any]) -> None:
+    for key, value in saved.items():
+        if value is None:
+            values.pop(key, None)
+        else:
+            values[key] = value
+
+
 class _Description(ObjectDescription[tuple[PathReference, str]]):
     """What the object directives and the folder directives share."""
+
+    #: What the content changes for itself only, of `env.ref_context`.
+    _restored: ClassVar[tuple[str, ...]] = (
+        _FILE,
+        _CLASS,
+        _OWNER,
+        _CURRENT_FOLDER,
+        _NAMESPACE,
+    )
 
     def _project(self) -> Project:
         return of(self.env)
@@ -1392,7 +1414,7 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
         directive does. That of a folder or a namespace stands on the page.
         """
         context = self.env.ref_context
-        self._outer = {key: context.get(key) for key in (_FILE, _CLASS, _OWNER)}
+        self._outer = {key: context.get(key) for key in self._restored}
         if self.names:
             reference = self.names[0][0]
             if reference.is_folder or reference.namespace:
@@ -1402,11 +1424,7 @@ class _Description(ObjectDescription[tuple[PathReference, str]]):
 
     def after_content(self) -> None:
         """Bring back what the text around the directive stood in."""
-        for key, value in self._outer.items():
-            if value is None:
-                self.env.ref_context.pop(key, None)
-            else:
-                self.env.ref_context[key] = value
+        _restore(self.env.ref_context, self._outer)
 
 
 def _quiet(made: Node, innernode: type[TextlikeNode]) -> Node:
@@ -1728,10 +1746,11 @@ class ObjectDirective(_Description):
         if own:
             message += f", such as {name_first(table, own[0], here, members)}"
         elif instead:
-            # There the current folder is another.
+            # There the text stands on the page, and no longer in the file.
             folder = here.folder or ROOT
             paths = [resolve_relative(each, folder) or each for each in instead]
-            names = [name_first(table, path, Context(), members) for path in paths]
+            page = _page_context(self.env.ref_context)
+            names = [name_first(table, path, page, members) for path in paths]
             message += f", or write {' or '.join(names)} outside the content"
         self._refuse(text, message, "directive")
 
@@ -1973,6 +1992,16 @@ def folder_argument(
     return None
 
 
+@contextmanager
+def current_kept(env: BuildEnvironment) -> Iterator[None]:
+    """Bring back the current folder and namespace after another file's text."""
+    saved = {key: env.ref_context.get(key) for key in (_CURRENT_FOLDER, _NAMESPACE)}
+    try:
+        yield
+    finally:
+        _restore(env.ref_context, saved)
+
+
 def _set_current(
     env: BuildEnvironment, folder: PathReference | None, namespace: str | None
 ) -> None:
@@ -1987,6 +2016,7 @@ class _FolderDescription(_Description):
         "platform": directives.unchanged,
         "deprecated": directives.flag,
     }
+    _restored = (_FILE, _CLASS, _OWNER)
 
     def run(self) -> list[Node]:
         """Describe the object, then let the text after it stand in it."""

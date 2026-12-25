@@ -1328,6 +1328,33 @@ PLACES = [
             "of its members, or write f outside the content [mat.directive]"
         ],
     ),
+    # There the current namespace or folder of the page around it holds, in which
+    # the MATLAB name finds another file.
+    (
+        ".. mat:namespace:: geom\n   :no-index:\n\n.. mat:class:: /tools/A.m\n\n"
+        "   .. mat:method:: /Cls.m\n\n.. mat:currentfolder:: /v2/\n\n"
+        ".. mat:class:: C\n\n   .. mat:method:: /v1/Two.m\n",
+        [
+            "- namespace geom",
+            "mat-/tools/A.m class A",
+            "- /Cls.m",
+            "mat-/@C/C.m class C",
+            "- /v1/Two.m",
+        ],
+        [
+            "'/Cls.m' is no member of /tools/A.m, in whose content it stands; write "
+            "one of its members, or write /Cls.m outside the content [mat.directive]",
+            f"'/v1/Two.m' {_IN_C}, or write /v1/Two.m outside the content "
+            "[mat.directive]",
+        ],
+    ),
+    # A current folder that the content of a description sets ends with it.
+    (
+        ".. mat:currentfolder:: /tools/\n\n.. mat:function:: f\n\n"
+        "   .. mat:currentfolder:: /+geom/\n\n.. mat:function:: ./bad-name.m\n",
+        ["mat-/tools/f.m f()", "mat-/tools/bad-name.m /tools/bad-name.m()"],
+        [],
+    ),
     # A class without a file.
     (
         ".. mat:class:: Manual\n\n   .. mat:method:: run.m\n   .. mat:method:: run",

@@ -261,6 +261,9 @@ one before set. After ``.. mat:currentfolder:: /alpha/``, the text ``f`` finds
 ``/alpha/f.m`` before any other ``f.m``, and ``./f.m`` is ``/alpha/f.m``.
 After ``.. mat:namespace:: geom``, ``Circle`` finds ``geom.Circle``.
 
+A folder or namespace that a sidecar doc, help text or the content of a
+description makes the current one is so only to the end of that text.
+
 The content of a description stands in the file of its object, and finds what
 the code of that file would find. The content of a class stands in the class
 too: there ``area`` finds the class's member.
