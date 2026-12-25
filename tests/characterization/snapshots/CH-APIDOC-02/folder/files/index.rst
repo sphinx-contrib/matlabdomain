@@ -4,13 +4,15 @@ API reference
 =============
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
    root
    +a/index
-   +a/+b/index
    +nmpkg/index
    alpha/index
    beta/index
    donn~C3~A9es/index
    my~20folder/index
+
+Every folder and namespace: :ref:`MATLAB Folder Index <mat-folderindex>`.

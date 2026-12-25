@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 from project_folders import whole_project
+from sphinx import addnodes
 from sphinx.util.template import ReSTRenderer
 from toy_file_type import Toy
 
@@ -423,6 +424,19 @@ def test_the_filters_give_what_sphinx_gives(text, level):
             r"{t}/root.rst.jinja:2: 'absent' is undefined",
             id="undefined-name-alone",
         ),
+        # The variables that `part` and `parts` replaced.
+        pytest.param(
+            {"namespace.rst.jinja": "a\n{{ page }}"},
+            r"matlab_apidoc_templatedir '{t}': "
+            r"{t}/namespace.rst.jinja:2: 'page' is undefined",
+            id="page-of-an-old-template",
+        ),
+        pytest.param(
+            {"namespace.rst.jinja": "{% if pages > 1 %}a{% endif %}"},
+            r"matlab_apidoc_templatedir '{t}': "
+            r"{t}/namespace.rst.jinja:1: 'pages' is undefined",
+            id="pages-of-an-old-template",
+        ),
         pytest.param(
             {"root.rst.jinja": "{{ 1 / 0 }}"},
             r"matlab_apidoc_templatedir '{t}': "
@@ -741,6 +755,96 @@ def test_a_link_below_the_output_folder_is_not_followed_out_of_it(
     assert "(-f overwrites)" not in out
     assert [p.name for p in outside.iterdir()] == ["index.rst"]
     assert (outside / "index.rst").read_text(encoding="utf-8") == kept
+
+
+@pytest.mark.parametrize("group", ["namespace", "folder"])
+def test_pages_that_another_page_size_leaves_are_removed(tmp_path, capsys, group):
+    files = {"code/+pk/d.m": "function d\nend\n"}
+    conf = f"{CONF}matlab_apidoc_group = {group!r}\n"
+    docs = project(tmp_path, f"{conf}matlab_apidoc_page_size = 1\n", files)
+    assert run(capsys, "-c", "docs", "-q")[0] == EXIT_OK
+    own = docs / "api" / ("pk" if group == "namespace" else "+pk/index")
+    ranged = [own.with_name(f"{own.name}-{number}.rst") for number in (1, 2)]
+    assert [each.exists() for each in ranged] == [True, True]
+    (docs / "conf.py").write_text(conf, encoding="utf-8")
+    code, out, err = run(capsys, "-c", "docs", "--check")
+    assert code == EXIT_PROBLEMS
+    assert "out of date" in err
+    for each in ranged:
+        assert f"Would remove file {each.as_posix()}.\n" in out
+    assert [each.exists() for each in ranged] == [True, True]
+    assert run(capsys, "-c", "docs", "-q")[0] == EXIT_OK
+    assert [each.exists() for each in ranged] == [False, False]
+
+
+#: Files whose directives need care: a name that two folders share, one off the
+#: search path, private files, one of them with the name of a file beside its
+#: folder, and a file and a namespace of one name.
+FOUND = {
+    "+geom/+deep/k.m": "function k\nend\n",
+    "+geom/scale.m": "function scale\nend\n",
+    "@Box/Box.m": "classdef Box\nend\n",
+    "@Box/private/inner.m": "function inner\nend\n",
+    "geom.m": "function geom\nend\n",
+    "off/lost.m": "function lost\nend\n",
+    "other/scale.m": "function scale\nend\n",
+    "tools/hid.m": "function hid\nend\n",
+    "tools/private/hid.m": "function hid\nend\n",
+    "tools/scale.m": "function scale\nend\n",
+}
+#: The path that a directive writes; the others write a MATLAB name.
+BY_PATH = {
+    "@Box/private/inner.m",
+    "off/lost.m",
+    "tools/private/hid.m",
+    "tools/scale.m",
+}
+
+
+@pytest.mark.parametrize("page_size", [1, 100])
+@pytest.mark.parametrize("separate", [False, True])
+@pytest.mark.parametrize("group", ["namespace", "folder"])
+def test_each_directive_describes_the_file_it_stands_for(
+    tmp_path, capsys, make_app, group, separate, page_size
+):
+    conf = (
+        "extensions = ['sphinxcontrib.matlab']\nnitpicky = True\n"
+        "matlab_src_code_project_root = '../src'\n"
+        "matlab_src_search_path = ['/', '/other/', '/tools/']\n"
+        "matlab_src_off_path_folders = ['/off/']\n"
+        "matlab_apidoc_output_dir = 'api'\nmatlab_apidoc_private = True\n"
+        f"matlab_apidoc_group = {group!r}\nmatlab_apidoc_separate = {separate}\n"
+        f"matlab_apidoc_page_size = {page_size}\n"
+    )
+    files = {f"src/{name}": text for name, text in FOUND.items()}
+    files["docs/index.rst"] = "Home\n====\n\n.. toctree::\n\n   api/index\n"
+    docs = project(tmp_path, conf, files)
+    assert run(capsys, "-c", "docs", "-q")[0] == EXIT_OK
+    app = make_app("html", srcdir=docs)
+    app.build()
+    # A page in no toctree and a directive that finds nothing are warnings.
+    assert app.warning.getvalue() == ""
+    described = {}
+    for page in sorted(app.env.found_docs):
+        directives = [
+            line.split(":: ")[1]
+            for line in (docs / f"{page}.rst").read_text("utf-8").splitlines()
+            if line.startswith((".. mat:autofunction::", ".. mat:autoclass::"))
+        ]
+        objects = [
+            signature["ids"][0].removeprefix("mat-/")
+            for signature in app.env.get_doctree(page).findall(addnodes.desc_signature)
+            if signature.parent["objtype"] in {"function", "class"}
+        ]
+        assert len(directives) == len(objects)
+        described.update(dict(zip(objects, directives, strict=True)))
+        if separate and objects:
+            assert objects == [page.removeprefix("api/")]
+    assert sorted(described) == sorted(FOUND)
+    by_path = {name for name, ref in described.items() if ref == f"/{name}"}
+    # On the page of /tools/ the name hid finds the private file.
+    twin = {"tools/hid.m"} if group == "folder" else set()
+    assert by_path == BY_PATH | twin
 
 
 def test_the_page_of_a_folder_of_sidecar_docs_alone_builds_with_w(tmp_path, capsys):

@@ -3,12 +3,13 @@
 Which API pages a project gets, what each one lists and what each is called,
 as data: each page with its name, the name of its template and the variables
 that template gets. It hides the grouping by namespace or by folder, where a
-class folder, a private folder and a sidecar doc go, the split of a long page,
-and every order. It is pure: it reads no file and imports no Sphinx, parses
-nothing, and returns its warnings as data.
+class folder, a private folder and a sidecar doc go, which page lists which,
+the split of a group that is too long for one page, whether a directive names
+its file by MATLAB name or by path, and every order. It is pure: it reads no
+file and imports no Sphinx, parses nothing, and returns its warnings as data.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 
@@ -34,6 +35,7 @@ from sphinxcontrib.matlab.output_names import (
     namespace_page_names,
     ranged_page_name,
 )
+from sphinxcontrib.matlab.resolution import Context, name_first
 
 GROUPS: tuple[str, ...] = ("namespace", "folder")
 """The values of `ApidocOptions.group`; `config` writes the same two."""
@@ -67,14 +69,15 @@ class ApidocOptions:
     tocfile : str
         The name of the root page.
     page_size : int
-        The most items on one page, 1 or more.
+        The most items on one page, 1 or more. A group with more gets an
+        overview page and ranged pages.
     private : bool
         The files below a private folder are listed.
     """
 
     group: str = "namespace"
     separate: bool = False
-    maxdepth: int = 4
+    maxdepth: int = 2
     tocfile: str = "index"
     page_size: int = 100
     private: bool = False
@@ -87,7 +90,8 @@ class ListedFile:
     Attributes
     ----------
     ref : str
-        The text of its path reference, the argument of the directive.
+        The argument of the directive: its MATLAB name where the search path
+        finds the file by it, else the text of its path reference.
     object_type : str
         The name of its object type.
     directive : str
@@ -234,11 +238,23 @@ def _is_class(object_type: ObjectType) -> bool:
     return cls is not None and issubclass(cls, ClassObject)
 
 
+def _page_context(index: ProjectIndex, folder: PathReference, group: str) -> Context:
+    """Return where the directives of a group's own page stand.
+
+    The page describes its namespace or folder first, which makes it the
+    current one for the text after it.
+    """
+    if group == "namespace":
+        return Context(namespace=_namespace(index, folder))
+    return Context(current_folder=folder)
+
+
 def _listed_files(
     index: ProjectIndex, file_types: FileTypes, options: ApidocOptions
 ) -> list[_File]:
     """Return the files of the index that a page lists, in walk order."""
     files = []
+    table = index.names(file_types)
     for record in index.files.values():
         if record.object_type is None or not record.listed or not record.callable:
             continue
@@ -249,8 +265,9 @@ def _listed_files(
             continue
         text = str(record.reference)
         title = text if record.matlab_name is None else record.matlab_name
+        folder = _page_folder(record.reference)
         listed = ListedFile(
-            ref=text,
+            ref=name_first(table, text, _page_context(index, folder, options.group)),
             object_type=object_type.name,
             directive=f"mat:auto{object_type.name}",
             options=_options(object_type),
@@ -280,19 +297,47 @@ def _listed_sidecar(
     return ListedSidecar(str(sidecar.reference), sidecar.reference.file or "", docname)
 
 
+# --- Which page lists which -------------------------------------------------
+
+_Place = tuple[str, ...]
+"""The names of a namespace or folder, from the top; empty for the global
+namespace and the project root."""
+
+
+def _tree(places: Collection[_Place]) -> dict[_Place, list[_Place]]:
+    """Return the places that get a page, each with those of its child pages.
+
+    A page's parent is the nearest place above it that has a page. A place
+    that is not in ``places`` has nothing of its own, and gets a page when two
+    or more child pages would stand below it. The empty place is no parent:
+    what it has here are the pages without one, which the root page lists.
+    """
+    below: dict[_Place, list[_Place]] = {(): [], **{place: [] for place in places}}
+    for place in places:
+        for depth in range(len(place)):
+            below.setdefault(place[:depth], [])
+    for place in sorted(below, key=len, reverse=True):
+        if not place:
+            continue
+        if place in places or len(below[place]) > 1:
+            below[place[:-1]].append(place)
+        else:
+            below[place[:-1]] += below.pop(place)
+    return below
+
+
 # --- Sections and ranged pages ----------------------------------------------
 
 
 @dataclass(frozen=True)
 class _Slice:
-    """The items of one page of a group."""
+    """The items of one page of a group; ``part`` is a ranged page's number."""
 
-    number: int
-    pages: int
-    first: int
-    last: int
-    sections: tuple[tuple[str, tuple[ListedFile, ...]], ...]
-    sidecars: tuple[SidecarRecord, ...]
+    part: int | None = None
+    first: int = 0
+    last: int = 0
+    sections: tuple[tuple[str, tuple[ListedFile, ...]], ...] = ()
+    sidecars: tuple[SidecarRecord, ...] = ()
 
 
 def _sections(
@@ -308,7 +353,7 @@ def _sections(
         key=lambda file: (
             rank[file.object_type.name],
             file.listed.title.casefold(),
-            file.listed.ref,
+            str(file.record.reference),
         ),
     )
 
@@ -319,17 +364,18 @@ def _slices(
     page_size: int,
     docnames: Mapping[PathReference, str],
 ) -> list[_Slice]:
-    """Split the items of a group into pages of ``page_size``.
+    """Return the items of each page of a group, its own page first.
 
-    ``files`` are in section order and ``sidecars`` sorted. A file's
-    ``docname`` is taken from ``docnames``, where it has one.
+    A group with more than ``page_size`` items has ranged pages, and its own
+    page, the overview page, has none of the items. ``files`` are in section
+    order and ``sidecars`` sorted. A file's ``docname`` is taken from
+    ``docnames``, where it has one.
     """
     items: list[_File | SidecarRecord] = [*files, *sidecars]
     count = len(items)
-    pages = max(1, -(-count // page_size))
-    slices = []
-    for number in range(1, pages + 1):
-        start = (number - 1) * page_size
+    is_split = count > page_size
+    slices = [_Slice()] if is_split else []
+    for start in range(0, max(count, 1), page_size):
         on_page = items[start : start + page_size]
         sections: list[tuple[str, list[ListedFile]]] = []
         for item in on_page:
@@ -342,8 +388,7 @@ def _slices(
             sections[-1][1].append(listed)
         slices.append(
             _Slice(
-                number,
-                pages,
+                len(slices) if is_split else None,
                 min(start + 1, count),
                 min(start + page_size, count),
                 tuple((title, tuple(files)) for title, files in sections),
@@ -351,11 +396,6 @@ def _slices(
             )
         )
     return slices
-
-
-def _ranged_title(title: str, part: _Slice) -> str:
-    """Return a page's title, with the range when its group has several pages."""
-    return title if part.pages == 1 else f"{title} ({part.first}-{part.last})"
 
 
 def _relative(name: str, page: str) -> str:
@@ -396,7 +436,6 @@ class _Model:
     file_types: FileTypes
     options: ApidocOptions
     pages: list[Page] = field(default_factory=list[Page])
-    listed: list[str] = field(default_factory=list[str])
     warnings: list[ProjectWarning] = field(default_factory=list[ProjectWarning])
 
     def object_pages(
@@ -408,40 +447,64 @@ class _Model:
             fields = {**vars(replace(file.listed, docname=name))}
             self.pages.append(Page(name, OBJECT_TEMPLATE, MappingProxyType(fields)))
 
-    def root_page(self) -> None:
-        """Add the root page, which lists the pages of every group."""
+    def add(self, template: str, context: Mapping[str, object]) -> None:
+        """Add a page of a group; its name is its ``docname``."""
+        name = str(context["docname"])
+        self.pages.append(Page(name, template, MappingProxyType(context)))
+
+    def root_page(self, pages: Iterable[str], *, folder_index: bool) -> None:
+        """Add the root page, which lists the pages without a parent."""
         tocfile = self.options.tocfile
         context = {
             "docname": tocfile,
             "title": _ROOT_TITLE,
-            "pages": tuple(self.listed),
+            "pages": tuple(pages),
+            "folder_index": folder_index,
             "maxdepth": self.options.maxdepth,
         }
         self.pages.append(Page(tocfile, ROOT_TEMPLATE, MappingProxyType(context)))
 
-    def group_page(self, name: str, title: str, part: _Slice) -> dict[str, object]:
-        """List a page of a group on the root page; return its shared variables.
+    def group_pages(
+        self, name: str, title: str, slices: Sequence[_Slice], children: Sequence[str]
+    ) -> Iterator[tuple[_Slice, dict[str, object]]]:
+        """Give each page of a group with its shared variables.
 
         These are the variables that a namespace and a folder page share.
+        ``children`` are the names of the child pages.
         """
-        self.listed.append(name)
-        return {
-            "docname": name,
-            "title": _ranged_title(title, part),
-            "page": part.number,
-            "pages": part.pages,
-            "first": part.first,
-            "last": part.last,
-            "sections": part.sections,
-            "sidecar_section": SIDECAR.section,
-            "separate": self.options.separate,
-            "maxdepth": self.options.maxdepth,
-        }
+        parts = [ranged_page_name(name, each.part) for each in slices if each.part]
+        for each in slices:
+            docname, shown, below = name, title, children
+            if each.part is not None:
+                docname = ranged_page_name(name, each.part)
+                shown, below = f"{title} ({each.first}-{each.last})", ()
+            yield (
+                each,
+                {
+                    "docname": docname,
+                    "title": shown,
+                    "children": tuple(_relative(child, name) for child in below),
+                    "parts": tuple(_relative(part, name) for part in parts),
+                    "part": each.part,
+                    "first": each.first,
+                    "last": each.last,
+                    "sections": each.sections,
+                    "sidecar_section": SIDECAR.section,
+                    "separate": self.options.separate,
+                    "maxdepth": self.options.maxdepth,
+                },
+            )
 
     def result(self) -> PageModel:
         """Return the pages, sorted by name, and the warnings."""
         pages = tuple(sorted(self.pages, key=lambda page: page.name))
         return PageModel(pages, tuple(self.warnings))
+
+
+def _namespace_key(namespace: str | None) -> tuple[bool, str, str]:
+    """Return the sort key of a namespace: the global one first, then by name."""
+    name = namespace or ""
+    return (namespace is not None, name.casefold(), name)
 
 
 def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
@@ -454,9 +517,15 @@ def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> Non
     for sidecar in index.sidecars.values():
         namespace = _namespace(index, _page_folder(sidecar.reference))
         groups.setdefault(namespace, _Group()).sidecars.append(sidecar)
-    order = sorted(
-        groups, key=lambda name: (name is not None, (name or "").casefold(), name or "")
-    )
+    tree = {
+        ".".join(place) or None: [".".join(each) for each in below]
+        for place, below in _tree(
+            [tuple(name.split(".")) if name else () for name in groups]
+        ).items()
+    }
+    for namespace in tree.keys() - {None}:
+        groups.setdefault(namespace, _Group())
+    order = sorted(groups, key=_namespace_key)
 
     titled: list[ProjectWarning] = []
     for namespace in order:
@@ -499,19 +568,25 @@ def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> Non
         ordered = _sections(group.files, model.file_types, classes_first=False)
         sidecars = sorted(group.sidecars, key=_sidecar_key)
         title = _GLOBAL_TITLE if namespace is None else f"{NAMESPACE.label} {namespace}"
-        for part in _slices(ordered, sidecars, options.page_size, own):
-            name = ranged_page_name(names[namespace], part.number)
-            context = model.group_page(name, title, part)
+        children = (
+            ()
+            if namespace is None
+            else [names[each] for each in sorted(tree[namespace], key=_namespace_key)]
+        )
+        slices = _slices(ordered, sidecars, options.page_size, own)
+        for part, context in model.group_pages(
+            names[namespace], title, slices, children
+        ):
             context.update(
                 namespace=namespace,
                 kind="global" if namespace is None else "namespace",
                 sidecars=tuple(_listed_sidecar(s) for s in part.sidecars),
             )
-            model.pages.append(
-                Page(name, NAMESPACE_TEMPLATE, MappingProxyType(context))
-            )
+            model.add(NAMESPACE_TEMPLATE, context)
         if options.separate:
             model.object_pages(group.files, own)
+    top = [name for name in order if name is None or name in tree[None]]
+    model.root_page([names[name] for name in top], folder_index=any(order))
 
 
 def _case_twins(namespaces: Iterable[str | None]) -> list[Collision]:
@@ -536,6 +611,11 @@ def _is_readme(sidecar: SidecarRecord, folder: PathReference) -> bool:
     return reference.folder == folder and (reference.stem or "").casefold() == _README
 
 
+def _folder_key(folder: PathReference) -> tuple[tuple[str, ...], str]:
+    """Return the sort key of a folder: folder by folder, then by path."""
+    return (tuple(name.casefold() for name in folder.folders), str(folder))
+
+
 def _by_folder(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
     """Add the pages of folder grouping."""
     options = model.options
@@ -547,13 +627,13 @@ def _by_folder(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
     for sidecar in index.sidecars.values():
         folder = _page_folder(sidecar.reference)
         groups.setdefault(folder, _Group()).sidecars.append(sidecar)
-    order = sorted(
-        groups,
-        key=lambda folder: (
-            tuple(name.casefold() for name in folder.folders),
-            str(folder),
-        ),
-    )
+    tree = {
+        _folder(place): [_folder(each) for each in below]
+        for place, below in _tree([folder.folders for folder in groups]).items()
+    }
+    for folder in tree.keys() - {ROOT}:
+        groups.setdefault(folder, _Group())
+    order = sorted(groups, key=_folder_key)
 
     readmes: dict[PathReference, SidecarRecord] = {}
     for folder in order:
@@ -596,16 +676,20 @@ def _by_folder(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
             kind = "folder"
         readme = readmes.get(folder)
         title = f"{FOLDER.label} {folder}"
-        for part in _slices(ordered, group.sidecars, options.page_size, relative):
-            name = ranged_page_name(own, part.number)
-            context = model.group_page(name, title, part)
+        children = (
+            ()
+            if folder == ROOT
+            else [names[each] for each in sorted(tree[folder], key=_folder_key)]
+        )
+        slices = _slices(ordered, group.sidecars, options.page_size, relative)
+        for part, context in model.group_pages(own, title, slices, children):
             context.update(
                 ref=str(folder),
                 kind=kind,
                 is_root=folder == ROOT,
                 readme=(
                     str(readme.reference)
-                    if readme is not None and part.number == 1
+                    if readme is not None and part.part is None
                     else None
                 ),
                 sidecars=tuple(
@@ -613,7 +697,7 @@ def _by_folder(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
                     for s in part.sidecars
                 ),
             )
-            model.pages.append(Page(name, FOLDER_TEMPLATE, MappingProxyType(context)))
+            model.add(FOLDER_TEMPLATE, context)
         if options.separate:
             model.object_pages(group.files, names)
         for sidecar in group.sidecars:
@@ -622,6 +706,8 @@ def _by_folder(model: _Model, index: ProjectIndex, files: list[_File]) -> None:
             model.pages.append(
                 Page(name, SIDECAR_TEMPLATE, MappingProxyType({**vars(listed)}))
             )
+    top = [folder for folder in order if folder == ROOT or folder in tree[ROOT]]
+    model.root_page([names[folder] for folder in top], folder_index=bool(order))
 
 
 def build_pages(
@@ -665,5 +751,4 @@ def build_pages(
         _by_namespace(model, index, files)
     else:
         _by_folder(model, index, files)
-    model.root_page()
     return model.result()

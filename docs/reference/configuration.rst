@@ -292,19 +292,22 @@ relative to the folder of ``conf.py``.
 
 .. confval:: matlab_apidoc_maxdepth
    :type: ``int``
-   :default: ``4``
+   :default: ``2``
 
-   The ``:maxdepth:`` of the toctrees of the API pages: 1 or more, or
-   ``-1`` for no limit.
+   The ``:maxdepth:`` of the toctrees of the API pages, the number of levels
+   of pages they show: 1 or more, or ``-1`` for no limit. See
+   :ref:`how-the-api-pages-are-nested`.
 
 .. confval:: matlab_apidoc_tocfile
    :type: ``str``
    :default: ``"index"``
 
    The name of the root page, as a document name: ``"index"`` is the page
-   ``index``. It must not be empty or hold ``/`` or ``\``. A namespace or
+   ``index``. It has at most 180 characters: ASCII letters, digits and
+   ``_ . + @ -``. It must not end in ``.``, ``.rst`` or ``.md``, and not be the
+   name of a Windows device, such as ``aux`` or ``aux.x``. A namespace or
    folder page whose name the root page would take is given another one, so
-   ``"global"`` or ``"root-2"`` is a good value.
+   ``"global"`` or ``"root-1"`` is a good value.
 
 .. confval:: matlab_apidoc_templatedir
    :type: ``str`` or ``None``
@@ -330,16 +333,16 @@ relative to the folder of ``conf.py``.
    namespace, whatever folders it is spread over, and one to the global
    namespace, titled Global; ``"folder"`` gives one page to each folder
    that has a file or a sidecar doc to list. A class folder gets no page:
-   its files are on the page of the folder above. The root page lists the
-   pages of every group in one list.
+   its files are on the page of the folder above. A page lists the ones below
+   it, and the root page the top ones (:ref:`how-the-api-pages-are-nested`).
 
 .. confval:: matlab_apidoc_page_size
    :type: ``int``
    :default: ``100``
 
    The most items, files and sidecar docs, on one namespace or folder page,
-   1 or more. A group with more gets several pages, each titled with the
-   numbers of its first and last item. Which page an item is on can change
+   1 or more. A group with more gets an overview page, which lists ranged
+   pages, each titled with the numbers of its first and last item. Which page an item is on can change
    when files are added or removed.
 
 .. confval:: matlab_apidoc_private

@@ -18,7 +18,7 @@ The table holds the core's rows, the rows of `scmd apidoc`, and one row for each
 
 Layer 8 of the 17 in the [module map](../../docs/developer-guide/architecture.md#layers); a module imports only from lower layers.
 
-- Imports: `walk`, `reporting`, `filetype`, `model`, `naming`; also `sphinx.errors` and the standard library (`copy`, `difflib`, `os`, `re`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
+- Imports: `walk`, `reporting`, `filetype`, `model`, `output_names`, `naming`; also `sphinx.errors` and the standard library (`copy`, `difflib`, `os`, `re`, `collections.abc`, `dataclasses`, `enum`, `pathlib`, `types`, `typing`).
 - The type hints below name `sphinx.config.Config` and `sphinx.application.Sphinx`; they are imported for type checking only.
 - `check_names` reads the names of `conf.py` from Sphinx's private `Config._raw_config`: from Sphinx 8.0 to master, Sphinx has no public list of the names `conf.py` set that are no registered value. If Sphinx renames it, the unit tests of `check_names` fail on the oldest and the newest supported Sphinx.
 - It imports no tool. A check that needs a tool's own words stays in the tool, which reports it through `bad_value`.
@@ -173,17 +173,17 @@ The rows of the **API check**. All have the rebuild `""` and the run api-check, 
 
 The rows of `scmd apidoc`, in table order. All have the rebuild `""`. `matlab_apidoc_output_dir` has the runs apidoc and html, because an HTML build removes the pages of API documents that are gone, and is checked at `builder-inited`. The others have the run apidoc and are checked at `config-inited`. Left to `apidoc.command`, because it needs the file system or holds only for the tool: the **project root** and the output folder are required, the output folder is not a file, and the template folder exists. The two values of `matlab_apidoc_group` are written here and are also what `apidoc.pages` accepts; a test keeps them equal.
 
-| Setting                     | Default       | Types             | Check                                    |
-| --------------------------- | ------------- | ----------------- | ---------------------------------------- |
-| `matlab_apidoc_output_dir`  | `None`        | `str`, `NoneType` | exact type                               |
-| `matlab_apidoc_separate`    | `False`       | `bool`            | exact type                               |
-| `matlab_apidoc_maxdepth`    | `4`           | `int`             | exact type; 1 or more, or -1             |
-| `matlab_apidoc_tocfile`     | `"index"`     | `str`             | exact type; not empty, no `/` and no `\` |
-| `matlab_apidoc_templatedir` | `None`        | `str`, `NoneType` | exact type                               |
-| `matlab_apidoc_remove_old`  | `True`        | `bool`            | exact type                               |
-| `matlab_apidoc_group`       | `"namespace"` | `str`             | exact type; `"namespace"` or `"folder"`  |
-| `matlab_apidoc_page_size`   | `100`         | `int`             | exact type; 1 or more                    |
-| `matlab_apidoc_private`     | `False`       | `bool`            | exact type                               |
+| Setting                     | Default       | Types             | Check                                                     |
+| --------------------------- | ------------- | ----------------- | --------------------------------------------------------- |
+| `matlab_apidoc_output_dir`  | `None`        | `str`, `NoneType` | exact type                                                |
+| `matlab_apidoc_separate`    | `False`       | `bool`            | exact type                                                |
+| `matlab_apidoc_maxdepth`    | `2`           | `int`             | exact type; 1 or more, or -1                              |
+| `matlab_apidoc_tocfile`     | `"index"`     | `str`             | exact type; a name that `output_names.is_page_name` takes |
+| `matlab_apidoc_templatedir` | `None`        | `str`, `NoneType` | exact type                                                |
+| `matlab_apidoc_remove_old`  | `True`        | `bool`            | exact type                                                |
+| `matlab_apidoc_group`       | `"namespace"` | `str`             | exact type; `"namespace"` or `"folder"`                   |
+| `matlab_apidoc_page_size`   | `100`         | `int`             | exact type; 1 or more                                     |
+| `matlab_apidoc_private`     | `False`       | `bool`            | exact type                                                |
 
 ### Registering and checking
 
@@ -358,7 +358,7 @@ Values, from the rows' checks. Each is a `ConfigError` in a run that uses the ro
 | `matlab_api_check_files_from` (PR 15)      | not `None` and not a `str`, or empty                                                                                           | `<name> must be None or the path of a file.`                                                                                                                                                                                                                                |
 | `matlab_apidoc_maxdepth`                   | less than 1 and not -1                                                                                                         | `<name> must be 1 or more, or -1 for no limit, not <value>.`                                                                                                                                                                                                                |
 | `matlab_apidoc_page_size`                  | less than 1                                                                                                                    | `<name> must be 1 or more, not <value>.`                                                                                                                                                                                                                                    |
-| `matlab_apidoc_tocfile`                    | empty, or with `/` or `\`                                                                                                      | `<name> <repr> must be a file name.`                                                                                                                                                                                                                                        |
+| `matlab_apidoc_tocfile`                    | no name that an API page can have as it is written: `output_names.is_page_name`                                                | `<name> <repr> must be a page name: at most 180 ASCII letters, digits and _ . + @ -. It must not end in '.', '.rst' or '.md', and not be the name of a Windows device, such as aux or aux.x.`                                                                               |
 | `matlab_apidoc_group`                      | another value                                                                                                                  | `<name> must be 'namespace' or 'folder', not <repr>.`                                                                                                                                                                                                                       |
 | a file type's row                          | a type that is not in `Setting.types`                                                                                          | `<name> must be <types>, not <repr>.`                                                                                                                                                                                                                                       |
 |                                            | `Setting.check` returns a message                                                                                              | `<name>: <message>`                                                                                                                                                                                                                                                         |

@@ -9,10 +9,19 @@ folder \/\+a\/
    :local:
    :backlinks: none
 
+Folders
+-------
+
+.. toctree::
+   :maxdepth: 2
+   :titlesonly:
+
+   +b/index
+
 Scripts
 -------
 
 a.a\_script
 ~~~~~~~~~~~
 
-.. mat:autoscript:: /+a/a_script.m
+.. mat:autoscript:: a.a_script

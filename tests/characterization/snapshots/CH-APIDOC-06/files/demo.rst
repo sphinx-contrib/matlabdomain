@@ -9,13 +9,22 @@ namespace demo
    :local:
    :backlinks: none
 
+Namespaces
+----------
+
+.. toctree::
+   :maxdepth: 2
+   :titlesonly:
+
+   demo.geometry
+
 Classes
 -------
 
 demo.Shape
 ~~~~~~~~~~
 
-.. mat:autoclass:: /+demo/@Shape/Shape.m
+.. mat:autoclass:: demo.Shape
    :members:
    :show-inheritance:
 

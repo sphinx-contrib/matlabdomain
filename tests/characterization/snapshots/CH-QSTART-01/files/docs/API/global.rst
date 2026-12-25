@@ -13,67 +13,67 @@ Functions
 fn01
 ~~~~
 
-.. mat:autofunction:: /src/fn01.m
+.. mat:autofunction:: fn01
 
 fn02
 ~~~~
 
-.. mat:autofunction:: /src/fn02.m
+.. mat:autofunction:: fn02
 
 fn03
 ~~~~
 
-.. mat:autofunction:: /src/fn03.m
+.. mat:autofunction:: fn03
 
 fn04
 ~~~~
 
-.. mat:autofunction:: /src/fn04.m
+.. mat:autofunction:: fn04
 
 fn05
 ~~~~
 
-.. mat:autofunction:: /src/fn05.m
+.. mat:autofunction:: fn05
 
 fn06
 ~~~~
 
-.. mat:autofunction:: /src/fn06.m
+.. mat:autofunction:: fn06
 
 fn07
 ~~~~
 
-.. mat:autofunction:: /src/fn07.m
+.. mat:autofunction:: fn07
 
 fn08
 ~~~~
 
-.. mat:autofunction:: /src/fn08.m
+.. mat:autofunction:: fn08
 
 fn09
 ~~~~
 
-.. mat:autofunction:: /src/fn09.m
+.. mat:autofunction:: fn09
 
 fn10
 ~~~~
 
-.. mat:autofunction:: /src/fn10.m
+.. mat:autofunction:: fn10
 
 fn11
 ~~~~
 
-.. mat:autofunction:: /src/fn11.m
+.. mat:autofunction:: fn11
 
 fn12
 ~~~~
 
-.. mat:autofunction:: /src/fn12.m
+.. mat:autofunction:: fn12
 
 legal
 ~~~~~
 
-.. mat:autofunction:: /src/legal.m
+.. mat:autofunction:: legal
 
 Scripts
 -------
@@ -81,7 +81,7 @@ Scripts
 startup\_hook
 ~~~~~~~~~~~~~
 
-.. mat:autoscript:: /src/startup_hook.m
+.. mat:autoscript:: startup_hook
 
 Sidecar docs
 ------------

@@ -18,6 +18,7 @@ from sphinxcontrib.matlab.output_names import (
     Collision,
     address_uri,
     api_page_names,
+    is_page_name,
     name_addresses,
     namespace_page_names,
     ranged_page_name,
@@ -405,7 +406,7 @@ SIBLINGS = [
         ["/"], [], {"tocfile": "api-2"}, {"/": "root"}, [], id="root-beside-api-2"
     ),
     pytest.param(
-        ["/"], [], {"tocfile": "root-1"}, {"/": "root"}, [], id="root-beside-root-1"
+        ["/"], [], {"tocfile": "root-1"}, {"/": "~72oot"}, [], id="root-beside-root-1"
     ),
     pytest.param(
         ["/"], [], {"tocfile": "root-02"}, {"/": "root"}, [], id="root-beside-root-02"
@@ -422,7 +423,7 @@ SIBLINGS = [
         [],
         {},
         {
-            "/index-1.rst/": "index-1.rst/index",
+            "/index-1.rst/": "~69ndex-1.rst/index",
             "/index-01.rst/": "index-01.rst/index",
             "/index-2.rst/": "~69ndex-2.rst/index",
             "/a/index-12.rst/": "a/~69ndex-12.rst/index",
@@ -515,7 +516,7 @@ def test_a_name_changes_only_when_it_or_a_folder_of_it_collides():
             [None], {"tocfile": "api-2"}, {None: "global"}, id="tocfile-api-2"
         ),
         pytest.param(
-            [None], {"tocfile": "global-1"}, {None: "global"}, id="tocfile-global-1"
+            [None], {"tocfile": "global-1"}, {None: "~67lobal"}, id="tocfile-global-1"
         ),
         pytest.param(
             [None], {"tocfile": "global-02"}, {None: "global"}, id="tocfile-global-02"
@@ -595,6 +596,20 @@ def test_a_name_changes_only_when_it_or_a_folder_of_it_collides():
             id="tocfile-then-taken-shortened",
         ),
         pytest.param(["a", "a"], {}, {"a": "a"}, id="repeated"),
+        pytest.param(
+            ["self", "Self", "a.self", "a.md", "a.RST", "md", "a.mdx"],
+            {},
+            {
+                "self": "~73elf",
+                "Self": "Self",
+                "a.self": "a.self",
+                "a.md": "a~2Emd",
+                "a.RST": "a~2ERST",
+                "md": "md",
+                "a.mdx": "a.mdx",
+            },
+            id="what-a-toctree-reads-otherwise",
+        ),
     ],
 )
 def test_the_names_of_namespace_pages(namespaces, options, expected):
@@ -604,7 +619,7 @@ def test_the_names_of_namespace_pages(namespaces, options, expected):
 @pytest.mark.parametrize(
     ("name", "number", "expected"),
     [
-        ("global", 1, "global"),
+        ("global", 1, "global-1"),
         ("global", 2, "global-2"),
         ("global", 4, "global-4"),
         ("a/index", 3, "a/index-3"),
@@ -612,6 +627,20 @@ def test_the_names_of_namespace_pages(namespaces, options, expected):
 )
 def test_a_ranged_page_name(name, number, expected):
     assert ranged_page_name(name, number) == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        *((name, True) for name in ("index", "global", "x.m", "_a+@-.b", "n" * 180)),
+        *((name, True) for name in ("rst", "index.rst.x", "auxiliary", "..x")),
+        *((name, False) for name in ("", ".", "..", "x.", "n" * 181)),
+        *((name, False) for name in ("a/b", "a\\b", "a:b", "a b", "~41", "übersicht")),
+        *((name, False) for name in ("aux", "Con.x", "index.rst", "a.MD", ".md")),
+    ],
+)
+def test_which_names_an_api_page_can_have_as_written(name, expected):
+    assert is_page_name(name) is expected
 
 
 # --- Stable addresses -------------------------------------------------------

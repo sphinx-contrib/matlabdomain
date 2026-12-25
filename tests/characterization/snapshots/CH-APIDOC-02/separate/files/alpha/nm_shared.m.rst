@@ -3,4 +3,4 @@
 \/alpha\/nm\_shared.m
 =====================
 
-.. mat:autofunction:: /alpha/nm_shared.m
+.. mat:autofunction:: nm_shared

@@ -1,5 +1,14 @@
 {#- Edited copy of scmd apidoc's namespace.rst.jinja for the
     example. Change: classes are documented without :undoc-members:. -#}
+{%- macro toctree(docnames) -%}
+.. toctree::
+   :maxdepth: {{ maxdepth }}
+   :titlesonly:
+{% for docname in docnames %}
+   {{ docname }}
+{%- endfor %}
+{%- endmacro -%}
+
 {%- macro autodoc(entry) -%}
 .. {{ entry.directive }}:: {{ entry.ref }}
 {%- for name, value in entry.options.items() if name != "undoc-members" %}
@@ -8,24 +17,34 @@
 {%- endmacro -%}
 
 {{ title | e | heading }}
-{%- if namespace and page == 1 %}
+{%- if namespace and part is none %}
 
 .. mat:namespace:: {{ namespace }}
 {%- endif %}
+{%- if sections or sidecars %}
 
 .. contents::
    :local:
    :backlinks: none
+{%- endif %}
+{%- if children %}
+
+{{ "Namespaces" | heading(2) }}
+
+{{ toctree(children) }}
+{%- endif %}
+{%- if parts and part is none %}
+
+{{ "Pages" | heading(2) }}
+
+{{ toctree(parts) }}
+{%- endif %}
 {%- for section, entries in sections %}
 
 {{ section | e | heading(2) }}
 {%- if separate %}
 
-.. toctree::
-   :maxdepth: {{ maxdepth }}
-{% for entry in entries %}
-   {{ entry.docname }}
-{%- endfor %}
+{{ toctree(entries | map(attribute="docname")) }}
 {%- else %}
 {%- for entry in entries %}
 

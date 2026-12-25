@@ -1,8 +1,8 @@
 Stable addresses
 ================
 
-A page of the site can move an object to another page: a split API page, a
-page renamed. So an HTML build gives every documented object a **stable
+An object can move to another page of the site: an API page is split, or a
+page is renamed. So an HTML build gives every documented object a **stable
 address**, a small file that leads to the page the object is on now. A link
 to that address keeps working when the object moves.
 

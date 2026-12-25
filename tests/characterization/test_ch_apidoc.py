@@ -333,10 +333,11 @@ def test_ch_apidoc_06_templatedir(tmp_path, snapshot):
     "CH-APIDOC-07",
     fixture="apidoc-config",
     intent='conf.py errors: matlab_apidoc_maxdepth = 0, group "namespaces", '
-    'page_size = 0, tocfile "sub/index", unknown names (matlab_apidoc_seperate, '
-    "matlab_zzz), removed matlab_src_dir and a missing output dir stop it with "
-    "'scmd apidoc: error:' and exit 2, writing nothing; a bad value only the "
-    "build uses (matlab_auto_link) is one mat.config warning and the run goes on",
+    'page_size = 0, tocfile "sub/index" and "index.rst", unknown names '
+    "(matlab_apidoc_seperate, matlab_zzz), removed matlab_src_dir and a missing "
+    "output dir stop it with 'scmd apidoc: error:' and exit 2, writing nothing; a "
+    "bad value only the build uses (matlab_auto_link) is one mat.config warning "
+    "and the run goes on",
     note="one case per conf.py",
 )
 def test_ch_apidoc_07_config_errors(tmp_path, snapshot):
@@ -349,6 +350,7 @@ def test_ch_apidoc_07_config_errors(tmp_path, snapshot):
         "group": ['matlab_apidoc_group = "namespaces"'],
         "page-size": ["matlab_apidoc_page_size = 0"],
         "tocfile": ['matlab_apidoc_tocfile = "sub/index"'],
+        "tocfile-suffix": ['matlab_apidoc_tocfile = "index.rst"'],
         "unknown": ["matlab_apidoc_seperate = True", "matlab_zzz = 1"],
         "removed": ['matlab_src_dir = "."'],
         "build-only": ['matlab_auto_link = "some"'],

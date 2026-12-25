@@ -15,4 +15,4 @@ Functions
 nm\_spaced
 ~~~~~~~~~~
 
-.. mat:autofunction:: /my folder/nm_spaced.m
+.. mat:autofunction:: nm_spaced

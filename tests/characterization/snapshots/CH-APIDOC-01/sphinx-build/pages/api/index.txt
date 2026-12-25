@@ -11,83 +11,6 @@
                         <compact_paragraph classes="toctree-l1">
                             <reference anchorname="" internal="1" refuri="global.html">
                                 Global
-                        <bullet_list>
-                            <list_item classes="toctree-l2">
-                                <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#functions" internal="1" refuri="global.html#functions">
-                                        Functions
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#alpha-nm-shared-m" internal="1" refuri="global.html#alpha-nm-shared-m">
-                                                /alpha/nm_shared.m
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#beta-nm-shared-m" internal="1" refuri="global.html#beta-nm-shared-m">
-                                                /beta/nm_shared.m
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#bad-bad-fn" internal="1" refuri="global.html#bad-bad-fn">
-                                                Bad.bad_fn
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#donnees-fn" internal="1" refuri="global.html#donnees-fn">
-                                                donnees_fn
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#nm-spaced" internal="1" refuri="global.html#nm-spaced">
-                                                nm_spaced
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#oldstyle" internal="1" refuri="global.html#oldstyle">
-                                                OldStyle
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#oldstyle-display" internal="1" refuri="global.html#oldstyle-display">
-                                                OldStyle.display
-                            <list_item classes="toctree-l2">
-                                <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#classes" internal="1" refuri="global.html#classes">
-                                        Classes
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#apcls" internal="1" refuri="global.html#apcls">
-                                                ApCls
-                                        <bullet_list>
-                                            <list_item classes="toctree-l4">
-                                                <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-/@ApCls/ApCls.m" internal="1" refuri="global.html#mat-/@ApCls/ApCls.m">
-                                                        <literal>
-                                                            ApCls
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#nmbox" internal="1" refuri="global.html#nmbox">
-                                                NmBox
-                                        <bullet_list>
-                                            <list_item classes="toctree-l4">
-                                                <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-/@NmBox/NmBox.m" internal="1" refuri="global.html#mat-/@NmBox/NmBox.m">
-                                                        <literal>
-                                                            NmBox
-                            <list_item classes="toctree-l2">
-                                <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#scripts" internal="1" refuri="global.html#scripts">
-                                        Scripts
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#ap-script" internal="1" refuri="global.html#ap-script">
-                                                ap_script
-                            <list_item classes="toctree-l2">
-                                <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#apps" internal="1" refuri="global.html#apps">
-                                        Apps
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#application" internal="1" refuri="global.html#application">
-                                                Application
                     <list_item classes="toctree-l1">
                         <compact_paragraph classes="toctree-l1">
                             <reference anchorname="" internal="1" refuri="a.html">
@@ -95,68 +18,15 @@
                         <bullet_list>
                             <list_item classes="toctree-l2">
                                 <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#scripts" internal="1" refuri="a.html#scripts">
-                                        Scripts
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#a-a-script" internal="1" refuri="a.html#a-a-script">
-                                                a.a_script
-                    <list_item classes="toctree-l1">
-                        <compact_paragraph classes="toctree-l1">
-                            <reference anchorname="" internal="1" refuri="a.b.html">
-                                namespace a.b
-                        <bullet_list>
-                            <list_item classes="toctree-l2">
-                                <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#functions" internal="1" refuri="a.b.html#functions">
-                                        Functions
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#a-b-ab-func" internal="1" refuri="a.b.html#a-b-ab-func">
-                                                a.b.ab_func
-                            <list_item classes="toctree-l2">
-                                <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#classes" internal="1" refuri="a.b.html#classes">
-                                        Classes
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#a-b-abclass" internal="1" refuri="a.b.html#a-b-abclass">
-                                                a.b.AbClass
-                                        <bullet_list>
-                                            <list_item classes="toctree-l4">
-                                                <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-/+a/+b/AbClass.m" internal="1" refuri="a.b.html#mat-/+a/+b/AbClass.m">
-                                                        <literal>
-                                                            AbClass
+                                    <reference anchorname="" internal="1" refuri="a.b.html">
+                                        namespace a.b
                     <list_item classes="toctree-l1">
                         <compact_paragraph classes="toctree-l1">
                             <reference anchorname="" internal="1" refuri="nmpkg.html">
                                 namespace nmpkg
-                        <bullet_list>
-                            <list_item classes="toctree-l2">
-                                <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#functions" internal="1" refuri="nmpkg.html#functions">
-                                        Functions
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#nmpkg-nm-func" internal="1" refuri="nmpkg.html#nmpkg-nm-func">
-                                                nmpkg.nm_func
-                            <list_item classes="toctree-l2">
-                                <compact_paragraph classes="toctree-l2">
-                                    <reference anchorname="#classes" internal="1" refuri="nmpkg.html#classes">
-                                        Classes
-                                <bullet_list>
-                                    <list_item classes="toctree-l3">
-                                        <compact_paragraph classes="toctree-l3">
-                                            <reference anchorname="#nmpkg-nmcls" internal="1" refuri="nmpkg.html#nmpkg-nmcls">
-                                                nmpkg.NmCls
-                                        <bullet_list>
-                                            <list_item classes="toctree-l4">
-                                                <compact_paragraph classes="toctree-l4" skip_section_number="1">
-                                                    <reference anchorname="#mat-/+nmpkg/@NmCls/NmCls.m" internal="1" refuri="nmpkg.html#mat-/+nmpkg/@NmCls/NmCls.m">
-                                                        <literal>
-                                                            NmCls
+        <paragraph>
+            Every folder and namespace:
+            <reference internal="1" refuri="../mat-folderindex.html">
+                <inline classes="std std-ref">
+                    MATLAB Folder Index
+            .

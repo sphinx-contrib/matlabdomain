@@ -770,7 +770,7 @@ def test_git_reads_the_submodules(root, monkeypatch, submodules):
     assert run("-q") == EXIT_OK
     pages = (root / "docs" / "API").rglob("*.rst")
     text = "".join(page.read_text(encoding="utf-8") for page in pages)
-    assert ("g.m" in text) is (submodules is None)
+    assert ("mat:autofunction:: g\n" in text) is (submodules is None)
 
 
 RUNNING = "sphinxcontrib-matlabdomain>=1.1.0.dev4"

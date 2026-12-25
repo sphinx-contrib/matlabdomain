@@ -191,7 +191,7 @@ too).
 - `<docs>/index.rst`: write a short introduction under the title; keep the
   text of old docs that still holds.
 - Two files of one name are in the report and in a warning of `scmd apidoc`
-  (`is defined by several files`); both are listed by path on their page. Keep
+  (`is defined by several files`); both are titled by path on their page. Keep
   both: the name links the one that MATLAB runs, by `matlab_src_search_path`, and
   the path links the other. Check that the list has the two folders in MATLAB's
   order. `matlab_warn_shadowed = True` lists each use of such a name.

@@ -35,6 +35,7 @@ from sphinxcontrib.matlab.naming import (
     bringing_folder,
     placement,
 )
+from sphinxcontrib.matlab.output_names import is_page_name
 from sphinxcontrib.matlab.reporting import warn_all
 from sphinxcontrib.matlab.walk import (
     CHANGES_SETTING,
@@ -573,9 +574,13 @@ class _Count:
 def _check_tocfile(value: object) -> str | None:
     if type(value) is not str:
         return f"{_TOCFILE} must be str, not {value!r}."
-    if not value or "/" in value or "\\" in value:
-        return f"{_TOCFILE} {value!r} must be a file name."
-    return None
+    if is_page_name(value):
+        return None
+    return (
+        f"{_TOCFILE} {value!r} must be a page name: at most 180 ASCII letters, "
+        "digits and _ . + @ -. It must not end in '.', '.rst' or '.md', and not be "
+        "the name of a Windows device, such as aux or aux.x."
+    )
 
 
 def _check_group(value: object) -> str | None:
@@ -703,7 +708,7 @@ _APIDOC_ROWS: tuple[Row, ...] = (
     _apidoc_row("matlab_apidoc_separate", False, (bool,)),
     Row(
         "matlab_apidoc_maxdepth",
-        4,
+        2,
         (int,),
         "",
         _APIDOC,

@@ -3,7 +3,7 @@ Writing the API pages: ``scmd apidoc``
 
 ``scmd apidoc`` writes the API pages of a project: a reST page for each
 namespace or folder, whose auto directives document the files, and a root page
-that lists them. It writes the pages from templates, takes away the pages it
+from which a reader walks down to them. It writes the pages from templates, takes away the pages it
 wrote earlier for files that are gone, and leaves every other file alone.
 
 .. code-block:: console
@@ -105,18 +105,63 @@ doc, in a folder of the same name below the output folder: ``+geom/index.rst``,
 folder gets no page, and its files are on the page of the folder above. A
 folder that holds a README is introduced by it.
 
+In both groupings a page lists its files in sections, by object type:
+Functions, Classes, Scripts and Apps. Two page names that are equal, or differ
+only by upper and lower case, would be one file on some systems; the command
+writes the clashing character as ``~`` and two hex digits, and warns.
+
+A directive names its file by the MATLAB name where the search path finds the
+file by it: ``.. mat:autofunction:: geom.scale``. It has the path of a file that
+another one shadows, of one in a folder off the path, and of one in a
+``private`` folder: ``.. mat:autofunction:: /old/scale.m``.
+
+.. _how-the-api-pages-are-nested:
+
+How the pages are nested
+~~~~~~~~~~~~~~~~~~~~~~~~
+
 The root page, ``index.rst`` unless :confval:`matlab_apidoc_tocfile` names
-another, lists the pages in one toctree, with
-:confval:`matlab_apidoc_maxdepth` as its depth. In both groupings a page lists
-its files in sections, by object type: Functions, Classes, Scripts and Apps.
-A group with more than :confval:`matlab_apidoc_page_size` items is split in
-several pages, ``geom-2.rst`` and so on, each titled with the numbers of its
-first and last item. Two page names that are equal, or differ only by upper
-and lower case, would be one file on some systems; the command writes the
-clashing character as ``~`` and two hex digits, and warns.
+another, lists the global namespace or the root folder and the top namespaces
+or folders. Each page lists the ones below it, under "Namespaces" or "Folders",
+after its description and before its own files. For the namespaces ``geom``,
+``geom.shapes``, ``io.csv`` and ``io.xml``, with no file directly in ``+io``:
+
+.. code-block:: text
+
+   API reference                index.rst
+   ├── Global                   global.rst
+   ├── namespace geom           geom.rst
+   │   └── namespace geom.shapes    geom.shapes.rst
+   └── namespace io             io.rst
+       ├── namespace io.csv     io.csv.rst
+       └── namespace io.xml     io.xml.rst
+
+* A page is listed by the nearest namespace or folder above it that has a page.
+* A namespace or folder with no file or sidecar doc of its own, such as ``io``,
+  gets a page when two or more pages would stand below it. With one it gets
+  none, and that page moves up: with ``io.csv`` alone, the root page lists it.
+* A group with more than :confval:`matlab_apidoc_page_size` items gets an
+  overview page and ranged pages. The overview page, ``geom.rst`` or
+  ``+geom/index.rst``, has the description, the README, the pages below it and,
+  under "Pages", the list of the ranged pages. These have the items and are
+  numbered from 1: ``geom-1.rst``, titled "namespace geom (1-100)",
+  ``geom-2.rst`` and so on. The page above lists only the overview page.
+* The root page also links to the MATLAB Folder Index, which lists every
+  folder and namespace that a page describes. A build with
+  ``html_domain_indices = False`` does not write that index; take the link out
+  with a root template of your own (:ref:`apidoc-templates`).
+
+:confval:`matlab_apidoc_maxdepth` says how many levels of pages each toctree
+shows. The toctrees have ``:titlesonly:``, so they show pages and not the
+sections in them.
+
+The name and the content of an API page can change when files come and go in the
+project, and between releases of the package: a namespace grows and is split, or
+a file moves to the next ranged page. To link to an object for good, from
+another site or a mail, use its :doc:`stable address <stable-addresses>`.
 
 ``separate`` gives every file a page of its own as well, and the namespace and
-folder pages then list those pages in toctrees. Each folder page also lists
+folder pages, or their ranged pages, then list those pages in toctrees. Each folder page also lists
 the sidecar docs of its folder, one page for each. Files below a ``private``
 folder are left out unless :confval:`matlab_apidoc_private` is on, but for
 those of a plain folder below it that :confval:`matlab_src_search_path` lists. A
@@ -172,7 +217,7 @@ ones. They are the warnings of the build about the project
 (:doc:`../reference/warnings`), the ``mat.config`` warning for a value only a
 build uses, and the warnings of this command, of the type ``mat.apidoc``:
 
-* ``<name> is defined by several files in <where>``: the files are listed by
+* ``<name> is defined by several files in <where>``: the files are titled by
   their paths.
 * ``no documentable files were found.``
 * ``the output names of <names> in <folder> are equal or differ only by
@@ -204,6 +249,8 @@ A warning never changes the exit code.
 An error is one line on stderr, ``scmd apidoc: error: ...``. A page that cannot
 be written gives ``cannot write <path> (<the reason>).``; the pages written
 before it stay.
+
+.. _apidoc-templates:
 
 Templates
 ---------
@@ -241,14 +288,14 @@ never writes it. The variables of the templates are:
    * - ``namespace.rst.jinja``
      - ``docname``, ``title``, ``namespace`` (the MATLAB name, ``None`` for
        the global namespace), ``kind`` (``"namespace"`` or ``"global"``),
-       ``page`` and ``pages``, ``first`` and ``last``, ``sections``,
+       ``children``, ``parts``, ``part``, ``first``, ``last``, ``sections``,
        ``sidecars``, ``sidecar_section``, ``separate`` and ``maxdepth``.
    * - ``folder.rst.jinja``
-     - ``docname``, ``title``, ``page``, ``pages``, ``first``, ``last``,
-       ``sections``, ``sidecars``, ``sidecar_section``, ``separate`` and
-       ``maxdepth``, and ``ref`` (the folder's path reference), ``kind``
+     - ``docname``, ``title``, ``children``, ``parts``, ``part``, ``first``,
+       ``last``, ``sections``, ``sidecars``, ``sidecar_section``, ``separate``
+       and ``maxdepth``, and ``ref`` (the folder's path reference), ``kind``
        (``"root"``, ``"namespace"`` or ``"folder"``), ``is_root`` and
-       ``readme`` (the reference of its README on the first page).
+       ``readme`` (the reference of its README, on the folder's own page).
    * - ``object.rst.jinja``
      - ``docname`` and the fields of one listed file: ``ref``,
        ``object_type``, ``directive``, ``options``, ``title``, ``display``,
@@ -256,12 +303,35 @@ never writes it. The variables of the templates are:
    * - ``sidecar.rst.jinja``
      - ``ref``, ``name`` and ``docname``.
    * - ``root.rst.jinja``
-     - ``docname``, ``title``, ``pages`` (the names of the listed pages) and
-       ``maxdepth``.
+     - ``docname``, ``title``, ``pages`` (the names of the top pages),
+       ``folder_index`` (whether a page describes a folder or a namespace, so
+       that the MATLAB Folder Index has an entry) and ``maxdepth``.
+
+An overview page and its ranged pages come from the template of their group.
+These variables tell them apart:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Variable
+     - Value
+   * - ``children``
+     - The names of the pages below this one, for a toctree. Empty on a ranged
+       page.
+   * - ``parts``
+     - The names of the ranged pages, on every page of the group. Empty when
+       the group is not split.
+   * - ``part``
+     - The number of a ranged page. ``None`` on the group's own page, which has
+       the description.
+   * - ``first``, ``last``
+     - The numbers of the first and the last item on the page. Both are 0 on a
+       page without items, such as an overview page.
 
 ``sections`` is a list of pairs, a title and the listed files under it, each
 with the fields above and ``docname``, which is the name of its own page with
-``separate``. ``sidecars`` are the sidecar docs of the page, with ``ref``,
+``separate``. ``ref`` is what a directive takes, the MATLAB name or the path. ``sidecars`` are the sidecar docs of the page, with ``ref``,
 ``name`` and ``docname``. A variable may be added in a later release; none is
 renamed or removed.
 
@@ -278,9 +348,17 @@ title of your own:
 
    .. toctree::
       :maxdepth: {{ maxdepth }}
+      :titlesonly:
    {% for docname in pages %}
       {{ docname }}
    {%- endfor %}
+
+Every page must be in a toctree, or a build warns: a template for a namespace or
+a folder lists ``children``, ``parts`` where ``part`` is ``None``, and with
+``separate`` the ``docname`` of each file. A template written for a development
+version of 1.0 with ``page`` and ``pages`` ends the run with ``'page' is
+undefined``: write ``part is none`` for ``page == 1``, ``parts`` for ``pages >
+1``, and add the toctrees of ``children`` and ``parts``.
 
 A template that cannot be loaded, compiled or rendered (a syntax error, an
 undefined name, ``{{ 1 / 0 }}``, an ``include`` of a file that is missing, a

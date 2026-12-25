@@ -1,5 +1,6 @@
-{#- scmd apidoc: the root page: one flat
-    toctree, Global or the root folder first. Copy this file to a
+{#- scmd apidoc: the root page: a toctree of
+    the top pages, Global or the root folder first, and a link to the index
+    of every folder and namespace. Copy this file to a
     folder and name it in matlab_apidoc_templatedir to change the output.
     Context keys are listed in the documentation. -#}
 {{ title | e | heading }}
@@ -7,7 +8,12 @@
 
 .. toctree::
    :maxdepth: {{ maxdepth }}
+   :titlesonly:
 {% for docname in pages %}
    {{ docname }}
 {%- endfor %}
+{%- endif %}
+{%- if folder_index %}
+
+Every folder and namespace: :ref:`MATLAB Folder Index <mat-folderindex>`.
 {%- endif %}

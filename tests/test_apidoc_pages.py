@@ -161,27 +161,28 @@ def test_namespace_grouping_of_the_fixture():
     # CH-APIDOC-01 in miniature.
     model = basics()
     assert names(model) == ["a", "a.b", "global", "index", "nmpkg"]
-    assert page(model, "index").context["pages"] == ("global", "a", "a.b", "nmpkg")
+    assert page(model, "index").context["pages"] == ("global", "a", "nmpkg")
+    assert page(model, "a").context["children"] == ("a.b",)
     assert listing(page(model, "a.b")) == [
-        ("Functions", ["/+a/+b/ab_func.m"]),
-        ("Classes", ["/+a/+b/AbClass.m"]),
+        ("Functions", ["a.b.ab_func"]),
+        ("Classes", ["a.b.AbClass"]),
     ]
     assert listing(page(model, "global")) == [
         (
             "Functions",
             [
-                "/alpha/nm_shared.m",
+                "nm_shared",
                 "/beta/nm_shared.m",
-                "/@Bad/bad_fn.m",
-                "/données/donnees_fn.m",
-                "/my folder/nm_spaced.m",
-                "/@OldStyle/OldStyle.m",
-                "/@OldStyle/display.m",
+                "Bad.bad_fn",
+                "donnees_fn",
+                "nm_spaced",
+                "OldStyle",
+                "OldStyle.display",
             ],
         ),
-        ("Classes", ["/@ApCls/ApCls.m", "/@NmBox/NmBox.m"]),
-        ("Scripts", ["/ap_script.m"]),
-        ("Apps", ["/Application.mlapp"]),
+        ("Classes", ["ApCls", "NmBox"]),
+        ("Scripts", ["ap_script"]),
+        ("Apps", ["Application"]),
     ]
     assert messages(model) == [
         "nm_shared is defined by several files in Global: /alpha/nm_shared.m, "
@@ -195,28 +196,28 @@ def test_folder_grouping_of_the_fixture():
     assert page(model, "index").context["pages"] == (
         "root",
         "+a/index",
-        "+a/+b/index",
         "+nmpkg/index",
-        "+nmpkg/private/index",
         "alpha/index",
         "beta/index",
         "donn~C3~A9es/index",
         "my~20folder/index",
         "private/index",
     )
+    assert page(model, "+a/index").context["children"] == ("+b/index",)
+    assert page(model, "+nmpkg/index").context["children"] == ("private/index",)
     assert listing(page(model, "root")) == [
-        ("Classes", ["/@ApCls/ApCls.m", "/@NmBox/NmBox.m"]),
+        ("Classes", ["ApCls", "NmBox"]),
         (
             "Functions",
             [
                 "/@ApCls/private/ap_cls_helper.m",
-                "/@Bad/bad_fn.m",
-                "/@OldStyle/OldStyle.m",
-                "/@OldStyle/display.m",
+                "Bad.bad_fn",
+                "OldStyle",
+                "OldStyle.display",
             ],
         ),
-        ("Scripts", ["/ap_script.m"]),
-        ("Apps", ["/Application.mlapp"]),
+        ("Scripts", ["ap_script"]),
+        ("Apps", ["Application"]),
     ]
     assert messages(model) == []
 
@@ -254,17 +255,17 @@ def test_which_files_are_listed(tmp_path):
     # file, private files, an object type without a section, a file without a
     # classification and, with private files too, the files that are not
     # callable.
-    assert sorted(listed) == ["/@Cls/Cls.m", "/@Loose/loose.m", "/f.m", "/g.toy"]
+    assert sorted(listed) == ["Cls", "Loose.loose", "f", "g"]
     with_private = pages_of(tmp_path, types, private=True)
     assert sorted(
         ref for _, refs in listing(page(with_private, "global")) for ref in refs
     ) == [
-        "/@Cls/Cls.m",
         "/@Cls/private/helper.m",
-        "/@Loose/loose.m",
-        "/f.m",
-        "/g.toy",
         "/private/hidden.m",
+        "Cls",
+        "Loose.loose",
+        "f",
+        "g",
     ]
 
 
@@ -273,7 +274,7 @@ PRIVATE = ROOT.with_folder("private")
 
 def test_a_plain_folder_below_a_private_one_that_the_search_path_lists(tmp_path):
     """``tests/matlab_runs/matlab-checks-19.md``, section 3b."""
-    listed = ("x/ax.m", "x/+q/f.m", "x/@K/K.m")
+    listed = {"x/ax.m": "ax", "x/+q/f.m": "q.f", "x/@K/K.m": "K"}
     private = ("f.m", "x/private/f.m", "y/f.m")
     for name in (*listed, *private):
         text = CLASS % b"K" if name.endswith("K.m") else function("f")
@@ -286,8 +287,8 @@ def test_a_plain_folder_below_a_private_one_that_the_search_path_lists(tmp_path)
     )
     index = build(settings, types)
     for wanted, options in (
-        (listed, ApidocOptions()),
-        (listed + private, ApidocOptions(private=True)),
+        ([], ApidocOptions()),
+        (private, ApidocOptions(private=True)),
     ):
         pages = build_pages(index, types, options).pages
         found = [
@@ -296,7 +297,9 @@ def test_a_plain_folder_below_a_private_one_that_the_search_path_lists(tmp_path)
             if each.name != "index"
             for file in files_of(each)
         ]
-        assert sorted(found) == sorted(f"/private/{name}" for name in wanted)
+        assert sorted(found) == sorted(
+            [*listed.values(), *(f"/private/{name}" for name in wanted)]
+        )
 
 
 APP = BASICS / "Application.mlapp"
@@ -335,7 +338,7 @@ def test_an_app_that_cannot_be_read_is_on_no_page(tmp_path, options):
         if page_.template in (NAMESPACE_TEMPLATE, FOLDER_TEMPLATE)
         for file in files_of(page_)
     ]
-    assert sorted(listed) == ["/app.mlapp", "/bad.m", "/tools/empty.m"]
+    assert sorted(listed) == ["app", "bad", "empty"]
     objects = [p.name for p in model.pages if p.template == OBJECT_TEMPLATE]
     assert objects == (
         ["app.mlapp", "bad.m", "tools/empty.m"] if options.get("separate") else []
@@ -346,7 +349,7 @@ def test_an_app_that_cannot_be_read_is_on_no_page(tmp_path, options):
         if page_.template in (NAMESPACE_TEMPLATE, FOLDER_TEMPLATE)
         for file in files_of(page_)
     }
-    assert titles == {"/app.mlapp": "app", "/bad.m": "bad", "/tools/empty.m": "empty"}
+    assert titles == {"app": "app", "bad": "bad", "empty": "empty"}
     assert messages(model) == []
 
 
@@ -364,8 +367,8 @@ def test_the_fields_of_a_listed_file(tmp_path):
     model = pages_of(tmp_path, types, private=True)
     files = {file.ref: file for file in files_of(page(model, "global"))}
     assert files == {
-        "/@Cls/Cls.m": ListedFile(
-            "/@Cls/Cls.m",
+        "Cls": ListedFile(
+            "Cls",
             "class",
             "mat:autoclass",
             {"members": "", "undoc-members": "", "show-inheritance": ""},
@@ -374,11 +377,11 @@ def test_the_fields_of_a_listed_file(tmp_path):
             "Cls",
             False,
         ),
-        "/fn.m": ListedFile(
-            "/fn.m", "function", "mat:autofunction", {}, "fn", "fn", "fn", False
+        "fn": ListedFile(
+            "fn", "function", "mat:autofunction", {}, "fn", "fn", "fn", False
         ),
-        "/g.toy": ListedFile(
-            "/g.toy",
+        "g": ListedFile(
+            "g",
             "gadget",
             "mat:autogadget",
             {"members": "", "undoc-members": ""},
@@ -391,7 +394,7 @@ def test_the_fields_of_a_listed_file(tmp_path):
             "/private/p.m", "function", "mat:autofunction", {}, "p", "p", "p", True
         ),
     }
-    assert list(files["/@Cls/Cls.m"].options) == [
+    assert list(files["Cls"].options) == [
         "members",
         "undoc-members",
         "show-inheritance",
@@ -407,8 +410,9 @@ def test_the_fields_of_a_listed_file(tmp_path):
 )
 @pytest.mark.parametrize("group", ["namespace", "folder"])
 def test_a_reference_with_white_space_is_written_as_it_is(tmp_path, folder, group):
-    # Finding 5 of the agent review of #380: the ref reads back as the file.
-    make(tmp_path, {f"{folder}/f.m": function("f")})
+    # Finding 5 of the agent review of #380: the ref reads back as the file. The
+    # root folder has the file that the name finds.
+    make(tmp_path, {f"{folder}/f.m": function("f"), "f.m": function("f")})
     model = pages_of(tmp_path, group=group, separate=True)
     refs = [
         file.ref
@@ -421,7 +425,7 @@ def test_a_reference_with_white_space_is_written_as_it_is(tmp_path, folder, grou
         for page in model.pages
         if page.template == OBJECT_TEMPLATE
     ]
-    assert refs == [f"/{folder}/f.m"] * 2
+    assert sorted(refs) == [f"/{folder}/f.m"] * 2 + ["f"] * 2
     if group == "folder":
         folder_page = page(
             model,
@@ -431,17 +435,17 @@ def test_a_reference_with_white_space_is_written_as_it_is(tmp_path, folder, grou
 
 
 def test_two_files_with_one_stem_are_both_listed(tmp_path):
-    # FT1-R10: files are told apart by path reference.
+    # FT1-R10: files are told apart by path reference. The name finds the first.
     make(tmp_path, {"w.toy": GADGET, "w.toyz": GADGET})
     types = FileTypes([MFileType(), Toy()])
     model = pages_of(tmp_path, types)
-    assert listing(page(model, "global")) == [("Gadgets", ["/w.toy", "/w.toyz"])]
+    assert listing(page(model, "global")) == [("Gadgets", ["w", "/w.toyz"])]
     assert messages(model) == [
         "w is defined by several files in Global: /w.toy, /w.toyz; they are listed "
         "by path."
     ]
     folder = pages_of(tmp_path, types, group="folder")
-    assert listing(page(folder, "root")) == [("Gadgets", ["/w.toy", "/w.toyz"])]
+    assert listing(page(folder, "root")) == [("Gadgets", ["w", "/w.toyz"])]
     assert messages(folder) == []
 
 
@@ -480,10 +484,10 @@ def test_the_sections_follow_the_object_types(tmp_path):
     types = FileTypes([MFileType(), Toy()])
     namespace = page(pages_of(tmp_path, types), "global")
     assert listing(namespace) == [
-        ("Functions", ["/Fa.m", "/fb.m"]),
-        ("Classes", ["/@C/C.m"]),
-        ("Scripts", ["/s.m"]),
-        ("Gadgets", ["/g.toy"]),
+        ("Functions", ["Fa", "fb"]),
+        ("Classes", ["C"]),
+        ("Scripts", ["s"]),
+        ("Gadgets", ["g"]),
     ]
     assert namespace.context["sidecars"] == (
         ListedSidecar("/A.md", "A.md"),
@@ -499,7 +503,7 @@ def test_the_sections_follow_the_object_types(tmp_path):
     ]
 
 
-def test_files_of_one_section_are_sorted_without_case_then_by_ref(tmp_path):
+def test_files_of_one_section_are_sorted_without_case_then_by_path(tmp_path):
     make(
         tmp_path,
         {
@@ -511,7 +515,7 @@ def test_files_of_one_section_are_sorted_without_case_then_by_ref(tmp_path):
     )
     # The two x are titled by path.
     assert listing(page(pages_of(tmp_path), "global")) == [
-        ("Functions", ["/a/x.m", "/b/x.m", "/a.m", "/B.m"])
+        ("Functions", ["x", "/b/x.m", "a", "B"])
     ]
 
 
@@ -540,10 +544,10 @@ def test_namespace_grouping(tmp_path):
     # docs and without its files. A namespace in two folders is one group.
     root = page(model, "index")
     assert root.context["pages"] == ("global", "a", "b")
-    assert listing(page(model, "global")) == [("Functions", ["/top.m"])]
-    assert listing(page(model, "b")) == [("Functions", ["/+b/f.m", "/one/+b/g.m"])]
+    assert listing(page(model, "global")) == [("Functions", ["top"])]
+    assert listing(page(model, "b")) == [("Functions", ["b.f", "b.g"])]
     a = page(model, "a")
-    assert listing(a) == [("Classes", ["/+a/@C/C.m"])]
+    assert listing(a) == [("Classes", ["a.C"])]
     # Sidecar docs are on the page of their namespace, a README and those of
     # a private folder among them.
     assert [s.ref for s in sidecars_of(a)] == [
@@ -589,7 +593,8 @@ def test_namespace_grouping_with_separate(tmp_path):
     assert own.context["docname"] == "+a/+b/@C/C.m"
     assert own.context["title"] == "a.b.C"
     # Pages of single files are not on the root page.
-    assert page(model, "index").context["pages"] == ("global", "a", "a.b")
+    assert page(model, "index").context["pages"] == ("global", "a")
+    assert a.context["children"] == ("a.b",)
 
 
 def test_a_namespace_page_does_not_take_the_name_of_a_file_page(tmp_path):
@@ -736,6 +741,115 @@ def test_the_order_of_namespaces_and_folders_that_differ_by_case(tmp_path):
     assert page(namespace, "index").context["pages"] == ("global", "~4E", "n")
 
 
+# --- Which page lists which ---------------------------------------------------
+
+
+def lists(model: PageModel) -> dict[str, list[str]]:
+    """Return the pages that each page has in its toctrees, by name."""
+    found: dict[str, list[str]] = {}
+    for each in model.pages:
+        entries: list[str] = []
+        if each.template == ROOT_TEMPLATE:
+            entries += cast("tuple[str, ...]", each.context["pages"])
+        elif each.template in (NAMESPACE_TEMPLATE, FOLDER_TEMPLATE):
+            entries += cast("tuple[str, ...]", each.context["children"])
+            if each.context["part"] is None:
+                entries += cast("tuple[str, ...]", each.context["parts"])
+            listed = [*files_of(each), *sidecars_of(each)]
+            entries += [item.docname for item in listed if item.docname is not None]
+        folder = each.name[: each.name.rfind("/") + 1]
+        found[each.name] = [f"{folder}{entry}" for entry in entries]
+    return found
+
+
+def in_one_toctree(model: PageModel) -> None:
+    """Check that each page but the root page is in exactly one toctree."""
+    (root,) = [each.name for each in model.pages if each.template == ROOT_TEMPLATE]
+    listed = [entry for entries in lists(model).values() for entry in entries]
+    assert sorted(listed) == sorted(name for name in names(model) if name != root)
+
+
+NESTED = {
+    # Seven deep, and no folder above it has a file.
+    "+a/+b/+c/+d/+e/+f/+g/deep.m": function("deep"),
+    # Two branches meet at n.p, one of them at a level of its own.
+    "+n/+p/+x/one.m": function("one"),
+    "+n/+p/+y/+z/two.m": function("two"),
+    "+n/+p/+y/+w/three.m": function("three"),
+    # A place with files and a gap below it, and one with a sidecar doc alone.
+    "+top/f.m": function("f"),
+    "+top/+gap/+in/g.m": function("g"),
+    "+docs/guide.md": b"# Guide\n",
+    "+docs/+one/h.m": function("h"),
+    # The global namespace and the root folder are nobody's parent.
+    "main.m": function("main"),
+}
+TREES = {
+    "namespace": {
+        "index": ["global", "a.b.c.d.e.f.g", "docs", "n.p", "top"],
+        "docs": ["docs.one"],
+        "n.p": ["n.p.x", "n.p.y"],
+        "n.p.y": ["n.p.y.w", "n.p.y.z"],
+        "top": ["top.gap.in"],
+    },
+    "folder": {
+        "index": [
+            "root",
+            "+a/+b/+c/+d/+e/+f/+g/index",
+            "+docs/index",
+            "+n/+p/index",
+            "+top/index",
+        ],
+        "+docs/index": ["+docs/+one/index", "+docs/guide-md"],
+        "+n/+p/index": ["+n/+p/+x/index", "+n/+p/+y/index"],
+        "+n/+p/+y/index": ["+n/+p/+y/+w/index", "+n/+p/+y/+z/index"],
+        "+top/index": ["+top/+gap/+in/index"],
+    },
+}
+
+
+@pytest.mark.parametrize("group", ["namespace", "folder"])
+def test_a_page_is_listed_by_the_nearest_page_above_it(tmp_path, group):
+    make(tmp_path, NESTED)
+    model = pages_of(tmp_path, group=group)
+    assert {name: below for name, below in lists(model).items() if below} == TREES[
+        group
+    ]
+    in_one_toctree(model)
+    # The page of a place where branches meet has its description alone.
+    meeting = page(model, "n.p" if group == "namespace" else "+n/+p/index")
+    assert (files_of(meeting), sidecars_of(meeting)) == ([], ())
+    assert (meeting.context["part"], meeting.context["parts"]) == (None, ())
+    assert page(model, "index").context["folder_index"] is True
+
+
+@pytest.mark.parametrize("page_size", [1, 2, 100])
+@pytest.mark.parametrize("separate", [False, True])
+@pytest.mark.parametrize("group", ["namespace", "folder"])
+def test_every_page_is_in_one_toctree(tmp_path, group, separate, page_size):
+    names_of = ("a.m", "b.m", "+top/f2.m", "+top/f3.m", "+n/+p/+x/one2.m")
+    make(tmp_path, {**NESTED, **{name: function("f") for name in names_of}})
+    model = pages_of(tmp_path, group=group, separate=separate, page_size=page_size)
+    in_one_toctree(model)
+    # A file's own page is in the toctree of its group's page or ranged page.
+    listing_pages = {
+        entry: name for name, entries in lists(model).items() for entry in entries
+    }
+    if separate:
+        top = "top" if group == "namespace" else "+top/index"
+        assert listing_pages["+top/f3.m"] == {1: f"{top}-3", 2: f"{top}-2"}.get(
+            page_size, top
+        )
+
+
+@pytest.mark.parametrize("group", ["namespace", "folder"])
+def test_the_folder_index_is_linked_when_a_page_describes_a_folder(tmp_path, group):
+    # The page Global describes none; that of the root folder does.
+    make(tmp_path, {"f.m": function("f")})
+    root = page(pages_of(tmp_path, group=group), "index")
+    assert root.context["folder_index"] is (group == "folder")
+
+
 # --- Ranged pages -------------------------------------------------------------
 
 
@@ -750,33 +864,43 @@ def test_a_group_with_more_items_than_a_page_holds(tmp_path):
             "guide.md": b"# Guide\n",
         },
     )
+    # A group of page_size items is not split; with one item more it is.
+    whole = pages_of(tmp_path, page_size=5)
+    assert names(whole) == ["global", "index"]
+    assert page(whole, "global").context["parts"] == ()
+    assert names(pages_of(tmp_path, page_size=4)) == [
+        "global",
+        "global-1",
+        "global-2",
+        "index",
+    ]
     model = pages_of(tmp_path, page_size=2)
-    assert page(model, "index").context["pages"] == ("global", "global-2", "global-3")
-    first, second, third = (page(model, n) for n in ("global", "global-2", "global-3"))
-    assert [p.context["title"] for p in (first, second, third)] == [
+    parts = ("global-1", "global-2", "global-3")
+    # The page above lists the overview page alone, which has no item.
+    assert page(model, "index").context["pages"] == ("global",)
+    pages = [page(model, name) for name in ("global", *parts)]
+    assert [each.context["title"] for each in pages] == [
+        "Global",
         "Global (1-2)",
         "Global (3-4)",
         "Global (5-5)",
     ]
-    assert [
-        (p.context["page"], p.context["pages"]) for p in (first, second, third)
-    ] == [
-        (1, 3),
-        (2, 3),
-        (3, 3),
-    ]
-    assert [
-        (p.context["first"], p.context["last"]) for p in (first, second, third)
-    ] == [
+    assert [each.context["part"] for each in pages] == [None, 1, 2, 3]
+    assert [each.context["parts"] for each in pages] == [parts] * 4
+    assert [(each.context["first"], each.context["last"]) for each in pages] == [
+        (0, 0),
         (1, 2),
         (3, 4),
         (5, 5),
     ]
-    assert listing(first) == [("Functions", ["/a.m", "/b.m"])]
-    assert listing(second) == [("Classes", ["/@C/C.m"]), ("Scripts", ["/s.m"])]
-    assert listing(third) == []
-    assert first.context["sidecars"] == ()
-    assert third.context["sidecars"] == (ListedSidecar("/guide.md", "guide.md"),)
+    assert [listing(each) for each in pages] == [
+        [],
+        [("Functions", ["a", "b"])],
+        [("Classes", ["C"]), ("Scripts", ["s"])],
+        [],
+    ]
+    guide = (ListedSidecar("/guide.md", "guide.md"),)
+    assert [sidecars_of(each) for each in pages] == [(), (), (), guide]
 
 
 @pytest.mark.parametrize(
@@ -801,26 +925,45 @@ def test_which_sidecar_doc_is_the_readme(tmp_path, files, readme):
     ]
 
 
-def test_a_folder_readme_is_on_the_first_page_only(tmp_path):
-    make(tmp_path, {"a.m": function("a"), "b.m": function("b"), "README.md": b"# R\n"})
+def test_what_is_on_the_overview_page_only(tmp_path):
+    make(
+        tmp_path,
+        {
+            "+p/a.m": function("a"),
+            "+p/b.m": function("b"),
+            "+p/README.md": b"# R\n",
+            "+p/+q/c.m": function("c"),
+        },
+    )
     model = pages_of(tmp_path, group="folder", page_size=1)
-    assert page(model, "index").context["pages"] == ("root", "root-2")
-    assert page(model, "root").context["readme"] == "/README.md"
-    assert page(model, "root-2").context["readme"] is None
-    assert page(model, "root-2").context["title"] == "folder / (2-2)"
+    assert page(model, "index").context["pages"] == ("+p/index",)
+    own, *ranged = (
+        page(model, name) for name in ("+p/index", "+p/index-1", "+p/index-2")
+    )
+    assert own.context["readme"] == "/+p/README.md"
+    assert own.context["children"] == ("+q/index",)
+    # The names are those of a toctree on a page of this folder.
+    assert own.context["parts"] == ("index-1", "index-2")
+    assert own.context["title"] == "folder /+p/"
+    assert files_of(own) == []
+    for each in ranged:
+        assert each.context["readme"] is None
+        assert each.context["children"] == ()
+        assert each.context["parts"] == ("index-1", "index-2")
+    assert ranged[1].context["title"] == "folder /+p/ (2-2)"
 
 
 def test_a_folder_with_only_a_readme_has_one_page_without_items(tmp_path):
     make(tmp_path, {"a/README.md": b"# R\n"})
     model = pages_of(tmp_path, group="folder")
     a = page(model, "a/index")
-    assert (a.context["page"], a.context["pages"]) == (1, 1)
+    assert (a.context["part"], a.context["parts"]) == (None, ())
     assert (a.context["first"], a.context["last"]) == (0, 0)
     assert a.context["readme"] == "/a/README.md"
     assert a.context["title"] == "folder /a/"
 
 
-@pytest.mark.parametrize("tocfile", ["global-2", "root-2", "index", "Global", "ROOT"])
+@pytest.mark.parametrize("tocfile", ["global-1", "root-1", "index", "Global", "ROOT"])
 @pytest.mark.parametrize("group", ["namespace", "folder"])
 def test_the_names_of_ranged_pages_and_the_root_page_differ(tmp_path, tocfile, group):
     # Finding 3 of the agent review of #380: with page_size = 1, two pages in
@@ -828,12 +971,10 @@ def test_the_names_of_ranged_pages_and_the_root_page_differ(tmp_path, tocfile, g
     make(tmp_path, {"a.m": function("a"), "b.m": function("b")})
     model = pages_of(tmp_path, group=group, tocfile=tocfile, page_size=1)
     lowered = [name.lower() for name in names(model)]
-    assert len(set(lowered)) == len(lowered) == 3
-    root = page(model, tocfile)
-    assert root.template == ROOT_TEMPLATE
-    listed = root.context["pages"]
-    assert isinstance(listed, tuple)
-    assert sorted(listed) == sorted(name for name in names(model) if name != tocfile)
+    assert len(set(lowered)) == len(lowered) == 4
+    assert page(model, tocfile).template == ROOT_TEMPLATE
+    assert lists(model)[tocfile] != []
+    in_one_toctree(model)
 
 
 # --- The root page ---------------------------------------------------------
@@ -851,6 +992,7 @@ def test_nothing_to_list(tmp_path):
                     "docname": "api",
                     "title": "API reference",
                     "pages": (),
+                    "folder_index": False,
                     "maxdepth": 2,
                 },
             ),
@@ -870,8 +1012,9 @@ def test_a_project_with_only_a_sidecar_doc_is_not_empty(tmp_path):
 COMMON = {
     "docname",
     "title",
-    "page",
-    "pages",
+    "children",
+    "parts",
+    "part",
     "first",
     "last",
     "sections",
@@ -883,7 +1026,7 @@ COMMON = {
 VARIABLES = {
     NAMESPACE_TEMPLATE: COMMON | {"namespace", "kind"},
     FOLDER_TEMPLATE: COMMON | {"ref", "kind", "is_root", "readme"},
-    ROOT_TEMPLATE: {"docname", "title", "pages", "maxdepth"},
+    ROOT_TEMPLATE: {"docname", "title", "pages", "folder_index", "maxdepth"},
     OBJECT_TEMPLATE: {field.name for field in fields(ListedFile)},
     SIDECAR_TEMPLATE: {"ref", "name", "docname"},
 }

@@ -297,7 +297,13 @@ New commands:
   ``python -m sphinxcontrib.matlab.cli``, with the command ``scmd apidoc``.
   It writes the API pages of a project from the settings of ``conf.py``,
   removes the pages it wrote earlier for files that are gone, and leaves every
-  other file alone. See :doc:`user-guide/apidoc`.
+  other file alone. The pages are nested: each lists the namespaces or folders
+  below it, and the root page the top ones. A namespace or folder with more
+  than :confval:`matlab_apidoc_page_size` items gets an overview page, which
+  lists its ranged pages (``geom-1``, ``geom-2``). The directives have MATLAB
+  names, and paths only for the files that a name does not find. See
+  :doc:`user-guide/apidoc`, also for a template that was written for a
+  development version of 1.0 and uses ``page`` or ``pages``.
 * ``scmd quickstart`` sets up the docs of a project that has none: it asks
   one question for each choice, writes the docs folder and the first API
   pages, adds the docs dependencies and the lines for git, and reports what it

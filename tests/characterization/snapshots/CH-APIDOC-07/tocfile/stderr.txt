@@ -1,1 +1,1 @@
-scmd apidoc: error: matlab_apidoc_tocfile 'sub/index' must be a file name.
+scmd apidoc: error: matlab_apidoc_tocfile 'sub/index' must be a page name: at most 180 ASCII letters, digits and _ . + @ -. It must not end in '.', '.rst' or '.md', and not be the name of a Windows device, such as aux or aux.x.

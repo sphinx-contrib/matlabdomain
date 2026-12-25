@@ -4,11 +4,11 @@ API reference
 =============
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
    global
-   global-2
-   global-3
    a
-   a.b
    nmpkg
+
+Every folder and namespace: :ref:`MATLAB Folder Index <mat-folderindex>`.

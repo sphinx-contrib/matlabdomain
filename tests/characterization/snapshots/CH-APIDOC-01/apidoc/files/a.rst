@@ -9,10 +9,19 @@ namespace a
    :local:
    :backlinks: none
 
+Namespaces
+----------
+
+.. toctree::
+   :maxdepth: 2
+   :titlesonly:
+
+   a.b
+
 Scripts
 -------
 
 a.a\_script
 ~~~~~~~~~~~
 
-.. mat:autoscript:: /+a/a_script.m
+.. mat:autoscript:: a.a_script

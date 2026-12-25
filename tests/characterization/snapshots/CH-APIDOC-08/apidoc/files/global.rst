@@ -21,4 +21,4 @@ Apps
 \/thing.mlapp
 ~~~~~~~~~~~~~
 
-.. mat:autoapplication:: /thing.mlapp
+.. mat:autoapplication:: thing
