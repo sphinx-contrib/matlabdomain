@@ -399,6 +399,10 @@ When a text finds nothing but is close to an object, the warning is
    * - a class folder: ``/@Circle/``
      - its class: ``/@Circle/Circle.m``
    * - a namespace folder without its last ``/``: ``/+a/+b``
+     - the namespace: ``a.b``. Where a folder is wanted, as in
+       ``.. mat:folder:: /+a/+b``, the folder: ``/+a/+b/``
+   * - a namespace folder where a namespace is wanted:
+       ``.. mat:namespace:: /+a/+b/``
      - the namespace: ``a.b``
    * - a file with a last ``/``: ``/tools/scale.m/``
      - ``/tools/scale.m``

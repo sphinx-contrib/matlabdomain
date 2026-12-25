@@ -290,10 +290,6 @@ class NamespaceDocumenter(FolderDocumenter):
 
 # --- The directives ---------------------------------------------------------
 
-_NOT_A_NAMESPACE = (
-    "{name!r} is not a namespace of the project; write the MATLAB name of a "
-    "namespace (a.b for /+a/+b/)"
-)
 _SIGNATURE = "signature arguments or return annotation given for {auto} {name}"
 
 
@@ -378,7 +374,7 @@ class _AutoNamespace(_Listing):
         name = unicodedata.normalize("NFC", name)
         record = domain.of(self.env).index.namespaces.get(name)
         if record is None:
-            _warn_at(self, "not_found", _NOT_A_NAMESPACE.format(name=name))
+            _warn_at(self, "not_found", domain.no_namespace(self.env, name))
             return None
         return record.reference, name
 

@@ -1628,6 +1628,43 @@ class ObjectDirective(_Description):
 
 # --- Folders and namespaces -------------------------------------------------
 
+_NO_NAMESPACE = (
+    "{name!r} is not a namespace of the project; write the MATLAB name of a "
+    "namespace (a.b for /+a/+b/)"
+)
+_NAMESPACE_PATH = (
+    "{name!r} finds nothing: a namespace is written by its MATLAB name; write "
+    "{namespace}"
+)
+
+
+def no_namespace(env: BuildEnvironment, name: str) -> str:
+    """Return the message for a namespace argument that is no namespace.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    name : str
+        The argument, in NFC.
+
+    Returns
+    -------
+    str
+        For the path of a folder of a namespace, with or without its final
+        ``/``, the MATLAB name to write.
+    """
+    project = of(env)
+    if is_path(name):
+        here = context(env).current_folder or ROOT
+        path = resolve_relative(f"{name.rstrip('/')}/", here)
+        syntax = project.file_types.syntax()
+        folder = None if path is None else parse_reference(path, syntax)
+        record = None if folder is None else project.index.folders.get(folder)
+        if record is not None and record.namespace in project.index.namespaces:
+            return _NAMESPACE_PATH.format(name=name, namespace=record.namespace)
+    return _NO_NAMESPACE.format(name=name)
+
 
 def folder_argument(
     env: BuildEnvironment,
@@ -1776,11 +1813,7 @@ class _NamespaceDirective(_FolderDescription):
         self._current = (None, None)
         record = project.index.namespaces.get(name)
         if record is None:
-            message = (
-                f"{name!r} is not a namespace of the project; write the MATLAB name "
-                "of a namespace (a.b for /+a/+b/)"
-            )
-            _warn_at("not_found", message, self._location())
+            _warn_at("not_found", no_namespace(self.env, name), self._location())
             raise ValueError(sig)
         self._current = (None, name)
         reference = namespace_reference(name) or record.reference

@@ -1337,6 +1337,23 @@ PLACES = [
             )
         ],
     ),
+    # A namespace is written by its MATLAB name, never by a path.
+    (
+        ".. mat:namespace:: /+Cls/+sub\n.. mat:namespace:: /+Cls/+sub/\n"
+        ".. mat:namespace:: /tools\n.. mat:autonamespace:: /+Cls/+sub\n",
+        ["- /+Cls/+sub", "- /+Cls/+sub/", "- /tools"],
+        [
+            f"'/+Cls/+sub{end}' finds nothing: a namespace is written by its MATLAB "
+            "name; write Cls.sub [mat.not_found]"
+            for end in ("", "/")
+        ]
+        + [
+            "'/tools' is not a namespace of the project; write the MATLAB name of a "
+            "namespace (a.b for /+a/+b/) [mat.not_found]",
+            "'/+Cls/+sub' finds nothing: a namespace is written by its MATLAB name; "
+            "write Cls.sub [mat.not_found]",
+        ],
+    ),
 ]
 
 
