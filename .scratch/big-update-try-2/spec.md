@@ -140,7 +140,7 @@ Maintaining the package:
 - **Specs.** Each module has a spec beside it, left out of the wheel, and the spec is the authority for the module's interface. What has a spec section is public inside the package; helpers start with `_`. The package documents no public Python interface.
 - **Issues.** A snapshot records what `big-update` does. Where an issue marked ready says that is a defect, the spec states the intended behaviour and the PR that owns the module builds that. An issue marked `wontfix` is kept as pinned. Eight issues are open; each spec states the pinned behaviour and a recommendation, and none of them moves a module or an import.
 - **Tooling.** Python 3.11 to 3.15 and Sphinx 8.0 or later. Ruff with the numpy docstring convention, pyright in standard mode, import-linter, and a Markdown formatter for the specs. tree-sitter and tree-sitter-matlab are pinned exactly.
-- **Build commands.** The doctree folder is never inside the folder that is published. Every build command in the docs, in the skills and in the files the tools write is `sphinx-build -M`, or names a doctree folder outside the output folder with `-d`; `sphinx-autobuild` always gets `-d`. One test reads those texts and fails on a command that does neither.
+- **Build commands.** The doctree folder is never inside the folder that is published. Every build command in the docs, in the skills and in the files the tools write, of `sphinx-build` and of `sphinx-autobuild`, has `-M`, or names a doctree folder outside the output folder with `-d`. One test reads those texts and fails on a command that does neither.
 - **Simulink is out of 1.0.0.** It stays on its own branch until it is one more file type. The contract has a place for what it needed there.
 
 ## Testing Decisions

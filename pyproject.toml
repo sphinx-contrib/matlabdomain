@@ -8,6 +8,8 @@ dev = [
     # pre-commit pins the versions of the lint and format tools it runs
     # (.pre-commit-config.yaml); do not list those tools here too.
     "pre-commit",
+    # `make livehtml` in docs/ gives it -M, which old versions do not take.
+    "sphinx-autobuild>=2025.8.25",
     "tox>=4.60",
     "tox-uv"
 ]
