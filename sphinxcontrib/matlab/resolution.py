@@ -694,7 +694,8 @@ def _near_path(table: NameTable, path: str, context: Context) -> _Hint | None:
     file = parse_reference(path.rstrip("/"), table.syntax)
     folder = parse_reference(f"{path.rstrip('/')}/", table.syntax)
     if path.endswith("/") and file is not None and file.file is not None:
-        return (_FILE, (str(file),)) if table.by_reference(file) else None
+        # As the lookup finds it: a member and a method file may have no row.
+        return (_FILE, (str(file),)) if _row_for(table, str(file), None) else None
     if folder is None:
         return None
     listed = table.by_reference(folder) is not None

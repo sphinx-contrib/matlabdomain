@@ -385,6 +385,9 @@ EDGEBOX = ("/@EdgeBox/EdgeBox.m",)
 NEAR_MISSES = [
     ("/f.m/", NONE, IS_FILE, ("/f.m",)),
     ("/nope.m/", NONE, None, ()),
+    # A member, and the file of a method, which has no row among the objects.
+    ("/C.m.area/", NONE, IS_FILE, ("/C.m.area",)),
+    ("/@EdgeBox/open.m/", NONE, IS_FILE, ("/@EdgeBox/open.m",)),
     ("/@EdgeBox/", NONE, IS_CLASS, EDGEBOX),
     ("/@EdgeBox", NONE, IS_CLASS, EDGEBOX),
     ("/alpha", NONE, IS_FOLDER, ("/alpha/",)),
