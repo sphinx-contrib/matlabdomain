@@ -361,6 +361,16 @@ Two facts hold for every entry:
 
 **E79. "Making a release"** (L5): `DEVELOPMENT.rst`. S. After: E05 (it describes the release candidate).
 
+**E80. A hand-written directive checks the kind of object it finds** (no row; PR 28, 2026-12-24)
+
+- What: `mat:attribute:: Cls.f` describes the function `/+Cls/f.m` as an attribute, without a warning. So do all nine hand-written directives with an object of any other kind. What they do instead is a question in [ticket 16](issues/16-pr-38-kinds-and-namespaces.md).
+- Changes: P/domain.py+md, the user guide's "Describing an object", the release notes, `T/test_domain.py`. Size: S. After: E32 (which file a name finds).
+
+**E81. "See also" links a namespace** (no row; PR 28, 2026-12-24)
+
+- What: the lookup of help text accepts no folder and no namespace object, so "See also Cls.sub" stays text.
+- Changes: P/help_text.py+md, P/documenters.py+md, `T/test_help_text.py`, the page of deviations. Size: S. After: E32.
+
 **E69. Generated pages and advice write a MATLAB name first** (P8; ADR 0006 "A MATLAB name first")
 
 - Accepted in P8 and held by no ticket. HEAD writes a path reference in every directive of an API page: `ref` in P/apidoc/pages.md:125 is "the text of the file's path reference". P8 wants the MATLAB name, and the path reference only where the name does not find the file (shadowed, off-path, private).

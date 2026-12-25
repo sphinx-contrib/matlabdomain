@@ -143,7 +143,7 @@ The first step that has a match decides, and it has one object: where several fi
 1. **A path** (text starting with `/`, `./` or `../`): the path reference it names, read from the root (`/`) or from the current folder (`./`, `../`). In a file's text, `./` and `../` are read from the file's own folder, also when the file has no current folder for names. Nothing else is tried.
 2. **A MATLAB name**, in this order, each step only where the text has what it needs:
    1. a member of the **current class**, with the text as its key;
-   2. the MATLAB name `<current namespace>.<text>`, looked up through steps 2.4 to 2.7;
+   2. the MATLAB name `<current namespace>.<text>`, looked up through steps 2.4 to 2.7; before it the text itself, through the same steps, when both start with the same part, since code in a namespace writes `pkg.f` in full (PR 28; matlab-checks-20, section 1);
    3. the files of the **private folder** beside the text: for a file's text the `private/` in the file's own folder, or that folder itself when the file is private; on a page the same, for the current folder (Q31);
    4. the **current folder**;
    5. the folders of `top`;
@@ -171,7 +171,10 @@ An entry is one of `matlab_src_search_path_changes`. A folder in its `top` or `b
 
 - Between folders, the first one wins. Within one folder, MATLAB's fixed order: `f.mlapp`, `f.m`, `@f/f.mlapp`, `@f/f.m` (run with real apps, matlab-checks-9).
 - The file is chosen first, then its member: when `/v1/Near.m` shadows `/v2/Near.m`, `Near.extra` is not found if only the second has `extra` (matlab-checks-6, check 3).
-- `pkg.f` is the function `+pkg/f.m`, not the static method `f` of a class `pkg`, whatever step has each of them. The method is reached by its path reference or as `f` inside the class's description (Q51; matlab-checks-2, check 2; matlab-checks-6, check 5).
+- **A class and a namespace of one name**, whatever step has each of them (Q51; matlab-checks-2, check 2; matlab-checks-6, check 5; [matlab-checks-20](../../tests/matlab_runs/matlab-checks-20.md), sections 1 and 2; decided on 2026-12-24, for [PR 29](../1.0-stack/issues/07-pr-29-search-path.md)):
+  - `pkg` is the class. The namespace object is found last, in step 2.8.
+  - `pkg.f` is the function or class `f` of the namespace `+pkg/`, not the member `f` of the class `pkg`: a static method, a constant, an enumeration member or an ordinary method. The member is reached by its path reference or as `f` inside the class's description.
+  - `pkg.sub` is the static method, the constant or the enumeration member `sub`, not the nested namespace `+pkg/+sub/`. What is in that namespace is still found: `pkg.sub.x`.
 - **The type a role or directive names does not choose** (Q62). When `/v1/thing.m` is a class and `/v2/thing.m` a function, `` :mat:func:`thing` `` links the class, with the class's link text, and `.. mat:autofunction:: thing` warns that it is a class. The function is written `/v2/thing.m`. Between members of one class the type still chooses: `:mat:attr:` finds the property and `:mat:meth:` the method (triage C2).
 
 **When the chosen file has no page.** The name stays text and never links a shadowed file. It gives `mat.undescribed` only when a shadowed file of that name is described; with none described, it is silent as today (Q63).
