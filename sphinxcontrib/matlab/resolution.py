@@ -407,6 +407,27 @@ def _by_name(
     return []
 
 
+def in_full(name: str, namespace: str) -> bool:
+    """Whether a name starts as the names in a namespace do, written in full.
+
+    MATLAB code in the namespace ``geom`` writes ``geom.f`` and never ``f``
+    (``tests/matlab_runs/matlab-checks-20.md``, section 1).
+
+    Parameters
+    ----------
+    name : str
+        A MATLAB name.
+    namespace : str
+        The MATLAB name of the current namespace.
+
+    Returns
+    -------
+    bool
+        Whether both have the same first part.
+    """
+    return name.partition(".")[0] == namespace.partition(".")[0]
+
+
 def _public_object(entry: Entry) -> bool:
     return not entry.private and not entry.is_folder
 
@@ -446,6 +467,8 @@ def _steps(
     if context.current_class is not None:
         yield _class_member(table, text, context.current_class, accepts), None
     if context.namespace is not None:
+        if in_full(text, context.namespace):
+            yield _by_name(table, text, _public_object, accepts), text
         name = f"{context.namespace}.{text}"
         yield _by_name(table, name, _public_object, accepts), name
     if folder is not None:

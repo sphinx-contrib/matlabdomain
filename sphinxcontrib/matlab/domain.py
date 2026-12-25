@@ -78,6 +78,7 @@ from sphinxcontrib.matlab.resolution import (
     NameTable,
     NotFound,
     advice,
+    in_full,
     near_folder,
     near_miss,
     resolve,
@@ -649,9 +650,9 @@ def look_up(
     `resolution.resolve` does not know which members a file has. With a class
     ``/Cls.m`` beside its namespace ``/+Cls/``, and that namespace current,
     ``f`` could be a member of the class. When the class has no such member,
-    the text is looked up without the current namespace, as MATLAB reads
-    ``Cls`` and ``Cls.f`` in the code of that namespace
-    (``tests/matlab_runs/matlab-checks-20.md``, section 1).
+    the text is looked up without the current namespace, where ``f`` is
+    ``/tools/f.m``. Nobody knows the members of a file without an object: a
+    short name is then taken for one, and a name written in full is not.
 
     Parameters
     ----------
@@ -670,15 +671,23 @@ def look_up(
     project = of(env)
     table = project.index.names(project.file_types)
     result = resolve(table, text, here)
+    namespace = here.namespace
+    if namespace is None:
+        return result
     found = result.other if isinstance(result, NotFound) else result
+
+    def lacks(one: Found) -> bool:
+        """Whether a file at or above the namespace lacks the member."""
+        if one.member is None or not f"{namespace}.".startswith(
+            f"{one.entry.matlab_name}."
+        ):
+            return False
+        if load(env, one.entry.reference).object is None:
+            return in_full(text, namespace)
+        return project.objects.member(one.reference) is None
+
     each = found.candidates if isinstance(found, Ambiguous) else (found,)
-    if here.namespace is not None and all(
-        one is not None
-        and one.member is not None
-        and f"{here.namespace}.".startswith(f"{one.entry.matlab_name}.")
-        and not has_member(env, one.reference)
-        for one in each
-    ):
+    if all(one is not None and lacks(one) for one in each):
         return resolve(table, text, replace(here, namespace=None))
     return result
 

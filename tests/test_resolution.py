@@ -133,6 +133,8 @@ FILES = [
 DESCRIBED = [
     ("/C.m.area", "C.area", METHOD),
     ("/App.m.area", "App.area", ATTRIBUTE),
+    ("/Box.m.Box", "Box.Box", METHOD),
+    ("/Box.m.open", "Box.open", METHOD),
     ("/Odd.m.m", "/Odd.m", METHOD),
     ("/@EdgeBox/EdgeBox.m.open", "EdgeBox.open", METHOD),
     ("/gizmo.toy/Group/Gain", "gizmo/Group/Gain", PART),
@@ -256,6 +258,14 @@ LOOKUPS = [
     ("run", Context(current_class=WRITTEN), "-", "written.run"),
     # Step 1.2: names in the namespace, before the current folder.
     ("App", IN_PKG, "/+pkg/App.m", "/+pkg/App.m"),
+    # A name that starts with the first part of the current namespace is written in
+    # full: tests/matlab_runs/matlab-checks-20.md, section 1.
+    ("Box", Context(namespace="Box"), "/Box.m", "/Box.m"),
+    ("Box", Context(namespace="Box.sub"), "/Box.m", "/Box.m"),
+    ("Box.Lid", Context(namespace="Box"), "/+Box/Lid.m", "/+Box/Lid.m"),
+    ("Box.open", Context(namespace="Box"), "/Box.m [open]", "/Box.m.open"),
+    ("Lid", Context(namespace="Box"), "/+Box/Lid.m", "/+Box/Lid.m"),
+    ("open", Context(namespace="Box"), "/Box.m [open]", "/Box.m.open"),
     (
         "App",
         Context(current_folder=ROOT, namespace="pkg"),

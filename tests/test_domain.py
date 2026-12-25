@@ -992,7 +992,8 @@ TWINS = {
     "geom.m": FUNCTION.format(name="geom"),
     "+geom/g.m": FUNCTION.format(name="g"),
     "+geom/Cls.m": "classdef Cls\nend\n",
-    "Cls.m": "classdef Cls\nmethods\nfunction run(obj)\nend\nend\nend\n",
+    "Cls.m": "classdef Cls\nmethods\nfunction obj = Cls()\nend\n"
+    "function run(obj)\nend\nend\nend\n",
     "+Cls/Sub.m": "classdef Sub\nmethods\nfunction run(obj)\nend\nend\nend\n",
     "@C/C.m": "classdef C\nmethods\nfunction a(obj)\nend\nend\nend\n",
     "@C/b.m": FUNCTION.format(name="b"),
@@ -1001,6 +1002,12 @@ TWINS = {
     "tools/f.m": FUNCTION.format(name="f"),
     "tools/bad-name.m": FUNCTION.format(name="bad"),
     "+Cls/+sub/k.m": FUNCTION.format(name="k"),
+    # A namespace with a class of its own name, and one whose class is no class.
+    "Own.m": "classdef Own\nmethods\nfunction run(obj)\nend\nend\nend\n",
+    "+Own/Own.m": "classdef Own\nmethods\nfunction run(obj)\nend\nend\nend\n",
+    "+Own/j.m": FUNCTION.format(name="j"),
+    "Bad.m": "function = 1;\n",
+    "+Bad/j.m": FUNCTION.format(name="j"),
     # Two files of one class, beside its namespace.
     "v1/Two.m": "classdef Two\nend\n",
     "v2/Two.m": "classdef Two\nend\n",
@@ -1069,6 +1076,33 @@ PLACES = [
         ],
         [],
     ),
+    # Also when the namespace has a class of its own name.
+    (
+        ".. mat:namespace:: Own\n   :no-index:\n\n.. mat:class:: Own\n"
+        ".. mat:automethod:: Own.run\n.. mat:function:: Own.j\n"
+        ".. mat:class:: Own.Own\n",
+        [
+            "- namespace Own",
+            "mat-/Own.m class Own",
+            "mat-/Own.m.run Own.run()",
+            "mat-/+Own/j.m Own.j()",
+            "mat-/+Own/Own.m class Own.Own",
+        ],
+        [],
+    ),
+    # The members of a file that cannot be parsed are not known.
+    (
+        ".. mat:namespace:: Bad\n   :no-index:\n\n.. mat:class:: Bad\n"
+        ".. mat:function:: Bad.j\n.. mat:method:: run\n.. mat:method:: Bad.stop\n",
+        [
+            "- namespace Bad",
+            "mat-/Bad.m class Bad",
+            "mat-/+Bad/j.m Bad.j()",
+            "mat-/Bad.m.run Bad.run()",
+            "mat-/Bad.m.stop Bad.stop()",
+        ],
+        [],
+    ),
     # The short name of a member of the class is no MATLAB code, and finds it.
     (
         ".. mat:namespace:: Cls\n   :no-index:\n\n.. mat:method:: run\n",
@@ -1099,9 +1133,17 @@ PLACES = [
         ],
     ),
     (
+        ".. mat:namespace:: Cls\n   :no-index:\n\n.. mat:autofunction:: A\n",
+        ["- namespace Cls"],
+        [
+            "mat:autofunction cannot document /tools/A.m, whose object type is "
+            "class, not function [mat.directive]"
+        ],
+    ),
+    (
         ".. mat:namespace:: Two\n   :no-index:\n\n.. mat:function:: Two.h\n"
-        ".. mat:autoclass:: Two\n",
-        ["- namespace Two", "mat-/+Two/h.m Two.h()"],
+        ".. mat:autoclass:: Two\n.. mat:function:: f\n",
+        ["- namespace Two", "mat-/+Two/h.m Two.h()", "mat-/tools/f.m f()"],
         [
             "'Two' matches several objects: /v1/Two.m, /v2/Two.m; use a path "
             "reference [mat.ambiguous]"

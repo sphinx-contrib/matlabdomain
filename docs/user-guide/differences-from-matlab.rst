@@ -38,6 +38,12 @@ A role does not choose between a class and a namespace of one name
    both. This difference will be gone in 1.0.0 too. Write the name in the
    file's letter case, and ``geom.Circle.area``.
 
+"See also" does not link a namespace
+   ``help`` finds a namespace that a "See also" line names, such as ``geom`` or
+   ``geom.util``, and shows its contents. In help text the name stays text, also
+   when a page describes the namespace: the lookup of help text finds files and
+   their members only. On a page, write ``:mat:namespace:`geom.util```.
+
 A path on a page starts with ``/``, ``./`` or ``../``
    ``help tools/scale`` finds ``/tools/scale.m`` in MATLAB. On a page
    ``tools/scale.m`` is read as a MATLAB name and finds nothing: the first

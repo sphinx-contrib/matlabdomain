@@ -163,7 +163,7 @@ Every other text is a **MATLAB name**. The steps:
 
 1. **Where the text stands.** Each part runs only when the context has what it needs.
    1. The row that is the member of `current_class` with the text as its key, made with the separator of the class's file type, or `.` for a class without a file. A table whose members are no rows has none.
-   2. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders.
+   2. The MATLAB name `<namespace>.<text>`, among the rows that are not private and are no folders. When the text and the namespace have the same first part (`in_full`), the MATLAB name `text` comes before it, among the same rows: MATLAB code in the namespace `Cls` writes `Cls.f` and never `f`. So with a class `/Cls.m` beside `/+Cls/`, `Cls` is the class there and not its constructor `Cls.Cls`, nor a class `/+Cls/Cls.m`.
    3. The MATLAB name `text`, among the files, and members of files, that the current folder sees: those with `naming.visible_from(reference) == current_folder`, which includes the files of its private folder, and, when the current folder is itself a **private folder**, the files directly in it (CHF-20, ready). A folder, a namespace object and an object without a file are not seen: from the root, `p` is the file `/private/p.m` and not the namespace object `p`.
 2. **A MATLAB name.** The name `text` among the rows that are not private and are no folders; when there is none, among the folders that are not private.
 
@@ -181,6 +181,7 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 | `../beta/f.m`       | current folder `/alpha/`     | `Found`: `/beta/f.m`                                                            | a path from the current folder                                   |
 | `./f.m`             | none                         | `NotFound()`                                                                    | read from the root, which has no `f.m`                           |
 | `Circle`            | namespace `geom`             | `Found`: `/+geom/Circle.m`                                                      | step 1.2 looks up `geom.Circle`                                  |
+| `geom.Circle`       | namespace `geom`             | `Found`: `/+geom/Circle.m`                                                      | step 1.2: the text is written in full                            |
 | `geom.Circle.area`  | none                         | `Found`: `/+geom/Circle.m` with member `area`, reference `/+geom/Circle.m.area` | step 2: no row has the name, so it is split                      |
 | `geom.Circle`       | `accepts` of the role `func` | `NotFound(other=Found(/+geom/Circle.m))`                                        | the row is a class                                               |
 | `/alpha/f`          | none                         | `NotFound()`                                                                    | a path names a file with its extension                           |

@@ -5,7 +5,7 @@ Run on 2026-12-24 on Linux (`glnxa64`) with [class_namespace_twins.m](class_name
 - R2026b: 26.2.0.3491903, Update 4.
 - R2024b: 24.2.0.3361896, Update 10.
 
-Both printed the same. Each call stands in the code of a file of its own. An error is given by its identifier.
+Both printed the same. Each call stands in the code of a file of its own. An error is given by its identifier. What `help` adds about the documentation page of a class is left out.
 
 That a namespace function wins over a static method is in [checks 2](matlab-checks-2.md), section 2. This run has the other pairs, and where the call stands.
 
@@ -100,10 +100,10 @@ An enumeration member loses against a function and a class, and wins over a nest
 
 ## 3. a function and a namespace of one name
 
-`zqg.m` beside `+zqg/h.m`.
+`zqg.m` beside `+zqg/h.m`. The function `zqg.m` prints `namespace function none: zqg.m`: it is in no namespace.
 
 ```
-zqg()                              -> function zqg.m
+zqg()                              -> namespace function none: zqg.m
 zqg.h()                            -> namespace function h
 zqg.nothere()                      -> MATLAB:lang:DotIndexingFunctionRequiresParentheses
 which -all zqg -> fun/zqg.m
@@ -129,7 +129,7 @@ import ZqT.sub.g; r = g();         -> namespace function +sub/g
 import ZqT.K; r = K();             -> object of ZqT.K
 ```
 
-`import ZqT.*` brings the functions, classes and namespaces of `+ZqT/` and the static methods of the class, and not its constants. Where both have a name, it is the namespace's.
+`import ZqT.*` brings the functions, classes and namespaces of `+ZqT/` and the static methods of the class, and not its constants. `fs`, which both have, is then the function of the namespace.
 
 ## 5. which, help and the metadata
 
