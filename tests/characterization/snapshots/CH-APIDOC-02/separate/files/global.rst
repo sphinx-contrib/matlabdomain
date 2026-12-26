@@ -14,10 +14,10 @@ Functions
    :maxdepth: 2
    :titlesonly:
 
-   alpha/nm_shared.m
    beta/nm_shared.m
    @Bad/bad_fn.m
    donn~C3~A9es/donnees_fn.m
+   alpha/nm_shared.m
    my~20folder/nm_spaced.m
    @OldStyle/OldStyle.m
    @OldStyle/display.m

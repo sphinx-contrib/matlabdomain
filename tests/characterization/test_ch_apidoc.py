@@ -385,8 +385,9 @@ def _dupes(tmp_path):
     "CH-APIDOC-08",
     fixture="apidoc-dupes",
     intent="thing.m and thing.mlapp in one folder: scmd apidoc's mat.apidoc "
-    '"thing is defined by several files" warning, both titled by path on the '
-    "Global page, and a build of the pages (warnings, Global page)",
+    '"thing is defined by several files" warning, the app titled by name and '
+    "the function by path on the Global page, and a build of the pages "
+    "(warnings, Global page)",
     defects=(
         "FT1-R8",
         "CHF-41",

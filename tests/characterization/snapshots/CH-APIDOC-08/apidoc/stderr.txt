@@ -1,1 +1,1 @@
-WARNING: [scmd apidoc] thing is defined by several files in Global: /thing.m, /thing.mlapp; they are titled by path. [mat.apidoc]
+WARNING: [scmd apidoc] thing is defined by several files in Global: /thing.m, /thing.mlapp; the name finds /thing.mlapp, and each other one is titled by path. [mat.apidoc]

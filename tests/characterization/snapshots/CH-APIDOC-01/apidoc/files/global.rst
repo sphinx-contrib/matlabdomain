@@ -10,11 +10,6 @@ Global
 Functions
 ---------
 
-\/alpha\/nm\_shared.m
-~~~~~~~~~~~~~~~~~~~~~
-
-.. mat:autofunction:: nm_shared
-
 \/beta\/nm\_shared.m
 ~~~~~~~~~~~~~~~~~~~~
 
@@ -29,6 +24,11 @@ donnees\_fn
 ~~~~~~~~~~~
 
 .. mat:autofunction:: donnees_fn
+
+nm\_shared
+~~~~~~~~~~
+
+.. mat:autofunction:: nm_shared
 
 nm\_spaced
 ~~~~~~~~~~

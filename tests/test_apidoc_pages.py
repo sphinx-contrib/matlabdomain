@@ -171,10 +171,10 @@ def test_namespace_grouping_of_the_fixture():
         (
             "Functions",
             [
-                "nm_shared",
                 "/beta/nm_shared.m",
                 "Bad.bad_fn",
                 "donnees_fn",
+                "nm_shared",
                 "nm_spaced",
                 "OldStyle",
                 "OldStyle.display",
@@ -186,7 +186,8 @@ def test_namespace_grouping_of_the_fixture():
     ]
     assert messages(model) == [
         "nm_shared is defined by several files in Global: /alpha/nm_shared.m, "
-        "/beta/nm_shared.m; they are titled by path."
+        "/beta/nm_shared.m; the name finds /alpha/nm_shared.m, and each other one "
+        "is titled by path."
     ]
 
 
@@ -439,10 +440,10 @@ def test_two_files_with_one_stem_are_both_listed(tmp_path):
     make(tmp_path, {"w.toy": GADGET, "w.toyz": GADGET})
     types = FileTypes([MFileType(), Toy()])
     model = pages_of(tmp_path, types)
-    assert listing(page(model, "global")) == [("Gadgets", ["w", "/w.toyz"])]
+    assert listing(page(model, "global")) == [("Gadgets", ["/w.toyz", "w"])]
     assert messages(model) == [
-        "w is defined by several files in Global: /w.toy, /w.toyz; they are titled "
-        "by path."
+        "w is defined by several files in Global: /w.toy, /w.toyz; the name finds "
+        "/w.toy, and each other one is titled by path."
     ]
     folder = pages_of(tmp_path, types, group="folder")
     assert listing(page(folder, "root")) == [("Gadgets", ["w", "/w.toyz"])]
@@ -513,9 +514,9 @@ def test_files_of_one_section_are_sorted_without_case_then_by_path(tmp_path):
             "a.m": function("a"),
         },
     )
-    # The two x are titled by path.
+    # The x that the name does not find is titled by path.
     assert listing(page(pages_of(tmp_path), "global")) == [
-        ("Functions", ["x", "/b/x.m", "a", "B"])
+        ("Functions", ["/b/x.m", "a", "B", "x"])
     ]
 
 
@@ -1194,14 +1195,35 @@ def test_bad_options_are_refused(tmp_path, options, message):
         pages_of(tmp_path, **options)
 
 
-def test_the_warnings_are_project_warnings(tmp_path):
-    make(tmp_path, {"a/x.m": function("x"), "b/x.m": function("x")})
-    assert pages_of(tmp_path).warnings == (
-        ProjectWarning(
-            "apidoc",
-            "x is defined by several files in Global: /a/x.m, /b/x.m; they are titled "
-            "by path.",
+@pytest.mark.parametrize(
+    ("paths", "titles", "text"),
+    [
+        pytest.param(
+            ("a/x.m", "b/x.m", "c/x.m"),
+            ["/b/x.m", "/c/x.m", "x"],
+            "/a/x.m, /b/x.m, /c/x.m; the name finds /a/x.m, and each other one is "
+            "titled by path.",
+            id="the-name-finds-one",
         ),
+        pytest.param(
+            ("a/private/x.m", "b/private/x.m"),
+            ["/a/private/x.m", "/b/private/x.m"],
+            "/a/private/x.m, /b/private/x.m; they are titled by path.",
+            id="the-name-finds-none",
+        ),
+    ],
+)
+def test_files_of_one_name_are_titled_as_their_directives(
+    tmp_path, paths, titles, text
+):
+    make(tmp_path, dict.fromkeys(paths, function("x")))
+    model = pages_of(tmp_path, private=True)
+    files = files_of(page(model, "global"))
+    assert [file.title for file in files] == titles
+    assert [file.display for file in files] == titles
+    assert [file.ref for file in files] == titles
+    assert model.warnings == (
+        ProjectWarning("apidoc", f"x is defined by several files in Global: {text}"),
     )
 
 
@@ -1226,16 +1248,16 @@ def rendered(page_: Page) -> str:
     return "\n".join(lines)
 
 
-def test_a_section_titled_by_path_keeps_its_target(make_app, tmp_path):
-    # CHF-41: thing.m and thing.mlapp are titled by path. The sections keep
+def test_the_sections_of_one_name_keep_their_targets(make_app, tmp_path):
+    # CHF-41: thing.mlapp is titled by name, thing.m by path. The sections keep
     # their ids; the names of the objects' signatures are no section's.
     source = tmp_path / "src"
     make(source, {"thing.m": function("thing"), "thing.mlapp": APP.read_bytes()})
     types = file_types()
     model = build_pages(index_of(source, types), types, ApidocOptions())
     assert messages(model) == [
-        "thing is defined by several files in Global: /thing.m, /thing.mlapp; they "
-        "are titled by path."
+        "thing is defined by several files in Global: /thing.m, /thing.mlapp; the "
+        "name finds /thing.mlapp, and each other one is titled by path."
     ]
     docs = tmp_path / "docs"
     make(
@@ -1252,4 +1274,4 @@ def test_a_section_titled_by_path_keeps_its_target(make_app, tmp_path):
     tree = app.env.get_doctree("index").pformat()
     assert "dupnames" not in tree
     assert '<section ids="thing-m" names="/thing.m">' in tree
-    assert '<section ids="thing-mlapp" names="/thing.mlapp">' in tree
+    assert '<section ids="thing" names="thing">' in tree

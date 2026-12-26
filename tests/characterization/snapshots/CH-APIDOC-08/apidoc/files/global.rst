@@ -18,7 +18,7 @@ Functions
 Apps
 ----
 
-\/thing.mlapp
-~~~~~~~~~~~~~
+thing
+~~~~~
 
 .. mat:autoapplication:: thing

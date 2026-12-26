@@ -99,7 +99,8 @@ class ListedFile:
     options : Mapping of str to str
         The options of the directive, each with the value ``""``.
     title, display : str
-        Its MATLAB name, or the text of its path reference.
+        Its MATLAB name, or the text of its path reference without one. Of
+        the files of one name on a page in namespace grouping, ``ref``.
     matlab_name : str or None
         Its MATLAB name.
     private : bool
@@ -280,10 +281,10 @@ def _listed_files(
     return files
 
 
-def _by_path(file: _File) -> _File:
-    """Return a file titled by its path reference."""
-    text = str(file.record.reference)
-    return replace(file, listed=replace(file.listed, title=text, display=text))
+def _by_ref(file: _File) -> _File:
+    """Return a file titled by what its directive names it with."""
+    ref = file.listed.ref
+    return replace(file, listed=replace(file.listed, title=ref, display=ref))
 
 
 def _sidecar_key(sidecar: SidecarRecord) -> tuple[str, str]:
@@ -538,16 +539,22 @@ def _by_namespace(model: _Model, index: ProjectIndex, files: list[_File]) -> Non
             if len(same := by_title[title]) == 1:
                 continue
             references = ", ".join(sorted(str(f.record.reference) for f in same))
+            found = [f.record.reference for f in same if f.listed.ref == title]
+            titles = (
+                f"the name finds {found[0]}, and each other one is titled by path"
+                if found
+                else "they are titled by path"
+            )
             titled.append(
                 ProjectWarning(
                     "apidoc",
                     f"{title} is defined by several files in {where}: "
-                    f"{references}; they are titled by path.",
+                    f"{references}; {titles}.",
                 )
             )
         retitle = {title for title, same in by_title.items() if len(same) > 1}
         group.files = [
-            _by_path(file) if file.listed.title in retitle else file
+            _by_ref(file) if file.listed.title in retitle else file
             for file in group.files
         ]
 

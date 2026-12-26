@@ -1,1 +1,1 @@
-WARNING: [scmd apidoc] nm_shared is defined by several files in Global: /alpha/nm_shared.m, /beta/nm_shared.m; they are titled by path. [mat.apidoc]
+WARNING: [scmd apidoc] nm_shared is defined by several files in Global: /alpha/nm_shared.m, /beta/nm_shared.m; the name finds /alpha/nm_shared.m, and each other one is titled by path. [mat.apidoc]

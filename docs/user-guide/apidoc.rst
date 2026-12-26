@@ -115,7 +115,8 @@ file by it: ``.. mat:autofunction:: geom.scale``. It has the path of a file that
 another one shadows, of one in a folder off the path, and of one in a
 ``private`` folder: ``.. mat:autofunction:: /old/scale.m``. With
 :confval:`matlab_warn_shadowed` on, the name of a file that shadows another one
-gives a ``mat.shadowed`` warning on its API page too. Do not set a current
+gives a ``mat.shadowed`` warning on its API page too, until one of the two is
+renamed, excluded or off the search path. Do not set a current
 folder in ``rst_prolog``: it holds on the API pages, where a name could then
 find another file.
 
@@ -223,8 +224,8 @@ ones. They are the warnings of the build about the project
 (:doc:`../reference/warnings`), the ``mat.config`` warning for a value only a
 build uses, and the warnings of this command, of the type ``mat.apidoc``:
 
-* ``<name> is defined by several files in <where>``: the files are titled by
-  their paths.
+* ``<name> is defined by several files in <where>``: the one that the
+  name finds, if any, is titled by the name, the others by their paths.
 * ``no documentable files were found.``
 * ``the output names of <names> in <folder> are equal or differ only by
   case``.
