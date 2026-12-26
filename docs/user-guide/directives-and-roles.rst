@@ -186,7 +186,8 @@ Only a function or a method has outputs. For a property, write the name alone
 and its value with ``:annotation: = 1``. Python's ``f(x) -> r`` is no MATLAB: the
 part after the name and the arguments is left out, and the warning
 ``mat.directive`` says what to write. A signature that cannot be read, such as
-``[a, b] f(x)`` without its ``=``, gives the same warning and describes nothing.
+``[a, b] f(x)`` without its ``=``, gives the same warning and describes nothing,
+and so do outputs for another object, such as ``level = 1`` for a property.
 ``[] = f(x)`` is a function without outputs.
 
 A member in the content of its class may be written with its key

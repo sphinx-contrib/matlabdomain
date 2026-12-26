@@ -424,17 +424,22 @@ def test_the_signature_comes_from_the_directive_or_the_code(
             "'runme -> r' has a '->', which is no MATLAB; the text after it is left "
             "out.",
         ),
-        (
-            "autoscript:: r = runme",
-            "runme",
-            "'r = runme': only a function or a method has outputs; write the name "
-            "alone",
-        ),
-        (
-            "autoscript:: [] = runme",
-            "runme",
-            "'[] = runme': only a function or a method has outputs; write the name "
-            "alone",
+        # What follows the = is no name, also when an object has it.
+        *(
+            (
+                f"{auto}:: {written}",
+                None,
+                f"'{written}': only a function or a method has outputs; write the "
+                f"name alone{value}",
+            )
+            for auto, written, value in (
+                ("autoscript", "r = runme", ""),
+                ("autoscript", "[] = runme", ""),
+                ("autoscript", "runme = 1", ""),
+                ("autodata", "runme = 1", ""),
+                ("autoclass", "C = 1", ""),
+                ("autoattribute", "p = 1", ", and a value with :annotation:"),
+            )
         ),
     ],
 )
@@ -442,8 +447,8 @@ def test_a_signature_that_matlab_does_not_have_warns(
     make_app, tmp_path, argument, shown, message
 ):
     app = build(make_app, tmp_path, f".. mat:{argument}\n")
-    (signature,) = app.env.get_doctree("index").findall(addnodes.desc_signature)
-    assert signature.astext() == shown
+    signatures = app.env.get_doctree("index").findall(addnodes.desc_signature)
+    assert [s.astext() for s in signatures] == ([] if shown is None else [shown])
     assert warnings_of(app, tmp_path) == [
         f"<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] {message} "
         "[mat.directive]"

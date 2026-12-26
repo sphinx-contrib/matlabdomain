@@ -1106,6 +1106,12 @@ class AutoDirective(SphinxDirective):
         options = directive_options(self, self.documenter)
         if options is None:
             return []
+        written = (self.auto.writes,) if self.auto.writes else self.auto.accepts
+        if split.outputs is not None and not any(t.parentheses for t in written):
+            # Such as ``level = 1`` for a property: what follows is no name.
+            message = cast(str, domain.signature_problem(split, written[0]))
+            _warn_at(self, "directive", message)
+            return []
         subject = find_object(self, split.name, self.auto)
         if subject is None:
             return []
