@@ -2922,10 +2922,12 @@ class _MatlabDomain(Domain):
         """Give one entry for each described object that is no sidecar doc.
 
         Its shown name is its MATLAB name only when that name finds it, else
-        its reference. A property beside a method of its name has the name too:
-        the roles of properties find it by that name, and `external` reads both
-        entries. The reference of an object without a file is its name, so one
-        that has the name of a namespace is shown like it.
+        its reference. A property beside a described method of its name has the
+        name too: the roles of properties find it by that name, and `external`
+        reads both entries. Without the method, `external` could not tell that
+        the name finds another object in the other roles. The reference of an
+        object without a file is its name, so one that has the name of a
+        namespace is shown like it.
         """
         index = self.data["index"]
         names = self.name_objects()
@@ -2934,9 +2936,9 @@ class _MatlabDomain(Domain):
                 continue
             folder_like = described.object_type in (FOLDER.name, NAMESPACE.name)
             shown = _shown_name(described, index)
-            name = described.matlab_name
-            if names.get(name or "") != described and not (
-                name is not None and self._is_property(name, described)
+            name = described.matlab_name or ""
+            if names.get(name) != described and not (
+                name in names and self._is_property(name, described)
             ):
                 shown = str(described.reference)
             yield (

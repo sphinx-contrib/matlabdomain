@@ -80,6 +80,9 @@ LIB = (
         "mat/ref/Urn.m.level%40Tank.html",
         "Urn.level",
     ),
+    # A constant beside a namespace of its name.
+    ("/Vat.m.util", "mat:attribute", "mat/ref/Vat.m.util.html", "Vat.util"),
+    ("/+Vat/+util", "mat:namespace", "mat/ref/%2BVat/%2Butil.html", "-"),
     # Found by its text, were the suffix form looked up.
     (".area", "mat:method", "api.html#.area", "-"),
     ("/private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "-"),
@@ -335,6 +338,10 @@ def built(make_app, tmp_path):
                 ("meth", "/Urn.m.level@Tank", "Urn.m.level%40Tank", "Urn.level()"),
                 ("attr", "/Urn.m.level", "Urn.m.level", "Urn.level"),
                 ("const", "Urn.level", "Urn.m.level", "Urn.level"),
+                ("attr", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("obj", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("meth", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("namespace", "Vat.util", "%2BVat/%2Butil", "Vat.util"),
             )
         ),
         # A row of a type this project does not have.
@@ -620,6 +627,11 @@ PLAIN = ("func", "obj")
         pytest.param(["mat:module"], ("obj",), "pkg", False, id="unknown-named"),
         pytest.param(["mat:function"], ("obj",), "/app/Viewer.xyz", True, id="xyz"),
         pytest.param(["mat:widget"], ("obj",), "/app/Viewer.xyz", False, id="widget"),
+        # A property does not get the name of a method that is left out.
+        pytest.param(
+            ["mat:method"], ("meth", "obj"), "Tank.level", False, id="its-method"
+        ),
+        pytest.param(["mat:method"], ("attr",), "Tank.level", True, id="its-property"),
     ],
 )
 def test_a_plain_role_keeps_the_opt_out_of_intersphinx(

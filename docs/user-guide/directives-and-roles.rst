@@ -626,7 +626,8 @@ In another project a lookup differs from one in this project in five ways:
 * The path of a method file (``/@Circle/area.m``) finds nothing there: write
   the member (``/@Circle/Circle.m.area``) or the MATLAB name. Beside a property
   of its name the path finds the method. The name finds each of the two in the
-  same roles as here (:ref:`property-and-method-file`).
+  same roles as here (:ref:`property-and-method-file`). When the other project
+  describes the property and not the method, only the path finds the property.
 * A name finds the file that the search path of the other project chooses. A
   file that this one shadows, a file off that search path and a private file
   are found by path reference only.

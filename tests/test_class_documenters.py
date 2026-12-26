@@ -947,6 +947,38 @@ ROLES = "\n".join(
 )
 
 
+@pytest.mark.parametrize(
+    ("files", "rst", "shown"),
+    [
+        (
+            PAIR,
+            ".. mat:autoclass:: C\n   :members: area\n",
+            {"/@C/C.m": "C", "/@C/C.m.area": "C.area", "/@C/area.m": "C.area"},
+        ),
+        # Without the method on a page the name would find the property in every
+        # role of another project, and in this one it does not.
+        (
+            {**PAIR, "@C/area.m": "function area(obj)\nend\n"},
+            ".. mat:autoclass:: C\n   :members: area\n",
+            {"/@C/C.m": "C", "/@C/C.m.area": "/@C/C.m.area"},
+        ),
+        # The name finds the property of the class that is not shadowed.
+        (
+            {**PAIR, "z/@C/C.m": PAIR["@C/C.m"]},
+            ".. mat:automethod:: C.area\n.. mat:autoattribute:: /z/@C/C.m.area\n",
+            {"/@C/area.m": "C.area", "/z/@C/C.m.area": "/z/@C/C.m.area"},
+        ),
+    ],
+    ids=["both", "the-property-alone", "of-a-shadowed-class"],
+)
+def test_the_inventory_names_a_property_beside_its_described_method(
+    make_app, tmp_path, files, rst, shown
+):
+    page = build(make_app, tmp_path, files, rst)
+    objects = page.app.env.domains["mat"].get_objects()
+    assert {entry[0]: entry[1] for entry in objects} == shown
+
+
 IN_CLASS = ".. mat:class:: D\n\n   .. mat:method:: {}(k)\n"
 BY_HAND = ".. mat:method:: {}(k)\n"
 AUTO = ".. mat:{}:: {{}}(k)\n"
