@@ -632,6 +632,13 @@ PLAIN = ("func", "obj")
             ["mat:method"], ("meth", "obj"), "Tank.level", False, id="its-method"
         ),
         pytest.param(["mat:method"], ("attr",), "Tank.level", True, id="its-property"),
+        # Nor a method that of a property that is left out.
+        pytest.param(
+            ["mat:attribute"], ("attr", "const"), "Tank.level", False, id="no-property"
+        ),
+        pytest.param(
+            ["mat:attribute"], ("meth", "obj"), "Tank.level", True, id="its-namesake"
+        ),
     ],
 )
 def test_a_plain_role_keeps_the_opt_out_of_intersphinx(

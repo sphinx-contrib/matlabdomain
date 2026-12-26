@@ -147,11 +147,12 @@ def _table(
     """Make the name tables of one inventory: one row for each object item.
 
     The items of a type that ``disabled`` names are left out, whether or not
-    this project has an object type of that name. A method that is left out still
-    keeps its name from a property.
+    this project has an object type of that name. A property or a method that is
+    left out still keeps its name from the other.
     """
     types = {object_type.name: object_type for object_type in project.object_types}
     methods: set[str | None] = set()
+    properties: set[str | None] = set()
     entries: list[Entry] = []
     items: dict[PathReference, _Item] = {}
     type_keys = (k for k in inventory if k.startswith(_TYPE_PREFIX))
@@ -171,6 +172,8 @@ def _table(
             object_type = types.get(type_name)
             if _is_method(object_type):
                 methods.add(matlab_name)
+            elif object_type == ATTRIBUTE:
+                properties.add(matlab_name)
             if type_key in disabled:
                 continue
             entries.append(
@@ -182,10 +185,7 @@ def _table(
                 )
             )
             items[reference] = item
-    shared = methods & {
-        entry.matlab_name for entry in entries if entry.object_type == ATTRIBUTE
-    }
-    shared.discard(None)
+    shared = (methods & properties) - {None}
 
     def table(*, of_properties: bool) -> NameTable:
         """Return the table where a shared name finds the property, or the method."""
