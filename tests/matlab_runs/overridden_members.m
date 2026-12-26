@@ -45,6 +45,10 @@ made = {
     'AskedFirst' 'Asks & Base'    ''
     'AskedLast'  'Base & Asks'    ''
     'AskedProp'  'AsksProp & Prop' ''
+    'AsksAgain'  'Base'           'methods (Abstract)#nr = level(o)#nend#n'
+    'AsksOther'  'Other'          'methods (Abstract)#nr = level(o)#nend#n'
+    'AskedTwice' 'AsksAgain & AsksOther' ''
+    'AskedThird' 'Base & Other & AsksAgain' ''
     };
 for k = 1:size(made, 1)
     spill(work, [made{k, 1} '.m'], sprintf('classdef %s < %s#n%send#n', made{k, :}));
@@ -57,7 +61,7 @@ heading('2. a property and a method that meet');
 cellfun(@level, {'Early', 'Late', 'Redone'});
 heading('3. superclasses that have no common one');
 cellfun(@level, {'TwoProps', 'TwoMethods', 'OwnProp', 'EventProp', 'PastHidden', ...
-    'AskedFirst', 'AskedLast', 'AskedProp'});
+    'AskedFirst', 'AskedLast', 'AskedProp', 'AskedTwice', 'AskedThird'});
 
 heading('4. the outputs of a function line');
 lines = {'r', '[r]', '[a, b]', '[a b]', '[]', '~', '[~]', '[~, b]', '...', '[a, ...]'};

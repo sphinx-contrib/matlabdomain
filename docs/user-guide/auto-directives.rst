@@ -271,7 +271,8 @@ An inherited member is described under the class that inherits it
 from" that links to the class it comes from; its help text keeps the file
 and lines of that class. When several superclasses declare a member, it is
 that of the class whose member MATLAB uses: a superclass that overrides the
-member of its own superclass comes first, and an abstract member comes last.
+member of its own superclass comes before that one, wherever they stand after
+the ``<``, and an abstract member gives way to one with a body.
 ``:inherited-members: Base`` leaves out what comes from ``Base``, and shows
 nothing else in its place. The constructor, enumeration members and private
 members are not inherited. A property and a method of one name are both

@@ -280,10 +280,11 @@ class ObjectStore:
 
         The superclasses are walked depth-first, left to right: one, then its
         superclasses, then the next one. Each class is walked once. Of several
-        that declare a member of one key, the first owns it, but a class that
-        overrides the member of its superclass comes before that superclass, and
-        an abstract member comes last (``tests/matlab_runs/matlab-checks-26.md``,
-        sections 1 and 3). The keys of the class's own members are taken first. A
+        that declare a member of one key, the first owns it, until the walk comes to
+        a class that derives from the owner, or, when the owner's member is
+        abstract, to one that is not abstract in a class that the owner does not
+        derive from (``tests/matlab_runs/matlab-checks-26.md``, sections 1, 3 and
+        6). The keys of the class's own members are taken first. A
         property and a method of one key leave each other's place free: MATLAB has
         both, from whichever classes they come (``matlab-checks-24.md``, sections
         4 and 5). A constructor, an enumeration member and a private member are
@@ -434,37 +435,32 @@ class ObjectStore:
             ]
             for reference in superclasses
         }
-        declaring: dict[tuple[str, type[Object]], list[tuple[PathReference, Object]]]
-        declaring = {}
-        for reference, members in declared.items():
-            for member in members:
-                for place in _places(member):
-                    declaring.setdefault(place, []).append((reference, member))
         above = cache(lambda reference: frozenset(self._above(reference)))
 
-        def overridden(reference: PathReference, member: Object) -> bool:
-            """Whether MATLAB takes the member of another class instead.
+        def yields(
+            owner: PathReference, held: Object, reference: PathReference, member: Object
+        ) -> bool:
+            """Whether MATLAB takes the member of a class further on in the walk."""
+            if reference in above(owner):
+                return False
+            overrides = owner in above(reference)
+            return overrides or (_is_abstract(held) and not _is_abstract(member))
 
-            That of a class below this one, else one that is not abstract.
-            """
-            return any(
-                reference in above(other)
-                or (_is_abstract(member) and not _is_abstract(instead))
-                for place in _places(member)
-                for other, instead in declaring[place]
-                if other != reference and other not in above(reference)
-            )
-
-        taken: set[tuple[str, type[Object]]] = set()
-        owned: dict[PathReference, list[Object]] = {}
+        owners: dict[tuple[str, type[Object]], tuple[PathReference, Object]] = {}
         for reference, members in declared.items():
-            owned[reference] = []
             for member in members:
                 places = _places(member)
-                if taken.isdisjoint(places) and not overridden(reference, member):
-                    taken.update(places)
-                    owned[reference].append(member)
-        return owned
+                held = [owners[place] for place in places if place in owners]
+                if all(yields(*each, reference, member) for each in held):
+                    for _, other in held:
+                        for place in _places(other):
+                            owners.pop(place, None)
+                    owners.update(dict.fromkeys(places, (reference, member)))
+        kept = {id(member) for _, member in owners.values()}
+        return {
+            reference: [member for member in members if id(member) in kept]
+            for reference, members in declared.items()
+        }
 
     def _members(self, reference: PathReference) -> tuple[Object, ...]:
         """Return the members of a file's object; none without an object."""

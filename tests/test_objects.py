@@ -997,6 +997,15 @@ HIERARCHY = {
     "Ring.m": classdef("Ring < P"),
     "Asking.m": classdef("Asking", *properties("b1", attributes=" (Abstract)")),
     "Asked.m": classdef("Asked < Asking & B"),
+    "Asking2.m": classdef("Asking2", *properties("b1", attributes=" (Abstract)")),
+    "Rival.m": classdef("Rival", *properties("b1")),
+    "AskB.m": classdef("AskB < B", *properties("b1", attributes=" (Abstract)")),
+    "AskRival.m": classdef(
+        "AskRival < Rival", *properties("b1", attributes=" (Abstract)")
+    ),
+    "AskedTwice.m": classdef("AskedTwice < AskB & AskRival"),
+    "AskedThird.m": classdef("AskedThird < B & Rival & AskB"),
+    "OnlyAsked.m": classdef("OnlyAsked < Asking & Asking2"),
     "A.m": classdef("A", *properties("a1")),
     "B.m": classdef("B < A", *properties("b1")),
     "C.m": classdef("C < B", *properties("c1")),
@@ -1182,6 +1191,28 @@ INHERITED = [
         [("b1", "/B.m"), ("a1", "/A.m")],
         ["/Asking.m", "/B.m", "/A.m"],
     ),
+    # AskB overrides the `b1` of B, and AskRival that of Rival, as abstract.
+    (
+        "abstract-overrides",
+        "AskedTwice.m",
+        (),
+        [("a1", "/A.m"), ("b1", "/Rival.m")],
+        ["/AskB.m", "/B.m", "/A.m", "/AskRival.m", "/Rival.m"],
+    ),
+    (
+        "abstract-override-last",
+        "AskedThird.m",
+        (),
+        [("a1", "/A.m"), ("b1", "/AskB.m")],
+        ["/B.m", "/A.m", "/Rival.m", "/AskB.m"],
+    ),
+    (
+        "only-abstract",
+        "OnlyAsked.m",
+        (),
+        [("b1", "/Asking.m")],
+        ["/Asking.m", "/Asking2.m"],
+    ),
     # MATLAB refuses superclasses in a circle; each member still has one owner.
     (
         "overridden-in-a-circle",
@@ -1347,6 +1378,14 @@ OWN_METHOD = (
         ("Shaped & Meth", LEVEL_PROPERTY, ["Shaped"], [], None),
         # A superclass has both already, one of them from a stopped class.
         ("Early", LEVEL_METHOD, ["Meth"], ["/Sub.m.level@Prop"], None),
+        # Also when the stopped class is the one that has both.
+        (
+            "Early & Prop & Meth",
+            "",
+            ["Early"],
+            ["/Sub.m.level", "/Sub.m.level@Meth"],
+            None,
+        ),
     ],
 )
 def test_a_class_inherits_a_property_and_a_method_of_one_name(
