@@ -471,6 +471,14 @@ def test_each_entry_napoleon_rewrote_keeps_its_line(make_app, tmp_path):
         ("function", "autofunction:: both", "'a, b'", "[a, b] = both(x)", False),
         ("function", "autofunction:: both", "None", "both(x)", False),
         ("function", "autofunction:: both", "'a cell array'", "both(x)", True),
+        # `[]` is no outputs: the handler is given None.
+        (
+            "function",
+            "autofunction:: [] = both",
+            "str(rest[-1])",
+            "None = both(x)",
+            False,
+        ),
         ("script", "autoscript:: runme", "'out'", "runme(x)", True),
     ],
 )
@@ -705,6 +713,13 @@ NO_PATH = (
             )
             for outputs in ("[a, b] ", "a, b = ", "~ = ")
         ),
+        (
+            ".. mat:autoattribute:: C.p = 1",
+            NO_PATH.format(name="C.p = 1").replace(
+                "f.m", "f.m, and a value with :annotation:"
+            ),
+        ),
+        (".. mat:autoevent:: C.e = 1", NO_PATH.format(name="C.e = 1")),
         # A quotation mark is no part of the notation.
         ('.. mat:autofunction:: "/a.m"', NOT_FOUND.format(name='"/a.m"')),
         # f.m reads as the member m of f too: the path is the hint.

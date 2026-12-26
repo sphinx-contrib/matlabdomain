@@ -1214,8 +1214,8 @@ PLACES = [
         ".. mat:method:: Cls.run@Base(a)\n",
         ["- Cls.run@Base(a)"],
         [
-            "'Cls.run@Base' finds nothing: /Cls.m has no member run@Base: inherited "
-            "members need matlab_inherited_members = True in conf.py [mat.not_found]"
+            "'Cls.run@Base' finds nothing: /Cls.m has no member run@Base; write "
+            "/Cls.m.run [mat.not_found]"
         ],
     ),
     # In the namespace of a class, or one below it, a name means what it means in

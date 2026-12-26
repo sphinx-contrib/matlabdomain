@@ -248,6 +248,17 @@ def _cannot_document(
     _warn_at(directive, "directive", message)
 
 
+def _is_accepted(
+    directive: SphinxDirective, auto: Auto, reference: PathReference, member: Object
+) -> bool:
+    """Whether an auto directive documents the type of a member; warn if not."""
+    if member.object_type in auto.accepts:
+        return True
+    label = member.object_type.label if member.object_type else "unknown"
+    _cannot_document(directive, auto, reference, label)
+    return False
+
+
 _INHERITED = (
     "{name!r} is a member that {file} inherits, and mat:{auto} documents a member "
     "by the class that declares it; write {path}"
@@ -257,16 +268,16 @@ _INHERITED = (
 def _inherited(directive: SphinxDirective, name: str, auto: Auto, found: Found) -> None:
     """Warn for a member that its class only inherits."""
     file, objects = found.entry.reference, domain.of(directive.env).objects
-    paths = [
-        str(objects.reference_of(each.owner, each.member))
-        for each in objects.inherited(file).members
-        if each.reference == found.reference
-    ]
-    if not paths:
+    members = objects.inherited(file).members
+    each = next((each for each in members if each.reference == found.reference), None)
+    if each is None:
         not_found(directive, name)
+    elif not _is_accepted(directive, auto, found.reference, each.member):
         return
-    message = _INHERITED.format(name=name, file=file, auto=auto.name, path=paths[0])
-    _warn_at(directive, "directive", message)
+    else:
+        path = objects.reference_of(each.owner, each.member)
+        message = _INHERITED.format(name=name, file=file, auto=auto.name, path=path)
+        _warn_at(directive, "directive", message)
 
 
 def _member_subject(
@@ -282,9 +293,7 @@ def _member_subject(
     if member is None:
         _inherited(directive, name, auto, found)
         return None
-    if member.object_type not in auto.accepts:
-        label = member.object_type.label if member.object_type else "unknown"
-        _cannot_document(directive, auto, reference, label)
+    if not _is_accepted(directive, auto, reference, member):
         return None
     lines_in = member.file if isinstance(member, Method) and member.file else file
     record = _record(project, lines_in)
@@ -349,7 +358,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
         ):
             return _unclassified(directive, name, auto, other)
         if not domain.is_readable(name, project.file_types.syntax()):
-            _warn_at(directive, "directive", domain.no_path(name))
+            _warn_at(directive, "directive", domain.no_path(name, auto.accepts))
         else:
             not_found(directive, name)
         return None

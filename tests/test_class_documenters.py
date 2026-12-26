@@ -1030,6 +1030,15 @@ def _only_inherited(auto: str, path: str) -> str:
         ),
         (True, BY_HAND, "/D.m.aera@C", f"{_NOT_ITS} [mat.not_found]"),
         (False, BY_HAND, "/D.m.area@C", f"{_NOT_ITS}{_OFF} [mat.not_found]"),
+        # The setting gives neither class a member of the name.
+        (False, BY_HAND, "/D.m.aera@C", f"{_NOT_ITS} [mat.not_found]"),
+        (
+            False,
+            BY_HAND,
+            "/@C/C.m.area@B",
+            "names a member that /@C/C.m does not inherit; write /@C/C.m.area or "
+            "/@C/area.m [mat.not_found]",
+        ),
         (
             True,
             AUTO.format("automethod"),
@@ -1068,6 +1077,14 @@ def _only_inherited(auto: str, path: str) -> str:
                 ("autoattribute", "D.area", "/@C/C.m.area"),
             )
         ),
+        # The class that declares it does not make it a method.
+        (
+            True,
+            AUTO.format("automethod"),
+            "D.other",
+            "mat:automethod cannot document /D.m.other, whose object type is "
+            "attribute, not method or static method [mat.directive]",
+        ),
     ],
 )
 def test_the_path_of_an_inherited_member_that_is_refused(
@@ -1084,8 +1101,10 @@ def test_the_path_of_an_inherited_member_that_is_refused(
         signatures[refused] = refused
     assert page.signatures() == signatures
     line = (tmp_path / "index.rst").as_posix() + (":6" if rst == IN_CLASS else ":4")
+    if not message.startswith("mat:"):
+        message = f"'{written}' {message}"
     assert page.warnings == (
-        f"{line}: WARNING: [sphinxcontrib-matlabdomain] '{written}' {message}\n"
+        f"{line}: WARNING: [sphinxcontrib-matlabdomain] {message}\n"
     )
 
 

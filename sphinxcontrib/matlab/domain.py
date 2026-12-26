@@ -1056,14 +1056,21 @@ def _left_out(project: Project, text: str, here: Context) -> str | None:
 
 
 def _inherited_paths(env: BuildEnvironment, file: PathReference, key: str) -> str:
-    """Return the paths of the members of a key that a class inherits, or why none.
+    """Return the paths of the members of a key that a class has, or why none.
 
-    The text goes on a message. It is empty when the class inherits none.
+    The text goes on a message. It is empty when the class has none. The setting
+    is named only when the class would inherit one with it.
     """
-    if not env.config.matlab_inherited_members:
-        return _INHERITED_OFF
-    inherited = of(env).objects.inherited(file).members
+    objects = of(env).objects
+    inherited = objects.inherited(file).members
     paths = [str(each.reference) for each in inherited if each.member.key == key]
+    if paths and not env.config.matlab_inherited_members:
+        return _INHERITED_OFF
+    parsed = objects.get(file).object
+    own = () if parsed is None else parsed.members
+    paths[:0] = [
+        str(objects.reference_of(file, member)) for member in own if member.key == key
+    ]
     return f"; write {' or '.join(paths)}" if paths else ""
 
 
@@ -1572,22 +1579,28 @@ def is_readable(name: str, syntax: ReferenceSyntax) -> bool:
     return split_signature(name, syntax) is not None and not _outputs_left(name)
 
 
-def no_path(name: str) -> str:
+def no_path(name: str, object_types: Collection[ObjectType]) -> str:
     """Return the ``mat.directive`` warning of a text that is no name and no path.
 
     Parameters
     ----------
     name : str
         A signature, a ``:reference:`` or a member key, as written.
+    object_types : collection of ObjectType
+        The object types that the directive describes.
 
     Returns
     -------
     str
-        The message; it says how outputs are written when the text has some
-        that cannot be read.
+        The message. When the text has an ``=`` or outputs that cannot be read,
+        it says how outputs are written, or the value of a property.
     """
     message = _NO_PATH.format(name=name)
-    return message + _OUTPUTS_FORM if _outputs_left(name) else message
+    if not _outputs_left(name):
+        return message
+    if any(object_type.parentheses for object_type in object_types):
+        return message + _OUTPUTS_FORM
+    return message + _VALUE if ATTRIBUTE in object_types else message
 
 
 def _warn_at(subtype: str, message: str, location: tuple[str | None, int | None]):
@@ -1794,7 +1807,9 @@ class ObjectDirective(_Description):
             None if given is None else unicodedata.normalize("NFC", given),
         )
         if signature is None:
-            _warn_at("directive", no_path(sig.strip()), self._location())
+            _warn_at(
+                "directive", no_path(sig.strip(), (self._type(),)), self._location()
+            )
             raise ValueError(sig)
         object_type = self._type()
         problem = signature_problem(signature, object_type)
@@ -1881,7 +1896,7 @@ class ObjectDirective(_Description):
     ) -> NoReturn:
         """Warn that a name names no object, and describe nothing."""
         if message is None:
-            subtype, message = "directive", no_path(name)
+            subtype, message = "directive", no_path(name, (self._type(),))
         _warn_at(subtype, message, self._location())
         raise ValueError(name)
 
@@ -1995,7 +2010,7 @@ class ObjectDirective(_Description):
         """
         message = _NOT_INHERITED.format(name=text, owner=owner.reference)
         paths = _inherited_paths(self.env, owner.reference, key)
-        if not self.env.config.matlab_inherited_members:
+        if paths == _INHERITED_OFF:
             paths += "; write the member's name alone"
         message += paths or "; write one of its members"
         self._refuse(text, message, "directive")
