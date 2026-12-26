@@ -209,7 +209,7 @@ Run on Linux, in R2026b Update 4 and R2024b Update 10. It repeats section 4 (b) 
 
 Result: neither wins. The class has both; the way it is written chooses: a dot gives the property, a call gives the method, and `help` gives the method. A property and a method of one name in the same `classdef` file are an error (checks 1, section 4 (a)).
 
-## 8. private properties and the superclass's method
+## 8. private members and the superclass's method
 
 The superclass has a private property and the method file (script section 18), and then the superclass has the method file and the class a private property (script section 19):
 
@@ -232,4 +232,15 @@ Zq20s().area               -> property
 area(Zq20s())              -> method file
 ```
 
-Result: a private property is not inherited, and it leaves its name to an inherited method outside the class. `area@Zq20(o)` calls the method of the superclass: `name@Class` is how MATLAB writes it.
+The superclass has the property, and the class a method `area` in a `methods (Access = private)` block (script section 21):
+
+```
+Zq21s().area               -> property
+area(Zq21s())              -> ERROR MATLAB:class:MethodRestricted
+Zq21s().viaCall()          -> method file
+isprop(Zq21s(), 'area')    -> true
+ismethod(Zq21s(), 'area')  -> false
+help('Zq21s.area')         -> AREA help of the method file.
+```
+
+Result: a private property is not inherited, and it leaves its name to an inherited method outside the class. A private method leaves its name to an inherited property in the same way. `area@Zq20(o)` calls the method of the superclass: `name@Class` is how MATLAB writes it.

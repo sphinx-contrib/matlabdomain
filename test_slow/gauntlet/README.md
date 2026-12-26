@@ -108,7 +108,10 @@ versions, it holds the changes of PR 30:
 
 The variant `inherited` is not in the baseline. With it, chebfun has 2 and mtex 21
 more inherited members, each a method or property whose class has another member of
-its name, such as `/S1Fun/S1KernelFunctions/S1Kernel.m.even@S1FunHarmonic`.
+its name, such as `/S1Fun/S1KernelFunctions/S1Kernel.m.even@S1FunHarmonic`. It
+also has 2 more `mat.property_and_method` in chebfun and 11 more in mtex, each for a
+class that has one of the two itself and inherits the other, such as `halfwidth` of
+`S1BumpKernel`.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
 `54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424), as

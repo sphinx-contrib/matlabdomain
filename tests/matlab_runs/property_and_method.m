@@ -132,6 +132,11 @@ spill(work, 'twenty/@Zq20s/Zq20s.m', 'classdef Zq20s < Zq20#nend#n');
 spill(work, 'twenty/@Zq20s/area.m', over);
 asked(work, 'twenty', 'Zq20s');
 
+heading('21. the superclass has the property, the class a private method');
+spill(work, 'twentyone/Zq21.m', ['classdef Zq21#n' prop 'end#n']);
+spill(work, 'twentyone/Zq21s.m', ['classdef Zq21s < Zq21#nmethods (Access = private)#n' method 'end#n' via 'end#n']);
+asked(work, 'twentyone', 'Zq21s');
+
 heading('13. the function lines that help shows');
 lines = { ...
     'zqs0', 'function zqs0(x)', ''; ...

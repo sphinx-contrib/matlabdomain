@@ -473,9 +473,12 @@ Written                                 Finds, when ``Sub`` inherits both from `
 ======================================  =============================================
 
 When ``Sub`` has a method ``level`` itself, ``/Sub.m.level`` is that method, and the
-inherited property is ``/Sub.m.level@Tank``. ``mat.property_and_method`` is given
-for the class that has the method file beside the property, and not again for a
-class that inherits them.
+inherited property is ``/Sub.m.level@Tank``.
+
+``mat.property_and_method`` is given for the class where the two meet, since that
+is likely a mistake: the property and the method come from two superclasses, or one
+is the class's own and the other is inherited. When a superclass has both already,
+the warning is for the superclass, and not again for each class that inherits them.
 
 .. _almost-right:
 

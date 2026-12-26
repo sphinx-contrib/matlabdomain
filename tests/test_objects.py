@@ -700,10 +700,13 @@ def test_a_member_of_the_classdef_file_stays_beside_a_method_file_with_its_key(
     assert loaded.warnings == expected
 
 
+BOTH_WRITTEN = (
+    "MATLAB has both: write {} for the property and {} for the method. Rename one of "
+    "them, or add 'mat.property_and_method' to suppress_warnings to keep both."
+)
 BESIDE = (
-    "/{0} declares the property 'open'{1} and has the method file /{2}. MATLAB has "
-    "both: write {3} for the property and /{2} for the method. Rename one of them, or "
-    "add 'mat.property_and_method' to suppress_warnings to keep both."
+    "/{0} declares the property 'open'{1} and has the method file /{2}. "
+    + BOTH_WRITTEN.format("{3}", "/{2}")
 )
 REFUSED = (
     "/{0} declares the property 'open'{1} and has the method file /{2}, whose method "
@@ -1194,6 +1197,7 @@ LEVEL_PROPERTY = "properties\n    level\nend\n"
 LEVEL_METHOD = "methods\n    function level(obj)\n    end\nend\n"
 LEVEL_EVENT = "events\n    level\nend\n"
 LEVEL_PRIVATE = LEVEL_PROPERTY.replace("properties", "properties (Access = private)")
+LEVEL_HIDDEN = LEVEL_METHOD.replace("methods", "methods (Access = private)")
 LEVEL_FILE = "function level(obj)\nend\n"
 #: Classes that declare ``level``, and ``Sub``, which each row writes.
 LEVELS = {
@@ -1211,45 +1215,106 @@ LEVELS = {
     "Middle.m": classdef("Middle < Both"),
     "Early.m": classdef("Early < Prop & Meth"),
     "Late.m": classdef("Late < Meth", LEVEL_METHOD),
+    "Pair.m": classdef("Pair < Meth", LEVEL_PROPERTY),
 }
+#: The warning of `Sub`: its line, what it has, and the two paths.
+PROP_SHAPE = (
+    1,
+    "inherits the property 'level' from /Prop.m and the method 'level' "
+    "from /+geom/@Shape/Shape.m",
+    ("/Sub.m.level", "/Sub.m.level@geom.Shape"),
+)
+PROP_METH = (
+    1,
+    "inherits the property 'level' from /Prop.m and the method 'level' from /Meth.m",
+    ("/Sub.m.level", "/Sub.m.level@Meth"),
+)
+OWN_PROPERTY = (
+    3,
+    "has the property 'level' at line 3 and inherits the method 'level' from "
+    "/+geom/@Shape/Shape.m",
+    ("/Sub.m.level", "/Sub.m.level@geom.Shape"),
+)
+OWN_METHOD = (
+    3,
+    "inherits the property 'level' from /Prop.m and has the method 'level' at line 3",
+    ("/Sub.m.level@Prop", "/Sub.m.level"),
+)
 
 
 @pytest.mark.parametrize(
-    ("superclasses", "own", "stop", "inherited"),
+    ("superclasses", "own", "stop", "inherited", "warning"),
     [
         # tests/matlab_runs/matlab-checks-24.md, section 4: both from one class.
-        ("Both", "", (), ["/Sub.m.level", "/Sub.m.level@Both"]),
-        ("Middle", "", (), ["/Sub.m.level", "/Sub.m.level@Both"]),
+        ("Both", "", (), ["/Sub.m.level", "/Sub.m.level@Both"], None),
+        ("Middle", "", (), ["/Sub.m.level", "/Sub.m.level@Both"], None),
         # Section 5: from two classes, in either order.
-        ("Prop & geom.Shape", "", (), ["/Sub.m.level", "/Sub.m.level@geom.Shape"]),
-        ("Meth & Prop", "", (), ["/Sub.m.level@Meth", "/Sub.m.level"]),
+        (
+            "Prop & geom.Shape",
+            "",
+            (),
+            ["/Sub.m.level", "/Sub.m.level@geom.Shape"],
+            PROP_SHAPE,
+        ),
+        ("Meth & Prop", "", (), ["/Sub.m.level@Meth", "/Sub.m.level"], PROP_METH),
         # The class's own member keeps the plain path.
-        ("geom.Shape", LEVEL_PROPERTY, (), ["/Sub.m.level@geom.Shape"]),
-        ("Meth", LEVEL_PRIVATE, (), ["/Sub.m.level@Meth"]),
-        ("Prop", LEVEL_METHOD, (), ["/Sub.m.level@Prop"]),
-        ("Both", LEVEL_PROPERTY, (), ["/Sub.m.level@Both"]),
+        ("geom.Shape", LEVEL_PROPERTY, (), ["/Sub.m.level@geom.Shape"], OWN_PROPERTY),
+        ("Meth", LEVEL_PRIVATE, (), ["/Sub.m.level@Meth"], None),
+        ("Prop", LEVEL_METHOD, (), ["/Sub.m.level@Prop"], OWN_METHOD),
+        ("Both", LEVEL_PROPERTY, (), ["/Sub.m.level@Both"], None),
         # Two of one kind: the first owner.
-        ("Prop & Both", "", (), ["/Sub.m.level", "/Sub.m.level@Both"]),
-        ("Prop", LEVEL_PROPERTY, (), []),
+        ("Prop & Both", "", (), ["/Sub.m.level", "/Sub.m.level@Both"], None),
+        ("Prop", LEVEL_PROPERTY, (), [], None),
         # A private property is not inherited, so there is one member.
-        ("Secret", "", (), ["/Sub.m.level"]),
-        ("Hidden & Meth", "", (), ["/Sub.m.level"]),
+        ("Secret", "", (), ["/Sub.m.level"], None),
+        ("Hidden & Meth", "", (), ["/Sub.m.level"], None),
+        # Section 8: a private method leaves its name to the property.
+        ("Prop", LEVEL_HIDDEN, (), ["/Sub.m.level@Prop"], None),
+        # A superclass has both already: from two classes, or one of its own.
+        ("Early", "", (), ["/Sub.m.level", "/Sub.m.level@Meth"], None),
+        ("Pair", "", (), ["/Sub.m.level", "/Sub.m.level@Meth"], None),
         # MATLAB refuses an event of the name of either.
-        ("Both", LEVEL_EVENT, (), []),
-        ("Happens & Both", "", (), ["/Sub.m.level"]),
+        ("Both", LEVEL_EVENT, (), [], None),
+        ("Happens & Both", "", (), ["/Sub.m.level"], None),
         # The path does not depend on where the caller stops.
-        ("Prop & geom.Shape", "", ["Prop"], ["/Sub.m.level@geom.Shape"]),
-        ("Early & Late", "", ["Early"], ["/Sub.m.level@Meth"]),
+        ("Prop & geom.Shape", "", ["Prop"], ["/Sub.m.level@geom.Shape"], None),
+        ("Early & Late", "", ["Early"], ["/Sub.m.level@Meth"], None),
     ],
 )
 def test_a_class_inherits_a_property_and_a_method_of_one_name(
-    tmp_path, superclasses, own, stop, inherited
+    tmp_path, superclasses, own, stop, inherited, warning
 ):
     files = {**LEVELS, "Sub.m": classdef(f"Sub < {superclasses}", own)}
     project = Project(tmp_path, files)
-    found = project.store.inherited(ref("/Sub.m"), stop).members
+    inheritance = project.store.inherited(ref("/Sub.m"), stop)
+    found = inheritance.members
     assert [str(each.reference) for each in found] == inherited
     assert {each.member.key for each in found} <= {"level"}
+    expected = ()
+    if warning is not None:
+        line, has, paths = warning
+        message = f"/Sub.m {has}. {BOTH_WRITTEN.format(*paths)}"
+        path = tmp_path / "Sub.m"
+        expected = (ProjectWarning("property_and_method", message, path, line),)
+    assert inheritance.warnings == expected
+
+
+def test_a_method_file_beside_an_inherited_property_warns_at_the_class(tmp_path):
+    """The line of the method is one of another file."""
+    files = {
+        "Prop.m": LEVELS["Prop.m"],
+        "@Sub/Sub.m": "% SUB help\n" + classdef("Sub < Prop"),
+        "@Sub/level.m": "\n\n" + LEVEL_FILE,
+    }
+    (warning,) = Project(tmp_path, files).store.inherited(ref("/@Sub/Sub.m")).warnings
+    paths = ("/@Sub/Sub.m.level@Prop", "/@Sub/Sub.m.level")
+    assert warning == ProjectWarning(
+        "property_and_method",
+        "/@Sub/Sub.m inherits the property 'level' from /Prop.m and has the method "
+        f"'level'. {BOTH_WRITTEN.format(*paths)}",
+        tmp_path / "@Sub" / "Sub.m",
+        2,
+    )
 
 
 def test_stop_defaults_to_nothing(hierarchy):

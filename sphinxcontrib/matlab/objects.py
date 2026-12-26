@@ -108,10 +108,13 @@ class Inheritance:
         The inherited members, in the order the superclasses were walked.
     classes : tuple of PathReference
         The files of the superclasses that were walked, in order.
+    warnings : tuple of ProjectWarning
+        One for each property and method of one name that meet in this class.
     """
 
     members: tuple[Inherited, ...] = ()
     classes: tuple[PathReference, ...] = ()
+    warnings: tuple[ProjectWarning, ...] = ()
 
 
 class ObjectStore:
@@ -295,7 +298,7 @@ class ObjectStore:
         -------
         Inheritance
             The inherited members, each with the file of the class that
-            declares it, and the superclasses that were walked.
+            declares it, the superclasses that were walked, and the warnings.
 
         Raises
         ------
@@ -322,7 +325,59 @@ class ObjectStore:
             reference = class_reference.with_member(key, separator, by)
             return Inherited(member, owner, reference)
 
-        return Inheritance(tuple(placed(*each) for each in members), tuple(classes))
+        inherited = tuple(placed(*each) for each in members)
+        warnings = self._meetings(class_reference, inherited, classes, stop)
+        return Inheritance(inherited, tuple(classes), warnings)
+
+    def _meetings(
+        self,
+        class_reference: PathReference,
+        inherited: tuple[Inherited, ...],
+        classes: list[PathReference],
+        stop: Collection[str],
+    ) -> tuple[ProjectWarning, ...]:
+        """Return a warning for each property and method that meet in a class.
+
+        They meet where the class has both and none of its superclasses has.
+        A private member leaves its name to the other outside the class.
+        """
+        sides = [
+            _Side(member, self.reference_of(class_reference, member), None)
+            for member in self._members(class_reference)
+        ]
+        sides += [_Side(each.member, each.reference, each.owner) for each in inherited]
+        shared = [side for side in sides if _is_shared(side.member)]
+        methods = {
+            side.member.key: side for side in shared if isinstance(side.member, Method)
+        }
+        met = {
+            side.member.key: (side, methods[side.member.key])
+            for side in shared
+            if isinstance(side.member, Property) and side.member.key in methods
+        }
+        # The two of a class folder have the warning of `_with_method_files`.
+        met = {key: two for key, two in met.items() if two[0].owner or two[1].owner}
+        for above in classes if met else ():
+            for key in self._both(above, stop):
+                met.pop(key, None)
+        if not met:
+            return ()
+        record = self._index.files[class_reference]
+        line = self._line(class_reference)
+        return tuple(_meeting(record, *two, line) for two in met.values())
+
+    def _both(self, reference: PathReference, stop: Collection[str]) -> set[str]:
+        """Return the names that a class has as a property and as a method."""
+        members = [*self._members(reference)]
+        members += [member for member, _ in self._walked(reference, stop)[0]]
+        shared = [member for member in members if _is_shared(member)]
+        methods = {member.key for member in shared if isinstance(member, Method)}
+        return methods & {each.key for each in shared if isinstance(each, Property)}
+
+    def _line(self, reference: PathReference) -> int | None:
+        """Return the line of a file's object."""
+        parsed = self.get(reference).object
+        return None if parsed is None else parsed.line
 
     def _walked(
         self, class_reference: PathReference, stop: Collection[str]
@@ -484,6 +539,23 @@ class ObjectStore:
         )
 
 
+@dataclass(frozen=True)
+class _Side:
+    """A property or a method of a name that a class has twice.
+
+    ``owner`` is the class that it is inherited from; `None` for the class's own.
+    """
+
+    member: Object
+    reference: PathReference
+    owner: PathReference | None
+
+
+def _is_shared(member: Object) -> bool:
+    """Whether a member can share its name: a property or a method, not private."""
+    return isinstance(member, Property | Method) and access(member).level != "private"
+
+
 def _places(member: Object) -> tuple[tuple[str, type[Object]], ...]:
     """Return what a member takes in a class: its key as a property or a method.
 
@@ -526,9 +598,42 @@ def _property_and_method(
         )
         return ProjectWarning("invalid_matlab", message, record.path, member.line)
     written = file.with_member(key, record.member_separator)
-    message += (
-        f"{method_file}. MATLAB has both: write {written} for the property and "
-        f"{method_file} for the method. Rename one of them, or add "
-        "'mat.property_and_method' to suppress_warnings to keep both."
-    )
+    message += f"{method_file}. {_both_written(written, method_file)}"
     return ProjectWarning("property_and_method", message, record.path, member.line)
+
+
+def _meeting(
+    record: FileRecord, prop: _Side, method: _Side, line: int | None
+) -> ProjectWarning:
+    """Return the warning of a property and a method that meet in a class.
+
+    MATLAB has both (``tests/matlab_runs/matlab-checks-24.md``, section 5).
+    """
+    key, at = prop.member.key, ""
+    own = next((side.member for side in (prop, method) if side.owner is None), None)
+    # A method of a method file has its line in that file.
+    if own is not None and not (isinstance(own, Method) and own.file is not None):
+        line = own.line
+        at = "" if line is None else f" at line {line}"
+    has = [
+        f"has the {kind} '{key}'{at}"
+        if side.owner is None
+        else f"inherits the {kind} '{key}' from {side.owner}"
+        for kind, side in (("property", prop), ("method", method))
+    ]
+    # "inherits the property ... and the method ...", for two inherited ones.
+    second = has[1] if own is not None else has[1].removeprefix("inherits ")
+    message = (
+        f"{record.reference} {has[0]} and {second}. "
+        f"{_both_written(prop.reference, method.reference)}"
+    )
+    return ProjectWarning("property_and_method", message, record.path, line)
+
+
+def _both_written(prop: PathReference, method: PathReference) -> str:
+    """Return how to write a property and a method of one name, and what to do."""
+    return (
+        f"MATLAB has both: write {prop} for the property and {method} for the "
+        "method. Rename one of them, or add 'mat.property_and_method' to "
+        "suppress_warnings to keep both."
+    )

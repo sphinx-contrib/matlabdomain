@@ -85,7 +85,10 @@ itself is left out or not documented.
        ``level`` in ``/@Tank/Tank.m`` and ``/@Tank/level.m``. MATLAB allows it,
        and each is documented as any other member. ``Tank.level`` is the
        property in a role for attributes and the method in every other; a path
-       says which one is meant (:ref:`property-and-method-file`). Rename one of
+       says which one is meant (:ref:`property-and-method-file`). With
+       :confval:`matlab_inherited_members` it is also given for a class where
+       the two meet by inheritance: from two superclasses, or one of its own
+       and one inherited. That is likely a mistake. Rename one of
        the two, or add ``"mat.property_and_method"`` to ``suppress_warnings``
        to keep both.
    * - ``mat.not_callable``

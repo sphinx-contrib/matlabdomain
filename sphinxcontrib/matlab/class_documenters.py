@@ -338,6 +338,10 @@ class ClassDocumenter(MatDocumenter):
         # The path of a member depends on the superclasses beyond ``stop`` too.
         for superclass in objects.inherited(reference).classes:
             domain.load(self.env, superclass)
+        for warning in inheritance.warnings:
+            domain.note_text_warning(
+                self.env, warning.subtype, warning.message, reference, warning.line
+            )
         for inherited in inheritance.members:
             member, owner = inherited.member, inherited.owner
             candidates.append(
