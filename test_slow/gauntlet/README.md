@@ -84,7 +84,7 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-25 at the commit `c2d90620`, the package code of PR 30 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-26 at the commit `f4ad51eb`, the package code of PR 30 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
 Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
@@ -104,7 +104,8 @@ versions, it holds the changes of PR 30:
   and as many more HTML files. The method files of these names were on no page,
   and are described with their classes now. The API check counts them as methods,
   no longer as functions, with 1 finding fewer in chebfun and 2 in mtex, since the
-  object of a method needs no description.
+  object of a method needs no description. The redirect files of the properties
+  show the MATLAB name, as those of the methods do.
 - A help text gives no signature, so its first line is help. About 60 functions
   show the signature of their `function` line in its place, and about 140 show the
   same signature and one help line more: 162 of the changes are in Psychtoolbox-3,
