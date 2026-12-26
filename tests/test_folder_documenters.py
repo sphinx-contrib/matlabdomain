@@ -506,7 +506,7 @@ NO_FOLDER = (
             ["folder folder /tools/"],
             [
                 "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
-                "outputs given for autofolder /tools/ [mat.directive]"
+                "a '->' given for autofolder /tools/ [mat.directive]"
             ],
             id="folder-arguments",
         ),
@@ -515,9 +515,39 @@ NO_FOLDER = (
             ["namespace namespace solo"],
             [
                 "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
-                "outputs given for autonamespace solo [mat.directive]"
+                "a '->' given for autonamespace solo [mat.directive]"
             ],
             id="namespace-arguments",
+        ),
+        pytest.param(
+            ".. mat:autofolder:: /tools/ -> r\n",
+            ["folder folder /tools/"],
+            [
+                "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
+                "a '->' given for autofolder /tools/ [mat.directive]"
+            ],
+            id="folder-arrow",
+        ),
+        # What follows the = is no name, also when a folder or a namespace has it.
+        *(
+            pytest.param(
+                f".. mat:{auto}:: {written}\n   :members:\n",
+                [],
+                [
+                    f"4: WARNING: [sphinxcontrib-matlabdomain] '{written}': only a "
+                    "function or a method has outputs; write the name alone "
+                    "[mat.directive]"
+                ],
+                id=f"outputs-{auto}-{case}",
+            )
+            for auto, case, written in (
+                ("autofolder", "a-folder", "a = /tools/"),
+                ("autofolder", "no-folder", "a = b"),
+                ("autofolder", "and-arguments", "a = /tools/(x)"),
+                ("autonamespace", "a-namespace", "pkg = solo"),
+                ("autonamespace", "no-namespace", "solo = 1"),
+                ("autonamespace", "empty", "[] = solo"),
+            )
         ),
         pytest.param(
             ".. mat:autofolder:: /tools/\n   :nosuch:\n",

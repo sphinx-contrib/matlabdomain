@@ -9,7 +9,7 @@ so a file type's documenter is used here without a change to this module.
 
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 from docutils.nodes import Node
 from docutils.parsers.rst import directives as rst_directives
@@ -31,7 +31,7 @@ from sphinxcontrib.matlab.documenters import (
 )
 from sphinxcontrib.matlab.embedded import Origin
 from sphinxcontrib.matlab.index import FileRecord, NamespaceRecord
-from sphinxcontrib.matlab.model import Object
+from sphinxcontrib.matlab.model import FOLDER, Object
 from sphinxcontrib.matlab.naming import PathReference, is_path
 from sphinxcontrib.matlab.reporting import warn
 
@@ -267,7 +267,7 @@ class NamespaceDocumenter(FolderDocumenter):
 
 # --- The directives ---------------------------------------------------------
 
-_SIGNATURE = "signature arguments or outputs given for {auto} {name}"
+_SIGNATURE = "signature arguments or a '->' given for {auto} {name}"
 
 
 def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
@@ -302,6 +302,11 @@ class _Listing(SphinxDirective):
         split = self.split(self.arguments[0])
         options = directive_options(self, self.documenter)
         if options is None:
+            return []
+        if split.outputs is not None:
+            # Such as ``pkg = other``: what follows is no name.
+            message = cast(str, domain.signature_problem(split, FOLDER))
+            _warn_at(self, "directive", message)
             return []
         project = domain.of(self.env)
         project.records.note_lookup(self.env.docname)
