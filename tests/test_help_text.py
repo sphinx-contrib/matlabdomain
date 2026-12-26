@@ -468,7 +468,9 @@ def test_member_lists(text, context, expected):
         ("Use scale() here.", [f"Use {SCALE} here."]),
         ("Use run, raw, nothing.", [f"Use {RUN}, raw, nothing."]),
         ("x.scale +scale <scale @scale *scale /scale |scale", None),
-        ("scale` scale* scale/ scale|", None),
+        # A link that ends before an @ is no markup in reST: a superclass's
+        # method, and an email address.
+        ("scale` scale* scale/ scale| scale@geom.Circle(x) scale@example.org", None),
         ("a\N{NO-BREAK SPACE}scale and scale\N{NO-BREAK SPACE}b", None),
         ("xscale scale1 scale_", None),
         (

@@ -105,7 +105,7 @@ def link_role(role: str, text: str, target: str) -> str: ...
 5. **Names anywhere**, when `auto_link` is `"all"`. A name is linked where it stands as a whole word, outside the lines left as written and outside markup of the help text (both below).
    - A name is a run of letters, digits, `_` and dots between them. A run is looked up, whole, when the table has a row of that MATLAB name (`names.named`) or of the name before its last dot, or of one of them with the namespace of the file before it.
    - A member of the current class is linked only where its key stands with `()` after it and its object type has `parentheses`. Elsewhere the key is a word of the text, and is not looked up as another object. A `()` right after a run becomes part of the link when the link's text ends in `()`.
-   - A name is not linked when the character before it is one of `` ` . + < @ * / | `` or a no-break space, or the character after it one of `` ` * / | `` or a no-break space, or when ` Properties:` or ` Methods:`, in any case, follows it.
+   - A name is not linked when the character before it is one of `` ` . + < @ * / | `` or a no-break space, or the character after it one of `` ` @ * / | `` or a no-break space, or when ` Properties:` or ` Methods:`, in any case, follows it.
    - A word that names no object today can name one after a file is added; the documenter's lookup of its own argument already makes the page be read again then.
 
 For example, with `"all"`, in the help of `/tools/report.m`:

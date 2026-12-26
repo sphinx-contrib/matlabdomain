@@ -946,6 +946,39 @@ ROLES = "\n".join(f"* :mat:{role}:`C.area`" for role in ("attr", "meth", "obj"))
 
 
 @pytest.mark.parametrize(
+    ("inherited", "written", "message"),
+    [
+        (True, "/D.m.area@B", "; write /D.m.area or /D.m.area@C"),
+        # Not inherited beside a property of its name: no page writes it with an @.
+        (True, "/D.m.other@C", "; write /D.m.other"),
+        (True, "/D.m.aera@C", "; write one of its members"),
+        (
+            False,
+            "/D.m.area@C",
+            ": inherited members need matlab_inherited_members = True in conf.py; "
+            "write the member's name alone",
+        ),
+    ],
+)
+def test_a_path_with_an_at_must_name_an_inherited_member(
+    make_app, tmp_path, inherited, written, message
+):
+    rst = f".. mat:class:: D\n\n   .. mat:method:: {written}(k)\n"
+    conf = (
+        f"matlab_inherited_members = {inherited}\n"
+        "suppress_warnings = ['mat.property_and_method']\n"
+    )
+    page = build(make_app, tmp_path, PAIR, rst, conf)
+    refused = f"{written}(k)"
+    assert page.signatures() == {"mat-/D.m": "class D", refused: refused}
+    index = (tmp_path / "index.rst").as_posix()
+    assert page.warnings == (
+        f"{index}:6: WARNING: [sphinxcontrib-matlabdomain] '{written}' names a member "
+        f"that /D.m does not inherit{message} [mat.directive]\n"
+    )
+
+
+@pytest.mark.parametrize(
     ("files", "rst", "signatures", "links"),
     [
         pytest.param(

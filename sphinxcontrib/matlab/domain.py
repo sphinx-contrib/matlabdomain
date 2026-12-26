@@ -1501,6 +1501,11 @@ _NO_MEMBER = (
     "{name!r} is no member of {owner}, in whose content it stands; write one of its "
     "members"
 )
+_NOT_INHERITED = "{name!r} names a member that {owner} does not inherit"
+_INHERITED_OFF = (
+    ": inherited members need matlab_inherited_members = True in conf.py; write the "
+    "member's name alone"
+)
 _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
     "name, or a path from the current folder that starts with ./"
@@ -1847,6 +1852,8 @@ class ObjectDirective(_Description):
             found = self._member_at(text, owner)
             if found is None:
                 self._refuse_member(text, owner)
+            if found[0].declared_by is not None and not has_member(self.env, found[0]):
+                self._refuse_inherited(text, owner, found[1])
             return self._member_of(owner, *found)
         if owner.matlab_name is not None:
             name = f"{owner.matlab_name}{owner.separator}"
@@ -1902,6 +1909,22 @@ class ObjectDirective(_Description):
         if named is None or named[0] != owner.reference:
             return None
         return reference, named[1]
+
+    def _refuse_inherited(self, text: str, owner: _Owner, key: str) -> NoReturn:
+        """Warn that the class does not inherit the member that a path names.
+
+        `has_member` has noted the files that decide it.
+        """
+        message = _NOT_INHERITED.format(name=text, owner=owner.reference)
+        if not self.env.config.matlab_inherited_members:
+            message += _INHERITED_OFF
+        else:
+            inherited = self._project().objects.inherited(owner.reference).members
+            paths = [
+                str(each.reference) for each in inherited if each.member.key == key
+            ]
+            message += f"; write {' or '.join(paths) or 'one of its members'}"
+        self._refuse(text, message, "directive")
 
     def _refuse_member(self, text: str, owner: _Owner) -> NoReturn:
         """Warn that a text names no member of the owner, and say what to write.

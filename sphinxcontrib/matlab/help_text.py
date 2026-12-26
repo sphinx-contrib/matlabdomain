@@ -801,7 +801,7 @@ _LIST_HEADINGS = (" properties:", " methods:")
 _LIST_ITEM = re.compile(r"(?P<indent>\s*)(?:\*\s+)?(?P<word>\w+)(?= +-)")
 _RUN = re.compile(r"\w+(?:\.\w+)*")
 _NOT_BEFORE = frozenset("`.+<@*/|\N{NO-BREAK SPACE}")
-_NOT_AFTER = frozenset("`*/|\N{NO-BREAK SPACE}")
+_NOT_AFTER = frozenset("`@*/|\N{NO-BREAK SPACE}")
 _LIST_AFTER = re.compile(r" (?:properties|methods):", re.IGNORECASE)
 
 

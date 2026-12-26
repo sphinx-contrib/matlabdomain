@@ -94,9 +94,11 @@ beside ``fastflow.mexa64``:
    % [total, count] = fastflow(x, y)
 
 MATLAB goes on running the compiled file, and its ``help`` shows this text. The
-auto directives and the generated API pages document it as a function. It has no
-``function`` line, so its signature is shown as ``fastflow()``. To show another, write
-it in the directive, or start the file with a ``function`` line:
+auto directives and the generated API pages document it as a function. The help
+text has the syntax lines, as in MathWorks' own help, so they are on the page. The
+signature above them is ``fastflow()``, since the file has no ``function`` line. To
+show the inputs and outputs there too, write them in the directive, or start the
+file with a ``function`` line:
 
 .. code-block:: rst
 
@@ -522,7 +524,9 @@ Written                                 Finds, when ``Sub`` inherits both from `
 ======================================  =============================================
 
 When ``Sub`` has a method ``level`` itself, ``/Sub.m.level`` is that method, and the
-inherited property is ``/Sub.m.level@Tank``.
+inherited property is ``/Sub.m.level@Tank``. A directive refuses a path with an
+``@`` that names no inherited member, such as a mistyped ``/Sub.m.level@Tnak``, and
+the warning ``mat.directive`` gives the right paths.
 
 ``mat.property_and_method`` is given for the class where the two meet, since that
 is likely a mistake: the property and the method come from two superclasses, or one
