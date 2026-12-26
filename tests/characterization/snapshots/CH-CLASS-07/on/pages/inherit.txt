@@ -34,6 +34,14 @@
                                 <index entries="('single',\ 'Bottom()\ (Bottom\ method)',\ 'mat-/Bottom.m.Bottom',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Bottom.m.Bottom">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             Bottom
                                         <desc_parameterlist xml:space="preserve">
@@ -91,6 +99,14 @@
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Bottom.m.create">
                                         <desc_annotation xml:space="preserve">
                                             static
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            t
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             create
                                         <desc_parameterlist xml:space="preserve">
@@ -151,12 +167,12 @@
                                     <desc_content>
                                         <paragraph>
                                             Inherited from
-                                            <reference internal="1" refid="mat-/+zoo/Top.m" reftitle="zoo.Top">
+                                            <reference internal="1" refid="mat-/Right.m" reftitle="Right">
                                                 <literal classes="xref mat mat-class">
-                                                    zoo.Top
+                                                    Right
                                             .
                                         <paragraph>
-                                            WALK Top walks.
+                                            WALK Right walks.
                         <definition_list_item>
                             <term>
                                 Event Summary

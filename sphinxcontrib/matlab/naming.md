@@ -81,10 +81,13 @@ class PathReference:
     file: str | None = None
     member: str | None = None
     separator: str = ""
+    declared_by: str | None = None
     namespace: bool = False
     name: str | None = None
 
     def __str__(self) -> str: ...
+    @property
+    def member_text(self) -> str: ...
     @property
     def is_folder(self) -> bool: ...
     @property
@@ -97,13 +100,16 @@ class PathReference:
     def extension(self) -> str | None: ...
     def with_folder(self, name: str) -> Self: ...
     def with_file(self, name: str) -> Self: ...
-    def with_member(self, key: str, separator: str) -> Self: ...
+    def with_member(
+        self, key: str, separator: str, declared_by: str | None = None
+    ) -> Self: ...
 
 
 ROOT: PathReference  # "/"
 
 
 def is_member_key(key: str) -> bool: ...
+def is_method_file_key(stem: str) -> bool: ...
 ```
 
 A reference has one of six forms. `str` gives its text, the identity of the object.
@@ -125,6 +131,10 @@ A reference has one of six forms. `str` gives its text, the identity of the obje
 - `parent`: one step up: the file of a member, the folder of a file, the folder above a folder. `None` for the root, for a namespace reference and for an object without a file.
 - `stem`, `extension`: the file's name before and from its last dot (`Odd.m.m` gives `Odd.m` and `.m`); `None` without a file. A file name without a dot, which `with_file` can make (`README`), is its own stem and has no extension (`None`). An extension holds one dot, so this needs no syntax.
 - `with_folder`, `with_file`: the folder or file of that name in this folder. `with_member`: the member of this file. `walk`, `index` and `objects` use them to make a reference from names they already hold. They parse nothing and check no extension, so a sidecar doc gets a reference too. A name holds no `/`. A member of an object without a file has no file either: `with_member` gives the reference whose name is the object's name, the separator and the key.
+
+`declared_by` is set for the inherited one of a property and a method of one name, when the class has the other at the plain path: the MATLAB name of the class that declares it. The text is `/Sub.m.level@geom.Shape`, as MATLAB code writes the method of a superclass (`level@geom.Shape(obj)`), so it is a member path and never looks like a file. Which member gets it is `objects`' rule (`objects.inherited`). `member` stays the key alone, `level`, and `member_text` is what follows the file in the text. `with_member` takes `declared_by`, and splits a key at its first `@` as `parse_reference` does, so every reference reads back as it is. A separator that starts with `/` has no such form: there `@` belongs to the key.
+
+`is_method_file_key` tells whether the stem of a file in a class folder can be a member key: `is_member_key` and no `@`, since `/@C/C.m.area@b` is an inherited `area`. MATLAB cannot call a file with such a name.
 
 `is_member_key` is the rule of a **member** key, written once. A key is:
 
@@ -148,7 +158,7 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
 `parse_reference` gives the reference that `text` is as a whole, or `None`. It is a rule about the text alone: it does not know which files exist. It puts the text in NFC. A text that does not start with `/` is no path reference. For any other, the first of these steps that applies decides:
 
 1. A text that ends with `/` is a folder. `/` is the root.
-2. The file is the shortest start of the text that ends in an extension, after at least one character of the file's name, and that is followed by the end of the text, or by the extension's separator and a member key to the end. The key holds no `/`, no `(` and no white space. After a separator that starts with `/`, a key is whatever `is_member_key` takes. At one place the extensions are tried in the syntax's order.
+2. The file is the shortest start of the text that ends in an extension, after at least one character of the file's name, and that is followed by the end of the text, or by the extension's separator and a member key to the end. The key holds no `/`, no `(` and no white space. After a separator that starts with `/`, a key is whatever `is_member_key` takes. After any other, the first `@` with text on both sides ends the key, and what follows it is `declared_by`. At one place the extensions are tried in the syntax's order.
 3. A text whose names between `/` each start with `+`, are longer than one character and hold no `.` is a namespace reference.
 
 The result is `None` when no step applies, and when the name of a folder is empty, `.` or `..`.
@@ -177,11 +187,11 @@ def split_path(text: str, syntax: ReferenceSyntax) -> tuple[str, str] | None: ..
 
 `is_path` says whether a page writes a path with the text: it starts with `/`, `./` or `../`. Every other text is a MATLAB name; no MATLAB name starts with one of the three.
 
-`split_path` finds the end of a path in a signature, the argument of a directive: `/tools/f.m(x) -> y` gives `/tools/f.m` and `(x) -> y`. The text is one for which `is_path` is true. The path is the shortest start that ends in an extension, after at least one character of the file's name, or in the extension's separator and a member key, and that is followed by one of:
+`split_path` finds the end of a path in a signature, the argument of a directive: `/tools/f.m(x)` gives `/tools/f.m` and `(x)`. The text is one for which `is_path` is true. The path is the shortest start that ends in an extension, after at least one character of the file's name, or in the extension's separator and a member key, and that is followed by one of:
 
 - the end of the text;
 - `(`;
-- white space and then `(` or `->`.
+- white space and then `(` or `->`. A `->` is no MATLAB, and `domain` warns about it; the path must end before it for that.
 
 Other white space belongs to a name, so `/a.m old/f.m` is one path. The key runs to the first `(`, `/` or white space, or for a separator that starts with `/` to the first place that one of the three follows. The result is `None` when the text has no such start: a folder, a namespace and a text that is no path. Those take no arguments; `domain` says so.
 
@@ -189,7 +199,7 @@ Other white space belongs to a name, so `/a.m old/f.m` is one path. The key runs
 | ------------------------------------------- | --------------------------------------- |
 | `/tools/f.m`, `/a.m old/f.m`                | the text and an empty rest              |
 | `/old (copy)/f.m(x)`                        | `/old (copy)/f.m` and `(x)`             |
-| `./Cls.m.area (x) -> y`                     | `./Cls.m.area` and ` (x) -> y`          |
+| `./Cls.m.area (x)`                          | `./Cls.m.area` and ` (x)`               |
 | `/v.m(2)/f.m`                               | `/v.m` and `(2)/f.m`, the accepted cost |
 | `/tools/`, `/tools/(x)`, `/+a/+b`, `/x.mat` | `None`                                  |
 

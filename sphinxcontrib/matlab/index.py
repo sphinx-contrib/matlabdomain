@@ -12,7 +12,7 @@ The module hides what is kept from the last build and when a file is read
 again.
 """
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, TypeVar
@@ -22,10 +22,12 @@ from sphinxcontrib.matlab.filetype import (
     Failed,
     FileType,
     FileTypes,
+    ParsedFile,
     ProjectFile,
     ReadSettings,
     classify_file,
     name_file,
+    parse_file,
 )
 from sphinxcontrib.matlab.model import (
     FOLDER,
@@ -35,6 +37,7 @@ from sphinxcontrib.matlab.model import (
     Object,
     ObjectType,
     ProjectWarning,
+    Property,
 )
 from sphinxcontrib.matlab.naming import (
     ROOT,
@@ -42,7 +45,7 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     bringing_folder,
     folder_namespace,
-    is_member_key,
+    is_method_file_key,
     matlab_name,
     namespace_reference,
     not_callable_reason,
@@ -132,6 +135,9 @@ class FileRecord:
         The text of its reference is that of a member of another file.
     name_warnings : tuple of ProjectWarning
         Those of its `filetype.FileName`.
+    properties : tuple of str or None
+        For the class of a class folder with method files, the keys of the
+        properties that its file declares; `None` when they were not read.
     """
 
     reference: PathReference
@@ -154,6 +160,7 @@ class FileRecord:
     private: bool = False
     reads_as_member: bool = False
     name_warnings: tuple[ProjectWarning, ...] = ()
+    properties: tuple[str, ...] | None = None
 
     def project_file(self) -> ProjectFile:
         """Return the file as its file type is given it."""
@@ -258,9 +265,9 @@ class SidecarRecord:
 
 # --- The index --------------------------------------------------------------
 
-# What a `ProjectIndex` keeps on the instance: left out of the pickle and of
-# comparison, and made again when it is first needed.
-_UNSTORED = ("_kept_names", "_kept_contents", "_kept_selection")
+# How the names of what a `ProjectIndex` keeps on the instance start: left out of
+# the pickle and of comparison, and made again when it is first needed.
+_KEPT = "_kept"
 
 
 def _folder_of(reference: PathReference) -> PathReference | None:
@@ -325,7 +332,7 @@ class ProjectIndex:
         return {
             name: value
             for name, value in self.__dict__.items()
-            if name not in _UNSTORED
+            if not name.startswith(_KEPT)
         }
 
     def _kept(self, name: str, make: Callable[[], _T]) -> _T:
@@ -343,6 +350,17 @@ class ProjectIndex:
                 _grouped(self.sidecars.values(), lambda record: record.reference),
             ),
         )
+
+    def parsed(self, reference: PathReference) -> ParsedFile | Failed | None:
+        """Return what a file's parse gave when `build` needed its properties.
+
+        So a file is parsed once in a build. It is not stored: `None` in every
+        other process, and for every other file.
+        """
+        parsed: dict[PathReference, ParsedFile | Failed] = self._kept(
+            "_kept_parsed", dict
+        )
+        return parsed.get(reference)
 
     def files_in(self, folder: PathReference) -> tuple[FileRecord, ...]:
         """Return every file directly in a folder, in walk order.
@@ -447,6 +465,7 @@ class ProjectIndex:
             file_types.syntax(),
             self.methods(),
             self.settings.search_path,
+            self.beside_properties(),
         )
         object.__setattr__(self, "_kept_names", (file_types, table))
         return table
@@ -458,16 +477,72 @@ class ProjectIndex:
         -------
         dict of PathReference to PathReference
             The file's reference, and that of the member of the class's file
-            which it defines: ``/@Box/open.m`` and ``/@Box/Box.m.open``. A
-            file whose stem cannot be a member key is not in it.
+            which it defines: ``/@Box/open.m`` and ``/@Box/Box.m.open``. When
+            the class has a property of that key, the property has that
+            reference, and the method that of its file (`beside_properties`).
+            A file whose stem cannot be a member key is not in it.
         """
-        return {
-            reference: record.method_of.with_member(
-                reference.stem or "", self.files[record.method_of].member_separator
-            )
-            for reference, record in self.files.items()
-            if record.method_of is not None and is_member_key(reference.stem or "")
-        }
+
+        def make() -> dict[PathReference, PathReference]:
+            beside = self.beside_properties()
+            return {file: beside.get(member, member) for file, member in self._keyed()}
+
+        return self._kept("_kept_methods", make)
+
+    def _keyed(self) -> Iterator[tuple[PathReference, PathReference]]:
+        """Yield each method file with the member of its class that has its stem."""
+        for reference, record in self.files.items():
+            stem = reference.stem or ""
+            if record.method_of is not None and is_method_file_key(stem):
+                separator = self.files[record.method_of].member_separator
+                yield (
+                    reference,
+                    record.method_of.with_member(stem, separator),
+                )
+
+    def beside_properties(self) -> dict[PathReference, PathReference]:
+        """Return the method file that stands beside each property of its name.
+
+        MATLAB has both members (``tests/matlab_runs/matlab-checks-24.md``).
+
+        Returns
+        -------
+        dict of PathReference to PathReference
+            The reference of the property, ``/@Box/Box.m.area``, and that of
+            the method file, ``/@Box/area.m``, which is the method's too. Of
+            two method files with one stem, the first.
+        """
+
+        def make() -> dict[PathReference, PathReference]:
+            beside: dict[PathReference, PathReference] = {}
+            for file, member in self._keyed():
+                declared = self.files[member.parent or ROOT].properties or ()
+                if member.member in declared:
+                    beside.setdefault(member, file)
+            return beside
+
+        return self._kept("_kept_beside_properties", make)
+
+    def member_of(self, reference: PathReference) -> tuple[PathReference, str] | None:
+        """Return the file and the key of a member.
+
+        Parameters
+        ----------
+        reference : PathReference
+            Any path reference.
+
+        Returns
+        -------
+        tuple or None
+            For a member reference, its file and its key, whether or not the
+            file has it. For the method file beside a property of its name,
+            the class's file and the method's key. `None` for any other.
+        """
+        if reference.member is not None:
+            return reference.parent or ROOT, reference.member
+        if self.methods().get(reference) != reference:
+            return None
+        return self.files[reference].method_of or ROOT, reference.stem or ""
 
     def method_files(self) -> dict[PathReference, PathReference]:
         """Return the method file of each method that has one: `methods`, turned."""
@@ -554,6 +629,7 @@ class _Classification:
     unreadable: bool = False
     refused: bool = False
     warnings: tuple[ProjectWarning, ...] = ()
+    properties: tuple[str, ...] | None = None
 
     def classified(self, object_type: ObjectType) -> Classified:
         return Classified(
@@ -604,6 +680,7 @@ class _Build:
             for extension in file_type.extensions
         }
         self.syntax = file_types.syntax()
+        self.parsed: dict[PathReference, ParsedFile | Failed] = {}
 
     def kept(
         self, walked: WalkedFile, file_type: FileType, settings: ReadSettings
@@ -633,6 +710,7 @@ class _Build:
             False,
             record.refused,
             record.warnings,
+            record.properties,
         )
 
     def classification(
@@ -714,6 +792,7 @@ class _Build:
             self.private(reference),
             parse_reference(str(reference), self.syntax) != reference,
             name_warnings,
+            classification.properties,
         )
         return record, object_type
 
@@ -765,6 +844,27 @@ class _Build:
             help_file,
         )
 
+    def with_properties(self, record: FileRecord) -> FileRecord:
+        """Return the record of a class with the keys of its properties.
+
+        The class's file is parsed for them, unless the last build did.
+        """
+        file_type = self.by_extension[record.reference.extension or ""]
+        if record.properties is not None:
+            return record
+        result = parse_file(
+            file_type,
+            record.project_file(),
+            record.classified(self.file_types),
+            self.settings.read_settings(file_type),
+        )
+        self.parsed[record.reference] = result
+        if isinstance(result, Failed):
+            return record
+        members = result.object.members
+        keys = tuple(each.key for each in members if isinstance(each, Property))
+        return replace(record, properties=keys)
+
     def run(self) -> ProjectIndex:
         """Walk, classify and name, and return the index."""
         walked = walk(self.settings, self.file_types)
@@ -789,11 +889,18 @@ class _Build:
             ):
                 record = replace(record, method_of=class_file)
             files[record.reference] = record
+        classes = {
+            record.method_of: None
+            for record in files.values()
+            if record.method_of is not None
+        }
+        for class_file in classes:
+            files[class_file] = self.with_properties(files[class_file])
         namespaces: dict[str, list[PathReference]] = {}
         for folder in folders.values():
             if folder.namespace is not None:
                 namespaces.setdefault(folder.namespace, []).append(folder.reference)
-        return ProjectIndex(
+        index = ProjectIndex(
             self.settings,
             files,
             folders,
@@ -818,6 +925,8 @@ class _Build:
             walked.warnings,
             walked.missing,
         )
+        object.__setattr__(index, "_kept_parsed", self.parsed)
+        return index
 
 
 def build(
@@ -866,7 +975,9 @@ class Changes:
     files_changed : frozenset of PathReference
         Files in both, with another stamp.
     files_retyped : frozenset of PathReference
-        Files in both, with another object type; having none counts as one.
+        Files in both, with another object type; having none counts as one. A
+        method file counts too when its method has another reference: the class
+        has a new property of its name, or lost it.
     folders_added, folders_removed : frozenset of PathReference
         The same for folders.
     sidecars_added, sidecars_removed, sidecars_changed : frozenset of PathReference
@@ -957,6 +1068,7 @@ def changes(previous: ProjectIndex | None, current: ProjectIndex) -> Changes:
             for reference in files
             if previous.files[reference].object_type
             != current.files[reference].object_type
+            or previous.methods().get(reference) != current.methods().get(reference)
         ),
         folders_added,
         folders_removed,

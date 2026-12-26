@@ -70,7 +70,8 @@ itself is left out or not documented.
        a function file has code outside its functions, one of which has the
        name of the file; a class declares one member name twice, or an event
        or an enumeration member has the name of a method file in its class
-       folder; or the file holds NUL bytes, and may be a binary file. The file
+       folder, or a property has it and a ``methods`` block declares the method
+       too; or the file holds NUL bytes, and may be a binary file. The file
        stays in the project, and what could be read is documented.
 
        It is also given for a file whose first line of code starts with
@@ -79,6 +80,17 @@ itself is left out or not documented.
        no listing and no API page has it, and ``mat:autofunction`` or
        ``mat:autoclass`` documents it without content
        (:ref:`function-class-or-script`).
+   * - ``mat.property_and_method``
+     - A class has a property and a method file of one name, such as
+       ``level`` in ``/@Tank/Tank.m`` and ``/@Tank/level.m``. MATLAB allows it,
+       and each is documented as any other member. ``Tank.level`` is the
+       property for ``:mat:attr:`` and ``:mat:const:`` and the method for every
+       other role; a path says which one is meant (:ref:`property-and-method-file`). With
+       :confval:`matlab_inherited_members` it is also given for a class where
+       the two meet by inheritance: from two superclasses, or one of its own
+       and one inherited. That is likely a mistake. Rename one of
+       the two, or add ``"mat.property_and_method"`` to ``suppress_warnings``
+       to keep both.
    * - ``mat.not_callable``
      - MATLAB cannot call a file by its name at :confval:`matlab_version`.
        The warning gives the reason, one of those under
@@ -145,9 +157,11 @@ itself is left out or not documented.
        read, such as ``f(]``; in the content of a class, a path that names no
        member of that class; an item with a ``/`` in the ``:members:`` or
        ``:exclude-members:`` of a listing. The directive describes
-       nothing. Also arguments given to ``mat:autofolder`` or
-       ``mat:autonamespace``: the folder or namespace is documented without
-       them; a help text or
+       nothing. Also a signature with ``->``, which is no MATLAB: write
+       ``r = f(x)``; the text after the arrow is left out. Outputs given for
+       an object that is no function or method. Arguments given to
+       ``mat:autofolder`` or ``mat:autonamespace``: the folder or namespace
+       is documented without them. A help text or
        a sidecar doc that would be shown inside itself: it is shown once. An
        auto directive given a file of another object type, or written with
        ``:inherited-members:`` while

@@ -502,11 +502,11 @@ NO_FOLDER = (
             id="no-namespace",
         ),
         pytest.param(
-            ".. mat:autofolder:: /tools/(a) -> b\n",
+            ".. mat:autofolder:: /tools/(a)\n",
             ["folder folder /tools/"],
             [
                 "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
-                "return annotation given for autofolder /tools/ [mat.directive]"
+                "outputs given for autofolder /tools/ [mat.directive]"
             ],
             id="folder-arguments",
         ),
@@ -515,7 +515,7 @@ NO_FOLDER = (
             ["namespace namespace solo"],
             [
                 "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
-                "return annotation given for autonamespace solo [mat.directive]"
+                "outputs given for autonamespace solo [mat.directive]"
             ],
             id="namespace-arguments",
         ),

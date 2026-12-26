@@ -909,35 +909,39 @@ def test_the_help_text_of_an_argument_follows_the_member_rule():
 # --- Declarations -----------------------------------------------------------
 
 ONLY_ARGUMENTS = [
-    # (id, declaration line, inputs, outputs)
-    ("no-parentheses", "function f", (), ()),
-    ("empty-parentheses", "function f()", (), ()),
-    ("one-output", "function y = f(x)", ("x",), ("y",)),
+    # (id, declaration line, inputs, outputs, whether in brackets)
+    ("no-parentheses", "function f", (), (), False),
+    ("empty-parentheses", "function f()", (), (), False),
+    ("one-output", "function y = f(x)", ("x",), ("y",), False),
+    ("one-in-brackets", "function [y] = f(x)", ("x",), ("y",), True),
     (
         "outputs",
         "function [a, b] = f(x, ~, varargin)",
         ("x", "~", "varargin"),
         ("a", "b"),
+        True,
     ),
-    ("no-outputs", "function [] = f(x)", ("x",), ()),
-    ("varargout", "function varargout = f()", (), ("varargout",)),
+    ("no-outputs", "function [] = f(x)", ("x",), (), True),
+    ("varargout", "function varargout = f()", (), ("varargout",), False),
     (
         "continuation-lines",
         "function [a, ...\n    b] = f(x, ... comment\n    y)",
         ("x", "y"),
         ("a", "b"),
+        True,
     ),
 ]
 
 
 @pytest.mark.parametrize(
-    ("line", "inputs", "outputs"),
+    ("line", "inputs", "outputs", "brackets"),
     [pytest.param(*row[1:], id=row[0]) for row in ONLY_ARGUMENTS],
 )
-def test_the_names_of_a_declaration_line(line, inputs, outputs):
+def test_the_names_of_a_declaration_line(line, inputs, outputs, brackets):
     declared = signature(read(m(line, "end")))
     assert tuple(argument.name for argument in declared.inputs) == inputs
     assert tuple(argument.name for argument in declared.outputs) == outputs
+    assert declared.brackets is brackets
 
 
 INPUT = Attributes()
@@ -997,6 +1001,7 @@ def test_arguments_blocks_fill_the_arguments():
                 Argument("extra", type="pkg.Thing", attributes=REPEATING),
             ),
             outputs=(Argument("out", type="logical", attributes=OUTPUT), Argument("~")),
+            brackets=True,
         ),
     )
 
@@ -1143,7 +1148,9 @@ def test_a_class_reads_its_declaration_and_members_in_file_order():
                     key="area",
                     line=26,
                     signature=Signature(
-                        (Argument("obj"), Argument("~")), (Argument("a"), Argument("b"))
+                        (Argument("obj"), Argument("~")),
+                        (Argument("a"), Argument("b")),
+                        brackets=True,
                     ),
                     attributes=abstract,
                 ),
@@ -1798,6 +1805,22 @@ def test_a_key_declared_twice_keeps_the_last_at_its_place():
     assert parsed.object.members == (
         Property(object_type=ATTRIBUTE, key="B", line=4),
         Event(object_type=EVENT, key="A", help_text="Last.", help_line=7, line=7),
+    )
+
+
+def test_a_method_that_gives_way_to_a_property_stays_declared():
+    parsed = a_class_object(
+        read(
+            a_class(
+                *("methods (Static)", "  function A()", "  end", "end"),
+                *("properties", "  A", "end"),
+            ),
+            CLASS,
+        )
+    )
+    assert parsed.members == (Property(object_type=ATTRIBUTE, key="A", line=7),)
+    assert parsed.declarations == (
+        MethodDeclaration("A", Attributes((("Static", True),))),
     )
 
 

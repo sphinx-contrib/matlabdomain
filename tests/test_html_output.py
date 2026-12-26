@@ -594,6 +594,90 @@ def test_a_link_by_the_path_of_a_method_file_follows_the_file(tmp_path):
     assert link not in text(out, "links.html")
 
 
+@pytest.mark.parametrize(
+    ("matlab_file", "old", "new"),
+    [("A.m", "size", "other"), ("Mid.m", "< A", ""), ("A.m", None, "size")],
+)
+def test_a_class_beyond_the_stop_class_moves_an_inherited_method(
+    tmp_path, matlab_file, old, new
+):
+    """``Sub`` inherits a property and a method; the page shows the method alone."""
+    code = {
+        "A.m": "classdef A\nproperties\nsize % SIZE The property.\nend\nend\n",
+        "B.m": "classdef B\nmethods\nfunction size(b)\n% SIZE The method.\nend\n"
+        "end\nend\n",
+        "Mid.m": "classdef Mid < A\nend\n",
+        "Sub.m": "classdef Sub < Mid & B\nend\n",
+    }
+    after = code[matlab_file].replace(old or "size", new)
+    before = code.pop(matlab_file)
+    if old is not None:
+        code[matlab_file] = before
+    pages = {
+        "index": "Title\n=====\n\n.. mat:autoclass:: Sub\n   :members:\n"
+        "   :inherited-members: Mid\n",
+    }
+    conf = "matlab_inherited_members = True\n"
+    source = project(tmp_path, pages, code=code, conf=conf)
+    out, clean = tmp_path / "out", tmp_path / "clean"
+    run(source, out)
+    plain, second = "mat/ref/Sub.m.size.html", "mat/ref/Sub.m.size@B.html"
+    assert (second if old else plain) in marked(out)
+    (source / "code" / matlab_file).write_text(after, encoding="utf-8")
+    run(source, out)
+    run(source, clean)
+    assert marked(out) == marked(clean)
+    assert (plain if old else second) in marked(out)
+    assert text(out, "index.html") == text(clean, "index.html")
+
+
+@pytest.mark.parametrize("matlab_file", ["@K/size.m", "@K/K.m"])
+def test_a_method_file_gets_or_loses_a_property_of_its_name(tmp_path, matlab_file):
+    """The page ``role`` only links; the last build is as the first."""
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   api\n   role\n",
+        "api": "API\n===\n\n.. mat:autoclass:: K\n   :members:\n\n"
+        ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n",
+        "role": "Role\n====\n\n* :mat:attr:`K.size`\n* :mat:meth:`K.size`\n"
+        "* :mat:attr:`Sub.size`\n* :mat:meth:`Sub.size`\n",
+    }
+    other = {"@K/size.m": "", "@K/K.m": "classdef K\nend\n"}
+    code = {
+        "@K/K.m": "classdef K\nproperties\nsize % SIZE The property.\nend\nend\n",
+        "@K/size.m": "function size(k)\n% SIZE The method.\nend\n",
+        "Sub.m": "classdef Sub < K\nend\n",
+    }
+    conf = "matlab_inherited_members = True\n"
+    source = project(tmp_path, pages, code=code, conf=conf)
+    out = tmp_path / "out"
+    file = source / "code" / matlab_file
+    steps = [(code[matlab_file], True), (other[matlab_file], False)]
+    for number, (content, beside) in enumerate([*steps, steps[0]]):
+        file.write_text(content, encoding="utf-8")
+        if not content:
+            file.unlink()
+        _, warnings = run(source, out)
+        clean = tmp_path / f"clean{number}"
+        _, expected = run(source, clean)
+        for page in ("api.html", "role.html"):
+            assert text(out, page) == text(clean, page)
+        assert marked(out) == marked(clean)
+        assert (out / "objects.inv").read_bytes() == (
+            clean / "objects.inv"
+        ).read_bytes()
+        for each in (warnings, expected):
+            assert ("[mat.property_and_method]" in each) is beside
+        assert "mat/ref/@K/K.m.size.html" in marked(out)
+        assert ("mat/ref/@K/size.m.html" in marked(out)) is beside
+        anchor = "/@K/size.m" if beside else "/@K/K.m.size"
+        assert f"#mat-{anchor}" in text(out, "mat/name/K.size.html")
+        # The class that inherits them.
+        assert "mat/ref/Sub.m.size.html" in marked(out)
+        assert ("mat/ref/Sub.m.size@K.html" in marked(out)) is beside
+        anchor = "/Sub.m.size@K" if beside else "/Sub.m.size"
+        assert f'#mat-{anchor}"' in text(out, "mat/name/Sub.size.html")
+
+
 def test_chooser_pages_that_are_current_are_not_written_again(tmp_path):
     source = project(tmp_path)
     out = tmp_path / "out"

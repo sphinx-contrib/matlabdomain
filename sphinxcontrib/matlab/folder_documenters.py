@@ -267,7 +267,7 @@ class NamespaceDocumenter(FolderDocumenter):
 
 # --- The directives ---------------------------------------------------------
 
-_SIGNATURE = "signature arguments or return annotation given for {auto} {name}"
+_SIGNATURE = "signature arguments or outputs given for {auto} {name}"
 
 
 def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
@@ -292,24 +292,24 @@ class _Listing(SphinxDirective):
         """Return the folder whose path is the origin of the text."""
         return reference
 
-    def split(self, argument: str) -> tuple[str, str | None, str | None]:
+    def split(self, argument: str) -> domain.SplitSignature:
         """Split the argument into a name and a signature."""
         syntax = domain.of(self.env).file_types.syntax()
         return split_argument(argument, syntax)
 
     def run(self) -> list[Node]:
         """Read the argument, write the description and its listing, parse them."""
-        name, args, retann = self.split(self.arguments[0])
+        split = self.split(self.arguments[0])
         options = directive_options(self, self.documenter)
         if options is None:
             return []
         project = domain.of(self.env)
         project.records.note_lookup(self.env.docname)
-        found = self.find(name)
+        found = self.find(split.name)
         if found is None:
             return []
         reference, shown = found
-        if args is not None or retann is not None:
+        if split != domain.SplitSignature(split.name):
             auto = self.name.removeprefix("mat:")
             _warn_at(self, "directive", _SIGNATURE.format(auto=auto, name=shown))
         reporter = self.state.document.reporter
@@ -328,11 +328,11 @@ class _AutoFolder(_Listing):
 
     documenter = FolderDocumenter
 
-    def split(self, argument: str) -> tuple[str, str | None, str | None]:
+    def split(self, argument: str) -> domain.SplitSignature:
         """Keep a folder's path whole, ``/v(2)/`` too; split any other argument."""
         text = argument.strip()
         if is_path(text) and text.endswith("/"):
-            return text, None, None
+            return domain.SplitSignature(text)
         return super().split(argument)
 
     def find(self, name: str) -> tuple[PathReference, str] | None:

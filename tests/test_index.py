@@ -84,6 +84,8 @@ class Counting(Toy):
 GADGET_TEXT = b"gadget\nA gadget.\n"
 CLASS_TEXT = b"classdef %s\nend\n"
 FUNCTION_TEXT = b"function %s\nend\n"
+# A class with a property that has a method file of its name.
+PAIR_TEXT = b"classdef Pair\nproperties\n%s\nother\nend\nend\n"
 PROJECT: dict[str, bytes] = {
     "Odd.m": b"classdef Odd\nmethods\nfunction m(obj)\nend\nend\nend\n",
     "Odd.m.m": FUNCTION_TEXT % b"odd",
@@ -94,6 +96,9 @@ PROJECT: dict[str, bytes] = {
     "@Box/open.m": FUNCTION_TEXT % b"open",
     "@Box/private/helper.m": FUNCTION_TEXT % b"helper",
     "@OldStyle/display.m": FUNCTION_TEXT % b"display",
+    "@Pair/Pair.m": PAIR_TEXT % b"area",
+    "@Pair/area.m": FUNCTION_TEXT % b"area",
+    "@Pair/run.m": FUNCTION_TEXT % b"run",
     "a/+pkg/f.m": FUNCTION_TEXT % b"f",
     "b/+pkg/Contents.m": b"% Contents of pkg.\n",
     "b/+pkg/thing.m": FUNCTION_TEXT % b"thing",
@@ -242,7 +247,24 @@ FILES = [
             "reads_as_member": True,
         },
     ),
-    ("@Box/Box.m", {"object_type": "class", "listed": True, "matlab_name": "Box"}),
+    (
+        "@Box/Box.m",
+        {
+            "object_type": "class",
+            "listed": True,
+            "matlab_name": "Box",
+            "properties": (),
+        },
+    ),
+    (
+        "@Pair/Pair.m",
+        {
+            "object_type": "class",
+            "listed": True,
+            "matlab_name": "Pair",
+            "properties": ("area", "other"),
+        },
+    ),
     (
         # A file whose own name no code can call is no member of its class.
         "@Box/a-b.m",
@@ -477,7 +499,7 @@ def test_unreadable_is_the_walks(tmp_path):
 def test_the_records_are_in_walk_order_and_keyed_by_reference(project):
     index = project.index
     assert texts(index.folders) == [
-        "/", "/@Box/", "/@Box/private/", "/@OldStyle/", "/a/", "/a/+pkg/",
+        "/", "/@Box/", "/@Box/private/", "/@OldStyle/", "/@Pair/", "/a/", "/a/+pkg/",
         "/b/", "/b/+pkg/", "/b/+pkg/+sub/", "/gadgets/", "/tools/", "/tools/private/",
         "/tools/private/+hid/",
     ]  # fmt: skip
@@ -523,7 +545,8 @@ def test_sidecar_docs_and_stamps(project):
 
 # Each row: a folder, then what is directly in it: files, folders, sidecars.
 CONTENTS = [
-    ("/", ["/Odd.m", "/Odd.m.m"], ["/@Box/", "/@OldStyle/", "/a/", "/b/"], []),
+    ("/", ["/Odd.m", "/Odd.m.m"],
+     ["/@Box/", "/@OldStyle/", "/@Pair/", "/a/", "/b/"], []),
     # FT1-R10: both files of one stem.
     ("/b/+pkg/", ["/b/+pkg/Contents.m", "/b/+pkg/thing.m", "/b/+pkg/thing.toy"],
      ["/b/+pkg/+sub/"], []),
@@ -670,6 +693,18 @@ def test_the_name_table(project):
     assert project.index.methods()[opened] == table.meant(opened)
     assert project.index.method_files()[table.meant(opened)] == opened
     assert table.meant(ref("/@Box/Box.m")) == ref("/@Box/Box.m")
+    # Beside a property of its name the method has the path of its file
+    # (tests/matlab_runs/matlab-checks-24.md, section 1).
+    area = ref("/@Pair/area.m")
+    member = ref("/@Pair/Pair.m").with_member("area", ".")
+    assert (table.meant(area), table.method_beside(member)) == (area, area)
+    assert table.as_member(area) == member
+    assert table.as_member(opened) == table.meant(opened)
+    assert project.index.beside_properties() == {member: area}
+    for reference in (area, member):
+        assert project.index.member_of(reference) == (ref("/@Pair/Pair.m"), "area")
+    for reference in (opened, ref("/@Pair/")):
+        assert project.index.member_of(reference) is None
     # CHF-11: without a class file, a class member is a function by its name.
     assert rows["/@OldStyle/display.m"].matlab_name == "OldStyle.display"
     assert rows["/@Box/Box.m"].object_type == CLASS
@@ -871,6 +906,51 @@ def test_what_makes_a_file_classified_again(project, change, settings, classifie
     assert sorted(project.toy.classified) == expected
 
 
+def test_the_file_of_a_class_with_method_files_is_parsed_for_its_properties(
+    tmp_path, monkeypatch
+):
+    """Once, until it changes; no other class is parsed.
+
+    A method file that is new later needs them too.
+    """
+    parsed: list[str] = []
+    parse = MFileType.parse
+
+    def counting(self, file, classified, settings):
+        parsed.append(str(file.reference))
+        if file.reference.stem == "Bad":
+            raise RuntimeError("no parse")
+        return parse(self, file, classified, settings)
+
+    monkeypatch.setattr(MFileType, "parse", counting)
+    pair = "@Pair/Pair.m"
+    files = {
+        "Lone.m": CLASS_TEXT % b"Lone",
+        "@Bad/Bad.m": CLASS_TEXT % b"Bad",
+        "@Bad/run.m": FUNCTION_TEXT % b"run",
+        pair: PROJECT[pair],
+    }
+    make(tmp_path, files)
+    file_types = FileTypes([MFileType()])
+    settings = settings_of(tmp_path)
+    index = build(settings, file_types)
+    # The class whose parse fails is asked again in the next build.
+    assert parsed == ["/@Bad/Bad.m"]
+    assert index.files[ref("/@Bad/Bad.m")].properties is None
+    assert index.files[ref(f"/{pair}")].properties is None
+    make(tmp_path, {"@Pair/area.m": FUNCTION_TEXT % b"area"})
+    index = build(settings, file_types, index)
+    assert sorted(parsed) == ["/@Bad/Bad.m", "/@Bad/Bad.m", f"/{pair}"]
+    assert index.files[ref(f"/{pair}")].properties == ("area", "other")
+    # What the parse gave is there for the store, and is not stored.
+    assert index.parsed(ref(f"/{pair}")) is not None
+    assert index.parsed(ref("/Lone.m")) is None
+    assert pickle.loads(pickle.dumps(index)).parsed(ref(f"/{pair}")) is None
+    again = build(settings, file_types, index)
+    assert parsed.count(f"/{pair}") == 1
+    assert again.beside_properties() == index.beside_properties() != {}
+
+
 def test_another_project_root_or_none_keeps_nothing(project, tmp_path):
     copy = tmp_path / "copy"
     make(copy, PROJECT)
@@ -940,6 +1020,10 @@ def _edit_sidecar(root: Path) -> None:
     (root / "tools/notes.md").write_bytes(b"# Notes, longer\n")
 
 
+def _property(root: Path) -> None:
+    (root / "@Pair/Pair.m").write_bytes(PAIR_TEXT % b"run")
+
+
 def _conf(root: Path) -> None:
     (root / "tools/conf.py").write_bytes(b"")
 
@@ -966,6 +1050,15 @@ CHANGES = [
         "retyped",
         _retype,
         {"files_changed": {"gadgets/g.toy"}, "files_retyped": {"gadgets/g.toy"}},
+    ),
+    # The path of the method of a method file is another one.
+    (
+        "a property gets the name of another method file",
+        _property,
+        {
+            "files_changed": {"@Pair/Pair.m"},
+            "files_retyped": {"@Pair/area.m", "@Pair/run.m"},
+        },
     ),
     ("a sidecar doc edited", _edit_sidecar, {"sidecars_changed": {"tools/notes.md"}}),
     # CH-INCR-05, E2E-F6: the sidecar doc is none any more.

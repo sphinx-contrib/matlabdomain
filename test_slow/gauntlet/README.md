@@ -84,7 +84,7 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-25 at the commit `54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-26 at the commit `f4ad51eb`, the package code of PR 30 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
 Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
@@ -93,15 +93,38 @@ What it holds, for all 15 projects:
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 to 8 with `conf`, often only `mp-3.html` and `mp-5.html`, and 2 to 9 with `all`, among them `global-<number>.html`.
 
-Against the baseline before it, a run at `e4efe871` with tree-sitter-matlab
-1.3.5, one thing changes: fieldtrip has 5 `mat.invalid_matlab` in each build, no
-longer 6. `test/test_convert_event.m` has a tab after the name of a command, which
-1.3.5 read as a syntax error. The numbers and bytes of the pages are the same.
+Against the baseline before it, a run at `54e33389` after PR 29 with the same
+versions, it holds the changes of PR 30:
+
+- Every project has more bytes of HTML: a signature shows the outputs, about
+  19,800 signatures in the 15 projects.
+- Psychtoolbox-3: three first help lines hold a value in brackets, such as
+  `[CLUTMapLength=[256, 2048]]`, which is one argument now.
+- chebfun has 3 and mtex 4 `mat.property_and_method`, in `conf`, `all` and `api`,
+  and as many more HTML files. The method files of these names were on no page,
+  and are described with their classes now. The API check counts them as methods,
+  no longer as functions, with 1 finding fewer in chebfun and 2 in mtex, since the
+  object of a method needs no description. The redirect files of the properties
+  show the MATLAB name, as those of the methods do.
+- A help text gives no signature, so its first line is help. About 60 functions
+  show the signature of their `function` line in its place, and about 140 show the
+  same signature and one help line more: 162 of the changes are in Psychtoolbox-3,
+  the others in YALMIP, vhlab-toolbox-matlab, mtex, fieldtrip and eeglab.
+- docutils has 4 warnings fewer in Psychtoolbox-3, for lines of `===` that stood
+  first in a help text and now are under a title, and 1 more in
+  vhlab-toolbox-matlab, in the help text of `kolmogorov_smirnov_cdf`.
+
+The variant `inherited` is not in the baseline. With it, chebfun has 2 and mtex 21
+more inherited members, each a method or property whose class has another member of
+its name, such as `/S1Fun/S1KernelFunctions/S1Kernel.m.even@S1FunHarmonic`. It
+also has 2 more `mat.property_and_method` in chebfun and 11 more in mtex, each for a
+class that has one of the two itself and inherits the other, such as `halfwidth` of
+`S1BumpKernel`.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
 `54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424), as
-for Linux. Each warning type has the same count as in `linux.json`, but for the
-`-j` builds of matpower. It holds:
+for Linux. Each warning type has the same count as in the Linux baseline of that commit, but
+for the `-j` builds of matpower. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run

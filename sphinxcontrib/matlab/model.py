@@ -158,10 +158,14 @@ class Signature:
         The inputs.
     outputs : tuple of Argument
         The outputs.
+    brackets : bool
+        Whether the declaration line has the outputs in brackets, which one
+        output need not have: ``[r] = f(x)``.
     """
 
     inputs: tuple[Argument, ...] = ()
     outputs: tuple[Argument, ...] = ()
+    brackets: bool = False
 
 
 # --- Parsed objects ---------------------------------------------------------
@@ -225,7 +229,7 @@ class Object:
                 f"The key {self.key!r} must be one line without white space at "
                 "either end and without '/' at its end."
             )
-        keys = set()
+        keys: dict[str, Object] = {}
         for member in self.members:
             if not member.key or member.object_type is None:
                 raise ValueError("A member needs a key and an object type.")
@@ -234,9 +238,14 @@ class Object:
                     f"The member '{member.key}' has members; members are one "
                     "level deep."
                 )
-            if member.key in keys:
+            same = keys.get(member.key)
+            if same is not None and not (
+                isinstance(same, Property)
+                and isinstance(member, Method)
+                and member.file is not None
+            ):
                 raise ValueError(f"Two members have the key '{member.key}'.")
-            keys.add(member.key)
+            keys[member.key] = member
 
 
 @dataclass(frozen=True)

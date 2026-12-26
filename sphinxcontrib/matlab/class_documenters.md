@@ -4,7 +4,7 @@
 
 `class_documenters` writes the page of a MATLAB class: `mat:autoclass` and the auto directives of one **member** (`mat:automethod`, `mat:autoattribute`, `mat:autoenum`, `mat:autoevent`). A class page shows more than a file's help text, and this module hides what that is: the attribute words, the line of superclasses, the class signature, the members in summary sections, the members a class inherits, and what stands after a property's name.
 
-It is the core's second page part. It is written against `documenters` as a file type's page module is: each documenter sets the class attributes and overrides `format_args`, `flags`, `annotation`, `lead`, `help` and `document_members`, and nothing else. Which members a page shows is not decided here: the access rule is `model.access` and the filter is `documenters.select_members`.
+It is the core's second page part. It is written against `documenters` as a file type's page module is: each documenter sets the class attributes and overrides `format_args`, `format_outputs`, `flags`, `annotation`, `lead`, `help` and `document_members`, and nothing else. Which members a page shows is not decided here: the access rule is `model.access` and the filter is `documenters.select_members`.
 
 ## Layer and imports
 
@@ -13,7 +13,7 @@ Layer 12.
 - Imports: `documenters` and the modules it imports (`embedded`, `domain`, `help_text`, `objects`, `index`, `resolution`, `reporting`, `model`, `naming`); also `sphinx.ext.autodoc`, `sphinx`, `docutils` and the standard library.
 - Called by: `extension` (`PAGES`), Sphinx (the `config-inited` callback and the auto directives `documenters.auto_directives` makes of these documenters), `folder_documenters`, which is given the documenters as classes and does not import this module.
 - Calls at run time what it does not import: the file types' `parse`, through `objects`; the callbacks of the three autodoc events, through `documenters`.
-- It reads the page settings `matlab_class_signature`, `matlab_show_property_default_value`, `matlab_show_property_specs` and `matlab_inherited_members` from Sphinx's config by name, and Sphinx's `autoclass_content` and `autodoc_docstring_signature`.
+- It reads the page settings `matlab_class_signature`, `matlab_show_property_default_value`, `matlab_show_property_specs` and `matlab_inherited_members` from Sphinx's config by name, and Sphinx's `autoclass_content`.
 
 ## Public interface
 
@@ -105,7 +105,6 @@ Take `/+geom/Circle.m`, a class with a constructor `obj = Circle(r)`, a property
 
 - Without `matlab_class_signature`, and for a class without a constructor, `format_args` gives `None`, and the class is shown without arguments.
 - With it, the arguments are the names of all the constructor's inputs, joined by `, `, in parentheses; a constructor without inputs gives `()`, since a class's object type has no parentheses of its own.
-- With it, when `autodoc_docstring_signature` is on and the first line of the constructor's help text is a signature with arguments as `documenters.read_help_signature` reads one (the name is the constructor's key), its arguments are shown in their place.
 - A signature written in the directive is always shown.
 
 **Superclasses.** With `show-inheritance`, `lead()` gives the line `Bases: <links>` and an empty line, when `objects.superclasses(reference)` is not empty. The links are joined by `, `, in the order of the `classdef` line. The word `Bases:` is translated. Which class a name finds is `objects`' rule: a superclass is a full MATLAB name, looked up by the search path as MATLAB does.
@@ -122,12 +121,12 @@ With `show-inheritance` or `inherited-members`, `lead()` also warns for each nam
 - `both`: the class's, then the constructor's.
 - `init`: the constructor's when it is not blank, else the class's.
 
-With `autodoc_docstring_signature` the constructor's help is without its signature line. Each is a `Help` of its own with its own first line, so every line keeps its line of the file.
+Each is a `Help` of its own with its own first line, so every line keeps its line of the file.
 
 **Members.** `document_members` does this:
 
-1. The candidates are the class's own `members`, in the order `objects` gives them: those of the `classdef` file in its order, then the method files of a class folder in walk order, also those the `classdef` file declares. So `bysource` follows the class file and then the names of the method files. Each is a `Subject` with the reference `class.with_member(key, separator)`, the class file as `owner`, and as `record` the class file's, or the method file's for a `Method` with `file`.
-2. With `inherited-members` set, the members of `objects.inherited(class, stop)` are added after them, where `stop` are the option's names. Each is a `Subject` with the reference and the record of the member in its owning class, that class as `owner`, and `described` as `class.with_member(key, separator)`. Each of `Inheritance.classes` is read with `domain.load`, so the page is read again when a superclass changes. Which members are inherited is `objects`' rule (decision 25).
+1. The candidates are the class's own `members`, in the order `objects` gives them: those of the `classdef` file in its order, then the method files of a class folder in walk order, also those the `classdef` file declares. So `bysource` follows the class file and then the names of the method files. Each is a `Subject` with the reference `objects.reference_of` gives, `class.with_member(key, separator)` or, for a method beside a property of its name, that of its method file, the class file as `owner`, and as `record` the class file's, or the method file's for a `Method` with `file`.
+2. With `inherited-members` set, the members of `objects.inherited(class, stop)` are added after them, where `stop` are the option's names. Each is a `Subject` with the reference and the record of the member in its owning class, that class as `owner`, and `described` as `Inherited.reference`: `class.with_member(key, separator)`, or with the owning class after an `@` where the class has a property and a method of the key. Each of `Inheritance.classes` is read with `domain.load`, those beyond `stop` too since the paths depend on them, so the page is read again when a superclass changes. `domain.note_text_warning` takes each of `Inheritance.warnings`, so a class that several pages document warns once in a build. Which members are inherited is `objects`' rule (decision 25).
 3. `documenters.select_members` chooses among the candidates and orders them. A candidate counts as documented when its help text is not blank or it is an `EnumerationMember`, so an enumeration member is listed without help. The group for `groupwise` is 49 for a static method, and else the `member_order` of the member's documenter. Each name of `Selected.missing` gives the `mat.not_found` warning below.
 4. The selected members are written in five sections, in this order: `Constructor Summary` (the constructor), `Property Summary` (each `Property`), `Enumeration Values` (each `EnumerationMember`), `Method Summary` (every other `Method`) and `Event Summary` (each `Event`). Within a section they keep the order `select_members` gave, so inherited and own members mix unless the order is `bysource`. A section without a member is not written (CHF-39, ready). With `autoclass_content` `both` or `init` the constructor's section is not written.
 5. The sections are one definition list in a `container` directive with the class `members`, in the content of the class. A section's title is the term and its members are the definition, which starts with an empty comment (`..`), so it is there before the first member. Without a member in any section nothing is written.
@@ -147,9 +146,10 @@ In every row the member must also have help text, unless `:undoc-members:` is gi
 
 ### The members
 
-**A method.** `help_signature` is on, so with `autodoc_docstring_signature` and no signature written in the directive, a first help line that is the method's signature gives it, as for a function.
+**A method.** As for a function, its declaration gives the signature, never its help text.
 
 - `format_args` gives the names of the inputs, joined by `, `, in parentheses, and `None` for a method without inputs; the domain then shows `()`, since a method's object type has `parentheses`.
+- `format_outputs` gives the outputs, as for a function: `obj = C(a)` for a constructor. The class's own signature (`matlab_class_signature`) shows arguments only.
 - A first input named `obj` or `self` is left out, unless the method is the constructor or its type is `STATIC_METHOD`.
 - The flags are `abstract` and `sealed`, from `Abstract` and `Sealed` of its `methods` block.
 - A method with `file` has that file's record, so its help lines have the method file as their source and its lines.
@@ -174,7 +174,7 @@ Text values are compared as `Attributes.word` gives them, and a list of classes 
 
 **An event.** No signature, no flags, no annotation.
 
-**An inherited member.** `lead()` of a member with `described` gives `Inherited from <link>.` and an empty line, where the link is to the owning class, made as a superclass's link. The member is described under the inheriting class (`Sub.baseMethod`), and its help text has the source and lines of the superclass's file.
+**An inherited member.** `lead()` of a member with `described` gives `Inherited from <link>.` and an empty line, where the link is to the owning class, made as a superclass's link. The member is described under the inheriting class (`Sub.baseMethod`), also when the class has a property and a method of that name: both have the name, and each its own path. Its help text has the source and lines of the superclass's file.
 
 ### The callback
 
@@ -182,7 +182,7 @@ Text values are compared as `Attributes.word` gives them, and a list of classes 
 
 ## Invariants
 
-- A member is keyed by its path reference, `class.with_member(key, separator)`; a name in an option is compared with the key and nothing is looked up in a name table. So a member and a file of one name never mix (FT1-R10, ready).
+- A member is keyed by its path reference; a name in an option is compared with the key and nothing is looked up in a name table. So a member and a file of one name never mix (FT1-R10, ready).
 - A member is in exactly one section, and a title is never written over nothing.
 - An inherited member has two references: the one it is defined at, which its help text and its `Inherited from` link use, and the one it is described under.
 - Every file whose content a class page shows is noted: the class file and its method files by `domain.load` of the class, each superclass of an inherited member by the same.
@@ -211,7 +211,7 @@ A class directive given a function, and a member directive given a member of ano
 | CH-CLASS-04                          | Events with `ListenAccess` and `Hidden`; enumeration members with arguments, listed without help.                                                                                               | As pinned.                                                                                                                                                                                                                  |
 | CH-CLASS-05                          | `get.` and `set.` methods and dotted converters are no members, so they are in no section.                                                                                                      | As pinned.                                                                                                                                                                                                                  |
 | CH-CLASS-06, CH-NAMES-04, CH-HELP-04 | Method files of a class folder among the methods, with their own help lines; a method in the `classdef` file.                                                                                   | As pinned. CHF-31 is the parser's.                                                                                                                                                                                          |
-| CH-CLASS-07                          | Inherited members among the class's own, with `Inherited from` and their references under the class.                                                                                            | As pinned.                                                                                                                                                                                                                  |
+| CH-CLASS-07                          | Inherited members among the class's own, with `Inherited from` and their references under the class.                                                                                            | Changed: an overridden member comes from the class that overrides it (`objects`).                                                                                                                                           |
 | CH-CLASS-08                          | The warning for `inherited-members` in `autodoc_default_options`, once for the build.                                                                                                           | As pinned.                                                                                                                                                                                                                  |
 | CH-CLASS-09                          | The class signature with `matlab_class_signature` on and off.                                                                                                                                   | As pinned.                                                                                                                                                                                                                  |
 | CH-CLASS-10                          | Names in `:members:`, `:exclude-members:`, `:private-members:` alone and with names, under `autodoc-skip-member`.                                                                               | Changes with CHF-39 (ready): no title over an empty section.                                                                                                                                                                |

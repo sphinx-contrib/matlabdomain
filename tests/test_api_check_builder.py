@@ -157,7 +157,10 @@ def parsed(monkeypatch) -> list[str]:
             id="all",
         ),
         pytest.param(
-            ["/hidden.m"], ["/hidden.m", "/shown.m"], (1, 0, 0), id="one-file"
+            ["/hidden.m"],
+            ["/@Box/Box.m", "/hidden.m", "/shown.m"],
+            (1, 0, 0),
+            id="one-file",
         ),
         # A method file selected, its class file not: the class is parsed with
         # every method file of its folder, and only the method is checked.
@@ -167,18 +170,43 @@ def parsed(monkeypatch) -> list[str]:
             (0, 0, 1),
             id="method-file",
         ),
-        pytest.param([], ["/shown.m"], (0, 0, 0), id="none"),
+        pytest.param([], ["/@Box/Box.m", "/shown.m"], (0, 0, 0), id="none"),
     ],
 )
 def test_each_file_is_parsed_once_in_a_serial_build(
     tmp_path, parsed, selection, expected, checked
 ):
-    """``shown.m`` is parsed by its page, the others by the check, none twice."""
+    """``shown.m`` is parsed by its page, the others by the check, none twice.
+
+    The index parses ``Box.m``, a class with method files, for its properties.
+    """
     source = project(tmp_path)
     run(source, tmp_path / "out", {"matlab_api_check_files": selection})
     assert sorted(parsed) == expected
     counts = report(tmp_path / "out")["summary"]["checked"]
     assert (counts["function"], counts["class"], counts["method"]) == checked
+
+
+def test_a_property_and_a_method_file_of_one_name_are_both_checked(tmp_path):
+    code = {
+        "@Box/Box.m": "classdef Box\n% BOX A box.\nproperties\nopen\nend\nend\n",
+        "@Box/open.m": "function open(box)\nend\n",
+        # A class that inherits both has nothing of its own to check.
+        "Sub.m": "classdef Sub < Box\n% SUB A box.\nend\n",
+    }
+    source = project(tmp_path, code, {"index": "Title\n=====\n"})
+    conf = {"matlab_inherited_members": True}
+    _, _, warnings = run(source, tmp_path / "out", conf)
+    assert warnings.count("[mat.property_and_method]") == 1
+    found = {
+        (each["reference"], each["name"], each["rule"])
+        for each in report(tmp_path / "out")["findings"]
+        if each["rule"].endswith("description")
+    }
+    assert found == {
+        ("/@Box/Box.m.open", "Box.open", "property-description"),
+        ("/@Box/open.m", "Box.open", "method-description"),
+    }
 
 
 def test_a_parallel_build_parses_in_the_main_process_and_reports_the_same(

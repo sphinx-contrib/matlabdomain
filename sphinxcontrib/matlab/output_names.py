@@ -203,11 +203,7 @@ def _entry(reference: PathReference) -> _Entry:
         return _Entry(reference.folders[:-1], reference.folders[-1])
     if reference.file is None:
         return _Entry(reference.folders, None)
-    if reference.member is None:
-        return _Entry(reference.folders, reference.file)
-    return _Entry(
-        reference.folders, f"{reference.file}{reference.separator}{reference.member}"
-    )
+    return _Entry(reference.folders, f"{reference.file}{reference.member_text}")
 
 
 def _sibling_names(

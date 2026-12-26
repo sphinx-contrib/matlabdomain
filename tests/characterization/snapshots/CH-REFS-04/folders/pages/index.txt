@@ -13,12 +13,20 @@
         <index entries="('single',\ 'p.f()\ (function\ in\ /a/+p/)',\ 'mat-/a/+p/f.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/a/+p/f.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     p.
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -34,12 +42,20 @@
         <index entries="('single',\ 'p.g()\ (function\ in\ /b/+p/)',\ 'mat-/b/+p/g.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/b/+p/g.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     p.
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     g
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>

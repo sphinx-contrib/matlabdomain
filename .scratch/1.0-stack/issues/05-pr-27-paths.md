@@ -82,6 +82,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-24: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/417.
 - 2026-12-24: branch `1.0-pr-27-paths`, from PR 26. Only this file is changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 04 (PR 26), which is not built and waits for the maintainer. This PR writes a file without a MATLAB name by its path, in its anchor, its address and `objects.inv`, and PR 26 decides which files those are (a class in `private/`, keyword names by classification). The page of deviations is not there yet either. The branch of PR 26 also lacks what PR 25 has built since: rule 8 needs its files read by name, and its change touches 82 files of the package, the tests and the docs. PR 26 had no review, so there is no lesson to add.
 - 2026-12-24: built, on PR 26 with its two rules of the same day. The rules hold as written. The five new known issues are in [page-markup](../../page-markup/issues/01-comma-in-members.md), one file each.
 - 2026-12-24, how points that the ticket leaves open were read:

@@ -296,7 +296,7 @@ CONSTRUCTED = {
             "matlab_class_signature = True\n",
             {
                 "mat-/C.m": "class C(x, y, varargin)",
-                "mat-/Signed.m": "class Signed(a, b)",
+                "mat-/Signed.m": "class Signed(x)",
                 "mat-/Named.m": "class Named(x)",
                 "mat-/Plain.m": "class Plain",
                 "mat-/Given.m": "class Given(z)",
@@ -304,7 +304,7 @@ CONSTRUCTED = {
             },
         ),
         (
-            "matlab_class_signature = True\nautodoc_docstring_signature = False\n",
+            "matlab_class_signature = True\nautodoc_docstring_signature = True\n",
             {
                 "mat-/C.m": "class C(x, y, varargin)",
                 "mat-/Signed.m": "class Signed(x)",
@@ -315,7 +315,7 @@ CONSTRUCTED = {
             },
         ),
     ],
-    ids=["off", "on", "on-without-docstring-signature"],
+    ids=["off", "on", "on-with-docstring-signature"],
 )
 def test_the_signature_of_a_class(make_app, tmp_path, conf, expected):
     files = {**CONSTRUCTED, "Given.m": classdef("", "classdef Given", "% GIVEN")}
@@ -394,7 +394,12 @@ def test_a_class_has_an_entry_in_the_table_of_contents(
         ("both", "C", ["C A class.", "C Make one."], []),
         ("init", "C", ["C Make one."], []),
         ("init", "Plain", ["PLAIN No constructor."], []),
-        ("both", "Signed", ["SIGNED A class.", "SIGNED Make one."], []),
+        (
+            "both",
+            "Signed",
+            ["SIGNED A class.", "Signed(a, b)", "SIGNED Make one."],
+            [],
+        ),
         ("init", "Blank", ["BLANK A class."], []),
     ],
 )
@@ -608,22 +613,22 @@ METHODS = classdef(
     "    function plain(obj, a, b)\n"
     "        % PLAIN help\n"
     "    end\n"
-    "    function mine(self)\n"
+    "    function [r] = mine(self)\n"
     "        % MINE help\n"
     "    end\n"
-    "    function none()\n"
+    "    function varargout = none()\n"
     "        % NONE help\n"
     "    end\n"
     "    function other(x, obj)\n"
     "        % OTHER help\n"
     "    end\n"
     "    function signed(obj, a)\n"
-    "        % signed(x, y) -> z\n"
+    "        % z = signed(x, y)\n"
     "        % SIGNED help\n"
     "    end\n"
     "end\n"
     "methods (Static)\n"
-    "    function st(obj, a)\n"
+    "    function [p, q] = st(obj, a)\n"
     "        % ST help\n"
     "    end\n"
     "end\n"
@@ -634,7 +639,7 @@ METHODS = classdef(
     "end\n"
     "methods (Abstract)\n"
     "    % AB help\n"
-    "    ab(obj, a)\n"
+    "    [t, c] = ab(obj, a)\n"
     "end",
     "classdef (Abstract) C",
 )
@@ -646,15 +651,15 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
     )
     assert page.signatures() == {
         "mat-/C.m": "abstract class C",
-        "mat-/C.m.C": "C(obj, a)",
+        "mat-/C.m.C": "obj = C(obj, a)",
         "mat-/C.m.plain": "plain(a, b)",
-        "mat-/C.m.mine": "mine()",
-        "mat-/C.m.none": "none()",
+        "mat-/C.m.mine": "[r] = mine()",
+        "mat-/C.m.none": "varargout = none()",
         "mat-/C.m.other": "other(x, obj)",
-        "mat-/C.m.signed": "signed(x, y) -> z",
-        "mat-/C.m.st": "static st(obj, a)",
+        "mat-/C.m.signed": "signed(a)",
+        "mat-/C.m.st": "static [p, q] = st(obj, a)",
         "mat-/C.m.se": "sealed se()",
-        "mat-/C.m.ab": "abstract ab(a)",
+        "mat-/C.m.ab": "abstract [t, c] = ab(a)",
     }
 
 
@@ -662,11 +667,21 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
     ("directive", "kind", "text"),
     [
         ("automethod:: C.plain", "method", "C.plain(a, b)"),
-        ("automethod:: C.st", "staticmethod", "static C.st(obj, a)"),
-        ("automethod:: /C.m.ab", "method", "abstract C.ab(a)"),
+        ("automethod:: C.st", "staticmethod", "static [p, q] = C.st(obj, a)"),
+        ("automethod:: /C.m.ab", "method", "abstract [t, c] = C.ab(a)"),
         # In the content of its class, a member's key alone names it.
         ("autoclass:: C\n\n   .. mat:automethod:: plain", "method", "plain(a, b)"),
-        ("class:: C\n\n   .. mat:automethod:: st", "staticmethod", "static st(obj, a)"),
+        (
+            "class:: C\n\n   .. mat:automethod:: st",
+            "staticmethod",
+            "static [p, q] = st(obj, a)",
+        ),
+        # The outputs written in the directive.
+        (
+            "automethod:: [m, n] = C.st(a)",
+            "staticmethod",
+            "static [m, n] = C.st(a)",
+        ),
         # A key that is no member of the class is looked up as anywhere else.
         ("class:: C\n\n   .. mat:automethod:: C.plain", "method", "plain(a, b)"),
         ("class:: Nofile\n\n   .. mat:automethod:: C.se", "method", "sealed se()"),
@@ -676,9 +691,19 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
 )
 def test_the_auto_directive_of_a_method(make_app, tmp_path, directive, kind, text):
     files = {"C.m": METHODS, "plain.m": "function plain(x)\n% PLAIN the file.\nend\n"}
-    page = build(make_app, tmp_path, files, f".. mat:{directive}\n")
+    conf = (
+        "def setup(app):\n"
+        "    app.seen = seen = []\n"
+        "    for name in ('signature', 'docstring'):\n"
+        "        app.connect(f'autodoc-process-{name}', "
+        "lambda _app, what, *_: seen.append(what))\n"
+    )
+    page = build(make_app, tmp_path, files, f".. mat:{directive}\n", conf)
     *_, desc = page.tree.findall(addnodes.desc)
     assert desc["desctype"] == kind
+    # Sphinx's own name for a static method in the two events.
+    expected = "method" if kind == "staticmethod" else kind
+    assert page.app.seen[-2:] == [expected] * 2
     assert list(page.signatures().values())[-1] == text
     assert page.warnings == ""
 
@@ -902,6 +927,345 @@ def test_a_method_file_has_its_own_lines_after_the_class_file(make_app, tmp_path
     assert page.sections() == [[("Method Summary", methods)]]
     method_file = (tmp_path / "src" / "@C" / "m1.m").as_posix()
     assert f"{method_file}:docstring of /@C/C.m.m1:4:" in page.warnings
+
+
+# --- A property and a method file of one name --------------------------------
+
+PAIR = {
+    "@C/C.m": (
+        "classdef C\n% C help\n%\n% C Properties:\n%   area - the size\n%\n"
+        "% C Methods:\n%   area - counts it\n"
+        "properties\n    area = 1 % PROP help\n    other % OTHER help\nend\nend\n"
+    ),
+    "@C/area.m": "function n = area(obj, k)\n% AREA help\nend\n",
+    "D.m": "classdef D < C\n% D help\nend\n",
+}
+BOTH = {"mat-/@C/C.m.area": "area = 1", "mat-/@C/area.m": "n = area(k)"}
+INHERITED = {"mat-/D.m.area": "area = 1", "mat-/D.m.area@C": "n = area(k)"}
+ROLES = "\n".join(
+    f"* :mat:{role}:`C.area`" for role in ("attr", "const", "meth", "obj")
+)
+
+
+@pytest.mark.parametrize(
+    ("files", "rst", "shown"),
+    [
+        (
+            PAIR,
+            ".. mat:autoclass:: C\n   :members: area\n",
+            {"/@C/C.m": "C", "/@C/C.m.area": "C.area", "/@C/area.m": "C.area"},
+        ),
+        # Without the method on a page the name would find the property in every
+        # role of another project, and in this one it does not.
+        (
+            {**PAIR, "@C/area.m": "function area(obj)\nend\n"},
+            ".. mat:autoclass:: C\n   :members: area\n",
+            {"/@C/C.m": "C", "/@C/C.m.area": "/@C/C.m.area"},
+        ),
+        # The name finds the property of the class that is not shadowed.
+        (
+            {**PAIR, "z/@C/C.m": PAIR["@C/C.m"]},
+            ".. mat:automethod:: C.area\n.. mat:autoattribute:: /z/@C/C.m.area\n",
+            {"/@C/area.m": "C.area", "/z/@C/C.m.area": "/z/@C/C.m.area"},
+        ),
+    ],
+    ids=["both", "the-property-alone", "of-a-shadowed-class"],
+)
+def test_the_inventory_names_a_property_beside_its_described_method(
+    make_app, tmp_path, files, rst, shown
+):
+    page = build(make_app, tmp_path, files, rst)
+    objects = page.app.env.domains["mat"].get_objects()
+    assert {entry[0]: entry[1] for entry in objects} == shown
+
+
+IN_CLASS = ".. mat:class:: D\n\n   .. mat:method:: {}(k)\n"
+BY_HAND = ".. mat:method:: {}(k)\n"
+AUTO = ".. mat:{}:: {{}}(k)\n"
+_NOT_ITS = "names a member that /D.m does not inherit"
+_OFF = ": inherited members need matlab_inherited_members = True in conf.py"
+
+
+def _only_inherited(auto: str, path: str) -> str:
+    return (
+        f"is a member that /D.m inherits, and mat:{auto} documents a member by the "
+        f"class that declares it; write {path} [mat.directive]"
+    )
+
+
+@pytest.mark.parametrize(
+    ("inherited", "rst", "written", "message"),
+    [
+        (
+            True,
+            IN_CLASS,
+            "/D.m.area@B",
+            f"{_NOT_ITS}; write /D.m.area or /D.m.area@C [mat.directive]",
+        ),
+        # Not inherited beside a property of its name: no page writes it with an @.
+        (
+            True,
+            IN_CLASS,
+            "/D.m.other@C",
+            f"{_NOT_ITS}; write /D.m.other [mat.directive]",
+        ),
+        (
+            True,
+            IN_CLASS,
+            "/D.m.aera@C",
+            f"{_NOT_ITS}; write one of its members [mat.directive]",
+        ),
+        (
+            False,
+            IN_CLASS,
+            "/D.m.area@C",
+            f"{_NOT_ITS}{_OFF}; write the member's name alone [mat.directive]",
+        ),
+        # Outside the content of the class, and in an auto directive.
+        (
+            True,
+            BY_HAND,
+            "/D.m.area@B",
+            f"{_NOT_ITS}; write /D.m.area or /D.m.area@C [mat.not_found]",
+        ),
+        (True, BY_HAND, "/D.m.aera@C", f"{_NOT_ITS} [mat.not_found]"),
+        (False, BY_HAND, "/D.m.area@C", f"{_NOT_ITS}{_OFF} [mat.not_found]"),
+        # The setting gives neither class a member of the name.
+        (False, BY_HAND, "/D.m.aera@C", f"{_NOT_ITS} [mat.not_found]"),
+        (
+            False,
+            BY_HAND,
+            "/@C/C.m.area@B",
+            "names a member that /@C/C.m does not inherit; write /@C/C.m.area or "
+            "/@C/area.m [mat.not_found]",
+        ),
+        (
+            True,
+            AUTO.format("automethod"),
+            "/D.m.area@B",
+            f"{_NOT_ITS}; write /D.m.area or /D.m.area@C [mat.not_found]",
+        ),
+        (
+            True,
+            BY_HAND,
+            "/E.m.area@C",
+            "finds nothing: it is a path, and the project has no such file; write the "
+            "path of a file of the project, or a MATLAB name for an object without a "
+            "file [mat.not_found]",
+        ),
+        # A name has no @: only a path.
+        (
+            True,
+            BY_HAND,
+            "D.area@C",
+            "finds nothing: /D.m has no member area@C; write /D.m.area or /D.m.area@C "
+            "[mat.not_found]",
+        ),
+        (
+            True,
+            BY_HAND,
+            "D.aera@C",
+            "finds nothing: /D.m has no member aera@C [mat.not_found]",
+        ),
+        # An auto directive takes a member by the class that declares it.
+        *(
+            (True, AUTO.format(auto), written, _only_inherited(auto, path))
+            for auto, written, path in (
+                ("automethod", "/D.m.area@C", "/@C/area.m"),
+                ("automethod", "D.area", "/@C/area.m"),
+                ("autoattribute", "/D.m.area", "/@C/C.m.area"),
+                ("autoattribute", "D.area", "/@C/C.m.area"),
+            )
+        ),
+        # The class that declares it does not make it a method.
+        (
+            True,
+            AUTO.format("automethod"),
+            "D.other",
+            "mat:automethod cannot document /D.m.other, whose object type is "
+            "attribute, not method or static method [mat.directive]",
+        ),
+    ],
+)
+def test_the_path_of_an_inherited_member_that_is_refused(
+    make_app, tmp_path, inherited, rst, written, message
+):
+    conf = (
+        f"matlab_inherited_members = {inherited}\n"
+        "suppress_warnings = ['mat.property_and_method']\n"
+    )
+    page = build(make_app, tmp_path, PAIR, rst.format(written), conf)
+    refused = f"{written}(k)"
+    signatures = {"mat-/D.m": "class D"} if rst == IN_CLASS else {}
+    if "auto" not in rst:
+        signatures[refused] = refused
+    assert page.signatures() == signatures
+    line = (tmp_path / "index.rst").as_posix() + (":6" if rst == IN_CLASS else ":4")
+    if not message.startswith("mat:"):
+        message = f"'{written}' {message}"
+    assert page.warnings == (
+        f"{line}: WARNING: [sphinxcontrib-matlabdomain] {message}\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("files", "rst", "signatures", "links"),
+    [
+        pytest.param(
+            {},
+            f".. mat:autoclass:: C\n   :members:\n\n{ROLES}\n",
+            {"mat-/@C/C.m": "class C", **BOTH, "mat-/@C/C.m.other": "other"},
+            [*BOTH, *["mat-/@C/C.m.area"] * 2, *["mat-/@C/area.m"] * 2],
+            id="the-class",
+        ),
+        pytest.param(
+            {},
+            ".. mat:autoclass:: C\n   :members: area\n",
+            {"mat-/@C/C.m": "class C", **BOTH},
+            [*BOTH],
+            id="both-by-one-name",
+        ),
+        # A class that inherits both: section 4.
+        pytest.param(
+            {
+                "D.m": "classdef D < C\n% D help\n%\n% D Properties:\n%   area - it\n"
+                "%\n% D Methods:\n%   area - counts it\nend\n"
+            },
+            ".. mat:autoclass:: D\n   :members: area\n   :inherited-members:\n\n"
+            f"{ROLES.replace('C.', 'D.')}\n* :mat:attr:`/D.m.area@C`\n",
+            {"mat-/D.m": "class D", **INHERITED},
+            [
+                *INHERITED,
+                *["mat-/D.m.area"] * 2,
+                *["mat-/D.m.area@C"] * 3,
+            ],
+            id="inherited",
+        ),
+        # One of the class's own and one that it inherits: section 5.
+        pytest.param(
+            {"D.m": "classdef D < C\nproperties\n    area = 2 % OWN help\nend\nend\n"},
+            ".. mat:autoclass:: D\n   :members: area\n   :inherited-members:\n",
+            {
+                "mat-/D.m": "class D",
+                "mat-/D.m.area": "area = 2",
+                "mat-/D.m.area@C": "n = area(k)",
+            },
+            [],
+            id="own-property",
+        ),
+        # No page describes the inherited one: its name finds the other, as a
+        # role does, but its path does not.
+        *(
+            pytest.param(
+                {
+                    "D.m": "classdef D < C\n% D help\n%\n% See also area, D.area\n"
+                    "properties\n    area = 2 % OWN help\nend\nend\n",
+                    **more,
+                },
+                f".. mat:autoclass:: D\n   :members: area\n\n"
+                f"{ROLES.replace('C.', 'D.')}\n* :mat:meth:`/D.m.area@C`\n",
+                {"mat-/D.m": "class D", "mat-/D.m.area": "area = 2"},
+                ["mat-/D.m.area"] * 6,
+                id=f"own-property-alone{name}",
+            )
+            for name, more in (
+                ("", {}),
+                ("-beside-a-namespace", {"+D/f.m": "function f\nend\n"}),
+            )
+        ),
+        pytest.param(
+            {
+                "D.m": "classdef D < C\nmethods\n    function area(obj)\n"
+                "    % OWN help\n    end\nend\nend\n"
+            },
+            ".. mat:autoclass:: D\n   :members: area\n   :inherited-members:\n\n"
+            f"{ROLES.replace('C.', 'D.')}\n",
+            {
+                "mat-/D.m": "class D",
+                "mat-/D.m.area@C": "area = 1",
+                "mat-/D.m.area": "area()",
+            },
+            [*["mat-/D.m.area@C"] * 2, *["mat-/D.m.area"] * 2],
+            id="own-method",
+        ),
+        pytest.param(
+            {},
+            ".. mat:class:: D\n\n   .. mat:attribute:: area\n\n"
+            "   .. mat:method:: area(obj)\n",
+            {
+                "mat-/D.m": "class D",
+                "mat-/D.m.area": "area",
+                "mat-/D.m.area@C": "area(obj)",
+            },
+            [],
+            id="inherited-by-hand",
+        ),
+        pytest.param(
+            {},
+            ".. mat:class:: D\n\n   .. mat:method:: /D.m.area@C(obj)\n",
+            {"mat-/D.m": "class D", "mat-/D.m.area@C": "area(obj)"},
+            [],
+            id="inherited-by-hand-with-a-path",
+        ),
+        # A directive takes the member of its own type.
+        pytest.param(
+            {},
+            ".. mat:class:: C\n\n   .. mat:attribute:: area\n\n"
+            f"   .. mat:method:: area(obj)\n\n{ROLES}\n",
+            {
+                "mat-/@C/C.m": "class C",
+                "mat-/@C/C.m.area": "area",
+                "mat-/@C/area.m": "area(obj)",
+            },
+            [*["mat-/@C/C.m.area"] * 2, *["mat-/@C/area.m"] * 2],
+            id="by-hand",
+        ),
+        pytest.param(
+            {},
+            ".. mat:class:: C\n\n   .. mat:attribute:: /@C/C.m.area\n\n"
+            "   .. mat:method:: /@C/area.m(obj)\n",
+            {
+                "mat-/@C/C.m": "class C",
+                "mat-/@C/C.m.area": "area",
+                "mat-/@C/area.m": "area(obj)",
+            },
+            [],
+            id="by-hand-with-paths",
+        ),
+        pytest.param(
+            {},
+            ".. mat:autoattribute:: C.area\n\n.. mat:automethod:: C.area\n",
+            {
+                "mat-/@C/C.m.area": "C.area = 1",
+                "mat-/@C/area.m": "n = C.area(k)",
+            },
+            [],
+            id="alone",
+        ),
+        # The function of the namespace has the name; the paths find the others.
+        pytest.param(
+            {"+C/area.m": "function area\n% IN the namespace\nend\n"},
+            ".. mat:autoclass:: C\n   :members: area\n\n"
+            f".. mat:autofunction:: C.area\n\n{ROLES}\n"
+            "* :mat:attr:`/@C/C.m.area`\n* :mat:meth:`/@C/area.m`\n",
+            {"mat-/@C/C.m": "class C", **BOTH, "mat-/+C/area.m": "C.area()"},
+            [*BOTH, *["mat-/+C/area.m"] * 4, *BOTH],
+            id="beside-a-namespace-function",
+        ),
+    ],
+)
+def test_a_property_and_a_method_file_of_one_name(
+    make_app, tmp_path, files, rst, signatures, links
+):
+    """tests/matlab_runs/matlab-checks-24.md, sections 1, 2, 4 and 5."""
+    conf = (
+        "matlab_inherited_members = True\nmatlab_auto_link = 'basic'\n"
+        "suppress_warnings = ['mat.property_and_method']\n"
+    )
+    page = build(make_app, tmp_path, {**PAIR, **files}, rst, conf)
+    assert page.signatures() == signatures
+    found = [node.get("refid") for node in page.tree.findall(nodes.reference)]
+    assert found == links
 
 
 # --- Inherited members -------------------------------------------------------

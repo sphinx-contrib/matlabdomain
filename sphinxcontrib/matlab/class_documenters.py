@@ -4,8 +4,9 @@ A class page shows more than a file's help text: the attribute words, the line
 of superclasses, the class signature, the members in summary sections, the
 members a class inherits, and what stands after a property's name. This module
 writes those, against `documenters` as a file type's page module is: each
-documenter sets the class attributes and overrides `format_args`, `flags`,
-`annotation`, `lead`, `help` and `document_members`, and nothing else.
+documenter sets the class attributes and overrides `format_args`,
+`format_outputs`, `flags`, `annotation`, `lead`, `help` and
+`document_members`, and nothing else.
 
 Who may use a member is `model.access`' rule and the filter is
 `documenters.select_members`'; the access attributes are read here only
@@ -32,7 +33,7 @@ from sphinxcontrib.matlab.documenters import (
     MatDocumenter,
     Pages,
     Subject,
-    read_help_signature,
+    outputs_text,
     run_inside,
     select_members,
 )
@@ -206,32 +207,11 @@ class ClassDocumenter(MatDocumenter):
     def _constructor(self) -> Method | None:
         return _constructor(self._class(), self._subject().reference)
 
-    def _constructor_help(self) -> tuple[Help, tuple[str | None, str | None] | None]:
-        """Return the constructor's help, and the signature its first line gives.
-
-        With ``autodoc_docstring_signature`` a first line that is a signature
-        is taken out of the help text.
-        """
-        constructor = self._constructor()
-        if constructor is None:
-            return Help(""), None
-        help = Help(constructor.help_text, constructor.help_line)
-        if not self.config.autodoc_docstring_signature:
-            return help, None
-        read = read_help_signature(help, constructor.key)
-        if read is None:
-            return help, None
-        arguments, returns, rest = read
-        return rest, (arguments, returns)
-
     def format_args(self, **kwargs: Any) -> str | None:  # noqa: ARG002  # pyright: ignore[reportIncompatibleMethodOverride] - None: no arguments, as the event gives it
         """Return the constructor's arguments with ``matlab_class_signature``."""
         constructor = self._constructor()
         if constructor is None or not self.config.matlab_class_signature:
             return None
-        _, read = self._constructor_help()
-        if read is not None and read[0] is not None:
-            return f"({read[0]})"
         # A class's object type has no parentheses of its own: keep them here.
         return _arguments(constructor, keep_self=True) or "()"
 
@@ -310,7 +290,8 @@ class ClassDocumenter(MatDocumenter):
         content = self.config.autoclass_content
         if content not in ("both", "init"):
             return (own,)
-        constructor, _ = self._constructor_help()
+        made = self._constructor()
+        constructor = Help("") if made is None else Help(made.help_text, made.help_line)
         if content == "both":
             return (own, constructor)
         return (constructor,) if constructor.text.strip() else (own,)
@@ -319,11 +300,10 @@ class ClassDocumenter(MatDocumenter):
         """Return the class's own members, then those it inherits."""
         subject = self._subject()
         reference = subject.reference
-        separator = subject.record.member_separator
-        files = self.project.index.files
+        files, objects = self.project.index.files, self.project.objects
         candidates = [
             Subject(
-                reference.with_member(member.key, separator),
+                objects.reference_of(reference, member),
                 member,
                 files[_lines_in(member, reference)],
                 owner=reference,
@@ -333,18 +313,23 @@ class ClassDocumenter(MatDocumenter):
         if "inherited-members" not in self.options:
             return candidates
         stop = self.options["inherited-members"]
-        inheritance = self.project.objects.inherited(reference, stop)
-        for superclass in inheritance.classes:
+        inheritance = objects.inherited(reference, stop)
+        # The path of a member depends on the superclasses beyond ``stop`` too.
+        for superclass in objects.inherited(reference).classes:
             domain.load(self.env, superclass)
+        for warning in inheritance.warnings:
+            domain.note_text_warning(
+                self.env, warning.subtype, warning.message, reference, warning.line
+            )
         for inherited in inheritance.members:
             member, owner = inherited.member, inherited.owner
             candidates.append(
                 Subject(
-                    owner.with_member(member.key, files[owner].member_separator),
+                    objects.reference_of(owner, member),
                     member,
                     files[_lines_in(member, owner)],
                     owner=owner,
-                    described=reference.with_member(member.key, separator),
+                    described=inherited.reference,
                 )
             )
         return candidates
@@ -434,7 +419,6 @@ class MethodDocumenter(_MemberDocumenter):
     described_by = MethodDirective
     autos = (Auto("automethod", (METHOD, STATIC_METHOD)),)
     member_order = 50
-    help_signature = True
 
     def _method(self) -> Method:
         found = self._subject().object
@@ -449,6 +433,10 @@ class MethodDocumenter(_MemberDocumenter):
         constructor = owner is not None and method.key == owner.stem
         static = method.object_type == STATIC_METHOD
         return _arguments(method, keep_self=constructor or static)
+
+    def format_outputs(self) -> str | None:
+        """Return the outputs, as the declaration line writes them."""
+        return outputs_text(self._method().signature)
 
     def flags(self) -> tuple[str, ...]:
         """Return ``abstract`` and ``sealed`` from its ``methods`` block."""

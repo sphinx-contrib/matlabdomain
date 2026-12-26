@@ -102,10 +102,18 @@
                                 <index entries="('single',\ 'ClassAbstract()\ (ClassAbstract\ method)',\ 'mat-/ClassAbstract.m.ClassAbstract',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassAbstract.m.ClassAbstract">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            abc
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassAbstract
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 y
                                     <desc_content>
                         <definition_list_item>
@@ -200,12 +208,20 @@
                                 <index entries="('single',\ 'test()\ (ClassContainingParfor\ method)',\ 'mat-/ClassContainingParfor.m.test',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassContainingParfor.m.test">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             test
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 inputArg1
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 inputArg2
                                     <desc_content>
                                         <paragraph>
@@ -243,10 +259,18 @@
                                 <index entries="('single',\ 'ClassExample()\ (ClassExample\ method)',\ 'mat-/ClassExample.m.ClassExample',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassExample.m.ClassExample">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            mc
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassExample
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 a
                                     <desc_content>
                         <definition_list_item>
@@ -270,10 +294,18 @@
                                 <index entries="('single',\ 'mymethod()\ (ClassExample\ method)',\ 'mat-/ClassExample.m.mymethod',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassExample.m.mymethod">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            c
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             mymethod
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 b
                                     <desc_content>
                                         <paragraph>
@@ -324,10 +356,18 @@
                                 <index entries="('single',\ 'ClassInheritHandle()\ (ClassInheritHandle\ method)',\ 'mat-/ClassInheritHandle.m.ClassInheritHandle',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassInheritHandle.m.ClassInheritHandle">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            h
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassInheritHandle
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 x
                                     <desc_content>
                         <definition_list_item>
@@ -353,10 +393,18 @@
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassInheritHandle.m.a_static_function">
                                         <desc_annotation xml:space="preserve">
                                             static
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            w
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             a_static_function
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 z
                                     <desc_content>
                                         <paragraph>
@@ -458,7 +506,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithAttributes
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 obj
                                     <desc_content>
                                         <paragraph>
@@ -483,6 +531,14 @@
                                 <index entries="('single',\ 'disp()\ (ClassWithBuiltinOverload\ method)',\ 'mat-/ClassWithBuiltinOverload.m.disp',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithBuiltinOverload.m.disp">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            y
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             disp
                                         <desc_parameterlist xml:space="preserve">
@@ -492,10 +548,18 @@
                                 <index entries="('single',\ 'sin()\ (ClassWithBuiltinOverload\ method)',\ 'mat-/ClassWithBuiltinOverload.m.sin',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithBuiltinOverload.m.sin">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            y
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             sin
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 x
                                     <desc_content>
                                         <paragraph>
@@ -583,14 +647,22 @@
                                 <index entries="('single',\ 'ClassWithCommentHeader()\ (ClassWithCommentHeader\ method)',\ 'mat-/ClassWithCommentHeader.m.ClassWithCommentHeader',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithCommentHeader.m.ClassWithCommentHeader">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithCommentHeader
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 link_name
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 pos
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 rotm
                                     <desc_content>
                                         <paragraph>
@@ -672,6 +744,14 @@
                                 <index entries="('single',\ 'getTransformation()\ (ClassWithCommentHeader\ method)',\ 'mat-/ClassWithCommentHeader.m.getTransformation',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithCommentHeader.m.getTransformation">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            tform
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             getTransformation
                                         <desc_parameterlist xml:space="preserve">
@@ -712,10 +792,18 @@
                                 <index entries="('single',\ 'ClassWithDoubleQuotedString()\ (ClassWithDoubleQuotedString\ method)',\ 'mat-/ClassWithDoubleQuotedString.m.ClassWithDoubleQuotedString',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithDoubleQuotedString.m.ClassWithDoubleQuotedString">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithDoubleQuotedString
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 inputArg1
                                     <desc_content>
                                         <paragraph>
@@ -740,10 +828,18 @@
                                 <index entries="('single',\ 'method1()\ (ClassWithDoubleQuotedString\ method)',\ 'mat-/ClassWithDoubleQuotedString.m.method1',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithDoubleQuotedString.m.method1">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            outputArg
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             method1
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 inputArg
                                     <desc_content>
                                         <paragraph>
@@ -767,10 +863,18 @@
                                 <index entries="('single',\ 'someMethod1()\ (ClassWithDummyArguments\ method)',\ 'mat-/ClassWithDummyArguments.m.someMethod1',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithDummyArguments.m.someMethod1">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            output
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             someMethod1
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 argument
                                     <desc_content>
                                         <paragraph>
@@ -778,12 +882,20 @@
                                 <index entries="('single',\ 'someMethod2()\ (ClassWithDummyArguments\ method)',\ 'mat-/ClassWithDummyArguments.m.someMethod2',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithDummyArguments.m.someMethod2">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            output
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             someMethod2
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 ~
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 argument
                                     <desc_content>
                                         <paragraph>
@@ -882,7 +994,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             test1
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 this
                                     <desc_content>
                                 <index entries="('single',\ 'test2()\ (ClassWithEndOfLineComment\ method)',\ 'mat-/ClassWithEndOfLineComment.m.test2',\ '',\ None)">
@@ -891,7 +1003,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             test2
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 this
                                     <desc_content>
         <index entries="('single',\ 'ClassWithEnumMethod\ (class\ in\ /)',\ 'mat-/ClassWithEnumMethod.m',\ '',\ None)">
@@ -947,6 +1059,14 @@
                                 <index entries="('single',\ 'ClassWithoutIndent()\ (ClassWithErrors\ method)',\ 'mat-/ClassWithErrors.m.ClassWithoutIndent',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithErrors.m.ClassWithoutIndent">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithoutIndent
                                         <desc_parameterlist xml:space="preserve">
@@ -1055,19 +1175,35 @@
                                 <index entries="('single',\ 'ClassExample()\ (ClassWithFunctionArguments\ method)',\ 'mat-/ClassWithFunctionArguments.m.ClassExample',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithFunctionArguments.m.ClassExample">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            mc
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassExample
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 a
                                     <desc_content>
                                 <index entries="('single',\ 'mymethod()\ (ClassWithFunctionArguments\ method)',\ 'mat-/ClassWithFunctionArguments.m.mymethod',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithFunctionArguments.m.mymethod">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            c
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             mymethod
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 b
                                     <desc_content>
                                         <paragraph>
@@ -1091,10 +1227,18 @@
                                 <index entries="('single',\ 'nondocumentedmethod()\ (ClassWithFunctionArguments\ method)',\ 'mat-/ClassWithFunctionArguments.m.nondocumentedmethod',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithFunctionArguments.m.nondocumentedmethod">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            c
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             nondocumentedmethod
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 b
                                     <desc_content>
         <index entries="('single',\ 'ClassWithFunctionVariable\ (class\ in\ /)',\ 'mat-/ClassWithFunctionVariable.m',\ '',\ None)">
@@ -1117,10 +1261,18 @@
                                 <index entries="('single',\ 'ClassWithFunctionVariable()\ (ClassWithFunctionVariable\ method)',\ 'mat-/ClassWithFunctionVariable.m.ClassWithFunctionVariable',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithFunctionVariable.m.ClassWithFunctionVariable">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithFunctionVariable
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 the_functions
                                     <desc_content>
                                         <paragraph>
@@ -1147,7 +1299,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             anotherMethodWithFunctions
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 the_functions
                                     <desc_content>
                                         <paragraph>
@@ -1172,6 +1324,14 @@
                                 <index entries="('single',\ 'get()\ (ClassWithGetMethod\ method)',\ 'mat-/ClassWithGetMethod.m.get',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithGetMethod.m.get">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            varargout
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             get
                                         <desc_parameterlist xml:space="preserve">
@@ -1214,7 +1374,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithGetterSetter
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 obj
                                     <desc_content>
                                         <paragraph>
@@ -1253,6 +1413,14 @@
                                 <index entries="('single',\ 'ClassWithKeywordsAsFieldnames()\ (ClassWithKeywordsAsFieldnames\ method)',\ 'mat-/ClassWithKeywordsAsFieldnames.m.ClassWithKeywordsAsFieldnames',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithKeywordsAsFieldnames.m.ClassWithKeywordsAsFieldnames">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithKeywordsAsFieldnames
                                         <desc_parameterlist xml:space="preserve">
@@ -1293,6 +1461,14 @@
                                 <index entries="('single',\ 'calculate()\ (ClassWithKeywordsAsFieldnames\ method)',\ 'mat-/ClassWithKeywordsAsFieldnames.m.calculate',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithKeywordsAsFieldnames.m.calculate">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            d
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             calculate
                                         <desc_parameterlist xml:space="preserve">
@@ -1319,14 +1495,22 @@
                                 <index entries="('single',\ 'ClassWithLineContinuation()\ (ClassWithLineContinuation\ method)',\ 'mat-/ClassWithLineContinuation.m.ClassWithLineContinuation',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithLineContinuation.m.ClassWithLineContinuation">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithLineContinuation
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 link_name
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 pos
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 rotm
                                     <desc_content>
         <index entries="('single',\ 'ClassWithLongPropertyDocstrings\ (class\ in\ /)',\ 'mat-/ClassWithLongPropertyDocstrings.m',\ '',\ None)">
@@ -1493,14 +1677,22 @@
                                 <index entries="('single',\ 'ClassWithNameMismatch()\ (ClassWithNameMismatch\ method)',\ 'mat-/ClassWithNameMismatch.m.ClassWithNameMismatch',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithNameMismatch.m.ClassWithNameMismatch">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithNameMismatch
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 link_name
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 pos
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 rotm
                                     <desc_content>
         <index entries="('single',\ 'ClassWithPropertyAttributes\ (class\ in\ /)',\ 'mat-/ClassWithPropertyAttributes.m',\ '',\ None)">
@@ -1587,6 +1779,14 @@
                                 <index entries="('single',\ 'ClassWithPropertyCellValues()\ (ClassWithPropertyCellValues\ method)',\ 'mat-/ClassWithPropertyCellValues.m.ClassWithPropertyCellValues',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithPropertyCellValues.m.ClassWithPropertyCellValues">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithPropertyCellValues
                                         <desc_parameterlist xml:space="preserve">
@@ -1612,6 +1812,14 @@
                                 <index entries="('single',\ 'getLevel()\ (ClassWithPropertyCellValues\ method)',\ 'mat-/ClassWithPropertyCellValues.m.getLevel',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithPropertyCellValues.m.getLevel">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            level
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             getLevel
                                         <desc_parameterlist xml:space="preserve">
@@ -1621,6 +1829,14 @@
                                 <index entries="('single',\ 'getUnit()\ (ClassWithPropertyCellValues\ method)',\ 'mat-/ClassWithPropertyCellValues.m.getUnit',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithPropertyCellValues.m.getUnit">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            level
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             getUnit
                                         <desc_parameterlist xml:space="preserve">
@@ -1736,12 +1952,20 @@
                                 <index entries="('single',\ 'test()\ (ClassWithStringEllipsis\ method)',\ 'mat-/ClassWithStringEllipsis.m.test',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithStringEllipsis.m.test">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             test
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 inputArg1
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 inputArg2
                                     <desc_content>
                                         <paragraph>
@@ -1766,6 +1990,14 @@
                                 <index entries="('single',\ 'raiseError()\ (ClassWithStrings\ method)',\ 'mat-/ClassWithStrings.m.raiseError',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithStrings.m.raiseError">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             raiseError
                                         <desc_parameterlist xml:space="preserve">
@@ -1793,7 +2025,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             testRunning
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 tc
                                     <desc_content>
         <index entries="('single',\ 'ClassWithTrailingCommentAfterBases\ (class\ in\ /)',\ 'mat-/ClassWithTrailingCommentAfterBases.m',\ '',\ None)">
@@ -1829,10 +2061,18 @@
                                 <index entries="('single',\ 'ClassWithTrailingCommentAfterBases()\ (ClassWithTrailingCommentAfterBases\ method)',\ 'mat-/ClassWithTrailingCommentAfterBases.m.ClassWithTrailingCommentAfterBases',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithTrailingCommentAfterBases.m.ClassWithTrailingCommentAfterBases">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            mc
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithTrailingCommentAfterBases
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 a
                                     <desc_content>
                         <definition_list_item>
@@ -1856,10 +2096,18 @@
                                 <index entries="('single',\ 'mymethod()\ (ClassWithTrailingCommentAfterBases\ method)',\ 'mat-/ClassWithTrailingCommentAfterBases.m.mymethod',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithTrailingCommentAfterBases.m.mymethod">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            c
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             mymethod
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 b
                                     <desc_content>
                                         <paragraph>
@@ -1901,6 +2149,14 @@
                                 <index entries="('single',\ 'ClassWithTrailingSemicolons()\ (ClassWithTrailingSemicolons\ method)',\ 'mat-/ClassWithTrailingSemicolons.m.ClassWithTrailingSemicolons',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithTrailingSemicolons.m.ClassWithTrailingSemicolons">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithTrailingSemicolons
                                         <desc_parameterlist xml:space="preserve">
@@ -1980,6 +2236,14 @@
                                 <index entries="('single',\ 'CalculateSigma()\ (ClassWithTrailingSemicolons\ method)',\ 'mat-/ClassWithTrailingSemicolons.m.CalculateSigma',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithTrailingSemicolons.m.CalculateSigma">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            sigma
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             CalculateSigma
                                         <desc_parameterlist xml:space="preserve">
@@ -1987,10 +2251,18 @@
                                 <index entries="('single',\ 'CxxSmoothing()\ (ClassWithTrailingSemicolons\ method)',\ 'mat-/ClassWithTrailingSemicolons.m.CxxSmoothing',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithTrailingSemicolons.m.CxxSmoothing">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            smooth_curve
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             CxxSmoothing
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 curve
                                     <desc_content>
         <index entries="('single',\ 'ClassWithUndocumentedMembers\ (class\ in\ /)',\ 'mat-/ClassWithUndocumentedMembers.m',\ '',\ None)">
@@ -2013,6 +2285,14 @@
                                 <index entries="('single',\ 'ClassWithUndocumentedMembers()\ (ClassWithUndocumentedMembers\ method)',\ 'mat-/ClassWithUndocumentedMembers.m.ClassWithUndocumentedMembers',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithUndocumentedMembers.m.ClassWithUndocumentedMembers">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithUndocumentedMembers
                                         <desc_parameterlist xml:space="preserve">
@@ -2063,7 +2343,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithUnknownAttributes
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 obj
                                     <desc_content>
                                         <paragraph>
@@ -2089,6 +2369,14 @@
                                 <index entries="('single',\ 'ClassWithoutIndent()\ (ClassWithoutIndent\ method)',\ 'mat-/ClassWithoutIndent.m.ClassWithoutIndent',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ClassWithoutIndent.m.ClassWithoutIndent">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             ClassWithoutIndent
                                         <desc_parameterlist xml:space="preserve">
@@ -2212,6 +2500,14 @@
                                 <index entries="('single',\ 'arguments()\ (arguments\ method)',\ 'mat-/arguments.m.arguments',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/arguments.m.arguments">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             arguments
                                         <desc_parameterlist xml:space="preserve">
@@ -2242,7 +2538,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             add
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 foo
                                     <desc_content>
                                         <paragraph>
@@ -2250,12 +2546,20 @@
         <index entries="('single',\ 'f_example()\ (function\ in\ /)',\ 'mat-/f_example.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_example.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [o1, o2, o3]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_example
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a1
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a2
             <desc_content>
                 <paragraph>
@@ -2292,9 +2596,9 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_inputargs_error
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         y
             <desc_content>
                 <paragraph>
@@ -2311,6 +2615,14 @@
         <index entries="('single',\ 'f_no_input_no_parentheses_no_docstring()\ (function\ in\ /)',\ 'mat-/f_no_input_no_parentheses_no_docstring.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_no_input_no_parentheses_no_docstring.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    result
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_no_input_no_parentheses_no_docstring
                 <desc_parameterlist xml:space="preserve">
@@ -2318,12 +2630,20 @@
         <index entries="('single',\ 'f_with_comment_header()\ (function\ in\ /)',\ 'mat-/f_with_comment_header.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_comment_header.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [o1, o2, o3]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_comment_header
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a1
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a2
             <desc_content>
                 <paragraph>
@@ -2339,12 +2659,20 @@
         <index entries="('single',\ 'f_with_dummy_argument()\ (function\ in\ /)',\ 'mat-/f_with_dummy_argument.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_dummy_argument.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    obj
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_dummy_argument
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         ~
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         name
             <desc_content>
                 <paragraph>
@@ -2352,12 +2680,20 @@
         <index entries="('single',\ 'f_with_function_variable()\ (function\ in\ /)',\ 'mat-/f_with_function_variable.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_function_variable.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    obj
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_function_variable
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         the_functions
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         ~
             <desc_content>
                 <paragraph>
@@ -2369,29 +2705,45 @@
         <index entries="('single',\ 'f_with_input_argument_block()\ (function\ in\ /)',\ 'mat-/f_with_input_argument_block.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_input_argument_block.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [o1, o2, o3]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_input_argument_block
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a1
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a2
             <desc_content>
         <index entries="('single',\ 'f_with_latin_1()\ (function\ in\ /)',\ 'mat-/f_with_latin_1.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_latin_1.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    step_analysis
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_latin_1
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         X
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         Y
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         i_start
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         i_end
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         setpoints
             <desc_content>
                 <paragraph>
@@ -2399,10 +2751,18 @@
         <index entries="('single',\ 'f_with_name_mismatch()\ (function\ in\ /)',\ 'mat-/f_with_name_mismatch.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_name_mismatch.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_name_mismatch
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -2410,10 +2770,18 @@
         <index entries="('single',\ 'f_with_nested_function()\ (function\ in\ /)',\ 'mat-/f_with_nested_function.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_nested_function.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    output
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_nested_function
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         input
             <desc_content>
                 <paragraph>
@@ -2437,12 +2805,20 @@
         <index entries="('single',\ 'f_with_output_argument_block()\ (function\ in\ /)',\ 'mat-/f_with_output_argument_block.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_output_argument_block.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [o1, o2, o3]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_output_argument_block
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a1
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a2
             <desc_content>
         <index entries="('single',\ 'f_with_string_ellipsis()\ (function\ in\ /)',\ 'mat-/f_with_string_ellipsis.m',\ '',\ None)">
@@ -2451,7 +2827,7 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_string_ellipsis
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -2459,14 +2835,22 @@
         <index entries="('single',\ 'f_with_utf8()\ (function\ in\ /)',\ 'mat-/f_with_utf8.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/f_with_utf8.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    particulas
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     f_with_utf8
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         particulas
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         npart
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         dt
             <desc_content>
                 <paragraph>

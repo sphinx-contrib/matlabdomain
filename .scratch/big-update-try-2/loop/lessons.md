@@ -229,3 +229,13 @@ PR 25 (#413) had no review when PR 26 was opened.
 - Refusing a description also refuses what is nested in it: a table has the nested directive with each option that names an object by hand.
 - A row of a table in the guide that covers several directives and roles is tried with each of them, not with one.
 - A hint is found by the lookup it leads to, never by the form of the text or by a row's own path: a test pastes each hint (a folder that looks like a namespace and is none, a member and a method file with a final `/`).
+
+## From PR 29 (#420), all five rounds
+
+One finding took five rounds: each fix gave a warning advice that did not work in a case beside it.
+
+- A warning that advises a setting is made by trying the advice: the code looks the name up with the advised setting and prints it only when the name then finds the object. Rules that predict the outcome missed a case in each round.
+- The test of such advice follows it as printed: it changes the setting, builds again, and sees the link and no warning. It has a row for each thing that comes before the advised place (the current folder, a private folder, a setting that has a folder there already) and for each kind of file (class, function).
+- The advice is tried with the lookup that the text itself uses. A superclass is found by another function than a name in help text.
+- A match that is ambiguous is no "nothing found": the steps that follow a miss must not run for it. When one such place is fixed, look for every other caller of the same step in that round.
+- A sentence of the docs that says what a setting does for the user ("makes it a link") is tried on a real project of the gauntlet: there the file was on no page.

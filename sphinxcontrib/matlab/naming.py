@@ -192,6 +192,24 @@ def is_member_key(key: str) -> bool:
     )
 
 
+def is_method_file_key(stem: str) -> bool:
+    """Return whether the stem of a file in a class folder can be a member key.
+
+    One that holds ``@`` cannot: ``/@C/C.m.area@b`` is an inherited ``area``.
+
+    Parameters
+    ----------
+    stem : str
+        The file's name without its extension.
+
+    Returns
+    -------
+    bool
+        Whether the file can be a method of the class.
+    """
+    return is_member_key(stem) and "@" not in stem
+
+
 @dataclass(frozen=True)
 class PathReference:
     """The identity of an object: its path from the project root.
@@ -212,6 +230,10 @@ class PathReference:
         The member key.
     separator : str
         The member separator of a member reference; empty otherwise.
+    declared_by : str or None
+        For the inherited one of a property and a method of one name, the
+        MATLAB name of the class that declares it: ``/Sub.m.level@Base``, as
+        MATLAB code writes a superclass's method. `None` for any other.
     namespace : bool
         Whether this is a namespace reference: the ``+`` folder names of the
         namespace's MATLAB name.
@@ -223,6 +245,7 @@ class PathReference:
     file: str | None = None
     member: str | None = None
     separator: str = ""
+    declared_by: str | None = None
     namespace: bool = False
     name: str | None = None
 
@@ -235,10 +258,15 @@ class PathReference:
         folder = "".join(f"/{name}" for name in self.folders) + "/"
         if self.file is None:
             return folder
-        text = folder + self.file
+        return f"{folder}{self.file}{self.member_text}"
+
+    @property
+    def member_text(self) -> str:
+        """What follows the file in the text of a member; empty for any other."""
         if self.member is None:
-            return text
-        return f"{text}{self.separator}{self.member}"
+            return ""
+        declared_by = "" if self.declared_by is None else f"@{self.declared_by}"
+        return f"{self.separator}{self.member}{declared_by}"
 
     @property
     def is_folder(self) -> bool:
@@ -340,7 +368,9 @@ class PathReference:
             raise ValueError(f"{method}: {name!r} is not a name of a folder or file")
         return name
 
-    def with_member(self, key: str, separator: str) -> Self:
+    def with_member(
+        self, key: str, separator: str, declared_by: str | None = None
+    ) -> Self:
         """Return the member of this file or of this object without a file.
 
         Parameters
@@ -350,6 +380,10 @@ class PathReference:
             without ``/`` at its end.
         separator : str
             The member separator of the file's file type; not empty.
+        declared_by : str, optional
+            The class that declares the inherited one of a property and a
+            method of one name. A ``key`` that holds it after ``@`` is read as
+            `parse_reference` reads one.
 
         Returns
         -------
@@ -374,7 +408,11 @@ class PathReference:
         separator = _nfc(separator)
         if self.name is not None:
             return type(self)(name=f"{self.name}{separator}{key}")
-        return type(self)(self.folders, self.file, key, separator)
+        if declared_by is None:
+            key, declared_by = _split_key(key, separator)
+        else:
+            declared_by = _nfc(declared_by)
+        return type(self)(self.folders, self.file, key, separator, declared_by)
 
 
 ROOT = PathReference()
@@ -425,7 +463,8 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
        after at least one character of the file's name, and is followed by the
        end of the text, or by the extension's separator and a member key to
        the end. The key holds no ``/``, no ``(`` and no white space; after a
-       separator that starts with ``/`` it is any member key.
+       separator that starts with ``/`` it is any member key. After any other,
+       what follows an ``@`` in it is the class that declares the member.
     3. A text whose names between ``/`` each start with ``+``, are longer than
        one character and hold no ``.`` is a namespace reference.
 
@@ -455,7 +494,10 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
             return _checked(PathReference(tuple(folders), file))
         key = _whole_key(text[end:], separator)
         if key is not None:
-            return _checked(PathReference(tuple(folders), file, key, separator))
+            key, declared_by = _split_key(key, separator)
+            return _checked(
+                PathReference(tuple(folders), file, key, separator, declared_by)
+            )
     names = tuple(text[1:].split("/"))
     if all(len(name) > 1 and name[0] == "+" and "." not in name for name in names):
         return PathReference(names, namespace=True)
@@ -465,6 +507,14 @@ def parse_reference(text: str, syntax: ReferenceSyntax) -> PathReference | None:
 def _checked(reference: PathReference) -> PathReference | None:
     """Return the reference; `None` when a folder name is none."""
     return None if any(_bad_name(name) for name in reference.folders) else reference
+
+
+def _split_key(key: str, separator: str) -> tuple[str, str | None]:
+    """Return the key before ``@``, and the class that declares the member."""
+    name, _at, declared_by = key.partition("@")
+    if separator.startswith("/") or not name or not declared_by:
+        return key, None
+    return name, declared_by
 
 
 _KEY = re.compile(r"[^(/\s]+")
@@ -487,7 +537,7 @@ _AFTER_PATH = re.compile(r"\s*\Z|\(|\s+(?:\(|->)")
 def split_path(text: str, syntax: ReferenceSyntax) -> tuple[str, str] | None:
     """Split a signature that starts with the path of a file or a member.
 
-    ``/tools/f.m(x) -> y`` gives ``/tools/f.m`` and ``(x) -> y``. The path is
+    ``/tools/f.m(x)`` gives ``/tools/f.m`` and ``(x)``. The path is
     the shortest start of the text that ends in an extension, after at least
     one character of the file's name, or in the extension's separator and a
     member key, and that is followed by the end, by ``(``, or by white space

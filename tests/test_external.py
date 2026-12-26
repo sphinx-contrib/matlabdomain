@@ -63,6 +63,26 @@ LIB = (
     ("/a/+q/", "mat:folder", "mat/ref/a/%2Bq/index.html", "q"),
     # A file of a folder mat/name/ of the project.
     ("/mat/name/f.m", "mat:function", "mat/ref/mat/name/f.m.html", "f"),
+    # A property and a method of one name have it both.
+    ("/@Tank/Tank.m", "mat:class", "mat/ref/%40Tank/Tank.m.html", "Tank"),
+    (
+        "/@Tank/Tank.m.level",
+        "mat:attribute",
+        "mat/ref/%40Tank/Tank.m.level.html",
+        "Tank.level",
+    ),
+    ("/@Tank/level.m", "mat:method", "mat/ref/%40Tank/level.m.html", "Tank.level"),
+    # A class that inherits both.
+    ("/Urn.m.level", "mat:attribute", "mat/ref/Urn.m.level.html", "Urn.level"),
+    (
+        "/Urn.m.level@Tank",
+        "mat:method",
+        "mat/ref/Urn.m.level%40Tank.html",
+        "Urn.level",
+    ),
+    # A constant beside a namespace of its name.
+    ("/Vat.m.util", "mat:attribute", "mat/ref/Vat.m.util.html", "Vat.util"),
+    ("/+Vat/+util", "mat:namespace", "mat/ref/%2BVat/%2Butil.html", "-"),
     # Found by its text, were the suffix form looked up.
     (".area", "mat:method", "api.html#.area", "-"),
     ("/private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "-"),
@@ -299,6 +319,30 @@ def built(make_app, tmp_path):
         ),
         pytest.param(
             "func", "inner()", "mat/name/inner.html", "inner()", id="beside-a-private"
+        ),
+        *(
+            pytest.param(role, text, f"mat/ref/{path}.html", shown, id=f"{role}-{text}")
+            for role, text, path, shown in (
+                ("attr", "Tank.level", "%40Tank/Tank.m.level", "Tank.level"),
+                ("const", "Tank.level", "%40Tank/Tank.m.level", "Tank.level"),
+                ("meth", "Tank.level", "%40Tank/level.m", "Tank.level()"),
+                ("obj", "Tank.level", "%40Tank/level.m", "Tank.level"),
+                ("meth", "/@Tank/level.m", "%40Tank/level.m", "Tank.level()"),
+                (
+                    "attr",
+                    "/@Tank/Tank.m.level",
+                    "%40Tank/Tank.m.level",
+                    "Tank.level",
+                ),
+                ("meth", "Urn.level", "Urn.m.level%40Tank", "Urn.level()"),
+                ("meth", "/Urn.m.level@Tank", "Urn.m.level%40Tank", "Urn.level()"),
+                ("attr", "/Urn.m.level", "Urn.m.level", "Urn.level"),
+                ("const", "Urn.level", "Urn.m.level", "Urn.level"),
+                ("attr", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("obj", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("meth", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("namespace", "Vat.util", "%2BVat/%2Butil", "Vat.util"),
+            )
         ),
         # A row of a type this project does not have.
         pytest.param(
@@ -583,6 +627,11 @@ PLAIN = ("func", "obj")
         pytest.param(["mat:module"], ("obj",), "pkg", False, id="unknown-named"),
         pytest.param(["mat:function"], ("obj",), "/app/Viewer.xyz", True, id="xyz"),
         pytest.param(["mat:widget"], ("obj",), "/app/Viewer.xyz", False, id="widget"),
+        # A property does not get the name of a method that is left out.
+        pytest.param(
+            ["mat:method"], ("meth", "obj"), "Tank.level", False, id="its-method"
+        ),
+        pytest.param(["mat:method"], ("attr",), "Tank.level", True, id="its-property"),
     ],
 )
 def test_a_plain_role_keeps_the_opt_out_of_intersphinx(

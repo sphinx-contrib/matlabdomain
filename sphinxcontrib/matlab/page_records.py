@@ -423,6 +423,7 @@ class PageRecords:
             syntax,
             index.methods(),
             index.settings.search_path,
+            index.beside_properties(),
         )
 
     # --- The rules ----------------------------------------------------------

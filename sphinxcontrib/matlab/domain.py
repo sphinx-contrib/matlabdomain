@@ -44,12 +44,16 @@ from sphinxcontrib.matlab import config
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.index import Changes, ProjectIndex, build, changes
 from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
     FOLDER,
+    METHOD,
     NAMESPACE,
     SIDECAR,
+    STATIC_METHOD,
     Object,
     ObjectType,
     ProjectWarning,
+    Property,
 )
 from sphinxcontrib.matlab.naming import (
     ROOT,
@@ -59,6 +63,7 @@ from sphinxcontrib.matlab.naming import (
     anchor,
     bringing_folder,
     is_member_key,
+    is_method_file_key,
     is_path,
     member_name,
     name_reference,
@@ -76,10 +81,12 @@ from sphinxcontrib.matlab.resolution import (
     Context,
     Entry,
     Found,
+    MemberKeys,
     Members,
     NameTable,
     NotFound,
     in_full,
+    member_place,
     near_folder,
     near_miss,
     off_path,
@@ -97,7 +104,7 @@ from sphinxcontrib.matlab.walk import (
     is_within,
 )
 
-DATA_VERSION: int = 43
+DATA_VERSION: int = 45
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -645,9 +652,11 @@ def find_member(env: BuildEnvironment, reference: PathReference) -> Object | Non
         The member, an inherited one as its own class declares it. `None` too
         for a member of an object without a file.
     """
-    project, file = of(env), reference.parent
-    if file is None or file not in project.index.files:
+    project = of(env)
+    named = project.index.member_of(reference)
+    if named is None or named[0] not in project.index.files:
         return None
+    file, _ = named
     load(env, file)
     found = project.objects.member(reference)
     if found is not None or not env.config.matlab_inherited_members:
@@ -655,8 +664,10 @@ def find_member(env: BuildEnvironment, reference: PathReference) -> Object | Non
     inheritance = project.objects.inherited(file)
     for base in inheritance.classes:
         load(env, base)
-    members = (each.member for each in inheritance.members)
-    return next((each for each in members if each.key == reference.member), None)
+    return next(
+        (each.member for each in inheritance.members if each.reference == reference),
+        None,
+    )
 
 
 def has_member(env: BuildEnvironment, reference: PathReference) -> bool:
@@ -681,18 +692,34 @@ def _member_keys(
     env: BuildEnvironment,
     file: PathReference,
     read: Callable[[PathReference], Loaded],
-) -> frozenset[str] | None:
+) -> MemberKeys | None:
     """Return the member keys of a file, those its class inherits included."""
     found = read(file).object
     if found is None:
         return None
-    members = [member.key for member in found.members]
+    members = [(member, None) for member in found.members]
     if env.config.matlab_inherited_members:
         inheritance = of(env).objects.inherited(file)
         for superclass in inheritance.classes:
             read(superclass)
-        members += [each.member.key for each in inheritance.members]
-    return frozenset(members)
+        members += [
+            (each.member, each.reference.declared_by) for each in inheritance.members
+        ]
+    return _keys(
+        (member.key, declared_by, isinstance(member, Property))
+        for member, declared_by in members
+    )
+
+
+def _keys(members: Iterable[tuple[str, str | None, bool]]) -> MemberKeys:
+    """Return the keys of members: each key, who declares it, whether a property."""
+    keys: set[str] = set()
+    others: tuple[dict[str, str], dict[str, str]] = {}, {}
+    for key, declared_by, is_property in members:
+        keys.add(key)
+        if declared_by is not None:
+            others[0 if is_property else 1][key] = declared_by
+    return MemberKeys(frozenset(keys), *others)
 
 
 def members_of(env: BuildEnvironment) -> Members:
@@ -710,9 +737,9 @@ def members_of(env: BuildEnvironment) -> Members:
         in `find_member`; `None` for a file without an object. Each file that is
         read is noted as `load` does.
     """
-    kept: dict[PathReference, frozenset[str] | None] = {}
+    kept: dict[PathReference, MemberKeys | None] = {}
 
-    def members(file: PathReference) -> frozenset[str] | None:
+    def members(file: PathReference) -> MemberKeys | None:
         if file not in kept:
             kept[file] = _member_keys(env, file, partial(load, env))
         return kept[file]
@@ -959,6 +986,8 @@ _IN_CONTENT = (
     "; to describe a member that the file does not declare, write {key} in the "
     "content of its class"
 )
+_NOT_INHERITED = "{name!r} names a member that {owner} does not inherit"
+_INHERITED_OFF = ": inherited members need matlab_inherited_members = True in conf.py"
 _BY_REFERENCE = (
     "; to describe it as an object without a file, give the directive "
     ":reference: {name}"
@@ -1026,13 +1055,55 @@ def _left_out(project: Project, text: str, here: Context) -> str | None:
     )
 
 
-def _no_member(text: str, found: Found) -> str:
+def _inherited_paths(env: BuildEnvironment, file: PathReference, key: str) -> str:
+    """Return the paths of the members of a key that a class has, or why none.
+
+    The text goes on a message. It is empty when the class has none. The setting
+    is named only when the class would inherit one with it.
+    """
+    objects = of(env).objects
+    inherited = objects.inherited(file).members
+    paths = [str(each.reference) for each in inherited if each.member.key == key]
+    if paths and not env.config.matlab_inherited_members:
+        return _INHERITED_OFF
+    parsed = objects.get(file).object
+    own = () if parsed is None else parsed.members
+    paths[:0] = [
+        str(objects.reference_of(file, member)) for member in own if member.key == key
+    ]
+    return f"; write {' or '.join(paths)}" if paths else ""
+
+
+def _not_inherited(env: BuildEnvironment, text: str, here: Context) -> str | None:
+    """Return the message for the path of an inherited member that a class has not.
+
+    `None` for any other text: `resolution.resolve` does not find it.
+    """
+    project = of(env)
+    path = resolve_relative(text, here.folder or ROOT) if is_path(text) else None
+    syntax = project.file_types.syntax()
+    reference = None if path is None else parse_reference(path, syntax)
+    if reference is None or reference.declared_by is None:
+        return None
+    file, key = reference.parent, reference.member
+    if file is None or key is None or file not in project.index.files:
+        return None
+    load(env, file)
+    message = _NOT_INHERITED.format(name=text, owner=file)
+    return message + _inherited_paths(env, file, key)
+
+
+def _no_member(env: BuildEnvironment, text: str, found: Found) -> str:
     """Return the message for a text that names a member its file does not have."""
     file, key = found.entry.reference, found.member or ""
     message = _UNDECLARED.format(name=text, file=file, key=key)
     object_type = found.entry.object_type
     if object_type is not None and object_type.has_members:
-        message += _IN_CONTENT.format(key=key)
+        if is_method_file_key(key):
+            message += _IN_CONTENT.format(key=key)
+        else:
+            # Such as Sub.level@Tank: only a path has the class after an @.
+            message += _inherited_paths(env, file, key.partition("@")[0])
     return message
 
 
@@ -1055,7 +1126,7 @@ def _near_message(env: BuildEnvironment, text: str, here: Context) -> str | None
     instead = tuple(each for each in near.instead if each not in lacking)
     if instead:
         return replace(near, instead=instead).message
-    return _no_member(text, lacking[near.instead[0]])
+    return _no_member(env, text, lacking[near.instead[0]])
 
 
 def hint(env: BuildEnvironment, text: str, here: Context) -> str | None:
@@ -1074,11 +1145,16 @@ def hint(env: BuildEnvironment, text: str, here: Context) -> str | None:
     -------
     str or None
         The message of a ``mat.not_found`` warning, for a near miss of an
-        object of the project and for a path on disk that the patterns or the
+        object of the project, for the path of an inherited member that the class
+        does not inherit, and for a path on disk that the patterns or the
         listed folders leave out; `None` for any other name. A near miss of a
         member that its file does not have is told that.
     """
-    return _near_message(env, text, here) or _left_out(of(env), text, here)
+    return (
+        _not_inherited(env, text, here)
+        or _near_message(env, text, here)
+        or _left_out(of(env), text, here)
+    )
 
 
 def refusal(env: BuildEnvironment, text: str, here: Context) -> str | None:
@@ -1130,10 +1206,10 @@ def undeclared(env: BuildEnvironment, text: str, here: Context, found: Found) ->
     str
         The message of a ``mat.not_found`` warning.
     """
-    if message := _near_message(env, text, here):
+    if message := _not_inherited(env, text, here) or _near_message(env, text, here):
         # f.m, which could be the member m of f.
         return message
-    message = _no_member(text, found)
+    message = _no_member(env, text, found)
     entry = found.entry
     has_members = entry.object_type is not None and entry.object_type.has_members
     if not has_members and entry.matlab_name is not None and not is_path(text):
@@ -1147,64 +1223,149 @@ def undeclared(env: BuildEnvironment, text: str, here: Context, found: Found) ->
 # --- The signature ----------------------------------------------------------
 
 _NAME_AND_REST = re.compile(r"(?P<name>[^(]*?)\s*(?P<rest>(?:\(.*|->.*)?)", re.DOTALL)
-_RETURNS = "->"
+_ARROW = "->"
 
 
 _TRANSPOSED = re.compile(r"[\w)\]}.'\"]")
 """What a ``'`` that is MATLAB's transpose follows, and not a text's opening quote."""
 
 
-def _closing(text: str) -> int | None:
-    """Return the index of the ``)`` that closes the ``(`` ``text`` starts with.
+def _pieces(text: str) -> Iterator[tuple[int, str]]:
+    """Yield the index and the text of each piece: a MATLAB text or a character.
 
-    A ``(`` or ``)`` inside a MATLAB text, ``"..."`` or ``'...'`` with its
-    quote doubled inside, is part of the text; a ``'`` after a name, a closing
+    A MATLAB text is ``"..."`` or ``'...'`` with its quote doubled inside, so a
+    bracket or a comma in it is no piece. A ``'`` after a name, a closing
     bracket, ``.``, ``'`` or the closing quote of a text is the transpose. A
-    text that does not close leaves the ``(`` without its ``)``.
+    text that does not close runs to the end.
     """
-    depth = 0
     index = 0
     while index < len(text):
         character = text[index]
+        end = index + 1
         if character == '"' or (
             character == "'" and not _TRANSPOSED.match(text, max(index - 1, 0), index)
         ):
-            index = text.find(character, index + 1)
-            while index != -1 and text.startswith(character, index + 1):
-                index = text.find(character, index + 2)
-            if index == -1:
-                return None
-        elif character == "(":
+            close = text.find(character, end)
+            while close != -1 and text.startswith(character, close + 1):
+                close = text.find(character, close + 2)
+            end = len(text) if close == -1 else close + 1
+        yield index, text[index:end]
+        index = end
+
+
+def _closing(text: str) -> int | None:
+    """Return the index of the ``)`` that closes the ``(`` ``text`` starts with."""
+    depth = 0
+    for index, piece in _pieces(text):
+        if piece == "(":
             depth += 1
-        elif character == ")":
+        elif piece == ")":
             depth -= 1
             if not depth:
                 return index
-        index += 1
     return None
 
 
-def split_signature(
-    sig: str, syntax: ReferenceSyntax
-) -> tuple[str, str | None, str | None] | None:
-    """Split a signature into its name, its arguments and the text after ``->``.
+@dataclass(frozen=True)
+class SplitSignature:
+    """A signature in its parts, as a ``function`` line has them.
+
+    Attributes
+    ----------
+    name : str
+        The path or the name, as written.
+    arguments : str or None
+        The text in the parentheses; `None` without them.
+    outputs : str or None
+        The outputs, as `read_outputs` gives them, so ``""`` for ``[]``; `None`
+        for a signature without an ``=``.
+    arrow : str or None
+        The text after a ``->``, which MATLAB does not have; `None` without one.
+    """
+
+    name: str
+    arguments: str | None = None
+    outputs: str | None = None
+    arrow: str | None = None
+
+
+_BEFORE_NAME = re.compile(r"(?P<outputs>\[[^\]=]*\]|[^\W\d]\w*)\s*=(?!=)\s*(?=\S)")
+_OUTPUT = re.compile(r"[^\W\d]\w*")
+_IN_BRACKETS = re.compile(rf"{_OUTPUT.pattern}|~|\.\.\.")
+
+
+def read_outputs(text: str) -> str | None:
+    """Return outputs as MATLAB's ``help`` shows those of a ``function`` line.
+
+    Parameters
+    ----------
+    text : str
+        A name, or several between ``[`` and ``]`` with commas or spaces
+        between them. Several names without the brackets are taken too. ``~``
+        and ``...`` count only between them, as ``~`` does in MATLAB code that
+        calls a function.
+
+    Returns
+    -------
+    str or None
+        ``r``, ``[r]`` or ``[total, count]``, and ``""`` for ``[]``. `None` for
+        a text of another form.
+    """
+    text = text.strip()
+    inside = text[1:-1] if text.startswith("[") and text.endswith("]") else None
+    names = [name for name in re.split(r"[,\s]+", inside or "") if name]
+    if inside is None:
+        names = [name.strip() for name in text.split(",")]
+    form = _OUTPUT if inside is None else _IN_BRACKETS
+    if not all(map(form.fullmatch, names)):
+        return None
+    joined = ", ".join(names)
+    return f"[{joined}]" if len(names) > 1 or (inside is not None and names) else joined
+
+
+def split_signature(sig: str, syntax: ReferenceSyntax) -> SplitSignature | None:
+    """Split a signature: ``[total, count] = name(arguments)``.
 
     Parameters
     ----------
     sig : str
-        A path or a MATLAB name, then optionally ``(arguments)``, whose
-        parentheses pair up, then optionally ``->`` and a text.
+        Optionally the outputs and ``=``, then a path or a MATLAB name, then
+        optionally ``(arguments)``, whose parentheses pair up.
     syntax : ReferenceSyntax
         The reference syntax of the project's file types, which says where a
         path ends.
 
     Returns
     -------
-    tuple or None
-        The name as written; the arguments, or `None`; the text after ``->``,
-        or `None`. `None` for a text of another form.
+    SplitSignature or None
+        The parts. `None` for a text of another form.
     """
-    sig = sig.strip()
+    return _split_whole(sig.strip(), syntax, None)
+
+
+def _split_whole(
+    sig: str, syntax: ReferenceSyntax, reference: str | None
+) -> SplitSignature | None:
+    """Split a signature, whose name may be a given text, whatever that holds."""
+    split = _split_named(sig, syntax, reference)
+    before = _BEFORE_NAME.match(sig)
+    if before is None or (split is not None and split.name == reference):
+        return split
+    outputs = read_outputs(before["outputs"])
+    split = _split_named(sig[before.end() :], syntax, reference)
+    if outputs is None or split is None:
+        return None
+    return replace(split, outputs=outputs)
+
+
+def _split_named(
+    sig: str, syntax: ReferenceSyntax, reference: str | None
+) -> SplitSignature | None:
+    """Split a signature without outputs."""
+    if reference and sig.startswith(reference):
+        ending = _split_rest(sig[len(reference) :])
+        if ending is not None:
+            return SplitSignature(reference, ending[0], None, ending[1])
     split = split_path(sig, syntax) if is_path(sig) else None
     if split is None and is_path(sig) and sig.endswith("/"):
         split = sig, ""
@@ -1215,7 +1376,7 @@ def split_signature(
         split = parts["name"], parts["rest"]
     name, rest = split
     ending = _split_rest(rest)
-    return None if ending is None else (name, *ending)
+    return None if ending is None else SplitSignature(name, ending[0], None, ending[1])
 
 
 def _split_rest(rest: str) -> tuple[str | None, str | None] | None:
@@ -1229,37 +1390,93 @@ def _split_rest(rest: str) -> tuple[str | None, str | None] | None:
         arguments, rest = rest[1:end], rest[end + 1 :].strip()
     if not rest:
         return arguments, None
-    if not rest.startswith(_RETURNS):
+    if not rest.startswith(_ARROW):
         return None
-    return arguments, rest[len(_RETURNS) :].strip()
+    return arguments, rest[len(_ARROW) :].strip()
 
 
-@dataclass(frozen=True)
-class _Signature:
-    name: str
-    """The name as written, in NFC."""
-    arguments: str | None
-    returns: str | None
+_OUTPUTS_LEFT = re.compile(r"[\[\]=]")
+"""What only outputs that cannot be read leave in a name: ``[a, b] f``.
+
+A name that a file or a member has may hold them.
+"""
+_NO_ARROW = "{sig!r} has a '->', which is no MATLAB; the text after it is left out."
+_OUTPUTS_FIRST = " Write the outputs as the function line has them: {written}"
+_NO_OUTPUTS = "{sig!r}: only a function or a method has outputs; write the name alone"
+_VALUE = ", and a value with :annotation:"
 
 
-def _read_signature(
-    sig: str, syntax: ReferenceSyntax, reference: str | None
-) -> _Signature | None:
-    """Read a name, ``(arguments)`` and ``-> text``.
+def signature_problem(split: SplitSignature, object_type: ObjectType) -> str | None:
+    """Return why a part of a signature is not shown, or `None`.
 
-    The signature may start with the text of the option ``:reference:``, which
-    then is the name, whatever it holds.
+    Parameters
+    ----------
+    split : SplitSignature
+        The signature that a person wrote.
+    object_type : ObjectType
+        The type of the object that is described.
+
+    Returns
+    -------
+    str or None
+        The message of a ``mat.directive`` warning, for a ``->`` and for the
+        outputs of an object that has none.
     """
-    sig = unicodedata.normalize("NFC", sig.strip())
-    if reference and sig.startswith(reference):
-        ending = _split_rest(sig[len(reference) :])
-        if ending is not None:
-            return _Signature(reference, *ending)
-    split = split_signature(sig, syntax)
-    return None if split is None else _Signature(*split)
+    arguments = "" if split.arguments is None else f"({split.arguments})"
+    call = f"{split.name}{arguments}"
+    sig = call if split.outputs is None else f"{split.outputs or '[]'} = {call}"
+    if split.arrow is not None:
+        sig += f" -> {split.arrow}"
+    if split.outputs is not None and not object_type.parentheses:
+        message = _NO_OUTPUTS.format(sig=sig)
+        return message + _VALUE if object_type == ATTRIBUTE else message
+    if split.arrow is None:
+        return None
+    message = _NO_ARROW.format(sig=sig)
+    outputs = read_outputs(split.arrow)
+    if outputs and split.outputs is None and object_type.parentheses:
+        message += _OUTPUTS_FIRST.format(written=f"{outputs} = {call}")
+    return message
 
 
-_ARGUMENT_PARTS = re.compile(r"[\[\],]|[^\[\],]+")
+_CLOSES = {"(": ")", "[": "]", "{": "}"}
+_VALUE_NEXT = re.compile(r"(?:[=+\-*/\\^<>&|:]|\S\s*~|@\([^()]*\))\s*\Z")
+"""The end of an argument that a value must follow: ``x=``, ``f=@(t)``.
+
+A ``~`` alone is an input that is not used, and no operator.
+"""
+
+
+def _parts(text: str) -> Iterator[str]:
+    """Yield the parts of an argument list: ``,``, ``[``, ``]`` and the arguments.
+
+    A comma or a bracket is a part of its own only outside the MATLAB texts and
+    the ``()``, ``{}`` and ``[]`` of a value. A ``[`` starts a value where the
+    argument before it needs one, as in ``x=[1,2]``; any other marks what
+    follows as optional.
+    """
+    argument = ""
+    closes: list[str] = []  # the brackets of a value that are open
+    for _index, piece in _pieces(text):
+        if closes:
+            if piece == closes[-1]:
+                closes.pop()
+            elif piece in _CLOSES:
+                closes.append(_CLOSES[piece])
+        elif piece in {",", "]"} or (piece == "[" and not _VALUE_NEXT.search(argument)):
+            yield argument
+            yield piece
+            argument = ""
+            continue
+        elif piece in _CLOSES:
+            closes.append(_CLOSES[piece])
+        argument += piece
+    yield argument
+
+
+def _code(node: type[nodes.TextElement], text: str) -> nodes.TextElement:
+    """Return a node with MATLAB code, whose quotes Sphinx leaves as written."""
+    return node(text, text, support_smartquotes=False)
 
 
 def _arguments(signode: desc_signature, arguments: str) -> None:
@@ -1269,7 +1486,7 @@ def _arguments(signode: desc_signature, arguments: str) -> None:
     """
     parameters = addnodes.desc_parameterlist()
     stack: list[Element] = [parameters]
-    for part in _ARGUMENT_PARTS.findall(arguments):
+    for part in _parts(arguments):
         if part == "[":
             optional = addnodes.desc_optional()
             stack[-1] += optional
@@ -1277,8 +1494,16 @@ def _arguments(signode: desc_signature, arguments: str) -> None:
         elif part == "]":
             stack[1:] = stack[1:-1]
         elif part != "," and part.strip():
-            stack[-1] += addnodes.desc_parameter(part.strip(), part.strip())
+            stack[-1] += _code(addnodes.desc_parameter, part.strip())
     signode += parameters
+
+
+def _outputs(signode: desc_signature, outputs: str) -> None:
+    """Add ``[total, count] = ``, as a ``function`` line has it before the name."""
+    signode += _code(addnodes.desc_type, outputs)
+    signode += addnodes.desc_sig_space()
+    signode += addnodes.desc_sig_operator("", "=")
+    signode += addnodes.desc_sig_space()
 
 
 # --- The object of a directive ----------------------------------------------
@@ -1313,14 +1538,11 @@ def _separator(reference: PathReference, file_types: FileTypes) -> str:
     return file_type.member_separator if file_type is not None else "."
 
 
-NO_PATH = (
+_NO_PATH = (
     "{name!r} names no object of the project and cannot be the path of one; write "
     "a MATLAB name or a path such as /tools/f.m"
 )
-"""The warning of a signature, a ``:reference:`` or a member key that is none.
-
-``{name}`` is the name as written.
-"""
+_OUTPUTS_FORM = ", with outputs as in r = f(x) or [a, b] = f(x)"
 _NO_MEMBER = (
     "{name!r} is no member of {owner}, in whose content it stands; write one of its "
     "members"
@@ -1329,6 +1551,56 @@ _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
     "name, or a path from the current folder that starts with ./"
 )
+
+
+def _outputs_left(name: str) -> bool:
+    """Whether outputs that cannot be read stand before a MATLAB name."""
+    return (
+        not is_path(name) and _OUTPUTS_LEFT.search(name.partition("(")[0]) is not None
+    )
+
+
+def is_readable(name: str, syntax: ReferenceSyntax) -> bool:
+    """Whether an argument without its signature can be a name or a path.
+
+    Parameters
+    ----------
+    name : str
+        `SplitSignature.name`.
+    syntax : ReferenceSyntax
+        The reference syntax of the project's file types.
+
+    Returns
+    -------
+    bool
+        `False` for a signature that cannot be read, such as ``f(x``, and for
+        outputs that cannot, such as those of ``[a, b] f(x)``.
+    """
+    return split_signature(name, syntax) is not None and not _outputs_left(name)
+
+
+def no_path(name: str, object_types: Collection[ObjectType]) -> str:
+    """Return the ``mat.directive`` warning of a text that is no name and no path.
+
+    Parameters
+    ----------
+    name : str
+        A signature, a ``:reference:`` or a member key, as written.
+    object_types : collection of ObjectType
+        The object types that the directive describes.
+
+    Returns
+    -------
+    str
+        The message. When the text has an ``=`` or outputs that cannot be read,
+        it says how outputs are written, or the value of a property.
+    """
+    message = _NO_PATH.format(name=name)
+    if not _outputs_left(name):
+        return message
+    if any(object_type.parentheses for object_type in object_types):
+        return message + _OUTPUTS_FORM
+    return message + _VALUE if ATTRIBUTE in object_types else message
 
 
 def _warn_at(subtype: str, message: str, location: tuple[str | None, int | None]):
@@ -1529,20 +1801,32 @@ class ObjectDirective(_Description):
         """Show the signature, and decide the object's reference and name."""
         syntax = self._project().file_types.syntax()
         given = self.options.get("reference")
-        signature = _read_signature(
-            sig, syntax, None if given is None else unicodedata.normalize("NFC", given)
+        signature = _split_whole(
+            unicodedata.normalize("NFC", sig.strip()),
+            syntax,
+            None if given is None else unicodedata.normalize("NFC", given),
         )
         if signature is None:
-            _warn_at("directive", NO_PATH.format(name=sig.strip()), self._location())
+            _warn_at(
+                "directive", no_path(sig.strip(), (self._type(),)), self._location()
+            )
             raise ValueError(sig)
-        found = self._object(signature)
         object_type = self._type()
+        problem = signature_problem(signature, object_type)
+        if signature.outputs is not None and not object_type.parentheses:
+            # Such as ``level = 1`` for a property: what follows is no name.
+            self._refuse(sig, problem, "directive")
+        found = self._object(signature)
+        if problem:
+            _warn_at("directive", problem, self._location())
         words = [flag for flag in self.flags if flag in self.options]
         if object_type.prefix:
             words.append(object_type.prefix)
         if words:
             text = "".join(f"{word} " for word in words)
             signode += addnodes.desc_annotation(text, text)
+        if signature.outputs:
+            _outputs(signode, signature.outputs)
         before, shown = self._shown(found)
         if before:
             signode += addnodes.desc_addname(before, before)
@@ -1551,8 +1835,6 @@ class ObjectDirective(_Description):
             _arguments(signode, signature.arguments)
         elif object_type.parentheses:
             signode += addnodes.desc_parameterlist()
-        if signature.returns:
-            signode += addnodes.desc_returns(signature.returns, signature.returns)
         if annotation := self.options.get("annotation"):
             signode += addnodes.desc_annotation(f" {annotation}", f" {annotation}")
         self._found = getattr(self, "_found", {})
@@ -1578,7 +1860,7 @@ class ObjectDirective(_Description):
             before = ""
         return before, shown
 
-    def _object(self, signature: _Signature) -> _Object:
+    def _object(self, signature: SplitSignature) -> _Object:
         """Return the object of a signature; `ValueError` when there is none."""
         owner: _Owner | None = self.env.ref_context.get(_OWNER)
         given = self.options.get("reference")
@@ -1587,9 +1869,10 @@ class ObjectDirective(_Description):
             if owner == _NO_OWNER and self._of_refused(reference):
                 raise ValueError(signature.name)
             name = None if is_path(signature.name) else signature.name
-            if owner is None or owner == _NO_OWNER or reference.member is None:
+            member = self._project().index.member_of(reference)
+            if owner is None or owner == _NO_OWNER or member is None:
                 return _Object(reference, reference.name or name)
-            return _Object(reference, name, owner, reference.member)
+            return _Object(reference, name, owner, member[1])
         if owner == _NO_OWNER:
             # The refused class has the one warning.
             raise ValueError(signature.name)
@@ -1613,7 +1896,7 @@ class ObjectDirective(_Description):
     ) -> NoReturn:
         """Warn that a name names no object, and describe nothing."""
         if message is None:
-            subtype, message = "directive", NO_PATH.format(name=name)
+            subtype, message = "directive", no_path(name, (self._type(),))
         _warn_at(subtype, message, self._location())
         raise ValueError(name)
 
@@ -1629,8 +1912,19 @@ class ObjectDirective(_Description):
             self._location()[0],
             project.index,
             project.file_types.syntax(),
-            accepts=frozenset(project.file_types.object_types()),
+            accepts=self._accepts(),
         )
+
+    def _accepts(self) -> frozenset[ObjectType]:
+        """Return what a name may find: what the project's file types declare.
+
+        For ``mat:attribute`` no method, so that of a property and a method
+        file of one name it finds the property.
+        """
+        accepts = frozenset(self._project().file_types.object_types())
+        if self._type() == ATTRIBUTE:
+            return accepts - {METHOD, STATIC_METHOD}
+        return accepts
 
     def _given_reference(self, given: str) -> PathReference:
         syntax = self._project().file_types.syntax()
@@ -1639,7 +1933,7 @@ class ObjectDirective(_Description):
             self._refuse(given)
         return reference
 
-    def _member(self, signature: _Signature, owner: _Owner) -> _Object:
+    def _member(self, signature: SplitSignature, owner: _Owner) -> _Object:
         """Return a member of the class in whose content the directive stands."""
         project = self._project()
         syntax = project.file_types.syntax()
@@ -1648,10 +1942,12 @@ class ObjectDirective(_Description):
         text = key = signature.name
         if is_path(text):
             project.records.note_lookup(self.env.docname)
-            reference = self._member_at(text, owner)
-            if reference is None or reference.member is None:
+            found = self._member_at(text, owner)
+            if found is None:
                 self._refuse_member(text, owner)
-            return self._member_of(owner, reference, reference.member)
+            if found[0].declared_by is not None and not has_member(self.env, found[0]):
+                self._refuse_inherited(text, owner, found[1])
+            return self._member_of(owner, *found)
         if owner.matlab_name is not None:
             name = f"{owner.matlab_name}{owner.separator}"
             namespace = self.env.ref_context.get(_NAMESPACE) or ""
@@ -1664,19 +1960,34 @@ class ObjectDirective(_Description):
         shown = str(reference)
         written = parse_reference(f"/{text}", syntax)
         if (
-            # No page could write it.
-            reference != (parse_reference(shown, syntax) or name_reference(shown))
-            # A file's name with its extension, and no key that the file has.
+            # No page could write it, or only as the path of an inherited member.
+            reference.declared_by is not None
+            or reference != (parse_reference(shown, syntax) or name_reference(shown))
+            # A file's name with its extension, or a signature that cannot be read,
+            # and no key that the file has.
             or (
-                (written is not None and written.file is not None)
+                (
+                    (written is not None and written.file is not None)
+                    or _OUTPUTS_LEFT.search(key)
+                )
                 and not has_member(self.env, reference)
             )
         ):
             self._refuse_member(text, owner)
+        known = (
+            members_of(self.env)(owner.reference)
+            if owner.reference in project.index.files
+            else None
+        )
+        table = project.index.names(project.file_types)
+        method = self._type() != ATTRIBUTE
+        reference = member_place(table, reference, known, method=method)
         return self._member_of(owner, reference, key)
 
-    def _member_at(self, text: str, owner: _Owner) -> PathReference | None:
-        """Return the member of the owner that a path names, `None` for another.
+    def _member_at(self, text: str, owner: _Owner) -> tuple[PathReference, str] | None:
+        """Return the reference and the key of the member of the owner at a path.
+
+        `None` for a path that names something else.
 
         The file of the owner need not have it.
         """
@@ -1687,12 +1998,22 @@ class ObjectDirective(_Description):
         if reference is None:
             return None
         reference = project.index.names(project.file_types).meant(reference)
-        key = reference.member
-        if key is None or reference != owner.reference.with_member(
-            key, owner.separator
-        ):
+        named = project.index.member_of(reference)
+        if named is None or named[0] != owner.reference:
             return None
-        return reference
+        return reference, named[1]
+
+    def _refuse_inherited(self, text: str, owner: _Owner, key: str) -> NoReturn:
+        """Warn that the class does not inherit the member that a path names.
+
+        `has_member` has noted the files that decide it.
+        """
+        message = _NOT_INHERITED.format(name=text, owner=owner.reference)
+        paths = _inherited_paths(self.env, owner.reference, key)
+        if paths == _INHERITED_OFF:
+            paths += "; write the member's name alone"
+        message += paths or "; write one of its members"
+        self._refuse(text, message, "directive")
 
     def _refuse_member(self, text: str, owner: _Owner) -> NoReturn:
         """Warn that a text names no member of the owner, and say what to write.
@@ -1735,7 +2056,7 @@ class ObjectDirective(_Description):
         )
         return _Object(reference, name, owner, key)
 
-    def _looked_up(self, signature: _Signature) -> _Object:
+    def _looked_up(self, signature: SplitSignature) -> _Object:
         """Return what the name finds, or the object without a file it names."""
         project = self._project()
         text = signature.name
@@ -1795,7 +2116,11 @@ class ObjectDirective(_Description):
         ):
             name = f"{here.namespace}.{text}"
         reference = name_reference(name)
-        if reference is None or name_reference(text) is None:
+        if (
+            reference is None
+            or name_reference(text) is None
+            or _OUTPUTS_LEFT.search(text)
+        ):
             self._refuse(text)
         return _Object(reference, reference.name)
 
@@ -1823,16 +2148,14 @@ class ObjectDirective(_Description):
         found = self._found[reference]
         object_type = self._type()
         text = str(_(object_type.index_text)) if object_type.index_text else ""
-        if reference.member is not None:
-            parent = reference.parent or ROOT
+        project = self._project()
+        if member := project.index.member_of(reference):
+            parent, key = member
             owner_name = found.matlab_name
-            key = reference.member
+            end = f"{_separator(parent, project.file_types)}{key}"
             owner = (
-                owner_name[: -len(key) - len(reference.separator)]
-                if (
-                    owner_name is not None
-                    and owner_name.endswith(f"{reference.separator}{key}")
-                )
+                owner_name[: -len(end)]
+                if owner_name is not None and owner_name.endswith(end)
                 else str(parent)
             )
             values = (key, owner)
@@ -2206,7 +2529,7 @@ class _MatlabDomain(Domain):
         self.stage: _Stage | None = None
         self._made: tuple[NameTable, NameTable] | None = None
         self._chosen: dict[PathReference, Described] = {}
-        self._members: dict[PathReference, set[str]] = {}
+        self._members: dict[PathReference, MemberKeys] = {}
         self._names: dict[str, Described] | None = None
 
     @property
@@ -2268,19 +2591,27 @@ class _MatlabDomain(Domain):
                     syntax,
                     index.methods(),
                     index.settings.search_path,
+                    index.beside_properties(),
                 )
             self._made = described, project
             self._chosen = {
                 each.reference: each for each in self.records.described_objects()
             }
-            self._members = {}
+            members: dict[PathReference, list[tuple[str, str | None, bool]]] = {}
             for entry in described:
-                file, member = entry.reference.parent, entry.reference.member
-                if file is not None and member is not None:
-                    self._members.setdefault(file, set()).add(member)
+                reference = entry.reference
+                if member := index.member_of(reference):
+                    members.setdefault(member[0], []).append(
+                        (
+                            member[1],
+                            reference.declared_by,
+                            entry.object_type == ATTRIBUTE,
+                        )
+                    )
+            self._members = {file: _keys(each) for file, each in members.items()}
         return self._made
 
-    def _members_of(self, file: PathReference) -> Set[str]:
+    def _members_of(self, file: PathReference) -> MemberKeys:
         """Return the member keys of a file that a role knows.
 
         They are those of the described members. Of a class beside a namespace
@@ -2288,24 +2619,53 @@ class _MatlabDomain(Domain):
         before the namespace ``+Cls/+sub/``, described or not, and an address
         must not change with a description. `index_stage` read those.
         """
-        return self._members.get(file, set()) | self.data["members"].get(file, set())
+        described = self._members.get(file, MemberKeys())
+        read: MemberKeys = self.data["members"].get(file, MemberKeys())
+        return MemberKeys(
+            described.keys | read.keys,
+            {**described.properties, **read.properties},
+            {**described.methods, **read.methods},
+        )
 
     def _look_up(self, text: str, here: Context) -> Found | NotFound:
         return resolve(self._tables()[1], text, here, self._members_of)
 
-    def _description(self, found: Found) -> Described | None:
+    def _description(self, found: Found, *, exact: bool = False) -> Described | None:
         """Return the description of what a role found, or `None`.
+
+        When no page describes the inherited one of a property and a method of
+        one name, the name finds the other, as a role does that knows only the
+        described members. Not with ``exact``: a path means its own member.
 
         For a namespace whose namespace object no page describes it is that of
         its folder, when the pages describe one of its folders and no other.
         """
-        described = self._chosen.get(found.reference)
+        reference = found.reference
+        described = self._chosen.get(reference)
+        if described is None and reference.declared_by is not None and not exact:
+            return self._chosen.get(replace(reference, declared_by=None))
         if described is None and found.entry.object_type == NAMESPACE:
             name = found.entry.matlab_name or ""
             folders = [row for row in self._described().named(name) if row.is_folder]
             if len(folders) == 1:
                 return self._chosen[folders[0].reference]
         return described
+
+    def _described_twin(self, text: str) -> str:
+        """Return the path that a link of help text means, which has a name as text.
+
+        It is ``text``, but for an inherited member that no page describes and
+        that has the name of another member: then it is that one's path, as
+        `_description` gives it for a name.
+        """
+        reference = parse_reference(text, self._tables()[1].syntax)
+        if (
+            reference is None
+            or reference.declared_by is None
+            or reference in self._chosen
+        ):
+            return text
+        return str(replace(reference, declared_by=None))
 
     def name_objects(self) -> dict[str, Described]:
         """Return the described object that each MATLAB name finds."""
@@ -2385,6 +2745,8 @@ class _MatlabDomain(Domain):
 
         With ``links_only`` a name that stays text gives `None` and no warning.
         """
+        if lookup.in_help and not is_path(contnode.astext()):
+            lookup = replace(lookup, text=self._described_twin(lookup.text))
         result = self._look_up(lookup.text, lookup.context)
         found = result
         if isinstance(found, NotFound):
@@ -2392,7 +2754,8 @@ class _MatlabDomain(Domain):
         if found is None:
             return None
         lacking = isinstance(result, NotFound) and result.other is None
-        described = None if lacking else self._description(found)
+        exact = is_path(lookup.text)
+        described = None if lacking else self._description(found, exact=exact)
         if described is None and links_only:
             return None
         if message := shadowed_message(
@@ -2563,12 +2926,23 @@ class _MatlabDomain(Domain):
             f"{text!r} finds nothing: a path starts with /, ./ or ../; write {instead}"
         )
 
+    def _is_property(self, name: str, described: Described) -> bool:
+        """Whether a description is the one that ``:mat:attr:`` finds by a name."""
+        if described.object_type != ATTRIBUTE.name:
+            return False
+        found = self._look_up(name, Context(accepts=frozenset({ATTRIBUTE})))
+        return isinstance(found, Found) and self._description(found) == described
+
     def get_objects(self) -> Iterator[tuple[str, str, str, str, str, int]]:
         """Give one entry for each described object that is no sidecar doc.
 
         Its shown name is its MATLAB name only when that name finds it, else
-        its reference. The reference of an object without a file is its name,
-        so one that has the name of a namespace is shown like it.
+        its reference. A property beside a described method of its name has the
+        name too: the roles of properties find it by that name, and `external`
+        reads both entries. Without the method, `external` could not tell that
+        the name finds another object in the other roles. The reference of an
+        object without a file is its name, so one that has the name of a
+        namespace is shown like it.
         """
         index = self.data["index"]
         names = self.name_objects()
@@ -2577,7 +2951,10 @@ class _MatlabDomain(Domain):
                 continue
             folder_like = described.object_type in (FOLDER.name, NAMESPACE.name)
             shown = _shown_name(described, index)
-            if names.get(described.matlab_name or "") != described:
+            name = described.matlab_name or ""
+            if names.get(name) != described and not (
+                name in names and self._is_property(name, described)
+            ):
                 shown = str(described.reference)
             yield (
                 str(described.reference),
@@ -2690,7 +3067,7 @@ def index_stage(app: Sphinx) -> None:
     # Of a class beside a namespace of its name, a role finds every member.
     members = {
         record.reference: _member_keys(env, record.reference, project.objects.get)
-        or frozenset()
+        or MemberKeys()
         for record in current.files.values()
         if record.matlab_name in current.namespaces
     }

@@ -309,7 +309,7 @@ Checks a parsed file. `object`, `warnings` and `unreadable` are those of `object
 | a `ScriptObject`    | `description`, `example`                                         | 1                                |
 | a `FileObject`      | `description`                                                    | `object.line`, may be `None`     |
 
-- **A method file.** The method is the `Method` among `owner.members` whose `file` is `target.reference`. A file that no method of `owner` has is checked by its own object class, like any file: `objects` puts three kinds of method file into no class, such as one whose key a member of the `classdef` file already has. A method is checked when `model.access` says it is public and the class is not `Hidden`; otherwise the outcome is empty. Its findings carry the file's own reference, MATLAB name and path, and the method's line.
+- **A method file.** The method is the `Method` among `owner.members` whose `file` is `target.reference`. A file that no method of `owner` has is checked by its own object class, like any file: `objects` puts three kinds of method file into no class, such as one whose key a method of the `classdef` file already has. Beside a property of its name the method is one of the class, and both are checked. A method is checked when `model.access` says it is public and the class is not `Hidden`; otherwise the outcome is empty. Its findings carry the file's own reference, MATLAB name and path, and the method's line.
 - **A class with `Hidden` true:** one `HIDDEN`. Its members are neither checked nor counted.
 
 **Members** are the properties, then the events, then the methods, each in the order of `members`:

@@ -183,8 +183,7 @@ too.
    :default: ``False``
 
    Show the constructor's arguments in the signature of a class: the names
-   of its inputs, or the arguments of the first line of its help text when
-   that line is a signature. Off, a class shows no arguments unless the
+   of its inputs. Off, a class shows no arguments unless the
    directive gives them.
 
 .. confval:: matlab_add_namespace_names

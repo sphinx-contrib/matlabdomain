@@ -176,16 +176,27 @@ A converter to a class of a namespace
    ``methods`` lists it. A name with a dot could not be told from a member of
    something else.
 
+.. _constant-property-and-method-file:
+
+A constant property and a method file of one name
+   With the constant ``level`` in ``/@Tank/Tank.m`` and the method file
+   ``/@Tank/level.m``, ``Tank.level`` is the constant in MATLAB code and the method
+   for ``help``. On a page ``:mat:const:`Tank.level``` and
+   ``:mat:attr:`Tank.level``` link to the constant, as does its path,
+   ``/@Tank/Tank.m.level``. Every other role links to the method, since a page is
+   read as help (:ref:`property-and-method-file`).
+
 A method in a P-file or a MEX file
    A method that has only a ``.p`` file or a MEX file in the class folder is not
    listed with the class. MATLAB's ``methods`` lists it. Such a file holds
-   no text to document. Describe the method by hand in the class's content, or
-   put a ``.m`` file with its help text beside it.
+   no text to document. Put a help-only file beside it, a ``.m`` file with help text
+   and no code (:ref:`describing-an-object`). When you cannot, describe the
+   method by hand in the class's content.
 
 What kind of file it is
 -----------------------
 
-A help file beside a P-file
+A help-only file beside a P-file
    A ``.m`` file with comments alone beside a ``.p`` file of its name is
    documented as a function, also when the P-file holds a class or a script.
    The extension cannot read P-code, so it cannot tell.
@@ -207,7 +218,7 @@ Syntax from ``arguments`` blocks
    For a function with an ``arguments`` block and no help text, ``help`` in
    R2026b prints lines with its syntax, made from the block. A page does not:
    the lines are no text of the file. The signature of the description shows
-   the inputs.
+   the outputs and the inputs of the ``function`` line.
 
 The help of a folder
    ``help tools`` shows the text of ``/tools/Contents.m``. The description of the

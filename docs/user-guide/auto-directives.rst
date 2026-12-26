@@ -49,10 +49,9 @@ What to write
 
 The argument names one file, as a role's text does: a MATLAB name, such as
 ``geom.area``, or a path, which starts with ``/``, ``./`` or ``../``, such as
-``/+geom/area.m`` (:ref:`writing-a-path`). A signature may follow the name:
-``.. mat:autofunction:: area(r)`` shows ``r`` in place of what the code
-declares, and ``-> a`` after it shows a result. An argument that cannot be
-read, such as ``area(r`` with its ``(`` unclosed, warns ``mat.directive``, as
+``/+geom/area.m`` (:ref:`writing-a-path`). It may be written as a whole signature:
+``.. mat:autofunction:: a = area(r)`` shows that in place of what the code
+declares. An argument that cannot be read, such as ``area(r`` with its ``(`` unclosed, warns ``mat.directive``, as
 for a directive written by hand.
 
 On a Markdown page, write an auto directive in an ``eval-rst`` block: it writes
@@ -116,7 +115,9 @@ A function file with leftover code outside its functions, such as ``x = 1;``
 after the last ``end`` of ``area.m``, is refused by MATLAB when one of them has
 the name of the file. It is a function too, and the warning gives the line of
 the code.
-A P-file or a MEX file without a ``.m`` file is not documented.
+A P-file or a MEX file without a ``.m`` file is not documented: it has no text to
+read. Put a help-only file beside it, a ``.m`` file with help text and no code
+(:ref:`describing-an-object`).
 
 A file that starts with ``function`` or ``classdef`` and declares neither, such
 as ``function = 1;``, is none of the three, and MATLAB refuses it. It gets one
@@ -146,30 +147,24 @@ is the function ``pkg.startup``, and ``/@Shape/finish.m`` is a method.
 The signature
 -------------
 
-The signature of a function shows the names of its inputs, as the
-``function`` line declares them: ``area(r, n)``. A function without inputs
-shows ``()``. Outputs and what an ``arguments`` block declares are not
-shown.
+The signature of a function shows its outputs and the names of its inputs, as
+the ``function`` line writes them: ``[total, count] = area(r, n)``,
+``[a] = area(r)``, ``varargout = area(varargin)``. A function without inputs
+shows ``()``, and one without outputs starts with its name. What an
+``arguments`` block declares is not shown.
 
-When the first line of the help text is the function's name with its
-arguments, that line is the signature and is not shown as help:
+The signature never comes from the help text. MATLAB has no standard form for
+one there, so a first line such as ``% a = area(r, n)`` is help, and is shown
+with the rest of it. Where the code says too little, as
+``function out = area(varargin)`` does, write the signature in the directive:
 
-.. code-block:: matlab
+.. code-block:: rst
 
-   function out = area(varargin)
-   % area(r, n) -> a
-   %
-   % AREA The area of a regular polygon.
+   .. mat:autofunction:: a = area(r, n)
 
-shows ``area(r, n) -> a``. The name may follow names that end in a dot,
-such as its namespace: ``geom.area(r, n)``. As in Sphinx's autodoc, only
-the last name must be the function's; the names before it are not checked.
-A first line that is the name alone is left out too,
-and the signature is then the code's. A line with more text after the
-parentheses, or with ``->`` but no parentheses, stays help text. A signature
-written in the directive, arguments or ``-> a`` alone, wins over the help
-line. Set Sphinx's ``autodoc_docstring_signature = False`` to keep the
-first line as help.
+A signature written with arguments is shown as it is written: ``area(r, n)``
+shows no output. Outputs without arguments, ``a = area``, keep the arguments of
+the code. Sphinx's ``autodoc_docstring_signature`` has no effect.
 
 Options
 -------
@@ -204,16 +199,14 @@ apply.
 The class line shows the flags ``abstract`` and ``sealed`` when the class's
 ``Abstract`` and ``Sealed`` attributes are true; no other class attribute
 is shown. ``:show-inheritance:`` writes a line ``Bases:`` with the
-superclasses in the order of the ``classdef`` line. One of the project
+direct superclasses in the order of the ``classdef`` line. One of the project
 links to its description; another, such as ``handle``, is written as a role
 a person writes, so it links when a page or intersphinx describes it.
 
 The signature shows no arguments, unless :confval:`matlab_class_signature`
 is on or the directive gives them (``.. mat:autoclass:: Circle(r)``). With
-the setting, it shows the names of the constructor's inputs, or the
-arguments of the first line of the constructor's help when that line is a
-signature, as for a function. The constructor is the method named like
-the class file.
+the setting, it shows the names of the constructor's inputs. The constructor is
+the method named like the class file.
 
 Sphinx's ``autoclass_content`` decides the help text: ``"class"`` (the
 default) the class's, ``"both"`` the class's and then the constructor's,
@@ -276,23 +269,29 @@ class does not have warns ``mat.not_found``:
 An inherited member is described under the class that inherits it
 (``geom.Circle.area`` for a method of ``Shape``), with a line "Inherited
 from" that links to the class it comes from; its help text keeps the file
-and lines of that class. A class inherits what the first superclass, depth-first,
-declares; the constructor, enumeration members and private members are not
-inherited. ``:inherited-members:`` in ``autodoc_default_options`` while
-:confval:`matlab_inherited_members` is off warns once for the build. The
-``Bases:`` line and the "Inherited from" line link to a class of the
-project as a role does: under ``-n``, a class that no page describes warns
-that the reference target is not found.
+and lines of that class. When several superclasses declare a member, it is
+that of the class whose member MATLAB uses: a superclass that overrides the
+member of its own superclass comes before that one, wherever they stand after
+the ``<``, and an abstract member gives way to one that is not.
+``:inherited-members: Base`` leaves out what comes from ``Base``, and shows
+nothing else in its place. The constructor, enumeration members and private
+members are not inherited. A property and a method of one name are both
+inherited (:ref:`property-and-method-file`). ``:inherited-members:`` in
+``autodoc_default_options`` while :confval:`matlab_inherited_members` is off
+warns once for the build. The ``Bases:`` line and the "Inherited from" line
+link to a class of the project as a role does: under ``-n``, a class that no
+page describes warns that the reference target is not found.
 
 A member's description shows what its block says:
 
-* a method: its inputs, without a first ``obj`` or ``self`` (a static
-  method and the constructor keep it), and ``abstract`` and ``sealed`` when
+* a method: its outputs and its inputs, without a first ``obj`` or ``self`` (a
+  static method and the constructor keep it), and ``abstract`` and ``sealed`` when
   its ``methods`` block says so: a method declared without a body in a
   ``methods (Abstract)`` block is documented as abstract. A method in its
   own file of a class folder has the attributes the ``classdef`` file
-  declares for it, and the help text and lines of its file. Its signature
-  may come from the first line of its help, as for a function.
+  declares for it, and the help text and lines of its file. A property and
+  a method file of one name are both described
+  (:ref:`property-and-method-file`).
 * a property: ``abstract``, ``constant``, ``dependent`` and ``read-only``,
   then its size, class and validators (:confval:`matlab_show_property_specs`)
   and its default (:confval:`matlab_show_property_default_value`):
@@ -309,7 +308,8 @@ A member's description shows what its block says:
 or ``.. mat:autoattribute:: /+geom/Circle.m.Radius``. In the content of a
 class, the member's name alone is enough. A member that a class only
 inherits is documented on its own by its own class's name
-(``Shape.area``), not by the name of the class that inherits it. ``:annotation: text`` writes
+(``Shape.area``), not by the name of the class that inherits it; the warning
+``mat.directive`` gives the path to write. ``:annotation: text`` writes
 ``= text`` after a property's or an enumeration member's name in place of
 what the code says; ``:annotation:`` without a value writes nothing there.
 
@@ -442,8 +442,10 @@ own entry in the file.
 
 * ``autodoc-process-signature`` gets the written type (``function``), the
   path reference, the parsed object, the options, the arguments as
-  ``(a, b)`` or ``None``, and the result or ``None``. Returning a pair
-  replaces both.
+  ``(a, b)`` or ``None``, and the outputs as ``[c, d]`` or ``None``. Returning
+  a pair replaces both. Outputs are ``r``, ``[c, d]`` or ``c, d``. A static
+  method has the type ``method``, as in Sphinx's autodoc, though
+  ``mat:staticmethod`` is written.
 * ``autodoc-process-docstring`` gets the same first four and the list of
   help lines, which a callback changes in place.
 * ``autodoc-skip-member`` gets the class's written type (``class``), the

@@ -44,6 +44,7 @@ from sphinxcontrib.matlab.resolution import (
     Context,
     Entry,
     Found,
+    MemberKeys,
     NameTable,
     NotFound,
     find_file,
@@ -118,6 +119,13 @@ FILES = [
     ("/@EdgeBox/", None, FOLDER),
     ("/@EdgeBox/EdgeBox.m", "EdgeBox", CLASS),
     ("/@EdgeBox/private/", None, FOLDER),
+    # A property and a method file of one name; in +Duo/ a function too.
+    ("/@Pair/", None, FOLDER),
+    ("/@Pair/Pair.m", "Pair", CLASS),
+    ("/@Duo/", None, FOLDER),
+    ("/@Duo/Duo.m", "Duo", CLASS),
+    ("/+Duo/", "Duo", FOLDER),
+    ("/+Duo/area.m", "Duo.area", FUNCTION),
     ("/@EdgeBox/private/edge.m", "edge", FUNCTION),
     # Class folders: one without a class, one of an app, one in a namespace.
     ("/@Bare/", None, FOLDER),
@@ -153,6 +161,7 @@ FILES = [
     ("/+pkg", "pkg", NAMESPACE),
     ("/+p", "p", NAMESPACE),
     ("/+Box", "Box", NAMESPACE),
+    ("/+Duo", "Duo", NAMESPACE),
 ]
 
 SEARCH_PATH = (
@@ -171,6 +180,8 @@ MEMBERS = {
     "/Box.m": {"Box", "open"},
     "/Odd.m": {"m"},
     "/@EdgeBox/EdgeBox.m": {"open"},
+    "/@Pair/Pair.m": {"area"},
+    "/@Duo/Duo.m": {"area"},
     "/f.m": set(),
 }
 
@@ -182,6 +193,8 @@ DESCRIBED = [
     ("/Box.m.open", "Box.open", METHOD),
     ("/Odd.m.m", "/Odd.m", METHOD),
     ("/@EdgeBox/EdgeBox.m.open", "EdgeBox.open", METHOD),
+    ("/@Pair/Pair.m.area", None, ATTRIBUTE),
+    ("/@Pair/area.m", "Pair.area", METHOD),
     ("/gizmo.toy/Group/Gain", "gizmo/Group/Gain", PART),
     ("/private/helper.m.run", "helper.run", METHOD),
 ]
@@ -196,6 +209,11 @@ def _separator(text, object_type):
 
 #: The path of a method file, which names the member of its class.
 METHODS = {ref("/@EdgeBox/open.m"): ref("/@EdgeBox/EdgeBox.m.open")}
+#: The method file beside each property of its name; its path is the method's.
+BESIDE = {
+    ref(f"/@{name}/{name}.m.area"): ref(f"/@{name}/area.m") for name in ("Pair", "Duo")
+}
+METHODS |= {file: file for file in BESIDE.values()}
 
 
 def _entry(text, name, object_type):
@@ -210,6 +228,7 @@ PROJECT = NameTable(
     SYNTAX,
     METHODS,
     [ref(folder) for folder in SEARCH_PATH],
+    BESIDE,
 )
 
 
@@ -223,6 +242,7 @@ PAGES = NameTable(
     SYNTAX,
     METHODS,
     [ref(folder) for folder in SEARCH_PATH],
+    BESIDE,
 )
 
 
@@ -238,8 +258,14 @@ INVENTORY = NameTable(map(_in_inventory, PAGES), SYNTAX)
 
 
 def outcome(result):
-    """Write a result short: ``row [member]``, ``-``, ``- other``, ``-? lacking``."""
+    """Write a result short: ``row [member]``, ``-``, ``- other``, ``-? lacking``.
+
+    The method of a method file beside a property is ``row [member: method file]``.
+    """
     if isinstance(result, Found):
+        if result.placed is not None:
+            assert result.reference == result.placed
+            return f"{result.entry.reference} [{result.member}: {result.reference}]"
         text = str(result.entry.reference)
         return text if result.member is None else f"{text} [{result.member}]"
     if result.lacking is not None:
@@ -255,6 +281,65 @@ def accepts(role):
     return role_accepts(role, OBJECT_TYPES)
 
 
+#: ``Sub`` inherits the property and the method; ``Own`` has one itself.
+BOTH = {
+    "/Sub.m": MemberKeys(frozenset({"level"}), methods={"level": "geom.Base"}),
+    "/Own.m": MemberKeys(frozenset({"level"}), properties={"level": "Base"}),
+    "/Plain.m": MemberKeys(frozenset({"level"})),
+    "/Set.m": {"level"},
+}
+
+
+@pytest.mark.parametrize(
+    ("text", "role", "finds"),
+    [
+        ("Sub.level", "attr", "/Sub.m [level]"),
+        ("Sub.level", "meth", "/Sub.m [level: /Sub.m.level@geom.Base]"),
+        ("Sub.level", None, "/Sub.m [level: /Sub.m.level@geom.Base]"),
+        ("Own.level", "attr", "/Own.m [level: /Own.m.level@Base]"),
+        ("Own.level", "meth", "/Own.m [level]"),
+        ("Plain.level", None, "/Plain.m [level]"),
+        # The path finds what it says, whatever the role.
+        ("/Sub.m.level", "meth", "/Sub.m [level]"),
+        (
+            "/Sub.m.level@geom.Base",
+            "attr",
+            "/Sub.m [level: /Sub.m.level@geom.Base]",
+        ),
+        ("/Own.m.level@Base", None, "/Own.m [level: /Own.m.level@Base]"),
+        ("/Sub.m.level@Base", None, "-"),
+        ("/Plain.m.level@Base", None, "-"),
+        ("/Set.m.level@Base", None, "-"),
+        # Nobody knows its members.
+        ("/Unknown.m.level@Base", None, "/Unknown.m [level: /Unknown.m.level@Base]"),
+    ],
+)
+def test_a_property_and_a_method_of_one_name_from_two_classes(text, role, finds):
+    """tests/matlab_runs/matlab-checks-24.md, sections 4 and 5."""
+    names = ("Sub", "Own", "Plain", "Set", "Unknown")
+    table = NameTable(
+        [_entry(f"/{name}.m", name, CLASS) for name in names], SYNTAX, None, [ROOT]
+    )
+    context = Context(accepts=None if role is None else accepts(role))
+    result = resolve(table, text, context, lambda file: BOTH.get(str(file)))
+    assert outcome(result) == finds
+    if role is None:
+        # Without members, only a path tells the two apart.
+        assert outcome(resolve(table, "/Sub.m.level@x", context)) == (
+            "/Sub.m [level: /Sub.m.level@x]"
+        )
+
+
+def test_the_member_keys_are_a_collection_of_the_keys():
+    keys = MemberKeys(frozenset({"level"}), methods={"level": "Base"})
+    assert ("level" in keys, "Base" in keys, [*keys], len(keys)) == (
+        True,
+        False,
+        ["level"],
+        1,
+    )
+
+
 NONE = Context()
 AT_ROOT = Context(current_folder=ROOT)
 IN_ALPHA = Context(current_folder=ref("/alpha/"))
@@ -262,9 +347,12 @@ IN_PRIVATE = Context(current_folder=ref("/alpha/private/"))
 IN_EDGEBOX = Context(current_folder=ref("/@EdgeBox/"))
 IN_PKG = Context(namespace="pkg")
 IN_C = Context(current_class=ref("/C.m"))
+IN_PAIR = Context(current_class=ref("/@Pair/Pair.m"))
 IN_OFF = Context(current_folder=ref("/off/"), own_folder=ref("/off/"))
 
 IN_LIB = Context(current_folder=ref("/lib/"))
+
+PAIR_METHOD = "/@Pair/Pair.m [area: /@Pair/area.m]"
 
 # text, context, what it finds in the project
 LOOKUPS = [
@@ -296,6 +384,12 @@ LOOKUPS = [
     ("C", replace(IN_C, accepts=accepts("class")), "/C.m"),
     ("C", replace(IN_C, accepts=accepts("meth")), "/C.m [C]"),
     ("C", IN_C, "/C.m [C]"),
+    # A property and a method file of one name: the method, but for a role that
+    # takes properties and no methods (tests/matlab_runs/matlab-checks-24.md).
+    ("area", IN_PAIR, PAIR_METHOD),
+    ("area", replace(IN_PAIR, accepts=accepts("attr")), "/@Pair/Pair.m [area]"),
+    ("area", Context(namespace="Duo"), "/+Duo/area.m"),
+    ("./area.m", Context(current_folder=ref("/@Pair/")), PAIR_METHOD),
     # Step 2.2: names in the namespace, before the current folder.
     ("App", IN_PKG, "/+pkg/App.m"),
     ("App", replace(IN_PKG, current_folder=ROOT), "/+pkg/App.m"),
@@ -366,6 +460,18 @@ ANYWHERE = [
     ("/Nope.m.x", None, "-", "-"),
     # A method file is another path of its method, a member of the class's file.
     ("/@EdgeBox/open.m", None, "/@EdgeBox/EdgeBox.m [open]", "-"),
+    # Beside a property of its name the method keeps that path.
+    ("/@Pair/area.m", None, PAIR_METHOD, "/@Pair/area.m"),
+    ("/@Pair/area.m", "meth", PAIR_METHOD, "/@Pair/area.m"),
+    ("/@Pair/Pair.m.area", None, "/@Pair/Pair.m [area]", "/@Pair/Pair.m.area"),
+    ("/@Pair/Pair.m.area", "attr", "/@Pair/Pair.m [area]", "/@Pair/Pair.m.area"),
+    ("Pair.area", None, PAIR_METHOD, "/@Pair/area.m"),
+    ("Pair.area", "meth", PAIR_METHOD, "/@Pair/area.m"),
+    ("Pair.area", "attr", "/@Pair/Pair.m [area]", "- /@Pair/area.m"),
+    # A function of the namespace has the name, as in MATLAB.
+    ("Duo.area", None, "/+Duo/area.m", "/+Duo/area.m"),
+    ("Duo.area", "attr", "- /+Duo/area.m", "- /+Duo/area.m"),
+    ("/@Duo/area.m", None, "/@Duo/Duo.m [area: /@Duo/area.m]", "-"),
     # CHF-19: the text finds the method m of Odd.m, never the file Odd.m.m.
     ("/Odd.m.m", None, "/Odd.m [m]", "/Odd.m.m"),
     # A path without its extension is not found (CH-NAMES-07).
@@ -455,7 +561,7 @@ ANYWHERE = [
 def test_the_lookup_order(text, context, project):
     hand = [entry for entry in PAGES if entry.by_hand]
     path = [ref(folder) for folder in SEARCH_PATH]
-    table = NameTable([*PROJECT, *hand], SYNTAX, METHODS, path)
+    table = NameTable([*PROJECT, *hand], SYNTAX, METHODS, path, BESIDE)
     assert outcome(resolve(table, text, context, members)) == project
 
 
@@ -1065,7 +1171,7 @@ def test_a_row_is_private_or_a_folder_by_its_reference(text, private, is_folder)
         ("func", {"function"}),
         ("meth", {"method", "staticmethod"}),
         ("part", {"part"}),
-        ("const", set()),
+        ("const", {"attribute"}),
         ("enum", set()),
     ],
 )

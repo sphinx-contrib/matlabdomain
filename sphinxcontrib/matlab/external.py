@@ -9,7 +9,7 @@ match ``matlab_external_names`` and about types written in a field.
 
 import re
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from docutils import nodes
@@ -21,7 +21,14 @@ from sphinx.ext.intersphinx import InventoryAdapter
 from sphinx.transforms.post_transforms import SphinxPostTransform
 
 from sphinxcontrib.matlab import domain
-from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, SIDECAR, ObjectType
+from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
+    FOLDER,
+    NAMESPACE,
+    SIDECAR,
+    Method,
+    ObjectType,
+)
 from sphinxcontrib.matlab.naming import (
     ROOT,
     MatlabVersion,
@@ -41,6 +48,7 @@ from sphinxcontrib.matlab.resolution import (
     NameTable,
     resolve,
     role_accepts,
+    takes_property,
 )
 
 MissingReference = Callable[
@@ -78,10 +86,16 @@ def _item(value: Any) -> _Item:
 
 @dataclass(frozen=True)
 class _Inventory:
-    """The name table of one inventory, with what its rows link to."""
+    """The name tables of one inventory, with what their rows link to.
+
+    Two items share a MATLAB name when one is a property and the other a method
+    of that name. The name finds the property in ``properties``, for the roles
+    that take properties and no methods, and the method in ``table``.
+    """
 
     name: str
     table: NameTable
+    properties: NameTable
     items: Mapping[PathReference, _Item]
 
 
@@ -119,22 +133,29 @@ def _reference(name: str, syntax: ReferenceSyntax) -> PathReference | None:
         return None
 
 
+def _is_method(object_type: ObjectType | None) -> bool:
+    """Whether an item is a method, static or not."""
+    return object_type is not None and object_type.object_class is Method
+
+
 def _table(
     name: str,
     inventory: Mapping[str, Any],
     project: _Project,
     disabled: frozenset[str],
 ) -> _Inventory:
-    """Make the name table of one inventory: one row for each object item.
+    """Make the name tables of one inventory: one row for each object item.
 
     The items of a type that ``disabled`` names are left out, whether or not
-    this project has an object type of that name.
+    this project has an object type of that name. A method that is left out still
+    keeps its name from a property.
     """
     types = {object_type.name: object_type for object_type in project.object_types}
+    methods: set[str | None] = set()
     entries: list[Entry] = []
     items: dict[PathReference, _Item] = {}
     type_keys = (k for k in inventory if k.startswith(_TYPE_PREFIX))
-    for type_key in sorted(k for k in type_keys if k not in disabled):
+    for type_key in sorted(type_keys):
         type_name = type_key.removeprefix(_TYPE_PREFIX)
         for item_name in sorted(inventory[type_key]):
             item = _item(inventory[type_key][item_name])
@@ -147,16 +168,45 @@ def _table(
                 matlab_name = ".".join(name[1:] for name in reference.folders)
             else:
                 matlab_name = reference.name if item.shown == _SAME else item.shown
+            object_type = types.get(type_name)
+            if _is_method(object_type):
+                methods.add(matlab_name)
+            if type_key in disabled:
+                continue
             entries.append(
                 Entry(
                     reference,
                     matlab_name,
-                    types.get(type_name),
+                    object_type,
                     by_hand=reference.name is not None,
                 )
             )
             items[reference] = item
-    return _Inventory(name, NameTable(entries, project.syntax), items)
+    shared = methods & {
+        entry.matlab_name for entry in entries if entry.object_type == ATTRIBUTE
+    }
+    shared.discard(None)
+
+    def table(*, of_properties: bool) -> NameTable:
+        """Return the table where a shared name finds the property, or the method."""
+        return NameTable(
+            (
+                replace(entry, matlab_name=None)
+                if entry.matlab_name in shared
+                and (
+                    _is_method(entry.object_type)
+                    if of_properties
+                    else entry.object_type == ATTRIBUTE
+                )
+                else entry
+                for entry in entries
+            ),
+            project.syntax,
+        )
+
+    return _Inventory(
+        name, table(of_properties=False), table(of_properties=True), items
+    )
 
 
 class _Tables:
@@ -289,7 +339,8 @@ def _resolved(
     others: list[_Candidate] = []
     candidates: list[_Candidate] = []
     for searched in inventories:
-        result = resolve(searched.table, text, context)
+        table = searched.properties if takes_property(accepts) else searched.table
+        result = resolve(table, text, context)
         found = result if isinstance(result, Found) else result.other
         if found is None:
             continue

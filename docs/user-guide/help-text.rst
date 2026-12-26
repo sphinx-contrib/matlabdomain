@@ -80,8 +80,9 @@ leading ``/``, as in MATLAB: ``tools/scale.m``. These are never linked:
 * a field name or an option at the start of a line, such as
   ``:param scale:`` or ``--scale``, and a URL;
 * a name with one of ``` . + < @ * / |`` or a no-break space right before
-  it, or one of ``` * / |`` or a no-break space right after it. A no-break
-  space is the way to keep one name as text.
+  it, or one of ``` @ * / |`` or a no-break space right after it, such as
+  ``level@Tank(obj)`` or an email address. A no-break space is the way to keep
+  one name as text.
 
 When several files share a name, it links the one that MATLAB would run from the
 file: :ref:`which-file-a-name-finds`. When no file has the exact name, it is

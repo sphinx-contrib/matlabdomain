@@ -13,6 +13,7 @@ itself, writes nothing, and keeps nothing between builds.
 
 from collections.abc import Collection
 from dataclasses import dataclass, replace
+from functools import cache
 
 from sphinxcontrib.matlab.filetype import Failed, FileTypes, parse_file
 from sphinxcontrib.matlab.index import FileRecord, ProjectIndex
@@ -27,9 +28,10 @@ from sphinxcontrib.matlab.model import (
     Method,
     Object,
     ProjectWarning,
+    Property,
     access,
 )
-from sphinxcontrib.matlab.naming import PathReference, is_member_key
+from sphinxcontrib.matlab.naming import PathReference, is_method_file_key
 from sphinxcontrib.matlab.resolution import Found, find_file
 
 
@@ -86,10 +88,15 @@ class Inherited:
         The member, as its own class declares it.
     owner : PathReference
         The file of the class that declares it.
+    reference : PathReference
+        Its path reference in the class that inherits it: ``/Sub.m.area``, or
+        ``/Sub.m.area@Base`` where the class has ``/Sub.m.area`` too, a
+        property for a method and a method for a property.
     """
 
     member: Object
     owner: PathReference
+    reference: PathReference
 
 
 @dataclass(frozen=True)
@@ -102,10 +109,13 @@ class Inheritance:
         The inherited members, in the order the superclasses were walked.
     classes : tuple of PathReference
         The files of the superclasses that were walked, in order.
+    warnings : tuple of ProjectWarning
+        One for each property and method of one name that meet in this class.
     """
 
     members: tuple[Inherited, ...] = ()
     classes: tuple[PathReference, ...] = ()
+    warnings: tuple[ProjectWarning, ...] = ()
 
 
 class ObjectStore:
@@ -175,7 +185,8 @@ class ObjectStore:
         Parameters
         ----------
         reference : PathReference
-            A member reference.
+            A member reference, or that of a method file beside a property of
+            its name.
 
         Returns
         -------
@@ -187,19 +198,42 @@ class ObjectStore:
         Raises
         ------
         ValueError
-            When the reference has no member key.
+            When the reference names no member.
         """
-        key, file = reference.member, reference.parent
-        if key is None or file is None:
+        named = self._index.member_of(reference)
+        if named is None:
             raise ValueError(f"{reference} names no member.")
+        file, key = named
         if file not in self._index.files:
             return None
+        same = (member for member in self._members(file) if member.key == key)
         return next(
-            (member for member in self._members(file) if member.key == key), None
+            (each for each in same if self.reference_of(file, each) == reference), None
         )
 
+    def reference_of(self, file: PathReference, member: Object) -> PathReference:
+        """Return the path reference of a member where it is declared.
+
+        Parameters
+        ----------
+        file : PathReference
+            The file of the class or other object that declares it.
+        member : Object
+            One of the members that `get` gives for that file.
+
+        Returns
+        -------
+        PathReference
+            The member reference, ``/@Box/Box.m.open``; for the method of a
+            method file beside a property of its name, that of the method
+            file, ``/@Box/area.m``.
+        """
+        if isinstance(member, Method) and member.file is not None:
+            return self._index.methods()[member.file]
+        return file.with_member(member.key, self._index.files[file].member_separator)
+
     def superclasses(self, class_reference: PathReference) -> tuple[Superclass, ...]:
-        """Return the superclasses of a class, in the order it names them.
+        """Return the direct superclasses of a class, in the order it names them.
 
         Parameters
         ----------
@@ -245,10 +279,16 @@ class ObjectStore:
         """Return the members a class inherits from the project's classes.
 
         The superclasses are walked depth-first, left to right: one, then its
-        superclasses, then the next one. Each class is walked once. One gives its
-        members whose key is not yet taken, so the first owner of a key wins;
-        the keys of the class's own members are taken first. A constructor, an
-        enumeration member and a private member are not inherited.
+        superclasses, then the next one. Each class is walked once. Of several
+        that declare a member of one key, the first owns it, until the walk comes to
+        a class that derives from the owner, or, when the owner's member is
+        abstract, to one that is not abstract in a class that the owner does not
+        derive from (``tests/matlab_runs/matlab-checks-26.md``, sections 1, 3 and
+        6). The keys of the class's own members are taken first. A
+        property and a method of one key leave each other's place free: MATLAB has
+        both, from whichever classes they come (``matlab-checks-24.md``, sections
+        4 and 5). A constructor, an enumeration member and a private member are
+        not inherited.
 
         Parameters
         ----------
@@ -257,12 +297,14 @@ class ObjectStore:
         stop : collection of str
             A superclass whose file's stem or whose MATLAB name is among these
             is not walked, nor its superclasses through it. One `str` is one name.
+            It leaves out members, and never gives one that the class does not
+            have: a member that a stopped superclass owns has no other owner.
 
         Returns
         -------
         Inheritance
             The inherited members, each with the file of the class that
-            declares it, and the superclasses that were walked.
+            declares it, the superclasses that were walked, and the warnings.
 
         Raises
         ------
@@ -271,9 +313,93 @@ class ObjectStore:
         """
         if isinstance(stop, str):
             stop = (stop,)
-        taken = {member.key for member in self._members(class_reference)}
+        every = self._above(class_reference)
+        classes = self._above(class_reference, stop) if stop else every
+        owned = self._owned(class_reference, every)
+        # The path of a member does not depend on where the caller stops.
+        owners = {
+            (member.key, isinstance(member, Method)): owner
+            for owner, members in owned.items()
+            for member in members
+        }
+        properties = {
+            member.key
+            for members in owned.values()
+            for member in members
+            if isinstance(member, Property)
+        }
+        own = {member.key for member in self._members(class_reference)}
+        separator = self._index.files[class_reference].member_separator
+
+        def placed(member: Object, owner: PathReference) -> Inherited:
+            key, method = member.key, isinstance(member, Method)
+            by = None
+            if key in own or (method and key in properties):
+                by = self._index.files[owners[key, method]].matlab_name
+            reference = class_reference.with_member(key, separator, by)
+            return Inherited(member, owner, reference)
+
+        inherited = tuple(
+            placed(member, owner) for owner in classes for member in owned[owner]
+        )
+        warnings = self._meetings(class_reference, inherited, every)
+        return Inheritance(inherited, tuple(classes), warnings)
+
+    def _meetings(
+        self,
+        class_reference: PathReference,
+        inherited: tuple[Inherited, ...],
+        superclasses: list[PathReference],
+    ) -> tuple[ProjectWarning, ...]:
+        """Return a warning for each property and method that meet in a class.
+
+        They meet where the class has both and none of its superclasses has.
+        A private member leaves its name to the other outside the class.
+        """
+        sides = [
+            _Side(member, self.reference_of(class_reference, member), None)
+            for member in self._members(class_reference)
+        ]
+        sides += [_Side(each.member, each.reference, each.owner) for each in inherited]
+        shared = [side for side in sides if _is_shared(side.member)]
+        methods = {
+            side.member.key: side for side in shared if isinstance(side.member, Method)
+        }
+        met = {
+            side.member.key: (side, methods[side.member.key])
+            for side in shared
+            if isinstance(side.member, Property) and side.member.key in methods
+        }
+        # The two of a class folder have the warning of `_with_method_files`.
+        met = {key: two for key, two in met.items() if two[0].owner or two[1].owner}
+        for above in superclasses if met else ():
+            for key in self._both(above):
+                met.pop(key, None)
+        if not met:
+            return ()
+        record = self._index.files[class_reference]
+        line = self._line(class_reference)
+        return tuple(_meeting(record, *two, line) for two in met.values())
+
+    def _both(self, reference: PathReference) -> set[str]:
+        """Return the names that a class has as a property and as a method."""
+        members = [*self._members(reference)]
+        for owned in self._owned(reference, self._above(reference)).values():
+            members += owned
+        shared = [member for member in members if _is_shared(member)]
+        methods = {member.key for member in shared if isinstance(member, Method)}
+        return methods & {each.key for each in shared if isinstance(each, Property)}
+
+    def _line(self, reference: PathReference) -> int | None:
+        """Return the line of a file's object."""
+        parsed = self.get(reference).object
+        return None if parsed is None else parsed.line
+
+    def _above(
+        self, class_reference: PathReference, stop: Collection[str] = ()
+    ) -> list[PathReference]:
+        """Return the superclasses of a class, direct or not, depth-first."""
         walked = {class_reference}
-        members: list[Inherited] = []
         classes: list[PathReference] = []
         stack = [*reversed(self.superclasses(class_reference))]
         while stack:
@@ -286,18 +412,55 @@ class ObjectStore:
                 continue
             walked.add(reference)
             classes.append(reference)
-            for member in self._members(reference):
-                if (
-                    member.key in taken
-                    or member.key == reference.stem
-                    or isinstance(member, EnumerationMember)
-                    or access(member).level == "private"
-                ):
-                    continue
-                taken.add(member.key)
-                members.append(Inherited(member, reference))
             stack.extend(reversed(self.superclasses(reference)))
-        return Inheritance(tuple(members), tuple(classes))
+        return classes
+
+    def _owned(
+        self, class_reference: PathReference, superclasses: list[PathReference]
+    ) -> dict[PathReference, list[Object]]:
+        """Return the members a class inherits from each of its superclasses."""
+        own = {
+            place
+            for member in self._members(class_reference)
+            for place in _places(member)
+        }
+        declared = {
+            reference: [
+                member
+                for member in self._members(reference)
+                if own.isdisjoint(_places(member))
+                and member.key != reference.stem
+                and not isinstance(member, EnumerationMember)
+                and access(member).level != "private"
+            ]
+            for reference in superclasses
+        }
+        above = cache(lambda reference: frozenset(self._above(reference)))
+
+        def yields(
+            owner: PathReference, held: Object, reference: PathReference, member: Object
+        ) -> bool:
+            """Whether MATLAB takes the member of a class further on in the walk."""
+            if reference in above(owner):
+                return False
+            overrides = owner in above(reference)
+            return overrides or (_is_abstract(held) and not _is_abstract(member))
+
+        owners: dict[tuple[str, type[Object]], tuple[PathReference, Object]] = {}
+        for reference, members in declared.items():
+            for member in members:
+                places = _places(member)
+                held = [owners[place] for place in places if place in owners]
+                if all(yields(*each, reference, member) for each in held):
+                    for _, other in held:
+                        for place in _places(other):
+                            owners.pop(place, None)
+                    owners.update(dict.fromkeys(places, (reference, member)))
+        kept = {id(member) for _, member in owners.values()}
+        return {
+            reference: [member for member in members if id(member) in kept]
+            for reference, members in declared.items()
+        }
 
     def _members(self, reference: PathReference) -> tuple[Object, ...]:
         """Return the members of a file's object; none without an object."""
@@ -328,7 +491,7 @@ class ObjectStore:
                 f"No file type of the store takes {reference}; a store needs the "
                 "file types its index was built with."
             )
-        result = parse_file(
+        result = self._index.parsed(reference) or parse_file(
             file_type,
             record.project_file(),
             record.classified(self._file_types),
@@ -347,48 +510,58 @@ class ObjectStore:
     ) -> Loaded:
         """Return the class of a class folder with its method files put in.
 
-        A method file follows the members of the ``classdef`` file. One with
-        the key of such a member joins no class: the member stays, and an
-        event or an enumeration member gets one warning, as MATLAB refuses
-        that class.
+        A method file follows the members of the ``classdef`` file. One beside
+        a property of its key is a member too, as in MATLAB, with one warning.
+        One with the key of another such member joins no class: the member
+        stays, and an event or an enumeration member gets one warning, as
+        MATLAB refuses that class.
         """
         reference = record.reference
         declared = {
             declaration.name: declaration.attributes
             for declaration in parsed.declarations
         }
-        members: dict[str, Object] = {member.key: member for member in parsed.members}
+        members = {member.key: member for member in parsed.members}
+        beside = set(self._index.beside_properties().values())
+        methods: list[Object] = []
         files = [reference]
         parse_warnings = [*own.warnings]
         clashes: list[ProjectWarning] = []
         stems: set[str] = set()
         for method_record in self._index.files_in(reference.folder):
             key = method_record.reference.stem or ""
-            # A stem with white space at an end is no member key, so the file
+            # A stem with white space at an end or an "@" is no key, so the file
             # cannot be a member: it stays the function of its own reference.
             # Of two method files with one stem, the first is the method.
             if (
                 method_record.method_of != reference
-                or not is_member_key(key)
+                or not is_method_file_key(key)
                 or key in stems
             ):
                 continue
             declared_member = members.get(key)
-            if declared_member is not None:
-                stems.add(key)
-                # MATLAB keeps a property beside a method file of its name, and
-                # runs a method of the classdef file instead of the file.
-                if isinstance(declared_member, Event | EnumerationMember):
+            file = method_record.reference
+            if isinstance(declared_member, Property) and file in beside:
+                refused = key in declared
+                # A private property leaves its name to the method.
+                if refused or access(declared_member).level != "private":
                     clashes.append(
-                        _clash(record, declared_member, method_record.reference)
+                        _property_and_method(
+                            record, declared_member, file, refused=refused
+                        )
                     )
+            elif declared_member is not None:
+                stems.add(key)
+                # MATLAB runs a method of the classdef file instead of the file.
+                if isinstance(declared_member, Event | EnumerationMember):
+                    clashes.append(_clash(record, declared_member, file))
                 continue
             loaded = self._method_file(method_record)
             function = loaded.object
             if not isinstance(function, FunctionObject):
                 continue
             attributes = declared.get(key, Attributes())
-            members[key] = Method(
+            method = Method(
                 object_type=(
                     STATIC_METHOD if attributes.get("Static") is True else METHOD
                 ),
@@ -398,17 +571,54 @@ class ObjectStore:
                 line=function.line,
                 signature=function.signature,
                 attributes=attributes,
-                file=method_record.reference,
+                file=file,
             )
+            methods.append(method)
             stems.add(key)
-            files.append(method_record.reference)
+            files.append(file)
             parse_warnings.extend(loaded.warnings)
         return Loaded(
-            replace(parsed, members=tuple(members.values())),
+            replace(parsed, members=(*members.values(), *methods)),
             (*parse_warnings, *clashes),
             tuple(files),
             own.unreadable,
         )
+
+
+@dataclass(frozen=True)
+class _Side:
+    """A property or a method of a name that a class has twice.
+
+    ``owner`` is the class that it is inherited from; `None` for the class's own.
+    """
+
+    member: Object
+    reference: PathReference
+    owner: PathReference | None
+
+
+def _is_abstract(member: Object) -> bool:
+    """Whether a property or a method is declared for other classes to write."""
+    return (
+        isinstance(member, Property | Method)
+        and member.attributes.get("Abstract") is True
+    )
+
+
+def _is_shared(member: Object) -> bool:
+    """Whether a member can share its name: a property or a method, not private."""
+    return isinstance(member, Property | Method) and access(member).level != "private"
+
+
+def _places(member: Object) -> tuple[tuple[str, type[Object]], ...]:
+    """Return what a member takes in a class: its key as a property or a method.
+
+    Any other member takes both.
+    """
+    for kind in (Property, Method):
+        if isinstance(member, kind):
+            return ((member.key, kind),)
+    return (member.key, Property), (member.key, Method)
 
 
 def _clash(
@@ -422,3 +632,62 @@ def _clash(
         "the class."
     )
     return ProjectWarning("invalid_matlab", message, record.path, member.line)
+
+
+def _property_and_method(
+    record: FileRecord, member: Property, method_file: PathReference, *, refused: bool
+) -> ProjectWarning:
+    """Return the warning of a property and a method file of one name.
+
+    MATLAB has both, but refuses the class when a ``methods`` block declares
+    the method too (``tests/matlab_runs/matlab-checks-24.md``, sections 1 and 3).
+    """
+    file, key = record.reference, member.key
+    at = "" if member.line is None else f" at line {member.line}"
+    message = f"{file} declares the property '{key}'{at} and has the method file "
+    if refused:
+        message += (
+            f"{method_file}, whose method it declares too, which MATLAB refuses; "
+            "rename the property or the method."
+        )
+        return ProjectWarning("invalid_matlab", message, record.path, member.line)
+    written = file.with_member(key, record.member_separator)
+    message += f"{method_file}. {_both_written(written, method_file)}"
+    return ProjectWarning("property_and_method", message, record.path, member.line)
+
+
+def _meeting(
+    record: FileRecord, prop: _Side, method: _Side, line: int | None
+) -> ProjectWarning:
+    """Return the warning of a property and a method that meet in a class.
+
+    MATLAB has both (``tests/matlab_runs/matlab-checks-24.md``, section 5).
+    """
+    key, at = prop.member.key, ""
+    own = next((side.member for side in (prop, method) if side.owner is None), None)
+    # A method of a method file has its line in that file.
+    if own is not None and not (isinstance(own, Method) and own.file is not None):
+        line = own.line
+        at = "" if line is None else f" at line {line}"
+    has = [
+        f"has the {kind} '{key}'{at}"
+        if side.owner is None
+        else f"inherits the {kind} '{key}' from {side.owner}"
+        for kind, side in (("property", prop), ("method", method))
+    ]
+    # "inherits the property ... and the method ...", for two inherited ones.
+    second = has[1] if own is not None else has[1].removeprefix("inherits ")
+    message = (
+        f"{record.reference} {has[0]} and {second}. "
+        f"{_both_written(prop.reference, method.reference)}"
+    )
+    return ProjectWarning("property_and_method", message, record.path, line)
+
+
+def _both_written(prop: PathReference, method: PathReference) -> str:
+    """Return how to write a property and a method of one name, and what to do."""
+    return (
+        f"MATLAB has both: write {prop} for the property and {method} for the "
+        "method. Rename one of them, or add 'mat.property_and_method' to "
+        "suppress_warnings to keep both."
+    )

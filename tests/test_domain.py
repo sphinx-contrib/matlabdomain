@@ -131,10 +131,12 @@ def _split(line: str) -> tuple[str, str]:
 def signatures(app, page="index") -> list[str]:
     """Return ``<anchor or -> <text>`` of each signature of a page, in order."""
     doctree = app.env.get_doctree(page)
-    return [
-        f"{node['ids'][0] if node['ids'] else '-'} {node.astext()}"
-        for node in doctree.findall(addnodes.desc_signature)
-    ]
+    return [shown_signature(node) for node in doctree.findall(addnodes.desc_signature)]
+
+
+def shown_signature(node: addnodes.desc_signature) -> str:
+    """Return ``<anchor or -> <text>`` of one signature."""
+    return f"{node['ids'][0] if node['ids'] else '-'} {node.astext()}"
 
 
 def entries(app, page="index") -> list[str]:
@@ -186,7 +188,7 @@ def bullets(*roles: str) -> str:
 
 def test_the_domain_class_has_a_directive_and_a_role_for_every_object_type():
     made = domain.domain_class(FileTypes([MFileType(), Toy()]))
-    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 43)
+    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 45)
     assert sorted(made.directives) == [
         "attribute",
         "class",
@@ -332,7 +334,7 @@ SIGNATURES = [
         "   :annotation: = 1",
         ["mat-/+geom/+sub/inner.m inner() = 1"],
     ),
-    (".. mat:function:: /alpha/f.m -> y", ["mat-/alpha/f.m f() -> y"]),
+    (".. mat:function:: y = /alpha/f.m", ["mat-/alpha/f.m y = f()"]),
     (".. mat:function:: /beta/f.m\n   :no-index:", ["- f()"]),
     ('.. mat:function:: "unclosed', ['mat-~22unclosed "unclosed()']),
     (".. mat:function:: /c/g.m(]", ["- /c/g.m(]"]),
@@ -379,10 +381,10 @@ SIGNATURES = [
     # A :reference: with text after it, and one in quotation marks.
     (".. mat:function:: alpha\n   :reference: /alpha.m (x)", ["- alpha"]),
     ('.. mat:function:: quoted\n   :reference: "/quoted.m"', ["- quoted"]),
-    # Parentheses inside the arguments pair up, as on 0.x; the text after -> may
-    # hold some too.
+    # Parentheses inside the arguments pair up, as on 0.x, also
+    # after outputs.
     (".. mat:function:: Manual3(A(:))", ["mat-Manual3 Manual3(A(:))"]),
-    (".. mat:function:: Manual4(x) -> g(y)", ["mat-Manual4 Manual4(x) -> g(y)"]),
+    (".. mat:function:: g = Manual4(x(1))", ["mat-Manual4 g = Manual4(x(1))"]),
     (".. mat:function:: Manual5(x", ["- Manual5(x"]),
     # A parenthesis inside a MATLAB text is part of the text, as on 0.x; a text
     # that does not close leaves the ( open.
@@ -480,17 +482,165 @@ SIGNATURES = [
         "   .. mat:method:: ../../../above.m",
         ["- class geom.Circle", "- ../../../above.m"],
     ),
+    # The outputs stand before the name, as MATLAB's help shows them
+    # (tests/matlab_runs/matlab-checks-4.md, section 3, and matlab-checks-24.md,
+    # section 6), and are written there. The object is Out0, not the whole line.
+    (".. mat:function:: [r] = Out0(x)", ["mat-Out0 [r] = Out0(x)"]),
+    (
+        ".. mat:function:: [total count]=Out1(x, y)",
+        ["mat-Out1 [total, count] = Out1(x, y)"],
+    ),
+    # Without a file, r = Out2 has no other reading; [] is no output.
+    (".. mat:function:: r = Out2", ["mat-Out2 r = Out2()"]),
+    (
+        ".. mat:function:: varargout = Out3(varargin)",
+        ["mat-Out3 varargout = Out3(varargin)"],
+    ),
+    (".. mat:function:: [] = Out4(x)", ["mat-Out4 Out4(x)"]),
+    (
+        ".. mat:class:: Out5(x)\n\n   .. mat:method:: [a, b] = two(k)\n"
+        "      :sealed:\n\n   .. mat:staticmethod:: r = st(k)\n",
+        [
+            "mat-Out5 class Out5(x)",
+            "mat-Out5.two sealed [a, b] = two(k)",
+            "mat-Out5.st static r = st(k)",
+        ],
+    ),
+    # A comma or a bracket in a text or in a value is part of the argument.
+    (
+        """.. mat:function:: Args0(delimiter=",", x={1,2}, y='a[1]')""",
+        [
+            """mat-Args0 Args0(delimiter=",", x={1,2}, y='a[1]')""",
+            'delimiter=","',
+            "x={1,2}",
+            "y='a[1]'",
+        ],
+    ),
+    (
+        ".. mat:function:: Args1(x=[1,2], y=cat(1,[3,4],{5,6})[, z=-[7,8]])",
+        [
+            "mat-Args1 Args1(x=[1,2], y=cat(1,[3,4],{5,6}), [z=-[7,8]])",
+            "x=[1,2]",
+            "y=cat(1,[3,4],{5,6})",
+            "z=-[7,8]",
+        ],
+    ),
+    (
+        ".. mat:function:: Args2(f=@(a,b)[a,b], t=x'[, ~[, u=~[1,2]]])",
+        [
+            "mat-Args2 Args2(f=@(a,b)[a,b], t=x', [~, [u=~[1,2]]])",
+            "f=@(a,b)[a,b]",
+            "t=x'",
+            "~",
+            "u=~[1,2]",
+        ],
+    ),
+    (
+        ".. mat:function:: Args3(x={1,2, y)",
+        ["mat-Args3 Args3(x={1,2, y)", "x={1,2, y"],
+    ),
 ]
+
+
+NO_PATH_TEXT = (
+    "names no object of the project and cannot be the path of one; write a MATLAB "
+    "name or a path such as /tools/f.m"
+)
+OUTPUTS_TEXT = ", with outputs as in r = f(x) or [a, b] = f(x)"
+
+
+@pytest.mark.parametrize(
+    ("argument", "shown", "message"),
+    [
+        (
+            "function:: f(x) -> total, count",
+            "f(x)",
+            "'f(x) -> total, count' has a '->', which is no MATLAB; the text after it "
+            "is left out. Write the outputs as the function line has them: "
+            "[total, count] = f(x)",
+        ),
+        (
+            "function:: f -> a cell array",
+            "f()",
+            "'f -> a cell array' has a '->', which is no MATLAB; the text after it is "
+            "left out.",
+        ),
+        (
+            "class:: C(x) -> obj",
+            "class C(x)",
+            "'C(x) -> obj' has a '->', which is no MATLAB; the text after it is left "
+            "out.",
+        ),
+        (
+            "function:: a = f(x) -> b",
+            "a = f(x)",
+            "'a = f(x) -> b' has a '->', which is no MATLAB; the text after it is left "
+            "out.",
+        ),
+        (
+            "function:: [a, b] f(x)",
+            "[a, b] f(x)",
+            f"'[a, b] f' {NO_PATH_TEXT}{OUTPUTS_TEXT}",
+        ),
+        (
+            "function:: obj.x = f",
+            "obj.x = f",
+            f"'obj.x = f' {NO_PATH_TEXT}{OUTPUTS_TEXT}",
+        ),
+        (
+            "function:: ~ = f(x)",
+            "~ = f(x)",
+            f"'~ = f' {NO_PATH_TEXT}{OUTPUTS_TEXT}",
+        ),
+        (
+            "class:: C\n   :no-index:\n\n   .. mat:method:: [a, b] two(k)",
+            "[a, b] two(k)",
+            "'[a, b] two' is no member of C, in whose content it stands; write one of "
+            "its members",
+        ),
+        (
+            "attribute:: level = 1",
+            "level = 1",
+            "'level = 1': only a function or a method has outputs; write the name "
+            "alone, and a value with :annotation:",
+        ),
+        (
+            "attribute:: x = level -> y",
+            "x = level -> y",
+            "'x = level -> y': only a function or a method has outputs; write the name "
+            "alone, and a value with :annotation:",
+        ),
+        (
+            "class:: [] = C",
+            "[] = C",
+            "'[] = C': only a function or a method has outputs; write the name alone",
+        ),
+    ],
+)
+def test_a_signature_that_matlab_does_not_have_warns(
+    make_app, tmp_path, argument, shown, message
+):
+    app = build(make_app, tmp_path / "docs", f".. mat:{argument}\n")
+    *_, signature = app.env.get_doctree("index").findall(addnodes.desc_signature)
+    assert shown_signature(signature).partition(" ")[2] == shown
+    prefix = "WARNING: [sphinxcontrib-matlabdomain]"
+    line = 1 + argument.count("\n")
+    assert [each for each in warnings_of(app) if "index.rst" in each] == [
+        f"SRC/index.rst:{line}: {prefix} {message} [mat.directive]"
+    ]
 
 
 def test_a_signature_shows_its_object(make_app, tmp_path):
     page = "Title\n=====\n\n" + "\n\n".join(block for block, _ in SIGNATURES)
     app = build(make_app, tmp_path / "docs", page)
-    assert signatures(app) == [line for _, lines in SIGNATURES for line in lines]
-    no_path = (
-        "names no object of the project and cannot be the path of one; write a "
-        "MATLAB name or a path such as /tools/f.m [mat.directive]"
-    )
+    shown = []
+    for signature in app.env.get_doctree("index").findall(addnodes.desc_signature):
+        shown.append(shown_signature(signature))
+        if signature.astext().startswith("Args"):
+            parameters = signature.findall(addnodes.desc_parameter)
+            shown += [parameter.astext() for parameter in parameters]
+    assert shown == [line for _, lines in SIGNATURES for line in lines]
+    no_path = f"{NO_PATH_TEXT} [mat.directive]"
     duplicate = "duplicate object description of"
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     assert [line for line in warnings_of(app) if "index.rst" in line] == [
@@ -604,6 +754,18 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         "extra() (geom.Circle method) -> mat-/+geom/Circle.m.extra",
         "open() (Box method) -> mat-/@Box/Box.m.open",
         "/broken.toy() (function in /) -> mat-/broken.toy",
+        "Out0() (function) -> mat-Out0",
+        "Out1() (function) -> mat-Out1",
+        "Out2() (function) -> mat-Out2",
+        "Out3() (function) -> mat-Out3",
+        "Out4() (function) -> mat-Out4",
+        "Out5 (class) -> mat-Out5",
+        "two() (Out5 method) -> mat-Out5.two",
+        "st() (Out5 static method) -> mat-Out5.st",
+        "Args0() (function) -> mat-Args0",
+        "Args1() (function) -> mat-Args1",
+        "Args2() (function) -> mat-Args2",
+        "Args3() (function) -> mat-Args3",
     ]
 
 
@@ -1046,6 +1208,14 @@ PLACES = [
         [
             f"'Cls.mex3' finds nothing: /Cls.m has no member mex3{_WRITE_IT} mex3 in "
             "the content of its class [mat.not_found]"
+        ],
+    ),
+    (
+        ".. mat:method:: Cls.run@Base(a)\n",
+        ["- Cls.run@Base(a)"],
+        [
+            "'Cls.run@Base' finds nothing: /Cls.m has no member run@Base; write "
+            "/Cls.m.run [mat.not_found]"
         ],
     ),
     # In the namespace of a class, or one below it, a name means what it means in
