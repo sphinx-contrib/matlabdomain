@@ -175,7 +175,7 @@ An entry is one of `matlab_src_search_path_changes`. A folder in its `top` or `b
   - `pkg` is the class. The namespace object is found last, in step 2.8.
   - `pkg.f` is the function or class `f` of the namespace `+pkg/`, not the member `f` of the class `pkg`: a static method, a constant, an enumeration member or an ordinary method. The type does not choose here either: `` :mat:meth:`pkg.f` `` links the function. The member is reached by its path reference (`/pkg.m.f`) or as `f` inside the class's description.
   - `` :mat:namespace:`pkg` `` finds the namespace object all the same, since it has no path and nothing else can link it. This is the one exception to Q62.
-  - `pkg.sub` is the static method, the constant or the enumeration member `sub`, not the nested namespace `+pkg/+sub/`. What is in that namespace is still found: `pkg.sub.x`.
+  - `pkg.sub` is the static method, the constant or the enumeration member `sub`, not the inner namespace `+pkg/+sub/`. What is in that namespace is still found: `pkg.sub.x`.
 - **The type a role or directive names does not choose** (Q62). When `/v1/thing.m` is a class and `/v2/thing.m` a function, `` :mat:func:`thing` `` links the class, with the class's link text, and `.. mat:autofunction:: thing` warns that it is a class. The function is written `/v2/thing.m`. Between members of one class the type still chooses: `:mat:attr:` and `:mat:const:` find the property and `:mat:meth:` the method (triage C2).
 
 **When the chosen file has no page.** The name stays text and never links a shadowed file. It gives `mat.undescribed` only when a shadowed file of that name is described; with none described, it is silent as today (Q63).

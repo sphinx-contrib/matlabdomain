@@ -9,7 +9,7 @@ match ``matlab_external_names`` and about types written in a field.
 
 import re
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from docutils import nodes
@@ -21,7 +21,13 @@ from sphinx.ext.intersphinx import InventoryAdapter
 from sphinx.transforms.post_transforms import SphinxPostTransform
 
 from sphinxcontrib.matlab import domain
-from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, SIDECAR, ObjectType
+from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
+    FOLDER,
+    NAMESPACE,
+    SIDECAR,
+    ObjectType,
+)
 from sphinxcontrib.matlab.naming import (
     ROOT,
     MatlabVersion,
@@ -41,6 +47,7 @@ from sphinxcontrib.matlab.resolution import (
     NameTable,
     resolve,
     role_accepts,
+    takes_property,
 )
 
 MissingReference = Callable[
@@ -78,10 +85,16 @@ def _item(value: Any) -> _Item:
 
 @dataclass(frozen=True)
 class _Inventory:
-    """The name table of one inventory, with what its rows link to."""
+    """The name tables of one inventory, with what their rows link to.
+
+    Two items share a MATLAB name when one is a property and the other a method
+    of that name. The name finds the property in ``properties``, for the roles
+    that take properties and no methods, and the other item in ``table``.
+    """
 
     name: str
     table: NameTable
+    properties: NameTable
     items: Mapping[PathReference, _Item]
 
 
@@ -125,7 +138,7 @@ def _table(
     project: _Project,
     disabled: frozenset[str],
 ) -> _Inventory:
-    """Make the name table of one inventory: one row for each object item.
+    """Make the name tables of one inventory: one row for each object item.
 
     The items of a type that ``disabled`` names are left out, whether or not
     this project has an object type of that name.
@@ -156,7 +169,32 @@ def _table(
                 )
             )
             items[reference] = item
-    return _Inventory(name, NameTable(entries, project.syntax), items)
+    properties, others = (
+        {
+            entry.matlab_name
+            for entry in entries
+            if (entry.object_type == ATTRIBUTE) is wanted
+        }
+        for wanted in (True, False)
+    )
+    shared = (properties & others) - {None}
+
+    def table(*, of_properties: bool) -> NameTable:
+        """Return the table where a shared name finds the property, or the other."""
+        return NameTable(
+            (
+                replace(entry, matlab_name=None)
+                if entry.matlab_name in shared
+                and (entry.object_type == ATTRIBUTE) is not of_properties
+                else entry
+                for entry in entries
+            ),
+            project.syntax,
+        )
+
+    return _Inventory(
+        name, table(of_properties=False), table(of_properties=True), items
+    )
 
 
 class _Tables:
@@ -289,7 +327,8 @@ def _resolved(
     others: list[_Candidate] = []
     candidates: list[_Candidate] = []
     for searched in inventories:
-        result = resolve(searched.table, text, context)
+        table = searched.properties if takes_property(accepts) else searched.table
+        result = resolve(table, text, context)
         found = result if isinstance(result, Found) else result.other
         if found is None:
             continue

@@ -546,6 +546,7 @@ NO_PATH_TEXT = (
     "names no object of the project and cannot be the path of one; write a MATLAB "
     "name or a path such as /tools/f.m"
 )
+OUTPUTS_TEXT = ", with outputs as in r = f(x) or [a, b] = f(x)"
 
 
 @pytest.mark.parametrize(
@@ -571,14 +572,25 @@ NO_PATH_TEXT = (
             "out.",
         ),
         (
+            "function:: a = f(x) -> b",
+            "a = f(x)",
+            "'a = f(x) -> b' has a '->', which is no MATLAB; the text after it is left "
+            "out.",
+        ),
+        (
             "function:: [a, b] f(x)",
             "[a, b] f(x)",
-            f"'[a, b] f' {NO_PATH_TEXT}",
+            f"'[a, b] f' {NO_PATH_TEXT}{OUTPUTS_TEXT}",
         ),
         (
             "function:: obj.x = f",
             "obj.x = f",
-            f"'obj.x = f' {NO_PATH_TEXT}",
+            f"'obj.x = f' {NO_PATH_TEXT}{OUTPUTS_TEXT}",
+        ),
+        (
+            "function:: ~ = f(x)",
+            "~ = f(x)",
+            f"'~ = f' {NO_PATH_TEXT}{OUTPUTS_TEXT}",
         ),
         (
             "class:: C\n   :no-index:\n\n   .. mat:method:: [a, b] two(k)",
@@ -591,6 +603,17 @@ NO_PATH_TEXT = (
             "level = 1",
             "'level = 1': only a function or a method has outputs; write the name "
             "alone, and a value with :annotation:",
+        ),
+        (
+            "attribute:: x = level -> y",
+            "x = level -> y",
+            "'x = level -> y': only a function or a method has outputs; write the name "
+            "alone, and a value with :annotation:",
+        ),
+        (
+            "class:: [] = C",
+            "[] = C",
+            "'[] = C': only a function or a method has outputs; write the name alone",
         ),
     ],
 )
@@ -1191,8 +1214,8 @@ PLACES = [
         ".. mat:method:: Cls.run@Base(a)\n",
         ["- Cls.run@Base(a)"],
         [
-            "'Cls.run@Base' finds nothing: /Cls.m has no member run@Base; for a member "
-            "that the class inherits, write the path /Cls.m.run@Base [mat.not_found]"
+            "'Cls.run@Base' finds nothing: /Cls.m has no member run@Base: inherited "
+            "members need matlab_inherited_members = True in conf.py [mat.not_found]"
         ],
     ),
     # In the namespace of a class, or one below it, a name means what it means in

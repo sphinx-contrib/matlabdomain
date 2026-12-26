@@ -248,6 +248,27 @@ def _cannot_document(
     _warn_at(directive, "directive", message)
 
 
+_INHERITED = (
+    "{name!r} is a member that {file} inherits, and mat:{auto} documents a member "
+    "by the class that declares it; write {path}"
+)
+
+
+def _inherited(directive: SphinxDirective, name: str, auto: Auto, found: Found) -> None:
+    """Warn for a member that its class only inherits."""
+    file, objects = found.entry.reference, domain.of(directive.env).objects
+    paths = [
+        str(objects.reference_of(each.owner, each.member))
+        for each in objects.inherited(file).members
+        if each.reference == found.reference
+    ]
+    if not paths:
+        not_found(directive, name)
+        return
+    message = _INHERITED.format(name=name, file=file, auto=auto.name, path=paths[0])
+    _warn_at(directive, "directive", message)
+
+
 def _member_subject(
     directive: SphinxDirective, name: str, auto: Auto, found: Found
 ) -> Subject | None:
@@ -259,7 +280,7 @@ def _member_subject(
     reference = found.reference
     member = project.objects.member(reference)
     if member is None:
-        not_found(directive, name)
+        _inherited(directive, name, auto, found)
         return None
     if member.object_type not in auto.accepts:
         label = member.object_type.label if member.object_type else "unknown"
@@ -327,8 +348,8 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
             other.entry.is_folder and is_path(name) and domain.hint(env, name, context)
         ):
             return _unclassified(directive, name, auto, other)
-        if domain.split_signature(name, project.file_types.syntax()) is None:
-            _warn_at(directive, "directive", domain.NO_PATH.format(name=name))
+        if not domain.is_readable(name, project.file_types.syntax()):
+            _warn_at(directive, "directive", domain.no_path(name))
         else:
             not_found(directive, name)
         return None
@@ -718,7 +739,7 @@ class MatDocumenter(Documenter):
             args = f"({self.args})"
         else:
             args = self.format_args()
-            outputs = outputs or self.format_outputs()
+            outputs = self.format_outputs() if outputs is None else outputs
         result = self.env.events.emit_firstresult(
             "autodoc-process-signature",
             self.objtype,
@@ -726,7 +747,7 @@ class MatDocumenter(Documenter):
             self.object,
             self.options,
             args,
-            outputs,
+            outputs or None,
         )
         if result:
             args, returned = result

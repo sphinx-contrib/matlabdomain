@@ -947,36 +947,113 @@ ROLES = "\n".join(
 )
 
 
+IN_CLASS = ".. mat:class:: D\n\n   .. mat:method:: {}(k)\n"
+BY_HAND = ".. mat:method:: {}(k)\n"
+AUTO = ".. mat:{}:: {{}}(k)\n"
+_NOT_ITS = "names a member that /D.m does not inherit"
+_OFF = ": inherited members need matlab_inherited_members = True in conf.py"
+
+
+def _only_inherited(auto: str, path: str) -> str:
+    return (
+        f"is a member that /D.m inherits, and mat:{auto} documents a member by the "
+        f"class that declares it; write {path} [mat.directive]"
+    )
+
+
 @pytest.mark.parametrize(
-    ("inherited", "written", "message"),
+    ("inherited", "rst", "written", "message"),
     [
-        (True, "/D.m.area@B", "; write /D.m.area or /D.m.area@C"),
+        (
+            True,
+            IN_CLASS,
+            "/D.m.area@B",
+            f"{_NOT_ITS}; write /D.m.area or /D.m.area@C [mat.directive]",
+        ),
         # Not inherited beside a property of its name: no page writes it with an @.
-        (True, "/D.m.other@C", "; write /D.m.other"),
-        (True, "/D.m.aera@C", "; write one of its members"),
+        (
+            True,
+            IN_CLASS,
+            "/D.m.other@C",
+            f"{_NOT_ITS}; write /D.m.other [mat.directive]",
+        ),
+        (
+            True,
+            IN_CLASS,
+            "/D.m.aera@C",
+            f"{_NOT_ITS}; write one of its members [mat.directive]",
+        ),
         (
             False,
+            IN_CLASS,
             "/D.m.area@C",
-            ": inherited members need matlab_inherited_members = True in conf.py; "
-            "write the member's name alone",
+            f"{_NOT_ITS}{_OFF}; write the member's name alone [mat.directive]",
+        ),
+        # Outside the content of the class, and in an auto directive.
+        (
+            True,
+            BY_HAND,
+            "/D.m.area@B",
+            f"{_NOT_ITS}; write /D.m.area or /D.m.area@C [mat.not_found]",
+        ),
+        (True, BY_HAND, "/D.m.aera@C", f"{_NOT_ITS} [mat.not_found]"),
+        (False, BY_HAND, "/D.m.area@C", f"{_NOT_ITS}{_OFF} [mat.not_found]"),
+        (
+            True,
+            AUTO.format("automethod"),
+            "/D.m.area@B",
+            f"{_NOT_ITS}; write /D.m.area or /D.m.area@C [mat.not_found]",
+        ),
+        (
+            True,
+            BY_HAND,
+            "/E.m.area@C",
+            "finds nothing: it is a path, and the project has no such file; write the "
+            "path of a file of the project, or a MATLAB name for an object without a "
+            "file [mat.not_found]",
+        ),
+        # A name has no @: only a path.
+        (
+            True,
+            BY_HAND,
+            "D.area@C",
+            "finds nothing: /D.m has no member area@C; write /D.m.area or /D.m.area@C "
+            "[mat.not_found]",
+        ),
+        (
+            True,
+            BY_HAND,
+            "D.aera@C",
+            "finds nothing: /D.m has no member aera@C [mat.not_found]",
+        ),
+        # An auto directive takes a member by the class that declares it.
+        *(
+            (True, AUTO.format(auto), written, _only_inherited(auto, path))
+            for auto, written, path in (
+                ("automethod", "/D.m.area@C", "/@C/area.m"),
+                ("automethod", "D.area", "/@C/area.m"),
+                ("autoattribute", "/D.m.area", "/@C/C.m.area"),
+                ("autoattribute", "D.area", "/@C/C.m.area"),
+            )
         ),
     ],
 )
-def test_a_path_with_an_at_must_name_an_inherited_member(
-    make_app, tmp_path, inherited, written, message
+def test_the_path_of_an_inherited_member_that_is_refused(
+    make_app, tmp_path, inherited, rst, written, message
 ):
-    rst = f".. mat:class:: D\n\n   .. mat:method:: {written}(k)\n"
     conf = (
         f"matlab_inherited_members = {inherited}\n"
         "suppress_warnings = ['mat.property_and_method']\n"
     )
-    page = build(make_app, tmp_path, PAIR, rst, conf)
+    page = build(make_app, tmp_path, PAIR, rst.format(written), conf)
     refused = f"{written}(k)"
-    assert page.signatures() == {"mat-/D.m": "class D", refused: refused}
-    index = (tmp_path / "index.rst").as_posix()
+    signatures = {"mat-/D.m": "class D"} if rst == IN_CLASS else {}
+    if "auto" not in rst:
+        signatures[refused] = refused
+    assert page.signatures() == signatures
+    line = (tmp_path / "index.rst").as_posix() + (":6" if rst == IN_CLASS else ":4")
     assert page.warnings == (
-        f"{index}:6: WARNING: [sphinxcontrib-matlabdomain] '{written}' names a member "
-        f"that /D.m does not inherit{message} [mat.directive]\n"
+        f"{line}: WARNING: [sphinxcontrib-matlabdomain] '{written}' {message}\n"
     )
 
 

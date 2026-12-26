@@ -187,6 +187,7 @@ and its value with ``:annotation: = 1``. Python's ``f(x) -> r`` is no MATLAB: th
 part after the name and the arguments is left out, and the warning
 ``mat.directive`` says what to write. A signature that cannot be read, such as
 ``[a, b] f(x)`` without its ``=``, gives the same warning and describes nothing.
+``[] = f(x)`` is a function without outputs.
 
 A member in the content of its class may be written with its key
 alone (``area``), with the class's name in front (``geom.Circle.area``) or by
@@ -461,7 +462,7 @@ a static method, a constant or an  ``Circle.util``
 enumeration member, when
 ``/+Circle/+util/`` is a
 namespace too
-that nested namespace              ``:mat:namespace:`Circle.util```
+that inner namespace               ``:mat:namespace:`Circle.util```
 a function in it                   ``Circle.util.f``
 =================================  ==========================================
 
@@ -528,7 +529,9 @@ Written                                 Finds, when ``Sub`` inherits both from `
 When ``Sub`` has a method ``level`` itself, ``/Sub.m.level`` is that method, and the
 inherited property is ``/Sub.m.level@Tank``. A directive refuses a path with an
 ``@`` that names no inherited member, such as a mistyped ``/Sub.m.level@Tnak``, and
-the warning ``mat.directive`` gives the right paths.
+the warning gives the right paths: ``mat.directive`` in the content of the class, and
+``mat.not_found`` elsewhere. Only a path has an ``@``: ``Sub.level@Tank`` finds
+nothing.
 
 ``mat.property_and_method`` is given for the class where the two meet, since that
 is likely a mistake: the property and the method come from two superclasses, or one
@@ -622,8 +625,8 @@ In another project a lookup differs from one in this project in five ways:
   dot, such as ``./f.m`` or ``.area``, is not looked up there.
 * The path of a method file (``/@Circle/area.m``) finds nothing there: write
   the member (``/@Circle/Circle.m.area``) or the MATLAB name. Beside a property
-  of its name the path finds the method, the name finds it in every role, and
-  the property is found by its path alone.
+  of its name the path finds the method. The name finds each of the two in the
+  same roles as here (:ref:`property-and-method-file`).
 * A name finds the file that the search path of the other project chooses. A
   file that this one shadows, a file off that search path and a private file
   are found by path reference only.

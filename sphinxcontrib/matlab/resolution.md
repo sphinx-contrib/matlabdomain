@@ -106,6 +106,12 @@ def role_accepts(
 `role_accepts` gives the object types a role may find: those whose `role` is this name. `ANY_ROLE` gives `None`, which accepts everything. `const` gives those whose `role` is that of `ATTRIBUTE`: a constant is a property, so beside a method of its name the role finds the property. Any other role that no object type has (`enum`) gives the empty set.
 
 ```python
+def takes_property(accepts: frozenset[ObjectType] | None) -> bool: ...
+```
+
+`takes_property` says whether a caller with this `Context.accepts` finds the property by a name that a property and a method have: when it takes `ATTRIBUTE` and not `METHOD`.
+
+```python
 @dataclass(frozen=True, kw_only=True)
 class Context:
     current_folder: PathReference | None = None
@@ -264,7 +270,7 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 | `Cls`                               | the class; the namespace object with `accepts` of `model.NAMESPACE` alone                                          |
 | `Cls.f`                             | the function or class `f` of the namespace, also when the class has a member `f`; the member is written `/Cls.m.f` |
 | `Cls.sub`, a member and a namespace | the member                                                                                                         |
-| `Cls.sub.x`                         | what is in the nested namespace                                                                                    |
+| `Cls.sub.x`                         | what is in the inner namespace                                                                                     |
 
 **A worked example.** The search path is `/`, `/tools/`, `/lib/`, and `/examples/` is off the path. The files are the class `/+geom/Circle.m` with the method `scale`, `/+geom/scale.m`, `/tools/scale.m`, `/lib/scale.m`, `/tools/private/fit.m`, `/examples/scale.m` and `/examples/demo.m`. On the project's table:
 

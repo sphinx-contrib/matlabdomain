@@ -271,7 +271,9 @@ through the inventories of intersphinx
   none.
 * In ``objects.inv`` an object has its MATLAB name only when the name finds it on
   the search path, so another project that links ``scale`` gets the file that
-  MATLAB runs. A shadowed, off-path or private file has its path reference.
+  MATLAB runs. A shadowed, off-path or private file has its path reference. A
+  property and a method of one name both have the name, and a role of another
+  project finds the one that it finds in this project.
 
 New settings, described in :doc:`reference/configuration`:
 

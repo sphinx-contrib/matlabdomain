@@ -307,7 +307,8 @@ A member's description shows what its block says:
 or ``.. mat:autoattribute:: /+geom/Circle.m.Radius``. In the content of a
 class, the member's name alone is enough. A member that a class only
 inherits is documented on its own by its own class's name
-(``Shape.area``), not by the name of the class that inherits it. ``:annotation: text`` writes
+(``Shape.area``), not by the name of the class that inherits it; the warning
+``mat.directive`` gives the path to write. ``:annotation: text`` writes
 ``= text`` after a property's or an enumeration member's name in place of
 what the code says; ``:annotation:`` without a value writes nothing there.
 

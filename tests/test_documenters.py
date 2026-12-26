@@ -382,6 +382,7 @@ def test_a_function_without_inputs_has_no_arguments_but_its_parentheses(
         (".. mat:autofunction:: both(x)\n", "", "both(x)", "BOTH."),
         (".. mat:autofunction:: [t, c] = both(x)\n", "", "[t, c] = both(x)", "BOTH."),
         (".. mat:autofunction:: [t c]=both\n", "", "[t, c] = both(x, y)", "BOTH."),
+        (".. mat:autofunction:: [] = both\n", "", "both(x, y)", "BOTH."),
         # A help text gives no signature and is shown whole, with or without
         # Sphinx's switch, whatever its first line looks like.
         (".. mat:autofunction:: source\n", "", "r = source()", "source SOURCE."),
@@ -427,7 +428,13 @@ def test_the_signature_comes_from_the_directive_or_the_code(
             "autoscript:: r = runme",
             "runme",
             "'r = runme': only a function or a method has outputs; write the name "
-            "alone, and a value with :annotation:",
+            "alone",
+        ),
+        (
+            "autoscript:: [] = runme",
+            "runme",
+            "'[] = runme': only a function or a method has outputs; write the name "
+            "alone",
         ),
     ],
 )
@@ -689,6 +696,15 @@ NO_PATH = (
         # A name and signature that cannot be read is the directive's fault.
         (".. mat:autofunction:: greet(x", NO_PATH.format(name="greet(x")),
         (".. mat:autofunction:: /a.m (x", NO_PATH.format(name="/a.m (x")),
+        *(
+            (
+                f".. mat:autofunction:: {outputs}greet(x)",
+                NO_PATH.format(name=f"{outputs}greet").replace(
+                    "f.m", "f.m, with outputs as in r = f(x) or [a, b] = f(x)"
+                ),
+            )
+            for outputs in ("[a, b] ", "a, b = ", "~ = ")
+        ),
         # A quotation mark is no part of the notation.
         ('.. mat:autofunction:: "/a.m"', NOT_FOUND.format(name='"/a.m"')),
         # f.m reads as the member m of f too: the path is the hint.
@@ -993,7 +1009,10 @@ def test_a_documenter_with_base_options_takes_no_member_option():
         ("[r]=f", ("f", None, "[r]")),
         ("[a b,  c] = f(x)", ("f", "x", "[a, b, c]")),
         ("[~, ...] = f(x)", ("f", "x", "[~, ...]")),
-        ("[] = f(x)", ("f", "x")),
+        ("[] = f(x)", ("f", "x", "")),
+        # ~ is an output only between brackets.
+        ("~ = f(x)", ("~ = f", "x")),
+        ("... = f(x)", ("... = f", "x")),
         ("[a, b] = /x = 1/f.m(x)", ("/x = 1/f.m", "x", "[a, b]")),
         ("/x = 1/f.m(x)", ("/x = 1/f.m", "x")),
         ("f(x = 1)", ("f", "x = 1")),

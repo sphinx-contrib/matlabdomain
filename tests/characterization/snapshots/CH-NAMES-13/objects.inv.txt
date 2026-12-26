@@ -1,11 +1,11 @@
 mat:attribute /@Bin/Bin.m.level 1 mat/ref/%40Bin/Bin.m.level.html -
-mat:attribute /@Cask/Cask.m.level 1 mat/ref/%40Cask/Cask.m.level.html -
-mat:attribute /@Pot/Pot.m.level@Gauge 1 mat/ref/%40Pot/Pot.m.level%40Gauge.html -
-mat:attribute /@Tank/Tank.m.level 1 mat/ref/%40Tank/Tank.m.level.html -
-mat:attribute /Duet.m.level 1 mat/ref/Duet.m.level.html -
+mat:attribute /@Cask/Cask.m.level 1 mat/ref/%40Cask/Cask.m.level.html Cask.level
+mat:attribute /@Pot/Pot.m.level@Gauge 1 mat/ref/%40Pot/Pot.m.level%40Gauge.html Pot.level
+mat:attribute /@Tank/Tank.m.level 1 mat/ref/%40Tank/Tank.m.level.html Tank.level
+mat:attribute /Duet.m.level 1 mat/ref/Duet.m.level.html Duet.level
 mat:attribute /Gauge.m.level 1 mat/ref/Gauge.m.level.html Gauge.level
-mat:attribute /Jug.m.level 1 mat/ref/Jug.m.level.html -
-mat:attribute /Urn.m.level 1 mat/ref/Urn.m.level.html -
+mat:attribute /Jug.m.level 1 mat/ref/Jug.m.level.html Jug.level
+mat:attribute /Urn.m.level 1 mat/ref/Urn.m.level.html Urn.level
 mat:class /@Bin/Bin.m 1 mat/ref/%40Bin/Bin.m.html Bin
 mat:class /@Cask/Cask.m 1 mat/ref/%40Cask/Cask.m.html Cask
 mat:class /@Pot/Pot.m 1 mat/ref/%40Pot/Pot.m.html Pot

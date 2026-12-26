@@ -307,6 +307,22 @@ def role_accepts(
     )
 
 
+def takes_property(accepts: frozenset[ObjectType] | None) -> bool:
+    """Whether a name finds the property, of a property and a method that have it.
+
+    Parameters
+    ----------
+    accepts : frozenset of ObjectType or None
+        `Context.accepts`.
+
+    Returns
+    -------
+    bool
+        Whether the caller takes properties and no methods.
+    """
+    return accepts is not None and ATTRIBUTE in accepts and METHOD not in accepts
+
+
 @dataclass(frozen=True, kw_only=True)
 class Context:
     """Where a text stands.
@@ -648,8 +664,7 @@ class _Search:
         MATLAB's ``help``, but for a caller that takes properties and no
         methods (``tests/matlab_runs/matlab-checks-24.md``, sections 1 and 4).
         """
-        accepts = self.context.accepts
-        method = accepts is None or ATTRIBUTE not in accepts or METHOD in accepts
+        method = not takes_property(self.context.accepts)
         reference = entry.reference.with_member(key, entry.member_separator)
         known = None if self.members is None else self.members(entry.reference)
         placed = member_place(self.table, reference, known, method=method)

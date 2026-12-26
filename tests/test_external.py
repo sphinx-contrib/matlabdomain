@@ -63,12 +63,17 @@ LIB = (
     ("/a/+q/", "mat:folder", "mat/ref/a/%2Bq/index.html", "q"),
     # A file of a folder mat/name/ of the project.
     ("/mat/name/f.m", "mat:function", "mat/ref/mat/name/f.m.html", "f"),
-    # A property and a method file of one name: the name is the method's.
+    # A property and a method of one name have it both.
     ("/@Tank/Tank.m", "mat:class", "mat/ref/%40Tank/Tank.m.html", "Tank"),
-    ("/@Tank/Tank.m.level", "mat:attribute", "mat/ref/%40Tank/Tank.m.level.html", "-"),
+    (
+        "/@Tank/Tank.m.level",
+        "mat:attribute",
+        "mat/ref/%40Tank/Tank.m.level.html",
+        "Tank.level",
+    ),
     ("/@Tank/level.m", "mat:method", "mat/ref/%40Tank/level.m.html", "Tank.level"),
     # A class that inherits both.
-    ("/Urn.m.level", "mat:attribute", "mat/ref/Urn.m.level.html", "-"),
+    ("/Urn.m.level", "mat:attribute", "mat/ref/Urn.m.level.html", "Urn.level"),
     (
         "/Urn.m.level@Tank",
         "mat:method",
@@ -315,7 +320,8 @@ def built(make_app, tmp_path):
         *(
             pytest.param(role, text, f"mat/ref/{path}.html", shown, id=f"{role}-{text}")
             for role, text, path, shown in (
-                ("attr", "Tank.level", "%40Tank/level.m", "Tank.level()"),
+                ("attr", "Tank.level", "%40Tank/Tank.m.level", "Tank.level"),
+                ("const", "Tank.level", "%40Tank/Tank.m.level", "Tank.level"),
                 ("meth", "Tank.level", "%40Tank/level.m", "Tank.level()"),
                 ("obj", "Tank.level", "%40Tank/level.m", "Tank.level"),
                 ("meth", "/@Tank/level.m", "%40Tank/level.m", "Tank.level()"),
@@ -323,11 +329,12 @@ def built(make_app, tmp_path):
                     "attr",
                     "/@Tank/Tank.m.level",
                     "%40Tank/Tank.m.level",
-                    "/@Tank/Tank.m.level",
+                    "Tank.level",
                 ),
                 ("meth", "Urn.level", "Urn.m.level%40Tank", "Urn.level()"),
                 ("meth", "/Urn.m.level@Tank", "Urn.m.level%40Tank", "Urn.level()"),
-                ("attr", "/Urn.m.level", "Urn.m.level", "/Urn.m.level"),
+                ("attr", "/Urn.m.level", "Urn.m.level", "Urn.level"),
+                ("const", "Urn.level", "Urn.m.level", "Urn.level"),
             )
         ),
         # A row of a type this project does not have.
