@@ -1348,6 +1348,11 @@ def _split_rest(rest: str) -> tuple[str | None, str | None] | None:
     return arguments, rest[len(_ARROW) :].strip()
 
 
+_OUTPUTS_LEFT = re.compile(r"[\[\]=]")
+"""What only outputs that cannot be read leave in a name: ``[a, b] f``.
+
+A name that a file or a member has may hold them.
+"""
 _NO_ARROW = "{sig!r} has a '->', which is no MATLAB; the text after it is left out."
 _OUTPUTS_FIRST = " Write the outputs as the function line has them: {written}"
 _NO_OUTPUTS = (
@@ -1858,9 +1863,13 @@ class ObjectDirective(_Description):
             # No page could write it, or only as the path of an inherited member.
             reference.declared_by is not None
             or reference != (parse_reference(shown, syntax) or name_reference(shown))
-            # A file's name with its extension, and no key that the file has.
+            # A file's name with its extension, or a signature that cannot be read,
+            # and no key that the file has.
             or (
-                (written is not None and written.file is not None)
+                (
+                    (written is not None and written.file is not None)
+                    or _OUTPUTS_LEFT.search(key)
+                )
                 and not has_member(self.env, reference)
             )
         ):
@@ -1995,7 +2004,11 @@ class ObjectDirective(_Description):
         ):
             name = f"{here.namespace}.{text}"
         reference = name_reference(name)
-        if reference is None or name_reference(text) is None:
+        if (
+            reference is None
+            or name_reference(text) is None
+            or _OUTPUTS_LEFT.search(text)
+        ):
             self._refuse(text)
         return _Object(reference, reference.name)
 

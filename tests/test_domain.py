@@ -542,6 +542,12 @@ SIGNATURES = [
 ]
 
 
+NO_PATH_TEXT = (
+    "names no object of the project and cannot be the path of one; write a MATLAB "
+    "name or a path such as /tools/f.m"
+)
+
+
 @pytest.mark.parametrize(
     ("argument", "shown", "message"),
     [
@@ -565,6 +571,22 @@ SIGNATURES = [
             "out.",
         ),
         (
+            "function:: [a, b] f(x)",
+            "[a, b] f(x)",
+            f"'[a, b] f' {NO_PATH_TEXT}",
+        ),
+        (
+            "function:: obj.x = f",
+            "obj.x = f",
+            f"'obj.x = f' {NO_PATH_TEXT}",
+        ),
+        (
+            "class:: C\n   :no-index:\n\n   .. mat:method:: [a, b] two(k)",
+            "[a, b] two(k)",
+            "'[a, b] two' is no member of C, in whose content it stands; write one of "
+            "its members",
+        ),
+        (
             "attribute:: level = 1",
             "level = 1",
             "'level = 1': only a function or a method has outputs; write the name "
@@ -576,11 +598,12 @@ def test_a_signature_that_matlab_does_not_have_warns(
     make_app, tmp_path, argument, shown, message
 ):
     app = build(make_app, tmp_path / "docs", f".. mat:{argument}\n")
-    (signature,) = app.env.get_doctree("index").findall(addnodes.desc_signature)
+    *_, signature = app.env.get_doctree("index").findall(addnodes.desc_signature)
     assert shown_signature(signature).partition(" ")[2] == shown
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
-    assert [line for line in warnings_of(app) if "index.rst" in line] == [
-        f"SRC/index.rst:1: {prefix} {message} [mat.directive]"
+    line = 1 + argument.count("\n")
+    assert [each for each in warnings_of(app) if "index.rst" in each] == [
+        f"SRC/index.rst:{line}: {prefix} {message} [mat.directive]"
     ]
 
 
@@ -594,10 +617,7 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
             parameters = signature.findall(addnodes.desc_parameter)
             shown += [parameter.astext() for parameter in parameters]
     assert shown == [line for _, lines in SIGNATURES for line in lines]
-    no_path = (
-        "names no object of the project and cannot be the path of one; write a "
-        "MATLAB name or a path such as /tools/f.m [mat.directive]"
-    )
+    no_path = f"{NO_PATH_TEXT} [mat.directive]"
     duplicate = "duplicate object description of"
     prefix = "WARNING: [sphinxcontrib-matlabdomain]"
     assert [line for line in warnings_of(app) if "index.rst" in line] == [
