@@ -86,7 +86,6 @@ class MatDocumenter(Documenter):
     autos: ClassVar[tuple[Auto, ...]] = ()
     option_spec: ClassVar[Mapping[str, Callable[[Any], Any]]] = BASE_OPTIONS
     member_order: ClassVar[int] = 0
-    help_signature: ClassVar[bool] = False
 
     @classmethod
     def auto_for(cls, object_type: ObjectType) -> Auto | None: ...
@@ -99,7 +98,7 @@ A documenter renders one **object class**: the objects of every object type `T` 
 - `autos`: its auto directives. `Auto.name` is the directive's name without `mat:` (`automethod`). `accepts` are the object types whose objects the directive documents; each has the documenter's object class. `writes` is the object type of the directive it writes; `None` writes the object's own type.
 - With `autos = ()` the documenter has the default: for every object type `T` of its object class, `Auto("auto" + T.name, (T,))`. A documenter that declares `autos` has exactly those. It must declare one named `auto<T.name>` for every object type `T` of its object class that is no member type (`T.member` is false), so every object type a file can be classified as has `mat:auto<name>`; **API pages** write that name.
 - `option_spec`: its options, each with a converter as docutils' option specs have them. Every documenter has `BASE_OPTIONS`: `no-index` and its old name `noindex`. `MEMBER_OPTIONS` adds the options of an object with members and of a listing, in the table below. A documenter takes the table, a part of it, or adds options of its own.
-- `member_order`: Sphinx's attribute: the place of its objects with `:member-order: groupwise`. `help_signature`: a first line of the help text that is a signature is read as the signature (see "The signature").
+- `member_order`: Sphinx's attribute: the place of its objects with `:member-order: groupwise`.
 - `auto_for`: the first of its auto directives that accepts the object type, the default included; `None` when none does. A listing documents a file with it.
 
 | Option of `MEMBER_OPTIONS`                                                                                                   | Value in the directive                                                            | Converted                                                                                                          |
@@ -142,9 +141,6 @@ class Subject:
     def names(self) -> tuple[str, ...]: ...
 
 
-def read_help_signature(
-    help: Help, name: str
-) -> tuple[str | None, str | None, Help] | None: ...
 def find_object(
     directive: SphinxDirective, name: str, auto: Auto
 ) -> Subject | None: ...
@@ -153,7 +149,6 @@ def not_found(directive: SphinxDirective, name: str) -> None: ...
 
 - `Subject`: what one documenter documents. `reference` is the **path reference** of the object where it is defined: a file's, or a member's. `object` is the parsed object. `record` is the index record of the file its lines are in: for a method with `Method.file`, that method file. `owner` is the reference of the object it is a member of; `None` for what a file defines. `described` is the reference it is described under when that is not `reference`: an inherited member is described under the class that inherits it.
 - `names`: the texts that name it in `:members:`, `:exclude-members:` and the access options. A member has one, its key. A file has two: its name without the extension, then its name. `names[0]` is the name `autodoc-skip-member` gets and the name it is sorted by.
-- `read_help_signature`: the rule of "The signature" below, step 2, on one help text: the arguments (`None` for a line with the name alone), the text after `->`, and the help text without that line and the blank lines after it; `None` when the first line is no signature of `name`. `class_documenters` reads a constructor's with it.
 - `find_object`: the object an auto directive's argument names, or `None` after a warning. `name` is the argument without a signature.
 - `not_found`: the `mat.not_found` warning of step 6 at an auto directive: the message of `domain.hint` when there is one, a **near miss**, or a file that the patterns leave out or that no listed folder brings; else one of the two texts of "Errors and warnings", by whether `settings.root` is set.
 
@@ -188,7 +183,7 @@ class MatDocumenter(Documenter):  # continued
         *,
         place: tuple[str | None, int | None],
         args: str | None = None,
-        retann: str | None = None,
+        outputs: str | None = None,
     ) -> None: ...
     def generate(
         self, more_content: StringList | None = None, *args: Any, **kwargs: Any
@@ -215,7 +210,7 @@ A documenter of a file type sets the class attributes and overrides `format_args
 
 What a documenter calls, and how it is made:
 
-- `__init__`: `place` is the source and line of the auto directive a person wrote; a documenter inside another has its outer documenter's. `args` and `retann` are the signature given in the directive. `project` is `domain.of(env)`. `subject` and `auto` are `None` only in the two documenters of `folder_documenters`, which have no parsed object and override `generate`.
+- `__init__`: `place` is the source and line of the auto directive a person wrote; a documenter inside another has its outer documenter's. `args` and `outputs` are the signature given in the directive. `project` is `domain.of(env)`. `subject` and `auto` are `None` only in the two documenters of `folder_documenters`, which have no parsed object and override `generate`.
 - `generate`: writes the object into `directive.result`, as listed below. Sphinx's other parameters are taken and not read.
 - `write`: adds one line the documenter makes itself, at the current indent. Its source is that of the object's help text (`embedded.Origin(record.path, help_of=reference).source`), so a name in it is looked up from the object's folder, and its line is `object.line`, or 1 without one. Without a subject the line has the source and line of `place`.
 - `warn`: reports one page warning at `place`: `reporting.warn(domain.warning_at(subtype, message, *place))`.
@@ -225,7 +220,7 @@ To show the sidecar doc beside its file, a documenter writes the line `.. mat:au
 `generate` writes, in this order:
 
 1. **The signature**, as "The signature" below says.
-2. **The description directive.** An empty line, then `.. mat:<type>:: <name><signature>`. The type is `auto.writes`, else the object's own. The name is the **MATLAB name**: the record's for a file; for a member `naming.member_name` with the MATLAB name of the file it is described under, also for an inherited method whose `reference` is a method file's; the text of the reference when there is none. The signature is the arguments, then `->` and the text when there is one.
+2. **The description directive.** An empty line, then `.. mat:<type>:: <signature>`. The type is `auto.writes`, else the object's own. The name is the **MATLAB name**: the record's for a file; for a member `naming.member_name` with the MATLAB name of the file it is described under, also for an inherited method whose `reference` is a method file's; the text of the reference when there is none. The signature is the outputs and `=` when there are some, the name, and the arguments.
 3. **Its options.** `:no-index:` when `no-index` or `noindex` is set; `:reference:` with the text of `described`, else of `reference`, which reads back as it is, white space included; one option for each of `flags()`; `:annotation:` with `annotation()`. Then an empty line. What follows is the content, indented by three spaces.
 4. **The lines of `lead()`.**
 5. **The help text.** Each of `help()` is rendered and added on its own:
@@ -237,35 +232,36 @@ To show the sidecar doc beside its file, a documenter writes the line `.. mat:au
 
 #### The signature
 
-A documenter's signature is the first of these:
+A documenter's signature is `[a, b] = name(x, y)`:
 
-1. The signature given in the directive, which `split_argument` read, when it gives arguments or a text after `->`: its arguments in parentheses, else `format_args()`'s, and its text with either.
-2. With `help_signature`, and Sphinx's `autodoc_docstring_signature` on: a first line of the first help text that is the object's name (`names[0]`: its key, or its file's name without the extension, in the same letter case), optionally after names that end in `.`, then optionally `(arguments)` without parentheses inside and after them `->` and a text, and nothing more. The arguments and the text are the signature, and that line and the blank lines after it are not part of the help text. A line with the name alone is left out too, and the signature is then `format_args()`'s. `name -> text` without parentheses is no signature: it stays help text.
-3. `format_args()`, with `format_outputs()` as the text after `->`. A signature with arguments of 1 or 2 is shown as written, without the outputs of the code.
+1. The arguments are those given in the directive, which `split_argument` read, else `format_args()`'s.
+2. The outputs are those given in the directive, else `format_outputs()`'s when the directive gives no arguments: a signature written with arguments is shown as written.
 
-The outputs are those that the declaration line writes, as it writes them: `r`, `[r]`, `[total, count]` or `varargout`, and `None` without any. The domain shows them before the name.
+The outputs of the code are those that the declaration line writes, as it writes them: `r`, `[r]`, `[total, count]` or `varargout`, and `None` without any.
 
-Then `autodoc-process-signature` is emitted and may replace both parts. `format_signature` emits it itself: Sphinx's drops a text after `->` given without arguments.
+A help text never gives a signature, whatever its first line looks like, and is shown whole (decided by the user on 2026-12-25: MATLAB has no standard form for one). Sphinx's `autodoc_docstring_signature` is not read.
+
+Then `autodoc-process-signature` is emitted and may replace both parts. Its outputs are read with `domain.read_outputs`; a text that is no outputs, and outputs for a type without `parentheses`, give a warning and are left out. `format_signature` returns the whole signature with the name and emits the event itself, since Sphinx's writes a `->`.
 
 #### What is used of Sphinx's `Documenter`
 
 What the package uses of Sphinx's class-based `Documenter` (decision 26). On Sphinx 9 the class is in `sphinx.ext.autodoc._legacy_class_based` and `sphinx.ext.autodoc` gives it under the same name. Sphinx no longer uses it for its own directives, but it is not deprecated and needs no switch, so decision 26 stands. The table is what a rework replaces when Sphinx deprecates or drops it.
 
-| Use                         | Names                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overridden                  | `__init__`, `generate`, `format_name`, `format_args`, `format_signature`, `add_directive_header`, `get_sourcename`, `add_content`, `document_members`                                                                                                                                                                                                               |
-| Called as Sphinx wrote them | `Documenter.__init__` (with the reference's text as `name`), `add_line`, `process_doc` (it emits `autodoc-process-docstring`)                                                                                                                                                                                                                                       |
-| Attributes read or set      | `directive` (the bridge: `env`, `genopt`, `result`, `state`, `lineno`), `env`, `config`, `options`, `name`, `indent`, `args`, `retann`, `object` (the parsed object), `fullname` (the reference's text), `objtype` (set on the instance to the name the two events get), and the class attributes `content_indent`, `option_spec`, `member_order`, `titles_allowed` |
-| Never called                | `parse_name`, `resolve_name`, `import_object`, `get_real_modname`, `check_module`, `get_object_members`, `filter_members`, `sort_members`, `can_document_member`, `documenters`, `get_attr`, `get_doc`, and the module analyzer                                                                                                                                     |
-| Beside the class            | `Options`, `ALL`, the converters `bool_option`, `members_option`, `exclude_members_option`, `member_order_option` (`EMPTY` is what `exclude_members_option` gives), and from `sphinx.ext.autodoc.directive` `DocumenterBridge` and `DummyOptionSpec`                                                                                                                |
+| Use                         | Names                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overridden                  | `__init__`, `generate`, `format_name`, `format_args`, `format_signature`, `add_directive_header`, `get_sourcename`, `add_content`, `document_members`                                                                                                                                                                                                     |
+| Called as Sphinx wrote them | `Documenter.__init__` (with the reference's text as `name`), `add_line`, `process_doc` (it emits `autodoc-process-docstring`)                                                                                                                                                                                                                             |
+| Attributes read or set      | `directive` (the bridge: `env`, `genopt`, `result`, `state`, `lineno`), `env`, `config`, `options`, `name`, `indent`, `args`, `object` (the parsed object), `fullname` (the reference's text), `objtype` (set on the instance to the name the two events get), and the class attributes `content_indent`, `option_spec`, `member_order`, `titles_allowed` |
+| Never called                | `parse_name`, `resolve_name`, `import_object`, `get_real_modname`, `check_module`, `get_object_members`, `filter_members`, `sort_members`, `can_document_member`, `documenters`, `get_attr`, `get_doc`, and the module analyzer                                                                                                                           |
+| Beside the class            | `Options`, `ALL`, the converters `bool_option`, `members_option`, `exclude_members_option`, `member_order_option` (`EMPTY` is what `exclude_members_option` gives), and from `sphinx.ext.autodoc.directive` `DocumenterBridge` and `DummyOptionSpec`                                                                                                      |
 
-`process_documenter_options`, `parse_generated_content`, `AutodocDirective`, `app.add_autodocumenter` and Sphinx's registry of documenters are not used. `extension.setup_with` still sets up `sphinx.ext.autodoc`, for its config values (`autodoc_default_options`, `autodoc_member_order`, `autodoc_docstring_signature`, `autoclass_content`) and its three events. Every object has the name of its written type in these events, one rule for every file type; only a static method is `method` in the first two, as in Sphinx's autodoc, while the page still writes `mat:staticmethod`.
+`process_documenter_options`, `parse_generated_content`, `AutodocDirective`, `app.add_autodocumenter` and Sphinx's registry of documenters are not used. `extension.setup_with` still sets up `sphinx.ext.autodoc`, for its config values (`autodoc_default_options`, `autodoc_member_order`, `autoclass_content`) and its three events. Every object has the name of its written type in these events, one rule for every file type; only a static method is `method` in the first two, as in Sphinx's autodoc, while the page still writes `mat:staticmethod`.
 
-| Event                       | Arguments after the application                                                                                                                                                                                                   | Result                                                                  |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `autodoc-process-signature` | the written type's name, but `method` for a static method, as Sphinx's autodoc has it, the text of `reference`, the parsed object, the documenter's `Options`, the arguments as `(a, b)` or `None`, the text after `->` or `None` | a pair replaces the arguments and the text                              |
-| `autodoc-process-docstring` | the same first four, then the list of help lines, which a callback changes in place                                                                                                                                               | none                                                                    |
-| `autodoc-skip-member`       | the written type's name of the outer object (`folder` and `namespace` for a listing), `names[0]` of the member, its parsed object, whether the rules below leave it out, the outer documenter's `Options`                         | `True` leaves it out, `False` keeps it, `None` leaves the rule's answer |
+| Event                       | Arguments after the application                                                                                                                                                                                                       | Result                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `autodoc-process-signature` | the written type's name, but `method` for a static method, as Sphinx's autodoc has it, the text of `reference`, the parsed object, the documenter's `Options`, the arguments as `(a, b)` or `None`, the outputs as `[a, b]` or `None` | a pair replaces the arguments and outputs                               |
+| `autodoc-process-docstring` | the same first four, then the list of help lines, which a callback changes in place                                                                                                                                                   | none                                                                    |
+| `autodoc-skip-member`       | the written type's name of the outer object (`folder` and `namespace` for a listing), `names[0]` of the member, its parsed object, whether the rules below leave it out, the outer documenter's `Options`                             | `True` leaves it out, `False` keeps it, `None` leaves the rule's answer |
 
 ### Options
 
@@ -276,7 +272,7 @@ def read_options(
     written: Mapping[str, str | None],
     handed_on: Mapping[str, Any] | None = None,
 ) -> Options: ...
-def split_argument(argument: str) -> tuple[str, str | None, str | None]: ...
+def split_argument(argument: str, syntax: ReferenceSyntax) -> SplitSignature: ...
 def directive_options(
     directive: SphinxDirective, documenter: type[MatDocumenter]
 ) -> Options | None: ...
@@ -291,15 +287,15 @@ def directive_options(
 5. `inherited-members` is not set while `matlab_inherited_members` is off.
 6. **Handed on.** `handed_on` holds converted values an outer documenter gives; each whose name is in the spec replaces what steps 1 to 5 gave.
 
-`split_argument` splits an auto directive's argument into a name, the arguments and the text after `->`: a MATLAB name or a path, then optionally `(arguments)`, whose parentheses pair up outside MATLAB texts, then optionally `->` and a text: `domain.split_signature`, as for a directive written by hand. The path ends after its file's extension or its member key, so the `(` in `/v(2)/f.m(x)` that belongs to the folder is no argument. An argument of another form is all name.
+`split_argument` splits an auto directive's argument into a `domain.SplitSignature`, as `domain.split_signature` does for a directive written by hand: optionally the outputs and `=`, a MATLAB name or a path, then optionally `(arguments)`, whose parentheses pair up outside MATLAB texts. The path ends after its file's extension or its member key, so the `(` in `/v(2)/f.m(x)` that belongs to the folder is no argument. An argument of another form is all name. A `->`, and outputs for an object that has none, give the warnings of `domain.signature_problem`; the object is documented without them.
 
-| Argument           | Name            | Arguments | Text after `->` |
-| ------------------ | --------------- | --------- | --------------- |
-| `greet(a, b)`      | `greet`         | `a, b`    | `None`          |
-| `greet -> out`     | `greet`         | `None`    | `out`           |
-| `" lead/(f).m"(x)` | `" lead/(f).m"` | `x`       | `None`          |
-| `f(a(b)) -> g(c)`  | `f`             | `a(b)`    | `g(c)`          |
-| `f(a(b)`           | `f(a(b)`        | `None`    | `None`          |
+| Argument           | Name           | Arguments | Outputs  |
+| ------------------ | -------------- | --------- | -------- |
+| `greet(a, b)`      | `greet`        | `a, b`    | `None`   |
+| `out = greet`      | `greet`        | `None`    | `out`    |
+| `[a b] = greet(x)` | `greet`        | `x`       | `[a, b]` |
+| `/ lead/(f).m(x)`  | `/ lead/(f).m` | `x`       | `None`   |
+| `f(a(b)`           | `f(a(b)`       | `None`    | `None`   |
 
 `directive_options` is the option half of an auto directive's `run()`: `read_options` with `directive.options`. A `ValueError` is reported as the error of "Errors and warnings" and gives `None`; the directive then adds nothing. `inherited-members` written in the directive while `matlab_inherited_members` is off gives its warning, once for the directive. From the defaults that option is dropped without a warning here; `class_documenters` warns once for the build.
 
@@ -382,11 +378,11 @@ class ScriptDocumenter(MatDocumenter): ...
 class FileDocumenter(MatDocumenter): ...
 ```
 
-| Documenter           | `object_class`   | Auto directives                                                                         | Signature                                                                                              | `member_order` |
-| -------------------- | ---------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------- |
-| `FunctionDocumenter` | `FunctionObject` | the default: `mat:autofunction`                                                         | the names of `signature.inputs`, joined by `, `, in parentheses; none without inputs; `help_signature` | 30             |
-| `ScriptDocumenter`   | `ScriptObject`   | `Auto("autoscript", (SCRIPT,))`, `Auto("autodata", (SCRIPT,), DATA)`                    | none                                                                                                   | 0              |
-| `FileDocumenter`     | `FileObject`     | the default: `mat:auto<name>` of every object type a file type declares with this class | none                                                                                                   | 0              |
+| Documenter           | `object_class`   | Auto directives                                                                         | Signature                                                                            | `member_order` |
+| -------------------- | ---------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------- |
+| `FunctionDocumenter` | `FunctionObject` | the default: `mat:autofunction`                                                         | the names of `signature.inputs`, joined by `, `, in parentheses; none without inputs | 30             |
+| `ScriptDocumenter`   | `ScriptObject`   | `Auto("autoscript", (SCRIPT,))`, `Auto("autodata", (SCRIPT,), DATA)`                    | none                                                                                 | 0              |
+| `FileDocumenter`     | `FileObject`     | the default: `mat:auto<name>` of every object type a file type declares with this class | none                                                                                 | 0              |
 
 All three have `BASE_OPTIONS`, `described_by = ObjectDirective`, no flags, no annotation and no members. `mat:autodata` documents a script as `mat:data`; a listing documents it as `mat:script`, the first `Auto` that accepts it. A function without inputs has no arguments; the domain shows `()`, since `model.FUNCTION` has `parentheses`.
 
@@ -404,19 +400,21 @@ All three have `BASE_OPTIONS`, `described_by = ObjectDirective`, no flags, no an
 
 All are at the auto directive a person wrote, but those of a name in help text. `<directive>` is its name as written. Every record of the package goes to Sphinx through `reporting`, so the error of an option has a subtype too.
 
-| When                                                                                                                       | Subtype                      | Text                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the argument is a near miss with something to write, or a file that the patterns leave out or that no listed folder brings | `mat.not_found`              | `domain.hint`                                                                                                                                         |
-| the argument names nothing else, or a member its file does not have                                                        | `mat.not_found`              | `don't know which object to document for <repr of the argument> (use a path reference, a MATLAB name, or a "mat:currentfolder" directive)`            |
-| the same, and `settings.root` is `None` (CHF-04, ready)                                                                    | `mat.not_found`              | `don't know which object to document for <repr of the argument>: matlab_src_code_project_root is not set, so the project has no files`                |
-| the argument names nothing and cannot be read as a name and a signature (`f(x`)                                            | `mat.directive`              | `domain.NO_PATH`: `<repr of the name> names no object of the project and cannot be the path of one; write a MATLAB name or a path such as /tools/f.m` |
-| the search path chose the file of the argument among several, with `matlab_warn_shadowed = True`                           | `mat.shadowed`               | `domain.shadowed_message`; the object is documented                                                                                                   |
-| the argument names an object of a type the directive does not accept (FT1-R8, FT1-R9, ready)                               | `mat.directive`              | `mat:<auto name> cannot document <reference>, whose object type is <label>, not <labels it accepts, joined by " or ">`                                |
-| `:inherited-members:` is written and `matlab_inherited_members` is off                                                     | `mat.directive`              | `:inherited-members: needs matlab_inherited_members = True in conf.py; the inherited members are left out`                                            |
-| an option is unknown or its value is refused                                                                               | `mat.directive`, error level | `An option to <directive> is either unknown or has an invalid value: <reason>`                                                                        |
-| the help text is being rendered already                                                                                    | `mat.directive`              | `embedded`'s refusal                                                                                                                                  |
-| the same for a name in the help text, but not in a file with an entry in `matlab_src_search_path_changes`                  | `mat.shadowed`               | `domain.shadowed_message`, at `<file>:<line>`                                                                                                         |
-| a name in the help text finds nothing, and an off-path file has it                                                         | `mat.off_path`               | `domain.off_path_message`, at `<file>:<line>`                                                                                                         |
+| When                                                                                                                       | Subtype                      | Text                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the argument is a near miss with something to write, or a file that the patterns leave out or that no listed folder brings | `mat.not_found`              | `domain.hint`                                                                                                                                                   |
+| the argument names nothing else, or a member its file does not have                                                        | `mat.not_found`              | `don't know which object to document for <repr of the argument> (use a path reference, a MATLAB name, or a "mat:currentfolder" directive)`                      |
+| the same, and `settings.root` is `None` (CHF-04, ready)                                                                    | `mat.not_found`              | `don't know which object to document for <repr of the argument>: matlab_src_code_project_root is not set, so the project has no files`                          |
+| the argument names nothing and cannot be read as a name and a signature (`f(x`)                                            | `mat.directive`              | `domain.NO_PATH`: `<repr of the name> names no object of the project and cannot be the path of one; write a MATLAB name or a path such as /tools/f.m`           |
+| the search path chose the file of the argument among several, with `matlab_warn_shadowed = True`                           | `mat.shadowed`               | `domain.shadowed_message`; the object is documented                                                                                                             |
+| the argument names an object of a type the directive does not accept (FT1-R8, FT1-R9, ready)                               | `mat.directive`              | `mat:<auto name> cannot document <reference>, whose object type is <label>, not <labels it accepts, joined by " or ">`                                          |
+| the signature has a `->`, or outputs for an object that is no function or method                                           | `mat.directive`              | `domain.signature_problem`                                                                                                                                      |
+| a handler of `autodoc-process-signature` returns a text that is no outputs, or outputs for an object that has none         | `mat.directive`              | `a handler of autodoc-process-signature returned <repr> as the outputs of <reference>; only a function or a method has outputs, such as [a, b]. It is left out` |
+| `:inherited-members:` is written and `matlab_inherited_members` is off                                                     | `mat.directive`              | `:inherited-members: needs matlab_inherited_members = True in conf.py; the inherited members are left out`                                                      |
+| an option is unknown or its value is refused                                                                               | `mat.directive`, error level | `An option to <directive> is either unknown or has an invalid value: <reason>`                                                                                  |
+| the help text is being rendered already                                                                                    | `mat.directive`              | `embedded`'s refusal                                                                                                                                            |
+| the same for a name in the help text, but not in a file with an entry in `matlab_src_search_path_changes`                  | `mat.shadowed`               | `domain.shadowed_message`, at `<file>:<line>`                                                                                                                   |
+| a name in the help text finds nothing, and an off-path file has it                                                         | `mat.off_path`               | `domain.off_path_message`, at `<file>:<line>`                                                                                                                   |
 
 `extension.setup_with` turns the `ValueError`s of `auto_directives` into its refusal.
 

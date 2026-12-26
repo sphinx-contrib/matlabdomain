@@ -74,8 +74,34 @@ On Windows a name that ends in ``.`` or a space cannot be opened by an
 ordinary path: the file or folder is left out with a ``mat.parse_error``
 warning.
 
+.. _describing-an-object:
+
 Describing an object
 --------------------
+
+Write a description by hand for what has no MATLAB code to read: a MEX file or a
+P-file without a ``.m`` file beside it, or a command-line tool. For everything
+else use an auto directive, such as ``mat:autofunction``
+(:doc:`auto-directives`): it takes the signature and the help text from the
+file, so the page follows the code.
+
+A MEX file ``fastflow.mexa64`` holds no signature and no help text. This
+describes it, and links find it as any function:
+
+.. code-block:: rst
+
+   .. mat:function:: [total, count] = fastflow(x, y)
+
+      Adds up the flow, in compiled code.
+
+      :param x: The flow in each pipe.
+      :param y: The length of each pipe.
+      :returns: The sum, and the number of pipes.
+
+   :mat:func:`fastflow` is the fast one.
+
+A ``.m`` file of the same name beside it, with comments alone, does the same for
+MATLAB's ``help`` too, and ``mat:autofunction`` documents it.
 
 Each kind of object has its directive:
 
@@ -100,7 +126,7 @@ it adds.
 
 .. code-block:: rst
 
-   .. mat:function:: scale(x, [factor]) -> y
+   .. mat:function:: y = scale(x, [factor])
 
       Scales ``x``.
 
@@ -120,15 +146,17 @@ it adds.
 
          The radius.
 
-The signature is a name, then optionally the arguments in ``(...)``, then
-optionally ``->`` and the outputs:
+The signature is what the ``function`` line writes: optionally the outputs and
+``=``, the name, then optionally the arguments in ``(...)``:
 
 =========================================  =========================================
 Written                                    Shown
 =========================================  =========================================
-``f(x) -> r``                              ``r = f(x)``
-``f(x) -> [r]``                            ``[r] = f(x)``
-``f(x) -> total, count``                   ``[total, count] = f(x)``
+``r = f(x)``                               the same
+``[total, count] = f(x)``                  the same
+``[total count]=f(x)``                     ``[total, count] = f(x)``
+``f(x)``                                   the same, without outputs
+``f``                                      ``f()``
 ``f(x[, y])``                              ``f(x[, y])``: ``y`` is optional
 ``f(sep=",", x={1,2}, y='a[1]')``          the same: three arguments
 =========================================  =========================================
@@ -136,6 +164,11 @@ Written                                    Shown
 A comma separates two arguments, and ``[...]`` marks what it holds as optional.
 In a MATLAB text and in the ``()``, ``{}`` or ``[]`` of a value they are part
 of the argument, which is shown as written.
+
+Only a function or a method has outputs. For a property, write the name alone
+and its value with ``:annotation: = 1``. Python's ``f(x) -> r`` is no MATLAB: the
+part after the name and the arguments is left out, and the warning
+``mat.directive`` says what to write.
 
 A member in the content of its class may be written with its key
 alone (``area``), with the class's name in front (``geom.Circle.area``) or by

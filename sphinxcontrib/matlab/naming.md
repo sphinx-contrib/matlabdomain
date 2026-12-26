@@ -187,11 +187,11 @@ def split_path(text: str, syntax: ReferenceSyntax) -> tuple[str, str] | None: ..
 
 `is_path` says whether a page writes a path with the text: it starts with `/`, `./` or `../`. Every other text is a MATLAB name; no MATLAB name starts with one of the three.
 
-`split_path` finds the end of a path in a signature, the argument of a directive: `/tools/f.m(x) -> y` gives `/tools/f.m` and `(x) -> y`. The text is one for which `is_path` is true. The path is the shortest start that ends in an extension, after at least one character of the file's name, or in the extension's separator and a member key, and that is followed by one of:
+`split_path` finds the end of a path in a signature, the argument of a directive: `/tools/f.m(x)` gives `/tools/f.m` and `(x)`. The text is one for which `is_path` is true. The path is the shortest start that ends in an extension, after at least one character of the file's name, or in the extension's separator and a member key, and that is followed by one of:
 
 - the end of the text;
 - `(`;
-- white space and then `(` or `->`.
+- white space and then `(` or `->`. A `->` is no MATLAB, and `domain` warns about it; the path must end before it for that.
 
 Other white space belongs to a name, so `/a.m old/f.m` is one path. The key runs to the first `(`, `/` or white space, or for a separator that starts with `/` to the first place that one of the three follows. The result is `None` when the text has no such start: a folder, a namespace and a text that is no path. Those take no arguments; `domain` says so.
 
@@ -199,7 +199,7 @@ Other white space belongs to a name, so `/a.m old/f.m` is one path. The key runs
 | ------------------------------------------- | --------------------------------------- |
 | `/tools/f.m`, `/a.m old/f.m`                | the text and an empty rest              |
 | `/old (copy)/f.m(x)`                        | `/old (copy)/f.m` and `(x)`             |
-| `./Cls.m.area (x) -> y`                     | `./Cls.m.area` and ` (x) -> y`          |
+| `./Cls.m.area (x)`                          | `./Cls.m.area` and ` (x)`               |
 | `/v.m(2)/f.m`                               | `/v.m` and `(2)/f.m`, the accepted cost |
 | `/tools/`, `/tools/(x)`, `/+a/+b`, `/x.mat` | `None`                                  |
 

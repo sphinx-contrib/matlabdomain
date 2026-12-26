@@ -13,7 +13,7 @@ Layer 12.
 - Imports: `documenters` and the modules it imports (`embedded`, `domain`, `help_text`, `objects`, `index`, `resolution`, `reporting`, `model`, `naming`); also `sphinx.ext.autodoc`, `sphinx`, `docutils` and the standard library.
 - Called by: `extension` (`PAGES`), Sphinx (the `config-inited` callback and the auto directives `documenters.auto_directives` makes of these documenters), `folder_documenters`, which is given the documenters as classes and does not import this module.
 - Calls at run time what it does not import: the file types' `parse`, through `objects`; the callbacks of the three autodoc events, through `documenters`.
-- It reads the page settings `matlab_class_signature`, `matlab_show_property_default_value`, `matlab_show_property_specs` and `matlab_inherited_members` from Sphinx's config by name, and Sphinx's `autoclass_content` and `autodoc_docstring_signature`.
+- It reads the page settings `matlab_class_signature`, `matlab_show_property_default_value`, `matlab_show_property_specs` and `matlab_inherited_members` from Sphinx's config by name, and Sphinx's `autoclass_content`.
 
 ## Public interface
 
@@ -105,7 +105,6 @@ Take `/+geom/Circle.m`, a class with a constructor `obj = Circle(r)`, a property
 
 - Without `matlab_class_signature`, and for a class without a constructor, `format_args` gives `None`, and the class is shown without arguments.
 - With it, the arguments are the names of all the constructor's inputs, joined by `, `, in parentheses; a constructor without inputs gives `()`, since a class's object type has no parentheses of its own.
-- With it, when `autodoc_docstring_signature` is on and the first line of the constructor's help text is a signature with arguments as `documenters.read_help_signature` reads one (the name is the constructor's key), its arguments are shown in their place.
 - A signature written in the directive is always shown.
 
 **Superclasses.** With `show-inheritance`, `lead()` gives the line `Bases: <links>` and an empty line, when `objects.superclasses(reference)` is not empty. The links are joined by `, `, in the order of the `classdef` line. The word `Bases:` is translated. Which class a name finds is `objects`' rule: a superclass is a full MATLAB name, looked up by the search path as MATLAB does.
@@ -122,7 +121,7 @@ With `show-inheritance` or `inherited-members`, `lead()` also warns for each nam
 - `both`: the class's, then the constructor's.
 - `init`: the constructor's when it is not blank, else the class's.
 
-With `autodoc_docstring_signature` the constructor's help is without its signature line. Each is a `Help` of its own with its own first line, so every line keeps its line of the file.
+Each is a `Help` of its own with its own first line, so every line keeps its line of the file.
 
 **Members.** `document_members` does this:
 
@@ -147,7 +146,7 @@ In every row the member must also have help text, unless `:undoc-members:` is gi
 
 ### The members
 
-**A method.** `help_signature` is on, so with `autodoc_docstring_signature` and no signature written in the directive, a first help line that is the method's signature gives it, as for a function.
+**A method.** As for a function, its declaration gives the signature, never its help text.
 
 - `format_args` gives the names of the inputs, joined by `, `, in parentheses, and `None` for a method without inputs; the domain then shows `()`, since a method's object type has `parentheses`.
 - `format_outputs` gives the outputs, as for a function: `obj = C(a)` for a constructor. The class's own signature (`matlab_class_signature`) shows arguments only.

@@ -49,10 +49,9 @@ What to write
 
 The argument names one file, as a role's text does: a MATLAB name, such as
 ``geom.area``, or a path, which starts with ``/``, ``./`` or ``../``, such as
-``/+geom/area.m`` (:ref:`writing-a-path`). A signature may follow the name:
-``.. mat:autofunction:: area(r)`` shows ``r`` in place of what the code
-declares, and ``-> a`` after it shows a result. An argument that cannot be
-read, such as ``area(r`` with its ``(`` unclosed, warns ``mat.directive``, as
+``/+geom/area.m`` (:ref:`writing-a-path`). It may be written as a whole signature:
+``.. mat:autofunction:: a = area(r)`` shows that in place of what the code
+declares. An argument that cannot be read, such as ``area(r`` with its ``(`` unclosed, warns ``mat.directive``, as
 for a directive written by hand.
 
 On a Markdown page, write an auto directive in an ``eval-rst`` block: it writes
@@ -116,7 +115,9 @@ A function file with leftover code outside its functions, such as ``x = 1;``
 after the last ``end`` of ``area.m``, is refused by MATLAB when one of them has
 the name of the file. It is a function too, and the warning gives the line of
 the code.
-A P-file or a MEX file without a ``.m`` file is not documented.
+A P-file or a MEX file without a ``.m`` file is not documented: it has no text to
+read. Describe it by hand (:ref:`describing-an-object`), or put a ``.m`` file with
+its help text beside it.
 
 A file that starts with ``function`` or ``classdef`` and declares neither, such
 as ``function = 1;``, is none of the three, and MATLAB refuses it. It gets one
@@ -152,27 +153,18 @@ the ``function`` line writes them: ``[total, count] = area(r, n)``,
 shows ``()``, and one without outputs starts with its name. What an
 ``arguments`` block declares is not shown.
 
-When the first line of the help text is the function's name with its
-arguments, that line is the signature and is not shown as help:
+The signature never comes from the help text. MATLAB has no standard form for
+one there, so a first line such as ``% a = area(r, n)`` is help, and is shown
+with the rest of it. Where the code says too little, as
+``function out = area(varargin)`` does, write the signature in the directive:
 
-.. code-block:: matlab
+.. code-block:: rst
 
-   function out = area(varargin)
-   % area(r, n) -> a
-   %
-   % AREA The area of a regular polygon.
+   .. mat:autofunction:: a = area(r, n)
 
-shows ``a = area(r, n)``. A signature with arguments is shown as it is
-written: without ``-> a`` this one would show no output. The name may follow
-names that end in a dot, such as its namespace: ``geom.area(r, n)``. As in
-Sphinx's autodoc, only the last name must be the function's; the names before
-it are not checked.
-A first line that is the name alone is left out too,
-and the signature is then the code's. A line with more text after the
-parentheses, or with ``->`` but no parentheses, stays help text. A signature
-written in the directive, arguments or ``-> a`` alone, wins over the help
-line. Set Sphinx's ``autodoc_docstring_signature = False`` to keep the
-first line as help.
+A signature written with arguments is shown as it is written: ``area(r, n)``
+shows no output. Outputs without arguments, ``a = area``, keep the arguments of
+the code. Sphinx's ``autodoc_docstring_signature`` has no effect.
 
 Options
 -------
@@ -213,10 +205,8 @@ a person writes, so it links when a page or intersphinx describes it.
 
 The signature shows no arguments, unless :confval:`matlab_class_signature`
 is on or the directive gives them (``.. mat:autoclass:: Circle(r)``). With
-the setting, it shows the names of the constructor's inputs, or the
-arguments of the first line of the constructor's help when that line is a
-signature, as for a function. The constructor is the method named like
-the class file.
+the setting, it shows the names of the constructor's inputs. The constructor is
+the method named like the class file.
 
 Sphinx's ``autoclass_content`` decides the help text: ``"class"`` (the
 default) the class's, ``"both"`` the class's and then the constructor's,
@@ -295,8 +285,7 @@ A member's description shows what its block says:
   its ``methods`` block says so: a method declared without a body in a
   ``methods (Abstract)`` block is documented as abstract. A method in its
   own file of a class folder has the attributes the ``classdef`` file
-  declares for it, and the help text and lines of its file. Its signature
-  may come from the first line of its help, as for a function. A property and
+  declares for it, and the help text and lines of its file. A property and
   a method file of one name are both described
   (:ref:`property-and-method-file`).
 * a property: ``abstract``, ``constant``, ``dependent`` and ``read-only``,
@@ -449,8 +438,9 @@ own entry in the file.
 * ``autodoc-process-signature`` gets the written type (``function``), the
   path reference, the parsed object, the options, the arguments as
   ``(a, b)`` or ``None``, and the outputs as ``[c, d]`` or ``None``. Returning
-  a pair replaces both. A static method has the type ``method``, as in
-  Sphinx's autodoc, though ``mat:staticmethod`` is written.
+  a pair replaces both. Outputs are ``r``, ``[c, d]`` or ``c, d``. A static
+  method has the type ``method``, as in Sphinx's autodoc, though
+  ``mat:staticmethod`` is written.
 * ``autodoc-process-docstring`` gets the same first four and the list of
   help lines, which a callback changes in place.
 * ``autodoc-skip-member`` gets the class's written type (``class``), the

@@ -157,9 +157,11 @@ itself is left out or not documented.
        read, such as ``f(]``; in the content of a class, a path that names no
        member of that class; an item with a ``/`` in the ``:members:`` or
        ``:exclude-members:`` of a listing. The directive describes
-       nothing. Also arguments given to ``mat:autofolder`` or
-       ``mat:autonamespace``: the folder or namespace is documented without
-       them; a help text or
+       nothing. Also a signature with ``->``, which is no MATLAB: write
+       ``r = f(x)``; the text after the arrow is left out. Outputs given for
+       an object that is no function or method. Arguments given to
+       ``mat:autofolder`` or ``mat:autonamespace``: the folder or namespace
+       is documented without them. A help text or
        a sidecar doc that would be shown inside itself: it is shown once. An
        auto directive given a file of another object type, or written with
        ``:inherited-members:`` while

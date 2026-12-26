@@ -537,7 +537,7 @@ _AFTER_PATH = re.compile(r"\s*\Z|\(|\s+(?:\(|->)")
 def split_path(text: str, syntax: ReferenceSyntax) -> tuple[str, str] | None:
     """Split a signature that starts with the path of a file or a member.
 
-    ``/tools/f.m(x) -> y`` gives ``/tools/f.m`` and ``(x) -> y``. The path is
+    ``/tools/f.m(x)`` gives ``/tools/f.m`` and ``(x)``. The path is
     the shortest start of the text that ends in an extension, after at least
     one character of the file's name, or in the extension's separator and a
     member key, and that is followed by the end, by ``(``, or by white space

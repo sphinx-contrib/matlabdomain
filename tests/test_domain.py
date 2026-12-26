@@ -334,7 +334,7 @@ SIGNATURES = [
         "   :annotation: = 1",
         ["mat-/+geom/+sub/inner.m inner() = 1"],
     ),
-    (".. mat:function:: /alpha/f.m -> y", ["mat-/alpha/f.m y = f()"]),
+    (".. mat:function:: y = /alpha/f.m", ["mat-/alpha/f.m y = f()"]),
     (".. mat:function:: /beta/f.m\n   :no-index:", ["- f()"]),
     ('.. mat:function:: "unclosed', ['mat-~22unclosed "unclosed()']),
     (".. mat:function:: /c/g.m(]", ["- /c/g.m(]"]),
@@ -381,10 +381,10 @@ SIGNATURES = [
     # A :reference: with text after it, and one in quotation marks.
     (".. mat:function:: alpha\n   :reference: /alpha.m (x)", ["- alpha"]),
     ('.. mat:function:: quoted\n   :reference: "/quoted.m"', ["- quoted"]),
-    # Parentheses inside the arguments pair up, as on 0.x; the text after -> may
-    # hold some too.
+    # Parentheses inside the arguments pair up, as on 0.x, also
+    # after outputs.
     (".. mat:function:: Manual3(A(:))", ["mat-Manual3 Manual3(A(:))"]),
-    (".. mat:function:: Manual4(x) -> g(y)", ["mat-Manual4 g(y) = Manual4(x)"]),
+    (".. mat:function:: g = Manual4(x(1))", ["mat-Manual4 g = Manual4(x(1))"]),
     (".. mat:function:: Manual5(x", ["- Manual5(x"]),
     # A parenthesis inside a MATLAB text is part of the text, as on 0.x; a text
     # that does not close leaves the ( open.
@@ -484,23 +484,24 @@ SIGNATURES = [
     ),
     # The outputs stand before the name, as MATLAB's help shows them
     # (tests/matlab_runs/matlab-checks-4.md, section 3, and matlab-checks-24.md,
-    # section 6). Several get the brackets of a function line.
-    (".. mat:function:: Out0(x) -> [r]", ["mat-Out0 [r] = Out0(x)"]),
+    # section 6), and are written there. The object is Out0, not the whole line.
+    (".. mat:function:: [r] = Out0(x)", ["mat-Out0 [r] = Out0(x)"]),
     (
-        ".. mat:function:: Out1(x, y) -> [total, count]",
+        ".. mat:function:: [total count]=Out1(x, y)",
         ["mat-Out1 [total, count] = Out1(x, y)"],
     ),
-    (".. mat:function:: Out2 -> total, count", ["mat-Out2 [total, count] = Out2()"]),
+    # Without a file, r = Out2 has no other reading; [] is no output.
+    (".. mat:function:: r = Out2", ["mat-Out2 r = Out2()"]),
     (
-        ".. mat:function:: Out3(varargin) -> varargout",
+        ".. mat:function:: varargout = Out3(varargin)",
         ["mat-Out3 varargout = Out3(varargin)"],
     ),
-    (".. mat:function:: Out4(x) ->", ["mat-Out4 Out4(x)"]),
+    (".. mat:function:: [] = Out4(x)", ["mat-Out4 Out4(x)"]),
     (
-        ".. mat:class:: Out5(x) -> out\n\n   .. mat:method:: two(k) -> [a, b]\n"
-        "      :sealed:\n\n   .. mat:staticmethod:: st(k) -> r\n",
+        ".. mat:class:: Out5(x)\n\n   .. mat:method:: [a, b] = two(k)\n"
+        "      :sealed:\n\n   .. mat:staticmethod:: r = st(k)\n",
         [
-            "mat-Out5 class Out5(x) -> out",
+            "mat-Out5 class Out5(x)",
             "mat-Out5.two sealed [a, b] = two(k)",
             "mat-Out5.st static r = st(k)",
         ],
@@ -539,6 +540,48 @@ SIGNATURES = [
         ["mat-Args3 Args3(x={1,2, y)", "x={1,2, y"],
     ),
 ]
+
+
+@pytest.mark.parametrize(
+    ("argument", "shown", "message"),
+    [
+        (
+            "function:: f(x) -> total, count",
+            "f(x)",
+            "'f(x) -> total, count' has a '->', which is no MATLAB; the text after it "
+            "is left out. Write the outputs as the function line has them: "
+            "[total, count] = f(x)",
+        ),
+        (
+            "function:: f -> a cell array",
+            "f()",
+            "'f -> a cell array' has a '->', which is no MATLAB; the text after it is "
+            "left out.",
+        ),
+        (
+            "class:: C(x) -> obj",
+            "class C(x)",
+            "'C(x) -> obj' has a '->', which is no MATLAB; the text after it is left "
+            "out.",
+        ),
+        (
+            "attribute:: level = 1",
+            "level = 1",
+            "'level = 1': only a function or a method has outputs; write the name "
+            "alone, and a value with :annotation:",
+        ),
+    ],
+)
+def test_a_signature_that_matlab_does_not_have_warns(
+    make_app, tmp_path, argument, shown, message
+):
+    app = build(make_app, tmp_path / "docs", f".. mat:{argument}\n")
+    (signature,) = app.env.get_doctree("index").findall(addnodes.desc_signature)
+    assert shown_signature(signature).partition(" ")[2] == shown
+    prefix = "WARNING: [sphinxcontrib-matlabdomain]"
+    assert [line for line in warnings_of(app) if "index.rst" in line] == [
+        f"SRC/index.rst:1: {prefix} {message} [mat.directive]"
+    ]
 
 
 def test_a_signature_shows_its_object(make_app, tmp_path):

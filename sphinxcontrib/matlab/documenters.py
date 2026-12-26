@@ -12,7 +12,6 @@ for its event plumbing only: no documenter of the package is in Sphinx's
 registry, and nothing is imported the way autodoc imports Python objects.
 """
 
-import re
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -453,26 +452,24 @@ def read_options(
     return options
 
 
-def split_argument(
-    argument: str, syntax: ReferenceSyntax
-) -> tuple[str, str | None, str | None]:
+def split_argument(argument: str, syntax: ReferenceSyntax) -> domain.SplitSignature:
     """Split an auto directive's argument into a name and a signature.
 
     Parameters
     ----------
     argument : str
-        A path or a MATLAB name, then optionally ``(arguments)``, whose
-        parentheses pair up, then optionally ``->`` and a text.
+        Optionally the outputs and ``=``, then a path or a MATLAB name, then
+        optionally ``(arguments)``, whose parentheses pair up.
     syntax : ReferenceSyntax
         The reference syntax of the project's file types.
 
     Returns
     -------
-    tuple
-        The name; the arguments, or `None`; the text after ``->``, or `None`.
-        An argument that does not have that form is all name.
+    domain.SplitSignature
+        The parts. An argument that does not have that form is all name.
     """
-    return domain.split_signature(argument, syntax) or (argument.strip(), None, None)
+    split = domain.split_signature(argument, syntax)
+    return split or domain.SplitSignature(argument.strip())
 
 
 _OPTION_ERROR = "An option to {directive} is either unknown or has an invalid value: "
@@ -514,45 +511,11 @@ def directive_options(
 
 # --- The documenter ---------------------------------------------------------
 
-_HELP_SIGNATURE = re.compile(
-    r"(?:[+@\w.]+\.)?(?P<name>[+@]?\w+)\s*"
-    r"(?:\((?P<arguments>[^()]*)\)(?:\s*->\s*(?P<returns>.*?))?)?\s*"
+_RETURNED = (
+    "a handler of autodoc-process-signature returned {text!r} as the outputs of "
+    "{reference}; only a function or a method has outputs, such as [a, b]. It is "
+    "left out"
 )
-
-
-def read_help_signature(
-    help: Help, name: str
-) -> tuple[str | None, str | None, Help] | None:
-    """Read a signature from the first line of a help text.
-
-    The rule is that of "The signature" in the spec: the name, optionally
-    after names that end in ``.``, then optionally ``(arguments)`` and after
-    them ``->`` and a text. `class_documenters` reads a constructor's with it.
-
-    Parameters
-    ----------
-    help : Help
-        The help text.
-    name : str
-        The object's name, compared in the same letter case.
-
-    Returns
-    -------
-    tuple or None
-        The arguments (`None` for a line with the name alone), the text after
-        ``->`` and the help text without that line and the blank lines after
-        it; `None` when the first line is no signature of ``name``.
-    """
-    lines = help.text.split("\n")
-    matched = _HELP_SIGNATURE.fullmatch(lines[0].strip())
-    if matched is None or matched["name"] != name:
-        return None
-    skip = 1
-    while skip < len(lines) and not lines[skip].strip():
-        skip += 1
-    line = None if help.line is None else help.line + skip
-    rest = Help("\n".join(lines[skip:]), line if skip < len(lines) else None)
-    return matched["arguments"], matched["returns"], rest
 
 
 class MatDocumenter(Documenter):
@@ -575,7 +538,7 @@ class MatDocumenter(Documenter):
         The indent of the lines it writes.
     place : tuple
         The source and line of the auto directive a person wrote.
-    args, retann : str or None
+    args, outputs : str or None
         The signature given in the directive.
     """
 
@@ -585,7 +548,6 @@ class MatDocumenter(Documenter):
     autos: ClassVar[tuple[Auto, ...]] = ()
     option_spec: ClassVar[Mapping[str, Callable[[Any], Any]]] = BASE_OPTIONS  # pyright: ignore[reportIncompatibleVariableOverride] - docutils' option spec, read only
     member_order: ClassVar[int] = 0
-    help_signature: ClassVar[bool] = False
 
     def __init__(
         self,
@@ -596,7 +558,7 @@ class MatDocumenter(Documenter):
         *,
         place: tuple[str | None, int | None],
         args: str | None = None,
-        retann: str | None = None,
+        outputs: str | None = None,
     ) -> None:
         name = "" if subject is None else str(subject.reference)
         super().__init__(directive, name, indent)
@@ -605,7 +567,7 @@ class MatDocumenter(Documenter):
         self.place = place
         self.project = domain.of(self.env)
         self.args = args
-        self.retann = retann  # pyright: ignore[reportAttributeAccessIssue] - None is no text
+        self.outputs = outputs
         self.fullname = name
         self.object = None if subject is None else subject.object
         written = self._written_type()
@@ -710,17 +672,6 @@ class MatDocumenter(Documenter):
         *args, **kwargs
             Sphinx's other parameters, taken and not read.
         """
-        helps = list(self.help())
-        if (
-            self.help_signature
-            and self.args is None
-            and self.retann is None
-            and helps
-            and self.config.autodoc_docstring_signature
-        ):
-            read = read_help_signature(helps[0], self._subject().names[0])
-            if read is not None:
-                self.args, self.retann, helps[0] = read  # pyright: ignore[reportAttributeAccessIssue] - None is no text
         signature = self.format_signature()
         self.add_directive_header(signature)
         self.add_line("", self.get_sourcename())
@@ -729,7 +680,7 @@ class MatDocumenter(Documenter):
         try:
             for line in self.lead():
                 self.write(line)
-            for help in helps:
+            for help in self.help():
                 self._add_help(help)
             self.add_content(more_content)
             self.document_members()
@@ -757,16 +708,17 @@ class MatDocumenter(Documenter):
     def format_signature(self, **kwargs: Any) -> str:  # noqa: ARG002 - Sphinx's
         """Return the signature, after ``autodoc-process-signature``.
 
-        The arguments are those given, in parentheses, else `format_args`'s.
-        The text after ``->`` is the one given, else `format_outputs`'s when no
-        arguments are given: a signature written with them is shown as written.
+        It is ``[a, b] = name(x, y)``. The arguments are those given, in
+        parentheses, else `format_args`'s. The outputs are those given, else
+        `format_outputs`'s when no arguments are given: a signature written with
+        them is shown as written.
         """
-        retann = self.retann or None
+        outputs = self.outputs
         if self.args is not None:
             args = f"({self.args})"
         else:
             args = self.format_args()
-            retann = retann or self.format_outputs()
+            outputs = outputs or self.format_outputs()
         result = self.env.events.emit_firstresult(
             "autodoc-process-signature",
             self.objtype,
@@ -774,11 +726,22 @@ class MatDocumenter(Documenter):
             self.object,
             self.options,
             args,
-            retann,
+            outputs,
         )
         if result:
-            args, retann = result
-        return (args or "") + (f" -> {retann}" if retann else "")
+            args, returned = result
+            outputs = self._returned(returned) if returned else None
+        call = f"{self.format_name()}{args or ''}"
+        return f"{outputs} = {call}" if outputs else call
+
+    def _returned(self, text: str) -> str | None:
+        """Return the outputs that an event handler gave, or warn."""
+        written = self._written_type()
+        outputs = domain.read_outputs(text)
+        if outputs is None or written is None or not written.parentheses:
+            self.warn("directive", _RETURNED.format(text=text, reference=self.fullname))
+            return None
+        return outputs
 
     def add_directive_header(self, sig: str) -> None:
         """Write the description directive and its options."""
@@ -787,7 +750,7 @@ class MatDocumenter(Documenter):
         name = self.objtype if written is None else written.name
         source = self.get_sourcename()
         self.add_line("", source)
-        self.add_line(f".. mat:{name}:: {self.format_name()}{sig}", source)
+        self.add_line(f".. mat:{name}:: {sig}", source)
         if self.options.get("no-index") or self.options.get("noindex"):
             self.add_line("   :no-index:", source)
         described = subject.described or subject.reference
@@ -1109,13 +1072,16 @@ class AutoDirective(SphinxDirective):
     def run(self) -> list[Node]:
         """Find the object, write it and parse what was written."""
         syntax = domain.of(self.env).file_types.syntax()
-        name, args, retann = split_argument(self.arguments[0], syntax)
+        split = split_argument(self.arguments[0], syntax)
         options = directive_options(self, self.documenter)
         if options is None:
             return []
-        subject = find_object(self, name, self.auto)
+        subject = find_object(self, split.name, self.auto)
         if subject is None:
             return []
+        object_type = cast(ObjectType, self.auto.writes or subject.object.object_type)
+        if message := domain.signature_problem(split, object_type):
+            _warn_at(self, "directive", message)
         reporter = self.state.document.reporter
         bridge = DocumenterBridge(self.env, reporter, options, self.lineno, self.state)
         documenter = self.documenter(
@@ -1123,8 +1089,8 @@ class AutoDirective(SphinxDirective):
             subject,
             self.auto,
             place=self.get_source_info(),
-            args=args,
-            retann=retann,
+            args=split.arguments,
+            outputs=split.outputs if object_type.parentheses else None,
         )
         documenter.generate(more_content=self.content)
         origin = Origin(subject.record.path, help_of=subject.reference)
@@ -1219,7 +1185,6 @@ class FunctionDocumenter(MatDocumenter):
 
     object_class = FunctionObject
     member_order = 30
-    help_signature = True
 
     def format_args(self, **kwargs: Any) -> str | None:  # noqa: ARG002  # pyright: ignore[reportIncompatibleMethodOverride] - None: no arguments, as the event gives it
         """Return the names of the inputs in parentheses; `None` without inputs."""

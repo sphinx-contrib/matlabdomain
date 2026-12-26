@@ -229,8 +229,8 @@ through the inventories of intersphinx
   for a file of a listing, where 0.x gave ``module``. See
   :doc:`user-guide/auto-directives`.
 * With :confval:`matlab_class_signature` off (the default), a class shows no
-  arguments, also when the first line of its constructor's help is a
-  signature; 0.x showed that line's arguments. Turn the setting on, or give
+  arguments. 0.x showed those of the first line of its constructor's help when
+  that line was a signature. Turn the setting on, or give
   the arguments in the directive: ``.. mat:autoclass:: Circle(r)``.
 * A property's default written over several lines with ``...`` is shortened
   to its first and last lines, as one written without ``...`` was.
@@ -243,10 +243,17 @@ through the inventories of intersphinx
   path reference of the object as its name, and the package's parsed object.
   A static method has the type ``method``, as in 0.x.
 * A signature shows the outputs before the name, as the ``function`` line writes
-  them: ``[total, count] = f(x, y)``. ``f(x) -> r``, in a directive or in the first
-  line of a help text, is shown as ``r = f(x)``. A comma or a bracket inside a
+  them: ``[total, count] = f(x, y)``. A directive takes the same form:
+  ``.. mat:function:: [total, count] = f(x, y)``. Python's ``f(x) -> r`` is no
+  longer read: the part after ``->`` is left out, and the warning
+  ``mat.directive`` says what to write in its place. A comma or a bracket inside a
   MATLAB text or inside the brackets of a value does not split an argument:
-  ``f(delimiter=",", x={1,2})`` has two. See :doc:`user-guide/auto-directives`.
+  ``f(delimiter=",", x={1,2})`` has two. See :ref:`describing-an-object`.
+* A signature never comes from the help text. In 0.x a first help line such as
+  ``f(x, y)`` or ``f(x) -> r`` was the signature and was left out of the help.
+  Now the ``function`` line gives the signature, and the help text is shown
+  whole. ``autodoc_docstring_signature`` has no effect. Write the signature in
+  the directive to show another one: ``.. mat:autofunction:: r = f(x, y)``.
 * A property and a method file of one name, ``/@Tank/Tank.m`` with ``level`` and
   ``/@Tank/level.m``, are both documented. ``:mat:attr:`Tank.level``` links the
   property and every other role the method; the warning

@@ -341,7 +341,7 @@ def test_issue_269_help_above_the_function_line(make_app, tmp_path):
     rst = ".. mat:autofunction:: f\n"
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
-    assert "f ( x ) ¶ F header help line one second line" in text
+    assert "out = f ( x ) ¶ f F header help line one second line" in text
 
 
 def test_issue_271_excluded_files_are_left_out(make_app, tmp_path):

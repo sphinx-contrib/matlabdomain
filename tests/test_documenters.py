@@ -36,6 +36,7 @@ from sphinxcontrib.matlab.documenters import (
     select_members,
     split_argument,
 )
+from sphinxcontrib.matlab.domain import SplitSignature
 from sphinxcontrib.matlab.embedded import Origin
 from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.filetypes.m.file_type import MFileType
@@ -99,27 +100,23 @@ PROJECT = {
     "plain.m": "function plain\n% PLAIN Has no inputs.\nend\n",
     "signed.m": (
         "function signed(a)\n"
-        "% pkg.signed(x, y) -> z\n"
+        "% [z] = signed(x, y)\n"
         "%\n"
         "%\n"
         "% SIGNED Its first line is a signature.\n"
         "end\n"
     ),
-    "named.m": "function named(a)\n% named\n% NAMED Its first line is its name.\nend\n",
-    "other.m": "function other(a)\n% shout(x)\n% Another name.\nend\n",
-    "prose.m": ("function prose(a)\n% prose(r) Computes the area (in m^2).\nend\n"),
-    "returns.m": "function returns(a)\n% returns(r, n) -> f(x)\n% RETURNS.\nend\n",
+    "over.m": "function z = over(varargin)\n% over (overloaded)\nend\n",
     "both.m": "function [total, count] = both(x, y)\n% BOTH.\nend\n",
     "commas.m": (
         "function out = commas(d)\n"
-        """% commas(d=",", x={1,2}, y='a[1]'[, z]) -> total, count\n"""
+        """% commas(d=",", x={1,2}, y='a[1]'[, z])\n"""
         "% COMMAS.\nend\n"
     ),
     "one.m": "function [r] = one(x)\n% ONE.\nend\n",
     "every.m": "function varargout = every(varargin)\n% EVERY.\nend\n",
     "source.m": "function r = source\n% source\n% SOURCE.\nend\n",
     "empty.m": "function [] = empty(x)\n% EMPTY.\nend\n",
-    "arrow.m": "function arrow(a)\n% arrow -> out\n% ARROW.\nend\n",
     "broken.m": (
         "function broken\n% BROKEN Its help has a problem.\n%\n"
         "%   An `unclosed role.\nend\n"
@@ -380,69 +377,70 @@ def test_a_function_without_inputs_has_no_arguments_but_its_parentheses(
         ),
         (".. mat:autofunction:: plain\n", "", "plain()", "PLAIN"),
         (".. mat:autofunction:: empty\n", "", "empty(x)", "EMPTY."),
-        # A help line with the name alone leaves the outputs to the code too.
-        (".. mat:autofunction:: source\n", "", "r = source()", "SOURCE."),
         # A signature with arguments is shown as written, with no outputs of the
-        # code; a text after -> alone keeps the code's arguments.
+        # code; outputs alone keep the code's arguments.
         (".. mat:autofunction:: both(x)\n", "", "both(x)", "BOTH."),
-        (".. mat:autofunction:: both(x) -> [t, c]\n", "", "[t, c] = both(x)", "BOTH."),
-        (".. mat:autofunction:: both -> t, c\n", "", "[t, c] = both(x, y)", "BOTH."),
-        # Commas and brackets of a value in the first help line.
-        (
-            ".. mat:autofunction:: commas\n",
-            "",
-            """[total, count] = commas(d=",", x={1,2}, y='a[1]', [z])""",
-            "COMMAS.",
-        ),
-        # The first help line names the function: it is the signature.
+        (".. mat:autofunction:: [t, c] = both(x)\n", "", "[t, c] = both(x)", "BOTH."),
+        (".. mat:autofunction:: [t c]=both\n", "", "[t, c] = both(x, y)", "BOTH."),
+        # A help text gives no signature and is shown whole, with or without
+        # Sphinx's switch, whatever its first line looks like.
+        (".. mat:autofunction:: source\n", "", "r = source()", "source SOURCE."),
+        (".. mat:autofunction:: signed\n", "", "signed(a)", "[z] = signed(x, y)"),
         (
             ".. mat:autofunction:: signed\n",
-            "",
-            "z = signed(x, y)",
-            "SIGNED Its first line",
-        ),
-        # Without parentheses, the code gives the arguments; the line is gone.
-        (".. mat:autofunction:: named\n", "", "named(a)", "NAMED Its first line"),
-        # Another name is no signature: the line stays help text.
-        (".. mat:autofunction:: other\n", "", "other(a)", "shout(x)"),
-        # Text after the parentheses, or parentheses inside them: no signature.
-        (".. mat:autofunction:: prose\n", "", "prose(a)", "prose(r) Computes"),
-        # -> only after parentheses; the text after it may hold parentheses.
-        (".. mat:autofunction:: arrow\n", "", "arrow(a)", "arrow -> out"),
-        (".. mat:autofunction:: returns\n", "", "f(x) = returns(r, n)", "RETURNS."),
-        # A text after -> in the directive is its signature: the help line stays.
-        (
-            ".. mat:autofunction:: signed -> given\n",
-            "",
-            "given = signed(a)",
-            "pkg.signed(x, y)",
-        ),
-        # -> text in the directive without arguments keeps the code's.
-        (".. mat:autofunction:: plain -> out\n", "", "out = plain()", "PLAIN"),
-        # A signature in the directive wins over the help line.
-        (
-            ".. mat:autofunction:: signed(given)\n",
-            "",
-            "signed(given)",
-            "pkg.signed(x, y)",
-        ),
-        # Sphinx's switch turns the rule off.
-        (
-            ".. mat:autofunction:: signed\n",
-            "autodoc_docstring_signature = False",
+            "autodoc_docstring_signature = True",
             "signed(a)",
-            "pkg.signed(x, y)",
+            "[z] = signed(x, y)",
         ),
+        (".. mat:autofunction:: over\n", "", "z = over(varargin)", "over (overloaded)"),
+        (".. mat:autofunction:: commas\n", "", "out = commas(d)", "x={1,2}, y="),
     ],
 )
-def test_the_signature_comes_from_the_directive_the_help_or_the_code(
+def test_the_signature_comes_from_the_directive_or_the_code(
     make_app, tmp_path, page, extra, shown, help
 ):
     app = build(make_app, tmp_path, page, extra=extra)
     tree = app.env.get_doctree("index")
     (signature,) = tree.findall(addnodes.desc_signature)
     assert signature.astext() == shown
-    assert help in tree.astext()
+    assert help in " ".join(tree.astext().split())
+    assert warnings_of(app, tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("argument", "shown", "message"),
+    [
+        (
+            "autofunction:: both(x) -> t, c",
+            "both(x)",
+            "'both(x) -> t, c' has a '->', which is no MATLAB; the text after it is "
+            "left out. Write the outputs as the function line has them: "
+            "[t, c] = both(x)",
+        ),
+        (
+            "autoscript:: runme -> r",
+            "runme",
+            "'runme -> r' has a '->', which is no MATLAB; the text after it is left "
+            "out.",
+        ),
+        (
+            "autoscript:: r = runme",
+            "runme",
+            "'r = runme': only a function or a method has outputs; write the name "
+            "alone, and a value with :annotation:",
+        ),
+    ],
+)
+def test_a_signature_that_matlab_does_not_have_warns(
+    make_app, tmp_path, argument, shown, message
+):
+    app = build(make_app, tmp_path, f".. mat:{argument}\n")
+    (signature,) = app.env.get_doctree("index").findall(addnodes.desc_signature)
+    assert signature.astext() == shown
+    assert warnings_of(app, tmp_path) == [
+        f"<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] {message} "
+        "[mat.directive]"
+    ]
 
 
 def test_each_entry_napoleon_rewrote_keeps_its_line(make_app, tmp_path):
@@ -459,22 +457,47 @@ def test_each_entry_napoleon_rewrote_keeps_its_line(make_app, tmp_path):
     )
 
 
-def test_a_help_signature_line_and_the_blank_lines_after_it_keep_file_lines(
-    make_app, tmp_path
+@pytest.mark.parametrize(
+    ("what", "page", "returned", "shown", "warned"),
+    [
+        ("function", "autofunction:: both", "'out'", "out = both(x)", False),
+        ("function", "autofunction:: both", "'a, b'", "[a, b] = both(x)", False),
+        ("function", "autofunction:: both", "None", "both(x)", False),
+        ("function", "autofunction:: both", "'a cell array'", "both(x)", True),
+        ("script", "autoscript:: runme", "'out'", "runme(x)", True),
+    ],
+)
+def test_the_outputs_that_a_handler_returns(
+    make_app, tmp_path, what, page, returned, shown, warned
 ):
-    PROJECT_LINE = (
-        "function signed2(a)\n% signed2(x) -> z\n%\n%   An `unclosed role.\nend\n"
+    extra = (
+        "def _signature(app, what, *rest):\n"
+        f"    return ('(x)', {returned}) if what == {what!r} else None\n"
+        "_old = setup\n"
+        "def setup(app):\n"
+        "    metadata = _old(app)\n"
+        "    app.connect('autodoc-process-signature', _signature)\n"
+        "    return metadata\n"
     )
-    (tmp_path / "code").mkdir(parents=True)
-    (tmp_path / "code" / "signed2.m").write_text(PROJECT_LINE, encoding="utf-8")
-    app = build(make_app, tmp_path, ".. mat:autofunction:: signed2\n")
-    code = "<src>/code"
-    assert warnings_of(app, tmp_path) == [
-        f"{code}/signed2.m:docstring of /signed2.m:4: WARNING: Inline interpreted text "
-        "or phrase reference start-string without end-string. [docutils]"
-    ]
+    write(tmp_path, f".. mat:{page}\n")
+    conf = tmp_path / "conf.py"
+    conf.write_text(conf.read_text(encoding="utf-8") + extra, encoding="utf-8")
+    app = make_app("html", srcdir=tmp_path)
+    app.build()
     (signature,) = app.env.get_doctree("index").findall(addnodes.desc_signature)
-    assert signature.astext() == "z = signed2(x)"
+    assert signature.astext() == shown
+    name = page.partition(":: ")[2]
+    assert (
+        warnings_of(app, tmp_path)
+        == [
+            f"<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] a handler of "
+            f"autodoc-process-signature returned {returned} as the outputs of "
+            f"/{name}.m; "
+            "only a function or a method has outputs, such as [a, b]. It is left out "
+            "[mat.directive]"
+        ]
+        * warned
+    )
 
 
 def test_the_two_events_may_change_the_signature_and_the_lines(make_app, tmp_path):
@@ -934,41 +957,54 @@ def test_a_documenter_with_base_options_takes_no_member_option():
 @pytest.mark.parametrize(
     ("argument", "expected"),
     [
-        ("greet", ("greet", None, None)),
-        ("  greet  ", ("greet", None, None)),
-        ("greet(a, b)", ("greet", "a, b", None)),
-        ("greet (a) -> out", ("greet", "a", "out")),
-        ("greet -> out", ("greet", None, "out")),
-        ("/lead/f.m()", ("/lead/f.m", "", None)),
+        ("greet", ("greet",)),
+        ("  greet  ", ("greet",)),
+        ("greet(a, b)", ("greet", "a, b")),
+        ("greet (a) -> out", ("greet", "a", None, "out")),
+        ("greet -> out", ("greet", None, None, "out")),
+        ("/lead/f.m()", ("/lead/f.m", "")),
         # White space in a path is part of a name; parentheses too.
-        ("/ lead/f.m", ("/ lead/f.m", None, None)),
-        ("/ lead/(f).m(x)", ("/ lead/(f).m", "x", None)),
-        ("/two  spaces/f.m (x) -> y", ("/two  spaces/f.m", "x", "y")),
-        ("./f.m -> y", ("./f.m", None, "y")),
-        ("/C.m.area(x)", ("/C.m.area", "x", None)),
-        ("/a.m (x", ("/a.m (x", None, None)),
+        ("/ lead/f.m", ("/ lead/f.m",)),
+        ("/ lead/(f).m(x)", ("/ lead/(f).m", "x")),
+        ("/two  spaces/f.m (x) -> y", ("/two  spaces/f.m", "x", None, "y")),
+        ("./f.m -> y", ("./f.m", None, None, "y")),
+        ("/C.m.area(x)", ("/C.m.area", "x")),
+        ("/a.m (x", ("/a.m (x",)),
         # Parentheses inside the arguments pair up; the text after -> may hold some.
-        ("f(a(b))", ("f", "a(b)", None)),
-        ("f(A(:)) -> g(y)", ("f", "A(:)", "g(y)")),
-        ("f(a(b)", ("f(a(b)", None, None)),
-        ("f(a))", ("f(a))", None, None)),
-        ("data (1).txt", ("data (1).txt", None, None)),
-        ("(a)", ("(a)", None, None)),
+        ("f(a(b))", ("f", "a(b)")),
+        ("f(A(:)) -> g(y)", ("f", "A(:)", None, "g(y)")),
+        ("f(a(b)", ("f(a(b)",)),
+        ("f(a))", ("f(a))",)),
+        ("data (1).txt", ("data (1).txt",)),
+        ("(a)", ("(a)",)),
         # A parenthesis inside a MATLAB text is part of it; ' after a name, a
         # bracket or a text is the transpose.
-        ('f(delimiter="(")', ("f", 'delimiter="("', None)),
-        ('f(s = "a"")(") -> g', ("f", 's = "a"")("', "g")),
-        ("f(c = ')', x')", ("f", "c = ')', x'", None)),
-        ("f(c = 'it''s (')", ("f", "c = 'it''s ('", None)),
-        ("f(A(1)', b.', c'')", ("f", "A(1)', b.', c''", None)),
-        ('f(s = "x"\')', ("f", 's = "x"\'', None)),
-        ("f(\"a\"', ')')", ("f", "\"a\"', ')'", None)),
-        ('f(s = ")', ('f(s = ")', None, None)),
+        ('f(delimiter="(")', ("f", 'delimiter="("')),
+        ('f(s = "a"")(") -> g', ("f", 's = "a"")("', None, "g")),
+        ("f(c = ')', x')", ("f", "c = ')', x'")),
+        ("f(c = 'it''s (')", ("f", "c = 'it''s ('")),
+        ("f(A(1)', b.', c'')", ("f", "A(1)', b.', c''")),
+        ('f(s = "x"\')', ("f", 's = "x"\'')),
+        ("f(\"a\"', ')')", ("f", "\"a\"', ')'")),
+        ('f(s = ")', ('f(s = ")',)),
+        # The outputs, as a function line has them before the name. Commas or
+        # spaces stand between them, and [] is none.
+        ("r = f(x)", ("f", "x", "r")),
+        ("[r]=f", ("f", None, "[r]")),
+        ("[a b,  c] = f(x)", ("f", "x", "[a, b, c]")),
+        ("[~, ...] = f(x)", ("f", "x", "[~, ...]")),
+        ("[] = f(x)", ("f", "x")),
+        ("[a, b] = /x = 1/f.m(x)", ("/x = 1/f.m", "x", "[a, b]")),
+        ("/x = 1/f.m(x)", ("/x = 1/f.m", "x")),
+        ("f(x = 1)", ("f", "x = 1")),
+        ("[a, 1] = f(x)", ("[a, 1] = f(x)",)),
+        ("r = f(x", ("r = f(x",)),
+        ("r = f(x) -> y", ("f", "x", "r", "y")),
     ],
 )
 def test_split_argument(argument, expected):
     syntax = FileTypes([MFileType()]).syntax()
-    assert split_argument(argument, syntax) == expected
+    assert split_argument(argument, syntax) == SplitSignature(*expected)
 
 
 # --- select_members -----------------------------------------------------------

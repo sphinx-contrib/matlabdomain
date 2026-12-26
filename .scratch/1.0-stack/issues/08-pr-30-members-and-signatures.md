@@ -67,7 +67,9 @@ For every PR of the stack:
   - When a `methods` block declares the method too, MATLAB refuses the class. It gets `mat.invalid_matlab` in place of `mat.property_and_method`, and both are still described.
   - When `+C/area.m` exists too, every role finds that function by the name `C.area`, as PR 29 decided. The two members are found by path.
   - In `objects.inv` the property has its path reference and no MATLAB name, since the name finds the method.
-  - A signature written with arguments and without `->` shows no output, as in Sphinx's autodoc, where a written signature wins as a whole. Several outputs without brackets get them. A class or an attribute with `->` keeps the arrow.
+  - A signature is written as the `function` line has it, in a hand-written directive and in an auto directive: `[total, count] = f(x, y)`. `f(x) -> r` is Python's form and is dropped, with a `mat.directive` warning that says what to write (decided by the user on 2026-12-25: "This is Pythonic. We use MATLAB. Drop it."). Before, `[total, count] = f(x, y)` was described under the name `[total, count] = f` without a warning, also on `1.0-rc`.
+  - A help text never gives a signature (decided by the user on 2026-12-25: "There is no standardized way this works. We shall not support it."). `autodoc_docstring_signature` has no effect, and the first line stays in the help.
+  - A signature written with arguments and without outputs shows no output, as in Sphinx's autodoc, where a written signature wins as a whole.
   - A constructor shows its output, `obj = C(r)`. `matlab_class_signature` shows arguments only.
   - The index now parses the class file of a class folder that has method files, since only its code says which properties it has. The result is kept between builds.
   - A private property gives no warning: outside the class MATLAB finds the method alone. A protected one keeps the name in MATLAB, and warns (checks 24, section 1).

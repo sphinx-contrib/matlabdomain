@@ -1,6 +1,6 @@
 function r = helpSignature(a, b)
-% helpSignature(alpha, beta) -> total
+% total = helpSignature(alpha, beta)
 %
-% helpSignature A first help line that is a signature.
+% The first help line looks like a signature, and is help text.
 r = a + b;
 end

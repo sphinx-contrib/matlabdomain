@@ -200,7 +200,7 @@
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/helpSignature.m">
                 <desc_type support_smartquotes="0" xml:space="preserve">
-                    total
+                    r
                 <desc_sig_space classes="w">
 
                 <desc_sig_operator classes="o">
@@ -211,12 +211,14 @@
                     helpSignature
                 <desc_parameterlist xml:space="preserve">
                     <desc_parameter support_smartquotes="0" xml:space="preserve">
-                        alpha
+                        a
                     <desc_parameter support_smartquotes="0" xml:space="preserve">
-                        beta
+                        b
             <desc_content>
                 <paragraph>
-                    helpSignature A first help line that is a signature.
+                    total = helpSignature(alpha, beta)
+                <paragraph>
+                    The first help line looks like a signature, and is help text.
         <index entries="('single',\ 'helpProse()\ (function\ in\ /)',\ 'mat-/helpProse.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/helpProse.m">

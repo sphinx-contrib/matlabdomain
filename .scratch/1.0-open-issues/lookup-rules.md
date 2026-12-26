@@ -110,7 +110,7 @@ The same in reST and MyST, in every directive argument, directive option and rol
 6. **Reading order** (Q18). A written path is read in this order:
    1. the file part, as today's `parse_reference` finds it: the shortest start of the text that ends in a file-type extension and is followed by the end, by `(`, by white space, or by the member separator and a member key;
    2. the member key, which for `.m` and `.mlapp` holds no `/` and runs to the first `(` or white space;
-   3. in a signature, the argument list from `(`, and the result after `->`. A folder and a namespace take no arguments.
+   3. in a signature, the argument list from `(`. The outputs stand before the path, as in a `function` line: `[a, b] = /tools/f.m(x)`. A `->` is no MATLAB and gives `mat.directive` (decided by the user on 2026-12-25, in place of `-> out`). A folder and a namespace take no arguments.
 7. White space inside a name is kept as written. The text is stripped at its two ends only, which loses nothing, since a written file ends in its extension and a folder in `/`. Every `mat` directive takes its whole argument line, and the `mat` roles do not squeeze white space (Q23).
 8. **Near misses**: when the lookup finds nothing, these are not found, each with a hint (Q32):
 

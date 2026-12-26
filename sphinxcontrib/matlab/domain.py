@@ -1181,7 +1181,7 @@ def undeclared(env: BuildEnvironment, text: str, here: Context, found: Found) ->
 # --- The signature ----------------------------------------------------------
 
 _NAME_AND_REST = re.compile(r"(?P<name>[^(]*?)\s*(?P<rest>(?:\(.*|->.*)?)", re.DOTALL)
-_RETURNS = "->"
+_ARROW = "->"
 
 
 _TRANSPOSED = re.compile(r"[\w)\]}.'\"]")
@@ -1224,27 +1224,101 @@ def _closing(text: str) -> int | None:
     return None
 
 
-def split_signature(
-    sig: str, syntax: ReferenceSyntax
-) -> tuple[str, str | None, str | None] | None:
-    """Split a signature into its name, its arguments and the text after ``->``.
+@dataclass(frozen=True)
+class SplitSignature:
+    """A signature in its parts, as a ``function`` line has them.
+
+    Attributes
+    ----------
+    name : str
+        The path or the name, as written.
+    arguments : str or None
+        The text in the parentheses; `None` without them.
+    outputs : str or None
+        The outputs, as `read_outputs` gives them; `None` for none.
+    arrow : str or None
+        The text after a ``->``, which MATLAB does not have; `None` without one.
+    """
+
+    name: str
+    arguments: str | None = None
+    outputs: str | None = None
+    arrow: str | None = None
+
+
+_BEFORE_NAME = re.compile(r"(?P<outputs>\[[^\]=]*\]|[^\W\d]\w*)\s*=(?!=)\s*(?=\S)")
+_OUTPUT = re.compile(r"[^\W\d]\w*|~|\.\.\.")
+
+
+def read_outputs(text: str) -> str | None:
+    """Return outputs as MATLAB's ``help`` shows those of a ``function`` line.
+
+    Parameters
+    ----------
+    text : str
+        A name, or several between ``[`` and ``]`` with commas or spaces
+        between them. Several without the brackets are taken too.
+
+    Returns
+    -------
+    str or None
+        ``r``, ``[r]`` or ``[total, count]``, and ``""`` for ``[]``. `None` for
+        a text of another form.
+    """
+    text = text.strip()
+    inside = text[1:-1] if text.startswith("[") and text.endswith("]") else None
+    names = [name for name in re.split(r"[,\s]+", inside or "") if name]
+    if inside is None:
+        names = [name.strip() for name in text.split(",")]
+    if not all(map(_OUTPUT.fullmatch, names)):
+        return None
+    joined = ", ".join(names)
+    return f"[{joined}]" if len(names) > 1 or (inside is not None and names) else joined
+
+
+def split_signature(sig: str, syntax: ReferenceSyntax) -> SplitSignature | None:
+    """Split a signature: ``[total, count] = name(arguments)``.
 
     Parameters
     ----------
     sig : str
-        A path or a MATLAB name, then optionally ``(arguments)``, whose
-        parentheses pair up, then optionally ``->`` and a text.
+        Optionally the outputs and ``=``, then a path or a MATLAB name, then
+        optionally ``(arguments)``, whose parentheses pair up.
     syntax : ReferenceSyntax
         The reference syntax of the project's file types, which says where a
         path ends.
 
     Returns
     -------
-    tuple or None
-        The name as written; the arguments, or `None`; the text after ``->``,
-        or `None`. `None` for a text of another form.
+    SplitSignature or None
+        The parts. `None` for a text of another form.
     """
-    sig = sig.strip()
+    return _split_whole(sig.strip(), syntax, None)
+
+
+def _split_whole(
+    sig: str, syntax: ReferenceSyntax, reference: str | None
+) -> SplitSignature | None:
+    """Split a signature, whose name may be a given text, whatever that holds."""
+    split = _split_named(sig, syntax, reference)
+    before = _BEFORE_NAME.match(sig)
+    if before is None or (split is not None and split.name == reference):
+        return split
+    outputs = read_outputs(before["outputs"])
+    split = _split_named(sig[before.end() :], syntax, reference)
+    if outputs is None or split is None:
+        return None
+    return replace(split, outputs=outputs or None)
+
+
+def _split_named(
+    sig: str, syntax: ReferenceSyntax, reference: str | None
+) -> SplitSignature | None:
+    """Split a signature without outputs."""
+    if reference and sig.startswith(reference):
+        ending = _split_rest(sig[len(reference) :])
+        if ending is not None:
+            return SplitSignature(reference, ending[0], None, ending[1])
     split = split_path(sig, syntax) if is_path(sig) else None
     if split is None and is_path(sig) and sig.endswith("/"):
         split = sig, ""
@@ -1255,7 +1329,7 @@ def split_signature(
         split = parts["name"], parts["rest"]
     name, rest = split
     ending = _split_rest(rest)
-    return None if ending is None else (name, *ending)
+    return None if ending is None else SplitSignature(name, ending[0], None, ending[1])
 
 
 def _split_rest(rest: str) -> tuple[str | None, str | None] | None:
@@ -1269,34 +1343,46 @@ def _split_rest(rest: str) -> tuple[str | None, str | None] | None:
         arguments, rest = rest[1:end], rest[end + 1 :].strip()
     if not rest:
         return arguments, None
-    if not rest.startswith(_RETURNS):
+    if not rest.startswith(_ARROW):
         return None
-    return arguments, rest[len(_RETURNS) :].strip()
+    return arguments, rest[len(_ARROW) :].strip()
 
 
-@dataclass(frozen=True)
-class _Signature:
-    name: str
-    """The name as written, in NFC."""
-    arguments: str | None
-    returns: str | None
+_NO_ARROW = "{sig!r} has a '->', which is no MATLAB; the text after it is left out."
+_OUTPUTS_FIRST = " Write the outputs as the function line has them: {written}"
+_NO_OUTPUTS = (
+    "{sig!r}: only a function or a method has outputs; write the name alone, and a "
+    "value with :annotation:"
+)
 
 
-def _read_signature(
-    sig: str, syntax: ReferenceSyntax, reference: str | None
-) -> _Signature | None:
-    """Read a name, ``(arguments)`` and ``-> text``.
+def signature_problem(split: SplitSignature, object_type: ObjectType) -> str | None:
+    """Return why a part of a signature is not shown, or `None`.
 
-    The signature may start with the text of the option ``:reference:``, which
-    then is the name, whatever it holds.
+    Parameters
+    ----------
+    split : SplitSignature
+        The signature that a person wrote.
+    object_type : ObjectType
+        The type of the object that is described.
+
+    Returns
+    -------
+    str or None
+        The message of a ``mat.directive`` warning, for a ``->`` and for the
+        outputs of an object that has none.
     """
-    sig = unicodedata.normalize("NFC", sig.strip())
-    if reference and sig.startswith(reference):
-        ending = _split_rest(sig[len(reference) :])
-        if ending is not None:
-            return _Signature(reference, *ending)
-    split = split_signature(sig, syntax)
-    return None if split is None else _Signature(*split)
+    arguments = "" if split.arguments is None else f"({split.arguments})"
+    call = f"{split.name}{arguments}"
+    if split.arrow is not None:
+        message = _NO_ARROW.format(sig=f"{call} -> {split.arrow}")
+        outputs = read_outputs(split.arrow)
+        if outputs and object_type.parentheses:
+            message += _OUTPUTS_FIRST.format(written=f"{outputs} = {call}")
+        return message
+    if split.outputs is not None and not object_type.parentheses:
+        return _NO_OUTPUTS.format(sig=f"{split.outputs} = {call}")
+    return None
 
 
 _CLOSES = {"(": ")", "[": "]", "{": "}"}
@@ -1359,12 +1445,7 @@ def _arguments(signode: desc_signature, arguments: str) -> None:
 
 
 def _outputs(signode: desc_signature, outputs: str) -> None:
-    """Add ``[total, count] = ``, as a ``function`` line has it before the name.
-
-    Several outputs that stand without brackets get them.
-    """
-    if "," in _parts(f"={outputs}"):  # after the "=", brackets are a value's
-        outputs = f"[{outputs}]"
+    """Add ``[total, count] = ``, as a ``function`` line has it before the name."""
     signode += _code(addnodes.desc_type, outputs)
     signode += addnodes.desc_sig_space()
     signode += addnodes.desc_sig_operator("", "=")
@@ -1619,22 +1700,30 @@ class ObjectDirective(_Description):
         """Show the signature, and decide the object's reference and name."""
         syntax = self._project().file_types.syntax()
         given = self.options.get("reference")
-        signature = _read_signature(
-            sig, syntax, None if given is None else unicodedata.normalize("NFC", given)
+        signature = _split_whole(
+            unicodedata.normalize("NFC", sig.strip()),
+            syntax,
+            None if given is None else unicodedata.normalize("NFC", given),
         )
         if signature is None:
             _warn_at("directive", NO_PATH.format(name=sig.strip()), self._location())
             raise ValueError(sig)
-        found = self._object(signature)
         object_type = self._type()
+        problem = signature_problem(signature, object_type)
+        if signature.outputs and not object_type.parentheses:
+            # Such as ``level = 1`` for a property: what follows is no name.
+            self._refuse(sig, problem, "directive")
+        found = self._object(signature)
+        if problem:
+            _warn_at("directive", problem, self._location())
         words = [flag for flag in self.flags if flag in self.options]
         if object_type.prefix:
             words.append(object_type.prefix)
         if words:
             text = "".join(f"{word} " for word in words)
             signode += addnodes.desc_annotation(text, text)
-        if signature.returns and object_type.parentheses:
-            _outputs(signode, signature.returns)
+        if signature.outputs:
+            _outputs(signode, signature.outputs)
         before, shown = self._shown(found)
         if before:
             signode += addnodes.desc_addname(before, before)
@@ -1643,8 +1732,6 @@ class ObjectDirective(_Description):
             _arguments(signode, signature.arguments)
         elif object_type.parentheses:
             signode += addnodes.desc_parameterlist()
-        if signature.returns and not object_type.parentheses:
-            signode += addnodes.desc_returns(signature.returns, signature.returns)
         if annotation := self.options.get("annotation"):
             signode += addnodes.desc_annotation(f" {annotation}", f" {annotation}")
         self._found = getattr(self, "_found", {})
@@ -1670,7 +1757,7 @@ class ObjectDirective(_Description):
             before = ""
         return before, shown
 
-    def _object(self, signature: _Signature) -> _Object:
+    def _object(self, signature: SplitSignature) -> _Object:
         """Return the object of a signature; `ValueError` when there is none."""
         owner: _Owner | None = self.env.ref_context.get(_OWNER)
         given = self.options.get("reference")
@@ -1743,7 +1830,7 @@ class ObjectDirective(_Description):
             self._refuse(given)
         return reference
 
-    def _member(self, signature: _Signature, owner: _Owner) -> _Object:
+    def _member(self, signature: SplitSignature, owner: _Owner) -> _Object:
         """Return a member of the class in whose content the directive stands."""
         project = self._project()
         syntax = project.file_types.syntax()
@@ -1848,7 +1935,7 @@ class ObjectDirective(_Description):
         )
         return _Object(reference, name, owner, key)
 
-    def _looked_up(self, signature: _Signature) -> _Object:
+    def _looked_up(self, signature: SplitSignature) -> _Object:
         """Return what the name finds, or the object without a file it names."""
         project = self._project()
         text = signature.name

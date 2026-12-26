@@ -296,7 +296,7 @@ CONSTRUCTED = {
             "matlab_class_signature = True\n",
             {
                 "mat-/C.m": "class C(x, y, varargin)",
-                "mat-/Signed.m": "class Signed(a, b)",
+                "mat-/Signed.m": "class Signed(x)",
                 "mat-/Named.m": "class Named(x)",
                 "mat-/Plain.m": "class Plain",
                 "mat-/Given.m": "class Given(z)",
@@ -304,7 +304,7 @@ CONSTRUCTED = {
             },
         ),
         (
-            "matlab_class_signature = True\nautodoc_docstring_signature = False\n",
+            "matlab_class_signature = True\nautodoc_docstring_signature = True\n",
             {
                 "mat-/C.m": "class C(x, y, varargin)",
                 "mat-/Signed.m": "class Signed(x)",
@@ -315,7 +315,7 @@ CONSTRUCTED = {
             },
         ),
     ],
-    ids=["off", "on", "on-without-docstring-signature"],
+    ids=["off", "on", "on-with-docstring-signature"],
 )
 def test_the_signature_of_a_class(make_app, tmp_path, conf, expected):
     files = {**CONSTRUCTED, "Given.m": classdef("", "classdef Given", "% GIVEN")}
@@ -394,7 +394,12 @@ def test_a_class_has_an_entry_in_the_table_of_contents(
         ("both", "C", ["C A class.", "C Make one."], []),
         ("init", "C", ["C Make one."], []),
         ("init", "Plain", ["PLAIN No constructor."], []),
-        ("both", "Signed", ["SIGNED A class.", "SIGNED Make one."], []),
+        (
+            "both",
+            "Signed",
+            ["SIGNED A class.", "Signed(a, b)", "SIGNED Make one."],
+            [],
+        ),
         ("init", "Blank", ["BLANK A class."], []),
     ],
 )
@@ -618,7 +623,7 @@ METHODS = classdef(
     "        % OTHER help\n"
     "    end\n"
     "    function signed(obj, a)\n"
-    "        % signed(x, y) -> z\n"
+    "        % z = signed(x, y)\n"
     "        % SIGNED help\n"
     "    end\n"
     "end\n"
@@ -651,7 +656,7 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
         "mat-/C.m.mine": "[r] = mine()",
         "mat-/C.m.none": "varargout = none()",
         "mat-/C.m.other": "other(x, obj)",
-        "mat-/C.m.signed": "z = signed(x, y)",
+        "mat-/C.m.signed": "signed(a)",
         "mat-/C.m.st": "static [p, q] = st(obj, a)",
         "mat-/C.m.se": "sealed se()",
         "mat-/C.m.ab": "abstract [t, c] = ab(a)",
@@ -671,9 +676,9 @@ def test_the_signatures_and_flags_of_methods(make_app, tmp_path):
             "staticmethod",
             "static [p, q] = st(obj, a)",
         ),
-        # The outputs written in the directive are shown in MATLAB's form too.
+        # The outputs written in the directive.
         (
-            "automethod:: C.st(a) -> [m, n]",
+            "automethod:: [m, n] = C.st(a)",
             "staticmethod",
             "static [m, n] = C.st(a)",
         ),

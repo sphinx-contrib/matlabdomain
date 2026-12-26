@@ -151,7 +151,7 @@ DIRECTIVES = [
     # Arguments and a result follow the extension.
     (
         "function",
-        "/tools/v(2)/k.m(x, y) -> z",
+        "z = /tools/v(2)/k.m(x, y)",
         [],
         ["mat-/tools/v(2)/k.m z = k(x, y)"],
     ),

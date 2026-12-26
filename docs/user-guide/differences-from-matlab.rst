@@ -189,7 +189,8 @@ A constant property and a method file of one name
 A method in a P-file or a MEX file
    A method that has only a ``.p`` file or a MEX file in the class folder is not
    listed with the class. MATLAB's ``methods`` lists it. Such a file holds
-   no text to document. Describe the method by hand in the class's content, or
+   no text to document. Describe the method by hand in the class's content
+   (:ref:`describing-an-object`), or
    put a ``.m`` file with its help text beside it.
 
 What kind of file it is

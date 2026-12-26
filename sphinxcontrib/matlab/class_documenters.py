@@ -34,7 +34,6 @@ from sphinxcontrib.matlab.documenters import (
     Pages,
     Subject,
     outputs_text,
-    read_help_signature,
     run_inside,
     select_members,
 )
@@ -208,32 +207,11 @@ class ClassDocumenter(MatDocumenter):
     def _constructor(self) -> Method | None:
         return _constructor(self._class(), self._subject().reference)
 
-    def _constructor_help(self) -> tuple[Help, tuple[str | None, str | None] | None]:
-        """Return the constructor's help, and the signature its first line gives.
-
-        With ``autodoc_docstring_signature`` a first line that is a signature
-        is taken out of the help text.
-        """
-        constructor = self._constructor()
-        if constructor is None:
-            return Help(""), None
-        help = Help(constructor.help_text, constructor.help_line)
-        if not self.config.autodoc_docstring_signature:
-            return help, None
-        read = read_help_signature(help, constructor.key)
-        if read is None:
-            return help, None
-        arguments, returns, rest = read
-        return rest, (arguments, returns)
-
     def format_args(self, **kwargs: Any) -> str | None:  # noqa: ARG002  # pyright: ignore[reportIncompatibleMethodOverride] - None: no arguments, as the event gives it
         """Return the constructor's arguments with ``matlab_class_signature``."""
         constructor = self._constructor()
         if constructor is None or not self.config.matlab_class_signature:
             return None
-        _, read = self._constructor_help()
-        if read is not None and read[0] is not None:
-            return f"({read[0]})"
         # A class's object type has no parentheses of its own: keep them here.
         return _arguments(constructor, keep_self=True) or "()"
 
@@ -312,7 +290,8 @@ class ClassDocumenter(MatDocumenter):
         content = self.config.autoclass_content
         if content not in ("both", "init"):
             return (own,)
-        constructor, _ = self._constructor_help()
+        made = self._constructor()
+        constructor = Help("") if made is None else Help(made.help_text, made.help_line)
         if content == "both":
             return (own, constructor)
         return (constructor,) if constructor.text.strip() else (own,)
@@ -440,7 +419,6 @@ class MethodDocumenter(_MemberDocumenter):
     described_by = MethodDirective
     autos = (Auto("automethod", (METHOD, STATIC_METHOD)),)
     member_order = 50
-    help_signature = True
 
     def _method(self) -> Method:
         found = self._subject().object
