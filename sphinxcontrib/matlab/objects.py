@@ -13,6 +13,7 @@ itself, writes nothing, and keeps nothing between builds.
 
 from collections.abc import Collection
 from dataclasses import dataclass, replace
+from functools import cache
 
 from sphinxcontrib.matlab.filetype import Failed, FileTypes, parse_file
 from sphinxcontrib.matlab.index import FileRecord, ProjectIndex
@@ -278,13 +279,15 @@ class ObjectStore:
         """Return the members a class inherits from the project's classes.
 
         The superclasses are walked depth-first, left to right: one, then its
-        superclasses, then the next one. Each class is walked once. One gives its
-        members whose key is not yet taken, so the first owner of a key wins;
-        the keys of the class's own members are taken first. A property and a
-        method of one key leave each other's place free: MATLAB has both, from
-        whichever classes they come (``tests/matlab_runs/matlab-checks-24.md``,
-        sections 4 and 5). A constructor, an enumeration member and a private
-        member are not inherited.
+        superclasses, then the next one. Each class is walked once. Of several
+        that declare a member of one key, the first owns it, but a class that
+        overrides the member of its superclass comes before that superclass, and
+        an abstract member comes last (``tests/matlab_runs/matlab-checks-26.md``,
+        sections 1 and 3). The keys of the class's own members are taken first. A
+        property and a method of one key leave each other's place free: MATLAB has
+        both, from whichever classes they come (``matlab-checks-24.md``, sections
+        4 and 5). A constructor, an enumeration member and a private member are
+        not inherited.
 
         Parameters
         ----------
@@ -293,6 +296,8 @@ class ObjectStore:
         stop : collection of str
             A superclass whose file's stem or whose MATLAB name is among these
             is not walked, nor its superclasses through it. One `str` is one name.
+            It leaves out members, and never gives one that the class does not
+            have: a member that a stopped superclass owns has no other owner.
 
         Returns
         -------
@@ -307,13 +312,21 @@ class ObjectStore:
         """
         if isinstance(stop, str):
             stop = (stop,)
-        members, classes = self._walked(class_reference, stop)
+        every = self._above(class_reference)
+        classes = self._above(class_reference, stop) if stop else every
+        owned = self._owned(class_reference, every)
         # The path of a member does not depend on where the caller stops.
-        whole = self._walked(class_reference, ())[0] if stop else members
         owners = {
-            (member.key, isinstance(member, Method)): owner for member, owner in whole
+            (member.key, isinstance(member, Method)): owner
+            for owner, members in owned.items()
+            for member in members
         }
-        properties = {member.key for member, _ in whole if isinstance(member, Property)}
+        properties = {
+            member.key
+            for members in owned.values()
+            for member in members
+            if isinstance(member, Property)
+        }
         own = {member.key for member in self._members(class_reference)}
         separator = self._index.files[class_reference].member_separator
 
@@ -325,16 +338,17 @@ class ObjectStore:
             reference = class_reference.with_member(key, separator, by)
             return Inherited(member, owner, reference)
 
-        inherited = tuple(placed(*each) for each in members)
-        warnings = self._meetings(class_reference, inherited, classes, stop)
+        inherited = tuple(
+            placed(member, owner) for owner in classes for member in owned[owner]
+        )
+        warnings = self._meetings(class_reference, inherited, every)
         return Inheritance(inherited, tuple(classes), warnings)
 
     def _meetings(
         self,
         class_reference: PathReference,
         inherited: tuple[Inherited, ...],
-        classes: list[PathReference],
-        stop: Collection[str],
+        superclasses: list[PathReference],
     ) -> tuple[ProjectWarning, ...]:
         """Return a warning for each property and method that meet in a class.
 
@@ -357,8 +371,8 @@ class ObjectStore:
         }
         # The two of a class folder have the warning of `_with_method_files`.
         met = {key: two for key, two in met.items() if two[0].owner or two[1].owner}
-        for above in classes if met else ():
-            for key in self._both(above, stop):
+        for above in superclasses if met else ():
+            for key in self._both(above):
                 met.pop(key, None)
         if not met:
             return ()
@@ -366,10 +380,11 @@ class ObjectStore:
         line = self._line(class_reference)
         return tuple(_meeting(record, *two, line) for two in met.values())
 
-    def _both(self, reference: PathReference, stop: Collection[str]) -> set[str]:
+    def _both(self, reference: PathReference) -> set[str]:
         """Return the names that a class has as a property and as a method."""
         members = [*self._members(reference)]
-        members += [member for member, _ in self._walked(reference, stop)[0]]
+        for owned in self._owned(reference, self._above(reference)).values():
+            members += owned
         shared = [member for member in members if _is_shared(member)]
         methods = {member.key for member in shared if isinstance(member, Method)}
         return methods & {each.key for each in shared if isinstance(each, Property)}
@@ -379,17 +394,11 @@ class ObjectStore:
         parsed = self.get(reference).object
         return None if parsed is None else parsed.line
 
-    def _walked(
-        self, class_reference: PathReference, stop: Collection[str]
-    ) -> tuple[list[tuple[Object, PathReference]], list[PathReference]]:
-        """Return the inherited members with their owners, and the superclasses."""
-        taken = {
-            place
-            for member in self._members(class_reference)
-            for place in _places(member)
-        }
+    def _above(
+        self, class_reference: PathReference, stop: Collection[str] = ()
+    ) -> list[PathReference]:
+        """Return the superclasses of a class, direct or not, depth-first."""
         walked = {class_reference}
-        members: list[tuple[Object, PathReference]] = []
         classes: list[PathReference] = []
         stack = [*reversed(self.superclasses(class_reference))]
         while stack:
@@ -402,19 +411,60 @@ class ObjectStore:
                 continue
             walked.add(reference)
             classes.append(reference)
-            for member in self._members(reference):
-                places = _places(member)
-                if (
-                    not taken.isdisjoint(places)
-                    or member.key == reference.stem
-                    or isinstance(member, EnumerationMember)
-                    or access(member).level == "private"
-                ):
-                    continue
-                taken.update(places)
-                members.append((member, reference))
             stack.extend(reversed(self.superclasses(reference)))
-        return members, classes
+        return classes
+
+    def _owned(
+        self, class_reference: PathReference, superclasses: list[PathReference]
+    ) -> dict[PathReference, list[Object]]:
+        """Return the members a class inherits from each of its superclasses."""
+        own = {
+            place
+            for member in self._members(class_reference)
+            for place in _places(member)
+        }
+        declared = {
+            reference: [
+                member
+                for member in self._members(reference)
+                if own.isdisjoint(_places(member))
+                and member.key != reference.stem
+                and not isinstance(member, EnumerationMember)
+                and access(member).level != "private"
+            ]
+            for reference in superclasses
+        }
+        declaring: dict[tuple[str, type[Object]], list[tuple[PathReference, Object]]]
+        declaring = {}
+        for reference, members in declared.items():
+            for member in members:
+                for place in _places(member):
+                    declaring.setdefault(place, []).append((reference, member))
+        above = cache(lambda reference: frozenset(self._above(reference)))
+
+        def overridden(reference: PathReference, member: Object) -> bool:
+            """Whether MATLAB takes the member of another class instead.
+
+            That of a class below this one, else one that is not abstract.
+            """
+            return any(
+                reference in above(other)
+                or (_is_abstract(member) and not _is_abstract(instead))
+                for place in _places(member)
+                for other, instead in declaring[place]
+                if other != reference and other not in above(reference)
+            )
+
+        taken: set[tuple[str, type[Object]]] = set()
+        owned: dict[PathReference, list[Object]] = {}
+        for reference, members in declared.items():
+            owned[reference] = []
+            for member in members:
+                places = _places(member)
+                if taken.isdisjoint(places) and not overridden(reference, member):
+                    taken.update(places)
+                    owned[reference].append(member)
+        return owned
 
     def _members(self, reference: PathReference) -> tuple[Object, ...]:
         """Return the members of a file's object; none without an object."""
@@ -549,6 +599,14 @@ class _Side:
     member: Object
     reference: PathReference
     owner: PathReference | None
+
+
+def _is_abstract(member: Object) -> bool:
+    """Whether a property or a method is declared for other classes to write."""
+    return (
+        isinstance(member, Property | Method)
+        and member.attributes.get("Abstract") is True
+    )
 
 
 def _is_shared(member: Object) -> bool:

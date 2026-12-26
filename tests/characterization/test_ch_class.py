@@ -222,8 +222,8 @@ def test_ch_class_06_class_folder(tmp_path, snapshot):
     fixture=FEATURES,
     intent=":inherited-members: on a diamond Bottom < Left & Right (both < "
     "zoo.Top < handle) with matlab_inherited_members off (default) and on: "
-    "which members are inherited, from which owner (depth-first, first owner "
-    "wins), Inherited from lines and link targets",
+    "which members are inherited, from which owner (one that overrides the "
+    "member of its superclass comes first), Inherited from lines and link targets",
 )
 def test_ch_class_07_inherited_members(tmp_path, snapshot):
     """Page ``inherit``: inherited members of a diamond.

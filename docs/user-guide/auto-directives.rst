@@ -269,14 +269,17 @@ class does not have warns ``mat.not_found``:
 An inherited member is described under the class that inherits it
 (``geom.Circle.area`` for a method of ``Shape``), with a line "Inherited
 from" that links to the class it comes from; its help text keeps the file
-and lines of that class. A class inherits what the first superclass, depth-first,
-declares; the constructor, enumeration members and private members are not
-inherited. A property and a method of one name are both inherited
-(:ref:`property-and-method-file`). ``:inherited-members:`` in ``autodoc_default_options`` while
-:confval:`matlab_inherited_members` is off warns once for the build. The
-``Bases:`` line and the "Inherited from" line link to a class of the
-project as a role does: under ``-n``, a class that no page describes warns
-that the reference target is not found.
+and lines of that class. When several superclasses declare a member, it is
+that of the class whose member MATLAB uses: a superclass that overrides the
+member of its own superclass comes first, and an abstract member comes last.
+``:inherited-members: Base`` leaves out what comes from ``Base``, and shows
+nothing else in its place. The constructor, enumeration members and private
+members are not inherited. A property and a method of one name are both
+inherited (:ref:`property-and-method-file`). ``:inherited-members:`` in
+``autodoc_default_options`` while :confval:`matlab_inherited_members` is off
+warns once for the build. The ``Bases:`` line and the "Inherited from" line
+link to a class of the project as a role does: under ``-n``, a class that no
+page describes warns that the reference target is not found.
 
 A member's description shows what its block says:
 

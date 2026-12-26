@@ -167,12 +167,12 @@
                                     <desc_content>
                                         <paragraph>
                                             Inherited from
-                                            <reference internal="1" refid="mat-/+zoo/Top.m" reftitle="zoo.Top">
+                                            <reference internal="1" refid="mat-/Right.m" reftitle="Right">
                                                 <literal classes="xref mat mat-class">
-                                                    zoo.Top
+                                                    Right
                                             .
                                         <paragraph>
-                                            WALK Top walks.
+                                            WALK Right walks.
                         <definition_list_item>
                             <term>
                                 Event Summary

@@ -990,6 +990,13 @@ HIERARCHY = {
     ),
     "Right.m": classdef("Right < zoo.Top", *properties("b", "c", "secret")),
     "Bottom.m": classdef("Bottom < Left & Right", *properties("shared")),
+    "Hungry.m": classdef(
+        "Hungry < zoo.Top", "methods", "function feed(obj)", "end", "end"
+    ),
+    "Second.m": classdef("Second < Left & Hungry"),
+    "Ring.m": classdef("Ring < P"),
+    "Asking.m": classdef("Asking", *properties("b1", attributes=" (Abstract)")),
+    "Asked.m": classdef("Asked < Asking & B"),
     "A.m": classdef("A", *properties("a1")),
     "B.m": classdef("B < A", *properties("b1")),
     "C.m": classdef("C < B", *properties("c1")),
@@ -1105,6 +1112,7 @@ def test_a_superclass_is_found_with_the_changes_of_the_search_path(tmp_path):
 
 
 TOP = [("a", "/+zoo/Top.m"), ("feed", "/+zoo/Top.m"), ("Fed", "/+zoo/Top.m")]
+SECOND = [(key, "/+zoo/Top.m") for key in ("a", "shared", "Fed")]
 RIGHT = [("b", "/Right.m"), ("c", "/Right.m"), ("secret", "/Right.m")]
 # Each row: a file, the stop names, the inherited keys with their owners, and
 # the classes walked.
@@ -1142,7 +1150,46 @@ INHERITED = [
         [("mid", "/Mid.m"), ("ma", "/MA.m"), ("mb", "/MB.m")],
         ["/Mid.m", "/MA.m", "/MB.m"],
     ),
-    ("stop-by-stem", "Bottom.m", ["Left"], [*RIGHT, *TOP], ["/Right.m", "/+zoo/Top.m"]),
+    # `b` is Left's, so no other class gives it when Left is left out.
+    (
+        "stop-by-stem",
+        "Bottom.m",
+        ["Left"],
+        [*RIGHT[1:], *TOP],
+        ["/Right.m", "/+zoo/Top.m"],
+    ),
+    # tests/matlab_runs/matlab-checks-26.md, section 1: a class that overrides
+    # `feed` comes before its superclass, wherever it stands in the walk.
+    (
+        "overridden-by-the-second",
+        "Second.m",
+        (),
+        [("b", "/Left.m"), *SECOND, ("feed", "/Hungry.m")],
+        ["/Left.m", "/+zoo/Top.m", "/Hungry.m"],
+    ),
+    (
+        "stop-at-the-overriding-one",
+        "Second.m",
+        ["Hungry"],
+        [("b", "/Left.m"), *SECOND],
+        ["/Left.m", "/+zoo/Top.m"],
+    ),
+    # Section 3: Asking comes first, and its `b1` is abstract.
+    (
+        "abstract-first",
+        "Asked.m",
+        (),
+        [("b1", "/B.m"), ("a1", "/A.m")],
+        ["/Asking.m", "/B.m", "/A.m"],
+    ),
+    # MATLAB refuses superclasses in a circle; each member still has one owner.
+    (
+        "overridden-in-a-circle",
+        "Ring.m",
+        (),
+        [("p1", "/P.m"), ("q1", "/Q.m")],
+        ["/P.m", "/Q.m"],
+    ),
     (
         "stop-by-matlab-name",
         "Bottom.m",
@@ -1213,6 +1260,9 @@ LEVELS = {
     "@Secret/level.m": LEVEL_FILE,
     "Happens.m": classdef("Happens", LEVEL_EVENT),
     "Middle.m": classdef("Middle < Both"),
+    "Asks.m": classdef("Asks", "methods (Abstract)\n    level(obj)\nend\n"),
+    "AsksProp.m": classdef("AsksProp", LEVEL_PROPERTY.replace("ies", "ies (Abstract)")),
+    "Shaped.m": classdef("Shaped < geom.Shape"),
     "Early.m": classdef("Early < Prop & Meth"),
     "Late.m": classdef("Late < Meth", LEVEL_METHOD),
     "Pair.m": classdef("Pair < Meth", LEVEL_PROPERTY),
@@ -1234,6 +1284,11 @@ OWN_PROPERTY = (
     "has the property 'level' at line 3 and inherits the method 'level' from "
     "/+geom/@Shape/Shape.m",
     ("/Sub.m.level", "/Sub.m.level@geom.Shape"),
+)
+OWN_LATE = (
+    3,
+    "has the property 'level' at line 3 and inherits the method 'level' from /Late.m",
+    ("/Sub.m.level", "/Sub.m.level@Late"),
 )
 OWN_METHOD = (
     3,
@@ -1278,7 +1333,20 @@ OWN_METHOD = (
         ("Happens & Both", "", (), ["/Sub.m.level"], None),
         # The path does not depend on where the caller stops.
         ("Prop & geom.Shape", "", ["Prop"], ["/Sub.m.level@geom.Shape"], None),
-        ("Early & Late", "", ["Early"], ["/Sub.m.level@Meth"], None),
+        ("Early & Late", "", ["Early"], ["/Sub.m.level@Late"], None),
+        # matlab-checks-26.md, section 1: Late overrides the method of Meth.
+        ("Early & Late", "", (), ["/Sub.m.level", "/Sub.m.level@Late"], None),
+        # Section 3: an abstract member yields to another class's.
+        ("Asks & Meth", "", (), ["/Sub.m.level"], None),
+        ("Both & AsksProp", "", (), ["/Sub.m.level", "/Sub.m.level@Both"], None),
+        ("AsksProp & Both", "", (), ["/Sub.m.level", "/Sub.m.level@Both"], None),
+        # Nor on a class that MATLAB refuses: no path is given twice, and none
+        # names a class that does not declare the member.
+        ("Happens & Both", "", ["Happens"], [], None),
+        ("Meth & Late", LEVEL_PROPERTY, ["Meth"], ["/Sub.m.level@Late"], OWN_LATE),
+        ("Shaped & Meth", LEVEL_PROPERTY, ["Shaped"], [], None),
+        # A superclass has both already, one of them from a stopped class.
+        ("Early", LEVEL_METHOD, ["Meth"], ["/Sub.m.level@Prop"], None),
     ],
 )
 def test_a_class_inherits_a_property_and_a_method_of_one_name(
