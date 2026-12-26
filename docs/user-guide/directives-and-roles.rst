@@ -79,14 +79,32 @@ warning.
 Describing an object
 --------------------
 
-Write a description by hand for what has no MATLAB code to read: a MEX file or a
-P-file without a ``.m`` file beside it, or a command-line tool. For everything
-else use an auto directive, such as ``mat:autofunction``
-(:doc:`auto-directives`): it takes the signature and the help text from the
-file, so the page follows the code.
+Use an auto directive, such as ``mat:autofunction`` (:doc:`auto-directives`), for
+everything that has a ``.m`` file: it takes the signature and the help text from
+the file, so the page follows the code.
 
-A MEX file ``fastflow.mexa64`` holds no signature and no help text. This
-describes it, and links find it as any function:
+A MEX file or a P-file holds no text to read. Put a **help-only file** beside it, a
+``.m`` file of the same name with help text and no code. This is ``fastflow.m``
+beside ``fastflow.mexa64``:
+
+.. code-block:: matlab
+
+   % FASTFLOW Adds up the flow, in compiled code.
+   %
+   % [total, count] = fastflow(x, y)
+
+MATLAB goes on running the compiled file, and its ``help`` shows this text. The
+auto directives and the generated API pages document it as a function. It has no
+``function`` line, so its signature is shown as ``fastflow()``. To show another, write
+it in the directive, or start the file with a ``function`` line:
+
+.. code-block:: rst
+
+   .. mat:autofunction:: [total, count] = fastflow(x, y)
+
+Write a description by hand only for what cannot have such a file: a command-line
+tool, or compiled code in a folder that you cannot add a file to. Links find it as
+any function:
 
 .. code-block:: rst
 
@@ -99,9 +117,6 @@ describes it, and links find it as any function:
       :returns: The sum, and the number of pipes.
 
    :mat:func:`fastflow` is the fast one.
-
-A ``.m`` file of the same name beside it, with comments alone, does the same for
-MATLAB's ``help`` too, and ``mat:autofunction`` documents it.
 
 Each kind of object has its directive:
 

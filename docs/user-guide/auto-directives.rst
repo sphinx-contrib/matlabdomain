@@ -116,8 +116,8 @@ after the last ``end`` of ``area.m``, is refused by MATLAB when one of them has
 the name of the file. It is a function too, and the warning gives the line of
 the code.
 A P-file or a MEX file without a ``.m`` file is not documented: it has no text to
-read. Describe it by hand (:ref:`describing-an-object`), or put a ``.m`` file with
-its help text beside it.
+read. Put a help-only file beside it, a ``.m`` file with help text and no code
+(:ref:`describing-an-object`).
 
 A file that starts with ``function`` or ``classdef`` and declares neither, such
 as ``function = 1;``, is none of the three, and MATLAB refuses it. It gets one
