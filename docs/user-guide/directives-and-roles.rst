@@ -346,8 +346,9 @@ Each kind of object has its role: ``:mat:func:``, ``:mat:class:``,
 ``:mat:meth:``, ``:mat:attr:``, ``:mat:event:``, ``:mat:scpt:``,
 ``:mat:data:``, ``:mat:app:``, ``:mat:folder:``, ``:mat:namespace:``, and
 ``:mat:sidecar:`` for a sidecar doc. ``:mat:obj:`` links to an object of
-any kind, as Sphinx's ``:any:`` does; ``:mat:const:`` and ``:mat:enum:``
-are kept for pages written for 0.x and link to whatever the name finds.
+any kind, as Sphinx's ``:any:`` does. ``:mat:const:`` links to a constant
+property, and ``:mat:enum:`` to an enumeration class (``:mat:enum:`Color```) or an
+enumeration member (``:mat:enum:`Color.Red```).
 
 A path names one object. A MATLAB name finds the object that MATLAB would find
 (:ref:`which-file-a-name-finds`). A role looks through every file of the project
@@ -468,8 +469,8 @@ The object type of a role or directive does not choose between a member and a
 function of the namespace: ``:mat:meth:`Circle.fit``` links the function, and so would
 ``.. mat:method:: Circle.fit`` describe it. Write the path of the member, or
 ``fit`` in the content of the class. Only ``:mat:namespace:`` is different,
-because a namespace has no path to write instead, and ``:mat:attr:`` for a
-property beside a method file of its name
+because a namespace has no path to write instead, and ``:mat:attr:`` and
+``:mat:const:`` for a property beside a method file of its name
 (:ref:`property-and-method-file`).
 
 The names mean the same after ``.. mat:namespace:: Circle``, where ``fit`` and
@@ -489,6 +490,7 @@ description and address:
 Written                                Finds
 =====================================  ==============================================
 ``:mat:attr:`Tank.level```             the property
+``:mat:const:`Tank.level```            the property, which a constant is
 ``:mat:meth:`Tank.level```             the method
 ``:mat:obj:`Tank.level```              the method, as ``help Tank.level`` does
 ``/@Tank/Tank.m.level``                the property, in every role
@@ -509,10 +511,10 @@ no warning: outside the class, MATLAB finds the method alone.
 The same holds for a class that has both through its superclasses, with
 :confval:`matlab_inherited_members`: it inherits both, from one class or from
 two, or has one itself and inherits the other. Its page describes both.
-``Sub.level`` finds the property for ``:mat:attr:`` and the method for every other
-role. One of the two has the path ``/Sub.m.level``: the class's own, else the
-property. The other is written with the class that declares it, as MATLAB code
-writes the method of a superclass:
+``Sub.level`` finds the property for ``:mat:attr:`` and ``:mat:const:``, and the
+method for every other role. One of the two has the path ``/Sub.m.level``: the
+class's own, else the property. The other is written with the class that declares
+it, as MATLAB code writes the method of a superclass:
 
 ======================================  =============================================
 Written                                 Finds, when ``Sub`` inherits both from ``Tank``

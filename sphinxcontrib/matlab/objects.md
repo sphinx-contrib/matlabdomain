@@ -165,7 +165,7 @@ The caller gets the warnings and the files with `get(reference.parent)`, which r
 
 Both take the reference of a file record of the index, and raise the `KeyError` of `get` for any other.
 
-`superclasses` gives the superclasses of a class: one `Superclass` for each name in `ClassObject.superclasses`, in that order.
+`superclasses` gives the direct superclasses of a class: one `Superclass` for each name in `ClassObject.superclasses`, in that order.
 
 - `found` is what `resolution.find_file` finds for the name in the context of the class's file (`ProjectIndex.text_context`). The name is a full MATLAB name, and this is the lookup order of ADR 0006: the current folder that the file's entry gives, `top`, the search path in its order, `bottom`. The class's namespace and its private folder are not searched (`tests/matlab_runs/matlab-checks-5.md`). It is `None` when no file has the name (`handle`, a class of another project).
 - `reference` is the reference of that file when its object type has the object class `model.ClassObject` or one derived from it, and else `None`: when the file that MATLAB would choose is no class, MATLAB refuses the class, and no later file of the name is taken.

@@ -942,7 +942,9 @@ PAIR = {
 }
 BOTH = {"mat-/@C/C.m.area": "area = 1", "mat-/@C/area.m": "n = area(k)"}
 INHERITED = {"mat-/D.m.area": "area = 1", "mat-/D.m.area@C": "n = area(k)"}
-ROLES = "\n".join(f"* :mat:{role}:`C.area`" for role in ("attr", "meth", "obj"))
+ROLES = "\n".join(
+    f"* :mat:{role}:`C.area`" for role in ("attr", "const", "meth", "obj")
+)
 
 
 @pytest.mark.parametrize(
@@ -985,7 +987,7 @@ def test_a_path_with_an_at_must_name_an_inherited_member(
             {},
             f".. mat:autoclass:: C\n   :members:\n\n{ROLES}\n",
             {"mat-/@C/C.m": "class C", **BOTH, "mat-/@C/C.m.other": "other"},
-            [*BOTH, "mat-/@C/C.m.area", *["mat-/@C/area.m"] * 2],
+            [*BOTH, *["mat-/@C/C.m.area"] * 2, *["mat-/@C/area.m"] * 2],
             id="the-class",
         ),
         pytest.param(
@@ -1006,7 +1008,7 @@ def test_a_path_with_an_at_must_name_an_inherited_member(
             {"mat-/D.m": "class D", **INHERITED},
             [
                 *INHERITED,
-                *["mat-/D.m.area"],
+                *["mat-/D.m.area"] * 2,
                 *["mat-/D.m.area@C"] * 3,
             ],
             id="inherited",
@@ -1035,7 +1037,7 @@ def test_a_path_with_an_at_must_name_an_inherited_member(
                 f".. mat:autoclass:: D\n   :members: area\n\n"
                 f"{ROLES.replace('C.', 'D.')}\n* :mat:meth:`/D.m.area@C`\n",
                 {"mat-/D.m": "class D", "mat-/D.m.area": "area = 2"},
-                ["mat-/D.m.area"] * 5,
+                ["mat-/D.m.area"] * 6,
                 id=f"own-property-alone{name}",
             )
             for name, more in (
@@ -1055,7 +1057,7 @@ def test_a_path_with_an_at_must_name_an_inherited_member(
                 "mat-/D.m.area@C": "area = 1",
                 "mat-/D.m.area": "area()",
             },
-            ["mat-/D.m.area@C", *["mat-/D.m.area"] * 2],
+            [*["mat-/D.m.area@C"] * 2, *["mat-/D.m.area"] * 2],
             id="own-method",
         ),
         pytest.param(
@@ -1087,7 +1089,7 @@ def test_a_path_with_an_at_must_name_an_inherited_member(
                 "mat-/@C/C.m.area": "area",
                 "mat-/@C/area.m": "area(obj)",
             },
-            ["mat-/@C/C.m.area", *["mat-/@C/area.m"] * 2],
+            [*["mat-/@C/C.m.area"] * 2, *["mat-/@C/area.m"] * 2],
             id="by-hand",
         ),
         pytest.param(
@@ -1119,7 +1121,7 @@ def test_a_path_with_an_at_must_name_an_inherited_member(
             f".. mat:autofunction:: C.area\n\n{ROLES}\n"
             "* :mat:attr:`/@C/C.m.area`\n* :mat:meth:`/@C/area.m`\n",
             {"mat-/@C/C.m": "class C", **BOTH, "mat-/+C/area.m": "C.area()"},
-            [*BOTH, *["mat-/+C/area.m"] * 3, *BOTH],
+            [*BOTH, *["mat-/+C/area.m"] * 4, *BOTH],
             id="beside-a-namespace-function",
         ),
     ],

@@ -181,10 +181,10 @@ A converter to a class of a namespace
 A constant property and a method file of one name
    With the constant ``level`` in ``/@Tank/Tank.m`` and the method file
    ``/@Tank/level.m``, ``Tank.level`` is the constant in MATLAB code and the method
-   for ``help``. On a page it is the method, and the constant for
-   ``:mat:attr:`` (:ref:`property-and-method-file`). A page is read as help, and
-   one rule holds for every property. To link the constant, write
-   ``:mat:attr:`Tank.level``` or its path, ``/@Tank/Tank.m.level``.
+   for ``help``. On a page ``:mat:const:`Tank.level``` and
+   ``:mat:attr:`Tank.level``` link to the constant, as does its path,
+   ``/@Tank/Tank.m.level``. Every other role links to the method, since a page is
+   read as help (:ref:`property-and-method-file`).
 
 A method in a P-file or a MEX file
    A method that has only a ``.p`` file or a MEX file in the class folder is not

@@ -71,7 +71,7 @@ Exactly these five things, read from the domain instance of `env`. `settings` is
 
 Every object type `T` with an object class gets the directive `mat:<T.name>`, an `ObjectDirective`; `extension.setup_with` puts a documenter's subclass in its place when the documenter brings one. `model.FOLDER` and `model.NAMESPACE` get `mat:folder` and `mat:namespace`, below. `model.SIDECAR` has no hand-written directive: `sidecars` describes it. `mat:currentfolder` is a directive without an object type.
 
-Every object type gets the role `:mat:<T.role>:`; two types may share one, and the role then finds objects of either. The domain's own roles are `obj` (`resolution.ANY_ROLE`), which finds every type, and `const` and `enum`, which have no object type: `resolution.role_accepts` gives them the empty set, so they link whatever the name finds, as the lenient rule below says.
+Every object type gets the role `:mat:<T.role>:`; two types may share one, and the role then finds objects of either. The domain's own roles are `obj` (`resolution.ANY_ROLE`), which finds every type, and `const` and `enum`, which have no object type. `resolution.role_accepts` gives `const` the types of `attr`, so of a property and a method of one name it finds the property. It gives `enum` the empty set: an enumeration class is a `class` and its members are `attribute`s, and MATLAB refuses a class with an enumeration member and a method, property or event of one name (`tests/matlab_runs/matlab-checks-25.md`). Both link whatever the name finds, as the lenient rule below says.
 
 Which field of an object type gives which word:
 

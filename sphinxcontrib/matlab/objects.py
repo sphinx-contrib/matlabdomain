@@ -232,7 +232,7 @@ class ObjectStore:
         return file.with_member(member.key, self._index.files[file].member_separator)
 
     def superclasses(self, class_reference: PathReference) -> tuple[Superclass, ...]:
-        """Return the superclasses of a class, in the order it names them.
+        """Return the direct superclasses of a class, in the order it names them.
 
         Parameters
         ----------

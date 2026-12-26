@@ -274,6 +274,8 @@ class NameTable:
 
 ANY_ROLE = "obj"
 """The role that accepts every object type."""
+_CONST_ROLE = "const"
+"""The role of a constant property. It finds what the role of properties does."""
 
 
 def role_accepts(
@@ -292,10 +294,14 @@ def role_accepts(
     -------
     frozenset of ObjectType or None
         Those whose `role` is ``role``; `None`, which accepts everything, for
-        `ANY_ROLE`. A role that no object type has gives the empty set.
+        `ANY_ROLE`. ``const`` gives those of the role of `ATTRIBUTE`: a constant
+        is a property, and never a method of its name. Any other role that no
+        object type has gives the empty set.
     """
     if role == ANY_ROLE:
         return None
+    if role == _CONST_ROLE:
+        role = ATTRIBUTE.role
     return frozenset(
         object_type for object_type in object_types if object_type.role == role
     )

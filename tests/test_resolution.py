@@ -1171,7 +1171,7 @@ def test_a_row_is_private_or_a_folder_by_its_reference(text, private, is_folder)
         ("func", {"function"}),
         ("meth", {"method", "staticmethod"}),
         ("part", {"part"}),
-        ("const", set()),
+        ("const", {"attribute"}),
         ("enum", set()),
     ],
 )

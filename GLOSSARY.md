@@ -1,13 +1,13 @@
 # matlabdomain
 
-A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed.
+A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed. A MATLAB word that is not listed has the meaning it has in the MathWorks documentation. An entry says so where MathWorks uses the word for something else.
 
 ## Language
 
 ### MATLAB code layout
 
 **Project**:
-The MATLAB code being documented: the files below the **project root** that the folders of the **search path** and the listed folders of **off-path files** bring.
+The MATLAB code being documented: the files below the **project root** that the folders of the **search path** and the listed folders of **off-path files** bring. It need not be a project in MATLAB's sense, a folder that MATLAB's Projects tools manage.
 _Avoid_: source directory, src dir
 
 **Project root**:
@@ -33,24 +33,24 @@ The **object type** a file's **file type** gives it: what the file defines (a fu
 _Avoid_: file kind
 
 **Namespace**:
-A group of MATLAB names formed by `+` folders: `+a/+b/Foo.m` is `Foo` in namespace `a.b`. One namespace can span several **namespace folders**.
+A scope for the names of functions and classes, formed by `+` folders: `+a/+b/Foo.m` is `Foo` in namespace `a.b`, and `b` is an inner namespace of `a`. One namespace can span several **namespace folders**: MATLAB treats those of one name as one.
 _Avoid_: package, module
 
 **Namespace folder**:
-One `+` folder, contributing its files to a **namespace**.
+A folder whose name starts with `+`. It contributes its files to a **namespace**.
 _Avoid_: package folder
 
 **Class folder**:
-An `@Foo` folder that holds class `Foo`; its other function files are the class's methods when it holds the class's file; see **Method file**.
+A folder whose name is `@` and the name of a class, for a class written in several files: `@Foo` holds class `Foo`. Its other function files are the class's methods when it holds the class's file; see **Method file**.
 
 **Method file**:
 A function file directly in a **class folder**, other than the file that defines the class: a method of that class. In a class folder without that file, its function files stay functions. A P-file or MEX file there is a method too; a page describes it by hand in the class's content.
 
 **Private folder**:
-A `private/` folder whose files only code in its parent folder (or class) can call.
+A folder named `private`. Only the functions and scripts in the folder immediately above it can call its functions, which MathWorks calls private functions; in a **class folder**, only the class's own code can.
 
 **Plain folder**:
-Any folder that is not a **namespace folder**, **class folder** or **private folder**. Its files are in the **global namespace**.
+Any folder that is not a **namespace folder**, **class folder** or **private folder**. Its files are in the **global namespace**. One on the **search path** is what MathWorks calls a path folder.
 _Avoid_: module
 
 **Global namespace**:
@@ -86,14 +86,14 @@ A documented file whose folder is not on the **search path**, such as an example
 _Avoid_: not-on-path file, included file
 
 **Precedence**:
-MATLAB's choice between several files of the same name: by the order of the **search path**, and within one folder by the kind of file. The function `+pkg/f.m` wins over the static method `f` of a class `pkg` in any order. The file it picks **shadows** the others, which are still documented.
+MATLAB's choice between several files of the same name: by the order of the **search path**, and within one folder by the kind of file. The function `+pkg/f.m` wins over the static method `f` of a class `pkg` in any order. The file it picks **shadows** the others, which are still documented. MathWorks calls it the function precedence order; its class precedence is something else, the choice of a method by the classes of the arguments.
 
 **Help text**:
 The comment block MATLAB's `help` shows for a file or **member**, written before or after its declaration.
 _Avoid_: docstring, help comment
 
 **Help-only file**:
-A file with **help text** and no code, such as `Contents.m`.
+A `.m` file with **help text** and no code: `Contents.m`, or the file beside a MEX file or a P-file that holds its help, which MathWorks calls a help file.
 
 **Sidecar doc**:
 A documentation file (reST or Markdown) kept next to the code it documents.
@@ -102,21 +102,33 @@ _Avoid_: companion file
 ### Objects and names
 
 **Object**:
-Anything documented: what a file defines, a **member**, a **folder object** or a **namespace object**.
+Anything documented: what a file defines, a **member**, a **folder object** or a **namespace object**. In MATLAB an object is an instance of a class; say **instance** for that.
 _Avoid_: entity, entry
 
 **Object type**:
-What an **object** is: `function`, `class`, `script`, `application`, `method`, `attribute` (a property or an enumeration member), `folder`, `namespace`. It names the object's directive and role, as in `mat:function`.
+What an **object** is on a page: `function`, `class`, `script`, `application`, `method`, `staticmethod`, `attribute`, `event`, `folder`, `namespace`. It names the object's directive and gives its role, as in `mat:function` and `:mat:func:`. `attribute`, Sphinx's word, is the one type for a property and for an **enumeration member**, which are two things in MATLAB; it is no **attribute**.
 _Avoid_: kind, file kind
+
+**Attribute**:
+A value that modifies how a class, a **member** or an `arguments` block behaves, such as `Constant` or `Access = private`. For the **object type** `attribute`, say property or **enumeration member**.
+_Avoid_: modifier, flag (what a page shows of one)
 
 **Object class**:
 The Python class of a parsed **object**, such as the class for functions. Several **object types** may share one; each has one documenter, which renders every object of it.
 
 **Member**:
-An **object** inside the object a file defines, such as a method, property, event or enumeration member of a class. A page can also describe, in a class's content, a member that no `.m` file declares: a method in a P-file or MEX file of the class folder, a member inherited from a MATLAB class, a dynamic property.
+An **object** inside the object a file defines: a property, method, event or **enumeration member** of a class. A page can also describe, in a class's content, a member that no `.m` file declares: a method in a P-file or MEX file of the class folder, a member inherited from a MATLAB class, a dynamic property.
+
+**Enumeration class**:
+A class with an `enumeration` block, which declares a fixed set of named instances. Its **object type** is `class`, as for any other class.
+_Avoid_: enum, enumeration (alone)
+
+**Enumeration member**:
+One of the named instances that an **enumeration class** declares, such as `Color.Red`. It is no property, and MATLAB refuses one that has the name of a property, method or event of its class.
+_Avoid_: enum
 
 **Superclass**:
-A class that another class names after `<` in its `classdef` line, by its full **MATLAB name**. A class in a **private folder** is never one. A page lists a class's superclasses in its "Bases:" line, which is Sphinx's label.
+A class that another class, its subclass, is derived from. A class names its direct superclasses after `<` in its `classdef` line, by their full **MATLAB names**; the superclasses of those are its superclasses too. A class in a **private folder** is never one. A page lists the direct ones in its "Bases:" line, which is Sphinx's label.
 _Avoid_: super class, base class, base, parent class
 
 **Inherited member**:
@@ -128,8 +140,12 @@ The **object** that `ObjectType.empty()` makes: its **object type**, every other
 **Auto directive**:
 A directive that documents an **object** from its file: `mat:autofunction`, `mat:autoclass`, `mat:autofolder`. It writes the directive of the **object type**, with the **help text** as content.
 
+**Signature**:
+The outputs, name and inputs of a function or method, as its function definition line writes them after the word `function`: `[total, count] = f(x, y)`. It comes from the code or is written by hand in a directive, never from the **help text**.
+_Avoid_: calling syntax, prototype
+
 **Documenter**:
-What writes the reST of one **object** for an **auto directive**: the description directive of its **object type**, its signature, its **help text** and its **members**, as a person would write them by hand. One documenter renders one object class; a **file type** with a **page part** brings its own.
+What writes the reST of one **object** for an **auto directive**: the description directive of its **object type**, its **signature**, its **help text** and its **members**, as a person would write them by hand. One documenter renders one object class; a **file type** with a **page part** brings its own.
 _Avoid_: autodocumenter (Sphinx's registry, which the package does not use)
 
 **Written type**:

@@ -84,8 +84,8 @@ itself is left out or not documented.
      - A class has a property and a method file of one name, such as
        ``level`` in ``/@Tank/Tank.m`` and ``/@Tank/level.m``. MATLAB allows it,
        and each is documented as any other member. ``Tank.level`` is the
-       property in a role for attributes and the method in every other; a path
-       says which one is meant (:ref:`property-and-method-file`). With
+       property for ``:mat:attr:`` and ``:mat:const:`` and the method for every
+       other role; a path says which one is meant (:ref:`property-and-method-file`). With
        :confval:`matlab_inherited_members` it is also given for a class where
        the two meet by inheritance: from two superclasses, or one of its own
        and one inherited. That is likely a mistake. Rename one of

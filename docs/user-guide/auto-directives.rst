@@ -199,7 +199,7 @@ apply.
 The class line shows the flags ``abstract`` and ``sealed`` when the class's
 ``Abstract`` and ``Sealed`` attributes are true; no other class attribute
 is shown. ``:show-inheritance:`` writes a line ``Bases:`` with the
-superclasses in the order of the ``classdef`` line. One of the project
+direct superclasses in the order of the ``classdef`` line. One of the project
 links to its description; another, such as ``handle``, is written as a role
 a person writes, so it links when a page or intersphinx describes it.
 

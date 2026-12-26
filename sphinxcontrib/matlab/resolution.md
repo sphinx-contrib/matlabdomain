@@ -103,7 +103,7 @@ def role_accepts(
 ) -> frozenset[ObjectType] | None: ...
 ```
 
-`role_accepts` gives the object types a role may find: those whose `role` is this name. `ANY_ROLE` gives `None`, which accepts everything. A role that no object type has (`const`, `enum`) gives the empty set.
+`role_accepts` gives the object types a role may find: those whose `role` is this name. `ANY_ROLE` gives `None`, which accepts everything. `const` gives those whose `role` is that of `ATTRIBUTE`: a constant is a property, so beside a method of its name the role finds the property. Any other role that no object type has (`enum`) gives the empty set.
 
 ```python
 @dataclass(frozen=True, kw_only=True)

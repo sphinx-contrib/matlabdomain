@@ -255,8 +255,9 @@ through the inventories of intersphinx
   whole. ``autodoc_docstring_signature`` has no effect. Write the signature in
   the directive to show another one: ``.. mat:autofunction:: r = f(x, y)``.
 * A property and a method file of one name, ``/@Tank/Tank.m`` with ``level`` and
-  ``/@Tank/level.m``, are both documented. ``:mat:attr:`Tank.level``` links the
-  property and every other role the method; the warning
+  ``/@Tank/level.m``, are both documented. ``:mat:attr:`Tank.level``` and
+  ``:mat:const:`Tank.level``` link the property and every other role the method;
+  the warning
   ``mat.property_and_method`` gives the path of each. A class that inherits
   them has both too: ``/Sub.m.level`` and ``/Sub.m.level@Tank``. It gets the
   warning when the two first meet in it: from two superclasses, or one of its own
