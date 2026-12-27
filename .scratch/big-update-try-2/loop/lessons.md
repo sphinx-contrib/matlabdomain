@@ -229,3 +229,10 @@ PR 25 (#413) had no review when PR 26 was opened.
 - Refusing a description also refuses what is nested in it: a table has the nested directive with each option that names an object by hand.
 - A row of a table in the guide that covers several directives and roles is tried with each of them, not with one.
 - A hint is found by the lookup it leads to, never by the form of the text or by a row's own path: a test pastes each hint (a folder that looks like a namespace and is none, a member and a method file with a final `/`).
+
+## From PR 29 (#420)
+
+PRs 30 and 31 had no review when PR 32 started.
+
+- A lookup of several steps tells "two of them, so none" apart from "nothing": a table gives each step two candidates that differ only in case, beside a later step that would find something (a member, a file on the search path).
+- A warning that advises a setting is worked out by trying the advice with the lookup that will use it (help text, a superclass), never by a rule of its own. A test follows the advice with each thing that is searched before it: a current folder, a private folder, an entry already in the list.

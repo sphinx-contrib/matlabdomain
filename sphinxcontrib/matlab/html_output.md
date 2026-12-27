@@ -209,6 +209,7 @@ So a stale file or folder of an earlier build, such as the chooser page that an 
 
 - `records.pages_to_write(output, env.found_docs, before, changed, domain.links_moved(env))`. `output` is `page_records.Output(builder.name, folder)` with `folder` the absolute output folder after `os.path.normcase`, with `/`. `before` is what `outdated` remembered. `changed` is true when `env.all_docs` differs from the copy: a page was read or removed.
 - the root document, for the chooser pages, as said above.
+- the root document, in an HTML run whose API pages are others than those stored for this output ([API pages that are gone](#api-pages-that-are-gone)). Sphinx stores the environment only when a page is read or written, and `matlab_apidoc_output_dir` reads no page again. Without it, the list of a build that only finds the setting changed would be lost, and a page deleted next would stay online. No list and an empty one are the same.
 - in a build with stable addresses, the page of each addressed object whose "¶" link leads to another address than before reading, and of every one where no address is remembered. Such a page may only describe objects, so no rule of `page_records` writes it again; but its "¶" link changes when its MATLAB name finds another object than before, as when a file that shadows it is added or removed, or when the escaping of a name changes.
 
 It runs with every builder, because `in_step` must know every output that wrote what the environment holds (CH-INCR-07). Which pages come back is `page_records`' rule: every page for an output that is not in step, and the pages that link to MATLAB objects when the described objects changed (CH-INCR-02, CH-INCR-03).
@@ -218,7 +219,7 @@ It runs with every builder, because `in_step` must know every output that wrote 
 Sphinx never removes the HTML of a page it no longer builds. In an HTML run, `updated` first does this:
 
 1. The API pages of this build: each page of `env.found_docs` whose source is below the folder that `matlab_apidoc_output_dir` names, from the Sphinx source folder, and carries `owned_files.API_PAGE_MARKER`. There are none when the setting is `None` or not registered, or the folder is not below the Sphinx source folder; the folder may be the Sphinx source folder itself. `config` registers the setting with the rows of `scmd apidoc`.
-2. `records.replace_output_pages(output, <these pages>)` gives the pages this output had before that are not among them.
+2. `records.replace_output_pages(output, <these pages>)` gives the pages this output had before that are not among them. When the two lists differ, the root document is written again, as said above, so that the new list is stored.
 3. For each of those that is no longer in `env.found_docs`, in sorted order, it removes `builder.get_outfilename(page)` and, for each suffix of `source_suffix`, the copy of the source `_sources/<page><suffix><html_sourcelink_suffix>` (without the second suffix when the two are equal), and then the folders this left empty, up to the output folder.
 
 - A page that lost its marker but is still a document keeps its HTML: a person took the page over.

@@ -611,7 +611,8 @@ def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
     Loaded
         What `objects.ObjectStore.get` gives. Each of its files is noted with
         `page_records.PageRecords.note_rendered`, with the warnings of that
-        file; the warnings are not reported here.
+        file; the warnings are not reported here. When one of the files could
+        not be read, the page is read again in the next build.
     """
     project = of(env)
     loaded = project.objects.get(reference)
@@ -622,6 +623,10 @@ def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
         path = project.index.files[file].path
         warnings = [warning for warning in loaded.warnings if warning.path == path]
         project.records.note_rendered(env.docname, file, stamp, warnings)
+        # The stamp of a file that is only locked does not change, so the
+        # records would not have the page read again.
+        if warnings and project.objects.get(file).unreadable:
+            env.note_reread()
     return loaded
 
 

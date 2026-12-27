@@ -1618,6 +1618,40 @@ def test_a_folder_that_cannot_be_read_gives_no_advice(make_app, tmp_path):
     assert "'/locked/' finds nothing" in app.warning.getvalue()
 
 
+@NEEDS_DENY
+@pytest.mark.parametrize("locked", ["/f.m", "/@K/run.m"])
+def test_a_file_that_is_locked_for_a_while_comes_back(make_app, tmp_path, locked):
+    """Its stamp stays, so only the note to read the page again brings it back."""
+    source = tmp_path / "docs"
+    page = (
+        "Title\n=====\n\n.. mat:autofunction:: /f.m\n\n"
+        ".. mat:autoclass:: K\n   :members:\n"
+    )
+    code = {
+        "f.m": "function f\n% F Help of f.\nend\n",
+        "@K/K.m": "classdef K\n% K Help of K.\nend\n",
+        "@K/run.m": "function run(k)\n% RUN Help of run.\nend\n",
+    }
+    write(source, {"index": page}, "matlab_src_search_path = ['/']", code)
+
+    def shown() -> tuple[int, int]:
+        app = make_app(srcdir=source)
+        app.build()
+        html = (Path(app.outdir) / "index.html").read_text(encoding="utf-8")
+        return html.count("Help of"), app.warning.getvalue().count("cannot be read")
+
+    assert shown() == (3, 0)
+    path = source / "code" / locked.removeprefix("/")
+    path.chmod(0)
+    try:
+        (source / "index.rst").write_text(f"{page}\nMore.\n", encoding="utf-8")
+        for _ in range(2):
+            assert shown() == (2, 1)
+    finally:
+        path.chmod(0o644)
+    assert shown() == (3, 0)
+
+
 def test_a_signature_without_namespace_names_and_with_flags(make_app, tmp_path):
     conf = (
         "matlab_add_namespace_names = False\n"
