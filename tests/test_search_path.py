@@ -785,6 +785,9 @@ def test_a_name_finds_an_inherited_member(
         ":mat:const:`Boiler.level`": prop,
         ":mat:meth:`Boiler.level`": method,
         ":mat:obj:`Boiler.level`": method,
+        # With its class a name is a member in every role; `enum` takes no type.
+        ":mat:class:`Boiler.level`": method,
+        ":mat:enum:`Boiler.level`": method,
         ":any:`Boiler.level`": method,
         # A path is that of the property.
         ":mat:meth:`/Boiler.m.level`": prop,
@@ -797,6 +800,7 @@ def test_a_name_finds_an_inherited_member(
         # class's own, whatever the pages describe.
         ":mat:func:`drain`": "/drain.m",
         ":mat:func:`level`": "/level.m",
+        ":mat:enum:`level`": method,
     }
     types = {"Boiler.drain": drain, "/Boiler.m.drain": drain, "Boiler.level": method}
     fields = "".join(
@@ -878,14 +882,18 @@ def test_two_inherited_members_in_a_row_hide_nothing(built, options):
         "Other.m": f"classdef Other\n{engine}end\n",
         "pkg.m": "classdef pkg < Base\nend\n",
         "+pkg/Car.m": "classdef Car < Other\nend\n",
+        "+Kit/Gear.m": "classdef Gear\nend\n",
     }
     page = (
         ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Other\n   :members:\n\n"
         f".. mat:autoclass:: pkg\n{options}\n.. mat:autoclass:: pkg.Car\n{options}\n"
-        "   * :mat:class:`Engine`\n\n   :param e: One.\n   :type e: Engine\n"
+        "   * :mat:class:`Engine`\n\n   :param e: One.\n   :type e: Engine\n\n"
+        # A member by hand of a class beside the namespace hides nothing either.
+        ".. mat:class:: Kit\n\n   .. mat:attribute:: Engine\n\n"
+        ".. mat:autoclass:: Kit.Gear\n\n   * :mat:class:`Engine`\n"
     )
     result = built(code, page)
-    assert result.links() == [("Engine", "/Engine.m")]
+    assert result.links() == [("Engine", "/Engine.m"), ("Engine", "/Engine.m")]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
 

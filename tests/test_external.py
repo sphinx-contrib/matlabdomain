@@ -546,6 +546,8 @@ def test_a_name_alone_finds_no_member_of_another_project(built):
     member = inventory([("struct", "mat:attribute", "mat/name/struct.html", "-")])
     function = [("/struct.m", "mat:function", "struct.html", "struct")]
     assert built(lib=member).missing("class", "struct") is None
+    # The name of an inventory may have a dot.
+    assert built(**{"my.lib": member}).missing("class", "my.lib:struct") is None
     lookups = built(lib=member, tools=inventory(function, site=TOOLS))
     assert link(lookups.missing("class", "struct"))[0] == TOOLS + "struct.html"
     assert lookups.warnings() == []

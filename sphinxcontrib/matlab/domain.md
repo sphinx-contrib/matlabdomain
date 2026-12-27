@@ -182,9 +182,12 @@ A role is read as Sphinx's `XRefRole` reads it: `!` in front makes no link, `Tex
 
 **White space.** A role keeps the white space inside its target: its `process_link` takes the target before `XRefRole`'s own, which makes each run of white space one space (Sphinx 8.0 to 9.2 alike). So `/two  spaces/f.m` and `/two spaces/f.m` are two files. Sphinx's own `:any:` squeezes it.
 
-**While a page is read** the role stores the context on its node, and nothing is linked: that is done when the page is written, also in a build that reads no page, and `page_records.pages_to_write` names the page when what it links to moved. At the end `process_doc` looks at each `mat` reference node but those of `:mat:sidecar:` and the types that find no member (`Lookup.no_member`), and at each `:any:` node, whoever made it:
+**While a page is read** the role stores the context on its node, and nothing is linked: that is done when the page is written, also in a build that reads no page, and `page_records.pages_to_write` names the page when what it links to moved. At the end `process_doc` looks at each `mat` reference node and each `:any:` node, whoever made it:
 
 1. It notes the page with `records.note_link`.
+
+For every node but one of `:mat:sidecar:` and a lookup with `Lookup.no_member`, which finds no member (a name alone in a role that takes no members, or a type in a field):
+
 2. It looks the text up in the project index with the members that the code gives (`objects.ObjectStore.member_keys`), and notes on the node which inherited member the text finds, and where it is declared (`Lookup.inherited`).
 3. When the text could name a member, it notes the page with `records.note_lookup`, since it can start to name an inherited one when the project gets or loses a file. That is any text but the path of a file or a folder, and a name without a member separator outside a class and a namespace.
 4. For each class whose members the lookup asked for, found or not, it notes the files of the class and of its superclasses with `note_read`.

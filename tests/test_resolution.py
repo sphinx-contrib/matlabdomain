@@ -296,6 +296,7 @@ SUB = MemberKeys(
     },
     others={
         "drain": InheritedMember(ref("/Tank.m.drain")),
+        "fill": InheritedMember(ref("/Tank.m.fill")),
         "level": InheritedMember(ref("/Meth.m.level"), beside=True),
         "area": InheritedMember(ref("/Meth.m.area"), beside=True),
     },
@@ -364,11 +365,14 @@ def test_an_inherited_member_is_found_by_name_and_in_its_class(
         ("area", "- /Sub.m [area]"),
         ("size", "- /Sub.m [size]"),
         # Nothing else has the name.
+        ("fill", "- /Sub.m [fill: /Tank.m.fill]"),
+        # With its class a name keeps the member.
         ("Sub.drain", "- /Sub.m [drain: /Tank.m.drain]"),
         ("/Sub.m.drain", "- /Sub.m [drain: /Tank.m.drain]"),
     ],
 )
 def test_an_inherited_member_hides_nothing_from_a_role_without_members(text, expected):
+    """A directive of functions, say, in the content of `Sub`."""
     context = Context(current_class=ref("/Sub.m"), accepts=accepts("func"))
     assert outcome(resolve(WITH_SUB, text, context, sub_members)) == expected
 

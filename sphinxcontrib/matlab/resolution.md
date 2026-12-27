@@ -122,6 +122,7 @@ class Context:
     namespace: str | None = None
     current_class: PathReference | None = None
     accepts: frozenset[ObjectType] | None = None
+    no_member: bool = False
 
     @property
     def folder(self) -> PathReference | None: ...
@@ -137,6 +138,7 @@ class Context:
 - `folder`: the folder that `./` and `../` are read from, and beside which the private folder is searched. `None` stands for the root.
 - `searched_folder`: the plain folder whose files the current folder has. For a `+` or `@` folder it is the plain folder above its run. It is `None` for a private folder, which has only the files in it.
 - `accepts`: the object types the caller takes. `None` takes every row. They do not choose between objects, with one exception: `model.NAMESPACE` alone finds the namespace object of a name first.
+- `no_member`: the caller finds no member, as a name alone in a role of classes does (`domain.md`, "Resolving"): step 8 passes by a `by_hand` row of a member, such as `.. mat:attribute:: Engine` in the content of `.. mat:class:: pkg`. The members themselves come from the caller.
 
 There is no lookup by the end of a name: a role's text with a leading dot that does not start with `./` or `../` (`.area`, `.`, `..`) is an error that `domain` reports (CHF-71, ready). `domain` does not pass it here.
 
@@ -267,7 +269,7 @@ Every other text is a **MATLAB name**. The steps:
 5. **`top`**, in its order.
 6. **The search path**, in its order.
 7. **`bottom`**, in its order.
-8. **The namespace object** of that name, wherever its folders are. After it comes a `by_hand` row of that name.
+8. **The namespace object** of that name, wherever its folders are. After it comes a `by_hand` row of that name, but for a member with `no_member`.
 
 With `accepts` of `model.NAMESPACE` alone, as for `:mat:namespace:`, the namespace object comes before all of them: `Cls` is the class, and nothing else could write the namespace.
 
@@ -320,7 +322,7 @@ A path that parses as a namespace (`/+geom`) has no row: a **namespace object** 
 
 - A row whose object type is not in `accepts` is `other`. So with `/v1/thing.m` a class and `/v2/thing.m` a function, `thing` for the role `func` is `NotFound(other=/v1/thing.m)`.
 - A row without an object type is `Found` only with `accepts=None`.
-- An inherited member that is `other` leaves the text to what it finds without the members that the class only inherits: in the text of `Car`, which inherits the property `Engine`, a directive that takes classes finds the class `Engine`. It is `other` when that finds nothing. When `Car` declares the property `Engine` itself, that one is `other`, also when `Car` inherits a method `Engine` too: for such a caller a class's own member hides the class as it does without a superclass. A role looks further, past the class's own members too (`domain.md`, "Resolving").
+- For a caller that takes no members, such as a directive of classes, and a name alone, an inherited member that is `other` leaves the text to what it finds without the members that the class only inherits: in the text of `Car`, which inherits the property `Engine`, a directive that takes classes finds the class `Engine`. It is `other` when that finds nothing. When `Car` declares the property `Engine` itself, that one is `other`, also when `Car` inherits a method `Engine` too: for such a caller a class's own member hides the class as it does without a superclass. A name with its owner, such as `Boiler.level`, and a caller that takes members or nothing (`enum`) keep the member that the text finds. A role with a name alone finds no member at all (`domain.md`, "Resolving").
 - A member key is `Found` when `accepts` is `None` or holds an object type that is a member (`ObjectType.member`). The table does not know a member's object type, so the caller checks it when it has the parsed object.
 - Of a property and a method of one name in a class, a name or a key finds the method, as MATLAB's `help` does, whether the class declares or inherits them. It finds the property when `accepts` holds `ATTRIBUTE` and not `METHOD`: this one choice is by the object types, since the name means both. A function of the namespace with the same name comes before both. A path always finds the member that has it, whatever `accepts` holds: `/Boiler.m.level` is the class's own `level`, else the inherited property.
 - A parsed reference whose row, or whose file's row with its separator, exists ends "the row for" even when `accepts` rejects it, and the third way (`by_text`) is not tried. This keeps the text `/Odd.m.m` off the file `/Odd.m.m` (CHF-19).

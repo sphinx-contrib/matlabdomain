@@ -366,6 +366,8 @@ class Context:
         The object types the caller takes; `None` takes every row. They do not
         choose between objects, but for `model.NAMESPACE` alone, which finds
         the namespace object of a name first.
+    no_member : bool
+        The caller finds no member: a ``by_hand`` row of a member is passed by.
 
     Raises
     ------
@@ -381,6 +383,7 @@ class Context:
     namespace: str | None = None
     current_class: PathReference | None = None
     accepts: frozenset[ObjectType] | None = None
+    no_member: bool = False
 
     def __post_init__(self) -> None:
         """Check the folders and the current class."""
@@ -873,7 +876,10 @@ class _Search:
 
     def by_hand(self, name: str) -> Found | None:
         """Return the object of a name that only a page has."""
-        row = next((row for row in self.table.named(name) if row.by_hand), None)
+        rows = (row for row in self.table.named(name) if row.by_hand)
+        if self.context.no_member:
+            rows = (row for row in rows if not _is_member_type(row.object_type))
+        row = next(rows, None)
         return None if row is None else Found(row)
 
     def name(self, text: str) -> Found | None:
@@ -1029,9 +1035,14 @@ def resolve(
         return NotFound(lacking=search.lacking)
     if _accepted(found, context.accepts):
         return found
-    if found.inherited is not None and members is not None:
-        # A caller that takes no members, such as the role of classes: what the
-        # class only inherits does not hide a class or a function of the name. For
+    if (
+        found.inherited is not None
+        and members is not None
+        and takes_no_member(context.accepts)
+        and not _names_owner(text, table.syntax)
+    ):
+        # A directive that takes no members, with a name alone: what the class
+        # only inherits does not hide a class or a function of the name. For
         # such a caller a member that the class declares itself is what the text
         # means, also beside an inherited one.
         again = resolve(table, text, context, _own_only(members), fold=fold)
@@ -1042,6 +1053,15 @@ def resolve(
         ):
             return again
     return NotFound(found)
+
+
+def _is_member_type(object_type: ObjectType | None) -> bool:
+    return object_type is not None and object_type.member
+
+
+def _names_owner(text: str, syntax: ReferenceSyntax) -> bool:
+    """Whether a text can name a member with its owner: a path, or ``Tank.level``."""
+    return is_path(text) or any(end in text for _, end in syntax.separators if end)
 
 
 def _own_only(members: Members) -> Members:

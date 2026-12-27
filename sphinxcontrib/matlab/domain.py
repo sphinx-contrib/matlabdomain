@@ -389,7 +389,8 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     index = of(env).index
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
     quiet = bool(node.get(_QUIET))
-    alone = not _names_owner(text, syntax)
+    # A MATLAB name has no colon: what stands before one names an inventory.
+    alone = not _names_owner(text.partition(":")[2] or text, syntax)
     no_member = alone and (quiet or takes_no_member(accepts))
     in_help = _DOCSTRING_OF in (node.source or "")
     inherited: _Inherited | None = node.get(_INHERITED)
@@ -2594,7 +2595,7 @@ def _of_role(table: NameTable, lookup: Lookup, members: Members) -> Found | NotF
     """
     if not lookup.no_member:
         return resolve(table, lookup.text, lookup.context, members)
-    without = replace(lookup.context, current_class=None)
+    without = replace(lookup.context, current_class=None, no_member=True)
     result = resolve(table, lookup.text, without, _no_members)
     found = result if isinstance(result, Found) else result.other
     return NotFound() if _is_member(found) else result
