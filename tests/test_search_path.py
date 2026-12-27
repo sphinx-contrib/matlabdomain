@@ -705,13 +705,21 @@ def test_an_inherited_member_of_an_off_path_class(built):
         "old/Root.m": "classdef Root\nmethods\nfunction area(b)\nend\nend\nend\n",
         "old/Base.m": "classdef Base < Root\nend\n",
         "use.m": function("use", "See :mat:meth:`Base.area`."),
+        # A member that no page describes is none for a role that takes none.
+        "Spare.m": "classdef Spare\nproperties\nhelp2\nend\nend\n",
+        "Kit.m": "classdef Kit < Spare\n% KIT See :mat:class:`help2`.\nend\n",
+        "old/help2.m": function("help2"),
     }
-    result = built(code, ".. mat:autofunction:: use\n", off=("/old/",))
-    found = "/old/Base.m.area"
-    warning = OFF_PATH_WARNING.format(
-        name="Base.area", file="/use.m", found=found, end="bottom"
-    )
-    assert result.warnings == [warning]
+    page = ".. mat:autofunction:: use\n.. mat:autoclass:: Kit\n"
+    result = built(code, page, off=("/old/",))
+    warnings = [
+        OFF_PATH_WARNING.format(name=name, file=file, found=found, end="bottom")
+        for name, file, found in (
+            ("Base.area", "/use.m", "/old/Base.m.area"),
+            ("help2", "/Kit.m", "/old/help2.m"),
+        )
+    ]
+    assert sorted(result.warnings) == sorted(warnings)
 
 
 # Boiler has the property level, and inherits drain and the method level. The
@@ -841,19 +849,23 @@ def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attrib
         "pump.m": "function pump\nend\n",
         "struct.m": "function struct\nend\n",
     }
+    # A name of `matlab_external_names` with its class finds the member.
+    listed = ["struct", r"Base\..+"]
     page = (
         ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Base\n   :members:\n\n"
         ".. mat:autofunction:: pump\n\n.. mat:autofunction:: struct\n\n"
         f".. mat:autoclass:: Car\n{options}\n   * :mat:class:`Engine`\n"
-        "   * :mat:attr:`Engine`\n   * :mat:class:`pump`\n   * :mat:class:`struct`\n\n"
+        "   * :mat:attr:`Engine`\n   * :mat:class:`pump`\n   * :mat:class:`struct`\n"
+        "   * :mat:class:`Base.Engine`\n\n"
         "   :param e: One.\n   :type e: Engine\n"
     )
-    result = built(code, page)
+    result = built(code, page, matlab_external_names=listed)
     assert [target for _, target in result.links()] == [
         "/Engine.m",
         "/Car.m.Engine" if options else attribute,
         "/Car.m.pump" if options else "/pump.m",
         "/struct.m",
+        "/Base.m.Engine",
     ]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
@@ -866,16 +878,21 @@ def test_two_inherited_members_in_a_row_hide_nothing(built, options):
         "Engine.m": "classdef Engine\nend\n",
         "Base.m": f"classdef Base\n{engine}end\n",
         "Other.m": f"classdef Other\n{engine}end\n",
-        "pkg.m": "classdef pkg < Base\nend\n",
-        "+pkg/Car.m": "classdef Car < Other\nend\n",
+        "Spare.m": "classdef Spare\nproperties\npump % PUMP A spare.\nend\nend\n",
+        "pkg.m": "classdef pkg < Base\nproperties\npump % PUMP Its own.\nend\nend\n",
+        "+pkg/Car.m": "classdef Car < Other & Spare\nend\n",
     }
     page = (
         ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Other\n   :members:\n\n"
-        f".. mat:autoclass:: pkg\n{options}\n.. mat:autoclass:: pkg.Car\n{options}\n"
-        "   * :mat:class:`Engine`\n\n   :param e: One.\n   :type e: Engine\n"
+        f".. mat:autoclass:: pkg\n   :members:\n{options[13:]}\n"
+        f".. mat:autoclass:: pkg.Car\n{options}\n"
+        "   * :mat:class:`Engine`\n   * :mat:class:`pump`\n\n"
+        "   :param e: One.\n   :type e: Engine\n"
     )
     result = built(code, page)
-    assert result.links() == [("Engine", "/Engine.m")]
+    # The member of `pkg` when no page describes that of `Car`.
+    pump = "/+pkg/Car.m.pump" if options else "/pkg.m.pump"
+    assert result.links() == [("Engine", "/Engine.m"), ("pump", pump)]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
 

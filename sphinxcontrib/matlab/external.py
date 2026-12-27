@@ -381,7 +381,7 @@ def _resolved(
         if found is None:
             continue
         object_type = found.entry.object_type
-        if lookup.no_member and object_type is not None and object_type.member:
+        if lookup.memberless and object_type is not None and object_type.member:
             only_member = True
             continue
         candidate = _Candidate(searched, found)
@@ -398,7 +398,9 @@ def _resolved(
         contnode = _without_prefix(contnode, prefix)
     if not unique:
         # The type of a field is no member: text, or intersphinx would link it.
-        return contnode if only_member else None
+        # Another type in another project may come later; an :external: role
+        # leaves the name to intersphinx.
+        return contnode if only_member and implicit and not ranked else None
     if len(unique) == 1:
         (found,) = unique
         item, entry = found.item, found.found.entry

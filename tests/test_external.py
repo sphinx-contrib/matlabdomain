@@ -541,6 +541,17 @@ def test_a_quiet_lookup_in_two_projects_gives_no_warning(built, rows, role, link
     assert lookups.warnings() == []
 
 
+def test_a_listed_name_finds_no_member_of_another_project(built):
+    """Only another type in another project, as `struct` the function, may come."""
+    member = inventory([("struct", "mat:attribute", "mat/name/struct.html", "-")])
+    function = [("/struct.m", "mat:function", "struct.html", "struct")]
+    assert isinstance(built(lib=member).missing("class", "struct"), nodes.literal)
+    lookups = built(lib=member, tools=inventory(function, site=TOOLS))
+    assert link(lookups.missing("class", "struct"))[0] == TOOLS + "struct.html"
+    assert lookups.warnings() == []
+
+
+TOOLS = "https://tools.example.org/"
 ONLY_Q = [r for r in LIB if r[0] == "/a/+q/"]
 
 
@@ -850,6 +861,7 @@ MORE = (
     ("Gauge", "mat:attribute", "mat/name/Gauge.html", "-"),
     ("Sub.Tank", "mat:class", "mat/name/Sub.Tank.html", "-"),
     ("struct", "mat:function", "mat/name/struct.html", "-"),
+    ("handle", "mat:attribute", "mat/name/handle.html", "-"),
 )
 MEMBERS = (
     "properties\nTank % TANK The tank.\nValve % VALVE The valve.\n"
@@ -942,7 +954,8 @@ def test_a_member_does_not_hide_a_class_of_another_project(
         "index.rst": "T\n=\n\n.. mat:autoclass:: Base\n   :members:\n\n"
         f".. mat:autoclass:: Sub\n{options}\n"
         "   * :mat:class:`Tank`\n   * :mat:class:`Valve`\n   * :mat:class:`scale`\n"
-        "   * :mat:class:`handle`\n   * :mat:class:`struct`\n"
+        "   * :mat:class:`handle`\n   * :external:mat:class:`handle`\n"
+        "   * :mat:class:`struct`\n"
         "   * :mat:namespace:`q`\n   * :mat:class:`Sub.Tank`\n\n"
         "   :param g: One.\n   :type g: Gauge\n\n"
         ".. mat:autoclass:: Hue\n   :members:\n\n   * :mat:enum:`Tank`\n",
@@ -960,6 +973,7 @@ def test_a_member_does_not_hide_a_class_of_another_project(
         f"{member}.Valve",
         f"{member}.scale",
         None,
+        None,
         SITE + "mat/name/struct.html",
         SITE + "mat/ref/a/%2Bq/index.html",
         f"{member}.Tank",
@@ -968,7 +982,11 @@ def test_a_member_does_not_hide_a_class_of_another_project(
     # A type is a class, there too.
     (field,) = page.findall(nodes.field_body)
     assert field.next_node(nodes.reference) is None
-    assert app.warning.getvalue() == ""
+    # The :external: role leaves the member there to intersphinx, which finds no class.
+    warnings = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue()).splitlines()
+    assert {line.partition("WARNING: ")[2] for line in warnings} == {
+        "external mat:class reference target not found: handle [ref.class]"
+    }
 
 
 def test_a_parallel_build_links_as_a_serial_one(make_app, tmp_path):
