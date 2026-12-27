@@ -172,6 +172,9 @@ class MemberKeys(Collection[str]):
     properties: Mapping[str, InheritedMember] = {}
     others: Mapping[str, InheritedMember] = {}
 
+    @property
+    def own(self) -> frozenset[str]: ...
+
     def inherited(self, key: str, *, method: bool) -> InheritedMember | None: ...
 
 
@@ -193,7 +196,7 @@ def member_found(
 - `NotFound.other`: the object that the text means, of a type that `accepts` does not have. `None` when there is no object, or when `accepts` is `None`.
 - `NotFound.lacking`: when there is no object, the member that the text names of a chosen file that does not have it.
 - `Members`: gives the member keys of a file, or `None` when nobody knows them. `MemberKeys` also tell what a class inherits; the members of any other collection are taken to be the file's own.
-- `MemberKeys`: `keys` has every member key, those of the inherited members included. `properties` has the inherited properties, and `others` the inherited members of any other type. `inherited` gives where the member that a key names comes from, and `None` for one that the class declares itself: of a property and a method of the key the method with `method`, else the property. `objects.ObjectStore.member_keys` makes it.
+- `MemberKeys`: `keys` has every member key, those of the inherited members included. `properties` has the inherited properties, and `others` the inherited members of any other type. `own` has the keys of the members that the class declares itself, also where it inherits a member of the other kind. `inherited` gives where the member that a key names comes from, and `None` for one that the class declares itself: of a property and a method of the key the method with `method`, else the property. `objects.ObjectStore.member_keys` makes it.
 - `InheritedMember`: `declared` is the path of the member in the class that declares it, `/Tank.m.drain`. `beside` says that another member has the path under the class: of a property and a method of one name the class's own has it, else the property.
 - `member_found`: the member that a key names in the class of a row, whether or not the class has it: of a property and a method of one key the method when `method` is true, else the property. The lookup, a directive in the content of a class and the lists of a help text all ask here.
 
@@ -316,7 +319,7 @@ A path that parses as a namespace (`/+geom`) has no row: a **namespace object** 
 
 - A row whose object type is not in `accepts` is `other`. So with `/v1/thing.m` a class and `/v2/thing.m` a function, `thing` for the role `func` is `NotFound(other=/v1/thing.m)`.
 - A row without an object type is `Found` only with `accepts=None`.
-- An inherited member that is `other` leaves the text to what it finds without the inherited members: in the text of `Car`, which inherits the property `Engine`, the role `class` finds the class `Engine`. It is `other` when that finds nothing.
+- An inherited member that is `other` leaves the text to what it finds without the members that the class only inherits: in the text of `Car`, which inherits the property `Engine`, the role `class` finds the class `Engine`. It is `other` when that finds nothing, as when `Car` declares a property `Engine` itself, whether or not it also inherits a method of the name.
 - A member key is `Found` when `accepts` is `None` or holds an object type that is a member (`ObjectType.member`). The table does not know a member's object type, so the caller checks it when it has the parsed object.
 - Of a property and a method of one name in a class, a name or a key finds the method, as MATLAB's `help` does, whether the class declares or inherits them. It finds the property when `accepts` holds `ATTRIBUTE` and not `METHOD`: this one choice is by the object types, since the name means both. A function of the namespace with the same name comes before both. A path always finds the member that has it, whatever `accepts` holds: `/Boiler.m.level` is the class's own `level`, else the inherited property.
 - A parsed reference whose row, or whose file's row with its separator, exists ends "the row for" even when `accepts` rejects it, and the third way (`by_text`) is not tried. This keeps the text `/Odd.m.m` off the file `/Odd.m.m` (CHF-19).

@@ -299,7 +299,7 @@ SUB = MemberKeys(
 WITH_SUB = NameTable(
     [
         _entry("/Sub.m", "Sub", CLASS),
-        _entry("/drain.m", "drain", FUNCTION),
+        *(_entry(f"/{name}.m", name, FUNCTION) for name in ("drain", "level", "area")),
         _entry("/@Pair/Pair.m", "Pair", CLASS),
     ],
     SYNTAX,
@@ -354,9 +354,12 @@ def test_an_inherited_member_is_found_by_name_and_in_its_class(
     ("text", "expected"),
     [
         ("drain", "/drain.m"),
-        # Nothing else has the name, or the class declares the member itself.
+        # Both a property and a method, and both are inherited.
+        ("level", "/level.m"),
+        # The class declares the member itself, also beside an inherited method.
         ("area", "- /Sub.m [area]"),
         ("size", "- /Sub.m [size]"),
+        # Nothing else has the name.
         ("Sub.drain", "- /Sub.m [drain]"),
         ("/Sub.m.drain", "- /Sub.m [drain]"),
     ],

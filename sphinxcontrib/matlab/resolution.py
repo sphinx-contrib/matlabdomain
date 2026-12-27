@@ -457,6 +457,17 @@ class MemberKeys(Collection[str]):
         """Return the number of keys."""
         return len(self.keys)
 
+    @property
+    def own(self) -> frozenset[str]:
+        """The keys of the members that the class declares itself."""
+        # An inherited member beside the class's own leaves the key to that one.
+        return self.keys.difference(
+            key
+            for inherited in (self.properties, self.others)
+            for key, member in inherited.items()
+            if not member.beside
+        )
+
     def inherited(self, key: str, *, method: bool) -> InheritedMember | None:
         """Return where the member that a key names comes from.
 
@@ -1021,11 +1032,7 @@ def _own_only(members: Members) -> Members:
 
     def own(file: PathReference) -> Collection[str] | None:
         known = members(file)
-        return (
-            frozenset(known) - {*known.properties, *known.others}
-            if isinstance(known, MemberKeys)
-            else known
-        )
+        return known.own if isinstance(known, MemberKeys) else known
 
     return own
 
