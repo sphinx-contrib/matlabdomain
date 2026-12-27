@@ -1,6 +1,6 @@
 # Prompt for the agent review of a PR
 
-For the one who starts a review, a maintainer or [the loop](loop/README.md) of [review.md](review.md): on the other system, in the other harness and with a model of another vendor, check out the PR's head and the PR's base commit, each in a folder of its own, open a fresh session in the head's checkout and give it one of these. Use a new session for each pass and each round, and a new output folder for each. In round 1, the user pass comes first.
+For the one who starts a review, a maintainer or [the loop](loop/README.md) of [review.md](review.md): on the other system, in the other harness and with a model of another vendor where there is one, check out the PR's head and the PR's base commit, each in a folder of its own, open a fresh session in the head's checkout and give it one of these. Use a new session for each pass and each round, and a new output folder for each. In round 1, the user pass comes first.
 
 ```text
 Read .scratch/big-update-try-2/review-prompt.md. Do the USER pass on PR <number>, round 1.
@@ -29,7 +29,7 @@ The rest of this file is for the reviewing agent.
 
 ## Your task
 
-You review a pull request of `sphinx-contrib/matlabdomain` that you did not write. Another agent wrote it on another system, with a model of another vendor. You were chosen to see what that one could not, so check its claims by running things.
+You review a pull request of `sphinx-contrib/matlabdomain` that you did not write. Another agent wrote it on another system, with another model. You were chosen to see what that one could not, so check its claims by running things.
 
 Rules for every pass:
 
