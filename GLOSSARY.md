@@ -132,7 +132,15 @@ A class that another class, its subclass, is derived from. A class names its dir
 _Avoid_: super class, base class, base, parent class
 
 **Inherited member**:
-A **member** that a class takes from a class among its **superclasses**. One from a class of the project is listed on the class's page with `:inherited-members:`; it is described under the class that inherits it (`/Sub.m.run`) and keeps the help text, file and lines of the class that declares it. When the class also has a property or a method of the same name, of the other kind, that one has the path, its own before an inherited one and a property before a method, and the other has the declaring class after an `@`: `/Sub.m.level@Base`. One from a MATLAB class, such as `delete` from `handle`, is described by hand in the class's content.
+A **member** that a class takes from a class among its **superclasses**. Of several superclasses that declare it, it is the one that MATLAB uses. The class's page shows one from a class of the project in the **inherited list** or by a **full description**; one from a MATLAB class, such as `delete` from `handle`, is described by hand in the class's content.
+
+**Inherited list**:
+The last section of a class's **members** on its page, "Inherited Members": one line for each **superclass** of the project that declares members the class inherits, with a link to each of them. It describes nothing itself: a link goes to the description of the member under this class, else to that under the class that declares it.
+_Avoid_: linked list, inherited summary
+
+**Full description**:
+The form in which a class's page shows an **inherited member** as it shows the class's own: with its help text, under the class that inherits it (`/Sub.m.run`). A page has it only when asked, in place of the member's name in the **inherited list**. When the class also has a property or a method of the same name, of the other kind, only one of the two has that path: the class's own, else the property.
+_Avoid_: full entry, copy
 
 **Object without content**:
 The **object** that `ObjectType.empty()` makes: its **object type**, every other field at its default, so no **help text**, no line and no **members**. A file whose parse fails, or that has no **classification** and that an **auto directive** names, is documented as one.
@@ -181,7 +189,7 @@ The folder that is searched for a **MATLAB name** before the **search path**, li
 The **namespace** in which a page's **MATLAB names** are tried first. A page sets it; inside **help text** and a directive's content it is the namespace of the object's file.
 
 **Current class**:
-The class whose description a text stands in. A name there is tried first as one of its **members**.
+The class whose description a text stands in. A name there is tried first as one of its **members**, the inherited ones included.
 
 **Lookup**:
 Finding the **object** that a page's text names.

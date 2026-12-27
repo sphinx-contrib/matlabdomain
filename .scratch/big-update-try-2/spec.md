@@ -44,7 +44,7 @@ Writing documentation:
 6. As a docs author, I want property sizes, types, validators and defaults shown, and to turn each off, so that the page shows what my project wants.
 7. As a docs author, I want private, protected and hidden members left out unless I ask for them, so that the docs show the public interface.
 8. As a docs author, I want the methods of a **class folder** that are in their own files listed with the class, so that the class page is complete.
-9. As a docs author, I want inherited members listed when I turn that on, each with the class it comes from, so that a subclass page can be read alone.
+9. As a reader, I want a subclass's page to list the members it inherits, each with the class it comes from and a link to its description, so that I see all that the class can do. As a docs author, I want them described in full there when I turn that on, so that the page can be read alone.
 10. As a docs author, I want a **namespace** documented as one object across all of its **namespace folders**, so that the docs follow MATLAB and not the disk.
 11. As a docs author, I want one folder documented by its path, so that a **plain folder** or a **private folder** has a page.
 12. As a docs author, I want a listing of a folder or a namespace to render every file with the documenter of its **object type**, so that one directive documents a folder.
