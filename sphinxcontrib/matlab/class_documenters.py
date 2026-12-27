@@ -227,12 +227,14 @@ class InheritedList(SphinxDirective):
 
     def run(self) -> list[nodes.Node]:
         """Return one node for each line."""
-        lists: list[_ShownList] = self.env.temp_data.get(_LISTS) or []
+        lists: list[_ShownList | None] = self.env.temp_data.get(_LISTS) or []
         number = self.arguments[0]
-        # Only a class documenter writes the directive, with a number it has.
-        if not number.isdecimal() or int(number) >= len(lists):
+        known = number.isdecimal() and int(number) < len(lists)
+        shown = lists[int(number)] if known else None
+        # Only a class documenter writes the directive, once for each list.
+        if shown is None:
             raise self.error(f"{self.name} is not for a page.")
-        shown = lists[int(number)]
+        lists[int(number)] = None
         return [
             inherited_line("", line=line, heir=shown.heir, beside=shown.beside)
             for line in shown.lines
@@ -664,7 +666,7 @@ class ClassDocumenter(MatDocumenter):
             lines,
             frozenset(str(each.reference) for each in members if not each.addressed),
         )
-        kept = cast(list[_ShownList], self.env.temp_data.setdefault(_LISTS, []))
+        kept = cast(list[_ShownList | None], self.env.temp_data.setdefault(_LISTS, []))
         kept.append(shown)
         # Its links change with the descriptions of other pages.
         self.project.records.note_link(self.env.docname)

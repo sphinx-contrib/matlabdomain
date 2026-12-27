@@ -198,7 +198,7 @@ On `Boiler < Tank`, where `Boiler` has a property `level` and `Tank` the methods
 How it gets on a page:
 
 1. The class documenter keeps the lines for the page that is read and writes `.. mat:inheritedlist:: <number>`. It notes the page with `records.note_link`, so the page is written again when descriptions change.
-2. `InheritedList` gives one node for each line, which holds the paths of the superclass and its members. No name in it is a role. The directive is for a class documenter: written on a page, where no list has that number, it is an error.
+2. `InheritedList` gives one node for each line, which holds the paths of the superclass and its members. No name in it is a role. The directive is for a class documenter, which writes it once for each list. Written on a page it is an error: no list has that number, or the list is on the page already.
 3. The transform of `inherited_links(app)` replaces each node when a page is written. For `html` and `dirhtml` it is finished HTML, a paragraph of the class `mat-inherited` whose names are `<a href="..."><code>drain()</code></a>`, with every text and address escaped. For any other builder it is a paragraph with Sphinx's own links; a name whose page is not in the document that is written, as in `latex`, is text there. `extension` calls it once for each application, since the class it returns keeps finished lines, which most classes share with others.
 
 ## Invariants

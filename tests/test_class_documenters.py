@@ -1619,11 +1619,16 @@ def test_the_inherited_list_warns_for_the_names_of_superclasses(make_app, tmp_pa
     ]
 
 
-@pytest.mark.parametrize("number", ["0", "x"])
+@pytest.mark.parametrize(
+    ("before", "number"),
+    # The last: the number of a list that the page shows already.
+    [("", "0"), ("", "x"), (".. mat:autoclass:: Sub\n   :members:\n\n", "0")],
+)
 def test_the_directive_of_the_inherited_list_is_not_for_a_page(
-    make_app, tmp_path, number
+    make_app, tmp_path, before, number
 ):
-    page = build(make_app, tmp_path, FAMILY, f".. mat:inheritedlist:: {number}\n")
+    rst = f"{before}.. mat:inheritedlist:: {number}\n"
+    page = build(make_app, tmp_path, FAMILY, rst)
     assert "ERROR: mat:inheritedlist is not for a page." in page.warnings
 
 
