@@ -217,7 +217,10 @@ def _stage(env: BuildEnvironment) -> _Stage:
 
 
 class _Inherited(NamedTuple):
-    """An inherited member that a reference node finds, noted when it was read."""
+    """An inherited member of a node's text, noted when the node was read.
+
+    The role of the node finds it, or takes no members and looks past it.
+    """
 
     file: PathReference
     """The class that inherits it."""
@@ -382,9 +385,14 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     syntax = domain.file_types.syntax()
     index = of(env).index
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
+    quiet = bool(node.get(_QUIET))
+    if quiet:
+        # A type in a field: a class, also when the current class has a member of
+        # the name.
+        here = replace(here, current_class=None)
     in_help = _DOCSTRING_OF in (node.source or "")
     inherited: _Inherited | None = node.get(_INHERITED)
-    return Lookup(text, here, bool(node.get(_QUIET)), file, in_help, inherited)
+    return Lookup(text, here, quiet, file, in_help, inherited)
 
 
 def warning_at(
@@ -2611,7 +2619,7 @@ class _MatlabDomain(Domain):
         self.forget()
 
     def _note_inherited(self, docname: str, node: pending_xref) -> None:
-        """Note on a node the inherited member that its text finds.
+        """Note on a node the inherited member that its text finds or looks past.
 
         Only the code says what a class inherits, and it is read now: a link is
         made when the page is written, also in a build that reads no page. So the
@@ -2630,9 +2638,10 @@ class _MatlabDomain(Domain):
         table = project.index.names(self.file_types)
         result = resolve(table, lookup.text, lookup.context, members)
         found = result if isinstance(result, Found) else result.other
-        if found is not None and found.inherited is not None:
-            key = found.member or ""
-            mark = _Inherited(found.entry.reference, key, found.inherited)
+        member = found and (found.past or found)
+        if member is not None and member.inherited is not None:
+            key = member.member or ""
+            mark = _Inherited(member.entry.reference, key, member.inherited)
             node[_INHERITED] = mark
         if is_path(lookup.text):
             of_member = found is None or found.member is not None

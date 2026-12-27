@@ -497,9 +497,10 @@ description. The path ``/Boiler.m.drain`` shows the name of what it links to, so
 
 The roles that find no members do not take an inherited one either, while there is
 something else to find: in the content of ``Car``, which inherits the property
-``Engine``, ``:mat:class:`Engine``` finds the class ``Engine``, and so does the type of
-a field. When a page describes the property under ``Car``, both find the property, as
-for a member that ``Car`` declares itself.
+``Engine``, ``:mat:class:`Engine``` finds the class ``Engine``, also when a page
+describes the property under ``Car``. When ``Car`` declares the property itself, the
+role finds the property once a page describes it. The type of a field never finds a
+member of ``Car`` by its name alone: ``:type e: Engine`` finds the class.
 
 ``.. mat:method:: Boiler.drain`` describes the method by hand under ``Boiler``, at
 the path ``/Boiler.m.drain``, and links to ``Boiler.drain`` go there. A member of a

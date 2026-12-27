@@ -514,6 +514,9 @@ class Found:
         property has the row's with the key.
     inherited : InheritedMember or None
         For a member that the row's class inherits, where it comes from.
+    past : Found or None
+        The inherited member that the text means for a caller that takes members,
+        when `resolve` looked past it.
     """
 
     entry: Entry
@@ -521,6 +524,7 @@ class Found:
     by_name: bool = False
     placed: PathReference | None = None
     inherited: InheritedMember | None = None
+    past: "Found | None" = None
 
     @property
     def reference(self) -> PathReference:
@@ -1018,11 +1022,10 @@ def resolve(
         # such a caller a member that the class declares itself is what the text
         # means, also beside an inherited one.
         again = resolve(table, text, context, _own_only(members), fold=fold)
-        other = again if isinstance(again, Found) else again.other
-        if other is again or (
-            other is not None
-            and (other.entry, other.member) == (found.entry, found.member)
-        ):
+        if isinstance(again, Found):
+            return replace(again, past=found)
+        other = again.other
+        if other and (other.entry, other.member) == (found.entry, found.member):
             return again
     return NotFound(found)
 

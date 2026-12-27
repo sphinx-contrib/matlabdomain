@@ -729,7 +729,13 @@ TANK = ".. mat:autoclass:: Tank\n   :members:\n\n"
 IN_FULL = "   :members:\n   :inherited-members:\n"
 
 
-@pytest.mark.parametrize("setting", [False, True])
+@pytest.mark.parametrize(
+    "project",
+    # The setting, and more files. Of a class beside a namespace of its name the
+    # pages know every member.
+    [(False, {}), (True, {}), (False, {"+Boiler/fill.m": function("fill")})],
+    ids=["off", "on", "namespace"],
+)
 @pytest.mark.parametrize(
     ("page", "options", "drain", "method", "prop"),
     [
@@ -759,9 +765,10 @@ IN_FULL = "   :members:\n   :inherited-members:\n"
     ],
 )
 def test_a_name_finds_an_inherited_member(
-    built, setting, page, options, drain, method, prop
+    built, project, page, options, drain, method, prop
 ):
     """Under the class, else in the class that declares it, and never the function."""
+    setting, more = project
     names = {
         ":mat:meth:`Boiler.drain`": drain,
         ":mat:meth:`/Boiler.m.drain`": drain,
@@ -778,16 +785,16 @@ def test_a_name_finds_an_inherited_member(
     inside = {
         ":mat:meth:`drain`": drain,
         ":any:`drain`": drain,
-        # A role that takes no members: only a member that a page describes in the
-        # class comes before the function, as one of its own does.
-        ":mat:func:`drain`": drain if drain == "/Boiler.m.drain" else "/drain.m",
+        # A role that takes no members: what is only inherited hides no function,
+        # also when a page describes it in the class.
+        ":mat:func:`drain`": "/drain.m",
         # The class's own property, whatever it inherits beside it.
-        ":mat:func:`level`": "/level.m" if prop == "-" else prop,
+        ":mat:func:`level`": "/level.m" if prop == "-" and not more else prop,
     }
     roles = bullets(*names) + f".. mat:autoclass:: Boiler\n{options}\n"
     roles += "".join(f"   * {role}\n" for role in inside)
     settings = {"matlab_inherited_members": setting, "nitpicky": True}
-    result = built(HEIR, FUNCTIONS + page + roles, **settings)
+    result = built(HEIR | more, FUNCTIONS + page + roles, **settings)
     expected = {**names, **inside}
     targets = [target for _, target in result.links()]
     assert dict(zip(expected, targets, strict=True)) == expected
@@ -802,21 +809,35 @@ def test_a_name_finds_an_inherited_member(
     } == {role for role, target in expected.items() if target == "-"}
 
 
-def test_an_inherited_member_does_not_hide_a_class_of_its_name(built):
+@pytest.mark.parametrize("options", ["", IN_FULL])
+@pytest.mark.parametrize(
+    ("body", "attribute"),
+    # A link to its own property goes to the class while no page describes that.
+    [
+        ("", "/Base.m.Engine"),
+        ("properties\nEngine % ENGINE Its own.\nend\n", "/Engine.m"),
+    ],
+    ids=["inherited", "own"],
+)
+def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attribute):
     """A property often has the name of its class; a type is always the class."""
     code = {
-        "Car.m": "classdef Car < Base\nend\n",
+        "Car.m": f"classdef Car < Base\n{body}end\n",
         "Base.m": "classdef Base\nproperties\nEngine % ENGINE The engine.\nend\nend\n",
         "Engine.m": "classdef Engine\nend\n",
     }
     page = (
         ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Base\n   :members:\n\n"
-        ".. mat:autoclass:: Car\n\n   * :mat:class:`Engine`\n"
+        f".. mat:autoclass:: Car\n{options}\n   * :mat:class:`Engine`\n"
         "   * :mat:attr:`Engine`\n\n"
         "   :param e: One.\n   :type e: Engine\n"
     )
     result = built(code, page)
-    assert [target for _, target in result.links()] == ["/Engine.m", "/Base.m.Engine"]
+    own = "/Car.m.Engine"
+    assert [target for _, target in result.links()] == [
+        own if options and body else "/Engine.m",
+        own if options else attribute,
+    ]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
 

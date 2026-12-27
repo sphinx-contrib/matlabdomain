@@ -150,6 +150,7 @@ class Found:
     by_name: bool = False
     placed: PathReference | None = None
     inherited: InheritedMember | None = None
+    past: Found | None = None
 
     @property
     def reference(self) -> PathReference: ...
@@ -192,7 +193,7 @@ def member_found(
 ) -> Found: ...
 ```
 
-- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself, and `entry` is then the row of the class, for an inherited member too. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder. `placed` is the path of the method file beside a property of its name (`/@C/area.m`), and `inherited` says where the class gets a member that it does not declare. `reference` is the member's reference: `placed` when it is set; for an inherited member that is `beside` another, the one in the class that declares it (`/Tank.m.level`); else the row's with the key, made with the row's separator (`/Boiler.m.drain`).
+- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself, and `entry` is then the row of the class, for an inherited member too. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder. `placed` is the path of the method file beside a property of its name (`/@C/area.m`), and `inherited` says where the class gets a member that it does not declare. `past` is the inherited member that the lookup went past, for a caller that takes no members. A caller that looks the text up again with fewer members known needs it. `reference` is the member's reference: `placed` when it is set; for an inherited member that is `beside` another, the one in the class that declares it (`/Tank.m.level`); else the row's with the key, made with the row's separator (`/Boiler.m.drain`).
 - `NotFound.other`: the object that the text means, of a type that `accepts` does not have. `None` when there is no object, or when `accepts` is `None`.
 - `NotFound.lacking`: when there is no object, the member that the text names of a chosen file that does not have it.
 - `Members`: gives the member keys of a file, or `None` when nobody knows them. `MemberKeys` also tell what a class inherits; the members of any other collection are taken to be the file's own.
