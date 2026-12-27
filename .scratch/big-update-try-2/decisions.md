@@ -54,6 +54,6 @@ The settled decisions for restarting the 1.0 work. The reasons for the hardest-t
 ## Review and release (2026-12-17)
 
 32. The other maintainers have 20 minutes for a PR. The description opens with a path of at most four stops to what matters most ([review.md](review.md)).
-33. Agents review each PR in full, on another system and in another harness than it was written in, with a model of another vendor, and prove each finding ([review-prompt.md](review-prompt.md)). Then Jason reviews it in full and merges. `1.0-rc` requires no approval of another maintainer; reviews are welcome, also after the merge. The reports and their answers stay on the PR as the public record.
+33. Agents review each PR in full, on another system and in another harness than it was written in, with a model of another vendor, and prove each finding ([review-prompt.md](review-prompt.md)). Changed on 2026-12-27: where no other vendor is at hand, a model of the same vendor that is not the author's reviews. Then Jason reviews it in full and merges. `1.0-rc` requires no approval of another maintainer; reviews are welcome, also after the merge. The reports and their answers stay on the PR as the public record.
 34. Each PR rewrites the specs of its modules with the skill `doc-rewrite-eval`, which has a copy in `.agents/skills/` ([spec-rewrite.md](spec-rewrite.md)).
 35. PR 22, the last one, removes what does not last, such as every mention of `big-update`, and prepares 1.0.0 ([ticket 25](issues/25-pr-22-polish-for-1.0.0.md)).

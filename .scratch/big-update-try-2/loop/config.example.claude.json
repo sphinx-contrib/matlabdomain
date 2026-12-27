@@ -1,0 +1,21 @@
+{
+  "work_dir": "C:/rl",
+  "repo_dir": "C:/src/matlabdomain",
+  "env_file": "C:/rl/loop.env",
+  "agent": [
+    "claude",
+    "-p", "{prompt}",
+    "--model", "claude-fable-5-2",
+    "--effort", "xhigh",
+    "--permission-mode", "bypassPermissions",
+    "--disallowedTools", "Bash(gh *)", "Bash(git push *)", "Bash(git commit *)",
+    "--strict-mcp-config",
+    "--setting-sources", "project",
+    "--settings", "{\"autoMemoryEnabled\": false, \"env\": {\"BASH_DEFAULT_TIMEOUT_MS\": \"600000\", \"BASH_MAX_TIMEOUT_MS\": \"3600000\"}}",
+    "--add-dir", "{output}", "{base}",
+    "--output-format", "stream-json", "--verbose"
+  ],
+  "agent_timeout_minutes": 180,
+  "matlab_projects": ["C:/data/regularizeNd", "C:/data/matlab2tikz", "C:/data/spatialmath-matlab"],
+  "private": ["a-name-that-must-not-be-posted"]
+}

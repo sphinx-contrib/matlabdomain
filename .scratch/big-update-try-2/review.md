@@ -26,7 +26,7 @@ Skip the rest: tests and snapshots are checked by CI, and the whole diff by the 
 It starts when the PR is pushed and its CI is green, and it runs without the maintainer until no finding is open. It should fail in other ways than the author did, so it changes as much as it can:
 
 - **another system:** a PR written on Linux is reviewed on Windows, and the other way round;
-- **another harness, with a model of another vendor** where there is one. A new harness with the same model shares the author's blind spots;
+- **another harness, with a model of another vendor** where there is one. A new harness with the same model shares the author's blind spots. Where no other vendor is at hand, a model of the same vendor that is not the author's reviews, and the summary names it;
 - **a fresh session** for each pass and each round, which has not seen the author's conversation or conclusions.
 
 The prompt for every session is in [review-prompt.md](review-prompt.md).
