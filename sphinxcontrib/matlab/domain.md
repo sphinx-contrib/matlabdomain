@@ -29,7 +29,7 @@ Layer 9.
 ### The domain class and what is stored
 
 ```python
-DATA_VERSION: int = 47
+DATA_VERSION: int = 46
 OWN_DIRECTIVES: tuple[str, ...] = ("folder", "namespace", "currentfolder")
 OWN_ROLES: tuple[str, ...] = (ANY_ROLE, "const", "enum")
 
@@ -216,7 +216,7 @@ A role that names an object by its path shows the object's **shown name**, so ``
 
 ### Resolving
 
-`resolve_xref` and `resolve_any_xref` call `resolution.resolve` with the node's text and context. The table has the rows of the project (`index.names`), described or not, and of the pages the rows `by_hand`: objects without a file, and descriptions with the reference of a file that the project does not have. So a role finds what MATLAB finds, and never a file that MATLAB would not take only because a page describes that one. The table has no rows of sidecar docs; so `:mat:obj:` never finds one (CH-SIDECAR-01). The members of a file are those that the pages describe, each with whether the class inherits it (`Described.inherited`), and the inherited member that the node has from the reading (`Lookup.inherited`); of a class beside a namespace of its name they are all its members, which the index stage reads (`members` above). So a name finds an inherited member before a function of the same name, also when no page describes the member; but for a role that takes no members the function comes first, whatever the pages describe. When such a role finds only the inherited member, `resolve_xref` gives `None`, since another project may have the class or the function; `external` asks `inherited_xref` for the link to the member when no project has it. A role's `accepts` is `resolution.role_accepts(role, object types)`; for `:any:` it is `None`.
+`resolve_xref` and `resolve_any_xref` call `resolution.resolve` with the node's text and context. The table has the rows of the project (`index.names`), described or not, and of the pages the rows `by_hand`: objects without a file, and descriptions with the reference of a file that the project does not have. So a role finds what MATLAB finds, and never a file that MATLAB would not take only because a page describes that one. The table has no rows of sidecar docs; so `:mat:obj:` never finds one (CH-SIDECAR-01). The members of a file are those that the pages describe, and the inherited member that the node has from the reading (`Lookup.inherited`); of a class beside a namespace of its name they are all its members, which the index stage reads (`members` above). So a name finds an inherited member before a function of the same name, also when no page describes the member; but not for a role that takes no members, such as `:mat:class:` and `:mat:func:`. When such a role finds a member, inherited or the class's own, the text is looked up again without members and without the current class, and a class or a function that this finds is the result, whatever the pages describe. When it finds none and the text is a name alone, `resolve_xref` gives `None`, since another project may have one; `external` asks `member_xref` for the link to the member when no project has. A directive does not look again: in the content of a class it describes a member. A role's `accepts` is `resolution.role_accepts(role, object types)`; for `:any:` it is `None`.
 
 What is linked is `records.description(reference)` of the object found, its **chosen description**. For an inherited member it is the description of the member under the class that inherits it, `/Boiler.m.drain`, in full or by hand; when no page has that one, the description under the class that declares it, `/Tank.m.drain`. A description under a class in between is not looked for. This holds whatever `matlab_inherited_members` and the option are. A namespace whose namespace object no page describes links to its folder, when the pages describe one of its folders and no other.
 
@@ -360,7 +360,7 @@ def note_text_warning(
     file: PathReference,
     line: int | None,
 ) -> None: ...
-def inherited_xref(
+def member_xref(
     env: BuildEnvironment, builder: Builder, node: pending_xref, contnode: Element
 ) -> Element | None: ...
 def off_path_warning(
@@ -414,7 +414,7 @@ def no_path(name: str, object_types: Collection[ObjectType]) -> str: ...
 - `note_text_warning`: notes a warning about the text of a project file with the page and that file, by `records.note_rendered`. `updated` reports it with the parse-stage warnings, so it is given once in a build, however many descriptions show the text, and in every build until its cause is gone.
 - `off_path_warning`: the `mat.off_path` warning of a role in help text that nothing resolved, in no project; `None` for a role on a page, which gets `missing_hint`. It counts the same members as `members_of`, and notes nothing, since no page is read then. `external` asks it last.
 - `hint`: what to write for a directive's name that `resolve` does not find: the message of `resolution.near_miss` when it has something to write, else that of a file that the patterns leave out or that no listed folder brings; `None` when there is neither. A member that its file does not have is nothing to write, since a directive refuses it; when the near miss has nothing else, the message is that the file has no such member (`/@C/C.m.phantom/` and `C.m.phantom` give `/@C/C.m has no member phantom`). It reads the files of such members with `load`. `documenters` asks it for an auto directive's name, with `declared`: an auto directive refuses an inherited member, so the message has `name_of_declared` in its place.
-- `inherited_xref`: the link of a role to an inherited member that the role does not take, such as `:mat:class:` to a property; `None` when the text means none, or no page describes it. `external` calls it last, when no project has what the role takes.
+- `member_xref`: the link of a role to a member that the role does not take, such as `:mat:class:` to a property, for a text that is a name alone; `None` when the text means no such member, or no page describes it. `external` calls it last, when no project has what the role takes.
 - `name_of_declared`: how a page names an inherited member by the class that declares it: the MATLAB name (`Tank.drain`) when `look_up` finds the member by it from `here`, else its path.
 - `refusal`: the message that refuses such a name: `hint`, else for every path that the project has no such file, else the near miss without something to write. `None` for the name of an object without a file.
 - `undeclared`: the message for a name whose file does not have the member, which `NotFound.lacking` gives. A text that is also the name of a file with its extension (`f.m`, the member `m` of `f`) gets that hint.

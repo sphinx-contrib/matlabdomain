@@ -391,8 +391,8 @@ class Resolvers:
         ``missing-reference`` before intersphinx: the link into another
         project, the text after a ``mat.ambiguous`` warning, or `None`.
     keep_quiet : MissingReference
-        ``missing-reference`` after intersphinx: the link to an inherited member
-        that the role does not take, when no project has what it takes. Else the
+        ``missing-reference`` after intersphinx: the link to a member that
+        the role does not take, when no project has what it takes. Else the
         text without a warning for a quiet reference or a name of
         ``matlab_external_names``, and after a ``mat.off_path`` warning for a role
         in help text.
@@ -433,7 +433,7 @@ def resolvers() -> Resolvers:
     ) -> Element | None:
         if node.get("refdomain") != _DOMAIN:
             return None
-        made = domain.inherited_xref(env, app.builder, node, contnode)
+        made = domain.member_xref(env, app.builder, node, contnode)
         if made is not None:
             return made
         lookup = domain.lookup_of(env, node)

@@ -495,13 +495,13 @@ When no page describes either, the text is no link, as for any object without a
 description. The path ``/Boiler.m.drain`` shows the name of what it links to, so
 ``Tank.drain()`` in the second case.
 
-The roles that find no members do not take an inherited one either, while there is
-something else to find: in the content of ``Car``, which inherits the property
-``Engine``, ``:mat:class:`Engine``` finds the class ``Engine``, also when a page
-describes the property under ``Car`` or when the class is one of another project
-(:ref:`links-into-other-projects`). When ``Car`` declares the property itself, the
-role finds the property once a page describes it. The type of a field never finds a
-member of ``Car`` by its name alone: ``:type e: Engine`` finds the class.
+The roles that find no members, such as ``:mat:class:`` and ``:mat:func:``, look past
+the members of a class, inherited or its own, while there is something else to find.
+In the content of ``Car``, which has a property ``Engine``, ``:mat:class:`Engine```
+finds the class ``Engine``, of this project or of another one
+(:ref:`links-into-other-projects`). When there is no such class, the link goes to the
+property. The type of a field that is a name alone never finds a member:
+``:type e: Engine`` finds the class.
 
 ``.. mat:method:: Boiler.drain`` describes the method by hand under ``Boiler``, at
 the path ``/Boiler.m.drain``, and links to ``Boiler.drain`` go there. A member of a

@@ -19,7 +19,7 @@ from sphinxcontrib.matlab.page_records import PageRecords
 
 # The data version these fields belong to. When a field changes, raise the
 # data version and write the new fields and version here.
-STORED_AT = 47
+STORED_AT = 46
 
 STORED_FIELDS = {
     "index.FileRecord": (
@@ -89,7 +89,6 @@ STORED_FIELDS = {
         "synopsis",
         "platform",
         "deprecated",
-        "inherited",
     ),
     "page_records.MissingTarget": ("sidecar", "image", "target", "path", "line"),
     "page_records.Output": ("builder", "folder"),

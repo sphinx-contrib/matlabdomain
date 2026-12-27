@@ -785,11 +785,10 @@ def test_a_name_finds_an_inherited_member(
     inside = {
         ":mat:meth:`drain`": drain,
         ":any:`drain`": drain,
-        # A role that takes no members: what is only inherited hides no function,
-        # also when a page describes it in the class.
+        # A role that takes no members: none hides a function, inherited or the
+        # class's own, whatever the pages describe.
         ":mat:func:`drain`": "/drain.m",
-        # The class's own property, whatever it inherits beside it.
-        ":mat:func:`level`": "/level.m" if prop == "-" and not more else prop,
+        ":mat:func:`level`": "/level.m",
     }
     types = {"Boiler.drain": drain, "/Boiler.m.drain": drain, "Boiler.level": method}
     fields = "".join(
@@ -842,10 +841,9 @@ def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attrib
         "   :param e: One.\n   :type e: Engine\n"
     )
     result = built(code, page)
-    own = "/Car.m.Engine"
     assert [target for _, target in result.links()] == [
-        own if options and body else "/Engine.m",
-        own if options else attribute,
+        "/Engine.m",
+        "/Car.m.Engine" if options else attribute,
     ]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
@@ -869,6 +867,21 @@ def test_two_inherited_members_in_a_row_hide_nothing(built, options):
     result = built(code, page)
     assert result.links() == [("Engine", "/Engine.m")]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
+
+
+def test_a_class_beside_a_namespace_gives_its_inherited_member(built):
+    """`fill` of `Pot` has no description: the name is that of the class `Boiler`."""
+    fill = "methods\nfunction fill(t)\n{}end\nend\n"
+    code = {
+        "Tank.m": f"classdef Tank\n{fill.format('% FILL Fill it.' + chr(10))}end\n",
+        "Boiler.m": "classdef Boiler < Tank\nend\n",
+        "+Boiler/Pot.m": f"classdef Pot\n{fill.format('')}end\n",
+    }
+    page = (
+        ".. mat:autoclass:: Tank\n   :members:\n\n"
+        ".. mat:autoclass:: Boiler.Pot\n\n   * :mat:meth:`fill`\n"
+    )
+    assert built(code, page).links() == [("fill()", "/Tank.m.fill")]
 
 
 def test_no_name_of_the_project_is_ambiguous(built):
