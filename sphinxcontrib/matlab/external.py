@@ -386,8 +386,11 @@ def _resolved(
     return contnode
 
 
-def _quiet_names(env: BuildEnvironment) -> list[re.Pattern[str]]:
-    return [re.compile(pattern) for pattern in env.config.matlab_external_names]
+def _is_quiet_name(env: BuildEnvironment, node: pending_xref) -> bool:
+    """Whether ``matlab_external_names`` has the text of a node."""
+    text = _name_in(domain.lookup_of(env, node).text)
+    patterns = map(re.compile, env.config.matlab_external_names)
+    return any(pattern.fullmatch(text) for pattern in patterns)
 
 
 @dataclass(frozen=True)
@@ -438,6 +441,9 @@ def resolvers() -> Resolvers:
         )
         if made is None:
             made = domain.member_xref(env, app.builder, node, contnode)
+            if made is not None and _is_quiet_name(env, node):
+                # A class of MATLAB, say, which the member does not hide either.
+                return contnode
         if made is None:
             made = _resolved(env, tables, node, contnode, None, implicit=True)
         return made
@@ -450,9 +456,7 @@ def resolvers() -> Resolvers:
     ) -> Element | None:
         if node.get("refdomain") != _DOMAIN:
             return None
-        lookup = domain.lookup_of(env, node)
-        text = _name_in(lookup.text)
-        if lookup.quiet or any(p.fullmatch(text) for p in _quiet_names(env)):
+        if domain.lookup_of(env, node).quiet or _is_quiet_name(env, node):
             return contnode
         warning = domain.off_path_warning(env, node)
         if warning is None:

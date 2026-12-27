@@ -829,11 +829,15 @@ Page
 """
 
 
-#: A property that another project describes without a class.
-GAUGE = ("Gauge", "mat:attribute", "mat/name/Gauge.html", "-")
+#: A property that another project describes without a class, and a class there that
+#: has the name of a member here.
+MORE = (
+    ("Gauge", "mat:attribute", "mat/name/Gauge.html", "-"),
+    ("Sub.Tank", "mat:class", "mat/name/Sub.Tank.html", "-"),
+)
 MEMBERS = (
     "properties\nTank % TANK The tank.\nValve % VALVE The valve.\n"
-    "scale % SCALE The scale.\nend\n"
+    "scale % SCALE The scale.\nhandle % HANDLE The handle.\nend\n"
 )
 LOCAL = {"src/local.m": "function local\n% LOCAL A function.\nend\n"}
 
@@ -846,7 +850,7 @@ def build_with_inventory(
     files: Mapping[str, str] = MappingProxyType({"index.rst": PAGE, **LOCAL}),
 ) -> Any:
     source.mkdir(parents=True)
-    write_inventory(source / "lib.inv", (*LIB, GAUGE))
+    write_inventory(source / "lib.inv", (*LIB, *MORE))
     conf = CONF.format(
         extra=f"intersphinx_mapping = {{'lib': ({SITE!r}, 'lib.inv')}}\n{extra}"
     )
@@ -921,7 +925,8 @@ def test_a_member_does_not_hide_a_class_of_another_project(
         "index.rst": "T\n=\n\n.. mat:autoclass:: Base\n   :members:\n\n"
         f".. mat:autoclass:: Sub\n{options}\n"
         "   * :mat:class:`Tank`\n   * :mat:class:`Valve`\n   * :mat:class:`scale`\n"
-        "   * :mat:class:`Sub.Tank`\n\n   :param g: One.\n   :type g: Gauge\n\n"
+        "   * :mat:class:`handle`\n   * :mat:class:`Sub.Tank`\n\n"
+        "   :param g: One.\n   :type g: Gauge\n\n"
         ".. mat:autoclass:: Hue\n   :members:\n\n   * :mat:enum:`Tank`\n",
     }
     app = build_with_inventory(make_app, tmp_path / "docs", files=files)
@@ -929,10 +934,12 @@ def test_a_member_does_not_hide_a_class_of_another_project(
     links = [item.next_node(nodes.reference) for item in page.findall(nodes.list_item)]
     # What no project has as a class is the member still: `scale` is a function
     # there. So is a name with its class, and a role that takes members finds them.
-    assert [link.get("refuri") or link.get("refid") for link in links] == [
+    # `handle` is a class of MATLAB by `matlab_external_names`: text.
+    assert [link and (link.get("refuri") or link.get("refid")) for link in links] == [
         SITE + "mat/ref/%40Tank/Tank.m.html",
         f"{member}.Valve",
         f"{member}.scale",
+        None,
         f"{member}.Tank",
         "mat-/Hue.m.Tank",
     ]

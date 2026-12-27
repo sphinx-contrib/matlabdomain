@@ -500,7 +500,11 @@ the members of a class, inherited or its own, while there is something else to f
 In the content of ``Car``, which has a property ``Engine``, ``:mat:class:`Engine```
 finds the class ``Engine``, of this project or of another one
 (:ref:`links-into-other-projects`). When there is no such class, the link goes to the
-property, without a warning. The type of a field that is a name alone never finds a member:
+property, without a warning; but a name of :confval:`matlab_external_names`, such as
+``handle``, stays text. A name with its class, such as ``Car.Engine``, finds the
+property of this project before a class of another one.
+
+The type of a field that is a name alone never finds a member:
 ``:type e: Engine`` finds the class.
 
 ``.. mat:method:: Boiler.drain`` describes the method by hand under ``Boiler``, at
