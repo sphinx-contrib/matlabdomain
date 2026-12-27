@@ -107,11 +107,11 @@ Each time is the lower of two runs, but for the one run of the full descriptions
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-26 at the commit `f4ad51eb`, the package code of PR 30 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-26 at the commit `00bb8f7d`, the package code of PR 30 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
 Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
-What it holds, for all 15 projects:
+What it holds, for all 15 projects and the generated one:
 
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 to 8 with `conf`, often only `mp-3.html` and `mp-5.html`, and 2 to 9 with `all`, among them `global-<number>.html`.
@@ -136,6 +136,14 @@ versions, it holds the changes of PR 30:
 - docutils has 4 warnings fewer in Psychtoolbox-3, for lines of `===` that stood
   first in a help text and now are under a title, and 1 more in
   vhlab-toolbox-matlab, in the help text of `kolmogorov_smirnov_cdf`.
+
+- A class lists its inherited members by name. Against a run before that, at
+  `f4ad51eb`, the pages of 8 projects are larger, by 1 kB in fieldtrip to 2.5 MB
+  in matpower, and no warning count changes. With `all`, some words in help text
+  link otherwise: a call of an inherited member goes to that member, no longer to
+  a function of its name, and its name alone is a word of the text, as for a
+  member of the class's own. In chebfun, mtex, matpower and spatialmath-matlab
+  together, 34 more links lead to a member, and 34 fewer to a function or a class.
 
 The variant `inherited` is not in the baseline.
 
